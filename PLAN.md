@@ -241,11 +241,30 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 7. Se encontró y corrigió un fallo real con la prueba: el `TextLayoutResult` llega un fotograma después del texto y `getCursorRect` fallaba con un layout viejo; ahora solo se usa el layout del texto actual.
 8. **Rotación del móvil (POCO/HyperOS):** tras girar con el botón de rotación sugerida y volver a la posición original, el botón no reaparece con la rotación automática desactivada. La app no fija ninguna orientación (`AndroidManifest.xml` sin `screenOrientation`), así que el comportamiento es el del sistema; con la rotación automática activada funciona bien.
 
-### [ ] 2B · Persistencia, variables, funciones y salidas (2)
+### [x] 2B · Persistencia, variables, funciones y salidas (2) — hecha el 2026-11-05
 - **Archivos:** `datos/{AppDatabase,Entidades,Daos,Convertidores}.kt`, `app/schemas/*`, `ui/variables/*`, `ui/funciones/*`, `ui/componentes/ResultadoCard.kt`, `ui/calculadora/PanelRecientes.kt`, teclas «Mis f/x».
 - **Pruebas:** Room con esquema exportado; `Valor` guardado y leído bit a bit (precisión completa); dependencias circulares rechazadas al guardar; `ResultadoCard` guarda escalar, vector, matriz y tabla; 5 recientes y fijados; Insertar/Editar/Duplicar/Eliminar («Gráfica» se activa en 5A).
 - **Referencia:** `f(3)` → guardar en `r`; `2*r`=20; 0.1+0.2 guardado conserva los 17 dígitos.
 - **APK:** variables y funciones sobreviven a cerrar la app.
+
+**Resultado de la fase 2B**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 797 pruebas en `:core` y 97 en `:app`; en dispositivo 54 de 54 en API 24 y en API 37; lint sin errores (1 aviso: falta el icono, previsto en 15B).
+- **Cierre real de la app comprobado:** en el emulador, se crea `k = 0.1+0.2`, se mata el proceso (`am force-stop`) y al reabrir sigue ahí con `0,30000000000000004` (los 17 dígitos).
+- **Librerías añadidas (aprobadas en el plan):** Room 2.8.5 + KSP 2.3.13 (funciona con Kotlin 2.4.21 y AGP 9.5.0) y kotlinx-serialization-json 1.12.0 (solo su API de árbol JSON, sin el plugin del compilador). `room-testing` para la prueba de migración.
+- **Base de datos** (`datos/`): tablas `variables`, `funciones` y `recientes`, todas con `proyectoId` (siempre 1 hasta 2C, que añade los proyectos sin reescribir datos). Esquema v1 exportado a `app/schemas/` y usado por `MigracionesTest` (`MigrationTestHelper`): cada versión nueva llevará su migración y su prueba (R11).
+- **Un `Valor` se guarda sin perder un bit** (`CodecValor`): cada `double` va como sus 64 bits en hexadecimal (incluye `-0.0`, subnormales, infinitos y NaN con carga), con su etiqueta exacta (`3/10`, `π/6`). Soporta escalar, complejo, vector, vector complejo, matriz, tabla y función tabulada. Texto corrupto o de una versión futura: error controlado, el dato se omite sin tumbar la carga.
+- **Una sola sesión de cálculo** (`sesion/SesionCalculo`, creada por `CalculadoraApp`): un intérprete compartido por la calculadora, el gestor de variables y funciones y el diagnóstico. Cada cambio de definiciones se publica y se guarda solo si cambió algo. `Ans` y `e1, e2…` NO persisten (SPEC §3).
+- **Gestor «Variables y funciones»** (Módulos → Variables y funciones): pestañas Variables/Funciones; Insertar (vuelve a la calculadora con el nombre en el editor), Editar, Duplicar (`nombre_2`…), Eliminar (con confirmación; si otras definiciones la usan se explica y no se borra) y Nueva. «Gráfica» existe pero está desactivada hasta la fase 5A. «Mis f/x» del teclado muestra ahora las funciones guardadas.
+- **«Guardar en variable»**: botón bajo la salida del modo Simple; pulsación larga sobre una entrada del Historial; en cada valor de `ResultadoCard` (diagnóstico y los módulos futuros) y en cada reciente. Se guarda a precisión completa; un nombre inválido (reservado, `2x`, `e1`, NaN…) deja el diálogo abierto con el motivo.
+- **Recientes** (menú ⋮ → «Resultados recientes»): 5 resultados, los fijados nunca salen solos y se muestran primero; si los 5 están fijados no entra ninguno hasta desfijar. Insertar (con todos los decimales, como expresión), Guardar en variable, Fijar y Quitar. Persisten.
+
+**Decisiones y desviaciones de 2B** (si alguna no te vale, se cambia aquí)
+1. Los recientes no ocupan sitio en pantalla (te desagradó la línea de chips): viven en un diálogo del menú ⋮.
+2. En el modo Historial, «Guardar en variable» es una pulsación larga sobre la entrada (un botón por línea restaría espacio); también está en los recientes.
+3. El texto que se inserta o se edita usa el punto decimal y toda la precisión (`0.30000000000000004`); la pantalla sigue mostrando la coma española.
+4. Editar una variable cambia su EXPRESIÓN (la variable pasa a ser viva); las variables fijas con tabla o función tabulada no se pueden editar como texto.
+5. Se añaden a `:core` `Interprete.definir(texto)` (solo definiciones, sin tocar `Ans` ni `e1…`), `Interprete.restaurar(…)` (restaura sin reevaluar, en cualquier orden) y `Contexto.exportarDefiniciones()`.
+6. Las pruebas de interfaz empiezan cada una «como una instalación nueva» (`SesionLimpia`, regla exterior que borra lo guardado antes de abrir la actividad).
 
 ### [ ] 2C · Proyectos, JSON, CSV y tabuladas (1-2)
 - **Archivos:** `ui/proyectos/*`, `datos/{ProyectoRepositorio,ExportImportJson,CopiaRecuperacion,MigracionesTest}.kt`, `core/…/csv/{CsvLector,CsvEscritor}.kt`, `expr/FuncionTabulada.kt`, `plataforma/SelectorDocumentos.kt`, `ui/csv/*`.

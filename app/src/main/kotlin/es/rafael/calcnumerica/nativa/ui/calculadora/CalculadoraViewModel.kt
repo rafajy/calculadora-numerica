@@ -2,14 +2,17 @@ package es.rafael.calcnumerica.nativa.ui.calculadora
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Limites
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Trabajo
 import es.rafael.calcnumerica.core.common.Valor
-import es.rafael.calcnumerica.core.expr.Interprete
 import es.rafael.calcnumerica.core.expr.ModoAngulo
+import es.rafael.calcnumerica.nativa.datos.Reciente
 import es.rafael.calcnumerica.nativa.ejecucion.EjecutorCalculos
 import es.rafael.calcnumerica.nativa.ejecucion.EstadoTrabajo
+import es.rafael.calcnumerica.nativa.sesion.SesionCalculo
+import es.rafael.calcnumerica.nativa.ui.comoExpresion
 import es.rafael.calcnumerica.nativa.ui.diagnostico.SalidaExpresion
 import es.rafael.calcnumerica.nativa.ui.teclado.AccionTecla
 import es.rafael.calcnumerica.nativa.ui.teclado.FamiliaTeclas
@@ -53,6 +56,8 @@ data class EstadoCalculadora(
     val ans: Valor? = null,
     val funcionesUsuario: List<String> = emptyList(),
     val favoritas: Set<String> = emptySet(),
+    /** Panel de recientes/fijados (fijados primero). */
+    val recientes: List<Reciente> = emptyList(),
     /** Cuántos cálculos han terminado (con éxito o con error): para saber cuándo hay una salida nueva. */
     val calculos: Int = 0,
 )
@@ -62,13 +67,29 @@ data class EstadoCalculadora(
  * sistema (a petición), con deshacer/rehacer de 80 pasos. No se evalúa NADA mientras se escribe: los errores
  * solo aparecen al calcular (SPEC §3).
  */
-class CalculadoraViewModel : ViewModel() {
+class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
-    private val interprete = Interprete()
+    private val interprete = sesion.interprete
     private val historial = DeshacerRehacer<TextoEditable>(PASOS_DESHACER)
     private val _estado = MutableStateFlow(EstadoCalculadora())
     val estado: StateFlow<EstadoCalculadora> = _estado
     private var observador: Job? = null
+
+    init {
+        // lo que otras pantallas cambian en la sesión (funciones definidas, recientes, textos a insertar)
+        viewModelScope.launch {
+            sesion.definiciones.collect { d -> _estado.update { it.copy(funcionesUsuario = d.funciones.map { f -> f.nombre }) } }
+        }
+        viewModelScope.launch { sesion.recientes.collect { r -> _estado.update { it.copy(recientes = r) } } }
+        viewModelScope.launch {
+            sesion.insercionPendiente.collect { texto ->
+                if (texto != null) {
+                    sesion.consumirInsercion()
+                    cambiar(_estado.value.editor.insertar(texto))
+                }
+            }
+        }
+    }
 
     /** El resultado simple que todavía no se ha convertido en `eN` (se convierte al pasar al historial). */
     private var pendienteSimple = false
@@ -112,6 +133,29 @@ class CalculadoraViewModel : ViewModel() {
 
     /** Inserta `e<N>` (un resultado de la sesión) en el cursor. */
     fun insertarResultadoSesion(k: Int) = cambiar(_estado.value.editor.insertar("e$k"))
+
+    // ---------- salidas reutilizables ----------
+
+    /** Un nombre libre para sugerir al guardar un resultado en una variable. */
+    fun nombreSugerido(): String = sesion.nombreLibre("r")
+
+    /** «Guardar en variable»: guarda [valor] a precisión completa. [alTerminar] recibe el error (con mensaje en español) o `null`. */
+    fun guardarComoVariable(nombre: String, valor: Valor, alTerminar: (ErrorNumerico?) -> Unit) {
+        viewModelScope.launch { alTerminar(sesion.guardarComoVariable(nombre, valor)) }
+    }
+
+    /** Inserta en el cursor el valor de un reciente (a precisión completa, como expresión). */
+    fun insertarReciente(r: Reciente) {
+        r.valor.comoExpresion()?.let { cambiar(_estado.value.editor.insertar(it)) }
+    }
+
+    fun fijarReciente(id: Long, fijado: Boolean) {
+        viewModelScope.launch { sesion.fijarReciente(id, fijado) }
+    }
+
+    fun quitarReciente(id: Long) {
+        viewModelScope.launch { sesion.quitarReciente(id) }
+    }
 
     /** Inserta una función favorita (`sin(`) en el cursor. */
     fun insertarFavorita(nombre: String) = cambiar(_estado.value.editor.insertar("$nombre("))
@@ -169,17 +213,20 @@ class CalculadoraViewModel : ViewModel() {
         val texto = _estado.value.editor.texto
         if (texto.isBlank()) return
         val modo = _estado.value.modo
-        val antes = interprete.contexto.numeroResultados
-        val flujo = ejecutor.lanzar(
-            Trabajo { ctx -> interprete.ejecutar(texto, ctx, enSesion = modo == ModoCalculadora.HISTORIAL) },
-            Limites.Predeterminados,
-            largo = false,
-        )
         observador?.cancel()
         observador = viewModelScope.launch {
+            sesion.esperarCarga() // las variables guardadas tienen que estar cargadas antes de evaluar
+            val antes = interprete.contexto.numeroResultados
+            val flujo = ejecutor.lanzar(
+                Trabajo { ctx -> interprete.ejecutar(texto, ctx, enSesion = modo == ModoCalculadora.HISTORIAL) },
+                Limites.Predeterminados,
+                largo = false,
+            )
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<Valor>
-            val sesion = withContext(Dispatchers.Default) { vistaSesion() }
             val resultado = fin.resultado
+            if (resultado is Resultado.Exito && resultado.valor !is Valor.FuncionDefinida) sesion.registrarReciente(resultado.valor, texto)
+            sesion.sincronizar()
+            val vista = withContext(Dispatchers.Default) { vistaSesion() }
             if (resultado is Resultado.Exito) {
                 val valor = resultado.valor
                 if (modo == ModoCalculadora.SIMPLE) pendienteSimple = true
@@ -189,28 +236,27 @@ class CalculadoraViewModel : ViewModel() {
                         error = null,
                         salidaSimple = if (modo == ModoCalculadora.SIMPLE) valor else it.salidaSimple,
                         historial = if (modo == ModoCalculadora.HISTORIAL) {
-                            it.historial + EntradaHistorial(texto, valor, if (sesion.numero > antes) sesion.numero else null)
+                            it.historial + EntradaHistorial(texto, valor, if (vista.numero > antes) vista.numero else null)
                         } else {
                             it.historial
                         },
-                        ans = sesion.ans,
-                        funcionesUsuario = sesion.funciones,
+                        ans = vista.ans,
                         calculos = it.calculos + 1,
                     )
                 }
             } else {
                 _estado.update {
-                    it.copy(error = SalidaExpresion(texto, resultado), ans = sesion.ans, funcionesUsuario = sesion.funciones, calculos = it.calculos + 1)
+                    it.copy(error = SalidaExpresion(texto, resultado), ans = vista.ans, calculos = it.calculos + 1)
                 }
             }
         }
     }
 
-    private class VistaSesion(val numero: Int, val ans: Valor?, val funciones: List<String>)
+    private class VistaSesion(val numero: Int, val ans: Valor?)
 
     private fun vistaSesion(): VistaSesion {
         val c = interprete.contexto
-        return VistaSesion(numero = c.numeroResultados, ans = c.ans, funciones = c.nombresFunciones())
+        return VistaSesion(numero = c.numeroResultados, ans = c.ans)
     }
 
     companion object {

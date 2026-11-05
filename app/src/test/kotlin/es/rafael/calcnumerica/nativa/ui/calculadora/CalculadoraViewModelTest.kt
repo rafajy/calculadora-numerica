@@ -303,4 +303,59 @@ class CalculadoraViewModelTest {
         vm.insertarFavorita("cos")
         assertEquals("cos(", vm.texto())
     }
+
+    // ---------- fase 2B: salidas reutilizables ----------
+
+    @Test
+    fun `cada resultado entra en recientes y se inserta con todos sus decimales`() = runBlocking<Unit> {
+        val vm = CalculadoraViewModel()
+        vm.escribirYCalcular("0.1+0.2")
+        val e = withTimeout(10_000) { vm.estado.first { it.recientes.isNotEmpty() } }
+        assertEquals("0.1+0.2", e.recientes.single().expresion)
+        vm.insertarReciente(e.recientes.single())
+        assertEquals("0.30000000000000004", vm.texto())
+        vm.pulsar(AccionTecla.Insertar("+"))
+        vm.teclear("1")
+        assertEquals(1.3, numero(vm.calcularYEsperar().salidaSimple), 0.0)
+    }
+
+    @Test
+    fun `fijar y quitar recientes desde el ViewModel`() = runBlocking<Unit> {
+        val vm = CalculadoraViewModel()
+        for (k in 1..7) vm.escribirYCalcular("$k*10")
+        assertEquals(5, vm.estado.value.recientes.size)
+        val id = vm.estado.value.recientes.last().id
+        vm.fijarReciente(id, true)
+        assertEquals(id, vm.estado.value.recientes.first().id)
+        vm.quitarReciente(id)
+        assertEquals(4, vm.estado.value.recientes.size)
+    }
+
+    @Test
+    fun `guardar el resultado en una variable y usarla en la calculadora`() = runBlocking<Unit> {
+        val vm = CalculadoraViewModel()
+        vm.escribirYCalcular("f(x)=x^2+1")
+        val valor = vm.escribirYCalcular("f(3)").salidaSimple!!
+        var error: ErrorNumerico? = ErrorNumerico.Cancelado
+        assertEquals("r", vm.nombreSugerido())
+        vm.guardarComoVariable("r", valor) { error = it }
+        assertNull(error)
+        assertEquals("r_2", vm.nombreSugerido())
+        assertEquals(20.0, numero(vm.escribirYCalcular("2*r").salidaSimple), 0.0)
+        vm.guardarComoVariable("pi", valor) { error = it }
+        assertTrue("un nombre reservado devuelve su error", error is ErrorNumerico.ExpresionInvalida)
+    }
+
+    @Test
+    fun `lo que otra pantalla pide insertar aparece en el editor y las funciones en Mis f x`() = runBlocking<Unit> {
+        val sesion = es.rafael.calcnumerica.nativa.sesion.SesionCalculo()
+        val vm = CalculadoraViewModel(sesion)
+        sesion.definir("area(r)=pi*r^2")
+        assertEquals(listOf("area"), vm.estado.value.funcionesUsuario)
+        sesion.pedirInsercion("area(")
+        assertEquals("area(", vm.texto())
+        assertNull("se consume una sola vez", sesion.insercionPendiente.value)
+        vm.teclear("1)")
+        assertEquals(Math.PI, numero(vm.calcularYEsperar().salidaSimple), 0.0)
+    }
 }

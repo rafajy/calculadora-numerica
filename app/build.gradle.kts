@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
     // Kotlin va integrado en AGP 9: no se aplica org.jetbrains.kotlin.android.
 }
 
@@ -50,11 +51,21 @@ android {
         warningsAsErrors = false
     }
 
+    sourceSets {
+        // los esquemas exportados son recursos de las pruebas en dispositivo (MigrationTestHelper)
+        getByName("androidTest").assets.directories.add("$projectDir/schemas")
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+}
+
+// Room exporta el esquema de cada versión de la base de datos (la prueba de migración lo necesita, R11).
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 kotlin {
@@ -75,6 +86,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)
@@ -88,6 +103,7 @@ dependencies {
     // Compose arrastra Espresso 3.5.0, que falla en Android 17 (InputManager.getInstance).
     androidTestImplementation(libs.androidx.test.espresso.core)
     androidTestImplementation(libs.kotlin.test)
+    androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(testFixtures(project(":core")))
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)

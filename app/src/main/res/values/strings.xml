@@ -145,4 +145,38 @@
     <string name="mod_practicas">Prácticas</string>
     <string name="mod_modo_docente">Modo docente</string>
     <string name="mod_diagnostico">Diagnóstico</string>
+
+    <!-- Variables, funciones y salidas reutilizables (fase 2B) -->
+    <string name="accion_insertar">Insertar</string>
+    <string name="accion_editar">Editar</string>
+    <string name="accion_duplicar">Duplicar</string>
+    <string name="accion_eliminar">Eliminar</string>
+    <string name="accion_grafica">Gráfica</string>
+    <string name="accion_guardar">Guardar</string>
+    <string name="accion_fijar">Fijar</string>
+    <string name="accion_desfijar">Desfijar</string>
+    <string name="accion_quitar">Quitar</string>
+    <string name="accion_cerrar">Cerrar</string>
+    <string name="accion_cancelar">Cancelar</string>
+    <string name="guardar_titulo">Guardar en variable</string>
+    <string name="guardar_nombre">Nombre</string>
+    <string name="guardar_confirmar">Guardar</string>
+    <string name="guardar_boton">Guardar en variable</string>
+    <string name="recientes_titulo">Últimos resultados (%1$d)</string>
+    <string name="recientes_vacio">Todavía no hay resultados.</string>
+    <string name="calc_recientes">Resultados recientes</string>
+    <string name="vf_titulo">Variables y funciones</string>
+    <string name="vf_variables">Variables (%1$d)</string>
+    <string name="vf_funciones">Funciones (%1$d)</string>
+    <string name="vf_nueva_variable">Nueva variable</string>
+    <string name="vf_editar_variable">Editar variable</string>
+    <string name="vf_nueva_funcion">Nueva función</string>
+    <string name="vf_editar_funcion">Editar función</string>
+    <string name="vf_sin_variables">No hay variables. Se crean escribiendo a = 3 en la calculadora, con «Nueva variable» o guardando un resultado.</string>
+    <string name="vf_sin_funciones">No hay funciones. Se crean escribiendo f(x) = x^2 en la calculadora o con «Nueva función».</string>
+    <string name="vf_expresion">Expresión o valor</string>
+    <string name="vf_parametros">Parámetros (separados por comas)</string>
+    <string name="vf_cuerpo">Cuerpo de la función</string>
+    <string name="vf_eliminar_titulo">¿Eliminar «%1$s»?</string>
+    <string name="vf_eliminar_texto">Se borra de la sesión y de lo guardado. Si otras definiciones la usan, no se podrá eliminar.</string>
 </resources>

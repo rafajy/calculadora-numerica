@@ -30,6 +30,78 @@ class Interprete(val contexto: Contexto = Contexto()) {
     fun ejecutar(texto: String, ctx: ContextoCalculo = ContextoLimitado(Limites.Predeterminados), enSesion: Boolean = true): Resultado<Valor> =
         synchronized(contexto) { ejecutarProtegido(Trabajo { c -> ejecutarTexto(texto, c, enSesion) }, ctx) }
 
+    /**
+     * Ejecuta SOLO definiciones (`nombre = expresión` o `f(x) = …`, separadas por `;`) sin tocar `Ans` ni `e1, e2…`:
+     * es lo que usa el gestor de variables y funciones. Devuelve el error (con su posición) o `null` si fue bien.
+     */
+    fun definir(texto: String, ctx: ContextoCalculo = ContextoLimitado(Limites.Predeterminados)): ErrorNumerico? =
+        synchronized(contexto) {
+            val sentencias = when (val parseo = Parser.parsear(texto)) {
+                is Parseo.Error -> return@synchronized parseo.error
+                is Parseo.Ok -> parseo.sentencias
+            }
+            for (s in sentencias) {
+                if (s is SentenciaExpresion) {
+                    return@synchronized ErrorNumerico.ExpresionInvalida(s.pos, "solo se admiten definiciones: nombre = expresión, o f(x) = expresión")
+                }
+            }
+            val resultado = ejecutarProtegido(
+                Trabajo { c ->
+                    for (s in sentencias) {
+                        try {
+                            when (s) {
+                                is SentenciaAsignacion -> asignar(s, c, enSesion = false, registrar = false)
+                                is SentenciaFuncion -> definirFuncion(s)
+                                is SentenciaExpresion -> Unit
+                            }
+                        } catch (e: ErrorEvaluacion) {
+                            return@Trabajo Resultado.fallo(e.error)
+                        }
+                    }
+                    Resultado.exito(Valor.Escalar(0.0), CriterioParada.MetodoDirecto, MetodoId.EVALUAR_EXPRESION)
+                },
+                ctx,
+            )
+            (resultado as? Resultado.Fallo)?.error
+        }
+
+    /**
+     * Restaura definiciones guardadas (en cualquier orden: ya se validaron al crearlas, así que no se vuelven a
+     * evaluar; las variables vivas se evalúan al usarlas). Devuelve los nombres que no se pudieron restaurar
+     * (texto corrupto), que se omiten.
+     */
+    fun restaurar(definiciones: List<DefinicionGuardada>): List<String> = synchronized(contexto) {
+        val omitidas = ArrayList<String>()
+        for (d in definiciones) {
+            val ok = when (d) {
+                is DefinicionGuardada.VariableFija -> {
+                    val valido = Nombres.esIdentificador(d.nombre) && Nombres.motivoReservado(d.nombre) == null
+                    if (valido) contexto.guardarVariable(d.nombre, Contexto.Constante(d.valor))
+                    valido
+                }
+                is DefinicionGuardada.VariableViva -> restaurarViva(d)
+                is DefinicionGuardada.Funcion -> restaurarFuncion(d)
+            }
+            if (!ok) omitidas.add(d.nombre)
+        }
+        omitidas
+    }
+
+    private fun restaurarViva(d: DefinicionGuardada.VariableViva): Boolean {
+        val s = (Parser.parsear("${d.nombre}=${d.fuente}") as? Parseo.Ok)?.sentencias?.singleOrNull() as? SentenciaAsignacion ?: return false
+        if (s.nombre != d.nombre) return false
+        contexto.guardarVariable(d.nombre, Contexto.Viva(s.nodo, s.fuente, s.nodo.referencias()))
+        return true
+    }
+
+    private fun restaurarFuncion(d: DefinicionGuardada.Funcion): Boolean {
+        val texto = "${d.nombre}(${d.parametros.joinToString(",")})=${d.cuerpo}"
+        val s = (Parser.parsear(texto) as? Parseo.Ok)?.sentencias?.singleOrNull() as? SentenciaFuncion ?: return false
+        if (s.nombre != d.nombre) return false
+        contexto.guardarFuncion(Contexto.FuncionUsuario(s.nombre, s.parametros, s.cuerpo, s.fuente, s.cuerpo.referencias(s.parametros.toSet())))
+        return true
+    }
+
     /** Valor actual de una variable o función por su nombre, sin tocar el historial; `null` si no existe o falla. */
     fun valorDe(nombre: String): Valor? = synchronized(contexto) {
         try {
@@ -71,7 +143,7 @@ class Interprete(val contexto: Contexto = Contexto()) {
         is SentenciaFuncion -> definirFuncion(s)
     }
 
-    private fun asignar(s: SentenciaAsignacion, ctx: ContextoCalculo, enSesion: Boolean): Valor {
+    private fun asignar(s: SentenciaAsignacion, ctx: ContextoCalculo, enSesion: Boolean, registrar: Boolean = true): Valor {
         contexto.validarNombreNuevo(s.nombre, s.posNombre, esFuncion = false)?.let { throw ErrorEvaluacion(it) }
         val referencias = s.nodo.referencias()
         contexto.rutaCircular(s.nombre, referencias)?.let { throw ErrorEvaluacion(ErrorNumerico.DependenciaCircular(it)) }
@@ -82,7 +154,7 @@ class Interprete(val contexto: Contexto = Contexto()) {
             s.nombre,
             if (instantanea) Contexto.Constante(valor) else Contexto.Viva(s.nodo, s.fuente, referencias),
         )
-        contexto.registrar(valor, enSesion)
+        if (registrar) contexto.registrar(valor, enSesion)
         return valor
     }
 

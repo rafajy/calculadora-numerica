@@ -44,6 +44,19 @@ private fun Exacto.valorAbsoluto(): Exacto = when {
     else -> Exacto.MultiploDePi(-num, den)
 }
 
+/**
+ * El valor como TEXTO DEL LENGUAJE, a precisión completa (punto decimal; `Double.toString` es la representación más corta que
+ * recupera el mismo `double`): lo que se inserta en el editor desde los recientes y lo que se edita en una variable
+ * fija. `null` si no tiene forma de expresión (tablas, funciones tabuladas, vectores complejos).
+ */
+fun Valor.comoExpresion(): String? = when (this) {
+    is Valor.Escalar -> valor.toString()
+    is Valor.Complejo -> "(${re}${if (im < 0 || (im == 0.0 && 1.0 / im < 0)) "-" else "+"}${abs(im)}*i)"
+    is Valor.Vector -> (0 until tamano).joinToString(",", "[", "]") { this[it].toString() }
+    is Valor.Matriz -> (0 until filas).joinToString(",", "[", "]") { i -> (0 until columnas).joinToString(",", "[", "]") { j -> this[i, j].toString() } }
+    else -> null
+}
+
 /** Presentación provisional de un [Valor]; el formato final (redondeo, notación) llega en la fase 2B. */
 fun Valor.comoTexto(): String = when (this) {
     is Valor.Escalar -> valor.aTexto()

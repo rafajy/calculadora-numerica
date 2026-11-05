@@ -7,12 +7,18 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import es.rafael.calcnumerica.core.common.ConSalidas
+import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.OrigenError
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
@@ -24,10 +30,16 @@ import es.rafael.calcnumerica.nativa.ui.conDecimales
 import es.rafael.calcnumerica.nativa.ui.nombreRes
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 
+/** Cómo guardar un resultado en una variable (SPEC §3, «Guardar en variable» en CUALQUIER resultado de CUALQUIER módulo). */
+class AccionGuardar(
+    val nombreSugerido: () -> String,
+    val onGuardar: (nombre: String, valor: Valor, alTerminar: (ErrorNumerico?) -> Unit) -> Unit,
+)
+
 /**
  * Presenta un [Resultado] en el formato común: valor, error estimado, residuo, iteraciones,
- * criterio de parada y avisos. Un fallo NUNCA se presenta como resultado. Se ampliará con
- * "Guardar en variable" en la fase 2B.
+ * criterio de parada y avisos. Un fallo NUNCA se presenta como resultado. Con [guardar], cada
+ * valor de la salida (escalar, vector, matriz, tabla…) tiene su botón «Guardar en variable».
  *
  * @param referencia valor esperado (solo en diagnóstico), para mostrar la diferencia.
  * @param sufijo se añade a las etiquetas de prueba para poder mostrar dos tarjetas a la vez.
@@ -39,7 +51,9 @@ fun ResultadoCard(
     modifier: Modifier = Modifier,
     referencia: Double? = null,
     sufijo: String = "",
+    guardar: AccionGuardar? = null,
 ) {
+    var guardando by remember { mutableStateOf<Valor?>(null) }
     val exito = resultado is Resultado.Exito
     Card(
         modifier = modifier.fillMaxWidth().testTag("tarjeta_resultado$sufijo"),
@@ -51,11 +65,14 @@ fun ResultadoCard(
             when (resultado) {
                 is Resultado.Exito -> {
                     Text(stringResource(R.string.res_titulo_exito), style = MaterialTheme.typography.titleMedium)
-                    for (salida in resultado.valor.salidas()) {
+                    for ((k, salida) in resultado.valor.salidas().withIndex()) {
                         val v = salida.valor
                         Text(stringResource(R.string.res_valor, v.comoTexto()), style = EstiloNumerico, modifier = Modifier.testTag("texto_valor$sufijo"))
                         v.exactoComoTexto()?.let {
                             Text(stringResource(R.string.res_exacto, it), style = EstiloNumerico, modifier = Modifier.testTag("texto_exacto$sufijo"))
+                        }
+                        if (guardar != null && v !is Valor.FuncionDefinida) {
+                            TextButton(onClick = { guardando = v }, modifier = Modifier.testTag("boton_guardar${sufijo}_$k")) { Text(stringResource(R.string.guardar_boton)) }
                         }
                         if (referencia != null && v is Valor.Escalar) {
                             Text(stringResource(R.string.diag_referencia, referencia.aTexto()), style = EstiloNumerico)
@@ -98,6 +115,14 @@ fun ResultadoCard(
             }
             duracionMs?.let { Text(stringResource(R.string.res_tiempo, (it / 1000.0).conDecimales(2))) }
         }
+    }
+    val valorAGuardar = guardando
+    if (guardar != null && valorAGuardar != null) {
+        DialogoGuardarVariable(
+            sugerencia = guardar.nombreSugerido(),
+            onGuardar = { nombre, alTerminar -> guardar.onGuardar(nombre, valorAGuardar, alTerminar) },
+            onCerrar = { guardando = null },
+        )
     }
 }
 

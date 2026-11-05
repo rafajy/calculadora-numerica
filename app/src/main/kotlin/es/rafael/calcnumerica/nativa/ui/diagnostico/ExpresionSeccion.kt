@@ -35,6 +35,7 @@ import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.expr.ModoAngulo
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ui.comoTexto
+import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 
@@ -45,6 +46,7 @@ fun SeccionExpresion(
     onCalcular: (String) -> Unit,
     modifier: Modifier = Modifier,
     onModoAngulo: (ModoAngulo) -> Unit = {},
+    guardar: AccionGuardar? = null,
 ) {
     // El texto vive aquí (no en el ViewModel): así el cursor no salta al teclear y sobrevive a la rotación.
     var campo by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
@@ -69,7 +71,7 @@ fun SeccionExpresion(
         Button(onClick = { onCalcular(campo.text) }, modifier = Modifier.fillMaxWidth().testTag("boton_calcular")) {
             Text(stringResource(R.string.expr_calcular))
         }
-        estado.salidaExpresion?.let { SalidaExpresionVista(it) }
+        estado.salidaExpresion?.let { SalidaExpresionVista(it, guardar) }
         if (estado.ans != null || estado.variables.isNotEmpty() || estado.funciones.isNotEmpty()) TarjetaSesion(estado)
     }
 }
@@ -103,13 +105,13 @@ internal fun posicionDelError(error: ErrorNumerico): Int? = when (error) {
 }
 
 @Composable
-internal fun SalidaExpresionVista(salida: SalidaExpresion) {
+internal fun SalidaExpresionVista(salida: SalidaExpresion, guardar: AccionGuardar? = null) {
     val resultado = salida.resultado
     val posicion = (resultado as? Resultado.Fallo)?.let { posicionDelError(it.error) }
     if (resultado is Resultado.Fallo && posicion != null) {
         ErrorConPosicion(texto = salida.texto, posicion = posicion, mensaje = resultado.error.mensaje)
     } else {
-        ResultadoCard(resultado, duracionMs = null, sufijo = "_expr")
+        ResultadoCard(resultado, duracionMs = null, sufijo = "_expr", guardar = guardar)
     }
 }
 

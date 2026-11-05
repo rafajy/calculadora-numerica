@@ -64,6 +64,19 @@ class Contexto {
     @Synchronized
     fun resultadoDeSesion(n: Int): Valor? = if (n in 1..sesion.size) sesion[n - 1] else null
 
+    /**
+     * Las definiciones actuales (primero las variables, luego las funciones, cada grupo en orden de creación) para
+     * guardarlas. Ver [Interprete.restaurar].
+     */
+    @Synchronized
+    fun exportarDefiniciones(): List<DefinicionGuardada> =
+        variables.map { (nombre, d) ->
+            when (d) {
+                is Constante -> DefinicionGuardada.VariableFija(nombre, d.valor)
+                is Viva -> DefinicionGuardada.VariableViva(nombre, d.fuente)
+            }
+        } + funciones.values.map { DefinicionGuardada.Funcion(it.nombre, it.parametros, it.fuente) }
+
     @Synchronized
     fun nombresVariables(): List<String> = variables.keys.toList()
 
@@ -82,6 +95,10 @@ class Contexto {
 
     @Synchronized
     internal fun esDefinido(nombre: String): Boolean = nombre in variables || nombre in funciones
+
+    /** ¿Hay una variable o función con ese nombre? */
+    @Synchronized
+    fun esDefinidoPublico(nombre: String): Boolean = esDefinido(nombre) || Nombres.motivoReservado(nombre) != null
 
     // ---------- escritura ----------
 

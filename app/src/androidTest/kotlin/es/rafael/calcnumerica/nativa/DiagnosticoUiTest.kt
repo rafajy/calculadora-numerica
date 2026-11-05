@@ -42,14 +42,17 @@ import es.rafael.calcnumerica.nativa.ui.theme.CalculadoraTheme
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
+import org.junit.rules.RuleChain
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /** Interfaz real: navegación, Atrás, expresiones, cálculo con progreso y cancelación. */
 @RunWith(AndroidJUnit4::class)
 class DiagnosticoUiTest {
+    private val regla = createAndroidComposeRule<MainActivity>()
+
     @get:Rule
-    val regla = createAndroidComposeRule<MainActivity>()
+    val cadena: RuleChain = RuleChain.outerRule(SesionLimpia()).around(regla)
 
     /** La pantalla principal es la calculadora: el diagnóstico se abre desde el catálogo de módulos. */
     @Before

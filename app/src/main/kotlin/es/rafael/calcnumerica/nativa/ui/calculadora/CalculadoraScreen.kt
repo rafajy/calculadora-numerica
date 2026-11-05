@@ -2,7 +2,8 @@ package es.rafael.calcnumerica.nativa.ui.calculadora
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,11 +43,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.expr.ModoAngulo
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.datos.Reciente
+import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
+import es.rafael.calcnumerica.nativa.ui.componentes.DialogoGuardarVariable
+import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 import es.rafael.calcnumerica.nativa.ui.comoTexto
 import es.rafael.calcnumerica.nativa.ui.diagnostico.ErrorConPosicion
 import es.rafael.calcnumerica.nativa.ui.diagnostico.SalidaExpresion
@@ -58,32 +62,37 @@ import es.rafael.calcnumerica.nativa.ui.teclado.PerfilTeclado
 import es.rafael.calcnumerica.nativa.ui.teclado.Teclado
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 
-/** Lo que la calculadora puede pedir. */
+/** Lo que la calculadora puede pedir. Todo es opcional: las pruebas de diseño usan [Vacias]. */
 class AccionesCalculadora(
-    val onTecla: (AccionTecla) -> Unit,
-    val onCursor: (Int) -> Unit,
-    val onTexto: (String, Int) -> Unit,
-    val onCalcular: () -> Unit,
-    val onDeshacer: () -> Unit,
-    val onRehacer: () -> Unit,
-    val onFamilia: (FamiliaTeclas) -> Unit,
-    val onPerfil: (PerfilTeclado) -> Unit,
-    val onTecladoSistema: () -> Unit,
-    val onModoAngulo: (ModoAngulo) -> Unit,
-    val onModo: (ModoCalculadora) -> Unit,
-    val onFavorita: (String) -> Unit,
-    val onInsertarFavorita: (String) -> Unit,
-    val onInsertarSesion: (Int) -> Unit,
-    val onModulos: () -> Unit,
+    val onTecla: (AccionTecla) -> Unit = {},
+    val onCursor: (Int) -> Unit = {},
+    val onTexto: (String, Int) -> Unit = { _, _ -> },
+    val onCalcular: () -> Unit = {},
+    val onDeshacer: () -> Unit = {},
+    val onRehacer: () -> Unit = {},
+    val onFamilia: (FamiliaTeclas) -> Unit = {},
+    val onPerfil: (PerfilTeclado) -> Unit = {},
+    val onTecladoSistema: () -> Unit = {},
+    val onModoAngulo: (ModoAngulo) -> Unit = {},
+    val onModo: (ModoCalculadora) -> Unit = {},
+    val onFavorita: (String) -> Unit = {},
+    val onInsertarFavorita: (String) -> Unit = {},
+    val onInsertarSesion: (Int) -> Unit = {},
+    val onModulos: () -> Unit = {},
+    /** «Guardar en variable» (salida simple, entradas del historial y recientes). */
+    val guardar: AccionGuardar? = null,
+    val onInsertarReciente: (Reciente) -> Unit = {},
+    val onFijarReciente: (Long, Boolean) -> Unit = { _, _ -> },
+    val onQuitarReciente: (Long) -> Unit = {},
 ) {
     companion object {
-        val Vacias = AccionesCalculadora({}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        val Vacias = AccionesCalculadora()
     }
 }
 
 /** Pantalla principal (SPEC §2): la calculadora, con estado propio (ViewModel). */
 @Composable
-fun CalculadoraScreen(onModulos: () -> Unit, viewModel: CalculadoraViewModel = viewModel()) {
+fun CalculadoraScreen(onModulos: () -> Unit, viewModel: CalculadoraViewModel = viewModelConSesion { CalculadoraViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     CalculadoraContenido(
         estado = estado,
@@ -103,6 +112,10 @@ fun CalculadoraScreen(onModulos: () -> Unit, viewModel: CalculadoraViewModel = v
             onInsertarFavorita = viewModel::insertarFavorita,
             onInsertarSesion = viewModel::insertarResultadoSesion,
             onModulos = onModulos,
+            guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
+            onInsertarReciente = viewModel::insertarReciente,
+            onFijarReciente = viewModel::fijarReciente,
+            onQuitarReciente = viewModel::quitarReciente,
         ),
     )
 }
@@ -114,32 +127,60 @@ fun CalculadoraScreen(onModulos: () -> Unit, viewModel: CalculadoraViewModel = v
  */
 @Composable
 fun CalculadoraContenido(estado: EstadoCalculadora, acciones: AccionesCalculadora, modifier: Modifier = Modifier) {
+    var guardando by remember { mutableStateOf<Valor?>(null) }
+    var recientesAbierto by remember { mutableStateOf(false) }
+    val abrirGuardar = { v: Valor -> if (acciones.guardar != null && v !is Valor.FuncionDefinida) guardando = v }
     Scaffold(modifier = modifier) { relleno ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(relleno)) {
             val alto = maxHeight
             if (maxWidth > alto) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Cabecera(estado, acciones)
+                        Cabecera(estado, acciones) { recientesAbierto = true }
                         BarraDeAcciones(estado, acciones)
                         EditorExpresion(estado.editor, estado.tecladoSistema, acciones.onCursor, acciones.onTexto, acciones.onCalcular)
-                        ZonaSalida(estado, acciones, Modifier.weight(1f))
+                        ZonaSalida(estado, acciones, Modifier.weight(1f), abrirGuardar)
                         BotonCalcular("boton_calcular_abajo", acciones.onCalcular)
                     }
                     TecladoDe(estado, acciones, Modifier.weight(1f).fillMaxHeight(), alturaFila = null)
                 }
             } else {
                 Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Cabecera(estado, acciones)
+                    Cabecera(estado, acciones) { recientesAbierto = true }
                     BarraDeAcciones(estado, acciones)
                     EditorExpresion(estado.editor, estado.tecladoSistema, acciones.onCursor, acciones.onTexto, acciones.onCalcular)
-                    ZonaSalida(estado, acciones, Modifier.weight(1f))
+                    ZonaSalida(estado, acciones, Modifier.weight(1f), abrirGuardar)
                     // las teclas son pequeñas a propósito (7 filas × 6 columnas + 8 pestañas): más altas si hay sitio
                     TecladoDe(estado, acciones, Modifier, alturaFila = if (alto >= 720.dp) 42.dp else 36.dp)
                     BotonCalcular("boton_calcular_abajo", acciones.onCalcular)
                 }
             }
         }
+    }
+    val aGuardar = guardando
+    val accionGuardar = acciones.guardar
+    if (aGuardar != null && accionGuardar != null) {
+        DialogoGuardarVariable(
+            sugerencia = accionGuardar.nombreSugerido(),
+            onGuardar = { nombre, alTerminar -> accionGuardar.onGuardar(nombre, aGuardar, alTerminar) },
+            onCerrar = { guardando = null },
+        )
+    }
+    if (recientesAbierto) {
+        PanelRecientes(
+            recientes = estado.recientes,
+            onInsertar = {
+                acciones.onInsertarReciente(it)
+                recientesAbierto = false
+            },
+            onGuardar = {
+                recientesAbierto = false
+                abrirGuardar(it.valor)
+            },
+            onFijar = acciones.onFijarReciente,
+            onQuitar = acciones.onQuitarReciente,
+            onCerrar = { recientesAbierto = false },
+        )
     }
 }
 
@@ -166,7 +207,7 @@ private fun BotonCalcular(etiqueta: String, onCalcular: () -> Unit, modifier: Mo
 
 /** Modo de cálculo, unidad de ángulo, perfil de teclado y acceso al catálogo. */
 @Composable
-private fun Cabecera(estado: EstadoCalculadora, acciones: AccionesCalculadora) {
+private fun Cabecera(estado: EstadoCalculadora, acciones: AccionesCalculadora, onRecientes: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         val historial = estado.modo == ModoCalculadora.HISTORIAL
@@ -187,6 +228,14 @@ private fun Cabecera(estado: EstadoCalculadora, acciones: AccionesCalculadora) {
         IconButton(onClick = { menu = true }, modifier = Modifier.testTag("boton_perfil")) {
             Text(stringResource(R.string.icono_mas), style = MaterialTheme.typography.titleLarge)
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.calc_recientes)) },
+                    onClick = {
+                        menu = false
+                        onRecientes()
+                    },
+                    modifier = Modifier.testTag("menu_recientes"),
+                )
                 for (p in PerfilTeclado.entries) {
                     DropdownMenuItem(
                         text = { Text(stringResource(p.nombre)) },
@@ -232,7 +281,7 @@ private fun BarraDeAcciones(estado: EstadoCalculadora, acciones: AccionesCalcula
  * `eN = resultado` debajo (pulsable para insertar `eN`). El error (si lo hay) va debajo, con el carácter señalado.
  */
 @Composable
-private fun ZonaSalida(estado: EstadoCalculadora, acciones: AccionesCalculadora, modifier: Modifier) {
+private fun ZonaSalida(estado: EstadoCalculadora, acciones: AccionesCalculadora, modifier: Modifier, onGuardar: (Valor) -> Unit) {
     val desplazamiento = rememberScrollState()
     // lo último escrito/calculado siempre a la vista
     LaunchedEffect(estado.historial.size, estado.modo, estado.error) { desplazamiento.scrollTo(desplazamiento.maxValue) }
@@ -245,15 +294,15 @@ private fun ZonaSalida(estado: EstadoCalculadora, acciones: AccionesCalculadora,
             }
         }
         when (estado.modo) {
-            ModoCalculadora.SIMPLE -> estado.salidaSimple?.let { SalidaSimple(it) }
-            ModoCalculadora.HISTORIAL -> for (entrada in estado.historial) EntradaVista(entrada, acciones.onInsertarSesion)
+            ModoCalculadora.SIMPLE -> estado.salidaSimple?.let { SalidaSimple(it, acciones.guardar != null, onGuardar) }
+            ModoCalculadora.HISTORIAL -> for (entrada in estado.historial) EntradaVista(entrada, acciones.onInsertarSesion, onGuardar)
         }
         estado.error?.let { ErrorDeCalculo(it) }
     }
 }
 
 @Composable
-private fun SalidaSimple(valor: Valor) {
+private fun SalidaSimple(valor: Valor, puedeGuardar: Boolean, onGuardar: (Valor) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(end = 4.dp), horizontalAlignment = androidx.compose.ui.Alignment.End) {
         Text(
             valor.comoTexto(),
@@ -264,19 +313,24 @@ private fun SalidaSimple(valor: Valor) {
         valor.exactoComoTexto()?.let {
             Text(stringResource(R.string.res_exacto, it), style = EstiloNumerico, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("salida_exacta"))
         }
+        if (puedeGuardar && valor !is Valor.FuncionDefinida) {
+            TextButton(onClick = { onGuardar(valor) }, modifier = Modifier.testTag("boton_guardar_salida")) { Text(stringResource(R.string.guardar_boton)) }
+        }
     }
 }
 
 /** Expresiones y resultados del historial, con la misma letra y pequeña: cabe más información en pantalla. */
 private val TAMANO_HISTORIAL = 14.sp
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EntradaVista(entrada: EntradaHistorial, onInsertar: (Int) -> Unit) {
+private fun EntradaVista(entrada: EntradaHistorial, onInsertar: (Int) -> Unit, onGuardar: (Valor) -> Unit) {
     val k = entrada.k
     Column(
         Modifier
             .fillMaxWidth()
-            .then(if (k != null) Modifier.clickable { onInsertar(k) } else Modifier)
+            // toque: inserta eN; pulsación larga: «Guardar en variable»
+            .combinedClickable(onClick = { if (k != null) onInsertar(k) }, onLongClick = { onGuardar(entrada.valor) })
             .padding(end = 4.dp),
         horizontalAlignment = androidx.compose.ui.Alignment.End,
     ) {

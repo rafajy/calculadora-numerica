@@ -25,10 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import es.rafael.calcnumerica.core.expr.ModoAngulo
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 import es.rafael.calcnumerica.nativa.ejecucion.EstadoTrabajo
+import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
 
 /** Lo que la pantalla puede pedir; agrupado para no pasar seis lambdas sueltas. */
@@ -40,6 +41,7 @@ class AccionesDiagnostico(
     val onCancelar: () -> Unit,
     val onEntorno: () -> Unit,
     val onModoAngulo: (ModoAngulo) -> Unit = {},
+    val guardar: AccionGuardar? = null,
 ) {
     companion object {
         val Vacias = AccionesDiagnostico({}, {}, {}, {}, {}, {}, {})
@@ -48,7 +50,7 @@ class AccionesDiagnostico(
 
 /** Pantalla de diagnóstico, con estado propio (ViewModel). */
 @Composable
-fun DiagnosticoScreen(onEntorno: () -> Unit, viewModel: DiagnosticoViewModel = viewModel()) {
+fun DiagnosticoScreen(onEntorno: () -> Unit, viewModel: DiagnosticoViewModel = viewModelConSesion { DiagnosticoViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     DiagnosticoContenido(
         estado = estado,
@@ -60,6 +62,7 @@ fun DiagnosticoScreen(onEntorno: () -> Unit, viewModel: DiagnosticoViewModel = v
             onCancelar = viewModel::cancelar,
             onEntorno = onEntorno,
             onModoAngulo = viewModel::cambiarModoAngulo,
+            guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         ),
     )
 }
@@ -94,7 +97,7 @@ fun DiagnosticoContenido(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SeccionExpresion(estado, acciones.onCalcular, onModoAngulo = acciones.onModoAngulo)
+            SeccionExpresion(estado, acciones.onCalcular, onModoAngulo = acciones.onModoAngulo, guardar = acciones.guardar)
             HorizontalDivider()
             Text(stringResource(R.string.diag_sumas_titulo), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.diag_intro), style = MaterialTheme.typography.bodyMedium)
@@ -110,7 +113,7 @@ fun DiagnosticoContenido(
             when (val t = estado.trabajo) {
                 EstadoTrabajo.Inactivo -> Unit
                 is EstadoTrabajo.EnCurso -> TarjetaProgreso(t, acciones.onCancelar)
-                is EstadoTrabajo.Terminado -> ResultadoCard(t.resultado, estado.duracionMs, referencia = estado.referencia)
+                is EstadoTrabajo.Terminado -> ResultadoCard(t.resultado, estado.duracionMs, referencia = estado.referencia, guardar = acciones.guardar)
             }
         }
     }

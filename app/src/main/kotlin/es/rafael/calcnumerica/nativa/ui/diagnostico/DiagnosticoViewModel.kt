@@ -7,10 +7,11 @@ import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.SumaCompensada
 import es.rafael.calcnumerica.core.common.Trabajo
 import es.rafael.calcnumerica.core.common.Valor
-import es.rafael.calcnumerica.core.expr.Interprete
 import es.rafael.calcnumerica.core.expr.ModoAngulo
 import es.rafael.calcnumerica.nativa.ejecucion.EjecutorCalculos
 import es.rafael.calcnumerica.nativa.ejecucion.EstadoTrabajo
+import es.rafael.calcnumerica.nativa.sesion.SesionCalculo
+import es.rafael.calcnumerica.core.common.ErrorNumerico
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,10 +41,10 @@ data class EstadoDiagnostico(
     val modoAngulo: ModoAngulo = ModoAngulo.RADIANES,
 )
 
-class DiagnosticoViewModel : ViewModel() {
+class DiagnosticoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val ejecutorExpresiones = EjecutorCalculos(viewModelScope)
-    private val interprete = Interprete()
+    private val interprete = sesion.interprete
     private val _estado = MutableStateFlow(EstadoDiagnostico())
     val estado: StateFlow<EstadoDiagnostico> = _estado
     private var observador: Job? = null
@@ -54,17 +55,19 @@ class DiagnosticoViewModel : ViewModel() {
      * fuera del hilo principal y es cancelable, como cualquier cálculo.
      */
     fun calcular(texto: String) {
-        val flujo = ejecutorExpresiones.lanzar(Trabajo { ctx -> interprete.ejecutar(texto, ctx) }, Limites.Predeterminados, largo = false)
         observadorExpresion?.cancel()
         observadorExpresion = viewModelScope.launch {
+            sesion.esperarCarga()
+            val flujo = ejecutorExpresiones.lanzar(Trabajo { ctx -> interprete.ejecutar(texto, ctx) }, Limites.Predeterminados, largo = false)
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<Valor>
-            val sesion = withContext(Dispatchers.Default) { vistaSesion() }
+            sesion.sincronizar()
+            val vista = withContext(Dispatchers.Default) { vistaSesion() }
             _estado.update {
                 it.copy(
                     salidaExpresion = SalidaExpresion(texto, fin.resultado),
-                    ans = sesion.ans,
-                    variables = sesion.variables,
-                    funciones = sesion.funciones,
+                    ans = vista.ans,
+                    variables = vista.variables,
+                    funciones = vista.funciones,
                 )
             }
         }
@@ -75,6 +78,13 @@ class DiagnosticoViewModel : ViewModel() {
         interprete.contexto.modoAngulo = modo
         _estado.update { it.copy(modoAngulo = modo) }
     }
+
+    /** «Guardar en variable» desde cualquier tarjeta de resultado de este módulo. */
+    fun guardarComoVariable(nombre: String, valor: Valor, alTerminar: (ErrorNumerico?) -> Unit) {
+        viewModelScope.launch { alTerminar(sesion.guardarComoVariable(nombre, valor)) }
+    }
+
+    fun nombreSugerido(): String = sesion.nombreLibre("r")
 
     private class VistaSesion(val ans: Valor?, val variables: List<LineaVariable>, val funciones: List<String>)
 

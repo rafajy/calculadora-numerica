@@ -47,14 +47,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import org.junit.rules.RuleChain
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /** La calculadora real: teclado propio, cursor visible sin teclado de Android, deshacer, familias y diseño. */
 @RunWith(AndroidJUnit4::class)
 class CalculadoraUiTest {
+    private val regla = createAndroidComposeRule<MainActivity>()
+
     @get:Rule
-    val regla = createAndroidComposeRule<MainActivity>()
+    val cadena: RuleChain = RuleChain.outerRule(SesionLimpia()).around(regla)
 
     private fun tecla(fila: Int, columna: Int) = regla.onNodeWithTag("tecla_${fila}_$columna")
 
