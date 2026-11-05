@@ -128,12 +128,39 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 ## Fases
 `…` = ruta del paquete base. Rutas representativas.
 
-### [ ] 0 · Esqueleto, contratos y pruebas (1-2 sesiones)
+### [x] 0 · Esqueleto, contratos y pruebas (1-2 sesiones) — hecha el 2026-11-05
 - **Entorno:** Gradle wrapper (no hay `gradle` instalado), emulador e imágenes, `venv` con `mpmath` en `tools/referencia/`. Fijar versiones estables compatibles con minSdk 24 y con el SDK instalado (android-37.2).
 - **Archivos:** `settings.gradle.kts`, `build.gradle.kts`, `gradle/libs.versions.toml`, `.gitignore`, `core/build.gradle.kts`, `core/…/common/{Resultado,Valor,ErrorNumerico,ContextoCalculo,Metodo}.kt`, `app/build.gradle.kts`, `AndroidManifest.xml`, `MainActivity.kt`, `ui/theme/*`, `ui/AppNav.kt`, `ejecucion/EjecutorCalculos.kt`, `ui/diagnostico/*`, `res/values/strings.xml`, `core/src/test/…/testutil/{Aproximado,CasosDeEscala}.kt`.
 - **Pruebas:** fábricas de `Resultado` (rechazan NaN; `MaxIter` no es éxito); `ejecutarProtegido` con cancelación, límite de tiempo (reloj falso), límite de evaluaciones y OOM simulado; `EjecutorCalculos` con `runTest`; manifiesto sin INTERNET; `CoreEnDispositivoTest` (`connectedAndroidTest`), para comparar JVM y ART.
 - **Caso de referencia:** suma de 10⁹ términos: progreso visible, cancelable, sin bloquear.
 - **APK:** pantalla de diagnóstico; tema claro/oscuro; Atrás coherente.
+
+**Resultado de la fase 0**
+- Verificado desde cero: `./gradlew clean :core:test test lint assembleDebug` en verde. JVM: 61 pruebas en `:core` y 22 en `:app`. En dispositivo (`connectedDebugAndroidTest`): 12 de 12 en emulador API 24 y en API 37. Lint: 0 errores (1 aviso: falta el icono, previsto en 15B).
+- La prueba de diseño (320×640, 360×780 y horizontal) se comprobó con una mutación: un botón de 500 dp la rompe.
+- Versiones fijadas (`gradle/libs.versions.toml`): Gradle 9.6.1, AGP 9.5.0 (Kotlin integrado; no se aplica `kotlin-android`), Kotlin 2.4.21, Compose BOM 2026.09.00, activity-compose 1.13.0, lifecycle 2.11.0, navigation-compose 2.10.2, coroutines 1.11.0, Espresso 3.7.0. `compileSdk` 37.2, `targetSdk` 37, `minSdk` 24 (sin conflictos: R2 descartado).
+- Referencias (mpmath 1.4.1): `tools/referencia/{basilea,elementales}.py`.
+
+**Desviaciones respecto al diseño original de esta fase** (todas al servicio de lo ya aprobado)
+1. `Resultado<out V : ConSalidas>`, con `Salida(nombre, valor)`: así «Guardar en variable» funciona con cualquier resultado de cualquier módulo, comprobado por el compilador. `Valor` ya implementa `ConSalidas`.
+2. `Resultado.exito()` devuelve `Fallo` (no lanza) ante NaN, infinito sin aviso de desbordamiento o criterio `MaxIteraciones`. Se añaden `ErrorNumerico.ResultadoNoFinito` y `ErrorInterno` (excepción inesperada convertida en fallo tipado en vez de tumbar la app).
+3. `ContextoCalculo` añade `evaluaciones` y `reservarCeldas(n)` (para `maxCeldas`, R8). `InterrupcionCalculo` extiende `Error` para que un `catch (Exception)` de un método no pueda tragarse una cancelación: **dentro de un `Trabajo` no se usa `runCatching` ni `catch (Throwable)`**.
+4. `MetodoId` es un `enum` que lleva su propio descriptor (`area`, `nivelMinimo`, `parametros`); no hay `MetodoDescriptor` ni registro aparte. El nombre visible sale de `nombreRes()` con un `when` exhaustivo (añadir un método sin nombre no compila).
+5. Las utilidades de prueba están en `core/src/testFixtures` (no `src/test`) para compartirlas con las pruebas en dispositivo; `assertCercano` exige tolerancia relativa explícita. Incluye `RelojFalso`.
+6. `:core` compila con `jvmTarget` 1.8, `-Xjdk-release=8` y avisos como errores. El plugin de lint no sirve para módulos JVM (no tiene `minSdk`), así que R3 se cubre con eso más `ApisDeAndroidTest`, que prohíbe `java.time`, `java.nio.file`, `Base64` y `String.join`.
+7. **Límites:** el tope por defecto de 10⁷ evaluaciones es para funciones del usuario. La demo de 10⁹ términos declara sus propios límites (el tope por defecto la cortaba al 1 %, lo detectó una prueba).
+8. Espresso se fija a 3.7.0 porque la 3.5.0 que arrastra Compose falla en Android 17. Robolectric se aplaza a 2A (la fase 0 usa pruebas en emulador).
+9. Se añade `dataExtractionRules` (Android 12+) para cumplir la decisión 12 también en la transferencia entre móviles. El permiso `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` de nivel firma lo añade AndroidX Core: la norma es «sin INTERNET ni permisos peligrosos» y la prueba lo exige así.
+
+**Medida de rendimiento en el móvil real (Xiaomi, Android 16, arm64)** — 10⁹ términos de la suma de Basilea:
+- APK `debug` (depurable): **76 s**. APK `medicion` (no depurable): **3,1–3,5 s** (unos 3,5 ns por término), ~20 veces menos. Emulador x86 con `debug`: 11 s.
+- **Consecuencias:** (a) los tiempos de una APK depurable no sirven para valorar un método ni para calibrar los límites (30 s, 10⁷ evaluaciones): medir siempre con `./gradlew assembleMedicion` (igual que debug, no depurable, misma clave de firma, se instala encima); (b) las pruebas con límite de tiempo no deben depender de la velocidad de la CPU (usan reloj falso o límites minúsculos); (c) en 15B la versión release con R8 debería ser al menos igual de rápida.
+
+**Entorno de desarrollo (esta máquina)**
+- El sistema solo tiene el JRE de Java 21 (falta `javac`/`jlink`): se usa un JDK Temurin 21.0.13 en `~/.local/share/jdks/temurin-21.0.13+9` (`export JAVA_HOME=…`). Para que `./gradlew` funcione desde tu terminal sin eso: `sudo apt install openjdk-21-jdk`.
+- `local.properties` (ignorado por git) apunta a `~/Android/Sdk`. AVD `api24` y `api37` (x86_64, `default`).
+- **Con un móvil físico conectado, `connectedAndroidTest` se ejecuta en todos los dispositivos.** Usar siempre `ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest`. Un recuento de «0 pruebas» también da «BUILD SUCCESSFUL»: comprobar siempre el número de pruebas ejecutadas.
+- Git no tiene `user.name` ni `user.email` configurados; los commits de esta sesión llevan `-c user.name=… -c user.email=…` sin tocar tu configuración.
 
 ### [ ] 1A · Expresiones: analizador y evaluador real (1-2)
 - **Archivos:** `core/…/expr/{Lexer,Parser,Ast,Evaluador,Funciones,Contexto,ErrorExpresion}.kt`.

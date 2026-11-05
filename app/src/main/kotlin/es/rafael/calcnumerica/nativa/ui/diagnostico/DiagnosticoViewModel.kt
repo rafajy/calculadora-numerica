@@ -1,0 +1,78 @@
+package es.rafael.calcnumerica.nativa.ui.diagnostico
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import es.rafael.calcnumerica.core.common.Limites
+import es.rafael.calcnumerica.core.common.SumaCompensada
+import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.nativa.ejecucion.EjecutorCalculos
+import es.rafael.calcnumerica.nativa.ejecucion.EstadoTrabajo
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.transformWhile
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** Estado de la pantalla de diagnóstico. */
+data class EstadoDiagnostico(
+    val trabajo: EstadoTrabajo<Valor.Escalar> = EstadoTrabajo.Inactivo,
+    val duracionMs: Long? = null,
+    /** Valor exacto (mpmath) para comparar, si se conoce para ese número de términos. */
+    val referencia: Double? = null,
+)
+
+class DiagnosticoViewModel : ViewModel() {
+    private val ejecutor = EjecutorCalculos(viewModelScope)
+    private val _estado = MutableStateFlow(EstadoDiagnostico())
+    val estado: StateFlow<EstadoDiagnostico> = _estado
+    private var observador: Job? = null
+
+    /**
+     * Lanza la suma de Basilea de [terminos] términos con el límite de tiempo [maxTiempoMs].
+     *
+     * Esta demostración declara sus propios límites: sus términos no son evaluaciones de una función
+     * del usuario, así que no se les aplica el tope por defecto de evaluaciones (10⁷), que cortaría la
+     * suma de 10⁹ términos al 1 %.
+     */
+    fun sumar(terminos: Long, maxTiempoMs: Long = TIEMPO_MAXIMO_DEMO_MS) {
+        val inicioNs = System.nanoTime()
+        val flujo = ejecutor.lanzar(
+            trabajo = SumaCompensada.trabajoBasilea(terminos),
+            limites = Limites(
+                maxEvaluaciones = Long.MAX_VALUE,
+                maxTiempoMs = maxTiempoMs,
+                maxCeldas = Limites.Predeterminados.maxCeldas,
+            ),
+            largo = true,
+        )
+        observador?.cancel()
+        _estado.value = EstadoDiagnostico(referencia = REFERENCIAS[terminos])
+        observador = viewModelScope.launch {
+            flujo.transformWhile { emit(it); it !is EstadoTrabajo.Terminado }.collect { t ->
+                _estado.update {
+                    it.copy(
+                        trabajo = t,
+                        duracionMs = if (t is EstadoTrabajo.Terminado) (System.nanoTime() - inicioNs) / 1_000_000L else null,
+                    )
+                }
+            }
+        }
+    }
+
+    fun cancelar() = ejecutor.cancelar()
+
+    companion object {
+        const val DIEZ_A_LA_7 = 10_000_000L
+        const val DIEZ_A_LA_9 = 1_000_000_000L
+
+        /** 10 minutos: holgado incluso para un móvil lento con 10⁹ términos. */
+        const val TIEMPO_MAXIMO_DEMO_MS = 600_000L
+
+        /** S(N) = ζ(2) − ψ₁(N+1) con mpmath 1.4.1 (tools/referencia/basilea.py), redondeado a double. */
+        val REFERENCIAS: Map<Long, Double> = mapOf(
+            DIEZ_A_LA_7 to 1.6449339668482315,
+            DIEZ_A_LA_9 to 1.6449340658482265,
+        )
+    }
+}

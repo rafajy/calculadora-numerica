@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_nombre">Calculadora Numérica</string>
+    <string name="accion_volver">Volver</string>
+
+    <!-- Nombres de métodos: una entrada metodo_<id en minúsculas> por cada MetodoId (lo exige una prueba). -->
+    <string name="metodo_suma_compensada">Suma compensada (Neumaier)</string>
+
+    <!-- Diagnóstico (fase 0) -->
+    <string name="diag_titulo">Diagnóstico</string>
+    <string name="diag_entorno">Entorno</string>
+    <string name="diag_intro">Comprueba que un cálculo largo no bloquea la pantalla, muestra su progreso, se puede cancelar y devuelve el formato común de resultados. Suma Σ 1/k² (serie de Basilea) con suma compensada.</string>
+    <string name="diag_sumar_1e7">Sumar 10⁷ términos</string>
+    <string name="diag_sumar_1e9">Sumar 10⁹ términos</string>
+    <string name="diag_sumar_1e9_limite">10⁹ términos con límite de 2 s</string>
+    <string name="diag_cancelar">Cancelar</string>
+    <string name="diag_calculando">Calculando…</string>
+    <string name="diag_progreso">%1$s · %2$d %%</string>
+    <string name="diag_referencia">Referencia (mpmath): %1$s</string>
+    <string name="diag_diferencia">Diferencia con la referencia: %1$s</string>
+
+    <!-- Resultado en formato común -->
+    <string name="res_titulo_exito">Resultado</string>
+    <string name="res_titulo_fallo">No se obtuvo resultado</string>
+    <string name="res_valor">Valor: %1$s</string>
+    <string name="res_error_estimado">Error estimado: absoluto %1$s, relativo %2$s (%3$s)</string>
+    <string name="res_residuo">Residuo: %1$s</string>
+    <string name="res_sin_dato">no disponible</string>
+    <string name="res_iteraciones">Iteraciones: %1$d</string>
+    <string name="res_evaluaciones">Evaluaciones: %1$d</string>
+    <string name="res_criterio">Criterio de parada: %1$s</string>
+    <string name="res_metodo">Método: %1$s</string>
+    <string name="res_tiempo">Tiempo: %1$s s</string>
+    <string name="res_avisos">Avisos</string>
+    <string name="res_comprobacion">Comprobación posterior (%1$s): %2$s</string>
+    <string name="res_comprobacion_ok">superada</string>
+    <string name="res_comprobacion_mal">NO superada</string>
+    <string name="res_parcial">Mejor valor parcial (no convergido): %1$s</string>
+    <string name="origen_diferencia_entre_mallas">diferencia entre mallas</string>
+    <string name="origen_diferencia_entre_metodos">diferencia entre métodos</string>
+    <string name="origen_embebido">método embebido</string>
+    <string name="origen_paso_sucesivo">paso sucesivo</string>
+    <string name="origen_cota_encierro">cota del encierro</string>
+    <string name="origen_cota_teorica">cota teórica</string>
+
+    <!-- Pantalla Entorno -->
+    <string name="entorno_titulo">Entorno</string>
+    <string name="entorno_aplicacion">Aplicación</string>
+    <string name="entorno_version">Versión: %1$s (código %2$d)</string>
+    <string name="entorno_identificador">Identificador: %1$s</string>
+    <string name="entorno_dispositivo">Dispositivo</string>
+    <string name="entorno_modelo">Modelo: %1$s</string>
+    <string name="entorno_android">Android: %1$s (API %2$d)</string>
+    <string name="entorno_abi">Arquitectura: %1$s</string>
+    <string name="entorno_permisos">Permisos solicitados</string>
+    <string name="entorno_sin_permisos">Ninguno (la aplicación funciona sin conexión)</string>
+    <string name="entorno_permisos_propios">Permisos internos de la aplicación (nivel firma, sin acceso externo): %1$s</string>
+    <string name="entorno_tema">Tema del sistema: %1$s</string>
+    <string name="tema_claro">claro</string>
+    <string name="tema_oscuro">oscuro</string>
+</resources>

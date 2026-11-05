@@ -1,0 +1,22 @@
+# Gradle / Android
+.gradle/
+.kotlin/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+*.apk
+*.aab
+
+# Claves de firma: NUNCA al repositorio
+keystore.properties
+*.jks
+*.keystore
+
+# Referencias con mpmath
+tools/referencia/.venv/
+__pycache__/
+
+# Sistema
+.DS_Store

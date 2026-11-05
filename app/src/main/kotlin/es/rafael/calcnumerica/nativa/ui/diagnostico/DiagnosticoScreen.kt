@@ -1,0 +1,119 @@
+package es.rafael.calcnumerica.nativa.ui.diagnostico
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ejecucion.EstadoTrabajo
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
+
+/** Pantalla de diagnóstico de la fase 0, con estado propio (ViewModel). */
+@Composable
+fun DiagnosticoScreen(onEntorno: () -> Unit, viewModel: DiagnosticoViewModel = viewModel()) {
+    val estado by viewModel.estado.collectAsState()
+    DiagnosticoContenido(
+        estado = estado,
+        onSumar1e7 = { viewModel.sumar(DiagnosticoViewModel.DIEZ_A_LA_7) },
+        onSumar1e9 = { viewModel.sumar(DiagnosticoViewModel.DIEZ_A_LA_9) },
+        onSumar1e9ConLimite = { viewModel.sumar(DiagnosticoViewModel.DIEZ_A_LA_9, maxTiempoMs = 2_000L) },
+        onCancelar = viewModel::cancelar,
+        onEntorno = onEntorno,
+    )
+}
+
+/** Contenido sin estado propio: así se prueba con cualquier estado y tamaño de pantalla. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DiagnosticoContenido(
+    estado: EstadoDiagnostico,
+    onSumar1e7: () -> Unit,
+    onSumar1e9: () -> Unit,
+    onSumar1e9ConLimite: () -> Unit,
+    onCancelar: () -> Unit,
+    onEntorno: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.diag_titulo)) },
+                actions = {
+                    TextButton(onClick = onEntorno, modifier = Modifier.testTag("boton_entorno")) {
+                        Text(stringResource(R.string.diag_entorno))
+                    }
+                },
+            )
+        },
+    ) { relleno ->
+        val enCurso = estado.trabajo is EstadoTrabajo.EnCurso
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(relleno)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.diag_intro), style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = onSumar1e7, enabled = !enCurso, modifier = Modifier.fillMaxWidth().testTag("boton_1e7")) {
+                Text(stringResource(R.string.diag_sumar_1e7))
+            }
+            Button(onClick = onSumar1e9, enabled = !enCurso, modifier = Modifier.fillMaxWidth().testTag("boton_1e9")) {
+                Text(stringResource(R.string.diag_sumar_1e9))
+            }
+            OutlinedButton(onClick = onSumar1e9ConLimite, enabled = !enCurso, modifier = Modifier.fillMaxWidth().testTag("boton_1e9_limite")) {
+                Text(stringResource(R.string.diag_sumar_1e9_limite))
+            }
+            when (val t = estado.trabajo) {
+                EstadoTrabajo.Inactivo -> Unit
+                is EstadoTrabajo.EnCurso -> TarjetaProgreso(t, onCancelar)
+                is EstadoTrabajo.Terminado -> ResultadoCard(t.resultado, estado.duracionMs, referencia = estado.referencia)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TarjetaProgreso(t: EstadoTrabajo.EnCurso, onCancelar: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth().testTag("tarjeta_progreso")) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val f = t.fraccion
+            if (f == null) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Text(t.etapa ?: stringResource(R.string.diag_calculando))
+            } else {
+                LinearProgressIndicator(progress = { f.toFloat() }, modifier = Modifier.fillMaxWidth())
+                Text(
+                    stringResource(R.string.diag_progreso, t.etapa ?: stringResource(R.string.diag_calculando), (f * 100).toInt()),
+                    modifier = Modifier.testTag("texto_progreso"),
+                )
+            }
+            OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("boton_cancelar")) {
+                Text(stringResource(R.string.diag_cancelar))
+            }
+        }
+    }
+}

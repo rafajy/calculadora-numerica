@@ -1,0 +1,36 @@
+package es.rafael.calcnumerica.nativa
+
+import es.rafael.calcnumerica.core.common.MetodoId
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Normas de CLAUDE.md y PLAN.md (decisión 11): todos los textos de la interfaz viven en strings.xml. */
+class TextosTest {
+    private val strings = File("src/main/res/values/strings.xml")
+
+    private fun nombresDeStrings(): Set<String> {
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(strings)
+        val nodos = doc.getElementsByTagName("string")
+        return (0 until nodos.length).map { nodos.item(it).attributes.getNamedItem("name").nodeValue }.toSet()
+    }
+
+    @Test
+    fun `cada metodo tiene su nombre en strings xml`() {
+        val nombres = nombresDeStrings()
+        val faltan = MetodoId.entries.map { it.claveRecurso }.filter { it !in nombres }
+        assertTrue("faltan en strings.xml: $faltan", faltan.isEmpty())
+    }
+
+    @Test
+    fun `no hay textos de interfaz escritos en el codigo`() {
+        // Text("..."), text = "...", contentDescription = "...", title = "...", label = "..." con literal.
+        val prohibido = Regex("""(\bText\(\s*"|\b(text|title|label|placeholder|contentDescription)\s*=\s*")""")
+        val culpables = File("src/main/kotlin").walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .flatMap { f -> f.readLines().withIndex().filter { (_, l) -> prohibido.containsMatchIn(l) && !l.trimStart().startsWith("//") }.map { "${f.name}:${it.index + 1}" } }
+            .toList()
+        assertTrue("textos fuera de strings.xml: $culpables", culpables.isEmpty())
+    }
+}
