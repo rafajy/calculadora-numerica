@@ -1,0 +1,310 @@
+package es.rafael.calcnumerica.nativa.ui.calculadora
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.expr.ModoAngulo
+import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ui.comoTexto
+import es.rafael.calcnumerica.nativa.ui.diagnostico.ErrorConPosicion
+import es.rafael.calcnumerica.nativa.ui.diagnostico.SalidaExpresion
+import es.rafael.calcnumerica.nativa.ui.diagnostico.posicionDelError
+import es.rafael.calcnumerica.nativa.ui.exactoComoTexto
+import es.rafael.calcnumerica.nativa.ui.teclado.AccionTecla
+import es.rafael.calcnumerica.nativa.ui.teclado.FamiliaTeclas
+import es.rafael.calcnumerica.nativa.ui.teclado.PerfilTeclado
+import es.rafael.calcnumerica.nativa.ui.teclado.Teclado
+import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
+
+/** Lo que la calculadora puede pedir. */
+class AccionesCalculadora(
+    val onTecla: (AccionTecla) -> Unit,
+    val onCursor: (Int) -> Unit,
+    val onTexto: (String, Int) -> Unit,
+    val onCalcular: () -> Unit,
+    val onDeshacer: () -> Unit,
+    val onRehacer: () -> Unit,
+    val onFamilia: (FamiliaTeclas) -> Unit,
+    val onPerfil: (PerfilTeclado) -> Unit,
+    val onTecladoSistema: () -> Unit,
+    val onModoAngulo: (ModoAngulo) -> Unit,
+    val onModo: (ModoCalculadora) -> Unit,
+    val onFavorita: (String) -> Unit,
+    val onInsertarFavorita: (String) -> Unit,
+    val onInsertarSesion: (Int) -> Unit,
+    val onModulos: () -> Unit,
+) {
+    companion object {
+        val Vacias = AccionesCalculadora({}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+    }
+}
+
+/** Pantalla principal (SPEC §2): la calculadora, con estado propio (ViewModel). */
+@Composable
+fun CalculadoraScreen(onModulos: () -> Unit, viewModel: CalculadoraViewModel = viewModel()) {
+    val estado by viewModel.estado.collectAsState()
+    CalculadoraContenido(
+        estado = estado,
+        acciones = AccionesCalculadora(
+            onTecla = viewModel::pulsar,
+            onCursor = viewModel::colocarCursor,
+            onTexto = viewModel::reemplazarTexto,
+            onCalcular = viewModel::calcular,
+            onDeshacer = viewModel::deshacer,
+            onRehacer = viewModel::rehacer,
+            onFamilia = viewModel::cambiarFamilia,
+            onPerfil = viewModel::cambiarPerfil,
+            onTecladoSistema = viewModel::alternarTecladoSistema,
+            onModoAngulo = viewModel::cambiarModoAngulo,
+            onModo = viewModel::cambiarModo,
+            onFavorita = viewModel::alternarFavorita,
+            onInsertarFavorita = viewModel::insertarFavorita,
+            onInsertarSesion = viewModel::insertarResultadoSesion,
+            onModulos = onModulos,
+        ),
+    )
+}
+
+/**
+ * Contenido sin estado propio (se prueba con cualquier estado y tamaño). En vertical: cabecera, editor,
+ * salida y teclado en una columna. En horizontal: dos paneles (editor y salida a la izquierda, teclado a la
+ * derecha) para que las 7 filas de teclas quepan en 320 dp de alto.
+ */
+@Composable
+fun CalculadoraContenido(estado: EstadoCalculadora, acciones: AccionesCalculadora, modifier: Modifier = Modifier) {
+    Scaffold(modifier = modifier) { relleno ->
+        BoxWithConstraints(Modifier.fillMaxSize().padding(relleno)) {
+            val alto = maxHeight
+            if (maxWidth > alto) {
+                Row(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Cabecera(estado, acciones)
+                        BarraDeAcciones(estado, acciones)
+                        EditorExpresion(estado.editor, estado.tecladoSistema, acciones.onCursor, acciones.onTexto, acciones.onCalcular)
+                        ZonaSalida(estado, acciones, Modifier.weight(1f))
+                        BotonCalcular("boton_calcular_abajo", acciones.onCalcular)
+                    }
+                    TecladoDe(estado, acciones, Modifier.weight(1f).fillMaxHeight(), alturaFila = null)
+                }
+            } else {
+                Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Cabecera(estado, acciones)
+                    BarraDeAcciones(estado, acciones)
+                    EditorExpresion(estado.editor, estado.tecladoSistema, acciones.onCursor, acciones.onTexto, acciones.onCalcular)
+                    ZonaSalida(estado, acciones, Modifier.weight(1f))
+                    // las teclas son pequeñas a propósito (7 filas × 6 columnas + 8 pestañas): más altas si hay sitio
+                    TecladoDe(estado, acciones, Modifier, alturaFila = if (alto >= 720.dp) 42.dp else 36.dp)
+                    BotonCalcular("boton_calcular_abajo", acciones.onCalcular)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TecladoDe(estado: EstadoCalculadora, acciones: AccionesCalculadora, modifier: Modifier, alturaFila: Dp?) {
+    Teclado(
+        familia = estado.familia,
+        orden = estado.perfil.orden,
+        misFunciones = estado.funcionesUsuario,
+        onFamilia = acciones.onFamilia,
+        onTecla = acciones.onTecla,
+        onFavorita = acciones.onFavorita,
+        modifier = modifier,
+        alturaFila = alturaFila,
+    )
+}
+
+@Composable
+private fun BotonCalcular(etiqueta: String, onCalcular: () -> Unit, modifier: Modifier = Modifier) {
+    Button(onClick = onCalcular, modifier = modifier.fillMaxWidth().height(44.dp).testTag(etiqueta)) {
+        Text(stringResource(R.string.calc_calcular))
+    }
+}
+
+/** Modo de cálculo, unidad de ángulo, perfil de teclado y acceso al catálogo. */
+@Composable
+private fun Cabecera(estado: EstadoCalculadora, acciones: AccionesCalculadora) {
+    var menu by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        val historial = estado.modo == ModoCalculadora.HISTORIAL
+        TextButton(
+            onClick = { acciones.onModo(if (historial) ModoCalculadora.SIMPLE else ModoCalculadora.HISTORIAL) },
+            modifier = Modifier.testTag("boton_modo"),
+        ) {
+            Text(stringResource(if (historial) R.string.modo_historial else R.string.modo_simple), style = MaterialTheme.typography.titleMedium)
+        }
+        Spacer(Modifier.weight(1f))
+        val grados = estado.modoAngulo == ModoAngulo.GRADOS
+        TextButton(
+            onClick = { acciones.onModoAngulo(if (grados) ModoAngulo.RADIANES else ModoAngulo.GRADOS) },
+            modifier = Modifier.testTag("boton_angulo"),
+        ) {
+            Text(stringResource(if (grados) R.string.angulo_corto_grados else R.string.angulo_corto_radianes))
+        }
+        IconButton(onClick = { menu = true }, modifier = Modifier.testTag("boton_perfil")) {
+            Text(stringResource(R.string.icono_mas), style = MaterialTheme.typography.titleLarge)
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                for (p in PerfilTeclado.entries) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(p.nombre)) },
+                        onClick = {
+                            menu = false
+                            acciones.onPerfil(p)
+                        },
+                        modifier = Modifier.testTag("perfil_${p.name.lowercase()}"),
+                    )
+                }
+            }
+        }
+        TextButton(onClick = acciones.onModulos, modifier = Modifier.testTag("boton_modulos")) {
+            Text(stringResource(R.string.calc_modulos))
+        }
+    }
+}
+
+/** «= Calcular» (arriba), deshacer, rehacer y teclado del sistema. */
+@Composable
+private fun BarraDeAcciones(estado: EstadoCalculadora, acciones: AccionesCalculadora) {
+    val deshacer = stringResource(R.string.calc_deshacer)
+    val rehacer = stringResource(R.string.calc_rehacer)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        BotonCalcular("boton_calcular_arriba", acciones.onCalcular, Modifier.weight(1f))
+        IconButton(onClick = acciones.onDeshacer, enabled = estado.puedeDeshacer, modifier = Modifier.testTag("boton_deshacer").semantics { contentDescription = deshacer }) {
+            Text(stringResource(R.string.icono_deshacer), style = MaterialTheme.typography.titleLarge)
+        }
+        IconButton(onClick = acciones.onRehacer, enabled = estado.puedeRehacer, modifier = Modifier.testTag("boton_rehacer").semantics { contentDescription = rehacer }) {
+            Text(stringResource(R.string.icono_rehacer), style = MaterialTheme.typography.titleLarge)
+        }
+        FilterChip(
+            selected = estado.tecladoSistema,
+            onClick = acciones.onTecladoSistema,
+            label = { Text(stringResource(R.string.calc_teclado_sistema)) },
+            modifier = Modifier.testTag("boton_teclado_sistema"),
+        )
+    }
+}
+
+/**
+ * Las salidas. Modo simple: solo el último resultado, grande y a la derecha. Modo historial: cada expresión con su
+ * `eN = resultado` debajo (pulsable para insertar `eN`). El error (si lo hay) va debajo, con el carácter señalado.
+ */
+@Composable
+private fun ZonaSalida(estado: EstadoCalculadora, acciones: AccionesCalculadora, modifier: Modifier) {
+    val desplazamiento = rememberScrollState()
+    // lo último escrito/calculado siempre a la vista
+    LaunchedEffect(estado.historial.size, estado.modo, estado.error) { desplazamiento.scrollTo(desplazamiento.maxValue) }
+    Column(modifier.fillMaxWidth().verticalScroll(desplazamiento).testTag("zona_salida"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (estado.favoritas.isNotEmpty()) {
+            Row(Modifier.horizontalScroll(rememberScrollState()).testTag("favoritas"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (nombre in estado.favoritas.sorted()) {
+                    AssistChip(onClick = { acciones.onInsertarFavorita(nombre) }, label = { Text(nombre) }, modifier = Modifier.testTag("favorita_$nombre"))
+                }
+            }
+        }
+        when (estado.modo) {
+            ModoCalculadora.SIMPLE -> estado.salidaSimple?.let { SalidaSimple(it) }
+            ModoCalculadora.HISTORIAL -> for (entrada in estado.historial) EntradaVista(entrada, acciones.onInsertarSesion)
+        }
+        estado.error?.let { ErrorDeCalculo(it) }
+    }
+}
+
+@Composable
+private fun SalidaSimple(valor: Valor) {
+    Column(Modifier.fillMaxWidth().padding(end = 4.dp), horizontalAlignment = androidx.compose.ui.Alignment.End) {
+        Text(
+            valor.comoTexto(),
+            style = EstiloNumerico.copy(fontSize = 30.sp, color = MaterialTheme.colorScheme.onSurface),
+            textAlign = TextAlign.End,
+            modifier = Modifier.testTag("salida_simple"),
+        )
+        valor.exactoComoTexto()?.let {
+            Text(stringResource(R.string.res_exacto, it), style = EstiloNumerico, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("salida_exacta"))
+        }
+    }
+}
+
+/** Expresiones y resultados del historial, con la misma letra y pequeña: cabe más información en pantalla. */
+private val TAMANO_HISTORIAL = 14.sp
+
+@Composable
+private fun EntradaVista(entrada: EntradaHistorial, onInsertar: (Int) -> Unit) {
+    val k = entrada.k
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .then(if (k != null) Modifier.clickable { onInsertar(k) } else Modifier)
+            .padding(end = 4.dp),
+        horizontalAlignment = androidx.compose.ui.Alignment.End,
+    ) {
+        entrada.expresion?.let {
+            Text(it, style = EstiloNumerico.copy(fontSize = TAMANO_HISTORIAL, color = MaterialTheme.colorScheme.onSurfaceVariant), textAlign = TextAlign.End, modifier = Modifier.testTag("historial_expresion_${k ?: "f"}"))
+        }
+        val valor = entrada.valor.comoTexto()
+        Text(
+            if (k != null) stringResource(R.string.sesion_chip, k, valor) else valor,
+            style = EstiloNumerico.copy(fontSize = TAMANO_HISTORIAL, color = MaterialTheme.colorScheme.onSurface),
+            textAlign = TextAlign.End,
+            modifier = Modifier.testTag(if (k != null) "historial_e$k" else "historial_valor"),
+        )
+    }
+}
+
+@Composable
+private fun ErrorDeCalculo(salida: SalidaExpresion) {
+    val fallo = salida.resultado as? Resultado.Fallo ?: return
+    val posicion = posicionDelError(fallo.error)
+    if (posicion != null) {
+        ErrorConPosicion(texto = salida.texto, posicion = posicion, mensaje = fallo.error.mensaje)
+    } else {
+        Card(
+            modifier = Modifier.fillMaxWidth().testTag("tarjeta_error_expresion"),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        ) {
+            Text(fallo.error.mensaje, modifier = Modifier.padding(12.dp).testTag("texto_error_expr"))
+        }
+    }
+}

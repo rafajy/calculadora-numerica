@@ -76,4 +76,73 @@
     <string name="entorno_tema">Tema del sistema: %1$s</string>
     <string name="tema_claro">claro</string>
     <string name="tema_oscuro">oscuro</string>
+
+    <!-- Calculadora (fase 2A) -->
+    <string name="modo_simple">Simple</string>
+    <string name="modo_historial">Historial</string>
+    <string name="calc_modulos">Módulos</string>
+    <string name="calc_calcular">= Calcular</string>
+    <string name="calc_deshacer">Deshacer</string>
+    <string name="calc_rehacer">Rehacer</string>
+    <string name="calc_teclado_sistema">⌨ Sistema</string>
+    <string name="icono_mas">⋮</string>
+    <string name="icono_deshacer">↶</string>
+    <string name="icono_rehacer">↷</string>
+    <string name="sesion_chip">e%1$d = %2$s</string>
+    <string name="editor_descripcion">Expresión</string>
+    <string name="editor_ayuda">Escribe una expresión</string>
+    <string name="angulo_corto_radianes">Rad</string>
+    <string name="angulo_corto_grados">Grad</string>
+    <string name="tecla_borrar">Borrar</string>
+    <string name="tecla_limpiar">Limpiar todo</string>
+    <string name="tecla_izquierda">Cursor a la izquierda</string>
+    <string name="tecla_derecha">Cursor a la derecha</string>
+    <string name="tecla_sin_funcion">Sin función definida</string>
+    <string name="familia_trig">Trig</string>
+    <string name="familia_hiperb">Hiperb.</string>
+    <string name="familia_pot_log">Pot/Log</string>
+    <string name="familia_complejos">Complejos</string>
+    <string name="familia_enteros">Enteros</string>
+    <string name="familia_combin">Combin.</string>
+    <string name="familia_mis_fx">Mis f/x</string>
+    <string name="familia_simbolos">Símbolos</string>
+    <string name="perfil_general">Perfil general</string>
+    <string name="perfil_algebra">Perfil álgebra</string>
+    <string name="perfil_complejos">Perfil complejos</string>
+
+    <!-- Catálogo de módulos (SPEC §2) -->
+    <string name="cat_titulo">Módulos</string>
+    <string name="cat_disponible">Disponible</string>
+    <string name="cat_proximamente">Próximamente</string>
+    <string name="nivel_simple">Simple</string>
+    <string name="nivel_intermedio">Intermedio</string>
+    <string name="nivel_avanzado">Avanzado</string>
+    <string name="mod_calculadora">Calculadora</string>
+    <string name="mod_variables_funciones">Variables y funciones</string>
+    <string name="mod_raices">Raíces de ecuaciones</string>
+    <string name="mod_derivadas">Derivadas</string>
+    <string name="mod_integrales">Integrales 1D</string>
+    <string name="mod_graficos">Gráficos</string>
+    <string name="mod_matrices">Matrices</string>
+    <string name="mod_sistemas">Sistemas de ecuaciones</string>
+    <string name="mod_interpolacion">Interpolación y ajuste</string>
+    <string name="mod_explorador">Explorador de raíces y extremos</string>
+    <string name="mod_conversor">Conversor de unidades</string>
+    <string name="mod_optimizacion">Optimización</string>
+    <string name="mod_edo">Ecuaciones diferenciales (EDO)</string>
+    <string name="mod_contorno">Problemas de contorno</string>
+    <string name="mod_integrales_multiples">Integrales múltiples</string>
+    <string name="mod_graficos_avanzados">Gráficos avanzados</string>
+    <string name="mod_proyectos">Proyectos</string>
+    <string name="mod_cuaderno">Cuaderno</string>
+    <string name="mod_parametros">Parámetros</string>
+    <string name="mod_comparaciones">Comparaciones y sensibilidad</string>
+    <string name="mod_laboratorios">Laboratorios 1D</string>
+    <string name="mod_algebra_mas">Álgebra +</string>
+    <string name="mod_algebra_dispersa">Álgebra dispersa</string>
+    <string name="mod_graficos_3d">Gráficos 3D</string>
+    <string name="mod_especializados">Métodos especializados</string>
+    <string name="mod_practicas">Prácticas</string>
+    <string name="mod_modo_docente">Modo docente</string>
+    <string name="mod_diagnostico">Diagnóstico</string>
 </resources>

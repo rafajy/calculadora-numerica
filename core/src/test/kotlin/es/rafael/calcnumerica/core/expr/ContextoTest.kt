@@ -553,4 +553,31 @@ class LimitesDeEvaluacionTest {
     fun `evaluar una entrada vacia es un error de sintaxis`() {
         assertNotNull(assertIs<ErrorNumerico.ExpresionInvalida>(Interprete().error("")))
     }
+
+    @Test
+    fun `el modo simple actualiza Ans sin consumir numeros e`() {
+        val i = Interprete()
+        assertIs<Resultado.Exito<Valor>>(i.ejecutar("2+3", enSesion = false))
+        assertEquals(5.0, (i.contexto.ans as Valor.Escalar).valor)
+        assertEquals(0, i.contexto.numeroResultados)
+        assertEquals(10.0, ((i.ejecutar("Ans*2", enSesion = false) as Resultado.Exito<Valor>).valor as Valor.Escalar).valor, "Ans funciona igual")
+        assertEquals(0, i.contexto.numeroResultados)
+        assertIs<ErrorNumerico.EvaluacionFallida>(i.error("e1"), "e1 todavía no existe")
+        assertIs<Resultado.Exito<Valor>>(i.ejecutar("a=7", enSesion = false))
+        assertEquals(0, i.contexto.numeroResultados, "las asignaciones tampoco")
+    }
+
+    @Test
+    fun `promover Ans lo convierte en el siguiente e libre una sola vez`() {
+        val i = Interprete()
+        assertEquals(null, i.contexto.promoverAnsASesion(), "sin Ans no hay nada que promover")
+        i.ejecutar("1+1") // e1 = 2
+        i.ejecutar("2+2", enSesion = false) // Ans = 4, sin e
+        assertEquals(2, i.contexto.promoverAnsASesion())
+        assertEquals(4.0, (i.contexto.resultadoDeSesion(2) as Valor.Escalar).valor)
+        assertEquals(null, i.contexto.promoverAnsASesion(), "no se duplica")
+        assertEquals(2, i.contexto.numeroResultados)
+        i.ejecutar("3+3") // e3
+        assertEquals(null, i.contexto.promoverAnsASesion(), "Ans ya es e3")
+    }
 }

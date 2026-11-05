@@ -40,6 +40,7 @@ import es.rafael.calcnumerica.nativa.ui.diagnostico.LineaVariable
 import es.rafael.calcnumerica.nativa.ui.diagnostico.SalidaExpresion
 import es.rafael.calcnumerica.nativa.ui.theme.CalculadoraTheme
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,6 +50,14 @@ import org.junit.runner.RunWith
 class DiagnosticoUiTest {
     @get:Rule
     val regla = createAndroidComposeRule<MainActivity>()
+
+    /** La pantalla principal es la calculadora: el diagnóstico se abre desde el catálogo de módulos. */
+    @Before
+    fun irAlDiagnostico() {
+        regla.onNodeWithTag("boton_modulos").performClick()
+        regla.onNodeWithTag("modulo_diagnostico").performScrollTo().performClick()
+        regla.waitForIdle()
+    }
 
     private fun existe(etiqueta: String) = regla.onAllNodesWithTag(etiqueta).fetchSemanticsNodes().isNotEmpty()
 

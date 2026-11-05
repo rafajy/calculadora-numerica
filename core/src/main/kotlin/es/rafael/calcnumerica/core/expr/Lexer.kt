@@ -30,7 +30,8 @@ internal object Lexer {
             when {
                 c in '0'..'9' || (c == '.' && i + 1 < n && texto[i + 1] in '0'..'9') -> {
                     i = numero(texto, i)
-                    val t = texto.substring(inicio, i)
+                    // el «−» del teclado propio vale como «-» en el exponente (1e−1); el texto se normaliza para toDouble/BigDecimal
+                    val t = texto.substring(inicio, i).replace('−', '-').replace('–', '-')
                     tokens.add(Token(T.NUMERO, t, inicio, espacio, valorNumero(t, inicio)))
                 }
                 c.isLetter() || c == '_' -> {
@@ -66,7 +67,7 @@ internal object Lexer {
         return tokens
     }
 
-    /** Devuelve el índice siguiente al número que empieza en [inicio]: `12`, `1.5`, `.5`, `5.`, `1e3`, `2E-5`. */
+    /** Devuelve el índice siguiente al número que empieza en [inicio]: `12`, `1.5`, `.5`, `5.`, `1e3`, `2E-5` (y `1e−1` con el menos del teclado). */
     private fun numero(t: String, inicio: Int): Int {
         var i = inicio
         val n = t.length
@@ -78,7 +79,7 @@ internal object Lexer {
         // exponente: e|E [+-] cifras (si no hay cifras, la «e» no es parte del número: 2e es 2·e)
         if (i < n && (t[i] == 'e' || t[i] == 'E')) {
             var j = i + 1
-            if (j < n && (t[j] == '+' || t[j] == '-')) j++
+            if (j < n && (t[j] == '+' || t[j] == '-' || t[j] == '−' || t[j] == '–')) j++
             if (j < n && t[j] in '0'..'9') {
                 while (j < n && t[j] in '0'..'9') j++
                 i = j

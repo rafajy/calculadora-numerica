@@ -43,8 +43,8 @@ import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 fun SeccionExpresion(
     estado: EstadoDiagnostico,
     onCalcular: (String) -> Unit,
-    onModoAngulo: (ModoAngulo) -> Unit = {},
     modifier: Modifier = Modifier,
+    onModoAngulo: (ModoAngulo) -> Unit = {},
 ) {
     // El texto vive aquí (no en el ViewModel): así el cursor no salta al teclear y sobrevive a la rotación.
     var campo by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
@@ -76,7 +76,7 @@ fun SeccionExpresion(
 
 /** Radianes / Grados: dos opciones excluyentes, cada una con su nombre (no solo un color) para accesibilidad. */
 @Composable
-private fun SelectorAngulo(modo: ModoAngulo, onModoAngulo: (ModoAngulo) -> Unit) {
+internal fun SelectorAngulo(modo: ModoAngulo, onModoAngulo: (ModoAngulo) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.angulo_titulo), style = MaterialTheme.typography.labelLarge)
         FilterChip(
@@ -103,7 +103,7 @@ internal fun posicionDelError(error: ErrorNumerico): Int? = when (error) {
 }
 
 @Composable
-private fun SalidaExpresionVista(salida: SalidaExpresion) {
+internal fun SalidaExpresionVista(salida: SalidaExpresion) {
     val resultado = salida.resultado
     val posicion = (resultado as? Resultado.Fallo)?.let { posicionDelError(it.error) }
     if (resultado is Resultado.Fallo && posicion != null) {
@@ -115,7 +115,7 @@ private fun SalidaExpresionVista(salida: SalidaExpresion) {
 
 /** Muestra lo escrito y, debajo, un `^` en la columna del carácter que causó el error. */
 @Composable
-private fun ErrorConPosicion(texto: String, posicion: Int, mensaje: String) {
+internal fun ErrorConPosicion(texto: String, posicion: Int, mensaje: String) {
     val marcador = " ".repeat(posicion.coerceIn(0, texto.length)) + "^"
     Card(
         modifier = Modifier.fillMaxWidth().testTag("tarjeta_error_expresion"),

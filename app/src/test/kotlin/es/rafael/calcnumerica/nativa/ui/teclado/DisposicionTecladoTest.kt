@@ -1,0 +1,108 @@
+package es.rafael.calcnumerica.nativa.ui.teclado
+
+import es.rafael.calcnumerica.core.common.ErrorNumerico
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.expr.Interprete
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DisposicionTecladoTest {
+    @Test
+    fun `cada familia tiene 42 teclas en 7 filas de 6`() {
+        for (f in FamiliaTeclas.entries) {
+            val filas = DisposicionTeclado.filas(f, listOf("f", "g"))
+            assertEquals("filas de $f", 7, filas.size)
+            assertTrue("columnas de $f", filas.all { it.size == 6 })
+            assertEquals(42, filas.sumOf { it.size })
+        }
+    }
+
+    @Test
+    fun `hay 8 familias y cada una cambia las teclas cientificas`() {
+        assertEquals(8, FamiliaTeclas.entries.size)
+        val cientificas = FamiliaTeclas.entries.associateWith { f ->
+            DisposicionTeclado.filas(f, listOf("f", "g")).take(2).flatten().map { it.etiqueta }
+        }
+        for (a in FamiliaTeclas.entries) for (b in FamiliaTeclas.entries) {
+            if (a < b) assertNotEquals("$a y $b tienen las mismas teclas científicas", cientificas.getValue(a), cientificas.getValue(b))
+        }
+    }
+
+    @Test
+    fun `las cinco filas inferiores no cambian con la familia`() {
+        val referencia = DisposicionTeclado.filas(FamiliaTeclas.TRIG).drop(2)
+        for (f in FamiliaTeclas.entries) assertEquals("filas fijas de $f", referencia, DisposicionTeclado.filas(f, listOf("f")).drop(2))
+    }
+
+    @Test
+    fun `las teclas fijas cubren cifras e operadores parentesis edicion Ans y pi`() {
+        val etiquetas = DisposicionTeclado.filas(FamiliaTeclas.TRIG).drop(2).flatten().map { it.etiqueta }
+        assertEquals("no hay teclas repetidas en las filas fijas", etiquetas.size, etiquetas.toSet().size)
+        assertEquals(30, etiquetas.size)
+        assertTrue(etiquetas.containsAll(("0123456789").map { it.toString() }))
+        assertTrue(etiquetas.containsAll(listOf("e", "+", "−", "×", "÷", "^", "(", ")", ".", ",", "⌫", "C", "←", "→", "Ans", "π", "!", "%", "=", "x")))
+    }
+
+    @Test
+    fun `la tecla e esta siempre, para la constante, los resultados e1 e2 y la notacion cientifica`() {
+        val interprete = Interprete()
+        for (f in FamiliaTeclas.entries) {
+            assertTrue("falta la «e» en $f", DisposicionTeclado.filas(f).drop(2).flatten().any { it.etiqueta == "e" && it.accion == AccionTecla.Insertar("e") })
+        }
+        fun valor(t: String) = ((interprete.ejecutar(t) as Resultado.Exito<Valor>).valor as Valor.Escalar).valor
+        assertEquals(Math.E, valor("e"), 0.0)
+        assertEquals(0.1, valor("1e-1"), 0.0)
+        assertEquals(Math.E, valor("e1"), 0.0)
+    }
+
+    @Test
+    fun `toda tecla de funcion existe en el lenguaje (y solo se escribe con parentesis)`() {
+        val interprete = Interprete()
+        val funciones = FamiliaTeclas.entries
+            .flatMap { DisposicionTeclado.filas(it).flatten() }
+            .mapNotNull { it.funcion }
+            .toSet()
+        assertTrue("pocas funciones: $funciones", funciones.size >= 40)
+        for (nombre in funciones) {
+            val r = interprete.ejecutar(nombre)
+            val error = (r as? Resultado.Fallo)?.error as? ErrorNumerico.EvaluacionFallida
+            assertTrue("«$nombre» no es una función del lenguaje: $r", error != null && "es una función" in error.detalle)
+        }
+    }
+
+    @Test
+    fun `todas las teclas de simbolo se aceptan en una expresion`() {
+        val interprete = Interprete()
+        val ejemplos = mapOf("e" to "2e", "i" to "2i", "π" to "2π", "^2" to "3^2", "!" to "3!", "%" to "50%", "Ans" to "2")
+        for ((tecla, expresion) in ejemplos) {
+            assertTrue("$tecla → $expresion", interprete.ejecutar(expresion) is Resultado.Exito<*>)
+        }
+        assertTrue("la coma suelta es un error de sintaxis, no un valor", interprete.ejecutar("2×3÷1−1+0.5,") is Resultado.Fallo)
+        assertEquals(Valor.Escalar(5.0).valor, ((interprete.ejecutar("2×3÷1−1") as Resultado.Exito<Valor>).valor as Valor.Escalar).valor, 0.0)
+    }
+
+    @Test
+    fun `Mis f x muestra las funciones del usuario y deja el resto desactivado`() {
+        val filas = DisposicionTeclado.filas(FamiliaTeclas.MIS_FX, listOf("f", "g", "area"))
+        val cientificas = filas.take(2).flatten()
+        assertEquals(12, cientificas.size)
+        assertEquals(listOf("f", "g", "area"), cientificas.filter { it.activa }.map { it.etiqueta })
+        assertEquals(9, cientificas.count { !it.activa })
+        assertEquals(AccionTecla.Insertar("area("), cientificas[2].accion)
+        assertFalse(cientificas.last().activa)
+        assertEquals(12, DisposicionTeclado.filas(FamiliaTeclas.MIS_FX, List(25) { "f$it" }).take(2).flatten().count { it.activa })
+    }
+
+    @Test
+    fun `los perfiles ofrecen las 8 familias sin repetir y abren con la suya`() {
+        for (p in PerfilTeclado.entries) {
+            assertEquals(FamiliaTeclas.entries.toSet(), p.orden.toSet())
+            assertEquals(8, p.orden.size)
+            assertEquals(p.inicial, p.orden.first())
+        }
+    }
+}

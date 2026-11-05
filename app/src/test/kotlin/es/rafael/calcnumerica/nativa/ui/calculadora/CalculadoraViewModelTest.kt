@@ -1,0 +1,306 @@
+package es.rafael.calcnumerica.nativa.ui.calculadora
+
+import es.rafael.calcnumerica.core.common.ErrorNumerico
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.expr.ModoAngulo
+import es.rafael.calcnumerica.nativa.ui.diagnostico.posicionDelError
+import es.rafael.calcnumerica.nativa.ui.teclado.AccionTecla
+import es.rafael.calcnumerica.nativa.ui.teclado.FamiliaTeclas
+import es.rafael.calcnumerica.nativa.ui.teclado.PerfilTeclado
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import kotlin.test.assertIs
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class CalculadoraViewModelTest {
+    @Before
+    fun antes() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun despues() = Dispatchers.resetMain()
+
+    private fun CalculadoraViewModel.teclear(texto: String) {
+        for (c in texto) pulsar(AccionTecla.Insertar(c.toString()))
+    }
+
+    private fun CalculadoraViewModel.texto() = estado.value.editor.texto
+
+    /** Calcula lo que haya en el editor y espera a que termine (con éxito o con error). */
+    private suspend fun CalculadoraViewModel.calcularYEsperar(): EstadoCalculadora {
+        val n = estado.value.calculos
+        calcular()
+        return withTimeout(10_000) { estado.first { it.calculos > n } }
+    }
+
+    private suspend fun CalculadoraViewModel.escribirYCalcular(texto: String): EstadoCalculadora {
+        teclear(texto)
+        return calcularYEsperar()
+    }
+
+    private fun numero(v: Valor?) = (v as Valor.Escalar).valor
+
+    // ---------- modo simple ----------
+
+    @Test
+    fun `modo simple - al calcular la expresion desaparece y queda el resultado`() = runBlocking {
+        val vm = CalculadoraViewModel()
+        assertEquals(ModoCalculadora.SIMPLE, vm.estado.value.modo)
+        vm.teclear("2+3")
+        assertEquals("2+3", vm.texto())
+        val e = vm.calcularYEsperar()
+        assertEquals("", e.editor.texto)
+        assertEquals(5.0, numero(e.salidaSimple), 0.0)
+        assertTrue("el modo simple no llena el historial", e.historial.isEmpty())
+        assertNull(e.error)
+    }
+
+    @Test
+    fun `modo simple - el resultado actualiza Ans pero no consume e1 e2`() = runBlocking {
+        val vm = CalculadoraViewModel()
+        vm.escribirYCalcular("2+3")
+        vm.teclear("e1") // e1 no está definido: el modo simple no los crea
+        assertTrue(vm.calcularYEsperar().error != null)
+        vm.pulsar(AccionTecla.Limpiar)
+        vm.pulsar(AccionTecla.Insertar("Ans"))
+        vm.teclear("*2")
+        assertEquals(10.0, numero(vm.calcularYEsperar().salidaSimple), 0.0)
+    }
+
+    @Test
+    fun `un error senala el caracter, conserva la expresion y se borra al editar`() = runBlocking {
+        val vm = CalculadoraViewModel()
+        vm.teclear("2+*3")
+        assertNull(vm.estado.value.error)
+        val e = vm.calcularYEsperar()
+        assertEquals(2, posicionDelError(assertIs<Resultado.Fallo>(e.error!!.resultado).error))
+        assertEquals("2+*3", e.error.texto)
+        assertEquals("la expresión se queda para corregirla", "2+*3", e.editor.texto)
+        vm.pulsar(AccionTecla.Borrar)
+        assertNull("el marcador ya no encajaría: el error desaparece al editar", vm.estado.value.error)
+    }
+
+    @Test
+    fun `no se evalua ni se avisa de nada mientras se escribe`() {
+        val vm = CalculadoraViewModel()
+        vm.teclear("2+*(")
+        assertNull(vm.estado.value.error)
+        assertNull(vm.estado.value.salidaSimple)
+        assertTrue(vm.estado.value.historial.isEmpty())
+    }
+
+    @Test
+    fun `un operador en un editor vacio continua desde Ans`() = runBlocking {
+        val vm = CalculadoraViewModel()
+        vm.pulsar(AccionTecla.Insertar("+"))
+        assertEquals("sin resultado previo no se inventa Ans", "+", vm.texto())
+        vm.pulsar(AccionTecla.Limpiar)
+        vm.escribirYCalcular("4")
+        vm.pulsar(AccionTecla.Insertar("×"))
+        vm.teclear("3")
+        assertEquals("Ans×3", vm.texto())
+        assertEquals(12.0, numero(vm.calcularYEsperar().salidaSimple), 0.0)
+    }
+
+    // ---------- modo historial ----------
+
+    @Test
+    fun `modo historial - cada expresion queda con su resultado eN`() = runBlocking {
+        val vm = CalculadoraViewModel()
+        vm.cambiarModo(ModoCalculadora.HISTORIAL)
+        vm.escribirYCalcular("2+3")
+        val e = vm.escribirYCalcular("e1*2")
+        assertEquals("", e.editor.texto)
+        assertEquals(
+            listOf(Triple("2+3", 5.0, 1), Triple("e1*2", 10.0, 2)),
+            e.historial.map { Triple(it.expresion, numero(it.valor), it.k) },
+        )
+        assertNull(e.error)
+    }
+
+    @Test
+    fun `modo historial - un error no entra en el historial y la expresion se queda`() = runBlocking {
+        val vm = CalculadoraViewModel()
+        vm.cambiarModo(ModoCalculadora.HISTORIAL)
+        vm.escribirYCalcular("1+1")
+        val e = vm.escribirYCalcular("2+*3")
+        assertEquals(1, e.historial.size)
+        assertEquals("2+*3", e.editor.texto)
+        assertIs<ErrorNumerico.ExpresionInvalida>(assertIs<Resultado.Fallo>(e.error!!.resultado).error)
+        Unit
+    }
+
+    @Test
+    fun `modo historial - definir una funcion queda como entrada sin numero e`() = runBlocking {
+        val vm = CalculadoraViewModel()
+        vm.cambiarModo(ModoCalculadora.HISTORIAL)
+        val e = vm.escribirYCalcular("f(x)=x^2")
+        assertNull(e.historial.single().k as Any?)
+        assertEquals(listOf("f"), e.funcionesUsuario)
+        val e2 = vm.escribirYCalcular("f(3)")
+        assertEquals("f(3) es el primer resultado: e1", 1, e2.historial.last().k)
+    }
+
+    @Test
+    fun `de simple a historial el ultimo resultado simple pasa a ser el siguiente e libre, sin expresion`() = runBlocking {
+        val vm = CalculadoraViewModel()
+        vm.cambiarModo(ModoCalculadora.HISTORIAL)
+        vm.escribirYCalcular("1+1") // e1 = 2
+        vm.cambiarModo(ModoCalculadora.SIMPLE)
+        vm.escribirYCalcular("2+2")
+        vm.escribirYCalcular("3+3") // solo este último pasa al historial
+        vm.cambiarModo(ModoCalculadora.HISTORIAL)
+        val h = vm.estado.value.historial
+        assertEquals(2, h.size)
+        assertNull(h[1].expresion)
+        assertEquals(2, h[1].k)
+        assertEquals(6.0, numero(h[1].valor), 0.0)
+        // y e2 ya existe de verdad
+        vm.teclear("e2*10")
+        assertEquals(60.0, numero(vm.calcularYEsperar().historial.last().valor), 0.0)
+    }
+
+    @Test
+    fun `ir y volver sin calcular no duplica entradas`() = runBlocking {
+        val vm = CalculadoraViewModel()
+        vm.escribirYCalcular("5")
+        vm.cambiarModo(ModoCalculadora.HISTORIAL)
+        vm.cambiarModo(ModoCalculadora.SIMPLE)
+        vm.cambiarModo(ModoCalculadora.HISTORIAL)
+        assertEquals(1, vm.estado.value.historial.size)
+        assertEquals(5.0, numero(vm.estado.value.historial.single().valor), 0.0)
+    }
+
+    @Test
+    fun `de historial a simple la ultima salida del historial se muestra sin e`() = runBlocking {
+        val vm = CalculadoraViewModel()
+        vm.cambiarModo(ModoCalculadora.HISTORIAL)
+        vm.escribirYCalcular("2+3")
+        vm.escribirYCalcular("e1*7")
+        vm.cambiarModo(ModoCalculadora.SIMPLE)
+        assertEquals(35.0, numero(vm.estado.value.salidaSimple), 0.0)
+        assertEquals("el historial se conserva", 2, vm.estado.value.historial.size)
+        // lo traído del historial no se vuelve a promover al volver
+        vm.cambiarModo(ModoCalculadora.HISTORIAL)
+        assertEquals(2, vm.estado.value.historial.size)
+    }
+
+    @Test
+    fun `cambiar de modo conserva lo escrito y no cambia Ans`() = runBlocking {
+        val vm = CalculadoraViewModel()
+        vm.escribirYCalcular("8")
+        vm.teclear("1+")
+        vm.cambiarModo(ModoCalculadora.HISTORIAL)
+        assertEquals("1+", vm.texto())
+        vm.pulsar(AccionTecla.Insertar("Ans"))
+        assertEquals(9.0, numero(vm.calcularYEsperar().historial.last().valor), 0.0)
+    }
+
+    @Test
+    fun `insertar un resultado de sesion pone eN en el cursor`() {
+        val vm = CalculadoraViewModel()
+        vm.insertarResultadoSesion(3)
+        vm.teclear("+")
+        vm.insertarResultadoSesion(4)
+        assertEquals("e3+e4", vm.texto())
+    }
+
+    // ---------- edición ----------
+
+    @Test
+    fun `deshacer despues de calcular recupera la expresion`() = runBlocking {
+        val vm = CalculadoraViewModel()
+        vm.escribirYCalcular("2+3")
+        assertEquals("", vm.texto())
+        vm.deshacer()
+        assertEquals("2+3", vm.texto())
+    }
+
+    @Test
+    fun `deshacer y rehacer 80 pasos desde el ViewModel`() {
+        val vm = CalculadoraViewModel()
+        repeat(100) { vm.pulsar(AccionTecla.Insertar("1")) }
+        assertEquals(100, vm.texto().length)
+        var deshechos = 0
+        while (vm.estado.value.puedeDeshacer) {
+            vm.deshacer()
+            deshechos++
+        }
+        assertEquals(80, deshechos)
+        assertEquals(20, vm.texto().length)
+        repeat(80) { vm.rehacer() }
+        assertEquals(100, vm.texto().length)
+        assertFalse(vm.estado.value.puedeRehacer)
+    }
+
+    @Test
+    fun `mover el cursor no es un paso de deshacer`() {
+        val vm = CalculadoraViewModel()
+        vm.teclear("123")
+        vm.colocarCursor(1)
+        vm.pulsar(AccionTecla.Izquierda)
+        vm.pulsar(AccionTecla.Derecha)
+        vm.deshacer()
+        assertEquals("12", vm.texto())
+    }
+
+    @Test
+    fun `borrar limpiar y deshacer la limpieza`() {
+        val vm = CalculadoraViewModel()
+        vm.teclear("2+3")
+        vm.pulsar(AccionTecla.Borrar)
+        assertEquals("2+", vm.texto())
+        vm.pulsar(AccionTecla.Limpiar)
+        assertEquals("", vm.texto())
+        vm.deshacer()
+        assertEquals("2+", vm.texto())
+    }
+
+    @Test
+    fun `el teclado del sistema edita el mismo estado`() {
+        val vm = CalculadoraViewModel()
+        vm.alternarTecladoSistema()
+        assertTrue(vm.estado.value.tecladoSistema)
+        vm.reemplazarTexto("sin(30", 6)
+        vm.pulsar(AccionTecla.Insertar(")"))
+        assertEquals("sin(30)", vm.texto())
+        vm.deshacer()
+        assertEquals("sin(30", vm.texto())
+    }
+
+    @Test
+    fun `el modo de angulo cambia el resultado y la familia Mis f x ve las funciones definidas`() = runBlocking {
+        val vm = CalculadoraViewModel()
+        vm.cambiarModoAngulo(ModoAngulo.GRADOS)
+        assertEquals(0.5, numero(vm.escribirYCalcular("sin(30)").salidaSimple), 0.0)
+        val e = vm.escribirYCalcular("f(x)=x^2")
+        assertEquals(listOf("f"), e.funcionesUsuario)
+    }
+
+    @Test
+    fun `cambiar de perfil cambia la familia inicial y las favoritas se marcan y desmarcan`() {
+        val vm = CalculadoraViewModel()
+        vm.cambiarPerfil(PerfilTeclado.COMPLEJOS)
+        assertEquals(FamiliaTeclas.COMPLEJOS, vm.estado.value.familia)
+        vm.alternarFavorita("sin")
+        vm.alternarFavorita("cos")
+        assertEquals(setOf("sin", "cos"), vm.estado.value.favoritas)
+        vm.alternarFavorita("sin")
+        assertEquals(setOf("cos"), vm.estado.value.favoritas)
+        vm.insertarFavorita("cos")
+        assertEquals("cos(", vm.texto())
+    }
+}

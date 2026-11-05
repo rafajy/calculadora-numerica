@@ -1,0 +1,220 @@
+package es.rafael.calcnumerica.nativa.ui.calculadora
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import es.rafael.calcnumerica.core.common.Limites
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.common.Trabajo
+import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.expr.Interprete
+import es.rafael.calcnumerica.core.expr.ModoAngulo
+import es.rafael.calcnumerica.nativa.ejecucion.EjecutorCalculos
+import es.rafael.calcnumerica.nativa.ejecucion.EstadoTrabajo
+import es.rafael.calcnumerica.nativa.ui.diagnostico.SalidaExpresion
+import es.rafael.calcnumerica.nativa.ui.teclado.AccionTecla
+import es.rafael.calcnumerica.nativa.ui.teclado.FamiliaTeclas
+import es.rafael.calcnumerica.nativa.ui.teclado.PerfilTeclado
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Los dos modos de cálculo:
+ * - [SIMPLE]: se escribe una expresión y, al calcular, desaparece y queda su resultado; el resultado actualiza
+ *   `Ans` pero NO consume un número `e1, e2…`.
+ * - [HISTORIAL]: cada expresión calculada queda en pantalla con su resultado debajo como `eN = …` (pulsable).
+ */
+enum class ModoCalculadora { SIMPLE, HISTORIAL }
+
+/** Una línea del historial: la expresión (`null` si es un resultado traído del modo simple) y su resultado `eN` (`null` si no es un resultado, p. ej. definir `f(x)=…`). */
+data class EntradaHistorial(val expresion: String?, val valor: Valor, val k: Int?)
+
+/** Todo lo que la pantalla de la calculadora necesita pintar. */
+data class EstadoCalculadora(
+    val editor: TextoEditable = TextoEditable(),
+    val puedeDeshacer: Boolean = false,
+    val puedeRehacer: Boolean = false,
+    val perfil: PerfilTeclado = PerfilTeclado.GENERAL,
+    val familia: FamiliaTeclas = PerfilTeclado.GENERAL.inicial,
+    val tecladoSistema: Boolean = false,
+    val modoAngulo: ModoAngulo = ModoAngulo.RADIANES,
+    val modo: ModoCalculadora = ModoCalculadora.SIMPLE,
+    /** Modo simple: el resultado que queda en pantalla. */
+    val salidaSimple: Valor? = null,
+    /** Modo historial: las expresiones calculadas con sus resultados (no persistente). */
+    val historial: List<EntradaHistorial> = emptyList(),
+    /** El último error (con el texto tal como se evaluó, para señalar el carácter); se borra al editar. */
+    val error: SalidaExpresion? = null,
+    val ans: Valor? = null,
+    val funcionesUsuario: List<String> = emptyList(),
+    val favoritas: Set<String> = emptySet(),
+    /** Cuántos cálculos han terminado (con éxito o con error): para saber cuándo hay una salida nueva. */
+    val calculos: Int = 0,
+)
+
+/**
+ * Estado y lógica de la calculadora (MVVM): el texto se edita con las teclas propias o con el teclado del
+ * sistema (a petición), con deshacer/rehacer de 80 pasos. No se evalúa NADA mientras se escribe: los errores
+ * solo aparecen al calcular (SPEC §3).
+ */
+class CalculadoraViewModel : ViewModel() {
+    private val ejecutor = EjecutorCalculos(viewModelScope)
+    private val interprete = Interprete()
+    private val historial = DeshacerRehacer<TextoEditable>(PASOS_DESHACER)
+    private val _estado = MutableStateFlow(EstadoCalculadora())
+    val estado: StateFlow<EstadoCalculadora> = _estado
+    private var observador: Job? = null
+
+    /** El resultado simple que todavía no se ha convertido en `eN` (se convierte al pasar al historial). */
+    private var pendienteSimple = false
+
+    private fun cambiar(nuevo: TextoEditable) {
+        val actual = _estado.value.editor
+        if (nuevo.texto != actual.texto) historial.registrar(actual)
+        _estado.update {
+            it.copy(
+                editor = nuevo,
+                puedeDeshacer = historial.puedeDeshacer,
+                puedeRehacer = historial.puedeRehacer,
+                error = if (nuevo.texto != actual.texto) null else it.error, // el marcador del error ya no encajaría
+            )
+        }
+    }
+
+    /** Pulsa una tecla del teclado propio. */
+    fun pulsar(accion: AccionTecla) {
+        val e = _estado.value.editor
+        cambiar(
+            when (accion) {
+                is AccionTecla.Insertar -> e.insertar(prefijoAns(e, accion.texto) + accion.texto)
+                AccionTecla.Borrar -> e.borrarAtras()
+                AccionTecla.Limpiar -> e.vaciar()
+                AccionTecla.Izquierda -> e.izquierda()
+                AccionTecla.Derecha -> e.derecha()
+            },
+        )
+    }
+
+    /** Un operador binario al principio de una expresión vacía continúa desde el último resultado: `+5` → `Ans+5`. */
+    private fun prefijoAns(e: TextoEditable, texto: String): String =
+        if (e.texto.isEmpty() && texto in OPERADORES_BINARIOS && _estado.value.ans != null) "Ans" else ""
+
+    /** Coloca el cursor (toque en el texto). No es un paso de deshacer. */
+    fun colocarCursor(posicion: Int) = cambiar(_estado.value.editor.colocar(posicion))
+
+    /** Edición desde el teclado del sistema. */
+    fun reemplazarTexto(texto: String, cursor: Int) = cambiar(TextoEditable(texto, cursor.coerceIn(0, texto.length)))
+
+    /** Inserta `e<N>` (un resultado de la sesión) en el cursor. */
+    fun insertarResultadoSesion(k: Int) = cambiar(_estado.value.editor.insertar("e$k"))
+
+    /** Inserta una función favorita (`sin(`) en el cursor. */
+    fun insertarFavorita(nombre: String) = cambiar(_estado.value.editor.insertar("$nombre("))
+
+    fun deshacer() {
+        val previo = historial.deshacer(_estado.value.editor) ?: return
+        _estado.update { it.copy(editor = previo, puedeDeshacer = historial.puedeDeshacer, puedeRehacer = historial.puedeRehacer) }
+    }
+
+    fun rehacer() {
+        val siguiente = historial.rehacer(_estado.value.editor) ?: return
+        _estado.update { it.copy(editor = siguiente, puedeDeshacer = historial.puedeDeshacer, puedeRehacer = historial.puedeRehacer) }
+    }
+
+    fun cambiarFamilia(f: FamiliaTeclas) = _estado.update { it.copy(familia = f) }
+    fun cambiarPerfil(p: PerfilTeclado) = _estado.update { it.copy(perfil = p, familia = p.inicial) }
+    fun alternarTecladoSistema() = _estado.update { it.copy(tecladoSistema = !it.tecladoSistema) }
+
+    fun cambiarModoAngulo(modo: ModoAngulo) {
+        interprete.contexto.modoAngulo = modo
+        _estado.update { it.copy(modoAngulo = modo) }
+    }
+
+    fun alternarFavorita(funcion: String) =
+        _estado.update { it.copy(favoritas = if (funcion in it.favoritas) it.favoritas - funcion else it.favoritas + funcion) }
+
+    /** Cambia entre el modo simple y el del historial (ver [ModoCalculadora]). */
+    fun cambiarModo(nuevo: ModoCalculadora) {
+        val actual = _estado.value
+        if (nuevo == actual.modo) return
+        when (nuevo) {
+            ModoCalculadora.HISTORIAL -> {
+                // el último resultado simple pasa a ser el siguiente eN libre, sin línea de expresión
+                val k = if (pendienteSimple) interprete.contexto.promoverAnsASesion() else null
+                pendienteSimple = false
+                val ans = interprete.contexto.ans
+                _estado.update {
+                    it.copy(modo = nuevo, historial = if (k != null && ans != null) it.historial + EntradaHistorial(null, ans, k) else it.historial)
+                }
+            }
+            ModoCalculadora.SIMPLE -> {
+                pendienteSimple = false
+                // el último resultado del historial se muestra como salida, sin «e»
+                _estado.update { it.copy(modo = nuevo, salidaSimple = it.historial.lastOrNull()?.valor ?: it.salidaSimple) }
+            }
+        }
+    }
+
+    /**
+     * Evalúa el texto del editor en la sesión (variables, funciones y `Ans` persisten mientras viva el
+     * ViewModel). Si sale bien, la expresión desaparece del editor (modo simple: queda el resultado; historial:
+     * pasa al historial); si falla, se queda para corregirla y se señala el carácter.
+     */
+    fun calcular() {
+        val texto = _estado.value.editor.texto
+        if (texto.isBlank()) return
+        val modo = _estado.value.modo
+        val antes = interprete.contexto.numeroResultados
+        val flujo = ejecutor.lanzar(
+            Trabajo { ctx -> interprete.ejecutar(texto, ctx, enSesion = modo == ModoCalculadora.HISTORIAL) },
+            Limites.Predeterminados,
+            largo = false,
+        )
+        observador?.cancel()
+        observador = viewModelScope.launch {
+            val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<Valor>
+            val sesion = withContext(Dispatchers.Default) { vistaSesion() }
+            val resultado = fin.resultado
+            if (resultado is Resultado.Exito) {
+                val valor = resultado.valor
+                if (modo == ModoCalculadora.SIMPLE) pendienteSimple = true
+                cambiar(TextoEditable()) // la expresión desaparece (deshacer la recupera)
+                _estado.update {
+                    it.copy(
+                        error = null,
+                        salidaSimple = if (modo == ModoCalculadora.SIMPLE) valor else it.salidaSimple,
+                        historial = if (modo == ModoCalculadora.HISTORIAL) {
+                            it.historial + EntradaHistorial(texto, valor, if (sesion.numero > antes) sesion.numero else null)
+                        } else {
+                            it.historial
+                        },
+                        ans = sesion.ans,
+                        funcionesUsuario = sesion.funciones,
+                        calculos = it.calculos + 1,
+                    )
+                }
+            } else {
+                _estado.update {
+                    it.copy(error = SalidaExpresion(texto, resultado), ans = sesion.ans, funcionesUsuario = sesion.funciones, calculos = it.calculos + 1)
+                }
+            }
+        }
+    }
+
+    private class VistaSesion(val numero: Int, val ans: Valor?, val funciones: List<String>)
+
+    private fun vistaSesion(): VistaSesion {
+        val c = interprete.contexto
+        return VistaSesion(numero = c.numeroResultados, ans = c.ans, funciones = c.nombresFunciones())
+    }
+
+    companion object {
+        const val PASOS_DESHACER = 80
+        private val OPERADORES_BINARIOS = setOf("+", "−", "×", "÷", "^")
+    }
+}

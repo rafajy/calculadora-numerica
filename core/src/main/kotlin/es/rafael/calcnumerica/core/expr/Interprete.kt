@@ -23,8 +23,12 @@ import es.rafael.calcnumerica.core.common.ejecutarProtegido
  */
 class Interprete(val contexto: Contexto = Contexto()) {
 
-    fun ejecutar(texto: String, ctx: ContextoCalculo = ContextoLimitado(Limites.Predeterminados)): Resultado<Valor> =
-        synchronized(contexto) { ejecutarProtegido(Trabajo { c -> ejecutarTexto(texto, c) }, ctx) }
+    /**
+     * Ejecuta [texto]. Con [enSesion] = `false` (modo simple de la calculadora) el resultado actualiza `Ans` pero no
+     * consume un número `e1, e2…`.
+     */
+    fun ejecutar(texto: String, ctx: ContextoCalculo = ContextoLimitado(Limites.Predeterminados), enSesion: Boolean = true): Resultado<Valor> =
+        synchronized(contexto) { ejecutarProtegido(Trabajo { c -> ejecutarTexto(texto, c, enSesion) }, ctx) }
 
     /** Valor actual de una variable o función por su nombre, sin tocar el historial; `null` si no existe o falla. */
     fun valorDe(nombre: String): Valor? = synchronized(contexto) {
@@ -35,7 +39,7 @@ class Interprete(val contexto: Contexto = Contexto()) {
         }
     }
 
-    private fun ejecutarTexto(texto: String, ctx: ContextoCalculo): Resultado<Valor> {
+    private fun ejecutarTexto(texto: String, ctx: ContextoCalculo, enSesion: Boolean): Resultado<Valor> {
         val sentencias = when (val parseo = Parser.parsear(texto)) {
             is Parseo.Error -> return Resultado.fallo(parseo.error)
             is Parseo.Ok -> parseo.sentencias
@@ -44,7 +48,7 @@ class Interprete(val contexto: Contexto = Contexto()) {
         var ultimo: Valor? = null
         for (s in sentencias) {
             try {
-                ultimo = ejecutarSentencia(s, ctx)
+                ultimo = ejecutarSentencia(s, ctx, enSesion)
             } catch (e: ErrorEvaluacion) {
                 return Resultado.fallo(e.error, evaluaciones = ctx.evaluaciones - evaluacionesIniciales)
             }
@@ -57,17 +61,17 @@ class Interprete(val contexto: Contexto = Contexto()) {
         )
     }
 
-    private fun ejecutarSentencia(s: Sentencia, ctx: ContextoCalculo): Valor = when (s) {
+    private fun ejecutarSentencia(s: Sentencia, ctx: ContextoCalculo, enSesion: Boolean): Valor = when (s) {
         is SentenciaExpresion -> {
             val v = Evaluador(contexto, ctx).evaluar(s.nodo)
-            if (v !is Valor.FuncionDefinida) contexto.registrar(v)
+            if (v !is Valor.FuncionDefinida) contexto.registrar(v, enSesion)
             v
         }
-        is SentenciaAsignacion -> asignar(s, ctx)
+        is SentenciaAsignacion -> asignar(s, ctx, enSesion)
         is SentenciaFuncion -> definirFuncion(s)
     }
 
-    private fun asignar(s: SentenciaAsignacion, ctx: ContextoCalculo): Valor {
+    private fun asignar(s: SentenciaAsignacion, ctx: ContextoCalculo, enSesion: Boolean): Valor {
         contexto.validarNombreNuevo(s.nombre, s.posNombre, esFuncion = false)?.let { throw ErrorEvaluacion(it) }
         val referencias = s.nodo.referencias()
         contexto.rutaCircular(s.nombre, referencias)?.let { throw ErrorEvaluacion(ErrorNumerico.DependenciaCircular(it)) }
@@ -78,7 +82,7 @@ class Interprete(val contexto: Contexto = Contexto()) {
             s.nombre,
             if (instantanea) Contexto.Constante(valor) else Contexto.Viva(s.nodo, s.fuente, referencias),
         )
-        contexto.registrar(valor)
+        contexto.registrar(valor, enSesion)
         return valor
     }
 

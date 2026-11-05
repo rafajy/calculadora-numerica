@@ -1,0 +1,166 @@
+package es.rafael.calcnumerica.nativa.ui.calculadora
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
+import kotlin.math.roundToInt
+
+/**
+ * Editor de la expresión, con DOS modos (riesgo R5 de PLAN.md):
+ *
+ * - **Propio** (por defecto): el texto se dibuja con `Text` y el cursor con una barra superpuesta colocada con
+ *   `TextLayoutResult.getCursorRect`. Nada en él es un campo de texto del sistema, así que NUNCA abre el
+ *   teclado de Android y el cursor se ve siempre (un `BasicTextField` en `readOnly` lo oculta). Un toque
+ *   coloca el cursor.
+ * - **Sistema** (a petición, botón del teclado): un `BasicTextField` con el foco, sin mayúsculas automáticas
+ *   ni corrector, sobre el MISMO estado.
+ */
+@Composable
+fun EditorExpresion(
+    editor: TextoEditable,
+    tecladoSistema: Boolean,
+    onCursor: (Int) -> Unit,
+    onTexto: (String, Int) -> Unit,
+    onCalcular: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val forma = RoundedCornerShape(8.dp)
+    val estilo = EstiloNumerico.copy(fontSize = 20.sp, color = MaterialTheme.colorScheme.onSurface)
+    val descripcion = stringResource(R.string.editor_descripcion)
+    val marco = modifier
+        .fillMaxWidth()
+        .heightIn(min = 56.dp, max = 96.dp)
+        .clip(forma)
+        .border(1.dp, MaterialTheme.colorScheme.outline, forma)
+        .semantics { contentDescription = descripcion }
+    if (tecladoSistema) {
+        EditorDelSistema(editor, estilo, onTexto, onCalcular, marco)
+    } else {
+        EditorPropio(editor, estilo, onCursor, marco)
+    }
+}
+
+@Composable
+private fun EditorPropio(
+    editor: TextoEditable,
+    estilo: androidx.compose.ui.text.TextStyle,
+    onCursor: (Int) -> Unit,
+    modifier: Modifier,
+) {
+    var ultima by remember { mutableStateOf<TextLayoutResult?>(null) }
+    // el layout llega un fotograma DESPUÉS del texto: solo vale si es el de este texto (si no, getCursorRect falla)
+    val disposicion = ultima?.takeIf { it.layoutInput.text.text == editor.texto }
+    val desplazamiento = rememberScrollState()
+    val ayuda = stringResource(R.string.editor_ayuda)
+    val cursorColor = MaterialTheme.colorScheme.primary
+    val densidad = LocalDensity.current
+    // el cursor siempre a la vista: si queda fuera del visor, se desplaza hasta él
+    LaunchedEffect(editor.cursor, editor.texto, disposicion) {
+        val d = disposicion ?: return@LaunchedEffect
+        val r = d.getCursorRect(editor.cursor.coerceIn(0, editor.texto.length))
+        val margen = with(densidad) { 12.dp.roundToPx() }
+        val visorAlto = desplazamiento.viewportSize
+        val inferior = r.bottom.roundToInt() + 2 * margen
+        if (visorAlto > 0 && inferior > desplazamiento.value + visorAlto) desplazamiento.scrollTo(inferior - visorAlto)
+        else if (r.top.roundToInt() < desplazamiento.value) desplazamiento.scrollTo(r.top.roundToInt())
+    }
+    Box(modifier.verticalScroll(desplazamiento).testTag("editor_propio")) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+                .pointerInput(editor.texto) {
+                    detectTapGestures { posicion -> disposicion?.let { onCursor(it.getOffsetForPosition(posicion)) } }
+                },
+        ) {
+            if (editor.texto.isEmpty()) {
+                Text(ayuda, style = estilo.copy(color = MaterialTheme.colorScheme.onSurfaceVariant), modifier = Modifier.testTag("editor_ayuda"))
+            }
+            BasicText(editor.texto, style = estilo, onTextLayout = { ultima = it }, modifier = Modifier.testTag("editor_texto"))
+            disposicion?.let { d ->
+                val r = d.getCursorRect(editor.cursor.coerceIn(0, editor.texto.length))
+                Box(
+                    Modifier
+                        .offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }
+                        .size(with(densidad) { 2.dp }, with(densidad) { r.height.toDp() })
+                        .background(cursorColor)
+                        .testTag("cursor_editor"),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditorDelSistema(
+    editor: TextoEditable,
+    estilo: androidx.compose.ui.text.TextStyle,
+    onTexto: (String, Int) -> Unit,
+    onCalcular: () -> Unit,
+    modifier: Modifier,
+) {
+    val foco = remember { FocusRequester() }
+    val teclado = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        foco.requestFocus()
+        teclado?.show()
+    }
+    BasicTextField(
+        value = TextFieldValue(editor.texto, TextRange(editor.cursor)),
+        onValueChange = { onTexto(it.text, it.selection.start) },
+        textStyle = estilo,
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+            keyboardType = KeyboardType.Text,
+            imeAction = ImeAction.Go,
+        ),
+        keyboardActions = KeyboardActions(onGo = { onCalcular() }),
+        modifier = modifier.padding(12.dp).focusRequester(foco).testTag("editor_sistema"),
+    )
+}

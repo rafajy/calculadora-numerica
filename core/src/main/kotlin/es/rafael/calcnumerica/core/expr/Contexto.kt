@@ -48,11 +48,15 @@ class Contexto {
     private val variables = LinkedHashMap<String, Definicion>()
     private val funciones = LinkedHashMap<String, FuncionUsuario>()
     private val sesion = ArrayList<Valor>()
+    private var ultimoResultado: Valor? = null
 
     // ---------- lectura ----------
 
-    /** Último resultado (`Ans`), o `null` si todavía no hay ninguno. */
-    val ans: Valor? @Synchronized get() = sesion.lastOrNull()
+    /**
+     * Último resultado (`Ans`), o `null` si todavía no hay ninguno. Puede no estar en la lista de resultados
+     * de sesión `e1, e2…`: el modo simple de la calculadora actualiza `Ans` sin consumir un número `eN`.
+     */
+    val ans: Valor? @Synchronized get() = ultimoResultado
 
     val numeroResultados: Int @Synchronized get() = sesion.size
 
@@ -81,9 +85,23 @@ class Contexto {
 
     // ---------- escritura ----------
 
+    /** Guarda [valor] como `Ans` y, si [enSesion], también como el siguiente `eN`. */
     @Synchronized
-    internal fun registrar(valor: Valor) {
-        sesion.add(valor)
+    internal fun registrar(valor: Valor, enSesion: Boolean = true) {
+        ultimoResultado = valor
+        if (enSesion) sesion.add(valor)
+    }
+
+    /**
+     * Convierte `Ans` en el siguiente `eN` libre y devuelve N. `null` si no hay `Ans` o si ya es el último `eN`
+     * (no se duplica). Es lo que pasa al cambiar del modo simple al del historial.
+     */
+    @Synchronized
+    fun promoverAnsASesion(): Int? {
+        val ultimo = ultimoResultado ?: return null
+        if (sesion.lastOrNull() === ultimo) return null
+        sesion.add(ultimo)
+        return sesion.size
     }
 
     @Synchronized

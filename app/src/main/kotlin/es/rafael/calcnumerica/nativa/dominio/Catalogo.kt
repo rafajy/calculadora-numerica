@@ -1,0 +1,51 @@
+package es.rafael.calcnumerica.nativa.dominio
+
+import androidx.annotation.StringRes
+import es.rafael.calcnumerica.nativa.R
+
+/** Niveles de uso de SPEC §2 (reversibles; el selector llega en 15A). Cada módulo declara el suyo desde ya. */
+enum class Nivel(@StringRes val nombre: Int) {
+    SIMPLE(R.string.nivel_simple),
+    INTERMEDIO(R.string.nivel_intermedio),
+    AVANZADO(R.string.nivel_avanzado),
+}
+
+/**
+ * Los módulos de la aplicación (catálogo de SPEC §2). [ruta] es su destino de navegación, o `null` si todavía
+ * no existe (se muestra «Próximamente»). El reparto por niveles es el aprobado en PLAN.md.
+ */
+enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String? = null) {
+    CALCULADORA(Nivel.SIMPLE, R.string.mod_calculadora, RUTA_CALCULADORA),
+    VARIABLES_FUNCIONES(Nivel.SIMPLE, R.string.mod_variables_funciones),
+    RAICES(Nivel.SIMPLE, R.string.mod_raices),
+    DERIVADAS(Nivel.SIMPLE, R.string.mod_derivadas),
+    INTEGRALES(Nivel.SIMPLE, R.string.mod_integrales),
+    GRAFICOS(Nivel.SIMPLE, R.string.mod_graficos),
+    MATRICES(Nivel.SIMPLE, R.string.mod_matrices),
+    SISTEMAS(Nivel.SIMPLE, R.string.mod_sistemas),
+    INTERPOLACION(Nivel.SIMPLE, R.string.mod_interpolacion),
+    EXPLORADOR(Nivel.SIMPLE, R.string.mod_explorador),
+    CONVERSOR(Nivel.SIMPLE, R.string.mod_conversor),
+    OPTIMIZACION(Nivel.INTERMEDIO, R.string.mod_optimizacion),
+    EDO(Nivel.INTERMEDIO, R.string.mod_edo),
+    CONTORNO(Nivel.INTERMEDIO, R.string.mod_contorno),
+    INTEGRALES_MULTIPLES(Nivel.INTERMEDIO, R.string.mod_integrales_multiples),
+    GRAFICOS_AVANZADOS(Nivel.INTERMEDIO, R.string.mod_graficos_avanzados),
+    PROYECTOS(Nivel.INTERMEDIO, R.string.mod_proyectos),
+    CUADERNO(Nivel.INTERMEDIO, R.string.mod_cuaderno),
+    PARAMETROS(Nivel.INTERMEDIO, R.string.mod_parametros),
+    COMPARACIONES(Nivel.INTERMEDIO, R.string.mod_comparaciones),
+    LABORATORIOS(Nivel.AVANZADO, R.string.mod_laboratorios),
+    ALGEBRA_MAS(Nivel.AVANZADO, R.string.mod_algebra_mas),
+    ALGEBRA_DISPERSA(Nivel.AVANZADO, R.string.mod_algebra_dispersa),
+    GRAFICOS_3D(Nivel.AVANZADO, R.string.mod_graficos_3d),
+    ESPECIALIZADOS(Nivel.AVANZADO, R.string.mod_especializados),
+    PRACTICAS(Nivel.AVANZADO, R.string.mod_practicas),
+    MODO_DOCENTE(Nivel.AVANZADO, R.string.mod_modo_docente),
+    DIAGNOSTICO(Nivel.AVANZADO, R.string.mod_diagnostico, RUTA_DIAGNOSTICO);
+
+    val disponible: Boolean get() = ruta != null
+}
+
+const val RUTA_CALCULADORA = "calculadora"
+const val RUTA_DIAGNOSTICO = "diagnostico"

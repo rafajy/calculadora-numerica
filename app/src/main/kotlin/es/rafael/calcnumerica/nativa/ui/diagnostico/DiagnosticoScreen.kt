@@ -94,7 +94,7 @@ fun DiagnosticoContenido(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SeccionExpresion(estado, acciones.onCalcular, acciones.onModoAngulo)
+            SeccionExpresion(estado, acciones.onCalcular, onModoAngulo = acciones.onModoAngulo)
             HorizontalDivider()
             Text(stringResource(R.string.diag_sumas_titulo), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.diag_intro), style = MaterialTheme.typography.bodyMedium)

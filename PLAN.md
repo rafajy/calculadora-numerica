@@ -213,11 +213,33 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 - `Funcion.cuerpo` recibe `Ajustes(modoAngulo, exactos)`; con `exactos=false` el evaluador es IEEE puro (es lo que se compara contra el compilador).
 - Las pruebas de 1A que asumían que `sqrt(-4)`, `ln(-1)`, `asin(2)`… eran errores se han cambiado (ahora son complejos) y las que comparaban `Valor.Escalar` entero comparan el valor.
 
-### [ ] 2A · Calculadora y teclado (2)
+### [x] 2A · Calculadora y teclado (2) — hecha el 2026-11-05
 - **Archivos:** `ui/calculadora/{CalculadoraScreen,CalculadoraViewModel,EditorExpresion,DeshacerRehacer}.kt`, `ui/teclado/{Teclado,FamiliaTeclas,PerfilesTeclado}.kt`, `ui/modulos/CatalogoScreen.kt`, `dominio/Catalogo.kt`.
 - **Prueba técnica inicial:** editor con cursor visible sin abrir el teclado de Android (riesgo R5).
 - **Pruebas:** 80 pasos de deshacer/rehacer; las 8 familias cambian las teclas; 35 teclas y 7 filas visibles en los tres tamaños; «= Calcular» arriba y abajo; sin avisos mientras se escribe; `Ans`; `e1, e2` (no persistentes).
 - **APK:** calculadora usable, sin persistencia.
+
+**Resultado de la fase 2A** (revisada tras probarla en el móvil)
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 791 pruebas en `:core` y 70 en `:app`; en dispositivo 36 de 36 en API 24 y en API 37; lint sin errores (1 aviso: falta el icono, previsto en 15B).
+- **R5 (cursor sin teclado de Android) resuelto con un editor propio**: el texto es un `Text` y el cursor una barra superpuesta con `TextLayoutResult.getCursorRect`; nada es un campo de texto del sistema, así que el teclado de Android NO sale nunca y el cursor se ve siempre (un `BasicTextField` en `readOnly` lo oculta). Un toque coloca el cursor. El teclado del sistema sale solo a petición (botón «⌨ Sistema»): un `BasicTextField` sobre el MISMO estado, sin mayúsculas automáticas ni corrector. La prueba en dispositivo comprueba que, con el teclado propio, `WindowInsets.ime` no es visible.
+- **Teclado: 42 teclas, 7 filas × 6 columnas** (decisión tuya, en lugar de las 35 de 5 columnas de SPEC, para que quepa la «e»). Filas 0–1 científicas según las 8 familias (Trig, Hiperb., Pot/Log, Complejos, Enteros, Combin., Mis f/x, Símbolos), siempre las **8 a la vez en dos filas de 4** (sin desplazar); filas 2–6 fijas: cifras, `e` (constante, resultados `e1, e2…` y notación científica `1e−1`), `+ − × ÷ ^ ( ) . ,`, `⌫ C ← → Ans π ! % = x`. «= Calcular» arriba y debajo del teclado. Teclas de 36 dp (42 dp si hay ≥ 720 dp de alto). Deshacer/rehacer de 80 pasos exactos.
+- **Dos modos de cálculo** (botón «Simple/Historial» arriba a la izquierda):
+  - *Simple*: al calcular, la expresión desaparece (deshacer la recupera) y queda solo el resultado, grande y a la derecha. Actualiza `Ans` pero NO consume `e1, e2…`. Si hay un error, la expresión se queda en el editor, se señala el carácter y el aviso desaparece en cuanto se edita.
+  - *Historial*: cada expresión calculada pasa a una lista con su `eN = resultado` debajo (pulsable: inserta `eN`). Definir una función queda como entrada sin número.
+  - *Cambio de modo*: de Simple a Historial, el último resultado simple pasa a ser el siguiente `eN` libre, sin línea de expresión (una sola vez, sin duplicar); de Historial a Simple, la última salida del historial queda como salida sin «e». Lo escrito en el editor se conserva.
+- Se quitan la línea de chips `e1, e2…` y la tarjeta técnica de resultado (estimaciones, criterio de parada…): la calculadora solo muestra el valor (más una línea «Exacto: π/6» cuando la etiqueta exacta aporta algo). La tarjeta detallada sigue en Módulos → Diagnóstico.
+- Pantalla principal = calculadora; «Módulos» abre el catálogo por niveles (los que aún no existen salen como «Próximamente»); Atrás vuelve a la calculadora y, en la raíz, cierra la app. Unidad Rad/Grad, perfiles de teclado (General/Álgebra/Complejos, menú ⋮) y favoritas (pulsación larga en una tecla de función).
+- Diseño en 320×640, 360×780 y horizontal 640×360 (dos paneles): las 42 teclas y las 8 pestañas visibles, sin recorte ni solape, en 8 familias × 6 estados. Mutación comprobada (teclas de 80 dp rompen la prueba).
+
+**Decisiones y desviaciones de 2A** (si alguna no te vale, se cambia aquí)
+1. Un operador binario con el editor vacío continúa desde el resultado anterior: `×3` → `Ans×3` (solo si ya hay `Ans`).
+2. Las teclas insertan `× ÷ − π`; el lexer acepta el «−» del teclado en el exponente (`1e−1` = 0,1; antes se leía `1·e − 1`). `2e` sigue siendo 2·e y `e−1` una resta.
+3. «Mis f/x» muestra hasta 12 funciones definidas en la SESIÓN; las guardadas llegan con la persistencia (2B). Perfiles y favoritas no se guardan todavía (2C/15A).
+4. Cada tecla o edición es un paso de deshacer; mover el cursor no lo es.
+5. En `:core`, `Contexto.ans` ya no es «el último `eN`»: `Interprete.ejecutar(texto, enSesion = false)` actualiza `Ans` sin añadir `eN`, y `Contexto.promoverAnsASesion()` convierte `Ans` en el siguiente `eN` libre.
+6. Robolectric no se ha añadido: las pruebas de interfaz corren en emulador (API 24 y 37) y la lógica pura (historial, editor, teclado, ViewModel) en JVM.
+7. Se encontró y corrigió un fallo real con la prueba: el `TextLayoutResult` llega un fotograma después del texto y `getCursorRect` fallaba con un layout viejo; ahora solo se usa el layout del texto actual.
+8. **Rotación del móvil (POCO/HyperOS):** tras girar con el botón de rotación sugerida y volver a la posición original, el botón no reaparece con la rotación automática desactivada. La app no fija ninguna orientación (`AndroidManifest.xml` sin `screenOrientation`), así que el comportamiento es el del sistema; con la rotación automática activada funciona bien.
 
 ### [ ] 2B · Persistencia, variables, funciones y salidas (2)
 - **Archivos:** `datos/{AppDatabase,Entidades,Daos,Convertidores}.kt`, `app/schemas/*`, `ui/variables/*`, `ui/funciones/*`, `ui/componentes/ResultadoCard.kt`, `ui/calculadora/PanelRecientes.kt`, teclas «Mis f/x».

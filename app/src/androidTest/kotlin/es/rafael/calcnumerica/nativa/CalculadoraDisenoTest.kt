@@ -1,0 +1,155 @@
+package es.rafael.calcnumerica.nativa
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import es.rafael.calcnumerica.core.common.ErrorNumerico
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.nativa.ui.calculadora.AccionesCalculadora
+import es.rafael.calcnumerica.nativa.ui.calculadora.CalculadoraContenido
+import es.rafael.calcnumerica.nativa.ui.calculadora.EntradaHistorial
+import es.rafael.calcnumerica.nativa.ui.calculadora.EstadoCalculadora
+import es.rafael.calcnumerica.nativa.ui.calculadora.ModoCalculadora
+import es.rafael.calcnumerica.nativa.ui.calculadora.TextoEditable
+import es.rafael.calcnumerica.nativa.ui.diagnostico.SalidaExpresion
+import es.rafael.calcnumerica.nativa.ui.teclado.DisposicionTeclado
+import es.rafael.calcnumerica.nativa.ui.teclado.FamiliaTeclas
+import es.rafael.calcnumerica.nativa.ui.theme.CalculadoraTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Diseño de la calculadora: 42 teclas (7 filas × 6) y las 8 familias visibles a la vez, sin recortes ni solapes, en tres tamaños de móvil. */
+@RunWith(AndroidJUnit4::class)
+class CalculadoraDisenoTest {
+    @get:Rule
+    val regla = createComposeRule()
+
+    private fun tecla(fila: Int, columna: Int) = regla.onNodeWithTag("tecla_${fila}_$columna")
+
+    private val estados = listOf(
+        EstadoCalculadora(),
+        EstadoCalculadora(editor = TextoEditable("1+".repeat(60) + "1", 121)),
+        EstadoCalculadora(
+            editor = TextoEditable("sin(30)", 7),
+            salidaSimple = Valor.Escalar(0.5),
+            favoritas = setOf("sin", "cos", "atan2", "hypot"),
+        ),
+        EstadoCalculadora(
+            modo = ModoCalculadora.HISTORIAL,
+            historial = List(12) { EntradaHistorial("1+".repeat(it + 1) + "1", Valor.Escalar(it * 1.5 + 2), it + 1) } + EntradaHistorial(null, Valor.Escalar(7.0), 13),
+        ),
+        EstadoCalculadora(
+            editor = TextoEditable("2+*3", 4),
+            error = SalidaExpresion("2+*3", Resultado.fallo(ErrorNumerico.ExpresionInvalida(2, "no se esperaba «*»"))),
+        ),
+        EstadoCalculadora(salidaSimple = Valor.Matriz(2, 2, doubleArrayOf(1.0, 2.0, 3.0, 4.0)), funcionesUsuario = listOf("f", "g", "area")),
+    )
+
+    private fun cruza(a: DpRect, b: DpRect): Boolean {
+        val tolerancia = 0.5.dp
+        return a.left < b.right - tolerancia && b.left < a.right - tolerancia && a.top < b.bottom - tolerancia && b.top < a.bottom - tolerancia
+    }
+
+    @Test
+    fun cuarentaYDosTeclasEnSieteFilasSeVenEnTresTamanos() {
+        var ancho by mutableStateOf(320)
+        var alto by mutableStateOf(640)
+        var estado by mutableStateOf(EstadoCalculadora())
+        regla.setContent {
+            val ventana = LocalWindowInfo.current.containerSize
+            val actual = LocalDensity.current
+            val densidad = minOf(ventana.width / ancho.toFloat(), ventana.height / alto.toFloat())
+            CompositionLocalProvider(LocalDensity provides Density(densidad, actual.fontScale)) {
+                CalculadoraTheme {
+                    Box(Modifier.requiredSize(ancho.dp, alto.dp).consumeWindowInsets(WindowInsets.systemBars).testTag("marco")) {
+                        CalculadoraContenido(estado, AccionesCalculadora.Vacias)
+                    }
+                }
+            }
+        }
+        for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
+            for (base in estados) for (familia in FamiliaTeclas.entries) {
+                ancho = w
+                alto = h
+                estado = base.copy(familia = familia)
+                regla.waitForIdle()
+                val donde = "${w}x$h, familia $familia, ${base.editor.texto.take(12)}"
+                val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
+                val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
+                val teclas = ArrayList<DpRect>()
+                for (i in 0 until DisposicionTeclado.FILAS) for (j in 0 until DisposicionTeclado.COLUMNAS) {
+                    val nodo = tecla(i, j)
+                    try {
+                        nodo.assertIsDisplayed()
+                    } catch (e: AssertionError) {
+                        throw AssertionError("tecla $i,$j no se ve en $donde: ${e.message}", e)
+                    }
+                    val b = nodo.getUnclippedBoundsInRoot()
+                    assertTrue("tecla $i,$j se sale del marco en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp && b.top >= dentro.top - 0.5.dp && b.bottom <= dentro.bottom + 0.5.dp)
+                    assertTrue("tecla $i,$j demasiado pequeña en $donde: ${b.right - b.left} × ${b.bottom - b.top}", (b.right - b.left) >= 40.dp && (b.bottom - b.top) >= 30.dp)
+                    teclas.add(b)
+                }
+                assertEquals(42, teclas.size)
+                for (a in teclas.indices) for (b in a + 1 until teclas.size) {
+                    assertFalse("las teclas ${a / 5},${a % 5} y ${b / 5},${b % 5} se solapan en $donde", cruza(teclas[a], teclas[b]))
+                }
+                for (etiqueta in listOf("boton_calcular_arriba", "boton_calcular_abajo", "editor_propio", "boton_modulos", "boton_angulo", "boton_deshacer", "boton_rehacer", "boton_teclado_sistema", "boton_modo")) {
+                    regla.onNodeWithTag(etiqueta).assertIsDisplayed()
+                    val b = regla.onNodeWithTag(etiqueta).getUnclippedBoundsInRoot()
+                    assertTrue("$etiqueta se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
+                    for (t in teclas) assertFalse("$etiqueta se solapa con una tecla en $donde", cruza(b, t))
+                }
+                val pestanas = FamiliaTeclas.entries.map { f ->
+                    regla.onNodeWithTag("familia_${f.clave}").assertIsDisplayed()
+                    regla.onNodeWithTag("familia_${f.clave}").getUnclippedBoundsInRoot().also {
+                        assertTrue("pestaña ${f.clave} se sale del ancho en $donde: $it", it.left >= dentro.left - 0.5.dp && it.right <= dentro.right + 0.5.dp)
+                    }
+                }
+                for (a in pestanas.indices) {
+                    for (t in teclas) assertFalse("la pestaña ${FamiliaTeclas.entries[a].clave} se solapa con una tecla en $donde", cruza(pestanas[a], t))
+                    for (b in a + 1 until pestanas.size) assertFalse("las pestañas $a y $b se solapan en $donde", cruza(pestanas[a], pestanas[b]))
+                }
+                assertTrue("las pestañas van sobre las teclas en $donde", pestanas.maxOf { it.bottom } <= teclas.minOf { it.top })
+                if (h > w) { // en vertical, «= Calcular» está arriba Y debajo del teclado
+                    val arriba = regla.onNodeWithTag("boton_calcular_arriba").getUnclippedBoundsInRoot()
+                    val abajo = regla.onNodeWithTag("boton_calcular_abajo").getUnclippedBoundsInRoot()
+                    assertTrue("«= Calcular» de arriba debe estar sobre el teclado en $donde", arriba.bottom <= teclas.minOf { it.top })
+                    assertTrue("«= Calcular» de abajo debe estar bajo el teclado en $donde", abajo.top >= teclas.maxOf { it.bottom })
+                }
+            }
+        }
+    }
+}
