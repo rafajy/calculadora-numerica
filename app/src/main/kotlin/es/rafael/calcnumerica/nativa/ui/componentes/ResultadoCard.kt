@@ -65,14 +65,23 @@ fun ResultadoCard(
             when (resultado) {
                 is Resultado.Exito -> {
                     Text(stringResource(R.string.res_titulo_exito), style = MaterialTheme.typography.titleMedium)
-                    for ((k, salida) in resultado.valor.salidas().withIndex()) {
+                    val salidas = resultado.valor.salidas()
+                    for ((k, salida) in salidas.withIndex()) {
                         val v = salida.valor
-                        Text(stringResource(R.string.res_valor, v.comoTexto()), style = EstiloNumerico, modifier = Modifier.testTag("texto_valor$sufijo"))
+                        // con varias salidas (p. ej. la raíz y f(raíz)) cada una lleva su nombre, y la principal conserva la etiqueta de siempre
+                        val varias = salidas.size > 1
+                        Text(
+                            if (varias) stringResource(R.string.res_salida, salida.nombre, v.comoTexto()) else stringResource(R.string.res_valor, v.comoTexto()),
+                            style = EstiloNumerico,
+                            modifier = Modifier.testTag(if (k == 0) "texto_valor$sufijo" else "texto_valor${sufijo}_$k"),
+                        )
                         v.exactoComoTexto()?.let {
                             Text(stringResource(R.string.res_exacto, it), style = EstiloNumerico, modifier = Modifier.testTag("texto_exacto$sufijo"))
                         }
                         if (guardar != null && v !is Valor.FuncionDefinida) {
-                            TextButton(onClick = { guardando = v }, modifier = Modifier.testTag("boton_guardar${sufijo}_$k")) { Text(stringResource(R.string.guardar_boton)) }
+                            TextButton(onClick = { guardando = v }, modifier = Modifier.testTag("boton_guardar${sufijo}_$k")) {
+                                Text(if (varias) stringResource(R.string.guardar_boton_nombre, salida.nombre) else stringResource(R.string.guardar_boton))
+                            }
                         }
                         if (referencia != null && v is Valor.Escalar) {
                             Text(stringResource(R.string.diag_referencia, referencia.aTexto()), style = EstiloNumerico)

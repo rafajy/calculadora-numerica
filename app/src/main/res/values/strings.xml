@@ -6,6 +6,17 @@
     <!-- Nombres de métodos: una entrada metodo_<id en minúsculas> por cada MetodoId (lo exige una prueba). -->
     <string name="metodo_suma_compensada">Suma compensada (Neumaier)</string>
     <string name="metodo_evaluar_expresion">Evaluación de expresiones</string>
+    <string name="metodo_biseccion">Bisección</string>
+    <string name="metodo_illinois">Regula falsi (Illinois)</string>
+    <string name="metodo_secante">Secante</string>
+    <string name="metodo_newton">Newton-Raphson</string>
+    <string name="metodo_newton_numerico">Newton con derivada numérica</string>
+    <string name="metodo_punto_fijo">Punto fijo x = g(x)</string>
+    <string name="metodo_brent">Brent</string>
+    <string name="metodo_toms748">TOMS 748</string>
+    <string name="metodo_halley">Halley</string>
+    <string name="metodo_newton_modificado">Newton modificado (multiplicidad)</string>
+    <string name="metodo_raices_automatico">Automático protegido</string>
 
     <!-- Diagnóstico (fase 0) -->
     <string name="diag_titulo">Diagnóstico</string>
@@ -41,6 +52,7 @@
     <string name="res_titulo_fallo">No se obtuvo resultado</string>
     <string name="res_valor">Valor: %1$s</string>
     <string name="res_exacto">Exacto: %1$s</string>
+    <string name="res_salida">%1$s: %2$s</string>
     <string name="res_error_estimado">Error estimado: absoluto %1$s, relativo %2$s (%3$s)</string>
     <string name="res_residuo">Residuo: %1$s</string>
     <string name="res_sin_dato">no disponible</string>
@@ -162,6 +174,7 @@
     <string name="guardar_nombre">Nombre</string>
     <string name="guardar_confirmar">Guardar</string>
     <string name="guardar_boton">Guardar en variable</string>
+    <string name="guardar_boton_nombre">Guardar «%1$s» en variable</string>
     <string name="recientes_titulo">Últimos resultados (%1$d)</string>
     <string name="recientes_vacio">Todavía no hay resultados.</string>
     <string name="calc_recientes">Resultados recientes</string>
@@ -240,4 +253,54 @@
     <string name="csv_variable">Nombre de la variable</string>
     <string name="csv_funcion_ayuda">Interpolación lineal por tramos. Fuera del dominio [primera x, última x] da error. Las x deben ser estrictamente crecientes.</string>
     <string name="csv_exportar_titulo">Exportar CSV</string>
+
+    <!-- Raíces de f(x) = 0 (fase 3A) -->
+    <string name="rz_titulo">Raíces de ecuaciones</string>
+    <string name="rz_funcion">f(x) =</string>
+    <string name="rz_funcion_g">g(x) =  (se resuelve x = g(x))</string>
+    <string name="rz_funcion_ayuda">Usa x como variable. Ej.: x^3-2x-5, cos(x)-x, a*x-1 (con a definida)</string>
+    <string name="rz_metodo">Método</string>
+    <string name="rz_a">a (extremo izquierdo)</string>
+    <string name="rz_b">b (extremo derecho)</string>
+    <string name="rz_x0">x₀ (punto inicial)</string>
+    <string name="rz_x1">x₁ (segundo punto)</string>
+    <string name="rz_derivada">f′(x) (opcional: si falta, numérica)</string>
+    <string name="rz_segunda">f″(x) (opcional: si falta, numérica)</string>
+    <string name="rz_multiplicidad">Multiplicidad m (opcional)</string>
+    <string name="rz_tol_abs">Tolerancia absoluta</string>
+    <string name="rz_tol_rel">Tolerancia relativa</string>
+    <string name="rz_max_iter">Máximo de iteraciones</string>
+    <string name="rz_no_intervalo">No se usa: este método parte de un punto inicial, no de un intervalo.</string>
+    <string name="rz_no_x0">No se usa: este método parte de un intervalo [a, b] con cambio de signo.</string>
+    <string name="rz_no_x1">No se usa: solo la secante necesita dos puntos iniciales.</string>
+    <string name="rz_no_derivada">No se usa: este método no emplea la derivada.</string>
+    <string name="rz_no_segunda">No se usa: este método no emplea la segunda derivada.</string>
+    <string name="rz_no_multiplicidad">No se usa: solo el Newton modificado admite una multiplicidad conocida.</string>
+    <string name="rz_ayuda_automatico">Da un intervalo [a, b], o un punto inicial x₀ (se buscará un intervalo con cambio de signo a su alrededor).</string>
+    <string name="rz_ayuda_punto_fijo">Aquí la función es g: se itera x ← g(x) y el residuo es g(x) − x.</string>
+    <string name="rz_calcular">Calcular raíz</string>
+    <string name="rz_cancelar">Cancelar</string>
+    <string name="rz_ejemplo">Ejemplo</string>
+    <string name="rz_calculando">Calculando…</string>
+    <string name="rz_error_campo">%1$s: %2$s</string>
+    <string name="rz_campo_funcion">La función</string>
+    <string name="rz_campo_a">El extremo a</string>
+    <string name="rz_campo_b">El extremo b</string>
+    <string name="rz_campo_x0">El punto inicial x₀</string>
+    <string name="rz_campo_x1">El punto x₁</string>
+    <string name="rz_campo_derivada">La derivada</string>
+    <string name="rz_campo_segunda">La segunda derivada</string>
+    <string name="rz_campo_multiplicidad">La multiplicidad</string>
+    <string name="rz_campo_tol_abs">La tolerancia absoluta</string>
+    <string name="rz_campo_tol_rel">La tolerancia relativa</string>
+    <string name="rz_campo_max_iter">El máximo de iteraciones</string>
+    <string name="rz_falta">falta escribirlo</string>
+    <string name="rz_no_numero">no es un número (puedes usar pi, variables, 1e-6…)</string>
+    <string name="rz_no_entero">debe ser un entero</string>
+    <string name="rz_traza_titulo">Tabla de iteraciones</string>
+    <string name="rz_traza_filas">%1$d iteraciones</string>
+    <string name="rz_grafica_residuo">Residuo |f(x)| por iteración (escala logarítmica)</string>
+    <string name="rz_grafica_funcion">La función y las iteraciones (la línea verde es la raíz)</string>
+    <string name="rz_grafica_descripcion">Gráfica: %1$s</string>
+    <string name="rz_sin_grafica">No hay gráfica del residuo (el residuo fue siempre 0).</string>
 </resources>

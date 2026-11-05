@@ -11,4 +11,15 @@ import es.rafael.calcnumerica.nativa.R
 fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.SUMA_COMPENSADA -> R.string.metodo_suma_compensada
     MetodoId.EVALUAR_EXPRESION -> R.string.metodo_evaluar_expresion
+    MetodoId.BISECCION -> R.string.metodo_biseccion
+    MetodoId.ILLINOIS -> R.string.metodo_illinois
+    MetodoId.SECANTE -> R.string.metodo_secante
+    MetodoId.NEWTON -> R.string.metodo_newton
+    MetodoId.NEWTON_NUMERICO -> R.string.metodo_newton_numerico
+    MetodoId.PUNTO_FIJO -> R.string.metodo_punto_fijo
+    MetodoId.BRENT -> R.string.metodo_brent
+    MetodoId.TOMS748 -> R.string.metodo_toms748
+    MetodoId.HALLEY -> R.string.metodo_halley
+    MetodoId.NEWTON_MODIFICADO -> R.string.metodo_newton_modificado
+    MetodoId.RAICES_AUTOMATICO -> R.string.metodo_raices_automatico
 }

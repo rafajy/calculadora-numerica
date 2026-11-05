@@ -1,0 +1,154 @@
+package es.rafael.calcnumerica.nativa
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.nativa.ui.raices.METODOS_RAICES
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+
+/** El módulo Raíces en la interfaz real (fase 3A). */
+@RunWith(AndroidJUnit4::class)
+class RaicesUiTest {
+    private val regla = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val cadena: RuleChain = RuleChain.outerRule(SesionLimpia()).around(regla)
+
+    private val sesion get() = ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion
+
+    private fun existe(etiqueta: String) = regla.onAllNodesWithTag(etiqueta, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    @Test
+    fun irARaices() {
+        regla.onNodeWithTag("boton_modulos").performClick()
+        regla.onNodeWithTag("modulo_raices").performScrollTo().performClick()
+        regla.onNodeWithTag("pantalla_raices").assertIsDisplayed()
+    }
+
+    private fun abrirRaices() = irARaices()
+
+    private fun elegir(metodo: MetodoId) {
+        regla.onNodeWithTag("rz_metodo").performScrollTo().performClick()
+        regla.onNodeWithTag("rz_metodo_${metodo.name.lowercase()}").performClick()
+    }
+
+    private fun calcular() {
+        regla.onNodeWithTag("rz_calcular").performScrollTo().performClick()
+        regla.waitUntil(30_000) { existe("tarjeta_resultado_rz") || existe("rz_error_entrada") }
+    }
+
+    @Test
+    fun elEjemploCalculaLaRaizYMuestraTablaYGraficas() {
+        abrirRaices()
+        regla.onNodeWithTag("rz_ejemplo").performScrollTo().performClick()
+        calcular()
+        regla.onNodeWithTag("texto_valor_rz").performScrollTo().assertTextContains("2,0945514815", substring = true)
+        regla.onNodeWithTag("texto_valor_rz_1").assertTextContains("f(raíz)", substring = true)
+        regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("rz_grafica_residuo").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("rz_grafica_funcion").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun elMenuOfreceLosOnceMetodosYCadaUnoDeshabilitaLoQueNoUsa() {
+        abrirRaices()
+        regla.onNodeWithTag("rz_metodo").performScrollTo().performClick()
+        assertEquals(11, METODOS_RAICES.size)
+        for (m in METODOS_RAICES) regla.onNodeWithTag("rz_metodo_${m.name.lowercase()}").assertExists()
+        regla.onNodeWithTag("rz_metodo_newton").performClick()
+        regla.onNodeWithTag("rz_a").performScrollTo().assertIsNotEnabled()
+        regla.onNodeWithTag("rz_a_motivo").assertTextContains("no se usa", substring = true, ignoreCase = true)
+        regla.onNodeWithTag("rz_x0").assertIsEnabled()
+        regla.onNodeWithTag("rz_derivada").assertIsEnabled()
+        regla.onNodeWithTag("rz_x1").assertIsNotEnabled()
+        elegir(MetodoId.BISECCION)
+        regla.onNodeWithTag("rz_a").assertIsEnabled()
+        regla.onNodeWithTag("rz_x0").assertIsNotEnabled()
+        regla.onNodeWithTag("rz_x0_motivo").assertTextContains("intervalo", substring = true)
+        regla.onNodeWithTag("rz_derivada_motivo").assertIsDisplayed()
+        elegir(MetodoId.SECANTE)
+        regla.onNodeWithTag("rz_x1").assertIsEnabled()
+        elegir(MetodoId.NEWTON_MODIFICADO)
+        regla.onNodeWithTag("rz_multiplicidad").assertIsEnabled()
+        regla.onNodeWithTag("rz_segunda").assertIsEnabled()
+        elegir(MetodoId.HALLEY)
+        regla.onNodeWithTag("rz_multiplicidad").assertIsNotEnabled()
+    }
+
+    @Test
+    fun unCampoQueFaltaOUnErrorDeSintaxisSeSenalanSinCalcular() {
+        abrirRaices()
+        calcular()
+        regla.onNodeWithTag("rz_error_entrada").performScrollTo().assertTextContains("falta", substring = true)
+        regla.onNodeWithTag("rz_funcion").performTextReplacement("x^2-")
+        calcular()
+        regla.onNodeWithTag("rz_error_entrada").assertTextContains("carácter", substring = true)
+        assertEquals(0, regla.onAllNodesWithTag("tarjeta_resultado_rz").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun unPoloNoSePresentaComoRaiz() {
+        abrirRaices()
+        regla.onNodeWithTag("rz_funcion").performTextReplacement("tan(x)")
+        elegir(MetodoId.BRENT)
+        regla.onNodeWithTag("rz_a").performTextReplacement("1")
+        regla.onNodeWithTag("rz_b").performTextReplacement("2")
+        calcular()
+        regla.onNodeWithTag("texto_error_rz").performScrollTo().assertTextContains("discontinuidad", substring = true)
+    }
+
+    @Test
+    fun laRaizSeGuardaEnUnaVariableYSeUsaEnLaCalculadora() {
+        abrirRaices()
+        regla.onNodeWithTag("rz_ejemplo").performScrollTo().performClick()
+        calcular()
+        regla.onNodeWithTag("boton_guardar_rz_0").performScrollTo().performClick()
+        regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("r1")
+        regla.onNodeWithTag("boton_guardar_confirmar").performClick()
+        regla.waitUntil(10_000) { sesion.interprete.contexto.esDefinidoPublico("r1") }
+        val r1 = (sesion.interprete.valorDe("r1") as Valor.Escalar).valor
+        assertEquals(2.0945514815423265, r1, 1e-9)
+        // ... y «f(raíz)» también se puede guardar, es un número pequeño
+        regla.onNodeWithTag("boton_guardar_rz_1").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun puntoFijoUsaGYLoDice() {
+        abrirRaices()
+        elegir(MetodoId.PUNTO_FIJO)
+        regla.onNodeWithTag("rz_funcion").performTextReplacement("cos(x)")
+        regla.onNodeWithTag("rz_x0").performTextReplacement("1")
+        calcular()
+        regla.onNodeWithTag("texto_valor_rz").performScrollTo().assertTextContains("0,7390851", substring = true)
+    }
+
+    @Test
+    fun usaLasVariablesYFuncionesDeLaSesionYLaUnidadDeAngulo() {
+        kotlinx.coroutines.runBlocking {
+            sesion.definir("k=0.5")
+            sesion.cambiarModoAngulo(es.rafael.calcnumerica.core.expr.ModoAngulo.GRADOS)
+        }
+        abrirRaices()
+        regla.onNodeWithTag("rz_funcion").performTextReplacement("sin(x)-k")
+        elegir(MetodoId.BRENT)
+        regla.onNodeWithTag("rz_a").performTextReplacement("0")
+        regla.onNodeWithTag("rz_b").performTextReplacement("90")
+        calcular()
+        regla.onNodeWithTag("texto_valor_rz").performScrollTo().assertTextContains("30", substring = true)
+    }
+}

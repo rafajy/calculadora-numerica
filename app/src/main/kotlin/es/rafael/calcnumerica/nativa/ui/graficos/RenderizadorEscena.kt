@@ -1,0 +1,170 @@
+package es.rafael.calcnumerica.nativa.ui.graficos
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.DashPathEffect
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import es.rafael.calcnumerica.core.plot.Alineacion
+import es.rafael.calcnumerica.core.plot.Ejes
+import es.rafael.calcnumerica.core.plot.LineaHorizontal
+import es.rafael.calcnumerica.core.plot.LineaVertical
+import es.rafael.calcnumerica.core.plot.Marca
+import es.rafael.calcnumerica.core.plot.PlotScene
+import es.rafael.calcnumerica.core.plot.Polilinea
+import es.rafael.calcnumerica.core.plot.Puntos
+import es.rafael.calcnumerica.core.plot.Texto
+import es.rafael.calcnumerica.core.plot.TipoEscala
+import kotlin.math.max
+
+/** Colores del fondo, los ejes, la rejilla y los textos de un gráfico (el tema de la app, o blanco y negro para un PDF). */
+class TemaGrafico(val fondo: Int, val ejes: Int, val rejilla: Int, val texto: Int) {
+    companion object {
+        val Claro = TemaGrafico(0xFFFFFFFF.toInt(), 0xFF424242.toInt(), 0xFFE0E0E0.toInt(), 0xFF212121.toInt())
+        val Oscuro = TemaGrafico(0xFF1C1B1F.toInt(), 0xFFBDBDBD.toInt(), 0xFF3A3A40.toInt(), 0xFFE6E1E5.toInt())
+    }
+}
+
+/**
+ * El ÚNICO renderizador de [PlotScene]: dibuja sobre un `android.graphics.Canvas`, así que sirve igual para la pantalla (con `drawIntoCanvas`), para
+ * un PNG (con un `Bitmap`) y para un PDF (`PdfDocument`). Calcula sus propios márgenes según el tamaño de las etiquetas; [densidad] son los píxeles
+ * por dp (y por sp) para que el texto y los trazos tengan el mismo tamaño físico en cualquier salida.
+ */
+object RenderizadorEscena {
+    fun dibujar(canvas: Canvas, escena: PlotScene, ancho: Float, alto: Float, densidad: Float, tema: TemaGrafico) {
+        // El lienzo de Compose (drawIntoCanvas) NO recorta a la vista: sin este recorte el fondo tapaba la pantalla entera.
+        canvas.save()
+        canvas.clipRect(0f, 0f, ancho, alto)
+        try {
+            dibujarDentro(canvas, escena, ancho, alto, densidad, tema)
+        } finally {
+            canvas.restore()
+        }
+    }
+
+    private fun dibujarDentro(canvas: Canvas, escena: PlotScene, ancho: Float, alto: Float, densidad: Float, tema: TemaGrafico) {
+        canvas.drawColor(tema.fondo)
+        val tamanoTexto = 11f * densidad
+        val texto = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tema.texto; textSize = tamanoTexto }
+        val vista = escena.vista()
+        val logX = escena.ejeX.escala == TipoEscala.LOGARITMICA
+        val logY = escena.ejeY.escala == TipoEscala.LOGARITMICA
+
+        // los márgenes salen del ancho de las etiquetas del eje y
+        val altoMinimo = 120f * densidad
+        val anchoMinimo = 120f * densidad
+        if (ancho < anchoMinimo || alto < altoMinimo) return
+        val maxMarcasY = ((alto / (38f * densidad)).toInt()).coerceIn(2, 10)
+        val maxMarcasX = ((ancho / (70f * densidad)).toInt()).coerceIn(2, 10)
+        val marcasY = if (logY) Ejes.marcasLogaritmicas(vista.yMin, vista.yMax) else Ejes.marcasLineales(vista.yMin, vista.yMax, maxMarcasY)
+        val marcasX = if (logX) Ejes.marcasLogaritmicas(vista.xMin, vista.xMax) else Ejes.marcasLineales(vista.xMin, vista.xMax, maxMarcasX)
+        val anchoEtiquetasY = marcasY.filter { it.principal }.maxOfOrNull { texto.measureText(it.etiqueta) } ?: 0f
+        val izquierda = anchoEtiquetasY + 12f * densidad
+        val arriba = (if (escena.titulo != null) 22f else 8f) * densidad
+        val derecha = 10f * densidad
+        val abajo = (if (escena.ejeX.etiqueta.isNotEmpty()) 36f else 22f) * densidad
+        val area = RectF(izquierda, arriba, ancho - derecha, alto - abajo)
+        if (area.width() <= 20f || area.height() <= 20f) return
+
+        fun px(x: Double): Float? = Ejes.fraccion(x, vista.xMin, vista.xMax, escena.ejeX.escala)?.let { area.left + (it * area.width()).toFloat().coerceIn(-1e6f, 1e6f) }
+        fun py(y: Double): Float? = Ejes.fraccion(y, vista.yMin, vista.yMax, escena.ejeY.escala)?.let { area.bottom - (it * area.height()).toFloat().coerceIn(-1e6f, 1e6f) }
+
+        // rejilla y marcas
+        val rejilla = Paint().apply { color = tema.rejilla; strokeWidth = 1f * densidad }
+        val ejes = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tema.ejes; strokeWidth = 1.2f * densidad; style = Paint.Style.STROKE }
+        for (m in marcasX) px(m.valor)?.takeIf { it in area.left..area.right }?.let { x ->
+            canvas.drawLine(x, area.top, x, area.bottom, rejilla.apply { alpha = if (m.principal) 255 else 110 })
+        }
+        for (m in marcasY) py(m.valor)?.takeIf { it in area.top..area.bottom }?.let { y ->
+            canvas.drawLine(area.left, y, area.right, y, rejilla.apply { alpha = if (m.principal) 255 else 110 })
+        }
+        canvas.drawRect(area, ejes)
+
+        // contenido recortado al área
+        canvas.save()
+        canvas.clipRect(area)
+        for (p in escena.primitivas) {
+            when (p) {
+                is Polilinea -> dibujarPolilinea(canvas, p, ::px, ::py, densidad)
+                is Puntos -> {
+                    val pintura = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.color; style = Paint.Style.FILL }
+                    for (i in p.xs.indices) {
+                        val x = px(p.xs[i]) ?: continue
+                        val y = py(p.ys[i]) ?: continue
+                        canvas.drawCircle(x, y, p.radio * densidad, pintura)
+                    }
+                }
+                is LineaVertical -> px(p.x)?.let { x -> canvas.drawLine(x, area.top, x, area.bottom, trazo(p.color, p.grosor * densidad, p.discontinua, densidad)) }
+                is LineaHorizontal -> py(p.y)?.let { y -> canvas.drawLine(area.left, y, area.right, y, trazo(p.color, p.grosor * densidad, p.discontinua, densidad)) }
+                is Texto -> {
+                    val x = px(p.x) ?: continue
+                    val y = py(p.y) ?: continue
+                    val t = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = p.color
+                        textSize = p.tamano * densidad
+                        textAlign = when (p.alineacion) { Alineacion.IZQUIERDA -> Paint.Align.LEFT; Alineacion.CENTRO -> Paint.Align.CENTER; Alineacion.DERECHA -> Paint.Align.RIGHT }
+                    }
+                    canvas.drawText(p.texto, x, y, t)
+                }
+            }
+        }
+        canvas.restore()
+
+        // etiquetas de los ejes, fuera del área
+        texto.textAlign = Paint.Align.RIGHT
+        for (m in marcasY.filter { it.principal }) py(m.valor)?.takeIf { it in area.top..area.bottom }?.let { y -> canvas.drawText(m.etiqueta, area.left - 5f * densidad, y + tamanoTexto * 0.35f, texto) }
+        texto.textAlign = Paint.Align.CENTER
+        var ultimoFinX = Float.NEGATIVE_INFINITY
+        for (m in marcasX.filter { it.principal }) px(m.valor)?.takeIf { it in area.left..area.right }?.let { x ->
+            val mitad = texto.measureText(m.etiqueta) / 2f
+            if (x - mitad > ultimoFinX + 4f * densidad) { // no se pisan las etiquetas
+                canvas.drawText(m.etiqueta, x, area.bottom + tamanoTexto * 1.3f, texto)
+                ultimoFinX = x + mitad
+            }
+        }
+        if (escena.ejeX.etiqueta.isNotEmpty()) canvas.drawText(escena.ejeX.etiqueta, (area.left + area.right) / 2f, alto - 6f * densidad, texto)
+        texto.textAlign = Paint.Align.LEFT
+        escena.titulo?.let { canvas.drawText(it + if (escena.ejeY.etiqueta.isNotEmpty() && escena.ejeY.etiqueta != it) "  ·  ${escena.ejeY.etiqueta}" else "", area.left, arriba - 6f * densidad, texto) }
+    }
+
+    private fun trazo(color: Int, grosor: Float, discontinuo: Boolean, densidad: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = color
+        strokeWidth = max(grosor, 1f)
+        style = Paint.Style.STROKE
+        if (discontinuo) pathEffect = DashPathEffect(floatArrayOf(6f * densidad, 4f * densidad), 0f)
+    }
+
+    /** Une los puntos válidos; un NaN (o un valor no representable en la escala) corta la línea en trozos. */
+    private fun dibujarPolilinea(canvas: Canvas, p: Polilinea, px: (Double) -> Float?, py: (Double) -> Float?, densidad: Float) {
+        val pintura = trazo(p.color, p.grosor * densidad, p.discontinua, densidad)
+        val camino = Path()
+        var abierto = false
+        for (i in p.xs.indices) {
+            val x = px(p.xs[i])
+            val y = py(p.ys[i])
+            if (x == null || y == null) {
+                abierto = false
+                continue
+            }
+            if (!abierto) camino.moveTo(x, y) else camino.lineTo(x, y)
+            abierto = true
+        }
+        canvas.drawPath(camino, pintura)
+    }
+
+    /** La escena como imagen (para exportar a PNG y para las pruebas). */
+    fun aBitmap(escena: PlotScene, anchoPx: Int, altoPx: Int, densidad: Float, tema: TemaGrafico = TemaGrafico.Claro): Bitmap {
+        val bitmap = Bitmap.createBitmap(anchoPx, altoPx, Bitmap.Config.ARGB_8888)
+        dibujar(Canvas(bitmap), escena, anchoPx.toFloat(), altoPx.toFloat(), densidad, tema)
+        return bitmap
+    }
+
+    /** Las marcas que se dibujarían en cada eje (las pruebas comprueban que son las esperadas). */
+    internal fun marcas(escena: PlotScene, maxMarcas: Int = 6): Pair<List<Marca>, List<Marca>> {
+        val v = escena.vista()
+        val x = if (escena.ejeX.escala == TipoEscala.LOGARITMICA) Ejes.marcasLogaritmicas(v.xMin, v.xMax) else Ejes.marcasLineales(v.xMin, v.xMax, maxMarcas)
+        val y = if (escena.ejeY.escala == TipoEscala.LOGARITMICA) Ejes.marcasLogaritmicas(v.yMin, v.yMax) else Ejes.marcasLineales(v.yMin, v.yMax, maxMarcas)
+        return x to y
+    }
+}

@@ -1,0 +1,130 @@
+package es.rafael.calcnumerica.nativa
+
+import android.graphics.Bitmap
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import es.rafael.calcnumerica.core.common.Traza
+import es.rafael.calcnumerica.core.plot.EjeSpec
+import es.rafael.calcnumerica.core.plot.GraficosRaiz
+import es.rafael.calcnumerica.core.plot.LineaHorizontal
+import es.rafael.calcnumerica.core.plot.LineaVertical
+import es.rafael.calcnumerica.core.plot.PlotScene
+import es.rafael.calcnumerica.core.plot.Polilinea
+import es.rafael.calcnumerica.core.plot.Puntos
+import es.rafael.calcnumerica.core.plot.TipoEscala
+import es.rafael.calcnumerica.nativa.ui.graficos.RenderizadorEscena
+import es.rafael.calcnumerica.nativa.ui.graficos.TemaGrafico
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** El renderizador único de gráficos (pantalla, PNG y PDF) probado sobre un `Bitmap`, sin interfaz. */
+@RunWith(AndroidJUnit4::class)
+class RenderizadorEscenaTest {
+    private val ROJO = 0xFFC62828.toInt()
+    private val AZUL = 0xFF1F4E8C.toInt()
+    private val VERDE = 0xFF2E7D32.toInt()
+
+    private fun Bitmap.contar(color: Int, tolerancia: Int = 24): Int {
+        var n = 0
+        val pixeles = IntArray(width * height)
+        getPixels(pixeles, 0, width, 0, 0, width, height)
+        for (p in pixeles) {
+            if (cerca(p, color, tolerancia)) n++
+        }
+        return n
+    }
+
+    private fun cerca(a: Int, b: Int, t: Int) =
+        Math.abs(((a shr 16) and 255) - ((b shr 16) and 255)) <= t && Math.abs(((a shr 8) and 255) - ((b shr 8) and 255)) <= t && Math.abs((a and 255) - (b and 255)) <= t
+
+    private fun recta() = PlotScene(
+        listOf(Polilinea(doubleArrayOf(0.0, 1.0, 2.0, 3.0), doubleArrayOf(0.0, 1.0, 4.0, 9.0), AZUL, 2f), Puntos(doubleArrayOf(1.0, 2.0), doubleArrayOf(1.0, 4.0), ROJO, 4f), LineaVertical(1.5, VERDE)),
+        EjeSpec("x"), EjeSpec("y"), "Parábola",
+    )
+
+    @Test
+    fun dibujaLaCurvaLosPuntosLaLineaVerticalYElFondo() {
+        val b = RenderizadorEscena.aBitmap(recta(), 600, 400, 2f)
+        assertEquals("el fondo es el del tema", TemaGrafico.Claro.fondo, b.getPixel(2, 2))
+        assertTrue("curva azul", b.contar(AZUL) > 300)
+        assertTrue("puntos rojos", b.contar(ROJO) > 40)
+        assertTrue("línea verde (discontinua)", b.contar(VERDE) > 60)
+        assertTrue("texto, ejes y rejilla en gris/negro", b.contar(0xFF212121.toInt(), 40) > 150)
+    }
+
+    @Test
+    fun noPintaFueraDeSuRecuadro() {
+        // En la pantalla el lienzo es toda la ventana: el gráfico solo puede tocar su propio recuadro (regresión de la 3A: el fondo tapaba la pantalla)
+        val b = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(b)
+        c.drawColor(0xFFFF00FF.toInt())
+        RenderizadorEscena.dibujar(c, recta(), 200f, 200f, 2f, TemaGrafico.Claro)
+        assertEquals(0xFFFF00FF.toInt(), b.getPixel(300, 300))
+        assertEquals(0xFFFF00FF.toInt(), b.getPixel(250, 50))
+        assertEquals(0xFFFF00FF.toInt(), b.getPixel(50, 250))
+        assertEquals(TemaGrafico.Claro.fondo, b.getPixel(2, 2))
+    }
+
+    @Test
+    fun elTemaOscuroCambiaElFondoYLosTextos() {
+        val b = RenderizadorEscena.aBitmap(recta(), 600, 400, 2f, TemaGrafico.Oscuro)
+        assertEquals(TemaGrafico.Oscuro.fondo, b.getPixel(2, 2))
+        assertTrue(b.contar(AZUL) > 300)
+        assertTrue("texto claro sobre fondo oscuro", b.contar(0xFFE6E1E5.toInt(), 30) > 100)
+    }
+
+    @Test
+    fun laMismaEscenaDaLaMismaImagenYUnaDensidadMayorLaAgranda() {
+        val a = RenderizadorEscena.aBitmap(recta(), 600, 400, 2f)
+        val b = RenderizadorEscena.aBitmap(recta(), 600, 400, 2f)
+        assertTrue("determinista", a.sameAs(b))
+        val grande = RenderizadorEscena.aBitmap(recta(), 1200, 800, 4f)
+        assertTrue("el doble de resolución, el doble de trazo", grande.contar(AZUL) > 3 * a.contar(AZUL))
+    }
+
+    @Test
+    fun unNaNCortaLaLineaYTodoNaNNoDibujaNiFalla() {
+        val cortada = PlotScene(listOf(Polilinea(doubleArrayOf(0.0, 1.0, 2.0, 3.0, 4.0), doubleArrayOf(0.0, 1.0, Double.NaN, 1.0, 0.0), AZUL, 2f)))
+        val conHueco = RenderizadorEscena.aBitmap(cortada, 600, 400, 2f)
+        val continua = RenderizadorEscena.aBitmap(PlotScene(listOf(Polilinea(doubleArrayOf(0.0, 1.0, 2.0, 3.0, 4.0), doubleArrayOf(0.0, 1.0, 0.5, 1.0, 0.0), AZUL, 2f))), 600, 400, 2f)
+        assertTrue("sin el punto central hay menos trazo", conHueco.contar(AZUL) < continua.contar(AZUL))
+        val vacia = RenderizadorEscena.aBitmap(PlotScene(listOf(Polilinea(doubleArrayOf(Double.NaN, Double.NaN), doubleArrayOf(Double.NaN, Double.NaN), AZUL))), 600, 400, 2f)
+        assertEquals(0, vacia.contar(AZUL))
+        val sinNada = RenderizadorEscena.aBitmap(PlotScene(emptyList()), 600, 400, 2f)
+        assertEquals(TemaGrafico.Claro.fondo, sinNada.getPixel(300, 200))
+    }
+
+    @Test
+    fun valoresEnormesNoRompenElDibujo() {
+        val e = PlotScene(listOf(Polilinea(doubleArrayOf(0.0, 1.0, 2.0), doubleArrayOf(1e300, -1e300, 5.0), AZUL, 2f), LineaHorizontal(1e308, VERDE)))
+        RenderizadorEscena.aBitmap(e, 600, 400, 2f)
+    }
+
+    @Test
+    fun unLienzoDemasiadoPequenoSeDejaEnBlancoSinFallar() {
+        val b = RenderizadorEscena.aBitmap(recta(), 80, 60, 2f)
+        assertEquals(0, b.contar(AZUL))
+    }
+
+    @Test
+    fun elResiduoEnEscalaLogaritmicaDibujaUnaCurvaDescendente() {
+        val traza = Traza(listOf("k", "x", "f(x)"), List(8) { k -> doubleArrayOf(k.toDouble(), 2.0, Math.pow(10.0, -2.0 * k)) })
+        val escena = GraficosRaiz.residuo(traza)!!
+        assertEquals(TipoEscala.LOGARITMICA, escena.ejeY.escala)
+        val b = RenderizadorEscena.aBitmap(escena, 600, 400, 2f)
+        assertTrue(b.contar(GraficosRaiz.COLOR_CURVA) > 200)
+        assertTrue(b.contar(GraficosRaiz.COLOR_PUNTOS) > 60)
+        // en escala logarítmica una caída geométrica es una RECTA: el primer y el último punto rojos quedan en esquinas opuestas
+        val pixeles = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
+        var izqArriba = false
+        var derAbajo = false
+        for (y in 0 until b.height) for (x in 0 until b.width) {
+            if (cerca(pixeles[y * b.width + x], GraficosRaiz.COLOR_PUNTOS, 24)) {
+                if (x < b.width / 3 && y < b.height / 3) izqArriba = true
+                if (x > 2 * b.width / 3 && y > 2 * b.height / 3) derAbajo = true
+            }
+        }
+        assertTrue("el residuo empieza arriba a la izquierda y acaba abajo a la derecha", izqArriba && derAbajo)
+    }
+}

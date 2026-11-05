@@ -22,6 +22,15 @@ sealed class ErrorNumerico {
             get() = "No hay cambio de signo en [$a, $b] (f(a) = $fa, f(b) = $fb); no se puede encerrar una raíz."
     }
 
+    /**
+     * El método terminó pero el resultado NO pasa la comprobación posterior (SPEC §15): el valor [x] no es una raíz (el residuo
+     * [residuo] es grande, o el «cambio de signo» es una discontinuidad). Nunca se presenta como resultado.
+     */
+    data class RaizNoVerificada(val x: Double, val residuo: Double, val detalle: String) : ErrorNumerico() {
+        override val mensaje: String
+            get() = "x = $x no es una raíz verificada (|f(x)| = $residuo): $detalle."
+    }
+
     /** La función no está definida (o no es real) en [x]. */
     data class FuncionNoDefinida(val x: Double?, val detalle: String) : ErrorNumerico() {
         override val mensaje: String

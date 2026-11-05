@@ -7,7 +7,31 @@ enum class Nivel { SIMPLE, INTERMEDIO, AVANZADO }
 enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS }
 
 /** Parámetros que un formulario puede habilitar o deshabilitar según el método (SPEC §6). */
-enum class ParametroId { TOLERANCIA_ABSOLUTA, TOLERANCIA_RELATIVA, MAX_ITERACIONES, NUM_TERMINOS }
+enum class ParametroId {
+    TOLERANCIA_ABSOLUTA, TOLERANCIA_RELATIVA, MAX_ITERACIONES, NUM_TERMINOS,
+
+    /** Intervalo [a, b] con cambio de signo (métodos con encierro). */
+    INTERVALO,
+
+    /** Punto inicial x₀ (métodos abiertos). */
+    PUNTO_INICIAL,
+
+    /** Segundo punto inicial x₁ (secante). */
+    SEGUNDO_PUNTO,
+
+    /** Derivada f′ escrita por el usuario (opcional: si falta se calcula numéricamente). */
+    DERIVADA,
+
+    /** Segunda derivada f″ escrita por el usuario (opcional: si falta se calcula numéricamente). */
+    SEGUNDA_DERIVADA,
+
+    /** Multiplicidad conocida de la raíz (opcional). */
+    MULTIPLICIDAD,
+}
+
+private val TOL_RAIZ = setOf(ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_ITERACIONES)
+
+private operator fun Set<ParametroId>.plus(p: ParametroId): Set<ParametroId> = this + setOf(p)
 
 /**
  * Identificador y descriptor de cada método numérico. Lo consumen los formularios (qué parámetros
@@ -26,6 +50,22 @@ enum class MetodoId(
 
     /** Intérprete de expresiones de la calculadora (analizador + evaluador sobre el AST propio). */
     EVALUAR_EXPRESION(Area.EXPR, Nivel.SIMPLE),
+
+    // ---------- raíces de f(x) = 0 (fase 3A) ----------
+    BISECCION(Area.ROOTS, Nivel.SIMPLE, TOL_RAIZ + ParametroId.INTERVALO),
+    ILLINOIS(Area.ROOTS, Nivel.SIMPLE, TOL_RAIZ + ParametroId.INTERVALO),
+    SECANTE(Area.ROOTS, Nivel.SIMPLE, TOL_RAIZ + setOf(ParametroId.PUNTO_INICIAL, ParametroId.SEGUNDO_PUNTO)),
+    NEWTON(Area.ROOTS, Nivel.SIMPLE, TOL_RAIZ + setOf(ParametroId.PUNTO_INICIAL, ParametroId.DERIVADA)),
+    NEWTON_NUMERICO(Area.ROOTS, Nivel.SIMPLE, TOL_RAIZ + ParametroId.PUNTO_INICIAL),
+    PUNTO_FIJO(Area.ROOTS, Nivel.SIMPLE, TOL_RAIZ + ParametroId.PUNTO_INICIAL),
+    BRENT(Area.ROOTS, Nivel.SIMPLE, TOL_RAIZ + ParametroId.INTERVALO),
+    TOMS748(Area.ROOTS, Nivel.AVANZADO, TOL_RAIZ + ParametroId.INTERVALO),
+    HALLEY(Area.ROOTS, Nivel.INTERMEDIO, TOL_RAIZ + setOf(ParametroId.PUNTO_INICIAL, ParametroId.DERIVADA, ParametroId.SEGUNDA_DERIVADA)),
+    NEWTON_MODIFICADO(
+        Area.ROOTS, Nivel.INTERMEDIO,
+        TOL_RAIZ + setOf(ParametroId.PUNTO_INICIAL, ParametroId.DERIVADA, ParametroId.SEGUNDA_DERIVADA, ParametroId.MULTIPLICIDAD),
+    ),
+    RAICES_AUTOMATICO(Area.ROOTS, Nivel.SIMPLE, TOL_RAIZ + setOf(ParametroId.INTERVALO, ParametroId.PUNTO_INICIAL)),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

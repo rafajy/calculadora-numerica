@@ -1,0 +1,76 @@
+package es.rafael.calcnumerica.nativa.ui.componentes
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import es.rafael.calcnumerica.core.common.Traza
+import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
+import java.math.BigDecimal
+import java.math.MathContext
+
+/** [x] con 10 cifras significativas y coma decimal (una tabla de iteraciones no necesita los 17 dígitos; «Guardar» y «Copiar» sí los llevan completos). */
+internal fun Double.cifras(): String = when {
+    isNaN() -> "NaN"
+    isInfinite() -> if (this > 0) "∞" else "−∞"
+    this == 0.0 -> "0"
+    else -> BigDecimal(this).round(MathContext(10)).stripTrailingZeros().let { b ->
+        val t = if (b.scale() < -5 || b.precision() - b.scale() > 8 || b.precision() - b.scale() < -3) b.toString() else b.toPlainString()
+        t.replace('.', ',').replace("E+", "e").replace("E", "e")
+    }
+}
+
+/**
+ * La tabla de iteraciones (SPEC §4): una fila por iteración, desplazable en horizontal. La primera columna (k) es entera. Si hay más de [maxFilas]
+ * se muestran las primeras y las últimas (las del medio no aportan: la convergencia se lee al principio y al final).
+ */
+@Composable
+fun TablaTraza(traza: Traza, modifier: Modifier = Modifier, maxFilas: Int = 200) {
+    val filas = traza.filas
+    val mostrar: List<DoubleArray?> = if (filas.size <= maxFilas) filas else filas.take(maxFilas / 2) + listOf(null) + filas.takeLast(maxFilas / 2)
+    Column(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("rz_tabla_traza")) {
+        Row(Modifier.background(MaterialTheme.colorScheme.surfaceVariant)) {
+            for (c in traza.columnas) Celda(c, ANCHO, negrita = true)
+        }
+        for (fila in mostrar) {
+            Row {
+                if (fila == null) {
+                    Celda("…", ANCHO * traza.columnas.size, negrita = false)
+                } else {
+                    fila.forEachIndexed { j, v -> Celda(if (j == 0) v.toLong().toString() else v.cifras(), ANCHO, negrita = false) }
+                }
+            }
+        }
+    }
+}
+
+private val ANCHO = 112.dp
+
+@Composable
+private fun Celda(texto: String, ancho: androidx.compose.ui.unit.Dp, negrita: Boolean) {
+    Text(
+        texto,
+        style = EstiloNumerico.copy(fontSize = 11.sp, fontWeight = if (negrita) FontWeight.Bold else FontWeight.Normal),
+        maxLines = 1,
+        modifier = Modifier.width(ancho).padding(horizontal = 4.dp, vertical = 2.dp),
+    )
+}
+
+@Composable
+fun TituloTraza(filas: Int) {
+    Text(stringResource(R.string.rz_traza_titulo) + " — " + stringResource(R.string.rz_traza_filas, filas), style = MaterialTheme.typography.titleSmall)
+}

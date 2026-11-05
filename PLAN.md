@@ -291,11 +291,28 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 5. `Valor.comoTexto()` de una tabla o función tabulada lleva texto en español en el código (`tabla 3×2 (…)`); se pasará a `strings.xml` cuando se rehaga el formato de salidas.
 6. El nivel de uso por proyecto (SPEC §2) llega con 15A.
 
-### [ ] 3A · Raíces: métodos (2)
+### [x] 3A · Raíces: métodos (2) — hecha el 2026-11-05
 - **Archivos:** `core/…/roots/{Biseccion,Illinois,Secante,Newton,NewtonNumerico,PuntoFijo,Brent,Toms748,Halley,NewtonModificado,Automatico,ComprobacionRaiz}.kt`, `core/…/plot/{PlotScene,Ejes,Escalas}.kt`, `ui/graficos/{LinePlot,RenderizadorEscena}.kt`, `ui/raices/*`.
 - **Pruebas:** cada método frente a referencia; escala de f por 1e-8 y 1e8 (mismo x); `MaxIter` da `Fallo`; sin encierro da `SinEncierro`; marcas «nice» de ejes.
 - **Referencia:** `x^3-2x-5` en [2,3] = 2.0945514815423265; `cos(x)-x` en [0,1] = 0.7390851332151607; `(x-1)^3` con Newton modificado = 1 (orden observado ≈ 2); funciones de prueba de Alefeld-Potra-Shi (1995) para TOMS 748.
 - **APK:** módulo Raíces con tabla de iteraciones y gráfica del residuo.
+
+**Resultado de la fase 3A**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 942 pruebas en `:core` y 156 en `:app`; en dispositivo 92 de 92 en API 24 y en API 37 (16 nuevas: `RenderizadorEscenaTest`, `RaicesUiTest`, `RaicesDisenoTest`); lint sin errores.
+- **Métodos** (11, `core/roots`): bisección, Illinois, secante, Newton (derivada explícita), Newton numérico, punto fijo, Brent, TOMS 748, Halley, Newton modificado y automático protegido. Todos paran por criterios en x (invariantes a la escala de f: probado con f×1e-8 y f×1e8), `MaxIter` es `Fallo`, sin cambio de signo es `SinEncierro`.
+- **Comprobación posterior** (`ComprobacionRaiz`): re-evalúa f en la raíz; cero exacto, o residuo relativo ≤ 1e-6, o residuo compatible con pendiente × tolerancia. Un polo (|f| en el extremo mucho mayor que al inicio) no se presenta como raíz: `tan(x)` en [1,2] con Brent da error de discontinuidad (`RaizNoVerificada`).
+- **Referencias**: `x³−2x−5` en [2,3] = 2,0945514815423265; `cos x − x` en [0,1] = 0,7390851332151607; `(x−1)³eˣ` con Newton modificado orden ≈ 2 frente a ≈ 1 de Newton; batería de 43 problemas de Alefeld–Potra–Shi generada con mpmath (`tools/referencia/raices.py`).
+- **Gráficos**: `PlotScene` + ejes con marcas «bonitas» (Heckbert) y logarítmicos en `core/plot`; un único renderizador (`RenderizadorEscena`) sobre `android.graphics.Canvas`, probado en `Bitmap`. Módulo Raíces: tabla de iteraciones, gráfica del residuo (log) y de f con la raíz, guardado de la raíz y de f(raíz) en variables.
+
+**Decisiones y desviaciones de 3A**
+1. Niveles: bisección, Illinois, secante, Newton, Newton numérico, punto fijo, Brent y automático = Simple; Halley y Newton modificado = Intermedio; TOMS 748 = Avanzado (el selector llega con 15A; hoy se ven todos).
+2. TOMS 748 gasta ≈ lo mismo que Brent en la batería a tolerancia de máquina (601 frente a 549 evaluaciones; bisección 2253): dentro del 10 %, sin la ventaja teórica; se deja documentado.
+3. Máximo de iteraciones por defecto 100 (Brent necesita ~124 en una raíz triple: la prueba usa 500). Brent e Illinois son lentos en raíces múltiples y avisan.
+4. Problemas mal condicionados (APS p6, p8) se comparan a 1e-9 relativo, no a ulps.
+5. La tarjeta de resultado muestra cada salida con su nombre cuando hay varias (raíz y f(raíz)), con botón de guardado propio.
+6. `ParametroId` gana INTERVALO, PUNTO_INICIAL, SEGUNDO_PUNTO, DERIVADA, SEGUNDA_DERIVADA y MULTIPLICIDAD; los campos que un método no usa quedan deshabilitados con el motivo debajo.
+7. Error hallado en el móvil tras la primera entrega: `RenderizadorEscena` hacía `drawColor` sobre el lienzo de Compose, que no recorta, y el fondo del gráfico tapaba toda la pantalla al calcular. Corregido recortando al recuadro del gráfico; prueba de regresión `noPintaFueraDeSuRecuadro`. Las pruebas en emulador no lo vieron porque comprobaban la semántica, no los píxeles de la pantalla: en gráficos se comprueba también el entorno del dibujo.
+8. «Todas las raíces» y el laboratorio (orden de convergencia, regiones de atracción) son 3B.
 
 ### [ ] 3B · Todas las raíces y laboratorio (1-2)
 - **Archivos:** `roots/{TodasLasRaices,OrdenConvergencia,RegionesAtraccion,SensibilidadParametro}.kt`, `core/…/common/Comparador.kt`, `ui/raices/LaboratorioScreen.kt`, `ui/componentes/{TablaComparacion,TablaTraza}.kt`.
