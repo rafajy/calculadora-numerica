@@ -1,0 +1,365 @@
+# PLAN – Calculadora numérica Android (Kotlin + Compose)
+
+## Contexto
+App nativa y 100 % offline descrita en `SPEC.md`, bajo las normas de `CLAUDE.md`. El repositorio solo contiene esos dos archivos, sin ningún commit.
+
+- **Traducción a la ruta B:** «puente nativo» no aplica, porque no hay WebView (`:app` llama a `:core` directamente). «Workers» pasa a ser corrutinas cancelables. `npm test` pasa a ser `./gradlew :core:test`.
+- **Fuente única: `SPEC.md`.** Por decisión tuya no se usa la fuente, las pruebas ni la auditoría de CalcNum. Los casos de referencia salen de soluciones analíticas, de la bibliografía o de `mpmath`.
+- **Alcance real:** 36 subfases, unas 50 sesiones. El orden sugerido se mantiene, y las fases que no caben en 1-2 sesiones se dividen con letras (2A, 2B…).
+
+## Decisiones tomadas contigo
+| Tema | Decisión |
+|---|---|
+| Identidad | `applicationId` `es.rafael.calcnumerica.nativa`, clave nueva. Coexiste con CalcNum. Sin importador de sus proyectos |
+| Librerías `:app` | Compose BOM, Material 3, activity-compose, lifecycle-viewmodel-compose, coroutines, Room + KSP, navigation-compose, kotlinx-serialization-json |
+| `:core` | Solo biblioteca estándar de Kotlin |
+| Dispositivos | Emulador (API 24 y reciente) y móvil por USB; Robolectric para la interfaz en JVM |
+| Niveles | **Simple:** módulos de §2; gráficos = cartesianas + explorador; proyecto activo con gestor oculto. **Intermedio añade:** gráficos avanzados (paramétricas, polares, implícitas, contorno) y parámetros (deslizadores, barridos). **Avanzado añade:** Laboratorios 1D (lab. de raíces, barrido de h, convergencia de integrales), Álgebra + (espacios fundamentales, proyección, norma mínima, perturbación, comparar descomposiciones, mapa de calor), Especializados (TOMS 748, Filon, valor principal, tanh-sinh, GK global, paso complejo, continuación, SQP, L-BFGS-B, Pareto) |
+| Sintaxis | Implícita = `*` (`1/2x` = x/2); `-2^2`=-4; `2^3^2`=512; `x%` = x/100 siempre; `log` base 10 con `log(x,b)`; `root(x,n)`; `mod` con signo del divisor, `rem` del dividendo; `xy` da error con sugerencia; reservados `pi e i Ans e<N>` |
+| Matrices | Reales. Literales `[[1,2],[3,4]]` y `[1,2;3,4]`; índices `v[2]`, `A[1,2]` desde 1; `+ - * ^` en la calculadora. Los complejos solo aparecen como resultado (valores propios) |
+| Exactos | Etiqueta de racional o múltiplo racional de pi que se propaga por variables, funciones y Ans. Métodos y gráficos usan IEEE puro |
+
+## Decisiones por defecto (dime si alguna no te vale)
+1. **«320 px» = 320 dp.** 320 px físicos equivaldrían a unos 107 dp, inutilizable con 5 columnas de teclas.
+2. **Teclado:** SPEC no fija la disposición. La propongo en 2A: 5 columnas × 7 filas, con 2 filas científicas que cambian según la familia.
+3. **La etiqueta exacta no altera `+ - * /`:** `0.1+0.2` sigue siendo 0.30000000000000004 (IEEE). Solo la consumen las funciones trigonométricas, sus inversas y `exp` complejo. Si desborda `Long`, se pierde la etiqueta, nunca el valor.
+4. **Cálculo largo:** cualquier trabajo que su módulo marque como `largo` (multinicio, barridos, 3D, cuaderno, N grande). Se guardan 3 copias por proyecto.
+5. **Límites por defecto:** 30 s y 10⁷ evaluaciones, configurables en Ajustes.
+6. **AB2-AM2 y AB4-AM4:** el número es el orden (AM2 = trapecio; AM4 = Adams-Moulton de 3 pasos).
+7. **«Implícitos adaptativos» (§13):** trapecio y BDF2 con paso variable y estimación embebida. Eventos por salida densa + TOMS 748. También disponibles en RK45.
+8. **Pareto:** 2 objetivos.
+9. **SVD:** Jacobi unilateral (Demmel-Veselić), precedido de QR si m≫n.
+10. **Sin derivación simbólica:** SPEC no la pide. Halley y Newton usan derivada escrita o numérica.
+11. **Textos:** los errores y avisos de `:core` llevan su mensaje en español (no puede acceder a `strings.xml`). Todo lo demás va en `strings.xml`, incluido el nombre de cada método por su `MetodoId`, con una prueba que exige que exista. Las fichas docentes van en `res/raw`.
+12. **Copias de seguridad:** `allowBackup=false`. Los datos solo salen del móvil por exportación explícita.
+13. **Nombre visible:** «Calculadora Numérica», para no confundirla con CalcNum.
+14. **Commits:** al final de cada fase propongo el mensaje; solo hago commit si me lo pides.
+
+**Requiere tu visto bueno (arquitectura):** añadir a `:core` los paquetes `common`, `csv`, `plot`, `notebook` y `teaching`, que no están en la lista de `CLAUDE.md`. Todos son lógica pura. Aprobar este plan lo autoriza.
+
+---
+
+## Contratos comunes (se definen en la fase 0)
+Paquete `:core/common`. Son firmas de diseño, no implementación. Todos los módulos dependen de ellas.
+
+```kotlin
+sealed interface Resultado<out V> {
+  data class Exito<V>(
+    val valor: V, val errorEstimado: ErrorEstimado?, val residuo: Residuo?,
+    val iteraciones: Int, val evaluaciones: Long, val criterioParada: CriterioParada,
+    val avisos: List<Aviso>, val comprobacion: Comprobacion?,
+    val traza: Traza?, val metodo: MetodoId) : Resultado<V>
+  data class Fallo(
+    val error: ErrorNumerico, val mejorParcial: Valor?,   // se muestra como «no convergido», nunca como resultado
+    val iteraciones: Int, val evaluaciones: Long,
+    val avisos: List<Aviso>, val traza: Traza?) : Resultado<Nothing>
+}
+data class ErrorEstimado(val absoluto: Double?, val relativo: Double?, val origen: OrigenError)
+  // OrigenError: DIFERENCIA_ENTRE_MALLAS, EMBEBIDO, PASO_SUCESIVO, COTA_ENCIERRO, ...
+data class Residuo(val norma: Double, val escala: Double, val definicion: String)
+sealed interface CriterioParada   // TolAbs, TolRel, Exacto, MaxIter(alcanzado)...
+data class Aviso(val codigo: CodigoAviso, val mensaje: String)
+data class Comprobacion(val metodo: String, val superada: Boolean, val discrepancia: Double)
+data class Traza(val columnas: List<String>, val filas: List<DoubleArray>)  // tablas de iteración y laboratorios
+
+sealed interface Valor   // Escalar, Complejo, Vector, VectorComplejo, Matriz, Tabla, FuncionTabulada
+sealed class ErrorNumerico { abstract val mensaje: String }
+  // NoConverge, SinEncierro, FuncionNoDefinida(x), MatrizSingular, JacobianoSingular, NoSPD,
+  // RupturaMetodo, ProblemaIncompatible, ParametroInvalido, ExpresionInvalida(posicion),
+  // Cancelado, LimiteTiempo, LimiteEvaluaciones, MemoriaInsuficiente
+```
+
+**Reglas del contrato**
+- Dato ausente = `null`, nunca NaN. Las fábricas rechazan `valor` no finito salvo con aviso explícito de desbordamiento.
+- Solo se devuelve `Exito` si se cumplió un criterio; alcanzar `MaxIter` es `Fallo`.
+- `Valor` es el mismo tipo que usa el evaluador, de modo que «Guardar en variable» funciona con cualquier resultado sin conversiones por módulo.
+
+**Interfaz de trabajos** (sustituye a los Workers)
+```kotlin
+// :core – sin corrutinas ni Android
+interface ContextoCalculo {
+  fun punto()                     // lanza si hay cancelación o se supera un límite
+  fun contarEvaluaciones(n: Int)
+  fun progreso(fraccion: Double?, etapa: String?)
+}
+data class Limites(val maxEvaluaciones: Long, val maxTiempoMs: Long, val maxCeldas: Long)
+fun interface Trabajo<V> { fun ejecutar(ctx: ContextoCalculo): Resultado<V> }
+fun <V> ejecutarProtegido(t: Trabajo<V>, ctx: ContextoCalculo): Resultado<V>
+  // convierte cancelación, límites y OutOfMemoryError en Fallo tipado
+
+// :app
+class EjecutorCalculos(/* Dispatchers.Default inyectable */) {
+  fun <V> lanzar(trabajo: Trabajo<V>, limites: Limites, largo: Boolean): StateFlow<EstadoTrabajo<V>>
+  fun cancelar()
+}
+sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Terminado(Resultado<V>)
+```
+- `ContextoCalculo` es la única puerta de salida: los bucles llaman a `punto()` y la función evaluada cuenta cada llamada. Así `:core` no depende de corrutinas y se prueba con un reloj falso.
+- El progreso se limita a unas 10 actualizaciones por segundo. Cada pantalla tiene un solo trabajo activo.
+
+**Registro de métodos.** `MetodoDescriptor(id, nivelMinimo, parametros habilitados y motivo, paquete)` alimenta formularios (§6 «habilita solo lo que usa y explica por qué»), catálogo, niveles, comparación y fichas docentes.
+
+**Funciones a evaluar.** Dos caminos a partir del mismo AST: `evaluar` (completo: complejos, exactos, matrices; lo usa la calculadora) y `compilarReal` (`DoubleArray -> Double`, rápido; lo usan métodos y gráficos). Un resultado no real en métodos es `FuncionNoDefinida`, no un complejo silencioso.
+
+**Gráficos.** `PlotScene` es una lista de primitivas, generada por `:core/plot` y `:app`, y dibujada con un único renderizador sobre `android.graphics.Canvas`. En pantalla se accede con `drawIntoCanvas`, y lo reutilizan PNG y `PdfDocument`.
+
+**Definición de terminado (todas las fases)**
+- Prueba escrita antes del método; `:core:test`, `test`, `lint` y `assembleDebug` en verde.
+- KDoc con método y referencia bibliográfica.
+- Pruebas de escala: `casosDeEscala` repite cada método con el problema escalado a 1e-8 y 1e8.
+- Pruebas de interfaz en 320×640, 360×780 y horizontal, sin teclas recortadas ni solapes.
+- Prueba de que el manifiesto final no pide INTERNET ni permisos peligrosos.
+- Resumen, qué probar en el móvil y mensaje de commit; casilla marcada.
+
+**Ajustes al orden sugerido (por dependencias)**
+| Pieza | De | A | Motivo |
+|---|---|---|---|
+| CSV y selector de documentos | 13 | 2C | Lo necesitan funciones tabuladas, 4A, 4C y 9 |
+| Gráfica básica (`PlotScene`, ejes, log) | 5 | 3A | Gráfica del residuo; curvas de convergencia en 4 |
+| Comparador de métodos genérico | 13 | 3B | Se usa en 7, 8 y 10; en 13 solo se unifica |
+| Sección áurea y Brent 1D (motor) | 8 | 5B | Los necesita el explorador de extremos |
+| Thomas (tridiagonal) | 11 | 6A | También lo usa el spline (9A) |
+| `det rank cond matnorm` | 1 | 6A/6B | Dependen de `linalg`; hasta entonces dan error claro |
+| Condición de jacobiano y hessiana | 4A | 6B | Requiere SVD |
+| Metadatos de nivel | 15 | desde 2A | Cada módulo declara su nivel; el selector llega en 15A |
+
+---
+
+## Fases
+`…` = ruta del paquete base. Rutas representativas.
+
+### [ ] 0 · Esqueleto, contratos y pruebas (1-2 sesiones)
+- **Entorno:** Gradle wrapper (no hay `gradle` instalado), emulador e imágenes, `venv` con `mpmath` en `tools/referencia/`. Fijar versiones estables compatibles con minSdk 24 y con el SDK instalado (android-37.2).
+- **Archivos:** `settings.gradle.kts`, `build.gradle.kts`, `gradle/libs.versions.toml`, `.gitignore`, `core/build.gradle.kts`, `core/…/common/{Resultado,Valor,ErrorNumerico,ContextoCalculo,Metodo}.kt`, `app/build.gradle.kts`, `AndroidManifest.xml`, `MainActivity.kt`, `ui/theme/*`, `ui/AppNav.kt`, `ejecucion/EjecutorCalculos.kt`, `ui/diagnostico/*`, `res/values/strings.xml`, `core/src/test/…/testutil/{Aproximado,CasosDeEscala}.kt`.
+- **Pruebas:** fábricas de `Resultado` (rechazan NaN; `MaxIter` no es éxito); `ejecutarProtegido` con cancelación, límite de tiempo (reloj falso), límite de evaluaciones y OOM simulado; `EjecutorCalculos` con `runTest`; manifiesto sin INTERNET; `CoreEnDispositivoTest` (`connectedAndroidTest`), para comparar JVM y ART.
+- **Caso de referencia:** suma de 10⁹ términos: progreso visible, cancelable, sin bloquear.
+- **APK:** pantalla de diagnóstico; tema claro/oscuro; Atrás coherente.
+
+### [ ] 1A · Expresiones: analizador y evaluador real (1-2)
+- **Archivos:** `core/…/expr/{Lexer,Parser,Ast,Evaluador,Funciones,Contexto,ErrorExpresion}.kt`.
+- **Pruebas:** precedencia, asociatividad, implícita y errores con posición (≥120 casos); límite de profundidad; ciclos en variables y funciones; literales de matriz, índices y `Valor.Matriz`.
+- **Referencia:** `2^3^2`=512, `-2^2`=-4, `5!`=120, `1/2x`, `200*10%`=20, `log(8,2)`=3, `mod(-7,3)`=2, `rem(-7,3)`=-1; `nCr(60,30)`=118264581564861424 (con `BigInteger`); `a=3; b=a^2+1` → 10; `f(x)=x^2+1; f(3)` → 10; ciclo `a=b; b=a` rechazado.
+- **APK:** campo de expresión en diagnóstico, con errores en español.
+
+### [ ] 1B · Complejos, grados, exactos y compilación (1-2)
+- **Archivos:** `expr/{Complejo,FuncionesComplejas,EtiquetaExacta,TablaExacta,CompiladorReal,Analiticidad}.kt`.
+- **Pruebas:** inversas complejas con ramas contrastadas con `mpmath`; barrido de tabla exacta en múltiplos de pi/12 (radianes y grados); prueba diferencial `evaluar` frente a `compilarReal` con 10⁴ expresiones aleatorias con semilla (≤ 4 ulp); test que recorre la lista de funciones de §3 para comprobar que están todas.
+- **Referencia:** `sqrt(-4)`=2i; `e^(i*pi)`=-1; `sin(pi)`=0; `cos(pi/2)`=0; `atan(1)`=pi/4; `sin(1e-20)`=1e-20; `sin(30)`=0.5 en grados; `a=pi/2; cos(a)`=0; `f(x)=sin(x); f(pi)`=0; `cos(1.5707963267948966)`=6.123e-17; `tan(pi/2)` da error de polo.
+- **APK:** diagnóstico con selector rad/grados y resultado complejo.
+
+### [ ] 2A · Calculadora y teclado (2)
+- **Archivos:** `ui/calculadora/{CalculadoraScreen,CalculadoraViewModel,EditorExpresion,DeshacerRehacer}.kt`, `ui/teclado/{Teclado,FamiliaTeclas,PerfilesTeclado}.kt`, `ui/modulos/CatalogoScreen.kt`, `dominio/Catalogo.kt`.
+- **Prueba técnica inicial:** editor con cursor visible sin abrir el teclado de Android (riesgo R5).
+- **Pruebas:** 80 pasos de deshacer/rehacer; las 8 familias cambian las teclas; 35 teclas y 7 filas visibles en los tres tamaños; «= Calcular» arriba y abajo; sin avisos mientras se escribe; `Ans`; `e1, e2` (no persistentes).
+- **APK:** calculadora usable, sin persistencia.
+
+### [ ] 2B · Persistencia, variables, funciones y salidas (2)
+- **Archivos:** `datos/{AppDatabase,Entidades,Daos,Convertidores}.kt`, `app/schemas/*`, `ui/variables/*`, `ui/funciones/*`, `ui/componentes/ResultadoCard.kt`, `ui/calculadora/PanelRecientes.kt`, teclas «Mis f/x».
+- **Pruebas:** Room con esquema exportado; `Valor` guardado y leído bit a bit (precisión completa); dependencias circulares rechazadas al guardar; `ResultadoCard` guarda escalar, vector, matriz y tabla; 5 recientes y fijados; Insertar/Editar/Duplicar/Eliminar («Gráfica» se activa en 5A).
+- **Referencia:** `f(3)` → guardar en `r`; `2*r`=20; 0.1+0.2 guardado conserva los 17 dígitos.
+- **APK:** variables y funciones sobreviven a cerrar la app.
+
+### [ ] 2C · Proyectos, JSON, CSV y tabuladas (1-2)
+- **Archivos:** `ui/proyectos/*`, `datos/{ProyectoRepositorio,ExportImportJson,CopiaRecuperacion,MigracionesTest}.kt`, `core/…/csv/{CsvLector,CsvEscritor}.kt`, `expr/FuncionTabulada.kt`, `plataforma/SelectorDocumentos.kt`, `ui/csv/*`.
+- **Pruebas:** ida y vuelta de JSON con versión de formato; importación rechaza nombres inválidos y archivos enormes; fusión sin sobrescribir (renombra); copia antes de un trabajo `largo` (rotación de 3); CSV con BOM, cabecera, `;` y coma decimal; tabulada fuera de dominio da error tipado; aislamiento entre proyectos.
+- **Referencia:** tabulada (0,0), (1,2), (3,3): en x=2 vale 2.5; en x=4 da error.
+- **APK:** proyectos completos; exportar e importar JSON con el selector.
+
+### [ ] 3A · Raíces: métodos (2)
+- **Archivos:** `core/…/roots/{Biseccion,Illinois,Secante,Newton,NewtonNumerico,PuntoFijo,Brent,Toms748,Halley,NewtonModificado,Automatico,ComprobacionRaiz}.kt`, `core/…/plot/{PlotScene,Ejes,Escalas}.kt`, `ui/graficos/{LinePlot,RenderizadorEscena}.kt`, `ui/raices/*`.
+- **Pruebas:** cada método frente a referencia; escala de f por 1e-8 y 1e8 (mismo x); `MaxIter` da `Fallo`; sin encierro da `SinEncierro`; marcas «nice» de ejes.
+- **Referencia:** `x^3-2x-5` en [2,3] = 2.0945514815423265; `cos(x)-x` en [0,1] = 0.7390851332151607; `(x-1)^3` con Newton modificado = 1 (orden observado ≈ 2); funciones de prueba de Alefeld-Potra-Shi (1995) para TOMS 748.
+- **APK:** módulo Raíces con tabla de iteraciones y gráfica del residuo.
+
+### [ ] 3B · Todas las raíces y laboratorio (1-2)
+- **Archivos:** `roots/{TodasLasRaices,OrdenConvergencia,RegionesAtraccion,SensibilidadParametro}.kt`, `core/…/common/Comparador.kt`, `ui/raices/LaboratorioScreen.kt`, `ui/componentes/{TablaComparacion,TablaTraza}.kt`.
+- **Pruebas:** propiedad con 50 polinomios aleatorios: residuo ≈ 0 en cada raíz; orden observado de cada método.
+- **Referencia:** `sin(x)` en [0,10] → 0, π, 2π, 3π; `x^2` tangencial en 0; `tan(x)` en [1,2]: polo rechazado, no raíz; `1/x` en [-1,1]: discontinuidad, sin raíces; `x^3-x` con Newton: regiones de atracción.
+- **APK:** todas las raíces, laboratorio, comparar métodos.
+
+### [ ] 4A · Derivadas (1-2)
+- **Archivos:** `core/…/deriv/{Stencils,Fornberg,Richardson,PasoAutomatico,BarridoH,PasoComplejo,DeteccionEsquinas,DerivadaDatos,Jacobiano,Hessiana,Parciales}.kt`, `ui/derivadas/*`.
+- **Pruebas:** orden 1 a 4 de cada esquema (pendiente log-log); comprobación posterior con otro paso; paso complejo rechaza `abs`, `floor`, etc.
+- **Referencia:** `sin'(0)`=1; `(x^3)''(2)`=12; `(x^4)''''`=24; `(1/x)'(1e-3)`=-1e6; función de Squire-Trapp en 1.5 (contrastada con `mpmath`); `abs(x)` en 0 detecta esquina.
+- **APK:** módulo Derivadas con barrido de h, CSV y jacobiano/hessiana.
+
+### [ ] 4B · Integrales: reglas y adaptativos (1)
+- **Archivos:** `core/…/quad/{Rectangulo,PuntoMedio,Trapecio,Simpson,SimpsonAdaptativo,Romberg,GaussLegendre,GaussKronrod,GaussKronrodGlobal,TablaConvergencia}.kt`, `ui/integrales/*`, `dominio/ParametrosMetodo.kt`.
+- **Pruebas:** orden de cada regla; nodos y pesos GK15/7 contrastados con `mpmath`; el formulario solo habilita lo que el método usa; comprobación con otra regla; Romberg sin falso «convergido» por aliasing.
+- **Referencia:** `sin` en [0,π] = 2; `exp(-x^2)` en [0,1] = 0.7468241328124270; `cos(100x)` en [0,1] = sin(100)/100; `|x-1|` en [0,2] = 1.
+- **APK:** integrales con tabla y curva de convergencia.
+
+### [ ] 4C · Integrales: casos especiales y acumulada (1-2)
+- **Archivos:** `quad/{TanhSinh,LimitesInfinitos,Filon,ValorPrincipal,PuntosEspeciales,Acumulada}.kt`, ampliación de `ui/integrales/*`.
+- **Pruebas:** nodos de Filon; la acumulada se guarda como tabulada y se puede llamar en la calculadora; CSV de F(x).
+- **Referencia:** `1/sqrt(x)` en [0,1] = 2; `ln(x)` en [0,1] = -1; `exp(-x^2)` en ℝ = √π; `1/(1+x^2)` en ℝ = π; `exp(-x)` en [0,∞) = 1; `∫₀¹ cos(100x)` con Filon (f=1); valor principal de `1/x` en [-1,2] = ln 2; F de `cos` = `sin`.
+- **APK:** §6 completo.
+
+### [ ] 5A · Gráficos 2D (2)
+- **Archivos:** `core/…/plot/{MuestreoAdaptativo,Asintotas,Parametrica,Polar,MarchingSquares,Contorno}.kt`, `ui/graficos/{GraficosScreen,GestosGrafico,Deslizadores}.kt`.
+- **Pruebas:** geometría pura en JVM; asíntotas no unidas (`tan`, `1/x`); `floor` con saltos; ceros de `x^2+y^2-4` sobre la circunferencia (tolerancia según celda); escena estable tras zoom.
+- **Casos:** `sin(x)`, `tan(x)`, `1/x`, `x^x`, `sqrt(x)`, `floor(x)`, `x^2+y^2=4`, rosa `r=cos(4t)`.
+- **APK:** todos los tipos 2D, pellizco, arrastre, coordenadas; «Gráfica» activa en el editor de funciones.
+
+### [ ] 5B · Explorador y exportación (1-2)
+- **Archivos:** `core/…/opt/{SeccionAurea,BrentMin}.kt`, `core/…/plot/Explorador.kt`, `ui/graficos/{ExploradorPanel,ExportarPng,ExportarCsv}.kt`.
+- **Pruebas:** motor 1D; marcadores comprobados con residuo; PNG con tamaño y contenido no vacío.
+- **Referencia:** `(x-2)^2+1` en [0,5]: x=2, f=1; intersección de `x^2` y `x+2`: x=-1 y x=2; `sin(x)` en [0,2π]: máx π/2, mín 3π/2.
+- **APK:** explorador, deslizadores, PNG y CSV.
+
+### [ ] 6A · Matrices: editor, LU, QR, Cholesky (2)
+- **Archivos:** `core/…/linalg/{Matriz,Generadores,Operaciones,LU,QRHouseholder,QRPivoteo,Cholesky,LDLt,Thomas,Normas}.kt`, `ui/matrices/{EditorMatriz,OperacionesScreen}.kt`, conexión de `det` y `trace`.
+- **Pruebas:** propiedades con 100 matrices aleatorias de 2×2 a 20×20 con semilla (PA≈LU, QR≈A, Q'Q≈I, A·inv(A)≈I); generador propio de semilla reproducible; escala 1e-8 y 1e8 (singularidad relativa).
+- **Referencia:** `det([[1,2],[3,4]])`=-2; `inv` = [[-2,1],[1.5,-0.5]]; `[[1,2],[2,4]]` da `MatrizSingular`; Cholesky de no SPD da `NoSPD`.
+- **APK:** editor por celdas, generadores, guardar como variable, `det(A)` en la calculadora.
+
+### [ ] 6B · SVD, rango, pinv, expm (1-2)
+- **Archivos:** `linalg/{SvdJacobi,Rango,Pseudoinversa,Condicion,Kronecker,PotenciaMatriz,Expm}.kt`, conexión de `rank`, `cond`, `matnorm`; condición en jacobiano/hessiana.
+- **Pruebas:** U·S·V'≈A con matrices altas, anchas y deficientes; las 4 condiciones de Moore-Penrose; `expm` por escalado y cuadrado con Padé (Higham, 2005).
+- **Referencia:** `cond(Hilbert 5)` ≈ 4.766e5; `expm([[0,1],[0,0]])`=[[1,1],[0,1]]; `expm([[0,-pi],[pi,0]])`≈-I; rango de matriz 1e-8·A igual al de A.
+- **APK:** todas las operaciones y funciones de calculadora.
+
+### [ ] 6C · Valores propios y Álgebra + (1-2)
+- **Archivos:** `linalg/{JacobiSimetrica,Hessenberg,SchurReal,IteracionInversa,EspaciosFundamentales,Proyeccion,MinimaNorma,Perturbacion}.kt`, `ui/matrices/{ValoresPropiosScreen,AlgebraMasScreen,MapaCalor,PatronDispersion}.kt`.
+- **Pruebas:** A·v≈λ·v con aleatorias; suma = traza, producto = det; ortogonalidad de espacios; Schur con escala 1e-8.
+- **Referencia:** `[[2,1],[1,2]]` → 1, 3; `[[4,1],[2,3]]` → 2, 5; `[[0,-1],[1,0]]` → ±i.
+- **APK:** §9 completo.
+
+### [ ] 7A · Sistemas lineales (1-2)
+- **Archivos:** `linalg/{Jacobi,GaussSeidel,SOR,GradienteConjugado,Recomendador,DiagnosticoSolucion}.kt`, `ui/sistemas/*`.
+- **Pruebas:** convergencia con dominancia; SOR con barrido de ω; CG exige SPD; recomendador con simétrica, SPD y dominante; escala 1e-8 y 1e8.
+- **Referencia:** `[[2,1,-1],[-3,-1,2],[-2,1,2]]x=[8,-11,-3]` → (2,3,-1); `[[1,2],[2,4]]x=[1,2]` da aviso de singular; mínimos cuadrados frente a NumPy.
+- **APK:** módulo Sistemas con comparación y diagnóstico.
+
+### [ ] 7B · Dispersos (1-2)
+- **Archivos:** `core/…/sparse/{Coo,Csr,Gmres,BiCgStab,Pcg,Minres,PrecJacobi,Ilu0,Ic0}.kt`, `ui/sistemas/DispersosScreen.kt`.
+- **Pruebas:** residuo verdadero recalculado en todos; ruptura tipada; IC(0) en no SPD da error; memoria proporcional a nnz.
+- **Referencia:** Poisson 1D y 2D (solución fabricada); MINRES con simétrica indefinida; matriz no simétrica de convección-difusión.
+- **APK:** COO, tridiagonal, métodos y precondicionadores.
+
+### [ ] 7C · Sistemas no lineales (1-2)
+- **Archivos:** `core/…/nonlinear/{JacobianoCentral,NewtonAmortiguado,Broyden,LevenbergMarquardt,Dogleg,Continuacion}.kt`, `ui/nolineales/*`.
+- **Pruebas:** escala de F; jacobiano singular con residuo pequeño da aviso «no certifica raíz».
+- **Referencia:** `x^2+y^2=4, x=y` desde (1,0.5) → (√2,√2); Rosenbrock como sistema → (1,1); continuación `x^2-λ=0`, λ de 1 a 4 → x=2; `x^2=0, y^2=0` da aviso.
+- **APK:** §10 completo.
+
+### [ ] 8A · Optimización sin restricciones (1-2)
+- **Archivos:** `core/…/opt/{Gradiente,NewtonHessiano,Bfgs,NelderMead,Coordenadas,BusquedaLineal,Diagnostico}.kt`, `ui/optimizacion/*`.
+- **Pruebas:** escala de f; función no acotada no se presenta como mínimo; textos «mínimo local candidato»; ninguna salida afirma optimalidad global.
+- **Referencia:** Rosenbrock desde (-1.2,1) → (1,1), f=0 (todos los nD); cuadrática mal condicionada.
+- **APK:** optimización 1D y nD.
+
+### [ ] 8B · Optimización con restricciones (2)
+- **Archivos:** `opt/{Penalizacion,LagrangianoAumentado,LBfgsB,Sqp,SubproblemaQP,RegionConfianza,Kkt}.kt`.
+- **Pruebas:** toda solución pasa comprobación KKT; restricciones incumplidas dan aviso; problema infactible da error tipado.
+- **Referencia:** `x^2+y^2` con `x+y=1` → (0.5,0.5), f=0.5; `(x-3)^2+(y+1)^2` en [0,2]² → (2,0), f=2; `(x-1)^2+(y-2)^2` con `x+y≤2`, x,y≥0 → (0.5,1.5), f=0.5.
+- **APK:** restricciones de igualdad, desigualdad y cotas.
+
+### [ ] 8C · Multinicio, Pareto y análisis (1-2)
+- **Archivos:** `opt/{Multinicio,Pareto,ClasificarEstacionario,SensibilidadParametrica}.kt`, `ui/optimizacion/{CurvasNivelTrayectoria,ParetoScreen}.kt`.
+- **Referencia:** Himmelblau: 4 mínimos con f=0; `x^2-y^2` en 0 es silla; `f1=x^2, f2=(x-2)^2`: frente con x=2(1-w) por suma ponderada, y coincide con ε-restricción.
+- **APK:** §11 completo; trayectorias sobre curvas de nivel.
+
+### [ ] 9A · Interpolación (1)
+- **Archivos:** `core/…/interp/{Newton,Baricentrico,Hermite,SplineNatural,FormulaLegible}.kt`, `ui/interpolacion/*`.
+- **Pruebas:** spline O(n) (tiempo con 10⁵ puntos); guardar como función; copia a precisión completa reproduce los mismos valores.
+- **Referencia:** (0,1), (1,3), (2,7) en 1.5 = 4.75; Hermite de `x^3` con derivadas en {0,1} reproduce exacto; datos lineales en spline siguen siendo lineales.
+- **APK:** interpolación manual y CSV con fórmulas.
+
+### [ ] 9B · Regresión y ajuste no lineal (1-2)
+- **Archivos:** `interp/{RegresionQR,Irls,ErroresEstandar,DistribucionT,AjusteLM}.kt`.
+- **Pruebas:** cuantiles t (`t(0.975,10)`=2.228, `t(0.995,5)`=4.032, contrastados con `mpmath`); IRLS con valores atípicos más cerca de la recta verdadera que MCO; abscisas 1990–2030 sin pérdida (reescalado).
+- **Referencia:** Wampler1 de NIST (y=1+x+x²+x³+x⁴+x⁵, x=0…20); `y=2e^(0.5x)` sin ruido → (2,0.5).
+- **APK:** §12 completo.
+
+### [ ] 10A · EDO: explícitos y multipaso (2)
+- **Archivos:** `core/…/ode/{SistemaEdo,ParserSistema,Integrador,Euler,Ralston,Heun,PuntoMedio,Rk4,DormandPrince,SalidaDensa,AdamsBashforth,PredictorCorrector}.kt`, `ui/edo/*`.
+- **Pruebas:** orden observado = teórico en cada método (error / 2^p); RK45 con condición inicial nula.
+- **Referencia:** `y'=y, y(0)=1` en t=1 = e (error < 1e-8); `y''+y=0, y(0)=1, y'(0)=0` en π = -1; escala 1e-8 y 1e8 en y.
+- **APK:** sistemas, tabla y gráfica.
+
+### [ ] 10B · EDO: implícitos, eventos, rigidez (2)
+- **Archivos:** `ode/{EulerImplicito,TrapecioImplicito,Bdf2,NewtonInterno,AdaptativoImplicito,Eventos,DetectorRigidez,Refinamiento}.kt`, `ui/edo/{ComparativaEsquemas,DiagramaFases}.kt`.
+- **Referencia:** rígida `y'=-1000y+3000-2000e^(-t)`, `y(0)=0` en t=1 frente a `3-(2000/999)e^(-t)-(997/999)e^(-1000t)` ≈ 2.26350; evento `y'=y, g=y-2` → t=ln 2, con residuo de g; aviso de rigidez con RK45.
+- **APK:** §13 completo; guardar solución como tabulada.
+
+### [ ] 11 · Problemas de contorno (1-2)
+- **Archivos:** `core/…/bvp/{Condicion,Disparo,DiferenciasFinitas,Compatibilidad}.kt`, `ui/contorno/*`.
+- **Pruebas:** 9 combinaciones de condiciones en ambos métodos con solución fabricada; orden 2 (error/4 al duplicar N); memoria lineal; parámetros propios, sin compartir con EDO.
+- **Referencia:** `y''=-y, y(0)=0, y(π/2)=1` en π/4 = 0.7071067812; `y''=2, y'(0)=0, y(1)=1` en 0.5 = 0.25; `y''=0, y(0)=0, y(1)+y'(1)=2` en 0.5 = 0.5; `y''=1, y'(0)=y'(1)=0` incompatible; `y''=0, y'(0)=y'(1)=0` sin unicidad.
+- **APK:** página propia con tabla y gráfica.
+
+### [ ] 12A · Integrales múltiples (1)
+- **Archivos:** `core/…/multi/{GaussTensorial,LimitesVariables,CambioCoordenadas}.kt`, `ui/multiples/*`.
+- **Pruebas:** error entre mallas al duplicar; grado de exactitud; límite de celdas (`maxCeldas`) da error tipado.
+- **Referencia:** `xy` en [0,1]² = 0.25; 1 en la bola (esféricas) = 4π/3; `∫₀¹∫₀ˣ∫₀ʸ 1` = 1/6; disco en polares = π; cilindro r=1, h=2 = 2π.
+- **APK:** §7 completo.
+
+### [ ] 12B · Gráficos 3D (1-2)
+- **Archivos:** `core/…/plot/{Proyeccion3D,MallaSuperficie,Curva3D,OrdenPintor}.kt`, `ui/graficos3d/*`.
+- **Pruebas:** proyección de puntos conocidos; orden de pintor; muestreo cancelable; marco < 32 ms con malla de 60×60 en emulador.
+- **Casos:** `z=sin(x)cos(y)`, `z=x^2-y^2`, hélice `(cos t, sin t, t)`.
+- **APK:** superficies y curvas con giro y zoom.
+
+### [ ] 13A · Conversor y cuaderno (1-2)
+- **Archivos:** `core/…/units/*`, `core/…/notebook/{Cuaderno,GrafoDependencias}.kt`, `ui/conversor/*`, `ui/cuaderno/*`, migración Room.
+- **Pruebas:** las 23 magnitudes con ida y vuelta; cero absoluto; 250 celdas; recálculo solo de lo afectado; ciclos rechazados.
+- **Referencia:** 25 °C = 77 °F; 1 kWh = 3.6e6 J; Δ18 °F = Δ10 °C; 1 KiB = 1024 B; 1 kB = 1000 B; 1 mi = 1609.344 m; 1 atm = 101325 Pa; -300 °C da error.
+- **APK:** conversor (admite expresiones) y cuaderno.
+
+### [ ] 13B · Comparación, sensibilidad y laboratorio (1)
+- **Archivos:** `ui/comparacion/*`, `ui/laboratorio/*`, `core/…/common/{Sensibilidad,LaboratorioConvergencia}.kt`; exportar CSV desde toda tabla.
+- **Pruebas:** comparación global con mismos datos que por módulo; tabla exportable con coma decimal.
+- **APK:** comparaciones y laboratorio unificados.
+
+### [ ] 13C · Informes PDF (1-2)
+- **Archivos:** `informes/{ModeloInforme,MaquetadorPdf,TablaPaginada,EscenaEnPdf}.kt`, botón en `ResultadoCard`.
+- **Pruebas:** paginación de tablas de 500 filas (instrumentada); PDF sin mapas de bits en gráficas (vectorial); tamaño A4; texto con ñ y acentos.
+- **APK:** informe de cualquier módulo.
+
+### [ ] 14A · Fichas docentes (1-2)
+- **Archivos:** `res/raw/fichas.json`, `ui/docente/*`, `dominio/PasoAPaso.kt` (sobre `Traza`).
+- **Pruebas:** todo `MetodoId` tiene ficha; todo ejemplo se ejecuta y coincide con el resultado que declara la ficha.
+- **APK:** fichas y paso a paso.
+
+### [ ] 14B · Prácticas (1-2)
+- **Archivos:** `core/…/teaching/{GeneradorPracticas,Corrector,Rng}.kt`, `ui/practicas/*`, migración Room.
+- **Pruebas:** misma semilla da el mismo enunciado (también en dispositivo: prueba en `CoreEnDispositivoTest`); solución del propio motor; tolerancias abs/rel; progreso por proyecto.
+- **APK:** prácticas y PDF con/sin soluciones.
+
+### [ ] 15A · Niveles, Ayuda y Ajustes (1-2)
+- **Archivos:** `ui/ajustes/*`, `ui/ayuda/*`, `dominio/Niveles.kt`, filtro de catálogo y formularios.
+- **Pruebas:** tabla de niveles (Decisiones) con cada módulo y método; cambiar de nivel no borra datos; nivel por proyecto; ejemplos de Ayuda ejecutables.
+- **APK:** niveles reversibles, escala de interfaz.
+
+### [ ] 15B · Pulido y APK firmada (2)
+- **Archivos:** recursos de iconos, `proguard-rules.pro`, `signingConfigs` leyendo de `keystore.properties` (fuera de git).
+- **Trabajo:** R8, rendimiento, rotación, pantalla dividida, accesibilidad, restaurar tras cierre, migraciones de Room desde el primer esquema, lint limpio.
+- **Pruebas:** `CoreEnDispositivoTest` en API 24 y reciente; flujo completo en la APK release; manifiesto final revisado.
+- **Tu parte:** crear y custodiar el keystore: si se pierde, no se puede actualizar la app.
+- **APK:** release firmada.
+
+---
+
+## Riesgos técnicos
+| # | Riesgo | Mitigación |
+|---|---|---|
+| R1 | **Resultado falso con indicador favorable.** Es el fallo más grave en una app numérica | Tipo `Fallo`, comprobación posterior, `casosDeEscala` en todo método y referencias independientes (`mpmath`) |
+| R2 | **Versiones:** AndroidX y Compose podrían exigir minSdk > 24; AGP debe aceptar SDK 37 | Comprobar en la fase 0. Si hay conflicto, paro y te pregunto; no subo minSdk por mi cuenta |
+| R3 | **`:core` puede compilar con API Java ausente en API 24** (`Math.fma`, `java.time`) | Lint con `checkDependencies`, `jvmTarget` compatible, sin esos API, pruebas en emulador API 24 |
+| R4 | **JVM y ART difieren en `Math.sin` y similares** (últimos bits); las pruebas en JVM no demuestran el móvil | `CoreEnDispositivoTest` en cada hito; tolerancias en ulp, nunca igualdad; generador con semilla propio |
+| R5 | **Cursor sin teclado de Android:** Compose no lo ofrece de forma estable y `readOnly` oculta el cursor | Prueba técnica al inicio de 2A; si falla, editor propio de texto con `Canvas` (sube 2A a 3 sesiones) |
+| R6 | **Evaluar y compilar pueden divergir** por usar dos caminos | Prueba diferencial con 10⁴ expresiones en 1B, y se repite con cada función nueva |
+| R7 | **La cancelación es cooperativa:** un bucle sin `punto()` no se detiene | Evaluación contada automáticamente; lint propio o revisión por fase; prueba de «cancelar en <500 ms» por módulo |
+| R8 | **Memoria y calor en móviles modestos** (triples 5³·8ᵏ, 3D, matrices grandes) | `maxCeldas` previo, captura de OOM, avisos antes de calcular |
+| R9 | **SQP, L-BFGS-B y Schur son delicados** | Comprobación KKT obligatoria, sesión de margen en 8B; se documenta como local |
+| R10 | **Rendimiento de implícitas y contorno al hacer zoom** | Muestreo en segundo plano, escena previa reescalada durante el gesto, recálculo al terminar |
+| R11 | **Cada fase añade datos:** una APK nueva no debe perder tus pruebas | Esquemas exportados y prueba de migración desde 2B |
+| R12 | **Android puede matar el proceso con un cálculo en marcha** | `SavedStateHandle` en formularios y copia de recuperación. Sin servicio en primer plano: se avisa que se relance |
+| R13 | **Texto de 320 dp y 7 filas en horizontal** | Prueba de geometría en cada fase de interfaz; dos paneles en horizontal |
+| R14 | **Sin internet en la app, pero sí para compilar** (Gradle, Maven, Robolectric, imágenes, `mpmath`) | Solo en el equipo de desarrollo; la prueba de manifiesto cubre la app |
+
+## Verificación del plan
+- Cada fase: `./gradlew :core:test test lint assembleDebug`, además de `connectedAndroidTest` si toca plataforma.
+- Hitos con móvil: 2C, 4C, 7C, 10B, 13C y 15B.
+- Final: todos los casos de referencia aquí listados, ejecutados en JVM y en API 24, y recorrido manual de §2 a §16 de `SPEC.md`.
