@@ -23,6 +23,9 @@ enum class MetodoId(
 ) {
     /** Suma compensada de Neumaier: módulo de ejemplo de la fase 0 (serie de Basilea). */
     SUMA_COMPENSADA(Area.COMUN, Nivel.AVANZADO, setOf(ParametroId.NUM_TERMINOS)),
+
+    /** Intérprete de expresiones de la calculadora (analizador + evaluador sobre el AST propio). */
+    EVALUAR_EXPRESION(Area.EXPR, Nivel.SIMPLE),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

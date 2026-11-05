@@ -12,6 +12,8 @@ import es.rafael.calcnumerica.core.common.SumaCompensada
 import es.rafael.calcnumerica.core.common.Trabajo
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.common.ejecutarProtegido
+import es.rafael.calcnumerica.core.expr.Interprete
+import es.rafael.calcnumerica.core.testutil.ReferenciasFunciones
 import es.rafael.calcnumerica.core.testutil.assertCercano
 import es.rafael.calcnumerica.core.testutil.assertEnUlps
 import kotlin.test.assertEquals
@@ -104,5 +106,60 @@ class CoreEnDispositivoTest {
         val ms = (System.nanoTime() - t0) / 1e6
         Log.i("CoreEnDispositivo", "10^7 términos en ${ms.toLong()} ms (⇒ 10^9 en ~${(ms * 100 / 1000).toLong()} s)")
         assertTrue(r is Resultado.Exito)
+    }
+
+    // ---------- intérprete de expresiones (fase 1A) en ART ----------
+
+    private fun escalar(texto: String): Double {
+        val r = assertIs<Resultado.Exito<Valor>>(Interprete().ejecutar(texto), texto)
+        return assertIs<Valor.Escalar>(r.valor).valor
+    }
+
+    @Test
+    fun elInterpreteDaLosMismosValoresQueLaJvm() {
+        // Referencias de tools/referencia/funciones.py (mpmath); 0 ulp donde la operación es exacta.
+        val exactos = listOf(
+            "2^3^2" to 512.0, "-2^2" to -4.0, "5!" to 120.0, "200*10%" to 20.0, "mod(-7,3)" to 2.0, "rem(-7,3)" to -1.0,
+            "log(8,2)" to 3.0, "root(27,3)" to 3.0, "nCr(60,30)" to 118264581564861424.0, "fact(170)" to 7.257415615307999E306,
+            "round(-2.5)" to -3.0, "0.1+0.2" to 0.30000000000000004,
+        )
+        for ((t, e) in exactos) assertEnUlps(e, escalar(t), 0, mensaje = t)
+    }
+
+    @Test
+    fun lasReferenciasDeMpmathCoincidenEnART() {
+        // Las mismas 206 referencias que la JVM (resources/referencias/funciones.csv): R4 de PLAN.md.
+        val referencias = ReferenciasFunciones.cargar()
+        assertTrue(referencias.size >= 150)
+        for ((expresion, esperado) in referencias) {
+            assertEnUlps(esperado, escalar(expresion), ReferenciasFunciones.ulpsPara(expresion), mensaje = expresion)
+        }
+    }
+
+    @Test
+    fun lasVariablesLasFuncionesYLosCiclosFuncionanEnART() {
+        val i = Interprete()
+        assertIs<Resultado.Exito<Valor>>(i.ejecutar("a=3; b=a^2+1; f(x)=x^2+1"))
+        assertEquals(Valor.Escalar(50.0), assertIs<Resultado.Exito<Valor>>(i.ejecutar("b*f(2)")).valor)
+        assertIs<ErrorNumerico.DependenciaCircular>(assertIs<Resultado.Fallo>(i.ejecutar("a=b")).error)
+        assertIs<ErrorNumerico.ExpresionInvalida>(assertIs<Resultado.Fallo>(i.ejecutar("2+*3")).error)
+    }
+
+    @Test
+    fun lasExpresionesLargasNoDesbordanLaPilaEnART() {
+        var fallo: Throwable? = null
+        // 1 MB: la pila de los hilos de cálculo de Android
+        val hilo = Thread(null, {
+            try {
+                assertEquals(4001.0, escalar("1+".repeat(4000) + "1"))
+                assertEquals(1.0, escalar("(".repeat(199) + "1" + ")".repeat(199)))
+                assertIs<ErrorNumerico.ExpresionInvalida>(assertIs<Resultado.Fallo>(Interprete().ejecutar("(".repeat(500) + "1" + ")".repeat(500))).error)
+            } catch (t: Throwable) {
+                fallo = t
+            }
+        }, "pila-1mb", 1024L * 1024L)
+        hilo.start()
+        hilo.join()
+        fallo?.let { throw AssertionError("falló en ART: $it", it) }
     }
 }

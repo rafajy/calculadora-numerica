@@ -3,16 +3,28 @@ package es.rafael.calcnumerica.nativa.ui.diagnostico
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.rafael.calcnumerica.core.common.Limites
+import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.SumaCompensada
+import es.rafael.calcnumerica.core.common.Trabajo
 import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.expr.Interprete
 import es.rafael.calcnumerica.nativa.ejecucion.EjecutorCalculos
 import es.rafael.calcnumerica.nativa.ejecucion.EstadoTrabajo
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Lo último que se calculó en el campo de expresión: el texto (para señalar el error) y su resultado. */
+data class SalidaExpresion(val texto: String, val resultado: Resultado<Valor>)
+
+/** Una variable de la sesión: [fuente] es su expresión si es viva, o `null` si guarda un valor fijo. */
+data class LineaVariable(val nombre: String, val fuente: String?, val valor: Valor?)
 
 /** Estado de la pantalla de diagnóstico. */
 data class EstadoDiagnostico(
@@ -20,13 +32,52 @@ data class EstadoDiagnostico(
     val duracionMs: Long? = null,
     /** Valor exacto (mpmath) para comparar, si se conoce para ese número de términos. */
     val referencia: Double? = null,
+    val salidaExpresion: SalidaExpresion? = null,
+    val ans: Valor? = null,
+    val variables: List<LineaVariable> = emptyList(),
+    val funciones: List<String> = emptyList(),
 )
 
 class DiagnosticoViewModel : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
+    private val ejecutorExpresiones = EjecutorCalculos(viewModelScope)
+    private val interprete = Interprete()
     private val _estado = MutableStateFlow(EstadoDiagnostico())
     val estado: StateFlow<EstadoDiagnostico> = _estado
     private var observador: Job? = null
+    private var observadorExpresion: Job? = null
+
+    /**
+     * Evalúa [texto] en la sesión (variables y funciones persisten mientras viva el ViewModel). Se ejecuta
+     * fuera del hilo principal y es cancelable, como cualquier cálculo.
+     */
+    fun calcular(texto: String) {
+        val flujo = ejecutorExpresiones.lanzar(Trabajo { ctx -> interprete.ejecutar(texto, ctx) }, Limites.Predeterminados, largo = false)
+        observadorExpresion?.cancel()
+        observadorExpresion = viewModelScope.launch {
+            val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<Valor>
+            val sesion = withContext(Dispatchers.Default) { vistaSesion() }
+            _estado.update {
+                it.copy(
+                    salidaExpresion = SalidaExpresion(texto, fin.resultado),
+                    ans = sesion.ans,
+                    variables = sesion.variables,
+                    funciones = sesion.funciones,
+                )
+            }
+        }
+    }
+
+    private class VistaSesion(val ans: Valor?, val variables: List<LineaVariable>, val funciones: List<String>)
+
+    private fun vistaSesion(): VistaSesion {
+        val c = interprete.contexto
+        return VistaSesion(
+            ans = c.ans,
+            variables = c.nombresVariables().map { LineaVariable(it, c.fuenteDe(it), interprete.valorDe(it)) },
+            funciones = c.nombresFunciones().map { (interprete.valorDe(it) as? Valor.FuncionDefinida)?.descripcion ?: it },
+        )
+    }
 
     /**
      * Lanza la suma de Basilea de [terminos] términos con el límite de tiempo [maxTiempoMs].
@@ -47,7 +98,7 @@ class DiagnosticoViewModel : ViewModel() {
             largo = true,
         )
         observador?.cancel()
-        _estado.value = EstadoDiagnostico(referencia = REFERENCIAS[terminos])
+        _estado.update { it.copy(trabajo = EstadoTrabajo.EnCurso(null, null), duracionMs = null, referencia = REFERENCIAS[terminos]) }
         observador = viewModelScope.launch {
             flujo.transformWhile { emit(it); it !is EstadoTrabajo.Terminado }.collect { t ->
                 _estado.update {

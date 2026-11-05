@@ -103,6 +103,20 @@ sealed interface Valor : ConSalidas {
         override fun toString() = "Matriz($filas×$columnas)"
     }
 
+    /**
+     * Una función definida por el usuario (`f(x) = x^2 + 1`) como valor: lo que devuelve definirla o
+     * escribir su nombre. Solo describe; no se puede operar con ella.
+     */
+    data class FuncionDefinida(val nombre: String, val parametros: List<String>, val cuerpo: String) : Valor {
+        init {
+            require(parametros.toSet().size == parametros.size) { "Parámetros repetidos en $nombre: $parametros" }
+        }
+
+        val descripcion: String get() = "$nombre(${parametros.joinToString(", ")}) = $cuerpo"
+        override fun esFinito() = true
+        override fun tieneNaN() = false
+    }
+
     /** Tabla numérica con cabeceras (soluciones de EDO, barridos, tablas de convergencia…). */
     class Tabla(val columnas: List<String>, filas: List<DoubleArray>) : Valor {
         init {

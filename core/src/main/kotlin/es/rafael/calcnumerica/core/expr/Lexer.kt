@@ -1,0 +1,99 @@
+package es.rafael.calcnumerica.core.expr
+
+internal enum class T { NUMERO, IDENT, MAS, MENOS, POR, DIV, POT, FACT, PORC, LPAR, RPAR, LCOR, RCOR, COMA, PUNTOCOMA, IGUAL, FIN }
+
+/**
+ * @property espacioAntes había espacio en blanco justo antes: distingue `x[1]` (índice) de `x [1]`.
+ */
+internal class Token(val tipo: T, val texto: String, val pos: Int, val espacioAntes: Boolean, val valor: Double = 0.0) {
+    val fin: Int get() = pos + texto.length
+}
+
+/**
+ * Analizador léxico. El separador decimal es el punto (la coma separa argumentos). Acepta los
+ * símbolos del teclado propio (π × ÷ − ·) como sinónimos de pi * / - *.
+ */
+internal object Lexer {
+    fun tokenizar(texto: String): List<Token> {
+        val tokens = ArrayList<Token>()
+        var i = 0
+        var espacio = false
+        val n = texto.length
+        while (i < n) {
+            val c = texto[i]
+            if (Character.isWhitespace(c)) {
+                espacio = true
+                i++
+                continue
+            }
+            val inicio = i
+            when {
+                c in '0'..'9' || (c == '.' && i + 1 < n && texto[i + 1] in '0'..'9') -> {
+                    i = numero(texto, i)
+                    val t = texto.substring(inicio, i)
+                    tokens.add(Token(T.NUMERO, t, inicio, espacio, valorNumero(t, inicio)))
+                }
+                c.isLetter() || c == '_' -> {
+                    i++
+                    while (i < n && (texto[i].isLetterOrDigit() || texto[i] == '_')) i++
+                    tokens.add(Token(T.IDENT, texto.substring(inicio, i), inicio, espacio))
+                }
+                else -> {
+                    val tipo = when (c) {
+                        '+' -> T.MAS
+                        '-', '−', '–' -> T.MENOS
+                        '*', '×', '·', '⋅' -> T.POR
+                        '/', '÷', '∕' -> T.DIV
+                        '^' -> T.POT
+                        '!' -> T.FACT
+                        '%' -> T.PORC
+                        '(' -> T.LPAR
+                        ')' -> T.RPAR
+                        '[' -> T.LCOR
+                        ']' -> T.RCOR
+                        ',' -> T.COMA
+                        ';' -> T.PUNTOCOMA
+                        '=' -> T.IGUAL
+                        else -> errorSintaxis(inicio, "carácter no reconocido «$c»")
+                    }
+                    i++
+                    tokens.add(Token(tipo, c.toString(), inicio, espacio))
+                }
+            }
+            espacio = false
+        }
+        tokens.add(Token(T.FIN, "", n, espacio))
+        return tokens
+    }
+
+    /** Devuelve el índice siguiente al número que empieza en [inicio]: `12`, `1.5`, `.5`, `5.`, `1e3`, `2E-5`. */
+    private fun numero(t: String, inicio: Int): Int {
+        var i = inicio
+        val n = t.length
+        while (i < n && t[i] in '0'..'9') i++
+        if (i < n && t[i] == '.') {
+            i++
+            while (i < n && t[i] in '0'..'9') i++
+        }
+        // exponente: e|E [+-] cifras (si no hay cifras, la «e» no es parte del número: 2e es 2·e)
+        if (i < n && (t[i] == 'e' || t[i] == 'E')) {
+            var j = i + 1
+            if (j < n && (t[j] == '+' || t[j] == '-')) j++
+            if (j < n && t[j] in '0'..'9') {
+                while (j < n && t[j] in '0'..'9') j++
+                i = j
+            }
+        }
+        if (i < n && t[i] == '.') errorSintaxis(inicio, "número mal formado (demasiados puntos decimales)")
+        return i
+    }
+
+    private fun valorNumero(t: String, pos: Int): Double {
+        val v = t.toDouble()
+        val mantisaNoNula = t.takeWhile { it != 'e' && it != 'E' }.any { it in '1'..'9' }
+        if (v.isInfinite() || (v == 0.0 && mantisaNoNula)) {
+            errorSintaxis(pos, "el número «$t» está fuera del rango representable")
+        }
+        return v
+    }
+}

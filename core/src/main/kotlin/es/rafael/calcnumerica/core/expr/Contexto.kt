@@ -1,0 +1,163 @@
+package es.rafael.calcnumerica.core.expr
+
+import es.rafael.calcnumerica.core.common.ErrorNumerico
+import es.rafael.calcnumerica.core.common.Valor
+
+/**
+ * Estado de una sesión de la calculadora: variables, funciones de usuario y resultados (`Ans`, `e1…`).
+ *
+ * **Variables vivas.** `b = a^2 + 1` guarda la EXPRESIÓN: si luego cambia `a`, `b` cambia. Por eso hay
+ * dependencias, y las circulares se rechazan (SPEC §3). Las que dependen de `Ans` o de `eN` se guardan
+ * como el valor del momento (SPEC: «Ans como instantánea»), igual que lo que se guarda con
+ * «Guardar en variable» ([definirConstante]).
+ *
+ * Los métodos públicos están sincronizados: la interfaz puede leer la lista de variables mientras un
+ * cálculo en segundo plano define otra.
+ */
+class Contexto {
+    internal sealed interface Definicion {
+        val dependencias: Set<String>
+    }
+
+    /** Un valor fijo (guardado desde un resultado o instantánea de `Ans`). */
+    internal class Constante(val valor: Valor) : Definicion {
+        override val dependencias: Set<String> = emptySet()
+    }
+
+    /** Una expresión que se reevalúa al usarla. [fuente] es el texto escrito, para guardarlo y mostrarlo. */
+    internal class Viva(val nodo: Nodo, val fuente: String, override val dependencias: Set<String>) : Definicion
+
+    internal class FuncionUsuario(
+        val nombre: String,
+        val parametros: List<String>,
+        val cuerpo: Nodo,
+        val fuente: String,
+        val dependencias: Set<String>,
+    )
+
+    private val variables = LinkedHashMap<String, Definicion>()
+    private val funciones = LinkedHashMap<String, FuncionUsuario>()
+    private val sesion = ArrayList<Valor>()
+
+    // ---------- lectura ----------
+
+    /** Último resultado (`Ans`), o `null` si todavía no hay ninguno. */
+    val ans: Valor? @Synchronized get() = sesion.lastOrNull()
+
+    val numeroResultados: Int @Synchronized get() = sesion.size
+
+    /** El resultado `eN` (desde 1), o `null` si no existe. */
+    @Synchronized
+    fun resultadoDeSesion(n: Int): Valor? = if (n in 1..sesion.size) sesion[n - 1] else null
+
+    @Synchronized
+    fun nombresVariables(): List<String> = variables.keys.toList()
+
+    @Synchronized
+    fun nombresFunciones(): List<String> = funciones.keys.toList()
+
+    /** Texto de la definición: la expresión de una variable viva o el cuerpo de una función; `null` si es un valor fijo. */
+    @Synchronized
+    fun fuenteDe(nombre: String): String? = (variables[nombre] as? Viva)?.fuente ?: funciones[nombre]?.fuente
+
+    @Synchronized
+    internal fun variable(nombre: String): Definicion? = variables[nombre]
+
+    @Synchronized
+    internal fun funcion(nombre: String): FuncionUsuario? = funciones[nombre]
+
+    @Synchronized
+    internal fun esDefinido(nombre: String): Boolean = nombre in variables || nombre in funciones
+
+    // ---------- escritura ----------
+
+    @Synchronized
+    internal fun registrar(valor: Valor) {
+        sesion.add(valor)
+    }
+
+    @Synchronized
+    internal fun guardarVariable(nombre: String, definicion: Definicion) {
+        variables[nombre] = definicion
+    }
+
+    @Synchronized
+    internal fun guardarFuncion(f: FuncionUsuario) {
+        funciones[f.nombre] = f
+    }
+
+    /** Comprueba que [nombre] pueda ser una variable o función nueva; si no, el error apunta a [pos]. */
+    @Synchronized
+    internal fun validarNombreNuevo(nombre: String, pos: Int, esFuncion: Boolean): ErrorNumerico.ExpresionInvalida? {
+        Nombres.motivoReservado(nombre)?.let { return ErrorNumerico.ExpresionInvalida(pos, it) }
+        if (esFuncion && nombre in variables) {
+            return ErrorNumerico.ExpresionInvalida(pos, "«$nombre» ya es una variable; elimínala para usar ese nombre como función")
+        }
+        if (!esFuncion && nombre in funciones) {
+            return ErrorNumerico.ExpresionInvalida(pos, "«$nombre» ya es una función; elimínala para usar ese nombre como variable")
+        }
+        return null
+    }
+
+    /**
+     * «Guardar en variable»: guarda [valor] a precisión completa como valor fijo. `null` si fue bien.
+     */
+    @Synchronized
+    fun definirConstante(nombre: String, valor: Valor): ErrorNumerico? {
+        if (!Nombres.esIdentificador(nombre)) return ErrorNumerico.ExpresionInvalida(0, "«$nombre» no es un nombre válido")
+        validarNombreNuevo(nombre, 0, esFuncion = false)?.let { return it }
+        if (!valor.esFinito()) return ErrorNumerico.ResultadoNoFinito("«$nombre» no puede guardar un valor no finito")
+        variables[nombre] = Constante(valor)
+        return null
+    }
+
+    /** Elimina una variable o función; falla si otras definiciones la usan. */
+    @Synchronized
+    fun eliminar(nombre: String): ErrorNumerico? {
+        if (!esDefinido(nombre)) return ErrorNumerico.NombreNoDefinido(0, nombre, null)
+        val usuarios = (variables.filterValues { nombre in it.dependencias }.keys + funciones.filterValues { nombre in it.dependencias }.keys)
+            .filter { it != nombre }
+        if (usuarios.isNotEmpty()) {
+            return ErrorNumerico.ProblemaIncompatible("no se puede eliminar «$nombre» porque la usan: ${usuarios.joinToString(", ")}")
+        }
+        variables.remove(nombre)
+        funciones.remove(nombre)
+        return null
+    }
+
+    // ---------- dependencias ----------
+
+    private fun dependenciasDe(nombre: String): Set<String> = variables[nombre]?.dependencias ?: funciones[nombre]?.dependencias ?: emptySet()
+
+    /**
+     * Si definir [nuevo] con las referencias [refs] crearía un ciclo, devuelve la ruta (`a → b → a`).
+     * Búsqueda en profundidad sin recursión: la cadena de dependencias puede ser larga.
+     */
+    @Synchronized
+    internal fun rutaCircular(nuevo: String, refs: Set<String>): List<String>? {
+        if (nuevo in refs) return listOf(nuevo, nuevo)
+        val visitados = HashSet<String>()
+        for (inicio in refs) {
+            if (!esDefinido(inicio) || !visitados.add(inicio)) continue
+            val camino = ArrayList<String>()
+            val iteradores = ArrayList<Iterator<String>>()
+            camino.add(inicio)
+            iteradores.add(dependenciasDe(inicio).iterator())
+            while (camino.isNotEmpty()) {
+                val it = iteradores[iteradores.size - 1]
+                if (it.hasNext()) {
+                    val siguiente = it.next()
+                    if (siguiente == nuevo) return listOf(nuevo) + camino + nuevo
+                    if (esDefinido(siguiente) && visitados.add(siguiente)) {
+                        camino.add(siguiente)
+                        iteradores.add(dependenciasDe(siguiente).iterator())
+                    }
+                } else {
+                    camino.removeAt(camino.size - 1)
+                    iteradores.removeAt(iteradores.size - 1)
+                }
+            }
+        }
+        return null
+    }
+}

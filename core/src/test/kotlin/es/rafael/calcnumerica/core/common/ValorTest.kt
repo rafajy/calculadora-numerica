@@ -117,4 +117,14 @@ class ValorTest {
         assertEquals(1, s.size)
         assertEquals(v, s[0].valor)
     }
+
+    @Test
+    fun `una funcion definida es un valor finito que se muestra con su definicion`() {
+        val f = Valor.FuncionDefinida("g", listOf("x", "y"), "x*y + 1")
+        assertTrue(f.esFinito())
+        assertFalse(f.tieneNaN())
+        assertEquals("g(x, y) = x*y + 1", f.descripcion)
+        assertEquals(f, Valor.FuncionDefinida("g", listOf("x", "y"), "x*y + 1"))
+        assertFailsWith<IllegalArgumentException> { Valor.FuncionDefinida("g", listOf("x", "x"), "x") }
+    }
 }

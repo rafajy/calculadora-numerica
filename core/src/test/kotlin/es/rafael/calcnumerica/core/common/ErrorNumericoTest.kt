@@ -16,7 +16,12 @@ class ErrorNumericoTest {
             ErrorNumerico.RupturaMetodo("ρ = 0") to listOf("ρ = 0"),
             ErrorNumerico.ProblemaIncompatible("Neumann-Neumann") to listOf("Neumann-Neumann"),
             ErrorNumerico.ParametroInvalido("tolerancia", "debe ser positiva") to listOf("tolerancia", "positiva"),
-            ErrorNumerico.ExpresionInvalida(posicion = 4, detalle = "paréntesis sin cerrar") to listOf("4", "paréntesis"),
+            // La posición se guarda desde 0 y se muestra desde 1 (el 5.º carácter).
+            ErrorNumerico.ExpresionInvalida(posicion = 4, detalle = "paréntesis sin cerrar") to listOf("carácter 5", "paréntesis"),
+            ErrorNumerico.EvaluacionFallida(posicion = 2, detalle = "división por cero") to listOf("carácter 3", "división por cero"),
+            ErrorNumerico.NombreNoDefinido(posicion = 0, nombre = "xy", sugerencia = "x*y") to listOf("«xy»", "carácter 1", "¿Quisiste decir x*y?"),
+            ErrorNumerico.NombreNoDefinido(posicion = 3, nombre = "foo", sugerencia = null) to listOf("«foo»", "carácter 4", "no está definid"),
+            ErrorNumerico.DependenciaCircular(listOf("a", "b", "a")) to listOf("circular", "a → b → a"),
             ErrorNumerico.Cancelado to listOf("cancel"),
             ErrorNumerico.LimiteTiempo(maxMs = 30_000) to listOf("30"),
             ErrorNumerico.LimiteEvaluaciones(max = 10_000_000L) to listOf("10"),
@@ -29,5 +34,10 @@ class ErrorNumericoTest {
             assertTrue(m.isNotBlank(), "mensaje vacío en $error")
             for (t in trozos) assertTrue(t.lowercase() in m, "«${error.mensaje}» debería contener «$t»")
         }
+    }
+
+    @Test
+    fun `sin sugerencia el mensaje no ofrece ninguna`() {
+        assertTrue("¿" !in ErrorNumerico.NombreNoDefinido(0, "foo", null).mensaje)
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -29,17 +30,34 @@ import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ejecucion.EstadoTrabajo
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
 
-/** Pantalla de diagnóstico de la fase 0, con estado propio (ViewModel). */
+/** Lo que la pantalla puede pedir; agrupado para no pasar seis lambdas sueltas. */
+class AccionesDiagnostico(
+    val onCalcular: (String) -> Unit,
+    val onSumar1e7: () -> Unit,
+    val onSumar1e9: () -> Unit,
+    val onSumar1e9ConLimite: () -> Unit,
+    val onCancelar: () -> Unit,
+    val onEntorno: () -> Unit,
+) {
+    companion object {
+        val Vacias = AccionesDiagnostico({}, {}, {}, {}, {}, {})
+    }
+}
+
+/** Pantalla de diagnóstico, con estado propio (ViewModel). */
 @Composable
 fun DiagnosticoScreen(onEntorno: () -> Unit, viewModel: DiagnosticoViewModel = viewModel()) {
     val estado by viewModel.estado.collectAsState()
     DiagnosticoContenido(
         estado = estado,
-        onSumar1e7 = { viewModel.sumar(DiagnosticoViewModel.DIEZ_A_LA_7) },
-        onSumar1e9 = { viewModel.sumar(DiagnosticoViewModel.DIEZ_A_LA_9) },
-        onSumar1e9ConLimite = { viewModel.sumar(DiagnosticoViewModel.DIEZ_A_LA_9, maxTiempoMs = 2_000L) },
-        onCancelar = viewModel::cancelar,
-        onEntorno = onEntorno,
+        acciones = AccionesDiagnostico(
+            onCalcular = viewModel::calcular,
+            onSumar1e7 = { viewModel.sumar(DiagnosticoViewModel.DIEZ_A_LA_7) },
+            onSumar1e9 = { viewModel.sumar(DiagnosticoViewModel.DIEZ_A_LA_9) },
+            onSumar1e9ConLimite = { viewModel.sumar(DiagnosticoViewModel.DIEZ_A_LA_9, maxTiempoMs = 2_000L) },
+            onCancelar = viewModel::cancelar,
+            onEntorno = onEntorno,
+        ),
     )
 }
 
@@ -48,11 +66,7 @@ fun DiagnosticoScreen(onEntorno: () -> Unit, viewModel: DiagnosticoViewModel = v
 @Composable
 fun DiagnosticoContenido(
     estado: EstadoDiagnostico,
-    onSumar1e7: () -> Unit,
-    onSumar1e9: () -> Unit,
-    onSumar1e9ConLimite: () -> Unit,
-    onCancelar: () -> Unit,
-    onEntorno: () -> Unit,
+    acciones: AccionesDiagnostico,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -61,7 +75,7 @@ fun DiagnosticoContenido(
             TopAppBar(
                 title = { Text(stringResource(R.string.diag_titulo)) },
                 actions = {
-                    TextButton(onClick = onEntorno, modifier = Modifier.testTag("boton_entorno")) {
+                    TextButton(onClick = acciones.onEntorno, modifier = Modifier.testTag("boton_entorno")) {
                         Text(stringResource(R.string.diag_entorno))
                     }
                 },
@@ -77,19 +91,22 @@ fun DiagnosticoContenido(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            SeccionExpresion(estado, acciones.onCalcular)
+            HorizontalDivider()
+            Text(stringResource(R.string.diag_sumas_titulo), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.diag_intro), style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = onSumar1e7, enabled = !enCurso, modifier = Modifier.fillMaxWidth().testTag("boton_1e7")) {
+            Button(onClick = acciones.onSumar1e7, enabled = !enCurso, modifier = Modifier.fillMaxWidth().testTag("boton_1e7")) {
                 Text(stringResource(R.string.diag_sumar_1e7))
             }
-            Button(onClick = onSumar1e9, enabled = !enCurso, modifier = Modifier.fillMaxWidth().testTag("boton_1e9")) {
+            Button(onClick = acciones.onSumar1e9, enabled = !enCurso, modifier = Modifier.fillMaxWidth().testTag("boton_1e9")) {
                 Text(stringResource(R.string.diag_sumar_1e9))
             }
-            OutlinedButton(onClick = onSumar1e9ConLimite, enabled = !enCurso, modifier = Modifier.fillMaxWidth().testTag("boton_1e9_limite")) {
+            OutlinedButton(onClick = acciones.onSumar1e9ConLimite, enabled = !enCurso, modifier = Modifier.fillMaxWidth().testTag("boton_1e9_limite")) {
                 Text(stringResource(R.string.diag_sumar_1e9_limite))
             }
             when (val t = estado.trabajo) {
                 EstadoTrabajo.Inactivo -> Unit
-                is EstadoTrabajo.EnCurso -> TarjetaProgreso(t, onCancelar)
+                is EstadoTrabajo.EnCurso -> TarjetaProgreso(t, acciones.onCancelar)
                 is EstadoTrabajo.Terminado -> ResultadoCard(t.resultado, estado.duracionMs, referencia = estado.referencia)
             }
         }

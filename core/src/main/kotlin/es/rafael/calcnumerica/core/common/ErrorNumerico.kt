@@ -54,9 +54,28 @@ sealed class ErrorNumerico {
         override val mensaje: String get() = "Parámetro «$parametro» no válido: $motivo."
     }
 
-    /** Error de sintaxis o de evaluación en una expresión; [posicion] es el índice (desde 0) del carácter. */
+    /**
+     * Error de SINTAXIS en una expresión. [posicion] es el índice (desde 0) del carácter responsable;
+     * el mensaje lo muestra desde 1 ("carácter 5" es el quinto), que es como cuenta una persona.
+     */
     data class ExpresionInvalida(val posicion: Int, val detalle: String) : ErrorNumerico() {
-        override val mensaje: String get() = "Expresión no válida en la posición $posicion: $detalle."
+        override val mensaje: String get() = "Expresión no válida en el carácter ${posicion + 1}: $detalle."
+    }
+
+    /** Error al EVALUAR una expresión correcta (división por cero, fuera del dominio, tamaños incompatibles…). */
+    data class EvaluacionFallida(val posicion: Int, val detalle: String) : ErrorNumerico() {
+        override val mensaje: String get() = "No se puede calcular (carácter ${posicion + 1}): $detalle."
+    }
+
+    /** Variable o función inexistente; [sugerencia] propone un producto si el nombre es de varios conocidos (`xy` → `x*y`). */
+    data class NombreNoDefinido(val posicion: Int, val nombre: String, val sugerencia: String?) : ErrorNumerico() {
+        override val mensaje: String
+            get() = "«$nombre» no está definido (carácter ${posicion + 1})." + (sugerencia?.let { " ¿Quisiste decir $it?" } ?: "")
+    }
+
+    /** La definición crearía una dependencia circular; [ruta] es el ciclo, p. ej. `a → b → a`. */
+    data class DependenciaCircular(val ruta: List<String>) : ErrorNumerico() {
+        override val mensaje: String get() = "Dependencia circular: ${ruta.joinToString(" → ")}."
     }
 
     data object Cancelado : ErrorNumerico() {

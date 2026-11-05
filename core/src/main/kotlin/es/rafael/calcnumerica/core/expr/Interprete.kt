@@ -1,0 +1,142 @@
+package es.rafael.calcnumerica.core.expr
+
+import es.rafael.calcnumerica.core.common.ContextoCalculo
+import es.rafael.calcnumerica.core.common.ContextoLimitado
+import es.rafael.calcnumerica.core.common.CriterioParada
+import es.rafael.calcnumerica.core.common.ErrorNumerico
+import es.rafael.calcnumerica.core.common.Limites
+import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.common.Trabajo
+import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.common.ejecutarProtegido
+
+/**
+ * Ejecuta lo que se escribe en la calculadora sobre un [Contexto]:
+ *
+ * - una expresión (`2+3`, `f(3)`), que se guarda como resultado (`Ans`, `e1…`);
+ * - una asignación (`b = a^2 + 1`) o una definición de función (`f(x) = x^2 + 1`);
+ * - varias separadas por `;` (`a=3; b=a^2+1`): se ejecutan en orden y se devuelve la última.
+ *
+ * Si una sentencia falla, las anteriores ya ejecutadas se conservan y las siguientes no se ejecutan,
+ * igual que si se hubieran escrito por separado. Es seguro llamarlo desde varios hilos (se serializa).
+ */
+class Interprete(val contexto: Contexto = Contexto()) {
+
+    fun ejecutar(texto: String, ctx: ContextoCalculo = ContextoLimitado(Limites.Predeterminados)): Resultado<Valor> =
+        synchronized(contexto) { ejecutarProtegido(Trabajo { c -> ejecutarTexto(texto, c) }, ctx) }
+
+    /** Valor actual de una variable o función por su nombre, sin tocar el historial; `null` si no existe o falla. */
+    fun valorDe(nombre: String): Valor? = synchronized(contexto) {
+        try {
+            Evaluador(contexto, ContextoLimitado(Limites.Predeterminados)).evaluar(Identificador(0, nombre))
+        } catch (e: ErrorEvaluacion) {
+            null
+        }
+    }
+
+    private fun ejecutarTexto(texto: String, ctx: ContextoCalculo): Resultado<Valor> {
+        val sentencias = when (val parseo = Parser.parsear(texto)) {
+            is Parseo.Error -> return Resultado.fallo(parseo.error)
+            is Parseo.Ok -> parseo.sentencias
+        }
+        val evaluacionesIniciales = ctx.evaluaciones
+        var ultimo: Valor? = null
+        for (s in sentencias) {
+            try {
+                ultimo = ejecutarSentencia(s, ctx)
+            } catch (e: ErrorEvaluacion) {
+                return Resultado.fallo(e.error, evaluaciones = ctx.evaluaciones - evaluacionesIniciales)
+            }
+        }
+        return Resultado.exito(
+            valor = ultimo!!,
+            criterioParada = CriterioParada.MetodoDirecto,
+            metodo = MetodoId.EVALUAR_EXPRESION,
+            evaluaciones = ctx.evaluaciones - evaluacionesIniciales,
+        )
+    }
+
+    private fun ejecutarSentencia(s: Sentencia, ctx: ContextoCalculo): Valor = when (s) {
+        is SentenciaExpresion -> {
+            val v = Evaluador(contexto, ctx).evaluar(s.nodo)
+            if (v !is Valor.FuncionDefinida) contexto.registrar(v)
+            v
+        }
+        is SentenciaAsignacion -> asignar(s, ctx)
+        is SentenciaFuncion -> definirFuncion(s)
+    }
+
+    private fun asignar(s: SentenciaAsignacion, ctx: ContextoCalculo): Valor {
+        contexto.validarNombreNuevo(s.nombre, s.posNombre, esFuncion = false)?.let { throw ErrorEvaluacion(it) }
+        val referencias = s.nodo.referencias()
+        contexto.rutaCircular(s.nombre, referencias)?.let { throw ErrorEvaluacion(ErrorNumerico.DependenciaCircular(it)) }
+        val valor = Evaluador(contexto, ctx).evaluar(s.nodo) // valida la expresión antes de guardar nada
+        if (valor is Valor.FuncionDefinida) falla(s.nodo.pos, "una función no se puede guardar en una variable")
+        val instantanea = referencias.any { Nombres.esDeSesion(it) }
+        contexto.guardarVariable(
+            s.nombre,
+            if (instantanea) Contexto.Constante(valor) else Contexto.Viva(s.nodo, s.fuente, referencias),
+        )
+        contexto.registrar(valor)
+        return valor
+    }
+
+    private fun definirFuncion(s: SentenciaFuncion): Valor {
+        contexto.validarNombreNuevo(s.nombre, s.posNombre, esFuncion = true)?.let { throw ErrorEvaluacion(it) }
+        s.parametros.forEachIndexed { k, p ->
+            Nombres.motivoReservado(p)?.let { throw ErrorEvaluacion(ErrorNumerico.ExpresionInvalida(s.posParametros[k], it)) }
+        }
+        val locales = s.parametros.toSet()
+        val referencias = s.cuerpo.referencias(locales)
+        contexto.rutaCircular(s.nombre, referencias)?.let { throw ErrorEvaluacion(ErrorNumerico.DependenciaCircular(it)) }
+        validarCuerpo(s.cuerpo, locales)
+        contexto.guardarFuncion(Contexto.FuncionUsuario(s.nombre, s.parametros, s.cuerpo, s.fuente, referencias))
+        return Valor.FuncionDefinida(s.nombre, s.parametros, s.fuente)
+    }
+
+    // ---------- validación estática del cuerpo de una función ----------
+
+    private fun validarCuerpo(cuerpo: Nodo, locales: Set<String>) {
+        cuerpo.recorrer { n ->
+            when (n) {
+                is Identificador -> validarIdentificador(n.nombre, n.pos, locales)
+                is Llamada -> validarLlamada(n, locales)
+                else -> Unit
+            }
+        }
+    }
+
+    private fun sesionNoPermitida(pos: Int): Nothing = throw ErrorEvaluacion(
+        ErrorNumerico.ExpresionInvalida(pos, "las funciones no pueden usar Ans ni e1, e2… (cambian con la sesión)"),
+    )
+
+    private fun validarIdentificador(nombre: String, pos: Int, locales: Set<String>) {
+        if (nombre in locales) return
+        if (Nombres.esDeSesion(nombre)) sesionNoPermitida(pos)
+        if (Nombres.esConstante(nombre) || contexto.esDefinido(nombre) || Funciones.existe(nombre)) return
+        val sugerencia = Nombres.sugerirProducto(nombre) { it in locales || contexto.variable(it) != null || it == "pi" || it == "e" }
+        throw ErrorEvaluacion(ErrorNumerico.NombreNoDefinido(pos, nombre, sugerencia))
+    }
+
+    private fun validarLlamada(n: Llamada, locales: Set<String>) {
+        val nombre = n.nombre
+        if (nombre in locales) return // producto implícito con un parámetro
+        if (Nombres.esDeSesion(nombre)) sesionNoPermitida(n.pos)
+        contexto.funcion(nombre)?.let { f ->
+            if (n.args.size != f.parametros.size) {
+                falla(n.pos, "$nombre espera ${if (f.parametros.size == 1) "1 argumento" else "${f.parametros.size} argumentos"}, pero recibió ${n.args.size}")
+            }
+            return
+        }
+        Funciones.buscar(nombre)?.let { f ->
+            Funciones.comprobarAridad(f, n.args.size, n.pos)
+            return
+        }
+        if (Nombres.esConstante(nombre) || contexto.variable(nombre) != null) {
+            if (n.args.size != 1) falla(n.pos, "«$nombre» es una variable, no una función (para multiplicar usa *)")
+            return
+        }
+        throw ErrorEvaluacion(ErrorNumerico.NombreNoDefinido(n.pos, nombre, null))
+    }
+}

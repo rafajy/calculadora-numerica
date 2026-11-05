@@ -21,4 +21,10 @@ class MetodoIdTest {
     fun `el metodo de ejemplo no se muestra a quien no es avanzado`() {
         assertEquals(Nivel.AVANZADO, MetodoId.SUMA_COMPENSADA.nivelMinimo)
     }
+
+    @Test
+    fun `evaluar una expresion es un metodo de nivel simple en el area de expresiones`() {
+        assertEquals(Area.EXPR, MetodoId.EVALUAR_EXPRESION.area)
+        assertEquals(Nivel.SIMPLE, MetodoId.EVALUAR_EXPRESION.nivelMinimo)
+    }
 }

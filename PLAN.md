@@ -162,11 +162,30 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 - **Con un móvil físico conectado, `connectedAndroidTest` se ejecuta en todos los dispositivos.** Usar siempre `ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest`. Un recuento de «0 pruebas» también da «BUILD SUCCESSFUL»: comprobar siempre el número de pruebas ejecutadas.
 - Git no tiene `user.name` ni `user.email` configurados; los commits de esta sesión llevan `-c user.name=… -c user.email=…` sin tocar tu configuración.
 
-### [ ] 1A · Expresiones: analizador y evaluador real (1-2)
+### [x] 1A · Expresiones: analizador y evaluador real (1-2) — hecha el 2026-11-05
 - **Archivos:** `core/…/expr/{Lexer,Parser,Ast,Evaluador,Funciones,Contexto,ErrorExpresion}.kt`.
 - **Pruebas:** precedencia, asociatividad, implícita y errores con posición (≥120 casos); límite de profundidad; ciclos en variables y funciones; literales de matriz, índices y `Valor.Matriz`.
 - **Referencia:** `2^3^2`=512, `-2^2`=-4, `5!`=120, `1/2x`, `200*10%`=20, `log(8,2)`=3, `mod(-7,3)`=2, `rem(-7,3)`=-1; `nCr(60,30)`=118264581564861424 (con `BigInteger`); `a=3; b=a^2+1` → 10; `f(x)=x^2+1; f(3)` → 10; ciclo `a=b; b=a` rechazado.
 - **APK:** campo de expresión en diagnóstico, con errores en español.
+
+**Resultado de la fase 1A**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 680 pruebas en `:core` y 26 en `:app`; en dispositivo 19 de 19 en API 24 y en API 37; lint sin errores.
+- Pruebas de `:core/expr`: 206 referencias de `mpmath` (`tools/referencia/funciones.py` → `core/src/testFixtures/resources/referencias/funciones.csv`; **las mismas se ejecutan en ART**), 101 valores, 83 errores de dominio con posición, 81 formas de árbol (precedencia/asociatividad/implícita), 57 errores de sintaxis con posición, 2000 expresiones aleatorias contra un oráculo independiente, ciclos, memoización, límites y pila. Cuatro mutaciones deliberadas del motor (asinh ingenuo, signo de `mod`, sin memoización, sin detección de ciclos) rompen justo las pruebas esperadas.
+- La APK tiene un campo de expresión: errores en español con «carácter N» y un `^` bajo el carácter, y una tarjeta «Sesión» con `Ans`, variables (con su expresión viva) y funciones.
+
+**Decisiones de semántica que SPEC dejaba abiertas** (si alguna no te vale, se cambia aquí, antes de 2B)
+1. **Variables vivas:** `b = a^2+1` guarda la expresión; si cambia `a`, cambia `b`. Solo `Ans`/`e<N>` y «Guardar en variable» guardan el valor del momento. Una variable no puede depender de sí misma (`a=a+1` es un ciclo: se rechaza). Ciclos entre variables y funciones: `a → b → a`.
+2. **Funciones:** solo pueden usar nombres ya definidos (sin referencias adelantadas) y no pueden usar `Ans` ni `e<N>`. Redefinir una función actualiza a las que la usan.
+3. **46 funciones**, las de SPEC §3 (la guía en PDF dice 47, pero su lista tiene 46). Sin complejos ni `det/rank/cond/matnorm/trace` hasta las fases 1B y 6: dan un error claro («aún no disponible»).
+4. **Posiciones de error:** desde 0 en `ErrorNumerico`, «carácter N» (desde 1) en el mensaje. Un error dentro de una función se señala en el sitio de la llamada y nombra la función («en «g»: en «f»: división por cero»).
+5. **Lenguaje:** `x(2)` es llamada o producto según lo que sea `x`; `2 3` y `2[1]` son errores («falta un operador»); `x[1]` indexa solo pegado; el separador decimal es el punto; `;` separa sentencias (y filas dentro de `[ ]`); `π × ÷ − ·` valen como símbolos. `x%` = x/100; `round` aleja del cero; `mod` con el signo del divisor; `-0` se muestra como `0`.
+6. **Matrices:** literales `[1,2,3]`, `[[1,2],[3,4]]`, `[1,2;3,4]`; `+ - *`, escalar×matriz, matriz×vector y `A^k` con k entero ≥ 0 (la inversa llega en 6). Vector×vector no está definido.
+7. **Límites:** 10 000 caracteres, 200 niveles de anidación, 200 llamadas anidadas, 10⁷ nodos por defecto, memoización de variables y llamadas (evita el coste exponencial de `f2=f1+f1`).
+
+**Desviaciones respecto al plan**
+- Los errores nuevos (`EvaluacionFallida`, `NombreNoDefinido`, `DependenciaCircular`) y `Valor.FuncionDefinida` están en `common` (un `sealed` solo admite subclases del mismo paquete); `ErrorExpresion.kt` contiene solo las excepciones internas. Se añaden `Ast.kt`/`Lexer.kt`/`Nombres.kt`/`Matematicas.kt`/`OperacionesValor.kt`/`Interprete.kt`.
+- El analizador no consulta el contexto (mismo texto, mismo árbol); recorridos del árbol sin recursión, para que 4000 sumandos no consuman pila.
+- **Pila:** en frío cada nivel de anidación cuesta ~1,3 KB de pila interpretada (200 niveles ≈ 260 KB). Los hilos de Android tienen 1 MB. Lo plano cabe en 256 KB; lo patológico cabe en 1 MB y, si se combinara hasta desbordar, da un error controlado, no una caída.
 
 ### [ ] 1B · Complejos, grados, exactos y compilación (1-2)
 - **Archivos:** `expr/{Complejo,FuncionesComplejas,EtiquetaExacta,TablaExacta,CompiladorReal,Analiticidad}.kt`.

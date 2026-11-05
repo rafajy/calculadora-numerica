@@ -66,4 +66,53 @@ class DiagnosticoViewModelTest {
         val r = assertIs<Resultado.Exito<Valor.Escalar>>(vm.esperarFin())
         assertCercano(1.6449339668482315, r.valor.valor, tolRel = 4e-16)
     }
+
+    // ---------- campo de expresión (fase 1A) ----------
+
+    private suspend fun DiagnosticoViewModel.esperarSalida(texto: String): SalidaExpresion =
+        withTimeout(10_000) { estado.first { it.salidaExpresion?.texto == texto } }.salidaExpresion!!
+
+    @Test
+    fun `calcular una expresion devuelve su resultado`() = runBlocking {
+        val vm = DiagnosticoViewModel()
+        vm.calcular("2^3^2")
+        val r = assertIs<Resultado.Exito<Valor>>(vm.esperarSalida("2^3^2").resultado)
+        assertEquals(Valor.Escalar(512.0), r.valor)
+    }
+
+    @Test
+    fun `un error de sintaxis conserva el texto y senala el caracter`() = runBlocking {
+        val vm = DiagnosticoViewModel()
+        vm.calcular("2+*3")
+        val salida = vm.esperarSalida("2+*3")
+        val f = assertIs<Resultado.Fallo>(salida.resultado)
+        assertEquals(2, posicionDelError(f.error))
+    }
+
+    @Test
+    fun `las variables y funciones persisten entre calculos y se listan en la sesion`() = runBlocking {
+        val vm = DiagnosticoViewModel()
+        vm.calcular("a=3; b=a^2+1")
+        vm.esperarSalida("a=3; b=a^2+1")
+        vm.calcular("f(x)=x^2+1")
+        vm.esperarSalida("f(x)=x^2+1")
+        vm.calcular("b*f(2)")
+        val r = assertIs<Resultado.Exito<Valor>>(vm.esperarSalida("b*f(2)").resultado)
+        assertEquals(Valor.Escalar(50.0), r.valor)
+        val e = vm.estado.value
+        assertEquals(Valor.Escalar(50.0), e.ans)
+        assertEquals(listOf("a", "b"), e.variables.map { it.nombre })
+        assertEquals("3", e.variables[0].fuente) // a=3 se guarda como expresión viva "3" (no depende de nada)
+        assertEquals("a^2+1", e.variables[1].fuente)
+        assertEquals(Valor.Escalar(10.0), e.variables[1].valor)
+        assertEquals(listOf("f(x) = x^2+1"), e.funciones)
+    }
+
+    @Test
+    fun `un nombre desconocido se senala con su posicion`() = runBlocking {
+        val vm = DiagnosticoViewModel()
+        vm.calcular("2xy")
+        val f = assertIs<Resultado.Fallo>(vm.esperarSalida("2xy").resultado)
+        assertEquals(1, posicionDelError(f.error))
+    }
 }

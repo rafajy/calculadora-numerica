@@ -10,4 +10,5 @@ import es.rafael.calcnumerica.nativa.R
 @StringRes
 fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.SUMA_COMPENSADA -> R.string.metodo_suma_compensada
+    MetodoId.EVALUAR_EXPRESION -> R.string.metodo_evaluar_expresion
 }

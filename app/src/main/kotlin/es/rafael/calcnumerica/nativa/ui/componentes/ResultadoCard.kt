@@ -29,6 +29,7 @@ import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
  * "Guardar en variable" en la fase 2B.
  *
  * @param referencia valor esperado (solo en diagnóstico), para mostrar la diferencia.
+ * @param sufijo se añade a las etiquetas de prueba para poder mostrar dos tarjetas a la vez.
  */
 @Composable
 fun ResultadoCard(
@@ -36,10 +37,11 @@ fun ResultadoCard(
     duracionMs: Long?,
     modifier: Modifier = Modifier,
     referencia: Double? = null,
+    sufijo: String = "",
 ) {
     val exito = resultado is Resultado.Exito
     Card(
-        modifier = modifier.fillMaxWidth().testTag("tarjeta_resultado"),
+        modifier = modifier.fillMaxWidth().testTag("tarjeta_resultado$sufijo"),
         colors = CardDefaults.cardColors(
             containerColor = if (exito) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
         ),
@@ -50,7 +52,7 @@ fun ResultadoCard(
                     Text(stringResource(R.string.res_titulo_exito), style = MaterialTheme.typography.titleMedium)
                     for (salida in resultado.valor.salidas()) {
                         val v = salida.valor
-                        Text(stringResource(R.string.res_valor, v.comoTexto()), style = EstiloNumerico, modifier = Modifier.testTag("texto_valor"))
+                        Text(stringResource(R.string.res_valor, v.comoTexto()), style = EstiloNumerico, modifier = Modifier.testTag("texto_valor$sufijo"))
                         if (referencia != null && v is Valor.Escalar) {
                             Text(stringResource(R.string.diag_referencia, referencia.aTexto()), style = EstiloNumerico)
                             Text(stringResource(R.string.diag_diferencia, (v.valor - referencia).aTexto()), style = EstiloNumerico)
@@ -81,7 +83,7 @@ fun ResultadoCard(
                 }
                 is Resultado.Fallo -> {
                     Text(stringResource(R.string.res_titulo_fallo), style = MaterialTheme.typography.titleMedium)
-                    Text(resultado.error.mensaje, modifier = Modifier.testTag("texto_error"))
+                    Text(resultado.error.mensaje, modifier = Modifier.testTag("texto_error$sufijo"))
                     resultado.mejorParcial?.let { Text(stringResource(R.string.res_parcial, it.comoTexto()), style = EstiloNumerico) }
                     Text(stringResource(R.string.res_evaluaciones, resultado.evaluaciones))
                 }

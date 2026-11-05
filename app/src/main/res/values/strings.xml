@@ -5,10 +5,12 @@
 
     <!-- Nombres de métodos: una entrada metodo_<id en minúsculas> por cada MetodoId (lo exige una prueba). -->
     <string name="metodo_suma_compensada">Suma compensada (Neumaier)</string>
+    <string name="metodo_evaluar_expresion">Evaluación de expresiones</string>
 
     <!-- Diagnóstico (fase 0) -->
     <string name="diag_titulo">Diagnóstico</string>
     <string name="diag_entorno">Entorno</string>
+    <string name="diag_sumas_titulo">Cálculos largos</string>
     <string name="diag_intro">Comprueba que un cálculo largo no bloquea la pantalla, muestra su progreso, se puede cancelar y devuelve el formato común de resultados. Suma Σ 1/k² (serie de Basilea) con suma compensada.</string>
     <string name="diag_sumar_1e7">Sumar 10⁷ términos</string>
     <string name="diag_sumar_1e9">Sumar 10⁹ términos</string>
@@ -18,6 +20,18 @@
     <string name="diag_progreso">%1$s · %2$d %%</string>
     <string name="diag_referencia">Referencia (mpmath): %1$s</string>
     <string name="diag_diferencia">Diferencia con la referencia: %1$s</string>
+
+    <!-- Expresiones (fase 1A) -->
+    <string name="expr_titulo">Calculadora de expresiones</string>
+    <string name="expr_etiqueta">Expresión</string>
+    <string name="expr_ayuda">Ej.: 2^3^2 · 1/2x · a=3; b=a^2+1 · f(x)=x^2+1; f(3) · [[1,2],[3,4]]*[5,6]</string>
+    <string name="expr_calcular">Calcular</string>
+    <string name="expr_error_titulo">Error en la expresión</string>
+    <string name="sesion_titulo">Sesión</string>
+    <string name="sesion_ans">Ans = %1$s</string>
+    <string name="sesion_variable">%1$s = %2$s</string>
+    <string name="sesion_variable_viva">%1$s = %2$s  →  %3$s</string>
+    <string name="sesion_sin_valor">sin valor</string>
 
     <!-- Resultado en formato común -->
     <string name="res_titulo_exito">Resultado</string>
