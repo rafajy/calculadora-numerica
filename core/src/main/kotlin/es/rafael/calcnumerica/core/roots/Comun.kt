@@ -170,6 +170,7 @@ internal class Veredicto(val comprobacion: Comprobacion, val error: String?)
 internal object ComprobacionRaiz {
     const val RESIDUO_MAXIMO = 1e-6
     private const val FACTOR_PENDIENTE = 100.0
+    private const val FRACCION_SALTO = 0.25
 
     fun juzgar(fx: Double, x: Double, escala: Double, mayorResiduo: Double, tolX: Double, pendiente: Double, extremosEncierro: Double?): Veredicto {
         val absFx = abs(fx)
@@ -184,7 +185,9 @@ internal object ComprobacionRaiz {
             )
         }
         if (relativo <= RESIDUO_MAXIMO) return Veredicto(comp(true, "residuo relativo ${"%.1e".format(relativo)}"), null)
-        if (pendiente > 0.0 && absFx <= FACTOR_PENDIENTE * pendiente * (tolX + 4.0 * EPS * abs(x))) {
+        // una pendiente enorme excusa un residuo no pequeño, pero NO si |f| en los extremos del encierro no baja al estrecharlo: eso es un salto
+        val encierroSeCierra = extremosEncierro == null || escala <= 0.0 || extremosEncierro <= FRACCION_SALTO * escala
+        if (encierroSeCierra && pendiente > 0.0 && absFx <= FACTOR_PENDIENTE * pendiente * (tolX + 4.0 * EPS * abs(x))) {
             return Veredicto(comp(true, "residuo compatible con la pendiente de f"), null)
         }
         return Veredicto(

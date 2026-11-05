@@ -137,7 +137,7 @@ class RaicesViewModelTest {
     @Test
     fun `cada metodo de raices se puede lanzar desde el formulario`() = runBlocking<Unit> {
         val vm = RaicesViewModel(SesionCalculo())
-        for (m in METODOS_RAICES) {
+        for (m in METODOS_RAICES.filter { it != MetodoId.TODAS_LAS_RAICES }) { // las raíces de un intervalo tienen su propia prueba
             val entrada = EntradaRaices(
                 funcion = if (m == MetodoId.PUNTO_FIJO) "cos(x)" else "x^3-2*x-5", metodo = m,
                 a = "2", b = "3", x0 = if (m == MetodoId.PUNTO_FIJO) "1" else "2.5", x1 = "3",
@@ -145,9 +145,9 @@ class RaicesViewModelTest {
             )
             vm.cambiar(entrada)
             val s = assertIs<SalidaRaices.Terminada>(vm.calcularYEsperar(), m.name)
-            val r = assertIs<Resultado.Exito<Raiz>>(s.resultado, "$m: ${s.resultado}")
+            val r = assertIs<Resultado.Exito<*>>(s.resultado, "$m: ${s.resultado}")
             val esperado = if (m == MetodoId.PUNTO_FIJO) 0.7390851332151607 else 2.0945514815423265
-            assertEquals("$m", esperado, r.valor.x, 1e-9)
+            assertEquals("$m", esperado, (r.valor as Raiz).x, 1e-9)
         }
     }
 
@@ -189,7 +189,7 @@ class RaicesViewModelTest {
         val vm = RaicesViewModel(sesion)
         vm.ejemplo()
         val s = assertIs<SalidaRaices.Terminada>(vm.calcularYEsperar())
-        val valor = Valor.Escalar((s.resultado as Resultado.Exito<Raiz>).valor.x)
+        val valor = Valor.Escalar(((s.resultado as Resultado.Exito<*>).valor as Raiz).x)
         assertEquals("raiz", vm.nombreSugerido())
         var error: ErrorNumerico? = ErrorNumerico.Cancelado
         vm.guardarComoVariable("raiz", valor) { error = it }
@@ -205,5 +205,56 @@ class RaicesViewModelTest {
         val s = assertIs<SalidaRaices.Terminada>(vm.calcularYEsperar())
         val r = assertIs<Resultado.Exito<Raiz>>(s.resultado)
         assertTrue("avisos=${r.avisos}", r.avisos.any { it.codigo == CodigoAviso.RAIZ_MULTIPLE_SOSPECHADA })
+    }
+
+    // ---------- 3B: todas las raíces y orden de convergencia ----------
+
+    @Test
+    fun `todas las raices en un intervalo da la lista, la grafica con marcas y no hay grafica del residuo`() = runBlocking<Unit> {
+        val vm = RaicesViewModel(SesionCalculo())
+        vm.cambiar(EntradaRaices(funcion = "sin(x)", metodo = MetodoId.TODAS_LAS_RAICES, a = "0", b = "10"))
+        val s = assertIs<SalidaRaices.Terminada>(vm.calcularYEsperar())
+        val lista = assertIs<es.rafael.calcnumerica.core.roots.ListaRaices>(assertIs<Resultado.Exito<*>>(s.resultado).valor)
+        assertEquals(4, lista.raices.size)
+        assertNull(s.graficoResiduo)
+        assertNotNull(s.graficoFuncion)
+        assertNull(s.orden)
+    }
+
+    @Test
+    fun `todas las raices exige el intervalo y no usa el punto inicial`() {
+        val f = fallo(EntradaRaices(funcion = "sin(x)", metodo = MetodoId.TODAS_LAS_RAICES, a = "0"))
+        assertEquals(CampoRaices.B, f.campo)
+        val (plan, sin) = planear(EntradaRaices(funcion = "sin(x)", metodo = MetodoId.TODAS_LAS_RAICES, a = "0", b = "10", x0 = "basura!"))
+        assertNull(sin)
+        assertNotNull(plan)
+    }
+
+    @Test
+    fun `sin raices en el intervalo es un fallo tipado con la grafica de f`() = runBlocking<Unit> {
+        val vm = RaicesViewModel(SesionCalculo())
+        vm.cambiar(EntradaRaices(funcion = "tan(x)", metodo = MetodoId.TODAS_LAS_RAICES, a = "1", b = "2"))
+        val s = assertIs<SalidaRaices.Terminada>(vm.calcularYEsperar())
+        assertIs<ErrorNumerico.SinRaices>(assertIs<Resultado.Fallo>(s.resultado).error)
+        assertNotNull("se dibuja f para ver el polo", s.graficoFuncion)
+        assertTrue(s.resultado.avisos.any { "discontinuidad" in it.mensaje })
+    }
+
+    @Test
+    fun `un metodo iterativo informa del orden de convergencia observado`() = runBlocking<Unit> {
+        val vm = RaicesViewModel(SesionCalculo())
+        vm.cambiar(EntradaRaices(funcion = "x^3-2*x-5", metodo = MetodoId.NEWTON, x0 = "3", derivada = "3*x^2-2", tolAbs = "1e-300", tolRel = "4e-16", maxIter = "100"))
+        val s = assertIs<SalidaRaices.Terminada>(vm.calcularYEsperar())
+        val orden = s.orden?.orden
+        assertNotNull(orden)
+        assertEquals(2.0, orden!!, 0.3)
+    }
+
+    @Test
+    fun `los metodos del menu son los de una raiz mas todas las raices y ninguno del laboratorio`() {
+        assertEquals(MetodoId.RAICES_AUTOMATICO, METODOS_RAICES[0])
+        assertEquals(MetodoId.TODAS_LAS_RAICES, METODOS_RAICES[1])
+        assertEquals(12, METODOS_RAICES.size)
+        assertTrue(METODOS_RAICES.none { it in setOf(MetodoId.COMPARACION_RAICES, MetodoId.REGIONES_ATRACCION, MetodoId.SENSIBILIDAD_RAIZ) })
     }
 }

@@ -22,4 +22,8 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.HALLEY -> R.string.metodo_halley
     MetodoId.NEWTON_MODIFICADO -> R.string.metodo_newton_modificado
     MetodoId.RAICES_AUTOMATICO -> R.string.metodo_raices_automatico
+    MetodoId.TODAS_LAS_RAICES -> R.string.metodo_todas_las_raices
+    MetodoId.COMPARACION_RAICES -> R.string.metodo_comparacion_raices
+    MetodoId.REGIONES_ATRACCION -> R.string.metodo_regiones_atraccion
+    MetodoId.SENSIBILIDAD_RAIZ -> R.string.metodo_sensibilidad_raiz
 }

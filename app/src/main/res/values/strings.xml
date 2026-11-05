@@ -17,6 +17,10 @@
     <string name="metodo_halley">Halley</string>
     <string name="metodo_newton_modificado">Newton modificado (multiplicidad)</string>
     <string name="metodo_raices_automatico">Automático protegido</string>
+    <string name="metodo_todas_las_raices">Todas las raíces en [a, b]</string>
+    <string name="metodo_comparacion_raices">Comparación de métodos de raíces</string>
+    <string name="metodo_regiones_atraccion">Regiones de atracción</string>
+    <string name="metodo_sensibilidad_raiz">Sensibilidad de la raíz a un parámetro</string>
 
     <!-- Diagnóstico (fase 0) -->
     <string name="diag_titulo">Diagnóstico</string>
@@ -271,7 +275,7 @@
     <string name="rz_tol_rel">Tolerancia relativa</string>
     <string name="rz_max_iter">Máximo de iteraciones</string>
     <string name="rz_no_intervalo">No se usa: este método parte de un punto inicial, no de un intervalo.</string>
-    <string name="rz_no_x0">No se usa: este método parte de un intervalo [a, b] con cambio de signo.</string>
+    <string name="rz_no_x0">No se usa: este método parte de un intervalo [a, b], no de un punto inicial.</string>
     <string name="rz_no_x1">No se usa: solo la secante necesita dos puntos iniciales.</string>
     <string name="rz_no_derivada">No se usa: este método no emplea la derivada.</string>
     <string name="rz_no_segunda">No se usa: este método no emplea la segunda derivada.</string>
@@ -302,5 +306,61 @@
     <string name="rz_grafica_residuo">Residuo |f(x)| por iteración (escala logarítmica)</string>
     <string name="rz_grafica_funcion">La función y las iteraciones (la línea verde es la raíz)</string>
     <string name="rz_grafica_descripcion">Gráfica: %1$s</string>
+    <string name="rz_titulo_con_filas">%1$s — %2$s</string>
+    <string name="rz_raices_titulo">Raíces halladas</string>
+    <string name="rz_raices_filas">%1$d raíces</string>
+    <string name="rz_tipo_leyenda">tipo: 0 = la función cambia de signo; 1 = tangencial (multiplicidad par, precisión limitada).</string>
+    <string name="rz_ayuda_todas">Da el intervalo [a, b]: se busca en una malla de 2000 celdas, se refina cada cambio de signo (los polos y saltos se descartan) y se buscan las raíces tangenciales.</string>
+    <string name="rz_grafica_todas">La función con sus raíces (rojo: cambio de signo; naranja: tangencial; línea gris: discontinuidad descartada)</string>
+    <string name="rz_orden">Orden de convergencia observado: p ≈ %1$s (%2$s)</string>
+    <string name="rz_orden_lineal">lineal</string>
+    <string name="rz_orden_superlineal">superlineal</string>
+    <string name="rz_orden_cuadratica">cuadrática</string>
+    <string name="rz_orden_cubica">cúbica o mayor</string>
+    <string name="rz_orden_no_converge">no converge</string>
+    <string name="rz_laboratorio">Laboratorio: comparar métodos, regiones de atracción y sensibilidad</string>
+    <string name="lab_titulo">Laboratorio de raíces</string>
+    <string name="lab_modo">Qué quieres hacer</string>
+    <string name="lab_modo_comparar">Comparar métodos</string>
+    <string name="lab_modo_regiones">Regiones de atracción</string>
+    <string name="lab_modo_sensibilidad">Sensibilidad a un parámetro</string>
+    <string name="lab_ayuda_comparar">Ejecuta con la misma ecuación la bisección, Illinois, Brent, TOMS 748, la secante (desde a y b), Newton numérico, Halley, Newton modificado y el automático, y los pone lado a lado con su orden de convergencia observado.</string>
+    <string name="lab_ayuda_regiones">Lanza el método desde muchos puntos iniciales y colorea a qué raíz llega cada uno; los puntos que no convergen quedan en gris.</string>
+    <string name="lab_ayuda_sensibilidad">Escribe f con un parámetro (por ejemplo x^2-a). Se sigue la raíz al variar el parámetro y se calcula cuánto se mueve (x*′) y cuánto se amplifica un error relativo del parámetro (condición κ).</string>
+    <string name="lab_funcion_parametro">f(x; parámetro) =</string>
+    <string name="lab_x0_opcional">x₀ (opcional: si falta, el punto medio)</string>
+    <string name="lab_x0_desde">x₀ desde</string>
+    <string name="lab_x0_hasta">x₀ hasta</string>
+    <string name="lab_no_derivada">No se usa: solo el Newton con f′ escrita la emplea (los demás la calculan).</string>
+    <string name="lab_puntos">Número de puntos iniciales</string>
+    <string name="lab_parametro">Nombre del parámetro</string>
+    <string name="lab_desde">λ desde</string>
+    <string name="lab_hasta">λ hasta</string>
+    <string name="lab_pasos">Número de pasos</string>
+    <string name="lab_calcular">Calcular</string>
+    <string name="lab_campo_puntos">El número de puntos iniciales</string>
+    <string name="lab_campo_parametro">El nombre del parámetro</string>
+    <string name="lab_campo_desde">El valor inicial de λ</string>
+    <string name="lab_campo_hasta">El valor final de λ</string>
+    <string name="lab_campo_pasos">El número de pasos</string>
+    <string name="lab_grafica_convergencia">Residuo |f(x)| de cada método por iteración (escala logarítmica)</string>
+    <string name="lab_grafica_regiones">Raíz a la que llega cada punto inicial</string>
+    <string name="lab_grafica_raiz">La raíz x* según el parámetro</string>
+    <string name="lab_grafica_condicion">Condición relativa κ según el parámetro (escala logarítmica)</string>
+    <string name="lab_tabla_sensibilidad">Raíz, derivada y condición por valor del parámetro</string>
+    <string name="lab_tabla_regiones">Raíces alcanzadas y fracción de puntos iniciales que llegan a cada una</string>
+    <string name="lab_region_fila">raíz %1$s: %2$s %% de los puntos (%3$d)</string>
+    <string name="lab_region_sin">sin convergencia: %1$s %% de los puntos (%2$d)</string>
+    <string name="cmp_titulo">Comparación de métodos</string>
+    <string name="cmp_metodo">Método</string>
+    <string name="cmp_valor">Raíz</string>
+    <string name="cmp_iter">Iter.</string>
+    <string name="cmp_eval">Evaluac.</string>
+    <string name="cmp_error">Error est.</string>
+    <string name="cmp_residuo">Residuo</string>
+    <string name="cmp_discrepancia">Discrepancia</string>
+    <string name="cmp_orden">Orden p</string>
+    <string name="cmp_tiempo">Tiempo</string>
+    <string name="cmp_leyenda">★ menos evaluaciones de f · ◆ referencia (menor residuo; la discrepancia es la distancia a ella) · el cuadrado tiene el color de su curva en la gráfica.</string>
     <string name="rz_sin_grafica">No hay gráfica del residuo (el residuo fue siempre 0).</string>
 </resources>

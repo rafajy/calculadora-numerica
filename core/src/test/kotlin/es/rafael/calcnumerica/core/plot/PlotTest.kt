@@ -130,3 +130,66 @@ class PlotTest {
         assertEquals(-1.0 to 1.0, GraficosRaiz.ventana(null, null, null))
     }
 }
+
+/** Gráficos del laboratorio de raíces (3B). */
+class GraficosLaboratorioTest {
+    private fun ctx() = es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados)
+
+    @Test
+    fun `una funcion con polos tiene una ventana vertical razonable y la curva se corta en el polo`() {
+        val tan = es.rafael.calcnumerica.core.roots.FuncionEscalar { kotlin.math.tan(it) }
+        val escena = GraficosRaiz.funcion(tan, 0.0, 3.0, null, null)
+        val minimo = assertNotNull(escena.ejeY.min)
+        val maximo = assertNotNull(escena.ejeY.max)
+        assertTrue(maximo < 100.0 && minimo > -100.0, "ventana $minimo..$maximo")
+        assertTrue(minimo < 0.0 && maximo > 0.0, "el 0 queda dentro")
+        val curva = escena.primitivas.filterIsInstance<Polilinea>().single { it.color == GraficosRaiz.COLOR_CURVA }
+        assertTrue(curva.ys.any { it.isNaN() }, "el polo corta la línea")
+    }
+
+    @Test
+    fun `una funcion suave no cambia su ventana`() {
+        val escena = GraficosRaiz.funcion(es.rafael.calcnumerica.core.roots.FuncionEscalar { it * it - 2 }, -3.0, 3.0, null, null)
+        assertNull(escena.ejeY.min)
+        assertNull(escena.ejeY.max)
+    }
+
+    @Test
+    fun `ventanaY ignora unos pocos valores enormes pero no una funcion normal`() {
+        assertNull(GraficosRaiz.ventanaY(DoubleArray(100) { it.toDouble() }))
+        assertNull(GraficosRaiz.ventanaY(DoubleArray(5) { it.toDouble() }))
+        val conPolo = DoubleArray(200) { kotlin.math.sin(it / 10.0) }.also { it[100] = 1e12; it[101] = -1e12 }
+        val v = GraficosRaiz.ventanaY(conPolo)!!
+        assertTrue(v.first < -1.0 && v.second > 1.0 && v.second < 5.0, "$v")
+    }
+
+    @Test
+    fun `todas marca las raices por tipo y los descartes`() {
+        val f = es.rafael.calcnumerica.core.roots.FuncionEscalar { kotlin.math.tan(it) }
+        val r = es.rafael.calcnumerica.core.roots.TodasLasRaices.buscar(f, 0.0, 2.0, es.rafael.calcnumerica.core.roots.ParametrosRaiz(), ctx())
+        val lista = (r as es.rafael.calcnumerica.core.common.Resultado.Exito).valor
+        val escena = GraficosRaiz.todas(f, 0.0, 2.0, lista)
+        assertEquals(1, escena.primitivas.filterIsInstance<LineaVertical>().size, "el polo descartado")
+        assertEquals(1, escena.primitivas.filterIsInstance<Puntos>().size)
+    }
+
+    @Test
+    fun `convergencia dibuja una linea por metodo y omite las trazas sin datos`() {
+        val t = es.rafael.calcnumerica.core.common.Traza(listOf("k", "x", "f(x)"), List(4) { k -> doubleArrayOf(k.toDouble(), 1.0, Math.pow(10.0, -k.toDouble())) })
+        val sin = es.rafael.calcnumerica.core.common.Traza(listOf("k", "y"), emptyList())
+        val escena = GraficosRaiz.convergencia(listOf(t, sin, t))!!
+        assertEquals(4, escena.primitivas.size)
+        assertEquals(TipoEscala.LOGARITMICA, escena.ejeY.escala)
+        assertNull(GraficosRaiz.convergencia(listOf(sin)))
+    }
+
+    @Test
+    fun `sensibilidad dibuja la raiz y la condicion y omite lo que no existe`() {
+        val l = doubleArrayOf(1.0, 2.0, 3.0)
+        val s = es.rafael.calcnumerica.core.roots.SensibilidadRaiz(l, doubleArrayOf(1.0, Double.NaN, 1.7), doubleArrayOf(0.5, Double.NaN, 0.3), doubleArrayOf(0.5, Double.NaN, Double.NaN))
+        val (raiz, condicion) = GraficosRaiz.sensibilidad(s)
+        assertEquals(2, (raiz!!.primitivas[0] as Polilinea).xs.size)
+        assertEquals(1, (condicion!!.primitivas[0] as Polilinea).xs.size)
+        assertNull(GraficosRaiz.sensibilidad(es.rafael.calcnumerica.core.roots.SensibilidadRaiz(l, DoubleArray(3) { Double.NaN }, DoubleArray(3) { Double.NaN }, DoubleArray(3) { Double.NaN })).first)
+    }
+}

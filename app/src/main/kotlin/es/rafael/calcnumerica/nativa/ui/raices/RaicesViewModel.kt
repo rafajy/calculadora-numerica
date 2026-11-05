@@ -3,6 +3,7 @@ package es.rafael.calcnumerica.nativa.ui.raices
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Limites
@@ -25,10 +26,14 @@ import es.rafael.calcnumerica.core.roots.Illinois
 import es.rafael.calcnumerica.core.roots.Newton
 import es.rafael.calcnumerica.core.roots.NewtonModificado
 import es.rafael.calcnumerica.core.roots.NewtonNumerico
+import es.rafael.calcnumerica.core.roots.OrdenConvergencia
+import es.rafael.calcnumerica.core.roots.OrdenObservado
 import es.rafael.calcnumerica.core.roots.ParametrosRaiz
 import es.rafael.calcnumerica.core.roots.PuntoFijo
 import es.rafael.calcnumerica.core.roots.Raiz
 import es.rafael.calcnumerica.core.roots.Secante
+import es.rafael.calcnumerica.core.roots.ListaRaices
+import es.rafael.calcnumerica.core.roots.TodasLasRaices
 import es.rafael.calcnumerica.core.roots.Toms748
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ejecucion.EjecutorCalculos
@@ -79,11 +84,13 @@ sealed interface SalidaRaices {
     data object Nada : SalidaRaices
     data class ErrorEntrada(val campo: CampoRaices, val motivo: Motivo) : SalidaRaices
     data class Terminada(
-        val resultado: Resultado<Raiz>,
+        val resultado: Resultado<ConSalidas>,
         val metodo: MetodoId,
         val duracionMs: Long,
         val graficoResiduo: PlotScene?,
         val graficoFuncion: PlotScene?,
+        /** El orden de convergencia observado (solo métodos iterativos de una raíz con suficientes iterados). */
+        val orden: OrdenObservado? = null,
     ) : SalidaRaices
 }
 
@@ -102,7 +109,7 @@ internal class PlanRaiz(
     val multiplicidad: Int?,
     val parametros: ParametrosRaiz,
 ) {
-    fun resolver(ctx: ContextoCalculo): Resultado<Raiz> = when (metodo) {
+    fun resolver(ctx: ContextoCalculo): Resultado<ConSalidas> = when (metodo) {
         MetodoId.BISECCION -> Biseccion.resolver(f, a!!, b!!, parametros, ctx)
         MetodoId.ILLINOIS -> Illinois.resolver(f, a!!, b!!, parametros, ctx)
         MetodoId.BRENT -> Brent.resolver(f, a!!, b!!, parametros, ctx)
@@ -115,6 +122,7 @@ internal class PlanRaiz(
         MetodoId.HALLEY -> Halley.resolver(f, derivada, segunda, x0!!, parametros, ctx)
         MetodoId.NEWTON_MODIFICADO -> NewtonModificado.resolver(f, derivada, segunda, multiplicidad, x0!!, parametros, ctx)
         MetodoId.RAICES_AUTOMATICO -> Automatico.resolver(f, a, b, x0, parametros, ctx)
+        MetodoId.TODAS_LAS_RAICES -> TodasLasRaices.buscar(f, a!!, b!!, parametros, ctx)
         else -> throw IllegalArgumentException("$metodo no es un método de raíces")
     }
 }
@@ -175,14 +183,14 @@ internal object InterpreteRaices {
         else -> CampoRaices.TOL_ABS
     }
 
-    private fun compilar(texto: String, contexto: Contexto): FuncionEscalar? =
+    internal fun compilar(texto: String, contexto: Contexto): FuncionEscalar? =
         (CompiladorReal.compilar(texto, listOf("x"), contexto) as? Analizado.Ok)?.valor?.let { fr -> FuncionEscalar { fr.evaluar(it) } }
 
-    private fun motivoDeCompilacion(texto: String, contexto: Contexto): Motivo =
+    internal fun motivoDeCompilacion(texto: String, contexto: Contexto): Motivo =
         Motivo.Texto((CompiladorReal.compilar(texto, listOf("x"), contexto) as Analizado.Error).error.mensaje)
 
     /** Un número escrito como expresión (`2`, `pi/2`, `1e-6`, `a+1`); `null` si no es un número real finito. */
-    private fun escalar(texto: String, contexto: Contexto): Double? {
+    internal fun escalar(texto: String, contexto: Contexto): Double? {
         val r = (CompiladorReal.compilar(texto, emptyList(), contexto) as? Analizado.Ok)?.valor ?: return null
         return r.evaluar(DoubleArray(0)).takeIf { it.isFinite() }
     }
@@ -217,27 +225,35 @@ class RaicesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vie
         }
         val inicioNs = System.nanoTime()
         _estado.update { it.copy(salida = SalidaRaices.Nada, enCurso = true) }
-        val flujo = ejecutor.lanzar(Trabajo { ctx -> plan.resolver(ctx) }, Limites.Predeterminados, largo = false)
+        val flujo = ejecutor.lanzar(Trabajo<ConSalidas> { ctx -> plan.resolver(ctx) }, Limites.Predeterminados, largo = false)
         observador?.cancel()
         observador = viewModelScope.launch {
-            val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<Raiz>
-            val (residuo, funcion) = withContext(Dispatchers.Default) { graficos(plan, fin.resultado) }
+            val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
+            val extras = withContext(Dispatchers.Default) { graficos(plan, fin.resultado) }
             _estado.update {
                 it.copy(
-                    salida = SalidaRaices.Terminada(fin.resultado, plan.metodo, (System.nanoTime() - inicioNs) / 1_000_000L, residuo, funcion),
+                    salida = SalidaRaices.Terminada(fin.resultado, plan.metodo, (System.nanoTime() - inicioNs) / 1_000_000L, extras.residuo, extras.funcion, extras.orden),
                     enCurso = false,
                 )
             }
         }
     }
 
-    private fun graficos(plan: PlanRaiz, r: Resultado<Raiz>): Pair<PlotScene?, PlotScene?> {
+    private class Extras(val residuo: PlotScene?, val funcion: PlotScene?, val orden: OrdenObservado?)
+
+    private fun graficos(plan: PlanRaiz, r: Resultado<ConSalidas>): Extras {
+        val intervalo = if (plan.a != null && plan.b != null) minOf(plan.a, plan.b) to maxOf(plan.a, plan.b) else null
+        if (plan.metodo == MetodoId.TODAS_LAS_RAICES) {
+            // aquí no hay una sola raíz: se dibuja f en [a, b] con todas marcadas, y no hay gráfica del residuo
+            val lista = (r as? Resultado.Exito<*>)?.valor as? ListaRaices
+            return Extras(null, intervalo?.let { GraficosRaiz.todas(plan.f, it.first, it.second, lista) }, null)
+        }
         val traza = r.traza
         val residuo = traza?.let { GraficosRaiz.residuo(it) }
-        val raiz = (r as? Resultado.Exito<Raiz>)?.valor?.x
-        val intervalo = if (plan.a != null && plan.b != null) minOf(plan.a, plan.b) to maxOf(plan.a, plan.b) else null
+        val raiz = ((r as? Resultado.Exito<*>)?.valor as? Raiz)?.x
         val (lo, hi) = GraficosRaiz.ventana(traza, raiz, intervalo)
         val funcion = if (hi > lo) GraficosRaiz.funcion(if (plan.metodo == MetodoId.PUNTO_FIJO) FuncionEscalar { plan.f.evaluar(it) - it } else plan.f, lo, hi, traza, raiz) else null
-        return residuo to funcion
+        val orden = if (traza != null && raiz != null) OrdenConvergencia.desdeTraza(traza, raiz).takeIf { it.orden != null } else null
+        return Extras(residuo, funcion, orden)
     }
 }

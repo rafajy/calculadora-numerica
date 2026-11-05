@@ -35,11 +35,12 @@ internal fun Double.cifras(): String = when {
 }
 
 /**
- * La tabla de iteraciones (SPEC §4): una fila por iteración, desplazable en horizontal. La primera columna (k) es entera. Si hay más de [maxFilas]
+ * La tabla de iteraciones (SPEC §4): una fila por iteración, desplazable en horizontal. La primera columna (k) es entera salvo que
+ * [primeraEntera] sea `false` (en las tablas de laboratorio la primera columna puede ser x₀ o λ). Si hay más de [maxFilas]
  * se muestran las primeras y las últimas (las del medio no aportan: la convergencia se lee al principio y al final).
  */
 @Composable
-fun TablaTraza(traza: Traza, modifier: Modifier = Modifier, maxFilas: Int = 200) {
+fun TablaTraza(traza: Traza, modifier: Modifier = Modifier, maxFilas: Int = 200, primeraEntera: Boolean = true) {
     val filas = traza.filas
     val mostrar: List<DoubleArray?> = if (filas.size <= maxFilas) filas else filas.take(maxFilas / 2) + listOf(null) + filas.takeLast(maxFilas / 2)
     Column(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("rz_tabla_traza")) {
@@ -51,7 +52,7 @@ fun TablaTraza(traza: Traza, modifier: Modifier = Modifier, maxFilas: Int = 200)
                 if (fila == null) {
                     Celda("…", ANCHO * traza.columnas.size, negrita = false)
                 } else {
-                    fila.forEachIndexed { j, v -> Celda(if (j == 0) v.toLong().toString() else v.cifras(), ANCHO, negrita = false) }
+                    fila.forEachIndexed { j, v -> Celda(if (j == 0 && primeraEntera) v.toLong().toString() else v.cifras(), ANCHO, negrita = false) }
                 }
             }
         }
@@ -71,6 +72,8 @@ private fun Celda(texto: String, ancho: androidx.compose.ui.unit.Dp, negrita: Bo
 }
 
 @Composable
-fun TituloTraza(filas: Int) {
-    Text(stringResource(R.string.rz_traza_titulo) + " — " + stringResource(R.string.rz_traza_filas, filas), style = MaterialTheme.typography.titleSmall)
+fun TituloTraza(filas: Int, raices: Boolean = false) {
+    val titulo = stringResource(if (raices) R.string.rz_raices_titulo else R.string.rz_traza_titulo)
+    val cuantas = stringResource(if (raices) R.string.rz_raices_filas else R.string.rz_traza_filas, filas)
+    Text(stringResource(R.string.rz_titulo_con_filas, titulo, cuantas), style = MaterialTheme.typography.titleSmall)
 }

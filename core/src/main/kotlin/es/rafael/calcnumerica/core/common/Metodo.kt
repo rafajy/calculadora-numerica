@@ -66,6 +66,19 @@ enum class MetodoId(
         TOL_RAIZ + setOf(ParametroId.PUNTO_INICIAL, ParametroId.DERIVADA, ParametroId.SEGUNDA_DERIVADA, ParametroId.MULTIPLICIDAD),
     ),
     RAICES_AUTOMATICO(Area.ROOTS, Nivel.SIMPLE, TOL_RAIZ + setOf(ParametroId.INTERVALO, ParametroId.PUNTO_INICIAL)),
+
+    // ---------- todas las raíces y laboratorio (fase 3B) ----------
+    /** Todas las raíces en [a, b]: malla, cambios de signo, refinado, raíces tangenciales y discontinuidades. */
+    TODAS_LAS_RAICES(Area.ROOTS, Nivel.SIMPLE, TOL_RAIZ + ParametroId.INTERVALO),
+
+    /** Comparación de varios métodos de raíces sobre la misma ecuación. */
+    COMPARACION_RAICES(Area.ROOTS, Nivel.INTERMEDIO, TOL_RAIZ + setOf(ParametroId.INTERVALO, ParametroId.PUNTO_INICIAL)),
+
+    /** Laboratorio: a qué raíz converge un método según el punto inicial. */
+    REGIONES_ATRACCION(Area.ROOTS, Nivel.AVANZADO, TOL_RAIZ + setOf(ParametroId.INTERVALO, ParametroId.PUNTO_INICIAL)),
+
+    /** Laboratorio: cómo se mueve la raíz al variar un parámetro de f. */
+    SENSIBILIDAD_RAIZ(Area.ROOTS, Nivel.AVANZADO, TOL_RAIZ + ParametroId.PUNTO_INICIAL),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

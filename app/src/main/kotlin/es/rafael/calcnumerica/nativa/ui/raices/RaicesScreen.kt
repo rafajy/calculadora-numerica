@@ -38,8 +38,10 @@ import es.rafael.calcnumerica.core.common.Area
 import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.ParametroId
 import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.roots.TipoConvergencia
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
+import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
 import es.rafael.calcnumerica.nativa.ui.componentes.TablaTraza
 import es.rafael.calcnumerica.nativa.ui.componentes.TituloTraza
@@ -49,11 +51,12 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 
 /** Los métodos de raíces en el orden del menú: el automático primero (es el recomendado). */
 internal val METODOS_RAICES: List<MetodoId> =
-    listOf(MetodoId.RAICES_AUTOMATICO) + MetodoId.entries.filter { it.area == Area.ROOTS && it != MetodoId.RAICES_AUTOMATICO }
+    listOf(MetodoId.RAICES_AUTOMATICO, MetodoId.TODAS_LAS_RAICES) +
+        MetodoId.entries.filter { it.area == Area.ROOTS && it !in setOf(MetodoId.RAICES_AUTOMATICO, MetodoId.TODAS_LAS_RAICES, MetodoId.COMPARACION_RAICES, MetodoId.REGIONES_ATRACCION, MetodoId.SENSIBILIDAD_RAIZ) }
 
 /** Módulo Raíces de f(x) = 0 (SPEC §4). */
 @Composable
-fun RaicesScreen(onVolver: () -> Unit, viewModel: RaicesViewModel = viewModelConSesion { RaicesViewModel(it) }) {
+fun RaicesScreen(onVolver: () -> Unit, onLaboratorio: () -> Unit = {}, viewModel: RaicesViewModel = viewModelConSesion { RaicesViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RaicesContenido(
         estado = estado,
@@ -63,6 +66,7 @@ fun RaicesScreen(onVolver: () -> Unit, viewModel: RaicesViewModel = viewModelCon
         onEjemplo = viewModel::ejemplo,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onVolver = onVolver,
+        onLaboratorio = onLaboratorio,
     )
 }
 
@@ -77,6 +81,7 @@ fun RaicesContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    onLaboratorio: () -> Unit = {},
 ) {
     val e = estado.entrada
     val usa = e.metodo.parametros
@@ -102,6 +107,7 @@ fun RaicesContenido(
             SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
             if (e.metodo == MetodoId.RAICES_AUTOMATICO) Text(stringResource(R.string.rz_ayuda_automatico), style = MaterialTheme.typography.bodySmall)
             if (e.metodo == MetodoId.PUNTO_FIJO) Text(stringResource(R.string.rz_ayuda_punto_fijo), style = MaterialTheme.typography.bodySmall)
+            if (e.metodo == MetodoId.TODAS_LAS_RAICES) Text(stringResource(R.string.rz_ayuda_todas), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("rz_ayuda_todas"))
 
             val intervalo = ParametroId.INTERVALO in usa
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -125,6 +131,7 @@ fun RaicesContenido(
                 Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("rz_calcular")) { Text(stringResource(R.string.rz_calcular), maxLines = 1) }
                 OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("rz_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
             }
+            OutlinedButton(onClick = onLaboratorio, modifier = Modifier.fillMaxWidth().testTag("rz_laboratorio")) { Text(stringResource(R.string.rz_laboratorio), maxLines = 2) }
             if (estado.enCurso) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().testTag("rz_progreso"))
                 OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("rz_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
@@ -139,21 +146,37 @@ fun RaicesContenido(
 
 @Composable
 private fun Resultados(s: SalidaRaices.Terminada, guardar: AccionGuardar?) {
+    val todas = s.metodo == MetodoId.TODAS_LAS_RAICES
     ResultadoCard(s.resultado, s.duracionMs, sufijo = "_rz", guardar = guardar)
+    s.orden?.let { o ->
+        val tipo = when (o.tipo) {
+            TipoConvergencia.LINEAL -> R.string.rz_orden_lineal
+            TipoConvergencia.SUPERLINEAL -> R.string.rz_orden_superlineal
+            TipoConvergencia.CUADRATICA -> R.string.rz_orden_cuadratica
+            TipoConvergencia.CUBICA_O_MAS -> R.string.rz_orden_cubica
+            else -> R.string.rz_orden_no_converge
+        }
+        Text(stringResource(R.string.rz_orden, o.orden.formatoOrden(), stringResource(tipo)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("rz_orden"))
+    }
     s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
-        TituloTraza(traza.filas.size)
+        TituloTraza(traza.filas.size, raices = todas)
         TablaTraza(traza)
+        if (todas) Text(stringResource(R.string.rz_tipo_leyenda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("rz_tipo_leyenda"))
     }
     s.graficoResiduo?.let {
         Text(stringResource(R.string.rz_grafica_residuo), style = MaterialTheme.typography.titleSmall)
         LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.rz_grafica_residuo)), Modifier.testTag("rz_grafica_residuo"))
     }
     s.graficoFuncion?.let {
-        Text(stringResource(R.string.rz_grafica_funcion), style = MaterialTheme.typography.titleSmall)
-        LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.rz_grafica_funcion)), Modifier.testTag("rz_grafica_funcion"))
+        val titulo = stringResource(if (todas) R.string.rz_grafica_todas else R.string.rz_grafica_funcion)
+        Text(titulo, style = MaterialTheme.typography.titleSmall)
+        LinePlot(it, stringResource(R.string.rz_grafica_descripcion, titulo), Modifier.testTag("rz_grafica_funcion"))
     }
-    if (s.graficoResiduo == null && s.resultado is Resultado.Exito) Text(stringResource(R.string.rz_sin_grafica), style = MaterialTheme.typography.bodySmall)
+    if (!todas && s.graficoResiduo == null && s.resultado is Resultado.Exito) Text(stringResource(R.string.rz_sin_grafica), style = MaterialTheme.typography.bodySmall)
 }
+
+/** El orden p con dos decimales y coma. */
+internal fun Double?.formatoOrden(): String = if (this == null) "?" else "%.2f".format(java.util.Locale.forLanguageTag("es"), this)
 
 @Composable
 private fun SelectorMetodo(metodo: MetodoId, onElegir: (MetodoId) -> Unit) {
@@ -176,7 +199,7 @@ private fun SelectorMetodo(metodo: MetodoId, onElegir: (MetodoId) -> Unit) {
     }
 }
 
-/** Un campo de texto del formulario: se DESHABILITA, con el motivo debajo, si el método no lo usa; y señala el error si es el culpable. */
+/** Un campo del formulario de Raíces: [CampoTexto] con el error de entrada que le toque. */
 @Composable
 private fun Campo(
     etiqueta: String,
@@ -189,24 +212,7 @@ private fun Campo(
     ayuda: String? = null,
     alCambiar: (String) -> Unit,
 ) {
-    val mensajeError = error?.let { textoDelError(it) }
-    Column(modifier) {
-        OutlinedTextField(
-            value = valor,
-            onValueChange = alCambiar,
-            label = { Text(etiqueta, maxLines = 1) },
-            enabled = habilitado,
-            isError = mensajeError != null,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
-            modifier = Modifier.fillMaxWidth().testTag(etiquetaTest),
-        )
-        when {
-            mensajeError != null -> Text(mensajeError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("rz_error_entrada"))
-            !habilitado && motivoNo != null -> Text(stringResource(motivoNo), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("${etiquetaTest}_motivo"))
-            ayuda != null -> Text(ayuda, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
+    CampoTexto(etiqueta, valor, etiquetaTest, modifier, habilitado, motivoNo?.let { stringResource(it) }, error?.let { textoDelError(it) }, "rz_error_entrada", ayuda, alCambiar)
 }
 
 @Composable

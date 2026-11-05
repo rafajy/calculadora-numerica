@@ -31,6 +31,16 @@ sealed class ErrorNumerico {
             get() = "x = $x no es una raíz verificada (|f(x)| = $residuo): $detalle."
     }
 
+    /**
+     * La búsqueda de todas las raíces no encontró ninguna. No prueba que no existan: la búsqueda usa una malla de [puntos] puntos
+     * y pueden escaparse dos raíces dentro de una misma celda.
+     */
+    data class SinRaices(val a: Double, val b: Double, val puntos: Int) : ErrorNumerico() {
+        override val mensaje: String
+            get() = "No se encontró ninguna raíz en [$a, $b] con una malla de $puntos puntos (no prueba que no exista: " +
+                "dos raíces dentro de una misma celda de la malla pueden pasar desapercibidas)."
+    }
+
     /** La función no está definida (o no es real) en [x]. */
     data class FuncionNoDefinida(val x: Double?, val detalle: String) : ErrorNumerico() {
         override val mensaje: String

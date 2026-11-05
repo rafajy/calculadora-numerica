@@ -314,11 +314,28 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 7. Error hallado en el móvil tras la primera entrega: `RenderizadorEscena` hacía `drawColor` sobre el lienzo de Compose, que no recorta, y el fondo del gráfico tapaba toda la pantalla al calcular. Corregido recortando al recuadro del gráfico; prueba de regresión `noPintaFueraDeSuRecuadro`. Las pruebas en emulador no lo vieron porque comprobaban la semántica, no los píxeles de la pantalla: en gráficos se comprueba también el entorno del dibujo.
 8. «Todas las raíces» y el laboratorio (orden de convergencia, regiones de atracción) son 3B.
 
-### [ ] 3B · Todas las raíces y laboratorio (1-2)
+### [x] 3B · Todas las raíces y laboratorio (1-2) — hecha el 2026-11-06
 - **Archivos:** `roots/{TodasLasRaices,OrdenConvergencia,RegionesAtraccion,SensibilidadParametro}.kt`, `core/…/common/Comparador.kt`, `ui/raices/LaboratorioScreen.kt`, `ui/componentes/{TablaComparacion,TablaTraza}.kt`.
 - **Pruebas:** propiedad con 50 polinomios aleatorios: residuo ≈ 0 en cada raíz; orden observado de cada método.
 - **Referencia:** `sin(x)` en [0,10] → 0, π, 2π, 3π; `x^2` tangencial en 0; `tan(x)` en [1,2]: polo rechazado, no raíz; `1/x` en [-1,1]: discontinuidad, sin raíces; `x^3-x` con Newton: regiones de atracción.
 - **APK:** todas las raíces, laboratorio, comparar métodos.
+
+**Resultado de la fase 3B**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1015 pruebas en `:core` y 173 en `:app`; en dispositivo 106 de 106 en API 24 y en API 37; lint sin errores.
+- **Todas las raíces en [a, b]** (`TodasLasRaices`, método nº 12 del menú de Raíces): malla de 2001 puntos, refinado de cada cambio de signo con Brent (y bisección si no converge), ceros exactos en nodos, raíces tangenciales y pares de raíces dentro de una misma celda (sección áurea sobre el mínimo local de |f|). Un polo o un salto se **descarta** con su motivo (`tan x` en [1,2] y `1/x` en [−1,2] → sin raíces; `sin x` en [0,10] → 0, π, 2π, 3π). Sin ninguna raíz es un fallo `SinRaices`, no una lista vacía.
+- **Laboratorio** (Módulos → Laboratorios 1D, o botón en Raíces): *comparar métodos* (9 métodos en tabla con iteraciones, evaluaciones, error, residuo, discrepancia con la referencia, orden observado y tiempo, más curvas de convergencia), *regiones de atracción* (a qué raíz llega cada x₀; `x³−x` con Newton: tres raíces, ±1/√3 entrelazado) y *sensibilidad a un parámetro* (x*(λ), x*′(λ) = −g_λ/g_x y condición κ = |λ x*′/x*|; √λ da ½ exacto).
+- **Orden de convergencia observado** (`OrdenConvergencia`): pendiente del ajuste log-log de e_{k+1} frente a e_k hasta que el iterado llega al ruido; sale en el resultado de cada método iterativo (Newton ≈ 2, secante ≈ 1,6, Halley ≈ 3, bisección ≈ 1, Newton ordinario en raíz triple ≈ 1 y el modificado ≈ 2).
+- **Comparador genérico** (`core/common/Comparador`): lo usarán sistemas, optimización y EDO.
+
+**Decisiones y desviaciones de 3B**
+1. «Todas las raíces» es un método más del módulo Raíces (SPEC §4 lo lista así) y el laboratorio es una pantalla propia, en el catálogo como «Laboratorios 1D» (Avanzado, SPEC §2). Niveles de los `MetodoId` nuevos: todas las raíces Simple; comparación Intermedio; regiones y sensibilidad Avanzado (el selector llega en 15A).
+2. Una malla no prueba nada: dos raíces más próximas que el paso pueden escaparse si f no tiene mínimo local de |f| entre ellas; un aviso lo dice siempre. Las tangenciales se detectan si |f| baja a ≤ 1e-10 × la mediana de |f|, con precisión ≈ √ε (un mínimo plano no da más); el aviso propone afinar con Newton modificado.
+3. Mejora de 3A hallada aquí: un *salto* de signo (no un polo) engañaba a la comprobación posterior porque la «pendiente enorme» lo excusaba; ahora, si |f| en los extremos del encierro no baja al estrecharlo, no se acepta.
+4. La gráfica de f ya no se aplasta con polos (`tan x`): ventana vertical robusta (el 96 % central) y la línea se corta en el polo; vale también para el módulo Raíces.
+5. Regiones de atracción: dos finales son la misma raíz si difieren < 1e-6·(1+|x|); de cada grupo se muestra la de menor |f| (así el 0 sale como 0). La secante parte de x₀ y x₀ + 0,01·(1+|x₀|).
+6. Sensibilidad: continuación con Newton numérico desde la raíz anterior y, si falla, el método automático; no garantiza seguir «la misma» raíz si dos están más cerca de lo que avanza el barrido. Aviso de mal condicionamiento a partir de κ > 1e4.
+7. La tabla de comparación y la de raíces son desplazables en horizontal; en comparar, la secante usa a y b como puntos iniciales y los abiertos, x₀ (por omisión el punto medio).
+8. Prueba nueva de píxeles (`coloresVisibles`, API ≥ 26) contra la regresión de la 3A (gráfico que tapa la pantalla); se comprobó que falla si se quita el recorte.
 
 ### [ ] 4A · Derivadas (1-2)
 - **Archivos:** `core/…/deriv/{Stencils,Fornberg,Richardson,PasoAutomatico,BarridoH,PasoComplejo,DeteccionEsquinas,DerivadaDatos,Jacobiano,Hessiana,Parciales}.kt`, `ui/derivadas/*`.

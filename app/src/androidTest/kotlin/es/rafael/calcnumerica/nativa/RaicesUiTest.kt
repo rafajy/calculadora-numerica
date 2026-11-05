@@ -16,6 +16,8 @@ import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.nativa.ui.raices.METODOS_RAICES
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -65,10 +67,10 @@ class RaicesUiTest {
     }
 
     @Test
-    fun elMenuOfreceLosOnceMetodosYCadaUnoDeshabilitaLoQueNoUsa() {
+    fun elMenuOfreceLosDoceMetodosYCadaUnoDeshabilitaLoQueNoUsa() {
         abrirRaices()
         regla.onNodeWithTag("rz_metodo").performScrollTo().performClick()
-        assertEquals(11, METODOS_RAICES.size)
+        assertEquals(12, METODOS_RAICES.size)
         for (m in METODOS_RAICES) regla.onNodeWithTag("rz_metodo_${m.name.lowercase()}").assertExists()
         regla.onNodeWithTag("rz_metodo_newton").performClick()
         regla.onNodeWithTag("rz_a").performScrollTo().assertIsNotEnabled()
@@ -150,5 +152,67 @@ class RaicesUiTest {
         regla.onNodeWithTag("rz_b").performTextReplacement("90")
         calcular()
         regla.onNodeWithTag("texto_valor_rz").performScrollTo().assertTextContains("30", substring = true)
+    }
+
+    // ---------- 3B ----------
+
+    @Test
+    fun todasLasRaicesDaLasCuatroRaicesDeSenoYLaGraficaConMarcas() {
+        abrirRaices()
+        elegir(MetodoId.TODAS_LAS_RAICES)
+        regla.onNodeWithTag("rz_ayuda_todas").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("rz_funcion").performTextReplacement("sin(x)")
+        regla.onNodeWithTag("rz_a").performTextReplacement("0")
+        regla.onNodeWithTag("rz_b").performTextReplacement("10")
+        calcular()
+        for (k in 1..4) regla.onNodeWithTag("texto_valor_rz_$k").performScrollTo().assertTextContains("Raíz $k", substring = true)
+        assertEquals(false, existe("texto_valor_rz_5"))
+        regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("rz_tipo_leyenda").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("rz_grafica_funcion").performScrollTo().assertIsDisplayed()
+        assertEquals("no hay gráfica del residuo con varias raíces", false, existe("rz_grafica_residuo"))
+    }
+
+    @Test
+    fun todasLasRaicesSinRaicesDiceQueNoEncontroNingunaYPorQueSeDescartoElPolo() {
+        abrirRaices()
+        elegir(MetodoId.TODAS_LAS_RAICES)
+        regla.onNodeWithTag("rz_funcion").performTextReplacement("tan(x)")
+        regla.onNodeWithTag("rz_a").performTextReplacement("1")
+        regla.onNodeWithTag("rz_b").performTextReplacement("2")
+        calcular()
+        regla.onNodeWithTag("texto_error_rz").performScrollTo().assertTextContains("No se encontró ninguna raíz", substring = true)
+        regla.onNodeWithTag("rz_grafica_funcion").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun unMetodoIterativoMuestraElOrdenDeConvergenciaObservado() {
+        abrirRaices()
+        elegir(MetodoId.NEWTON)
+        regla.onNodeWithTag("rz_funcion").performTextReplacement("x^3-2*x-5")
+        regla.onNodeWithTag("rz_x0").performTextReplacement("3")
+        regla.onNodeWithTag("rz_derivada").performTextReplacement("3*x^2-2")
+        regla.onNodeWithTag("rz_tol_abs").performTextReplacement("1e-300")
+        regla.onNodeWithTag("rz_tol_rel").performTextReplacement("4e-16")
+        calcular()
+        regla.onNodeWithTag("rz_orden").performScrollTo().assertTextContains("Orden de convergencia observado", substring = true)
+    }
+
+    @Test
+    fun trasCalcularElFormularioSigueVisibleNoLoTapaElGrafico() {
+        // regresión de la 3A: el fondo del gráfico se pintaba sobre toda la pantalla (la semántica no lo veía, los píxeles sí)
+        assumeTrue(PUEDE_CAPTURAR)
+        abrirRaices()
+        regla.onNodeWithTag("rz_ejemplo").performScrollTo().performClick()
+        calcular()
+        regla.onNodeWithTag("rz_funcion").performScrollTo()
+        assertTrue("el campo f(x) quedó tapado", regla.onNodeWithTag("rz_funcion").coloresVisibles() > 2)
+    }
+
+    @Test
+    fun elBotonLaboratorioAbreElLaboratorio() {
+        abrirRaices()
+        regla.onNodeWithTag("rz_laboratorio").performScrollTo().performClick()
+        regla.onNodeWithTag("pantalla_laboratorio").assertIsDisplayed()
     }
 }
