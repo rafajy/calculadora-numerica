@@ -42,7 +42,8 @@ data class EstadoDiagnostico(
 )
 
 class DiagnosticoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
-    private val ejecutor = EjecutorCalculos(viewModelScope)
+    // antes de cada cálculo largo se guarda una copia de recuperación del proyecto (rotación de 3, SPEC §3)
+    private val ejecutor = EjecutorCalculos(viewModelScope, alIniciarLargo = { sesion.hacerCopiaDeRecuperacion() })
     private val ejecutorExpresiones = EjecutorCalculos(viewModelScope)
     private val interprete = sesion.interprete
     private val _estado = MutableStateFlow(EstadoDiagnostico())
@@ -75,8 +76,8 @@ class DiagnosticoViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
 
     /** Radianes o grados para `sin`, `cos`, `tan`, sus inversas y `arg`; afecta a lo que se calcule a partir de ahora. */
     fun cambiarModoAngulo(modo: ModoAngulo) {
-        interprete.contexto.modoAngulo = modo
         _estado.update { it.copy(modoAngulo = modo) }
+        viewModelScope.launch { sesion.cambiarModoAngulo(modo) } // se guarda con el proyecto
     }
 
     /** «Guardar en variable» desde cualquier tarjeta de resultado de este módulo. */

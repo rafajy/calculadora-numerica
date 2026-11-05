@@ -27,7 +27,7 @@ import es.rafael.calcnumerica.nativa.dominio.Nivel
 /** Catálogo de módulos (SPEC §2), agrupado por nivel. Los que aún no existen se ven como «Próximamente». */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CatalogoScreen(onVolver: () -> Unit, onAbrir: (String) -> Unit, modifier: Modifier = Modifier) {
+fun CatalogoScreen(onVolver: () -> Unit, onAbrir: (String) -> Unit, modifier: Modifier = Modifier, proyectoActivo: String? = null) {
     Scaffold(
         modifier = modifier.testTag("pantalla_catalogo"),
         topBar = {
@@ -58,7 +58,11 @@ fun CatalogoScreen(onVolver: () -> Unit, onAbrir: (String) -> Unit, modifier: Mo
                             color = if (modulo.disponible) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            stringResource(if (modulo.disponible) R.string.cat_disponible else R.string.cat_proximamente),
+                            when {
+                                modulo == Modulo.PROYECTOS && proyectoActivo != null -> stringResource(R.string.cat_proyecto_abierto, proyectoActivo)
+                                modulo.disponible -> stringResource(R.string.cat_disponible)
+                                else -> stringResource(R.string.cat_proximamente)
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

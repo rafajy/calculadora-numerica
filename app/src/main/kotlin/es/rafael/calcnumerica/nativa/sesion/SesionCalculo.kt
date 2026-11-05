@@ -3,12 +3,23 @@ package es.rafael.calcnumerica.nativa.sesion
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.expr.DefinicionGuardada
+import es.rafael.calcnumerica.core.expr.Fusion
 import es.rafael.calcnumerica.core.expr.Interprete
+import es.rafael.calcnumerica.core.expr.ModoAngulo
 import es.rafael.calcnumerica.nativa.datos.AlmacenEnMemoria
 import es.rafael.calcnumerica.nativa.datos.AlmacenSesion
+import es.rafael.calcnumerica.nativa.datos.CopiaRecuperacion
+import es.rafael.calcnumerica.nativa.datos.ExportImportJson
+import es.rafael.calcnumerica.nativa.datos.ImportacionInvalida
+import es.rafael.calcnumerica.nativa.datos.InfoCopia
+import es.rafael.calcnumerica.nativa.datos.Proyecto
+import es.rafael.calcnumerica.nativa.datos.ProyectoRepositorio
+import es.rafael.calcnumerica.nativa.datos.ResultadoFusion
 import es.rafael.calcnumerica.nativa.datos.PoliticaRecientes
 import es.rafael.calcnumerica.nativa.datos.Reciente
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -29,9 +40,10 @@ data class Duplicado(val nombre: String, val error: ErrorNumerico?)
 
 /**
  * La sesión de cálculo de la app: UN intérprete (variables, funciones, `Ans`, `e1…`) compartido por la calculadora, el
- * gestor de variables y funciones y los demás módulos, más su persistencia: las definiciones y los resultados
- * recientes sobreviven a cerrar la app (las variables vivas se guardan como expresión, las fijas con todos sus
- * bits). `Ans` y `e1, e2…` NO persisten (SPEC §3).
+ * gestor de variables y funciones y los demás módulos, más su persistencia por PROYECTO (SPEC §3): cada proyecto tiene sus
+ * variables, funciones, recientes y unidad de ángulo, aislados de los demás; solo uno está activo. Las definiciones y los
+ * recientes sobreviven a cerrar la app (las variables vivas se guardan como expresión, las fijas con todos sus bits).
+ * `Ans` y `e1, e2…` NO persisten y se vacían al cambiar de proyecto.
  *
  * Cada operación que cambia definiciones termina en [sincronizar], que publica el estado nuevo y lo guarda solo si
  * cambió algo. Hasta que termina [cargar], quien necesite las definiciones espera en [esperarCarga].
@@ -41,7 +53,11 @@ class SesionCalculo(
     private val almacen: AlmacenSesion = AlmacenEnMemoria(),
     /** `true` si quien la crea va a llamar a [cargar]: hasta entonces [esperarCarga] espera. Si no, ya está lista. */
     esperaCarga: Boolean = false,
+    /** Dónde se guardan las copias de recuperación (`null`: no se hacen). */
+    val copias: CopiaRecuperacion? = null,
 ) {
+    private val repositorio = ProyectoRepositorio(almacen)
+
     private val _definiciones = MutableStateFlow(Definiciones())
     val definiciones: StateFlow<Definiciones> = _definiciones
 
@@ -49,6 +65,14 @@ class SesionCalculo(
 
     /** Los recientes en el orden en que se muestran: fijados primero. */
     val recientes: StateFlow<List<Reciente>> = _recientes
+
+    private val _proyectoActivo = MutableStateFlow(Proyecto(0L, ""))
+
+    /** El proyecto abierto (su unidad de ángulo incluida). Cambia cuando se abre otro proyecto. */
+    val proyectoActivo: StateFlow<Proyecto> = _proyectoActivo
+
+    private val _proyectos = MutableStateFlow<List<Proyecto>>(emptyList())
+    val proyectos: StateFlow<List<Proyecto>> = _proyectos
 
     private val _insercion = MutableStateFlow<String?>(null)
 
@@ -60,23 +84,38 @@ class SesionCalculo(
     private var ultimoGuardado: List<DefinicionGuardada>? = null
     private var recientesBase: List<Reciente> = emptyList()
     private var siguienteId = 1L
+    private var idActivo = 0L
 
     suspend fun esperarCarga() = cargada.await()
 
-    /** Carga lo guardado en el intérprete. Una definición ilegible se omite. */
+    /** Carga lo guardado: el proyecto activo en el intérprete. Una definición ilegible se omite. */
     suspend fun cargar() {
         try {
             cerrojo.withLock {
-                interprete.restaurar(almacen.cargarDefiniciones())
-                recientesBase = almacen.cargarRecientes()
-                siguienteId = (recientesBase.maxOfOrNull { it.id } ?: 0L) + 1
-                ultimoGuardado = interprete.contexto.exportarDefiniciones()
-                _recientes.value = PoliticaRecientes.paraMostrar(recientesBase)
+                var lista = almacen.proyectos()
+                if (lista.isEmpty()) lista = listOf(almacen.crearProyecto(es.rafael.calcnumerica.nativa.datos.AppDatabase.NOMBRE_PROYECTO_INICIAL, ModoAngulo.RADIANES))
+                val activo = lista.firstOrNull { it.id == almacen.proyectoActivo() } ?: lista.first()
+                almacen.establecerProyectoActivo(activo.id)
+                abrir(activo, lista)
             }
             publicar()
         } finally {
-            cargada.complete(Unit) // (si falla la lectura, la app sigue con una sesión vacía en vez de bloquearse)
+            cargada.complete(Unit)
         }
+    }
+
+    /** Pone [p] como proyecto abierto: vacía el intérprete y carga sus definiciones, recientes y unidad de ángulo. Con el cerrojo tomado. */
+    private suspend fun abrir(p: Proyecto, lista: List<Proyecto>) {
+        interprete.contexto.vaciar()
+        interprete.contexto.modoAngulo = p.modoAngulo
+        interprete.restaurar(almacen.cargarDefiniciones(p.id))
+        recientesBase = almacen.cargarRecientes(p.id)
+        siguienteId = (recientesBase.maxOfOrNull { it.id } ?: 0L) + 1
+        ultimoGuardado = interprete.contexto.exportarDefiniciones()
+        idActivo = p.id
+        _proyectoActivo.value = p
+        _proyectos.value = lista
+        _recientes.value = PoliticaRecientes.paraMostrar(recientesBase)
     }
 
     // ---------- definiciones ----------
@@ -96,15 +135,17 @@ class SesionCalculo(
         )
     }
 
+    private suspend fun guardarDefinicionesSiCambiaron() {
+        val actuales = interprete.contexto.exportarDefiniciones()
+        if (actuales != ultimoGuardado) {
+            almacen.guardarDefiniciones(idActivo, actuales)
+            ultimoGuardado = actuales
+        }
+    }
+
     /** Publica las definiciones actuales y las guarda si cambiaron. Llamar tras cualquier cambio. */
     suspend fun sincronizar() {
-        cerrojo.withLock {
-            val actuales = interprete.contexto.exportarDefiniciones()
-            if (actuales != ultimoGuardado) {
-                almacen.guardarDefiniciones(actuales)
-                ultimoGuardado = actuales
-            }
-        }
+        cerrojo.withLock { guardarDefinicionesSiCambiaron() }
         publicar()
     }
 
@@ -153,7 +194,7 @@ class SesionCalculo(
 
     // ---------- recientes ----------
 
-    /** Anota [valor] (obtenido con [expresion]) en el panel de recientes, según [PoliticaRecientes]. */
+    /** Anota [valor] (obtenido con [expresion]) en el panel de recientes del proyecto activo, según [PoliticaRecientes]. */
     suspend fun registrarReciente(valor: Valor, expresion: String?) {
         cerrojo.withLock {
             val nuevo = Reciente(siguienteId, valor, expresion, fijado = false)
@@ -174,7 +215,7 @@ class SesionCalculo(
     private suspend fun guardarRecientes(lista: List<Reciente>) {
         recientesBase = lista
         _recientes.value = PoliticaRecientes.paraMostrar(lista)
-        almacen.guardarRecientes(lista)
+        almacen.guardarRecientes(idActivo, lista)
     }
 
     // ---------- inserción en el editor ----------
@@ -185,13 +226,125 @@ class SesionCalculo(
 
     fun consumirInsercion() = _insercion.update { null }
 
-    /** Borra todo lo guardado (para pruebas y para «borrar datos»). */
+    // ---------- unidad de ángulo (por proyecto) ----------
+
+    /** Radianes o grados para el proyecto activo; se guarda con el proyecto. */
+    suspend fun cambiarModoAngulo(modo: ModoAngulo) {
+        interprete.contexto.modoAngulo = modo
+        cerrojo.withLock { almacen.guardarModoAngulo(idActivo, modo) }
+        _proyectoActivo.update { it.copy(modoAngulo = modo) }
+        _proyectos.update { lista -> lista.map { if (it.id == idActivo) it.copy(modoAngulo = modo) else it } }
+    }
+
+    // ---------- proyectos ----------
+
+    private suspend fun refrescarProyectos() {
+        val lista = almacen.proyectos()
+        _proyectos.value = lista
+        lista.firstOrNull { it.id == idActivo }?.let { _proyectoActivo.value = it }
+    }
+
+    /** Abre el proyecto [id]: guarda el actual, vacía el intérprete (también `Ans` y `e1…`) y carga el otro. */
+    suspend fun cambiarProyecto(id: Long) {
+        if (id == idActivo) return
+        sincronizar()
+        cerrojo.withLock {
+            val lista = almacen.proyectos()
+            val p = lista.firstOrNull { it.id == id } ?: return
+            almacen.establecerProyectoActivo(id)
+            abrir(p, lista)
+        }
+        publicar()
+    }
+
+    /** Crea un proyecto vacío; con [activar] se abre. Un nombre no válido lanza [IllegalArgumentException] con el motivo. */
+    suspend fun crearProyecto(nombre: String, activar: Boolean = true): Proyecto {
+        val p = repositorio.crear(nombre)
+        refrescarProyectos()
+        if (activar) cambiarProyecto(p.id)
+        return p
+    }
+
+    suspend fun duplicarProyecto(id: Long): Proyecto {
+        sincronizar()
+        val p = repositorio.duplicar(id)
+        refrescarProyectos()
+        return p
+    }
+
+    /** Cambia el nombre; un nombre no válido o repetido lanza [IllegalArgumentException] con el motivo. */
+    suspend fun renombrarProyecto(id: Long, nombre: String) {
+        repositorio.renombrar(id, nombre)
+        refrescarProyectos()
+    }
+
+    /** Borra el proyecto [id] y todo lo suyo (si es el abierto, se abre otro antes). `false` si es el único. */
+    suspend fun borrarProyecto(id: Long): Boolean {
+        val lista = almacen.proyectos()
+        if (lista.size <= 1) return false
+        if (id == idActivo) cambiarProyecto(lista.first { it.id != id }.id)
+        val borrado = repositorio.borrar(id)
+        refrescarProyectos()
+        return borrado
+    }
+
+    /** El proyecto [id] como texto JSON (lo último guardado). */
+    suspend fun exportarProyecto(id: Long): String {
+        sincronizar()
+        return repositorio.exportar(id)
+    }
+
+    /** Crea un proyecto nuevo con el contenido de [texto]. Lanza [ImportacionInvalida] (sin cambiar nada) si no es válido. */
+    suspend fun importarComoNuevo(texto: String, activar: Boolean = false): Proyecto {
+        sincronizar()
+        val p = repositorio.importarComoNuevo(texto)
+        refrescarProyectos()
+        if (activar) cambiarProyecto(p.id)
+        return p
+    }
+
+    /**
+     * Fusiona el proyecto de [texto] en el ABIERTO sin sobrescribir nada: lo que choca de nombre se renombra (`a` → `a_2`) y
+     * sus referencias con él. Lanza [ImportacionInvalida] (sin cambiar nada) si no es válido.
+     */
+    suspend fun fusionarEnActivo(texto: String): ResultadoFusion {
+        sincronizar()
+        val importado = ExportImportJson.decodificar(texto)
+        val fusion = Fusion.fusionar(interprete.contexto.exportarDefiniciones().map { it.nombre }.toSet(), importado.definiciones)
+        interprete.restaurar(fusion.definiciones)
+        sincronizar()
+        return ResultadoFusion(fusion.definiciones, fusion.renombradas)
+    }
+
+    // ---------- copia de recuperación ----------
+
+    /** Guarda el proyecto abierto en una copia de recuperación (rotación de 3). Antes de cada cálculo largo. Un fallo de disco no detiene el cálculo. */
+    suspend fun hacerCopiaDeRecuperacion() {
+        val c = copias ?: return
+        sincronizar()
+        try {
+            val json = repositorio.exportar(idActivo)
+            withContext(Dispatchers.IO) { c.guardar(json) }
+        } catch (e: java.io.IOException) {
+            // sin sitio o sin permisos: se sigue calculando sin copia
+        }
+    }
+
+    suspend fun listarCopias(): List<InfoCopia> = copias?.let { withContext(Dispatchers.IO) { it.listar() } }.orEmpty()
+
+    /** Restaura una copia como proyecto NUEVO y lo abre. */
+    suspend fun restaurarCopia(copia: InfoCopia): Proyecto {
+        val texto = withContext(Dispatchers.IO) { copias!!.leer(copia) }
+        return importarComoNuevo(texto, activar = true)
+    }
+
+    /** Lo deja como una instalación nueva (para pruebas y «borrar datos»). */
     suspend fun borrarTodo() {
         cerrojo.withLock {
             almacen.borrarTodo()
-            ultimoGuardado = null
-            recientesBase = emptyList()
-            _recientes.value = emptyList()
+            val lista = almacen.proyectos()
+            abrir(lista.first(), lista)
         }
+        publicar()
     }
 }

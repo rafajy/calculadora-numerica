@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.core.expr
 
 import es.rafael.calcnumerica.core.common.ErrorNumerico
+import es.rafael.calcnumerica.core.common.Valor
 
 /**
  * Resultado de [Analiticidad.analizar]: [analitica] es `true` si la expresión es analítica (derivable en el
@@ -72,7 +73,10 @@ object Analiticidad {
                         val nombre = n.nombre
                         if (nombre in ambito) return@recorrer
                         val usuario = contexto.funcion(nombre)
+                        val variable = contexto.variable(nombre)
                         when {
+                            // una función tabulada es lineal por tramos: no es derivable en los nodos (ni analítica)
+                            variable is Contexto.Constante && variable.valor is Valor.FuncionTabulada -> no.add(nombre)
                             usuario != null -> if (visitadas.add(nombre)) pendientes.add(usuario.cuerpo to usuario.parametros.toSet())
                             nombre in NO_ANALITICAS -> no.add(nombre)
                             nombre in DE_MATRICES -> no.add(nombre)

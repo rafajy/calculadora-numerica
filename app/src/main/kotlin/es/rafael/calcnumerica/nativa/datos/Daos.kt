@@ -13,6 +13,9 @@ interface VariablesDao {
     @Query("DELETE FROM variables WHERE proyectoId = :proyecto")
     suspend fun borrarTodas(proyecto: Long)
 
+    @Query("DELETE FROM variables")
+    suspend fun borrarTodasLasDeTodos()
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertar(variables: List<VariableEntidad>)
 }
@@ -24,6 +27,9 @@ interface FuncionesDao {
 
     @Query("DELETE FROM funciones WHERE proyectoId = :proyecto")
     suspend fun borrarTodas(proyecto: Long)
+
+    @Query("DELETE FROM funciones")
+    suspend fun borrarTodasLasDeTodos()
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertar(funciones: List<FuncionEntidad>)
@@ -37,6 +43,42 @@ interface RecientesDao {
     @Query("DELETE FROM recientes WHERE proyectoId = :proyecto")
     suspend fun borrarTodos(proyecto: Long)
 
+    @Query("DELETE FROM recientes")
+    suspend fun borrarTodosLosDeTodos()
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertar(recientes: List<RecienteEntidad>)
+}
+
+@Dao
+interface ProyectosDao {
+    @Query("SELECT * FROM proyectos ORDER BY id")
+    suspend fun todos(): List<ProyectoEntidad>
+
+    @Insert
+    suspend fun insertar(proyecto: ProyectoEntidad): Long
+
+    @Query("UPDATE proyectos SET nombre = :nombre, modificado = :ahora WHERE id = :id")
+    suspend fun renombrar(id: Long, nombre: String, ahora: Long)
+
+    @Query("UPDATE proyectos SET modoAngulo = :modo, modificado = :ahora WHERE id = :id")
+    suspend fun cambiarModoAngulo(id: Long, modo: String, ahora: Long)
+
+    @Query("DELETE FROM proyectos WHERE id = :id")
+    suspend fun borrar(id: Long)
+
+    @Query("DELETE FROM proyectos")
+    suspend fun borrarTodos()
+}
+
+@Dao
+interface AjustesDao {
+    @Query("SELECT valor FROM ajustes WHERE clave = :clave")
+    suspend fun obtener(clave: String): String?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun poner(ajuste: AjusteEntidad)
+
+    @Query("DELETE FROM ajustes")
+    suspend fun borrarTodos()
 }

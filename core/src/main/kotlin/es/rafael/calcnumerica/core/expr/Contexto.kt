@@ -96,6 +96,32 @@ class Contexto {
     @Synchronized
     internal fun esDefinido(nombre: String): Boolean = nombre in variables || nombre in funciones
 
+    /** Por qué [nombre] no puede ser de una variable o función de usuario (no es un identificador, o está reservado), o `null`. */
+    fun motivoNombreInvalido(nombre: String): String? =
+        if (!Nombres.esIdentificador(nombre)) "«$nombre» no es un nombre válido" else Nombres.motivoReservado(nombre)
+
+    /** Borra todo (variables, funciones, `Ans` y `e1…`): es lo que pasa al cambiar de proyecto. El modo de ángulo no se toca. */
+    @Synchronized
+    fun vaciar() {
+        variables.clear()
+        funciones.clear()
+        sesion.clear()
+        ultimoResultado = null
+    }
+
+    @Synchronized
+    internal fun nombresDefinidos(): List<String> = variables.keys.toList() + funciones.keys.toList()
+
+    /** Quita una definición sin comprobar quién la usa (solo para descartar las defectuosas al restaurar). */
+    @Synchronized
+    internal fun descartar(nombre: String) {
+        variables.remove(nombre)
+        funciones.remove(nombre)
+    }
+
+    @Synchronized
+    internal fun referenciasDe(nombre: String): Set<String> = dependenciasDe(nombre)
+
     /** ¿Hay una variable o función con ese nombre? */
     @Synchronized
     fun esDefinidoPublico(nombre: String): Boolean = esDefinido(nombre) || Nombres.motivoReservado(nombre) != null

@@ -5,10 +5,29 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /**
- * Tablas de la base de datos (versión 1). Todas llevan `proyectoId` desde ya (siempre [PROYECTO_PREDETERMINADO]
- * hasta la fase 2C, que añade los proyectos): así 2C no tiene que reescribir los datos.
+ * Tablas de la base de datos. Variables, funciones y recientes llevan `proyectoId` desde la versión 1 (todo era del
+ * proyecto [PROYECTO_PREDETERMINADO]); la versión 2 (fase 2C) añade la tabla de proyectos y los ajustes.
  */
 const val PROYECTO_PREDETERMINADO = 1L
+
+/** Un proyecto (SPEC §3): su propio conjunto de variables, funciones y recientes, y su unidad de ángulo. */
+@Entity(tableName = "proyectos")
+data class ProyectoEntidad(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nombre: String,
+    /** `RADIANES` o `GRADOS`. */
+    val modoAngulo: String,
+    val creado: Long,
+    val modificado: Long,
+)
+
+/** Ajustes de la app en forma clave/valor (de momento, el proyecto activo). */
+@Entity(tableName = "ajustes")
+data class AjusteEntidad(@PrimaryKey val clave: String, val valor: String)
+
+object ClaveAjuste {
+    const val PROYECTO_ACTIVO = "proyecto_activo"
+}
 
 /** Una variable: [tipo] `FIJA` guarda el valor en [valorJson] (ver [CodecValor]); `VIVA` guarda su expresión en [fuente]. */
 @Entity(tableName = "variables", primaryKeys = ["proyectoId", "nombre"])

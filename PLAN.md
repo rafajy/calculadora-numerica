@@ -266,11 +266,30 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 5. Se añaden a `:core` `Interprete.definir(texto)` (solo definiciones, sin tocar `Ans` ni `e1…`), `Interprete.restaurar(…)` (restaura sin reevaluar, en cualquier orden) y `Contexto.exportarDefiniciones()`.
 6. Las pruebas de interfaz empiezan cada una «como una instalación nueva» (`SesionLimpia`, regla exterior que borra lo guardado antes de abrir la actividad).
 
-### [ ] 2C · Proyectos, JSON, CSV y tabuladas (1-2)
+### [x] 2C · Proyectos, JSON, CSV y tabuladas (1-2) — hecha el 2026-11-05
 - **Archivos:** `ui/proyectos/*`, `datos/{ProyectoRepositorio,ExportImportJson,CopiaRecuperacion,MigracionesTest}.kt`, `core/…/csv/{CsvLector,CsvEscritor}.kt`, `expr/FuncionTabulada.kt`, `plataforma/SelectorDocumentos.kt`, `ui/csv/*`.
 - **Pruebas:** ida y vuelta de JSON con versión de formato; importación rechaza nombres inválidos y archivos enormes; fusión sin sobrescribir (renombra); copia antes de un trabajo `largo` (rotación de 3); CSV con BOM, cabecera, `;` y coma decimal; tabulada fuera de dominio da error tipado; aislamiento entre proyectos.
 - **Referencia:** tabulada (0,0), (1,2), (3,3): en x=2 vale 2.5; en x=4 da error.
 - **APK:** proyectos completos; exportar e importar JSON con el selector.
+
+**Resultado de la fase 2C**
+- Verificado desde cero: JVM 818 pruebas en `:core` y 139 en `:app`; en dispositivo 76 de 76 en API 24 y en API 37; lint sin errores (1 aviso: falta el icono, previsto en 15B).
+- **Proyectos** (SPEC §3, Módulos → Proyectos): crear, abrir (cambiar), renombrar, duplicar, borrar (con confirmación; el último no se puede borrar), exportar e importar JSON y fusionar. Cada proyecto tiene sus propias variables, funciones, recientes y **unidad de ángulo** (se guarda con el proyecto); al abrir otro la calculadora empieza limpia (`Ans`, `e1…` y el historial son de la sesión). La app recuerda el proyecto abierto. Los nombres son únicos sin distinguir mayúsculas (`Física (2)`).
+- **Base de datos v2** (migración 1 → 2 probada con `MigrationTestHelper` contra los esquemas exportados `1.json` y `2.json`): tablas `proyectos` y `ajustes`; «Proyecto 1» (id 1) es lo que ya había en la v1 y queda abierto. En una instalación nueva lo crea un callback.
+- **JSON versionado** (`formato`/`version`): una versión futura se rechaza con un mensaje claro. Importar es defensivo y no cambia nada si falla: rechaza archivos de más de 5 millones de caracteres o 10 000 definiciones, JSON mal formado, nombres no válidos/reservados/repetidos, valores ilegibles, expresiones que no se leen y **ciclos** (`a = b`, `b = a`). Se lee UTF-8 o, si no lo es, Windows-1252 (los CSV de Excel en español).
+- **Fusión sin sobrescribir**: lo que choca de nombre se renombra (`a` → `a_2`) y también las referencias a ello en lo importado (`b = a+1` → `b = a_2+1`), trabajando sobre el árbol (`ab` o `a2` no se tocan) y respetando los parámetros de las funciones.
+- **Copia de recuperación**: antes de cada cálculo largo se guarda el proyecto abierto (JSON, escritura atómica con archivo temporal) y se conservan las **3 últimas**; se listan en Proyectos y se restauran como proyecto nuevo.
+- **CSV** (`core/csv`): coma española o punto, separador `;` `,` tabulador o `|` (se detectan), cabecera opcional, BOM, comillas RFC 4180, líneas en blanco y finales de línea mezclados; error con fila y columna; sin `NaN`/infinitos ni separador de miles; ida y vuelta a precisión completa. Importar (Variables y funciones → Importar CSV) con vista previa en directo, como **tabla** o como **función tabulada**; exportar (botón «CSV» de cada variable tabular) con separador, decimal, cabecera y BOM.
+- **Funciones tabuladas**: `t(x)` interpola linealmente por tramos, exacta en los nodos; el dominio es explícito: fuera de [primera x, última x] da un error («x = 4 está fuera del dominio de «t», que es [0, 3]»), no una extrapolación. Referencia del plan: (0,0), (1,2), (3,3) → `t(2)` = 2,5 y `t(4)` = error. Funcionan en el evaluador, en `CompiladorReal` (NaN fuera del dominio) y se marcan como no analíticas.
+- Selector de documentos del sistema (`ACTION_OPEN_DOCUMENT`/`CREATE_DOCUMENT`) sin ningún permiso de almacenamiento ni de Internet.
+
+**Decisiones y desviaciones de 2C** (si alguna no te vale, se cambia aquí)
+1. Importar un proyecto ofrece «Crear un proyecto nuevo» o «Fusionar en el abierto» (la fusión nunca sobrescribe).
+2. El selector de documentos del sistema no se puede manejar en las pruebas en emulador: se prueban por separado el diálogo (`DialogosCsvTest`), la lectura y escritura por `ContentResolver` con un archivo de la app (`DocumentosEnDispositivoTest`) y la lógica (JVM). **El recorrido completo con el selector real hay que probarlo en el móvil.**
+3. Una función tabulada exige abscisas estrictamente crecientes y no se reordena en silencio: el error dice en qué fila falla.
+4. La copia de recuperación no incluye `Ans` ni `e1…` (no persisten); se guarda en la carpeta privada de la app.
+5. `Valor.comoTexto()` de una tabla o función tabulada lleva texto en español en el código (`tabla 3×2 (…)`); se pasará a `strings.xml` cuando se rehaga el formato de salidas.
+6. El nivel de uso por proyecto (SPEC §2) llega con 15A.
 
 ### [ ] 3A · Raíces: métodos (2)
 - **Archivos:** `core/…/roots/{Biseccion,Illinois,Secante,Newton,NewtonNumerico,PuntoFijo,Brent,Toms748,Halley,NewtonModificado,Automatico,ComprobacionRaiz}.kt`, `core/…/plot/{PlotScene,Ejes,Escalas}.kt`, `ui/graficos/{LinePlot,RenderizadorEscena}.kt`, `ui/raices/*`.

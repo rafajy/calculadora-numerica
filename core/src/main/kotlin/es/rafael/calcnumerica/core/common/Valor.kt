@@ -161,6 +161,22 @@ sealed interface Valor : ConSalidas {
         val dominioFin: Double get() = abscisas.last()
         fun xs(): DoubleArray = abscisas.copyOf()
         fun ys(): DoubleArray = ordenadas.copyOf()
+
+        /**
+         * y(x) por interpolación lineal por tramos (SPEC §3). El dominio es EXPLÍCITO: fuera de
+         * [dominioInicio, dominioFin] (o con x = NaN) no hay valor (`null`), nunca una extrapolación. En los nodos
+         * devuelve exactamente su ordenada.
+         */
+        fun evaluar(x: Double): Double? {
+            if (x.isNaN()) return null
+            val k = Arrays.binarySearch(abscisas, x)
+            if (k >= 0) return ordenadas[k]
+            val derecha = -k - 1 // primer nodo mayor que x
+            if (derecha == 0 || derecha == abscisas.size) return null
+            val i = derecha - 1
+            val t = (x - abscisas[i]) / (abscisas[derecha] - abscisas[i])
+            return ordenadas[i] + (ordenadas[derecha] - ordenadas[i]) * t
+        }
         override fun esFinito() = ordenadas.all { it.isFinite() }
         override fun tieneNaN() = ordenadas.any { it.isNaN() }
         override fun equals(other: Any?) =

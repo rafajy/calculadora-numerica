@@ -151,9 +151,23 @@ internal class Evaluador(
 
     /** `x(2)` con `x` variable: es el producto x·2. */
     private fun productoImplicito(n: Llamada): Valor {
-        if (n.args.size != 1) falla(n.pos, "«${n.nombre}» es una variable, no una función (para multiplicar usa *)")
         val izquierdo = identificador(n.nombre, n.pos)
+        if (izquierdo is Valor.FuncionTabulada) return tabulada(n, izquierdo)
+        if (n.args.size != 1) falla(n.pos, "«${n.nombre}» es una variable, no una función (para multiplicar usa *)")
         return Operaciones.multiplicar(izquierdo, evaluar(n.args[0]), n.pos)
+    }
+
+    /** `t(x)` con `t` una función tabulada (de un CSV): interpolación lineal por tramos, y error fuera de su dominio. */
+    private fun tabulada(n: Llamada, ft: Valor.FuncionTabulada): Valor {
+        if (n.args.size != 1) falla(n.pos, "«${n.nombre}» es una función tabulada de una variable: se llama con un argumento")
+        val x = when (val a = evaluar(n.args[0])) {
+            is Valor.Escalar -> a.valor
+            is Valor.Complejo -> falla(n.pos, "«${n.nombre}» solo admite números reales")
+            else -> falla(n.pos, "«${n.nombre}» espera un número, no ${Tipos.nombre(a)}")
+        }
+        val y = ft.evaluar(x)
+            ?: falla(n.pos, "x = ${Mat.texto(x)} está fuera del dominio de «${n.nombre}», que es [${Mat.texto(ft.dominioInicio)}, ${Mat.texto(ft.dominioFin)}]")
+        return Valor.Escalar(Mat.finito(y, n.pos))
     }
 
     private fun llamarUsuario(f: Contexto.FuncionUsuario, args: List<Valor>, pos: Int): Valor {

@@ -81,6 +81,20 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
             sesion.definiciones.collect { d -> _estado.update { it.copy(funcionesUsuario = d.funciones.map { f -> f.nombre }) } }
         }
         viewModelScope.launch { sesion.recientes.collect { r -> _estado.update { it.copy(recientes = r) } } }
+        // al abrir otro proyecto la pantalla empieza limpia (Ans, e1… y el historial son de la sesión, no del proyecto) y toma su unidad de ángulo
+        viewModelScope.launch {
+            var visto: Long? = null
+            sesion.proyectoActivo.collect { p ->
+                if (p.id == 0L) return@collect // aún no cargado
+                val cambio = visto != null && visto != p.id
+                visto = p.id
+                if (cambio) pendienteSimple = false
+                _estado.update {
+                    if (cambio) it.copy(historial = emptyList(), salidaSimple = null, error = null, ans = null, modoAngulo = p.modoAngulo)
+                    else it.copy(modoAngulo = p.modoAngulo)
+                }
+            }
+        }
         viewModelScope.launch {
             sesion.insercionPendiente.collect { texto ->
                 if (texto != null) {
@@ -174,9 +188,9 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
     fun cambiarPerfil(p: PerfilTeclado) = _estado.update { it.copy(perfil = p, familia = p.inicial) }
     fun alternarTecladoSistema() = _estado.update { it.copy(tecladoSistema = !it.tecladoSistema) }
 
+    /** Radianes o grados; se guarda con el proyecto. */
     fun cambiarModoAngulo(modo: ModoAngulo) {
-        interprete.contexto.modoAngulo = modo
-        _estado.update { it.copy(modoAngulo = modo) }
+        viewModelScope.launch { sesion.cambiarModoAngulo(modo) }
     }
 
     fun alternarFavorita(funcion: String) =

@@ -84,6 +84,12 @@ class Interprete(val contexto: Contexto = Contexto()) {
             }
             if (!ok) omitidas.add(d.nombre)
         }
+        // un archivo manipulado podría traer ciclos (a = b, b = a): las definiciones que están en un ciclo se descartan
+        val enCiclo = contexto.nombresDefinidos().filter { contexto.rutaCircular(it, contexto.referenciasDe(it)) != null }
+        for (nombre in enCiclo) {
+            contexto.descartar(nombre)
+            omitidas.add(nombre)
+        }
         omitidas
     }
 

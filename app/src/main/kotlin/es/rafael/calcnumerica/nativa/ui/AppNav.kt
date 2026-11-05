@@ -1,17 +1,21 @@
 package es.rafael.calcnumerica.nativa.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import es.rafael.calcnumerica.nativa.dominio.RUTA_CALCULADORA
 import es.rafael.calcnumerica.nativa.dominio.RUTA_DIAGNOSTICO
+import es.rafael.calcnumerica.nativa.dominio.RUTA_PROYECTOS
 import es.rafael.calcnumerica.nativa.dominio.RUTA_VARIABLES
 import es.rafael.calcnumerica.nativa.ui.calculadora.CalculadoraScreen
 import es.rafael.calcnumerica.nativa.ui.diagnostico.DiagnosticoScreen
 import es.rafael.calcnumerica.nativa.ui.diagnostico.EntornoScreen
 import es.rafael.calcnumerica.nativa.ui.modulos.CatalogoScreen
+import es.rafael.calcnumerica.nativa.ui.proyectos.ProyectosScreen
 import es.rafael.calcnumerica.nativa.ui.variables.VariablesFuncionesScreen
 
 object Rutas {
@@ -19,6 +23,7 @@ object Rutas {
     const val CATALOGO = "catalogo"
     const val DIAGNOSTICO = RUTA_DIAGNOSTICO
     const val VARIABLES = RUTA_VARIABLES
+    const val PROYECTOS = RUTA_PROYECTOS
     const val ENTORNO = "entorno"
 }
 
@@ -33,10 +38,16 @@ fun AppNav(navController: NavHostController = rememberNavController()) {
             CalculadoraScreen(onModulos = { navController.navigate(Rutas.CATALOGO) })
         }
         composable(Rutas.CATALOGO) {
+            val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as es.rafael.calcnumerica.nativa.CalculadoraApp
+            val activo by app.sesion.proyectoActivo.collectAsState()
             CatalogoScreen(
+                proyectoActivo = activo.nombre.ifEmpty { null },
                 onVolver = { navController.popBackStack() },
                 onAbrir = { ruta -> if (ruta == Rutas.CALCULADORA) navController.popBackStack(Rutas.CALCULADORA, false) else navController.navigate(ruta) },
             )
+        }
+        composable(Rutas.PROYECTOS) {
+            ProyectosScreen(onVolver = { navController.popBackStack() })
         }
         composable(Rutas.VARIABLES) {
             VariablesFuncionesScreen(

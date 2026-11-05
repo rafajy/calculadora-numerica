@@ -199,7 +199,7 @@ class SesionCalculoTest {
     @Test
     fun `esperarCarga espera a cargar y no se bloquea si la carga falla`() = runBlocking {
         val roto = object : es.rafael.calcnumerica.nativa.datos.AlmacenSesion by AlmacenEnMemoria() {
-            override suspend fun cargarDefiniciones(): List<es.rafael.calcnumerica.core.expr.DefinicionGuardada> = throw IllegalStateException("disco roto")
+            override suspend fun cargarDefiniciones(proyecto: Long): List<es.rafael.calcnumerica.core.expr.DefinicionGuardada> = throw IllegalStateException("disco roto")
         }
         val s = SesionCalculo(Interprete(), roto, esperaCarga = true)
         try {

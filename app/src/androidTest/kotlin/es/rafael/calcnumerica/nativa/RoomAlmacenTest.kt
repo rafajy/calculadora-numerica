@@ -1,7 +1,6 @@
 package es.rafael.calcnumerica.nativa
 
 import android.content.Context
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import es.rafael.calcnumerica.core.common.Exacto
@@ -33,7 +32,7 @@ class RoomAlmacenTest {
     @Before
     fun abrir() {
         contexto.deleteDatabase(nombre)
-        db = Room.databaseBuilder(contexto, AppDatabase::class.java, nombre).build()
+        db = AppDatabase.constructor(contexto, nombre).build()
     }
 
     @After
@@ -41,6 +40,8 @@ class RoomAlmacenTest {
         db.close()
         contexto.deleteDatabase(nombre)
     }
+
+    private val P = PROYECTO_PREDETERMINADO
 
     private fun bits(x: Double) = java.lang.Double.doubleToRawLongBits(x)
 
@@ -56,8 +57,8 @@ class RoomAlmacenTest {
             DefinicionGuardada.Funcion("f", listOf("x", "y"), "x*y+b"),
             DefinicionGuardada.Funcion("k", emptyList(), "42"),
         )
-        almacen.guardarDefiniciones(definiciones)
-        val leidas = almacen.cargarDefiniciones()
+        almacen.guardarDefiniciones(P, definiciones)
+        val leidas = almacen.cargarDefiniciones(P)
         assertEquals(definiciones, leidas)
         val v = (leidas[1] as DefinicionGuardada.VariableFija).valor as Valor.Vector
         assertEquals(bits(-0.0), bits(v[0]))
@@ -67,13 +68,16 @@ class RoomAlmacenTest {
     @Test
     fun guardarReemplazaTodoYBorrarTodoVacia() = runBlocking {
         val almacen = AlmacenRoom(db)
-        almacen.guardarDefiniciones(listOf(DefinicionGuardada.VariableViva("a", "1"), DefinicionGuardada.VariableViva("b", "2")))
-        almacen.guardarDefiniciones(listOf(DefinicionGuardada.VariableViva("c", "3")))
-        assertEquals(listOf("c"), almacen.cargarDefiniciones().map { it.nombre })
-        almacen.guardarRecientes(listOf(Reciente(1, Valor.Escalar(1.0), "1", false)))
+        almacen.guardarDefiniciones(P, listOf(DefinicionGuardada.VariableViva("a", "1"), DefinicionGuardada.VariableViva("b", "2")))
+        almacen.guardarDefiniciones(P, listOf(DefinicionGuardada.VariableViva("c", "3")))
+        assertEquals(listOf("c"), almacen.cargarDefiniciones(P).map { it.nombre })
+        almacen.guardarRecientes(P, listOf(Reciente(1, Valor.Escalar(1.0), "1", false)))
         almacen.borrarTodo()
-        assertTrue(almacen.cargarDefiniciones().isEmpty())
-        assertTrue(almacen.cargarRecientes().isEmpty())
+        val inicial = almacen.proyectos().single()
+        assertEquals("Proyecto 1", inicial.nombre)
+        assertEquals(inicial.id, almacen.proyectoActivo())
+        assertTrue(almacen.cargarDefiniciones(inicial.id).isEmpty())
+        assertTrue(almacen.cargarRecientes(inicial.id).isEmpty())
     }
 
     @Test
@@ -84,14 +88,14 @@ class RoomAlmacenTest {
             Reciente(7, Valor.Matriz(1, 2, doubleArrayOf(1.0, 2.0)), "[1,2]", true),
             Reciente(3, Valor.Complejo(0.0, 2.0, Exacto.CERO, Exacto.Racional(2, 1)), null, false),
         )
-        almacen.guardarRecientes(recientes)
-        assertEquals(recientes, almacen.cargarRecientes())
+        almacen.guardarRecientes(P, recientes)
+        assertEquals(recientes, almacen.cargarRecientes(P))
     }
 
     @Test
     fun unDatoIlegibleSeOmiteSinTumbarLaCarga() = runBlocking {
         val almacen = AlmacenRoom(db)
-        almacen.guardarDefiniciones(listOf(DefinicionGuardada.VariableFija("ok", Valor.Escalar(7.0))))
+        almacen.guardarDefiniciones(P, listOf(DefinicionGuardada.VariableFija("ok", Valor.Escalar(7.0))))
         db.variables().insertar(
             listOf(
                 VariableEntidad(PROYECTO_PREDETERMINADO, "mala", TipoVariable.FIJA, null, "esto no es json", 5),
@@ -99,7 +103,7 @@ class RoomAlmacenTest {
                 VariableEntidad(PROYECTO_PREDETERMINADO, "rara", "OTRO", null, null, 7),
             ),
         )
-        assertEquals(listOf("ok"), almacen.cargarDefiniciones().map { it.nombre })
+        assertEquals(listOf("ok"), almacen.cargarDefiniciones(P).map { it.nombre })
     }
 
     @Test
@@ -108,11 +112,59 @@ class RoomAlmacenTest {
         assertEquals(null, s.definir("a=3; b=a^2+1; f(x)=x*b"))
         s.guardarComoVariable("t", (s.interprete.ejecutar("0.1+0.2") as es.rafael.calcnumerica.core.common.Resultado.Exito).valor)
         db.close() // «cerrar la app»
-        db = Room.databaseBuilder(contexto, AppDatabase::class.java, nombre).build()
+        db = AppDatabase.constructor(contexto, nombre).build()
         val reabierta = SesionCalculo(Interprete(), AlmacenRoom(db), esperaCarga = true).also { it.cargar() }
         assertEquals(10.0, (reabierta.interprete.valorDe("b") as Valor.Escalar).valor, 0.0)
         assertEquals(30.0, ((reabierta.interprete.ejecutar("f(3)") as es.rafael.calcnumerica.core.common.Resultado.Exito).valor as Valor.Escalar).valor, 0.0)
         assertEquals(0.30000000000000004, (reabierta.interprete.valorDe("t") as Valor.Escalar).valor, 0.0)
+        Unit
+    }
+
+    @Test
+    fun unaInstalacionNuevaTieneElProyectoInicialActivo() = runBlocking {
+        val almacen = AlmacenRoom(db)
+        val p = almacen.proyectos().single()
+        assertEquals(PROYECTO_PREDETERMINADO, p.id)
+        assertEquals("Proyecto 1", p.nombre)
+        assertEquals(PROYECTO_PREDETERMINADO, almacen.proyectoActivo())
+    }
+
+    @Test
+    fun losProyectosEstanAisladosYSeBorranConTodoLoSuyo() = runBlocking {
+        val almacen = AlmacenRoom(db)
+        val dos = almacen.crearProyecto("Dos", es.rafael.calcnumerica.core.expr.ModoAngulo.GRADOS)
+        almacen.guardarDefiniciones(P, listOf(DefinicionGuardada.VariableViva("a", "1"), DefinicionGuardada.Funcion("f", listOf("x"), "x")))
+        almacen.guardarDefiniciones(dos.id, listOf(DefinicionGuardada.VariableViva("b", "2")))
+        almacen.guardarRecientes(dos.id, listOf(Reciente(1, Valor.Escalar(7.0), "7", false)))
+        assertEquals(listOf("a", "f"), almacen.cargarDefiniciones(P).map { it.nombre })
+        assertEquals(listOf("b"), almacen.cargarDefiniciones(dos.id).map { it.nombre })
+        assertTrue(almacen.cargarRecientes(P).isEmpty())
+        assertEquals(es.rafael.calcnumerica.core.expr.ModoAngulo.GRADOS, almacen.proyectos().first { it.id == dos.id }.modoAngulo)
+        almacen.guardarModoAngulo(dos.id, es.rafael.calcnumerica.core.expr.ModoAngulo.RADIANES)
+        almacen.renombrarProyecto(dos.id, "Dos bis")
+        assertEquals(listOf("Proyecto 1", "Dos bis"), almacen.proyectos().map { it.nombre })
+        almacen.establecerProyectoActivo(dos.id)
+        assertEquals(dos.id, almacen.proyectoActivo())
+        almacen.borrarProyecto(dos.id)
+        assertEquals(listOf(P), almacen.proyectos().map { it.id })
+        assertTrue(almacen.cargarDefiniciones(dos.id).isEmpty())
+        assertTrue(almacen.cargarRecientes(dos.id).isEmpty())
+        assertEquals(listOf("a", "f"), almacen.cargarDefiniciones(P).map { it.nombre })
+    }
+
+    @Test
+    fun laSesionRecuerdaElProyectoAbiertoAlReabrirLaBaseDeDatos() = runBlocking {
+        val s = SesionCalculo(Interprete(), AlmacenRoom(db), esperaCarga = true).also { it.cargar() }
+        s.definir("a=1")
+        val dos = s.crearProyecto("Dos")
+        s.definir("b=2")
+        db.close()
+        db = AppDatabase.constructor(contexto, nombre).build()
+        val reabierta = SesionCalculo(Interprete(), AlmacenRoom(db), esperaCarga = true).also { it.cargar() }
+        assertEquals(dos.id, reabierta.proyectoActivo.value.id)
+        assertEquals(listOf("b"), reabierta.definiciones.value.variables.map { it.nombre })
+        reabierta.cambiarProyecto(PROYECTO_PREDETERMINADO)
+        assertEquals(listOf("a"), reabierta.definiciones.value.variables.map { it.nombre })
         Unit
     }
 }

@@ -27,6 +27,13 @@ class GestorViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vie
         viewModelScope.launch { alTerminar(sesion.duplicar(nombre)) }
     }
 
+    /** Guarda [valor] a precisión completa (p. ej. un CSV importado). [alTerminar] recibe el error o `null`. */
+    fun guardarComoVariable(nombre: String, valor: es.rafael.calcnumerica.core.common.Valor, alTerminar: (ErrorNumerico?) -> Unit) {
+        viewModelScope.launch { alTerminar(sesion.guardarComoVariable(nombre, valor)) }
+    }
+
+    fun nombreSugerido(base: String): String = sesion.nombreLibre(base)
+
     /** Pide insertar [texto] en el editor de la calculadora (la pantalla vuelve a ella). */
     fun insertar(texto: String) = sesion.pedirInsercion(texto)
 }

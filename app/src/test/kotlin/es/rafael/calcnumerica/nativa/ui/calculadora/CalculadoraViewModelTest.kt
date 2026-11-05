@@ -358,4 +358,38 @@ class CalculadoraViewModelTest {
         vm.teclear("1)")
         assertEquals(Math.PI, numero(vm.calcularYEsperar().salidaSimple), 0.0)
     }
+
+    // ---------- fase 2C: proyectos ----------
+
+    @Test
+    fun `al abrir otro proyecto la pantalla empieza limpia y toma su unidad de angulo`() = runBlocking<Unit> {
+        val sesion = es.rafael.calcnumerica.nativa.sesion.SesionCalculo().also { it.cargar() } // con proyectos cargados, como en la app
+        val vm = CalculadoraViewModel(sesion)
+        vm.cambiarModo(ModoCalculadora.HISTORIAL)
+        vm.escribirYCalcular("2+3")
+        vm.cambiarModoAngulo(ModoAngulo.GRADOS)
+        assertEquals(1, vm.estado.value.historial.size)
+        assertEquals(ModoAngulo.GRADOS, vm.estado.value.modoAngulo)
+        val otro = sesion.crearProyecto("Otro")
+        assertTrue("el historial y los e1… son del proyecto, no se arrastran", vm.estado.value.historial.isEmpty())
+        assertNull(vm.estado.value.ans)
+        assertEquals(ModoAngulo.RADIANES, vm.estado.value.modoAngulo)
+        assertEquals(otro.id, sesion.proyectoActivo.value.id)
+        sesion.cambiarProyecto(sesion.proyectos.value.first { it.id != otro.id }.id)
+        assertEquals("el primero sigue en grados", ModoAngulo.GRADOS, vm.estado.value.modoAngulo)
+        vm.teclear("sin(30)")
+        assertEquals(0.5, numero(vm.calcularYEsperar().historial.last().valor), 0.0)
+    }
+
+    @Test
+    fun `una funcion tabulada se llama desde la calculadora`() = runBlocking<Unit> {
+        val sesion = es.rafael.calcnumerica.nativa.sesion.SesionCalculo()
+        val vm = CalculadoraViewModel(sesion)
+        sesion.guardarComoVariable("t", Valor.FuncionTabulada(doubleArrayOf(0.0, 1.0, 3.0), doubleArrayOf(0.0, 2.0, 3.0)))
+        vm.teclear("t(2)")
+        assertEquals(2.5, numero(vm.calcularYEsperar().salidaSimple), 0.0)
+        vm.teclear("t(4)")
+        val e = vm.calcularYEsperar()
+        assertTrue("dominio" in assertIs<es.rafael.calcnumerica.core.common.Resultado.Fallo>(e.error!!.resultado).error.mensaje)
+    }
 }

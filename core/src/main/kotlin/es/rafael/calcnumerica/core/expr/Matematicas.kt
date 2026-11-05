@@ -26,6 +26,9 @@ internal object Mat {
         return if (r == 0.0) 0.0 else r
     }
 
+    /** Un número para un mensaje: sin «.0» si es entero y con coma decimal. */
+    fun texto(x: Double): String = if (x == Math.rint(x) && abs(x) < 1e15) x.toLong().toString() else x.toString().replace('.', ',')
+
     // ---------- hiperbólicas inversas ----------
 
     /** asinh(x) = sign(x)·ln(|x| + sqrt(x²+1)), en forma estable con log1p. */

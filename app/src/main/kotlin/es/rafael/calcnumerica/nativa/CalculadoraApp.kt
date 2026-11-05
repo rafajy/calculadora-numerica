@@ -3,12 +3,14 @@ package es.rafael.calcnumerica.nativa
 import android.app.Application
 import es.rafael.calcnumerica.nativa.datos.AlmacenRoom
 import es.rafael.calcnumerica.nativa.datos.AppDatabase
+import es.rafael.calcnumerica.nativa.datos.CopiaRecuperacion
 import es.rafael.calcnumerica.nativa.sesion.SesionCalculo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import java.io.File
 
 /**
  * La aplicación: abre la base de datos y crea LA sesión de cálculo, que carga lo guardado en segundo plano. Las
@@ -27,11 +29,14 @@ class CalculadoraApp : Application() {
         sesion = nuevaSesion()
     }
 
-    private fun nuevaSesion(): SesionCalculo = SesionCalculo(almacen = AlmacenRoom(base), esperaCarga = true).also { s -> ambito.launch { s.cargar() } }
+    private fun nuevaSesion(): SesionCalculo = SesionCalculo(almacen = AlmacenRoom(base), esperaCarga = true, copias = CopiaRecuperacion(File(filesDir, "recuperacion"))).also { s -> ambito.launch { s.cargar() } }
 
     /** Lo usan las pruebas en dispositivo: borra lo guardado y empieza una sesión vacía (como una instalación nueva). */
     fun reiniciarSesionParaPruebas() {
-        runBlocking(Dispatchers.IO) { AlmacenRoom(base).borrarTodo() }
+        runBlocking(Dispatchers.IO) {
+            AlmacenRoom(base).borrarTodo()
+            File(filesDir, "recuperacion").deleteRecursively()
+        }
         sesion = nuevaSesion()
     }
 

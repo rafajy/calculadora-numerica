@@ -66,5 +66,7 @@ fun Valor.comoTexto(): String = when (this) {
         (0 until columnas).joinToString(", ", "[", "]") { j -> this[i, j].aTexto() }
     }
     is Valor.FuncionDefinida -> descripcion
+    is Valor.Tabla -> "tabla $numFilas×${columnas.size} (${columnas.joinToString(", ")})"
+    is Valor.FuncionTabulada -> "función tabulada: $numPuntos puntos en [${dominioInicio.aTexto()}, ${dominioFin.aTexto()}]"
     else -> toString()
 }

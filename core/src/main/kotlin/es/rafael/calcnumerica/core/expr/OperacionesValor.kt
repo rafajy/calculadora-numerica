@@ -13,6 +13,7 @@ internal object Tipos {
         is Valor.Matriz -> "una matriz"
         is Valor.Complejo -> "un número complejo"
         is Valor.FuncionDefinida -> "una función"
+        is Valor.FuncionTabulada -> "una función tabulada"
         else -> "un valor de otro tipo"
     }
 }

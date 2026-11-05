@@ -14,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -26,9 +27,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -38,21 +41,64 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.core.csv.CsvEscritor
+import es.rafael.calcnumerica.nativa.plataforma.ArchivoNoLegible
+import es.rafael.calcnumerica.nativa.plataforma.Documentos
+import es.rafael.calcnumerica.nativa.plataforma.rememberAbrirDocumento
+import es.rafael.calcnumerica.nativa.plataforma.rememberCrearDocumento
 import es.rafael.calcnumerica.nativa.sesion.Definiciones
 import es.rafael.calcnumerica.nativa.sesion.FuncionVista
 import es.rafael.calcnumerica.nativa.sesion.VariableVista
 import es.rafael.calcnumerica.nativa.ui.comoExpresion
+import es.rafael.calcnumerica.nativa.ui.csv.DialogoExportarCsv
+import es.rafael.calcnumerica.nativa.ui.csv.DialogoImportarCsv
 import es.rafael.calcnumerica.nativa.ui.comoTexto
 import es.rafael.calcnumerica.nativa.ui.funciones.DialogoFuncion
 import es.rafael.calcnumerica.nativa.ui.funciones.FuncionesLista
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Variables y funciones (SPEC §3): ver, crear, editar, duplicar, eliminar e insertar en la calculadora. */
 @Composable
 fun VariablesFuncionesScreen(onVolver: () -> Unit, onInsertado: () -> Unit, viewModel: GestorViewModel = viewModelConSesion { GestorViewModel(it) }) {
     val definiciones by viewModel.definiciones.collectAsState()
+    val resolver = LocalContext.current.contentResolver
+    val ambito = rememberCoroutineScope()
+    var csvLeido by remember { mutableStateOf<String?>(null) } // texto del CSV a importar
+    var exportando by remember { mutableStateOf<VariableVista?>(null) } // variable cuyo CSV se va a escribir
+    var csvAEscribir by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val crearCsv = rememberCrearDocumento("text/csv") { uri ->
+        val texto = csvAEscribir
+        csvAEscribir = null
+        if (uri != null && texto != null) {
+            ambito.launch {
+                try {
+                    withContext(Dispatchers.IO) { Documentos.escribirTexto(resolver, uri, texto) }
+                } catch (e: ArchivoNoLegible) {
+                    error = e.message
+                }
+            }
+        }
+    }
+    val abrirCsv = rememberAbrirDocumento(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/vnd.ms-excel", "*/*")) { uri ->
+        if (uri != null) {
+            ambito.launch {
+                try {
+                    csvLeido = withContext(Dispatchers.IO) { Documentos.leerTexto(resolver, uri) }
+                } catch (e: ArchivoNoLegible) {
+                    error = e.message
+                }
+            }
+        }
+    }
     VariablesFuncionesContenido(
+        onImportarCsv = abrirCsv,
+        onExportarCsv = { exportando = it },
+        errorArchivo = error,
         definiciones = definiciones,
         onVolver = onVolver,
         onInsertar = { texto ->
@@ -63,6 +109,26 @@ fun VariablesFuncionesScreen(onVolver: () -> Unit, onInsertado: () -> Unit, view
         onEliminar = viewModel::eliminar,
         onDuplicar = { viewModel.duplicar(it) },
     )
+    csvLeido?.let { texto ->
+        DialogoImportarCsv(
+            texto = texto,
+            sugerencia = viewModel.nombreSugerido("datos"),
+            onGuardar = viewModel::guardarComoVariable,
+            onCerrar = { csvLeido = null },
+        )
+    }
+    exportando?.let { v ->
+        DialogoExportarCsv(
+            onExportar = { opciones, bom ->
+                val csv = v.valor?.let { CsvEscritor.deValor(it, opciones, bom) }
+                if (csv != null) {
+                    csvAEscribir = csv
+                    crearCsv("${v.nombre}.csv")
+                }
+            },
+            onCerrar = { exportando = null },
+        )
+    }
 }
 
 /** Qué diálogo hay abierto (si hay alguno). */
@@ -82,6 +148,9 @@ fun VariablesFuncionesContenido(
     onEliminar: (String, (ErrorNumerico?) -> Unit) -> Unit,
     onDuplicar: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onImportarCsv: () -> Unit = {},
+    onExportarCsv: (VariableVista) -> Unit = {},
+    errorArchivo: String? = null,
 ) {
     var pestana by remember { mutableIntStateOf(0) }
     var dialogo by remember { mutableStateOf<Dialogo?>(null) }
@@ -101,7 +170,11 @@ fun VariablesFuncionesContenido(
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (pestana == 0) {
-                    Button(onClick = { dialogo = Dialogo.Variable(null) }, modifier = Modifier.fillMaxWidth().testTag("boton_nueva_variable")) { Text(stringResource(R.string.vf_nueva_variable)) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { dialogo = Dialogo.Variable(null) }, modifier = Modifier.weight(1f).testTag("boton_nueva_variable")) { Text(stringResource(R.string.vf_nueva_variable), maxLines = 1) }
+                        OutlinedButton(onClick = onImportarCsv, modifier = Modifier.weight(1f).testTag("boton_importar_csv")) { Text(stringResource(R.string.csv_importar), maxLines = 1) }
+                    }
+                    errorArchivo?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("error_archivo")) }
                     if (definiciones.variables.isEmpty()) Text(stringResource(R.string.vf_sin_variables), modifier = Modifier.testTag("sin_variables"))
                     for (v in definiciones.variables) {
                         TarjetaVariable(
@@ -110,6 +183,7 @@ fun VariablesFuncionesContenido(
                             onEditar = { dialogo = Dialogo.Variable(v) },
                             onDuplicar = { onDuplicar(v.nombre) },
                             onEliminar = { dialogo = Dialogo.Eliminar(v.nombre) },
+                            onCsv = if (v.valor != null && CsvEscritor.deValor(v.valor) != null) ({ onExportarCsv(v) }) else null,
                         )
                     }
                 } else {
@@ -135,7 +209,7 @@ fun VariablesFuncionesContenido(
 }
 
 @Composable
-private fun TarjetaVariable(v: VariableVista, onInsertar: () -> Unit, onEditar: () -> Unit, onDuplicar: () -> Unit, onEliminar: () -> Unit) {
+private fun TarjetaVariable(v: VariableVista, onInsertar: () -> Unit, onEditar: () -> Unit, onDuplicar: () -> Unit, onEliminar: () -> Unit, onCsv: (() -> Unit)?) {
     val sinValor = stringResource(R.string.sesion_sin_valor)
     val valor = v.valor?.comoTexto() ?: sinValor
     val texto = if (v.fuente != null) stringResource(R.string.sesion_variable_viva, v.nombre, v.fuente, valor) else stringResource(R.string.sesion_variable, v.nombre, valor)
@@ -147,6 +221,7 @@ private fun TarjetaVariable(v: VariableVista, onInsertar: () -> Unit, onEditar: 
                 prefijo = "variable",
                 puedeEditar = v.fuente != null || v.valor?.comoExpresion() != null,
                 onInsertar = onInsertar, onEditar = onEditar, onDuplicar = onDuplicar, onEliminar = onEliminar,
+                extra = { onCsv?.let { TextButton(onClick = it, modifier = Modifier.testTag("variable_csv_${v.nombre}")) { Text(stringResource(R.string.csv_exportar), fontSize = 12.sp) } } },
             )
         }
     }

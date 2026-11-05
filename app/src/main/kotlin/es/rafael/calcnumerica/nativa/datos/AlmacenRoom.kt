@@ -2,11 +2,41 @@ package es.rafael.calcnumerica.nativa.datos
 
 import androidx.room.withTransaction
 import es.rafael.calcnumerica.core.expr.DefinicionGuardada
+import es.rafael.calcnumerica.core.expr.ModoAngulo
 
 /** [AlmacenSesion] sobre Room. Un dato ilegible (texto corrupto) se omite en vez de tumbar la carga. */
-class AlmacenRoom(private val db: AppDatabase, private val proyecto: Long = PROYECTO_PREDETERMINADO) : AlmacenSesion {
+class AlmacenRoom(private val db: AppDatabase, private val reloj: () -> Long = System::currentTimeMillis) : AlmacenSesion {
 
-    override suspend fun cargarDefiniciones(): List<DefinicionGuardada> {
+    private fun modo(texto: String) = if (texto == ModoAngulo.GRADOS.name) ModoAngulo.GRADOS else ModoAngulo.RADIANES
+
+    private fun ProyectoEntidad.aProyecto() = Proyecto(id, nombre, modo(modoAngulo))
+
+    override suspend fun proyectos(): List<Proyecto> = db.proyectos().todos().map { it.aProyecto() }
+
+    override suspend fun proyectoActivo(): Long? = db.ajustes().obtener(ClaveAjuste.PROYECTO_ACTIVO)?.toLongOrNull()
+
+    override suspend fun establecerProyectoActivo(id: Long) = db.ajustes().poner(AjusteEntidad(ClaveAjuste.PROYECTO_ACTIVO, id.toString()))
+
+    override suspend fun crearProyecto(nombre: String, modoAngulo: ModoAngulo): Proyecto {
+        val ahora = reloj()
+        val id = db.proyectos().insertar(ProyectoEntidad(nombre = nombre, modoAngulo = modoAngulo.name, creado = ahora, modificado = ahora))
+        return Proyecto(id, nombre, modoAngulo)
+    }
+
+    override suspend fun renombrarProyecto(id: Long, nombre: String) = db.proyectos().renombrar(id, nombre, reloj())
+
+    override suspend fun guardarModoAngulo(id: Long, modo: ModoAngulo) = db.proyectos().cambiarModoAngulo(id, modo.name, reloj())
+
+    override suspend fun borrarProyecto(id: Long) {
+        db.withTransaction {
+            db.variables().borrarTodas(id)
+            db.funciones().borrarTodas(id)
+            db.recientes().borrarTodos(id)
+            db.proyectos().borrar(id)
+        }
+    }
+
+    override suspend fun cargarDefiniciones(proyecto: Long): List<DefinicionGuardada> {
         val variables = db.variables().todas(proyecto).mapNotNull { v ->
             try {
                 when (v.tipo) {
@@ -24,7 +54,7 @@ class AlmacenRoom(private val db: AppDatabase, private val proyecto: Long = PROY
         return variables + funciones
     }
 
-    override suspend fun guardarDefiniciones(definiciones: List<DefinicionGuardada>) {
+    override suspend fun guardarDefiniciones(proyecto: Long, definiciones: List<DefinicionGuardada>) {
         val variables = definiciones.filter { it !is DefinicionGuardada.Funcion }.mapIndexed { orden, d ->
             when (d) {
                 is DefinicionGuardada.VariableFija -> VariableEntidad(proyecto, d.nombre, TipoVariable.FIJA, null, CodecValor.codificar(d.valor), orden)
@@ -43,7 +73,7 @@ class AlmacenRoom(private val db: AppDatabase, private val proyecto: Long = PROY
         }
     }
 
-    override suspend fun cargarRecientes(): List<Reciente> = db.recientes().todos(proyecto).mapNotNull { r ->
+    override suspend fun cargarRecientes(proyecto: Long): List<Reciente> = db.recientes().todos(proyecto).mapNotNull { r ->
         try {
             Reciente(r.id, CodecValor.decodificar(r.valorJson), r.expresion, r.fijado)
         } catch (e: IllegalArgumentException) {
@@ -51,7 +81,7 @@ class AlmacenRoom(private val db: AppDatabase, private val proyecto: Long = PROY
         }
     }
 
-    override suspend fun guardarRecientes(recientes: List<Reciente>) {
+    override suspend fun guardarRecientes(proyecto: Long, recientes: List<Reciente>) {
         val filas = recientes.mapIndexed { orden, r -> RecienteEntidad(proyecto, r.id, CodecValor.codificar(r.valor), r.expresion, r.fijado, orden) }
         db.withTransaction {
             db.recientes().borrarTodos(proyecto)
@@ -61,9 +91,14 @@ class AlmacenRoom(private val db: AppDatabase, private val proyecto: Long = PROY
 
     override suspend fun borrarTodo() {
         db.withTransaction {
-            db.variables().borrarTodas(proyecto)
-            db.funciones().borrarTodas(proyecto)
-            db.recientes().borrarTodos(proyecto)
+            db.variables().borrarTodasLasDeTodos()
+            db.funciones().borrarTodasLasDeTodos()
+            db.recientes().borrarTodosLosDeTodos()
+            db.proyectos().borrarTodos()
+            db.ajustes().borrarTodos()
+            val ahora = reloj()
+            val id = db.proyectos().insertar(ProyectoEntidad(nombre = AppDatabase.NOMBRE_PROYECTO_INICIAL, modoAngulo = ModoAngulo.RADIANES.name, creado = ahora, modificado = ahora))
+            db.ajustes().poner(AjusteEntidad(ClaveAjuste.PROYECTO_ACTIVO, id.toString()))
         }
     }
 }

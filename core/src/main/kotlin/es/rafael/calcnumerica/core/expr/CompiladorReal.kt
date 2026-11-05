@@ -176,8 +176,11 @@ private class Compilador(private val contexto: Contexto, modo: ModoAngulo) {
     }
 
     /** El valor actual de una variable (viva o no), `Ans` o `e<N>`, que debe ser real. */
+    private fun valorDeContexto(nombre: String, pos: Int): Valor =
+        Evaluador(contexto, ContextoLimitado(Limites.Predeterminados), ajustes).evaluar(Identificador(pos, nombre))
+
     private fun constanteDeContexto(nombre: String, pos: Int): NodoReal {
-        val v = Evaluador(contexto, ContextoLimitado(Limites.Predeterminados), ajustes).evaluar(Identificador(pos, nombre))
+        val v = valorDeContexto(nombre, pos)
         return when (v) {
             is Valor.Escalar -> const(v.valor)
             else -> falla(pos, "«$nombre» no es un número real (es ${Tipos.nombre(v)}), no puede ser parte de una función real")
@@ -194,10 +197,21 @@ private class Compilador(private val contexto: Contexto, modo: ModoAngulo) {
             Funciones.comprobarAridad(f, n.args.size, n.pos)
             return incorporada(nombre, n.args.map { compilar(it, locales) }, n.pos)
         }
+        if (contexto.variable(nombre) != null) {
+            val valor = valorDeContexto(nombre, n.pos)
+            if (valor is Valor.FuncionTabulada) return tabulada(valor, n, locales)
+        }
         if (Nombres.esConstante(nombre) || Nombres.esDeSesion(nombre) || contexto.variable(nombre) != null) {
             return producto(identificador(Identificador(n.pos, nombre), locales), n, locales)
         }
         throw ErrorEvaluacion(ErrorNumerico.NombreNoDefinido(n.pos, nombre, null))
+    }
+
+    /** `t(x)` con `t` una función tabulada: interpolación lineal por tramos; fuera de su dominio, NaN (no definida). */
+    private fun tabulada(ft: Valor.FuncionTabulada, n: Llamada, locales: Map<String, Int>): NodoReal {
+        if (n.args.size != 1) falla(n.pos, "«${n.nombre}» es una función tabulada de una variable: se llama con un argumento")
+        val arg = compilar(n.args[0], locales)
+        return NodoReal { x -> fin(ft.evaluar(arg.ev(x)) ?: Double.NaN) }
     }
 
     /** `x(2)` con `x` variable: el producto x·2. */
