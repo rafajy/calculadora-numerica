@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import es.rafael.calcnumerica.core.expr.ModoAngulo
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ejecucion.EstadoTrabajo
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
@@ -38,9 +39,10 @@ class AccionesDiagnostico(
     val onSumar1e9ConLimite: () -> Unit,
     val onCancelar: () -> Unit,
     val onEntorno: () -> Unit,
+    val onModoAngulo: (ModoAngulo) -> Unit = {},
 ) {
     companion object {
-        val Vacias = AccionesDiagnostico({}, {}, {}, {}, {}, {})
+        val Vacias = AccionesDiagnostico({}, {}, {}, {}, {}, {}, {})
     }
 }
 
@@ -57,6 +59,7 @@ fun DiagnosticoScreen(onEntorno: () -> Unit, viewModel: DiagnosticoViewModel = v
             onSumar1e9ConLimite = { viewModel.sumar(DiagnosticoViewModel.DIEZ_A_LA_9, maxTiempoMs = 2_000L) },
             onCancelar = viewModel::cancelar,
             onEntorno = onEntorno,
+            onModoAngulo = viewModel::cambiarModoAngulo,
         ),
     )
 }
@@ -91,7 +94,7 @@ fun DiagnosticoContenido(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SeccionExpresion(estado, acciones.onCalcular)
+            SeccionExpresion(estado, acciones.onCalcular, acciones.onModoAngulo)
             HorizontalDivider()
             Text(stringResource(R.string.diag_sumas_titulo), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.diag_intro), style = MaterialTheme.typography.bodyMedium)

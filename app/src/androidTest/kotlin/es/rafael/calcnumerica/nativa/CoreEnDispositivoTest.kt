@@ -12,7 +12,10 @@ import es.rafael.calcnumerica.core.common.SumaCompensada
 import es.rafael.calcnumerica.core.common.Trabajo
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.common.ejecutarProtegido
+import es.rafael.calcnumerica.core.expr.Analizado
+import es.rafael.calcnumerica.core.expr.CompiladorReal
 import es.rafael.calcnumerica.core.expr.Interprete
+import es.rafael.calcnumerica.core.expr.ModoAngulo
 import es.rafael.calcnumerica.core.testutil.ReferenciasFunciones
 import es.rafael.calcnumerica.core.testutil.assertCercano
 import es.rafael.calcnumerica.core.testutil.assertEnUlps
@@ -140,9 +143,42 @@ class CoreEnDispositivoTest {
     fun lasVariablesLasFuncionesYLosCiclosFuncionanEnART() {
         val i = Interprete()
         assertIs<Resultado.Exito<Valor>>(i.ejecutar("a=3; b=a^2+1; f(x)=x^2+1"))
-        assertEquals(Valor.Escalar(50.0), assertIs<Resultado.Exito<Valor>>(i.ejecutar("b*f(2)")).valor)
+        assertEquals(50.0, (assertIs<Resultado.Exito<Valor>>(i.ejecutar("b*f(2)")).valor as Valor.Escalar).valor)
         assertIs<ErrorNumerico.DependenciaCircular>(assertIs<Resultado.Fallo>(i.ejecutar("a=b")).error)
         assertIs<ErrorNumerico.ExpresionInvalida>(assertIs<Resultado.Fallo>(i.ejecutar("2+*3")).error)
+    }
+
+    @Test
+    fun losExactosLosComplejosYLosGradosFuncionanEnART() {
+        val i = Interprete()
+        fun valor(t: String) = (assertIs<Resultado.Exito<Valor>>(i.ejecutar(t), t)).valor
+        // SPEC §3: exactos demostrables, sin redondear a 0 «porque es pequeño»
+        assertEquals(0.0, (valor("sin(pi)") as Valor.Escalar).valor)
+        assertEquals(0.0, (valor("cos(pi/2)") as Valor.Escalar).valor)
+        assertEquals(0.5, (valor("sin(pi/6)") as Valor.Escalar).valor)
+        assertEnUlps(1e-20, (valor("sin(1e-20)") as Valor.Escalar).valor, 0)
+        assertEnUlps(6.123233995736766e-17, (valor("cos(1.5707963267948966)") as Valor.Escalar).valor, 1)
+        assertIs<ErrorNumerico.EvaluacionFallida>(assertIs<Resultado.Fallo>(i.ejecutar("tan(pi/2)")).error)
+        // complejos
+        val raiz = valor("sqrt(-4)")
+        assertEquals(Valor.Complejo(0.0, 2.0, es.rafael.calcnumerica.core.common.Exacto.CERO, es.rafael.calcnumerica.core.common.Exacto.Racional(2, 1)), raiz)
+        assertEquals(-1.0, (valor("e^(i*pi)") as Valor.Escalar).valor)
+        // grados
+        i.contexto.modoAngulo = ModoAngulo.GRADOS
+        assertEquals(0.5, (valor("sin(30)") as Valor.Escalar).valor)
+        assertEquals(30.0, (valor("asin(0.5)") as Valor.Escalar).valor)
+    }
+
+    @Test
+    fun laFuncionCompiladaDaLoMismoQueElEvaluadorEnART() {
+        val i = Interprete()
+        i.ejecutar("a=2; f(x)=sin(x)*exp(-x)+a*sqrt(x)")
+        val f = (assertIs<Analizado.Ok<es.rafael.calcnumerica.core.expr.FuncionReal>>(CompiladorReal.compilarFuncion("f", i.contexto))).valor
+        for (x in listOf(0.3, 1.0, 2.5, 7.0)) {
+            val esperado = Math.sin(x) * Math.exp(-x) + 2.0 * Math.sqrt(x)
+            assertEnUlps(esperado, f.evaluar(x), 4)
+        }
+        assertTrue(f.evaluar(-1.0).isNaN(), "fuera del dominio real: NaN")
     }
 
     @Test

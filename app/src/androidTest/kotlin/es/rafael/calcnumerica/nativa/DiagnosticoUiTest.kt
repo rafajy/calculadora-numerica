@@ -84,6 +84,22 @@ class DiagnosticoUiTest {
     }
 
     @Test
+    fun elModoDeAnguloCambiaElResultadoYUnComplejoSeMuestraConSuParteImaginaria() {
+        calcular("sin(30)")
+        regla.waitUntil(timeoutMillis = 30_000) { existe("texto_valor_expr") }
+        regla.onNodeWithTag("texto_valor_expr").assertTextContains("-0,98803162409", substring = true)
+        regla.onNodeWithTag("modo_grados").performClick()
+        calcular("sin(30)")
+        regla.waitUntil(timeoutMillis = 30_000) { existe("texto_exacto_expr") }
+        regla.onNodeWithTag("texto_valor_expr").assertTextContains("0,5", substring = true)
+        regla.onNodeWithTag("texto_exacto_expr").assertTextContains("1/2", substring = true)
+        regla.onNodeWithTag("modo_radianes").performClick()
+        calcular("sqrt(-4)")
+        regla.waitUntil(timeoutMillis = 30_000) { regla.onAllNodesWithTag("texto_valor_expr").fetchSemanticsNodes().isNotEmpty() }
+        regla.onNodeWithTag("texto_valor_expr").assertTextContains("0 + 2i", substring = true)
+    }
+
+    @Test
     fun unErrorDeSintaxisSenalaElCaracterConUnMarcador() {
         calcular("2+*3")
         regla.waitUntil(timeoutMillis = 30_000) { existe("tarjeta_error_expresion") }

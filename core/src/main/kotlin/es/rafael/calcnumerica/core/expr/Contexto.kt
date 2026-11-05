@@ -35,6 +35,16 @@ class Contexto {
         val dependencias: Set<String>,
     )
 
+    /**
+     * Unidad de los ángulos. Se guarda por proyecto (2C). Una variable viva o una función se evalúan con el
+     * modo vigente en el momento de usarlas, no con el de cuando se definieron.
+     */
+    var modoAngulo: ModoAngulo = ModoAngulo.RADIANES
+        @Synchronized get() = field
+        @Synchronized set(valor) {
+            field = valor
+        }
+
     private val variables = LinkedHashMap<String, Definicion>()
     private val funciones = LinkedHashMap<String, FuncionUsuario>()
     private val sesion = ArrayList<Valor>()

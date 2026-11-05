@@ -19,6 +19,7 @@ import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ui.aTexto
 import es.rafael.calcnumerica.nativa.ui.comoTexto
+import es.rafael.calcnumerica.nativa.ui.exactoComoTexto
 import es.rafael.calcnumerica.nativa.ui.conDecimales
 import es.rafael.calcnumerica.nativa.ui.nombreRes
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
@@ -53,6 +54,9 @@ fun ResultadoCard(
                     for (salida in resultado.valor.salidas()) {
                         val v = salida.valor
                         Text(stringResource(R.string.res_valor, v.comoTexto()), style = EstiloNumerico, modifier = Modifier.testTag("texto_valor$sufijo"))
+                        v.exactoComoTexto()?.let {
+                            Text(stringResource(R.string.res_exacto, it), style = EstiloNumerico, modifier = Modifier.testTag("texto_exacto$sufijo"))
+                        }
                         if (referencia != null && v is Valor.Escalar) {
                             Text(stringResource(R.string.diag_referencia, referencia.aTexto()), style = EstiloNumerico)
                             Text(stringResource(R.string.diag_diferencia, (v.valor - referencia).aTexto()), style = EstiloNumerico)

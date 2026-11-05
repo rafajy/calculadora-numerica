@@ -29,14 +29,17 @@ sealed interface Valor : ConSalidas {
 
     override fun salidas(): List<Salida> = listOf(Salida("Resultado", this))
 
-    /** Número real. */
-    data class Escalar(val valor: Double) : Valor {
+    /**
+     * Número real. [exacto] es su valor exacto conocido, si lo hay (ver [Exacto]); la igualdad lo incluye:
+     * un `π/2` exacto y un `1.5707963267948966` suelto no son lo mismo (sus cosenos difieren).
+     */
+    data class Escalar(val valor: Double, val exacto: Exacto? = null) : Valor {
         override fun esFinito() = valor.isFinite()
         override fun tieneNaN() = valor.isNaN()
     }
 
-    /** Número complejo `re + im·i`. */
-    data class Complejo(val re: Double, val im: Double) : Valor {
+    /** Número complejo `re + im·i`, con la exactitud conocida de cada componente. */
+    data class Complejo(val re: Double, val im: Double, val exactoRe: Exacto? = null, val exactoIm: Exacto? = null) : Valor {
         override fun esFinito() = re.isFinite() && im.isFinite()
         override fun tieneNaN() = re.isNaN() || im.isNaN()
     }

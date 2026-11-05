@@ -8,6 +8,7 @@ import es.rafael.calcnumerica.core.common.SumaCompensada
 import es.rafael.calcnumerica.core.common.Trabajo
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.expr.Interprete
+import es.rafael.calcnumerica.core.expr.ModoAngulo
 import es.rafael.calcnumerica.nativa.ejecucion.EjecutorCalculos
 import es.rafael.calcnumerica.nativa.ejecucion.EstadoTrabajo
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,7 @@ data class EstadoDiagnostico(
     val ans: Valor? = null,
     val variables: List<LineaVariable> = emptyList(),
     val funciones: List<String> = emptyList(),
+    val modoAngulo: ModoAngulo = ModoAngulo.RADIANES,
 )
 
 class DiagnosticoViewModel : ViewModel() {
@@ -66,6 +68,12 @@ class DiagnosticoViewModel : ViewModel() {
                 )
             }
         }
+    }
+
+    /** Radianes o grados para `sin`, `cos`, `tan`, sus inversas y `arg`; afecta a lo que se calcule a partir de ahora. */
+    fun cambiarModoAngulo(modo: ModoAngulo) {
+        interprete.contexto.modoAngulo = modo
+        _estado.update { it.copy(modoAngulo = modo) }
     }
 
     private class VistaSesion(val ans: Valor?, val variables: List<LineaVariable>, val funciones: List<String>)

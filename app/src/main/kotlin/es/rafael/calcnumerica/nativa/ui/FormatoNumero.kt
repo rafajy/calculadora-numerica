@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui
 
+import es.rafael.calcnumerica.core.common.Exacto
 import es.rafael.calcnumerica.core.common.Valor
 import java.text.NumberFormat
 import java.util.Locale
@@ -18,10 +19,35 @@ fun Long.agrupado(): String = NumberFormat.getIntegerInstance(ES).format(this)
 
 fun Double.conDecimales(n: Int): String = String.format(ES, "%.${n}f", this)
 
+private fun complejoATexto(re: String, negativo: Boolean, im: String) = "$re ${if (negativo) "−" else "+"} ${im}i"
+
+/**
+ * El valor exacto demostrable de un número (`π/6`, `3/10`, `1/2 + 3i`), o `null` si no hay etiqueta o no añade
+ * nada al decimal que ya se muestra (un 5 exacto es «5»). Es lo que distingue `sin(pi)` = 0 exacto de 1,2e-16.
+ */
+fun Valor.exactoComoTexto(): String? {
+    val texto = when (this) {
+        is Valor.Escalar -> exacto?.aTexto()
+        is Valor.Complejo -> {
+            val r = exactoRe
+            val i = exactoIm
+            if (r == null || i == null) null else complejoATexto(r.aTexto(), i.num < 0, i.valorAbsoluto().aTexto())
+        }
+        else -> null
+    }
+    return texto?.takeIf { it != comoTexto() }
+}
+
+private fun Exacto.valorAbsoluto(): Exacto = when {
+    num >= 0 -> this
+    this is Exacto.Racional -> Exacto.Racional(-num, den)
+    else -> Exacto.MultiploDePi(-num, den)
+}
+
 /** Presentación provisional de un [Valor]; el formato final (redondeo, notación) llega en la fase 2B. */
 fun Valor.comoTexto(): String = when (this) {
     is Valor.Escalar -> valor.aTexto()
-    is Valor.Complejo -> "${re.aTexto()} ${if (im < 0) "−" else "+"} ${abs(im).aTexto()}i"
+    is Valor.Complejo -> complejoATexto(re.aTexto(), im < 0, abs(im).aTexto())
     is Valor.Vector -> (0 until tamano).joinToString(", ", "[", "]") { this[it].aTexto() }
     is Valor.Matriz -> (0 until filas).joinToString(", ", "[", "]") { i ->
         (0 until columnas).joinToString(", ", "[", "]") { j -> this[i, j].aTexto() }

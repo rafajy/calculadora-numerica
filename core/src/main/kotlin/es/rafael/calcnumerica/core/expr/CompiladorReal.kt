@@ -1,0 +1,334 @@
+package es.rafael.calcnumerica.core.expr
+
+import es.rafael.calcnumerica.core.common.ContextoLimitado
+import es.rafael.calcnumerica.core.common.ErrorNumerico
+import es.rafael.calcnumerica.core.common.Limites
+import es.rafael.calcnumerica.core.common.Valor
+import kotlin.math.abs
+
+/** Resultado de analizar o compilar una expresión: lo pedido, o el error tipado con su posición. */
+sealed interface Analizado<out T> {
+    class Ok<out T>(val valor: T) : Analizado<T>
+    class Error(val error: ErrorNumerico) : Analizado<Nothing>
+}
+
+/**
+ * Una expresión real compilada: `DoubleArray → Double` sin asignaciones por nodo, para los métodos
+ * numéricos y los gráficos, que la llaman millones de veces.
+ *
+ * Contrato: devuelve un número finito o `NaN`, nunca un infinito ni una excepción. `NaN` significa «la función
+ * no está definida en este punto» (división por cero, raíz de un negativo, resultado complejo, desbordamiento…) y
+ * el método que la use lo convierte en `ErrorNumerico.FuncionNoDefinida`, no en un complejo silencioso.
+ *
+ * Es IEEE puro: sin etiquetas exactas (`sin(pi)` da 1,2·10⁻¹⁶, como cualquier función evaluada en el `double`
+ * más cercano a π). El modo de ángulo es el vigente al compilar.
+ */
+class FuncionReal internal constructor(val variables: List<String>, private val raiz: NodoReal) {
+    val aridad: Int get() = variables.size
+
+    fun evaluar(x: DoubleArray): Double {
+        require(x.size == variables.size) { "se esperaban ${variables.size} valores y llegaron ${x.size}" }
+        val r = raiz.ev(x)
+        return if (r.isFinite()) r else Double.NaN
+    }
+
+    fun evaluar(x: Double): Double = evaluar(doubleArrayOf(x))
+
+    override fun toString() = "FuncionReal(${variables.joinToString(", ")})"
+}
+
+internal fun interface NodoReal {
+    fun ev(x: DoubleArray): Double
+}
+
+/**
+ * Compila el mismo árbol (AST) que usa el evaluador completo a una [FuncionReal]. Las variables libres de la
+ * expresión son [variables] (en ese orden); el resto de nombres se resuelve en el [Contexto]:
+ * una variable se sustituye por su valor actual (debe ser un número real), una función de usuario se compila
+ * una sola vez y se llama con su propio marco, `Ans`/`e<N>` valen lo que valen ahora.
+ *
+ * Una expresión con vectores, matrices, índices o números complejos no es una función real: error tipado.
+ * Una función de usuario cuyas llamadas se encadenan en cascada (`f2 = f1 + f1`, `f3 = f2 + f2`…) cuesta
+ * una evaluación por llamada, sin la memoización del evaluador.
+ */
+object CompiladorReal {
+    fun compilar(
+        fuente: String,
+        variables: List<String>,
+        contexto: Contexto = Contexto(),
+        modoAngulo: ModoAngulo = contexto.modoAngulo,
+    ): Analizado<FuncionReal> {
+        val nodo = when (val parseo = Parser.parsear(fuente)) {
+            is Parseo.Error -> return Analizado.Error(parseo.error)
+            is Parseo.Ok -> (parseo.sentencias.singleOrNull() as? SentenciaExpresion)?.nodo
+                ?: return Analizado.Error(ErrorNumerico.ExpresionInvalida(0, "se esperaba una sola expresión, sin asignaciones ni definiciones"))
+        }
+        return sinFallar { FuncionReal(variables, Compilador(contexto, modoAngulo).raiz(nodo, variables)) }
+    }
+
+    /** Compila la función de usuario [nombre] (`f(x,y)=…`): sus parámetros son las variables. */
+    fun compilarFuncion(nombre: String, contexto: Contexto, modoAngulo: ModoAngulo = contexto.modoAngulo): Analizado<FuncionReal> {
+        val f = synchronized(contexto) { contexto.funcion(nombre) }
+            ?: return Analizado.Error(ErrorNumerico.NombreNoDefinido(0, nombre, null))
+        return sinFallar { FuncionReal(f.parametros, Compilador(contexto, modoAngulo).raiz(f.cuerpo, f.parametros)) }
+    }
+
+    private inline fun <T> sinFallar(cuerpo: () -> T): Analizado<T> = try {
+        Analizado.Ok(cuerpo())
+    } catch (e: ErrorEvaluacion) {
+        Analizado.Error(e.error)
+    }
+}
+
+private fun fin(r: Double): Double = if (r.isFinite()) (if (r == 0.0) 0.0 else r) else Double.NaN
+
+private class Compilador(private val contexto: Contexto, modo: ModoAngulo) {
+    private val grados = modo == ModoAngulo.GRADOS
+    private val ajustes = Ajustes(modo, exactos = false)
+    private val compiladas = HashMap<String, NodoReal>()
+    private var profundidad = 0
+
+    fun raiz(n: Nodo, variables: List<String>): NodoReal = synchronized(contexto) {
+        compilar(n, variables.withIndex().associate { it.value to it.index })
+    }
+
+    private fun const(v: Double): NodoReal {
+        val c = fin(v)
+        return NodoReal { c }
+    }
+
+    private fun angulo(r: Double) = if (grados) r * GRADOS_POR_RADIAN else r
+
+    private fun compilar(n: Nodo, locales: Map<String, Int>): NodoReal = when (n) {
+        is Numero -> const(n.valor)
+        is Identificador -> identificador(n, locales)
+        is Unario -> {
+            val a = compilar(n.operando, locales)
+            if (n.op == OpUnario.NEG) NodoReal { x -> fin(-a.ev(x)) } else a
+        }
+        is Postfijo -> {
+            val a = compilar(n.operando, locales)
+            if (n.op == OpPostfijo.PORCENTAJE) NodoReal { x -> fin(a.ev(x) / 100.0) }
+            else NodoReal { x -> fin(factorial(a.ev(x))) }
+        }
+        is Binario -> binario(n, locales)
+        is Llamada -> llamada(n, locales)
+        is LiteralLista, is Indexado -> falla(n.pos, "una función real no admite vectores, matrices ni índices")
+    }
+
+    // ---------- operadores (la espina izquierda en bucle: 4000 sumandos no consumen pila) ----------
+
+    private fun binario(raiz: Binario, locales: Map<String, Int>): NodoReal {
+        val espina = ArrayList<Binario>()
+        var actual: Nodo = raiz
+        while (actual is Binario) {
+            espina.add(actual)
+            actual = actual.izq
+        }
+        val pasos = espina.size
+        val ops = Array(pasos) { espina[pasos - 1 - it].op }
+        val derechos = Array(pasos) { compilar(espina[pasos - 1 - it].der, locales) }
+        val exponencial = actual is Identificador && actual.nombre == "e" && "e" !in locales && ops[0] == OpBinario.POT
+        val primero = if (exponencial) const(0.0) else compilar(actual, locales)
+        return NodoReal { x ->
+            var acumulado = primero.ev(x)
+            for (k in 0 until pasos) {
+                if (acumulado.isNaN()) return@NodoReal Double.NaN
+                val d = derechos[k].ev(x)
+                if (d.isNaN()) return@NodoReal Double.NaN
+                acumulado = if (k == 0 && exponencial) Math.exp(d) else aplicar(ops[k], acumulado, d)
+                acumulado = fin(acumulado)
+            }
+            acumulado
+        }
+    }
+
+    private fun aplicar(op: OpBinario, a: Double, b: Double): Double = when (op) {
+        OpBinario.SUMA -> a + b
+        OpBinario.RESTA -> a - b
+        OpBinario.MULT -> a * b
+        OpBinario.DIV -> if (b == 0.0) Double.NaN else a / b
+        OpBinario.POT -> potencia(a, b)
+    }
+
+    private fun potencia(a: Double, b: Double): Double = if (a == 0.0 && b < 0.0) Double.NaN else Math.pow(a, b)
+
+    private fun factorial(a: Double): Double = try {
+        Mat.factorial(a, 0)
+    } catch (e: ErrorEvaluacion) {
+        Double.NaN
+    }
+
+    // ---------- nombres ----------
+
+    private fun identificador(n: Identificador, locales: Map<String, Int>): NodoReal {
+        val nombre = n.nombre
+        locales[nombre]?.let { k -> return NodoReal { x -> x[k] } }
+        return when {
+            nombre == Nombres.ANS || Nombres.esResultadoSesion(nombre) -> constanteDeContexto(nombre, n.pos)
+            nombre == "pi" -> const(Math.PI)
+            nombre == "e" -> const(Math.E)
+            nombre == "i" -> falla(n.pos, "la unidad imaginaria «i» no es un número real")
+            contexto.variable(nombre) != null -> constanteDeContexto(nombre, n.pos)
+            contexto.funcion(nombre) != null || Funciones.existe(nombre) -> falla(n.pos, "«$nombre» es una función: escríbela con paréntesis, p. ej. $nombre(…)")
+            else -> throw ErrorEvaluacion(ErrorNumerico.NombreNoDefinido(n.pos, nombre, Nombres.sugerirProducto(nombre) { it in locales || contexto.variable(it) != null || it == "pi" || it == "e" }))
+        }
+    }
+
+    /** El valor actual de una variable (viva o no), `Ans` o `e<N>`, que debe ser real. */
+    private fun constanteDeContexto(nombre: String, pos: Int): NodoReal {
+        val v = Evaluador(contexto, ContextoLimitado(Limites.Predeterminados), ajustes).evaluar(Identificador(pos, nombre))
+        return when (v) {
+            is Valor.Escalar -> const(v.valor)
+            else -> falla(pos, "«$nombre» no es un número real (es ${Tipos.nombre(v)}), no puede ser parte de una función real")
+        }
+    }
+
+    // ---------- llamadas ----------
+
+    private fun llamada(n: Llamada, locales: Map<String, Int>): NodoReal {
+        val nombre = n.nombre
+        if (nombre in locales) return producto(identificador(Identificador(n.pos, nombre), locales), n, locales)
+        contexto.funcion(nombre)?.let { return usuario(it, n, locales) }
+        Funciones.buscar(nombre)?.let { f ->
+            Funciones.comprobarAridad(f, n.args.size, n.pos)
+            return incorporada(nombre, n.args.map { compilar(it, locales) }, n.pos)
+        }
+        if (Nombres.esConstante(nombre) || Nombres.esDeSesion(nombre) || contexto.variable(nombre) != null) {
+            return producto(identificador(Identificador(n.pos, nombre), locales), n, locales)
+        }
+        throw ErrorEvaluacion(ErrorNumerico.NombreNoDefinido(n.pos, nombre, null))
+    }
+
+    /** `x(2)` con `x` variable: el producto x·2. */
+    private fun producto(izq: NodoReal, n: Llamada, locales: Map<String, Int>): NodoReal {
+        if (n.args.size != 1) falla(n.pos, "«${n.nombre}» es una variable, no una función (para multiplicar usa *)")
+        val der = compilar(n.args[0], locales)
+        return NodoReal { x -> fin(izq.ev(x) * der.ev(x)) }
+    }
+
+    private fun usuario(f: Contexto.FuncionUsuario, n: Llamada, locales: Map<String, Int>): NodoReal {
+        if (n.args.size != f.parametros.size) {
+            falla(n.pos, "${f.nombre} espera ${if (f.parametros.size == 1) "1 argumento" else "${f.parametros.size} argumentos"}, pero recibió ${n.args.size}")
+        }
+        val args = n.args.map { compilar(it, locales) }.toTypedArray()
+        val cuerpo = compiladas[f.nombre] ?: run {
+            if (profundidad >= MAX_LLAMADAS) falla(n.pos, "las llamadas anidadas superan la profundidad máxima ($MAX_LLAMADAS)")
+            profundidad++
+            try {
+                compilar(f.cuerpo, f.parametros.withIndex().associate { it.value to it.index }).also { compiladas[f.nombre] = it }
+            } catch (e: ErrorEvaluacion) {
+                throw ErrorEvaluacion(ErrorNumerico.EvaluacionFallida(n.pos, "en «${f.nombre}»: " + detalle(e.error)))
+            } finally {
+                profundidad--
+            }
+        }
+        val k = args.size
+        return NodoReal { x ->
+            val marco = DoubleArray(k)
+            for (j in 0 until k) marco[j] = args[j].ev(x)
+            fin(cuerpo.ev(marco))
+        }
+    }
+
+    private fun detalle(error: ErrorNumerico): String = when (error) {
+        is ErrorNumerico.EvaluacionFallida -> error.detalle
+        is ErrorNumerico.ExpresionInvalida -> error.detalle
+        is ErrorNumerico.NombreNoDefinido -> "«${error.nombre}» no está definido"
+        else -> error.mensaje
+    }
+
+    // ---------- funciones integradas (IEEE puro; fuera de su dominio real: NaN) ----------
+
+    // Un NaN nunca «se recupera»: Math.pow(NaN, 0) o Math.pow(1, NaN) valen 1 en IEEE, sign(NaN) valdría 0…
+    private inline fun u(a: NodoReal, crossinline f: (Double) -> Double) = NodoReal { x ->
+        val v = a.ev(x)
+        if (v.isNaN()) Double.NaN else fin(f(v))
+    }
+
+    private inline fun b(a: NodoReal, c: NodoReal, crossinline f: (Double, Double) -> Double) = NodoReal { x ->
+        val v = a.ev(x)
+        val w = c.ev(x)
+        if (v.isNaN() || w.isNaN()) Double.NaN else fin(f(v, w))
+    }
+
+    private fun esEnteroImpar(n: Double) = n == Math.floor(n) && n % 2.0 != 0.0
+
+    private fun dominio(f: () -> Double): Double = try {
+        f()
+    } catch (e: ErrorEvaluacion) {
+        Double.NaN
+    }
+
+    private fun incorporada(nombre: String, a: List<NodoReal>, pos: Int): NodoReal {
+        val a0 = a[0]
+        return when (nombre) {
+            "sin" -> u(a0) { Math.sin(if (grados) it * RADIANES_POR_GRADO else it) }
+            "cos" -> u(a0) { Math.cos(if (grados) it * RADIANES_POR_GRADO else it) }
+            "tan" -> u(a0) { Math.tan(if (grados) it * RADIANES_POR_GRADO else it) }
+            "asin" -> u(a0) { if (abs(it) > 1.0) Double.NaN else angulo(Math.asin(it)) }
+            "acos" -> u(a0) { if (abs(it) > 1.0) Double.NaN else angulo(Math.acos(it)) }
+            "atan" -> u(a0) { angulo(Math.atan(it)) }
+            "atan2" -> b(a0, a[1]) { y, x -> angulo(Math.atan2(y, x)) }
+            "sinh" -> u(a0) { Math.sinh(it) }
+            "cosh" -> u(a0) { Math.cosh(it) }
+            "tanh" -> u(a0) { Math.tanh(it) }
+            "asinh" -> u(a0) { Mat.asinh(it) }
+            "acosh" -> u(a0) { if (it < 1.0) Double.NaN else Mat.acosh(it) }
+            "atanh" -> u(a0) { if (abs(it) >= 1.0) Double.NaN else Mat.atanh(it) }
+            "deg" -> u(a0) { Math.toDegrees(it) }
+            "rad" -> u(a0) { Math.toRadians(it) }
+            "exp" -> u(a0) { Math.exp(it) }
+            "ln" -> u(a0) { if (it > 0.0) Math.log(it) else Double.NaN }
+            "log2" -> u(a0) { if (it > 0.0) Mat.log2(it) else Double.NaN }
+            "log" ->
+                if (a.size == 1) u(a0) { if (it > 0.0) Math.log10(it) else Double.NaN }
+                else b(a0, a[1]) { x, base -> if (x > 0.0 && base > 0.0 && base != 1.0) Mat.logBase(x, base) else Double.NaN }
+            "sqrt" -> u(a0) { if (it >= 0.0) Math.sqrt(it) else Double.NaN }
+            "cbrt" -> u(a0) { Math.cbrt(it) }
+            "root" -> b(a0, a[1]) { x, n ->
+                when {
+                    n == 0.0 -> Double.NaN
+                    x >= 0.0 || esEnteroImpar(n) -> dominio { Mat.raiz(x, n, 0) }
+                    else -> potencia(x, 1.0 / n) // x^(1/n) con x < 0: real solo si 1/n es entero
+                }
+            }
+            "pow" -> b(a0, a[1]) { x, y -> potencia(x, y) }
+            "hypot" -> b(a0, a[1]) { x, y -> Math.hypot(x, y) }
+            "abs" -> u(a0) { abs(it) }
+            "sign" -> u(a0) { if (it > 0.0) 1.0 else if (it < 0.0) -1.0 else 0.0 }
+            "floor" -> u(a0) { Math.floor(it) }
+            "ceil" -> u(a0) { Math.ceil(it) }
+            "trunc" -> u(a0) { Mat.truncar(it) }
+            "round" -> u(a0) { Mat.redondear(it) }
+            "mod" -> b(a0, a[1]) { x, y -> if (y == 0.0) Double.NaN else Mat.modulo(x, y, 0) }
+            "rem" -> b(a0, a[1]) { x, y -> if (y == 0.0) Double.NaN else Mat.resto(x, y, 0) }
+            "fact" -> u(a0) { factorial(it) }
+            "nCr" -> b(a0, a[1]) { n, k -> dominio { Mat.combinaciones(n, k, 0) } }
+            "nPr" -> b(a0, a[1]) { n, k -> dominio { Mat.variaciones(n, k, 0) } }
+            "max" -> agregado(a, true)
+            "min" -> agregado(a, false)
+            "re", "conj" -> a0
+            "im" -> u(a0) { 0.0 }
+            "arg" -> u(a0) { if (it < 0.0) (if (grados) 180.0 else Math.PI) else 0.0 }
+            else -> falla(pos, "«$nombre» no está disponible en una función real (necesita el módulo de matrices)")
+        }
+    }
+
+    private fun agregado(a: List<NodoReal>, maximo: Boolean): NodoReal {
+        val args = a.toTypedArray()
+        return NodoReal { x ->
+            var r = args[0].ev(x)
+            for (k in 1 until args.size) {
+                val v = args[k].ev(x)
+                if (v.isNaN() || r.isNaN()) return@NodoReal Double.NaN
+                if (if (maximo) v > r else v < r) r = v
+            }
+            fin(r)
+        }
+    }
+
+    private companion object {
+        const val MAX_LLAMADAS = 200
+    }
+}

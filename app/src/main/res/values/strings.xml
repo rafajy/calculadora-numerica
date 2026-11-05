@@ -26,6 +26,9 @@
     <string name="expr_etiqueta">Expresión</string>
     <string name="expr_ayuda">Ej.: 2^3^2 · 1/2x · a=3; b=a^2+1 · f(x)=x^2+1; f(3) · [[1,2],[3,4]]*[5,6]</string>
     <string name="expr_calcular">Calcular</string>
+    <string name="angulo_titulo">Ángulos</string>
+    <string name="angulo_radianes">Radianes</string>
+    <string name="angulo_grados">Grados</string>
     <string name="expr_error_titulo">Error en la expresión</string>
     <string name="sesion_titulo">Sesión</string>
     <string name="sesion_ans">Ans = %1$s</string>
@@ -37,6 +40,7 @@
     <string name="res_titulo_exito">Resultado</string>
     <string name="res_titulo_fallo">No se obtuvo resultado</string>
     <string name="res_valor">Valor: %1$s</string>
+    <string name="res_exacto">Exacto: %1$s</string>
     <string name="res_error_estimado">Error estimado: absoluto %1$s, relativo %2$s (%3$s)</string>
     <string name="res_residuo">Residuo: %1$s</string>
     <string name="res_sin_dato">no disponible</string>

@@ -3,6 +3,9 @@ package es.rafael.calcnumerica.nativa.ui.diagnostico
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.expr.ModoAngulo
+import es.rafael.calcnumerica.nativa.ui.comoTexto
+import es.rafael.calcnumerica.nativa.ui.exactoComoTexto
 import es.rafael.calcnumerica.core.testutil.assertCercano
 import es.rafael.calcnumerica.nativa.ejecucion.EstadoTrabajo
 import kotlinx.coroutines.Dispatchers
@@ -77,7 +80,7 @@ class DiagnosticoViewModelTest {
         val vm = DiagnosticoViewModel()
         vm.calcular("2^3^2")
         val r = assertIs<Resultado.Exito<Valor>>(vm.esperarSalida("2^3^2").resultado)
-        assertEquals(Valor.Escalar(512.0), r.valor)
+        assertEquals(512.0, (r.valor as Valor.Escalar).valor, 0.0)
     }
 
     @Test
@@ -98,13 +101,13 @@ class DiagnosticoViewModelTest {
         vm.esperarSalida("f(x)=x^2+1")
         vm.calcular("b*f(2)")
         val r = assertIs<Resultado.Exito<Valor>>(vm.esperarSalida("b*f(2)").resultado)
-        assertEquals(Valor.Escalar(50.0), r.valor)
+        assertEquals(50.0, (r.valor as Valor.Escalar).valor, 0.0)
         val e = vm.estado.value
-        assertEquals(Valor.Escalar(50.0), e.ans)
+        assertEquals(50.0, (e.ans as Valor.Escalar).valor, 0.0)
         assertEquals(listOf("a", "b"), e.variables.map { it.nombre })
         assertEquals("3", e.variables[0].fuente) // a=3 se guarda como expresión viva "3" (no depende de nada)
         assertEquals("a^2+1", e.variables[1].fuente)
-        assertEquals(Valor.Escalar(10.0), e.variables[1].valor)
+        assertEquals(10.0, (e.variables[1].valor as Valor.Escalar).valor, 0.0)
         assertEquals(listOf("f(x) = x^2+1"), e.funciones)
     }
 
@@ -114,5 +117,30 @@ class DiagnosticoViewModelTest {
         vm.calcular("2xy")
         val f = assertIs<Resultado.Fallo>(vm.esperarSalida("2xy").resultado)
         assertEquals(1, posicionDelError(f.error))
+    }
+
+    // ---------- fase 1B: complejos, exactos y modo de ángulo ----------
+
+    @Test
+    fun `un complejo y un exacto llegan como resultado`() = runBlocking {
+        val vm = DiagnosticoViewModel()
+        vm.calcular("sqrt(-4)")
+        val c = assertIs<Resultado.Exito<Valor>>(vm.esperarSalida("sqrt(-4)").resultado).valor
+        assertEquals("0 + 2i", c.comoTexto())
+        vm.calcular("sin(pi)")
+        val e = assertIs<Resultado.Exito<Valor>>(vm.esperarSalida("sin(pi)").resultado).valor
+        assertEquals(0.0, (e as Valor.Escalar).valor, 0.0)
+    }
+
+    @Test
+    fun `cambiar el modo de angulo afecta a lo que se calcula despues`() = runBlocking {
+        val vm = DiagnosticoViewModel()
+        assertEquals(ModoAngulo.RADIANES, vm.estado.value.modoAngulo)
+        vm.cambiarModoAngulo(ModoAngulo.GRADOS)
+        assertEquals(ModoAngulo.GRADOS, vm.estado.value.modoAngulo)
+        vm.calcular("sin(30)")
+        val r = assertIs<Resultado.Exito<Valor>>(vm.esperarSalida("sin(30)").resultado).valor
+        assertEquals(0.5, (r as Valor.Escalar).valor, 0.0)
+        assertEquals("1/2", r.exactoComoTexto())
     }
 }

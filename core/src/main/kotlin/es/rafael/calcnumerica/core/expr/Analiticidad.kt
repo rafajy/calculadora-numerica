@@ -1,0 +1,90 @@
+package es.rafael.calcnumerica.core.expr
+
+import es.rafael.calcnumerica.core.common.ErrorNumerico
+
+/**
+ * Resultado de [Analiticidad.analizar]: [analitica] es `true` si la expresión es analítica (derivable en el
+ * sentido complejo) salvo en los cortes de rama de las funciones de [conCortes]; [noAnaliticas] son las
+ * funciones y operadores que la hacen no analítica (`abs`, `floor`, `max`, `!`…).
+ */
+class InformeAnaliticidad(val noAnaliticas: List<String>, val conCortes: List<String>) {
+    val analitica: Boolean get() = noAnaliticas.isEmpty()
+}
+
+/**
+ * Analiticidad ESTRUCTURAL de una expresión: ¿se puede usar el paso complejo `f'(x) ≈ Im f(x+ih)/h` (SPEC §5:
+ * «solo si la expresión es analítica»)? Recorre el árbol (también el cuerpo de las funciones de usuario que
+ * llama) y rechaza lo que no es holomorfo: `abs`, `sign`, redondeos, `mod`/`rem`, `max`/`min`, `hypot`, `atan2`,
+ * `re`/`im`/`conj`/`arg` y la combinatoria (`!`, `fact`, `nCr`, `nPr`).
+ *
+ * Una función con corte de rama (`ln`, `sqrt`, `asin`, `x^y` con exponente no entero…) es analítica fuera de su
+ * corte; se señala en [InformeAnaliticidad.conCortes] para que el módulo de derivadas avise si el punto está en
+ * el eje real negativo o en |x|>1 (donde la función real ni siquiera existe, así que no hay derivada real).
+ */
+object Analiticidad {
+    /** Analíticas en todo su dominio real (derivables con el paso complejo). */
+    internal val ANALITICAS: Set<String> = setOf(
+        "sin", "cos", "tan", "sinh", "cosh", "tanh", "asinh", "exp", "deg", "rad", "cbrt",
+        "asin", "acos", "atan", "acosh", "atanh", "ln", "log", "log2", "sqrt", "root", "pow",
+    )
+
+    /** Analíticas con corte de rama. */
+    internal val CON_CORTES: Set<String> = setOf("asin", "acos", "atan", "acosh", "atanh", "ln", "log", "log2", "sqrt", "root", "pow", "cbrt")
+
+    /** NO analíticas: dependen del módulo, del signo, de un redondeo o de enteros. */
+    internal val NO_ANALITICAS: Set<String> = setOf(
+        "abs", "sign", "floor", "ceil", "trunc", "round", "mod", "rem", "max", "min", "hypot", "atan2",
+        "re", "im", "conj", "arg", "fact", "nCr", "nPr",
+    )
+
+    /** Necesitan el módulo de matrices: no son funciones reales de variable real. */
+    internal val DE_MATRICES: Set<String> = setOf("det", "rank", "trace", "cond", "matnorm")
+
+    fun analizar(fuente: String, variables: List<String>, contexto: Contexto = Contexto()): Analizado<InformeAnaliticidad> {
+        val nodo = when (val parseo = Parser.parsear(fuente)) {
+            is Parseo.Error -> return Analizado.Error(parseo.error)
+            is Parseo.Ok -> (parseo.sentencias.singleOrNull() as? SentenciaExpresion)?.nodo
+                ?: return Analizado.Error(ErrorNumerico.ExpresionInvalida(0, "se esperaba una sola expresión, sin asignaciones ni definiciones"))
+        }
+        return Analizado.Ok(synchronized(contexto) { informe(nodo, variables.toSet(), contexto) })
+    }
+
+    /** Analiza la función de usuario [nombre]. */
+    fun analizarFuncion(nombre: String, contexto: Contexto): Analizado<InformeAnaliticidad> {
+        val f = synchronized(contexto) { contexto.funcion(nombre) }
+            ?: return Analizado.Error(ErrorNumerico.NombreNoDefinido(0, nombre, null))
+        return Analizado.Ok(synchronized(contexto) { informe(f.cuerpo, f.parametros.toSet(), contexto) })
+    }
+
+    private fun informe(raiz: Nodo, locales: Set<String>, contexto: Contexto): InformeAnaliticidad {
+        val no = LinkedHashSet<String>()
+        val cortes = LinkedHashSet<String>()
+        val visitadas = HashSet<String>()
+        val pendientes = ArrayList<Pair<Nodo, Set<String>>>()
+        pendientes.add(raiz to locales)
+        while (pendientes.isNotEmpty()) {
+            val (cuerpo, ambito) = pendientes.removeAt(pendientes.size - 1)
+            cuerpo.recorrer { n ->
+                when (n) {
+                    is Postfijo -> if (n.op == OpPostfijo.FACTORIAL) no.add("!")
+                    is Binario -> if (n.op == OpBinario.POT && !esExponenteEntero(n.der)) cortes.add("^")
+                    is Llamada -> {
+                        val nombre = n.nombre
+                        if (nombre in ambito) return@recorrer
+                        val usuario = contexto.funcion(nombre)
+                        when {
+                            usuario != null -> if (visitadas.add(nombre)) pendientes.add(usuario.cuerpo to usuario.parametros.toSet())
+                            nombre in NO_ANALITICAS -> no.add(nombre)
+                            nombre in DE_MATRICES -> no.add(nombre)
+                            nombre in CON_CORTES -> cortes.add(nombre)
+                        }
+                    }
+                    else -> Unit
+                }
+            }
+        }
+        return InformeAnaliticidad(no.toList(), cortes.toList())
+    }
+
+    private fun esExponenteEntero(n: Nodo): Boolean = n is Numero && n.valor == Math.floor(n.valor)
+}

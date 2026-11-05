@@ -2,6 +2,7 @@ package es.rafael.calcnumerica.core.expr
 
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ErrorNumerico
+import es.rafael.calcnumerica.core.common.Exacto
 import es.rafael.calcnumerica.core.common.Valor
 import kotlin.math.E
 import kotlin.math.PI
@@ -13,10 +14,16 @@ import kotlin.math.floor
  * llamadas ya calculadas, válidas mientras nada cambie) evitan el coste exponencial de definiciones que
  * se apoyan dos veces en la anterior (`f2 = f1 + f1`, `f3 = f2 + f2`…).
  *
+ * El modo de ángulo y si nacen etiquetas exactas se fijan en [ajustes] para toda la sentencia.
+ *
  * Cada nodo cuenta como una evaluación y es un punto de cancelación. Las sumas y productos largos
  * (árbol profundo por la izquierda) se evalúan en bucle, sin recursión.
  */
-internal class Evaluador(private val contexto: Contexto, private val ctx: ContextoCalculo) {
+internal class Evaluador(
+    private val contexto: Contexto,
+    private val ctx: ContextoCalculo,
+    private val ajustes: Ajustes = Ajustes(contexto.modoAngulo),
+) {
     private var locales: Map<String, Valor> = emptyMap()
     private var profundidad = 0
     private val cacheVariables = HashMap<String, Valor>()
@@ -32,15 +39,15 @@ internal class Evaluador(private val contexto: Contexto, private val ctx: Contex
         ctx.contarEvaluaciones()
         ctx.punto()
         return when (n) {
-            is Numero -> Valor.Escalar(n.valor)
+            is Numero -> Valor.Escalar(n.valor, if (ajustes.exactos) n.exacto else null)
             is Identificador -> identificador(n.nombre, n.pos)
             is Unario -> {
                 val v = evaluar(n.operando)
-                if (n.op == OpUnario.NEG) Operaciones.negar(v, n.pos) else Operaciones.positivo(v, n.pos)
+                sinEtiquetasSiHaceFalta(if (n.op == OpUnario.NEG) Operaciones.negar(v, n.pos) else Operaciones.positivo(v, n.pos))
             }
             is Postfijo -> {
                 val v = evaluar(n.operando)
-                if (n.op == OpPostfijo.FACTORIAL) Operaciones.factorial(v, n.pos) else Operaciones.porcentaje(v, n.pos)
+                sinEtiquetasSiHaceFalta(if (n.op == OpPostfijo.FACTORIAL) Operaciones.factorial(v, n.pos) else Operaciones.porcentaje(v, n.pos))
             }
             is Llamada -> llamada(n)
             is LiteralLista -> literal(n)
@@ -63,9 +70,28 @@ internal class Evaluador(private val contexto: Contexto, private val ctx: Contex
             ctx.contarEvaluaciones()
             ctx.punto()
             val derecho = evaluar(b.der)
-            acumulado = Operaciones.aplicar(b.op, acumulado, derecho, b.pos)
+            acumulado = sinEtiquetasSiHaceFalta(
+                if (esExponencial(b)) Funciones.exp(derecho.soloNumero(b.pos), b.pos) else Operaciones.aplicar(b.op, acumulado, derecho, b.pos),
+            )
         }
         return acumulado
+    }
+
+    /** `e^x` es exp(x): la base `e` (constante, no un parámetro) con un exponente que puede ser complejo y exacto. */
+    private fun esExponencial(b: Binario): Boolean {
+        val base = b.izq
+        return b.op == OpBinario.POT && base is Identificador && base.nombre == "e" && !locales.containsKey("e")
+    }
+
+    private fun Valor.soloNumero(pos: Int): Valor =
+        if (esNumero(this)) this else falla(pos, "el exponente de e debe ser un número, no ${Tipos.nombre(this)}")
+
+    /** Sin etiquetas exactas (compilación a IEEE puro) un complejo no debe arrastrar ceros exactos «de sobra». */
+    private fun sinEtiquetasSiHaceFalta(v: Valor): Valor = when {
+        ajustes.exactos -> v
+        v is Valor.Escalar -> if (v.exacto == null) v else Valor.Escalar(v.valor)
+        v is Valor.Complejo -> Valor.Complejo(v.re, v.im)
+        else -> v
     }
 
     // ---------- nombres ----------
@@ -82,9 +108,9 @@ internal class Evaluador(private val contexto: Contexto, private val ctx: Contex
             return contexto.resultadoDeSesion(k) ?: falla(pos, "todavía no hay resultado $nombre (hay ${contexto.numeroResultados})")
         }
         when (nombre) {
-            "pi" -> return Valor.Escalar(PI)
+            "pi" -> return Valor.Escalar(PI, if (ajustes.exactos) Exacto.PI else null)
             "e" -> return Valor.Escalar(E)
-            "i" -> falla(pos, "la unidad imaginaria «i» necesita números complejos (aún no disponibles)")
+            "i" -> return if (ajustes.exactos) Valor.Complejo(0.0, 1.0, Exacto.CERO, Exacto.UNO) else Valor.Complejo(0.0, 1.0)
         }
         if (contexto.variable(nombre) != null) return variable(nombre, pos)
         contexto.funcion(nombre)?.let { return Valor.FuncionDefinida(it.nombre, it.parametros, it.fuente) }
@@ -115,7 +141,7 @@ internal class Evaluador(private val contexto: Contexto, private val ctx: Contex
         }
         Funciones.buscar(nombre)?.let { f ->
             Funciones.comprobarAridad(f, n.args.size, n.pos)
-            return f.cuerpo(n.args.map { evaluar(it) }, n.pos)
+            return sinEtiquetasSiHaceFalta(f.cuerpo(n.args.map { evaluar(it) }, n.pos, ajustes))
         }
         if (Nombres.esConstante(nombre) || Nombres.esDeSesion(nombre) || contexto.variable(nombre) != null) return productoImplicito(n)
         throw ErrorEvaluacion(ErrorNumerico.NombreNoDefinido(n.pos, nombre, null))
@@ -176,7 +202,11 @@ internal class Evaluador(private val contexto: Contexto, private val ctx: Contex
         if (n.conFilas) {
             val filas = n.filas.map { fila ->
                 fila.map { e ->
-                    (evaluar(e) as? Valor.Escalar)?.valor ?: falla(n.pos, "los elementos de una matriz deben ser números")
+                    when (val x = evaluar(e)) {
+                        is Valor.Escalar -> x.valor
+                        is Valor.Complejo -> falla(n.pos, "$SIN_COMPLEJOS_EN_MATRICES")
+                        else -> falla(n.pos, "los elementos de una matriz deben ser números")
+                    }
                 }
             }
             return Valor.Matriz(filas.size, filas[0].size, filas.flatten().toDoubleArray())
@@ -184,6 +214,7 @@ internal class Evaluador(private val contexto: Contexto, private val ctx: Contex
         val elementos = n.filas[0].map { evaluar(it) }
         return when {
             elementos.all { it is Valor.Escalar } -> Valor.Vector(DoubleArray(elementos.size) { (elementos[it] as Valor.Escalar).valor })
+            elementos.any { it is Valor.Complejo } -> falla(n.pos, SIN_COMPLEJOS_EN_MATRICES)
             elementos.any { it is Valor.Matriz } -> falla(n.pos, "no se admiten listas de matrices ni matrices anidadas")
             elementos.all { it is Valor.Vector } -> {
                 val filas = elementos.map { it as Valor.Vector }
@@ -195,6 +226,7 @@ internal class Evaluador(private val contexto: Contexto, private val ctx: Contex
     }
 
     private fun indice(v: Valor, pos: Int): Int {
+        if (v is Valor.Complejo) falla(pos, "el índice debe ser un número entero, no un número complejo")
         val d = (v as? Valor.Escalar)?.valor
         if (d == null || d != floor(d) || abs(d) > 1e9) falla(pos, "el índice debe ser un número entero")
         return d.toInt()

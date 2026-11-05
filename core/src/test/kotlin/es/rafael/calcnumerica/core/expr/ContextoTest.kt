@@ -88,7 +88,7 @@ class VariablesTest {
     fun `valorDe evalua una variable sin tocar el historial`() {
         i.valor("a=3; b=a*2")
         val antes = i.contexto.numeroResultados
-        assertEquals(Valor.Escalar(6.0), i.valorDe("b"))
+        assertEquals(6.0, (i.valorDe("b") as Valor.Escalar).valor)
         assertNull(i.valorDe("noexiste"))
         assertEquals(antes, i.contexto.numeroResultados)
     }
@@ -139,8 +139,8 @@ class SesionYAnsTest {
         assertEquals(10.0, i.escalar("Ans"))
         assertEquals(15.0, i.escalar("e1+e2"))
         assertEquals(4, i.contexto.numeroResultados, "cada expresión evaluada es un resultado de sesión")
-        assertEquals(Valor.Escalar(5.0), i.contexto.resultadoDeSesion(1))
-        assertEquals(Valor.Escalar(10.0), i.contexto.resultadoDeSesion(2))
+        assertEquals(5.0, (i.contexto.resultadoDeSesion(1) as Valor.Escalar).valor)
+        assertEquals(10.0, (i.contexto.resultadoDeSesion(2) as Valor.Escalar).valor)
     }
 
     @Test
@@ -162,12 +162,12 @@ class SesionYAnsTest {
     fun `las asignaciones tambien son resultados, los errores y las definiciones de funcion no`() {
         i.valor("a=3")
         assertEquals(1, i.contexto.numeroResultados)
-        assertEquals(Valor.Escalar(3.0), i.contexto.ans)
+        assertEquals(3.0, (i.contexto.ans as Valor.Escalar).valor)
         i.error("1/0")
         assertEquals(1, i.contexto.numeroResultados)
         i.valor("f(x)=x")
         assertEquals(1, i.contexto.numeroResultados)
-        assertEquals(Valor.Escalar(3.0), i.contexto.ans)
+        assertEquals(3.0, (i.contexto.ans as Valor.Escalar).valor)
     }
 
     @Test
@@ -216,7 +216,7 @@ class SesionYAnsTest {
         val r = assertIs<Resultado.Exito<Valor>>(i.ejecutar("1+2*3"))
         assertEquals(MetodoId.EVALUAR_EXPRESION, r.metodo)
         assertEquals(CriterioParada.MetodoDirecto, r.criterioParada)
-        assertEquals(Valor.Escalar(7.0), r.valor)
+        assertEquals(7.0, (r.valor as Valor.Escalar).valor)
         assertTrue(r.evaluaciones >= 5, "se cuentan los nodos evaluados: ${r.evaluaciones}")
     }
 

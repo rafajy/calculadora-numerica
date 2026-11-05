@@ -3,6 +3,7 @@ package es.rafael.calcnumerica.nativa.ui.diagnostico
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -11,6 +12,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -19,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -29,6 +32,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.expr.ModoAngulo
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ui.comoTexto
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
@@ -36,7 +40,12 @@ import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 
 /** Campo de expresión, su resultado (o el error señalando el carácter) y el estado de la sesión. */
 @Composable
-fun SeccionExpresion(estado: EstadoDiagnostico, onCalcular: (String) -> Unit, modifier: Modifier = Modifier) {
+fun SeccionExpresion(
+    estado: EstadoDiagnostico,
+    onCalcular: (String) -> Unit,
+    onModoAngulo: (ModoAngulo) -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     // El texto vive aquí (no en el ViewModel): así el cursor no salta al teclear y sobrevive a la rotación.
     var campo by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -56,11 +65,32 @@ fun SeccionExpresion(estado: EstadoDiagnostico, onCalcular: (String) -> Unit, mo
             keyboardActions = KeyboardActions(onGo = { onCalcular(campo.text) }),
             modifier = Modifier.fillMaxWidth().testTag("campo_expresion"),
         )
+        SelectorAngulo(estado.modoAngulo, onModoAngulo)
         Button(onClick = { onCalcular(campo.text) }, modifier = Modifier.fillMaxWidth().testTag("boton_calcular")) {
             Text(stringResource(R.string.expr_calcular))
         }
         estado.salidaExpresion?.let { SalidaExpresionVista(it) }
         if (estado.ans != null || estado.variables.isNotEmpty() || estado.funciones.isNotEmpty()) TarjetaSesion(estado)
+    }
+}
+
+/** Radianes / Grados: dos opciones excluyentes, cada una con su nombre (no solo un color) para accesibilidad. */
+@Composable
+private fun SelectorAngulo(modo: ModoAngulo, onModoAngulo: (ModoAngulo) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.angulo_titulo), style = MaterialTheme.typography.labelLarge)
+        FilterChip(
+            selected = modo == ModoAngulo.RADIANES,
+            onClick = { onModoAngulo(ModoAngulo.RADIANES) },
+            label = { Text(stringResource(R.string.angulo_radianes)) },
+            modifier = Modifier.testTag("modo_radianes"),
+        )
+        FilterChip(
+            selected = modo == ModoAngulo.GRADOS,
+            onClick = { onModoAngulo(ModoAngulo.GRADOS) },
+            label = { Text(stringResource(R.string.angulo_grados)) },
+            modifier = Modifier.testTag("modo_grados"),
+        )
     }
 }
 

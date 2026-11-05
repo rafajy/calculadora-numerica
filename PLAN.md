@@ -187,11 +187,31 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 - El analizador no consulta el contexto (mismo texto, mismo árbol); recorridos del árbol sin recursión, para que 4000 sumandos no consuman pila.
 - **Pila:** en frío cada nivel de anidación cuesta ~1,3 KB de pila interpretada (200 niveles ≈ 260 KB). Los hilos de Android tienen 1 MB. Lo plano cabe en 256 KB; lo patológico cabe en 1 MB y, si se combinara hasta desbordar, da un error controlado, no una caída.
 
-### [ ] 1B · Complejos, grados, exactos y compilación (1-2)
+### [x] 1B · Complejos, grados, exactos y compilación (1-2) — hecha el 2026-11-05
 - **Archivos:** `expr/{Complejo,FuncionesComplejas,EtiquetaExacta,TablaExacta,CompiladorReal,Analiticidad}.kt`.
 - **Pruebas:** inversas complejas con ramas contrastadas con `mpmath`; barrido de tabla exacta en múltiplos de pi/12 (radianes y grados); prueba diferencial `evaluar` frente a `compilarReal` con 10⁴ expresiones aleatorias con semilla (≤ 4 ulp); test que recorre la lista de funciones de §3 para comprobar que están todas.
 - **Referencia:** `sqrt(-4)`=2i; `e^(i*pi)`=-1; `sin(pi)`=0; `cos(pi/2)`=0; `atan(1)`=pi/4; `sin(1e-20)`=1e-20; `sin(30)`=0.5 en grados; `a=pi/2; cos(a)`=0; `f(x)=sin(x); f(pi)`=0; `cos(1.5707963267948966)`=6.123e-17; `tan(pi/2)` da error de polo.
 - **APK:** diagnóstico con selector rad/grados y resultado complejo.
+
+**Resultado de la fase 1B**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 787 pruebas en `:core` y 30 en `:app`; en dispositivo 22 de 22 en API 24 y en API 37; lint sin errores.
+- Referencias: 1627 filas de `mpmath` para 15 funciones complejas (`tools/referencia/complejas.py`) pasadas por la biblioteca Y por el evaluador; tabla exacta de múltiplos de π/12 (`tabla_exacta.py`) a 0 ulp en radianes y en grados; la lista de SPEC §3 (46 funciones) está completa y clasificada en analítica / no analítica / de matrices.
+- Prueba diferencial: 10⁴ expresiones aleatorias (semilla fija), evaluador sin etiquetas contra `CompiladorReal`, ≤ 4 ulp, radianes y grados. Las pruebas de ART incluyen exactos, complejos, grados y la función compilada.
+- APK: selector Radianes/Grados en diagnóstico, resultado complejo (`0 + 2i`) y línea «Exacto: π/6» cuando la etiqueta aporta algo.
+
+**Decisiones de semántica de 1B** (si alguna no te vale, se cambia aquí)
+1. **La etiqueta exacta forma parte de la igualdad de `Valor.Escalar`/`Complejo`** (un `π/2` exacto y `1.5707963267948966` suelto no son lo mismo: sus cosenos difieren). El `Double` nunca cambia por tener etiqueta; si desborda `Long`, se pierde la etiqueta.
+2. **Cortes de rama:** un real sobre el corte toma el lado superior (parte imaginaria +0), convención Kahan/C99. `asin(2)`, `ln(-3)`, `sqrt(-3)`… son complejos, no errores.
+3. **`e^x` ≡ `exp(x)`** (con `x` complejo y exacto: `e^(i*pi) = -1` exacto).
+4. **Modo de ángulo** (`Contexto.modoAngulo`): lo lee quien evalúa en ese momento (una variable viva o una función se recalculan con el modo actual). Afecta a `sin cos tan asin acos atan atan2 arg`; no a hiperbólicas ni a la parte imaginaria de `ln`. `deg`/`rad` convierten siempre.
+5. **`root(-8,3)` = -2** (real), `root(-8,0.5)` = 64, `root(-4,2)` = 2i; `sqrt(-4)` = 2i. Funciones solo reales con argumento complejo (`floor(i)`, `max`, `mod`, `!`, `%`…) dan error «solo admite números reales». Vectores y matrices complejos: error claro hasta la fase 6.
+6. **`CompiladorReal`:** IEEE puro (sin etiquetas: `sin(pi)` = 1,2e-16), modo de ángulo fijado al compilar, devuelve un finito o `NaN` (= `FuncionNoDefinida` en los métodos), nunca un infinito; un `NaN` no se «recupera» (`1^NaN`). Las variables se sustituyen por su valor al compilar. Sin memoización: `f3=f2+f2` en cascada cuesta una evaluación por llamada.
+7. **`Analiticidad`** es estructural: rechaza `abs sign floor ceil trunc round mod rem max min hypot atan2 re im conj arg fact nCr nPr ! det…` y señala los cortes de rama (`ln sqrt asin x^0.5…`).
+
+**Desviaciones respecto al plan**
+- `EtiquetaExacta.kt` se llama `common/Exacto.kt` (el tipo vive en `common` porque `Valor` lo usa) y `FuncionesComplejas` está en `Complejo.kt`; se añaden `ExactoOps.kt`, `ModoAngulo.kt`, `ValoresNumericos.kt`.
+- `Funcion.cuerpo` recibe `Ajustes(modoAngulo, exactos)`; con `exactos=false` el evaluador es IEEE puro (es lo que se compara contra el compilador).
+- Las pruebas de 1A que asumían que `sqrt(-4)`, `ln(-1)`, `asin(2)`… eran errores se han cambiado (ahora son complejos) y las que comparaban `Valor.Escalar` entero comparan el valor.
 
 ### [ ] 2A · Calculadora y teclado (2)
 - **Archivos:** `ui/calculadora/{CalculadoraScreen,CalculadoraViewModel,EditorExpresion,DeshacerRehacer}.kt`, `ui/teclado/{Teclado,FamiliaTeclas,PerfilesTeclado}.kt`, `ui/modulos/CatalogoScreen.kt`, `dominio/Catalogo.kt`.

@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.common.Exacto
+
 /**
  * Árbol sintáctico de una expresión (SPEC §3: "analizador por AST propio, prohibido eval").
  * Cada nodo guarda la posición (desde 0) del carácter que lo identifica, para los mensajes de error:
@@ -9,7 +11,10 @@ sealed interface Nodo {
     val pos: Int
 }
 
-class Numero(override val pos: Int, val valor: Double, val texto: String) : Nodo
+class Numero(override val pos: Int, val valor: Double, val texto: String) : Nodo {
+    /** El literal como racional exacto (`0.1` es 1/10), o `null` si no cabe en `Long`. */
+    internal val exacto: Exacto? by lazy(LazyThreadSafetyMode.PUBLICATION) { ExactoOps.deTexto(texto) }
+}
 class Identificador(override val pos: Int, val nombre: String) : Nodo
 class Unario(override val pos: Int, val op: OpUnario, val operando: Nodo) : Nodo
 
