@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -162,5 +163,119 @@ class IntegralesUiTest {
         calcular()
         regla.onNodeWithTag("ig_funcion").performScrollTo()
         assertTrue("el campo f(x) quedó tapado", regla.onNodeWithTag("ig_funcion").coloresVisibles() > 2)
+    }
+
+    // ---------- 4C ----------
+
+    @Test
+    fun cadaMetodoNuevoHabilitaSoloLoQueUsa() {
+        abrir()
+        elegir(MetodoId.INTEG_FILON)
+        regla.onNodeWithTag("ig_omega").performScrollTo().assertIsEnabled()
+        regla.onNodeWithTag("ig_tipo_seno").performScrollTo().assertIsEnabled()
+        regla.onNodeWithTag("ig_singular").performScrollTo().assertIsNotEnabled()
+        regla.onNodeWithTag("ig_singular_motivo").assertIsDisplayed()
+        regla.onNodeWithTag("ig_puntos_salida").performScrollTo().assertIsNotEnabled()
+        elegir(MetodoId.INTEG_VALOR_PRINCIPAL)
+        regla.onNodeWithTag("ig_singular").performScrollTo().assertIsEnabled()
+        regla.onNodeWithTag("ig_omega").performScrollTo().assertIsNotEnabled()
+        regla.onNodeWithTag("ig_tipo_motivo").performScrollTo().assertIsDisplayed()
+        elegir(MetodoId.INTEG_ACUMULADA)
+        regla.onNodeWithTag("ig_puntos_salida").performScrollTo().assertIsEnabled()
+        regla.onNodeWithTag("ig_puntos_especiales").performScrollTo().assertIsNotEnabled()
+        elegir(MetodoId.INTEG_GK_GLOBAL)
+        regla.onNodeWithTag("ig_puntos_especiales").performScrollTo().assertIsEnabled()
+        elegir(MetodoId.INTEG_INFINITOS)
+        regla.onNodeWithTag("ig_puntos_especiales").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun laIntegralDeLaGaussianaEnTodaLaRectaRealVaRaizDePi() {
+        abrir()
+        elegir(MetodoId.INTEG_INFINITOS)
+        regla.onNodeWithTag("ig_funcion").performTextReplacement("exp(-x^2)")
+        regla.onNodeWithTag("ig_a").performTextReplacement("-inf")
+        regla.onNodeWithTag("ig_b").performTextReplacement("inf")
+        calcular()
+        regla.onNodeWithTag("texto_valor_ig").performScrollTo().assertTextContains("1,7724538509", substring = true)
+    }
+
+    @Test
+    fun unLimiteInfinitoSoloVaConElMetodoDeLimitesInfinitos() {
+        abrir()
+        regla.onNodeWithTag("ig_funcion").performTextReplacement("exp(-x)")
+        regla.onNodeWithTag("ig_a").performTextReplacement("0")
+        regla.onNodeWithTag("ig_b").performTextReplacement("inf")
+        calcular()
+        regla.onNodeWithTag("ig_error_entrada").performScrollTo().assertTextContains("límite infinito", substring = true)
+    }
+
+    @Test
+    fun tanhSinhResuelveUnaSingularidadEnElExtremo() {
+        abrir()
+        elegir(MetodoId.INTEG_TANH_SINH)
+        regla.onNodeWithTag("ig_funcion").performTextReplacement("ln(x)")
+        regla.onNodeWithTag("ig_a").performTextReplacement("0")
+        regla.onNodeWithTag("ig_b").performTextReplacement("1")
+        calcular()
+        // ∫₀¹ ln x dx = −1: según el dispositivo el último dígito sale −1 o −0,9999999999999999 (Math.exp/sinh difieren una ulp en ART)
+        val texto = regla.onNodeWithTag("texto_valor_ig").performScrollTo().fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("") { it.text }
+        assertTrue("valor: $texto", Regex("-(1([^0-9]|$)|0,9999999999)").containsMatchIn(texto))
+        regla.onNodeWithTag("ig_grafica_convergencia").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun floorConSusSaltosComoPuntosEspecialesVale3() {
+        abrir()
+        regla.onNodeWithTag("ig_funcion").performTextReplacement("floor(x)")
+        regla.onNodeWithTag("ig_a").performTextReplacement("0")
+        regla.onNodeWithTag("ig_b").performTextReplacement("3")
+        regla.onNodeWithTag("ig_puntos_especiales").performScrollTo().performTextReplacement("1, 2")
+        calcular()
+        regla.onNodeWithTag("texto_valor_ig").performScrollTo().assertTextContains("3", substring = true)
+        regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun laAcumuladaSeGuardaComoFuncionTabuladaYSeLlamaEnLaCalculadora() {
+        abrir()
+        elegir(MetodoId.INTEG_ACUMULADA)
+        regla.onNodeWithTag("ig_ejemplo").performScrollTo().performClick()
+        calcular()
+        regla.onNodeWithTag("ig_grafica_acumulada").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("boton_guardar_ig_0").performScrollTo().performClick()
+        regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("Fx")
+        regla.onNodeWithTag("boton_guardar_confirmar").performClick()
+        regla.waitUntil(10_000) { sesion.interprete.contexto.esDefinidoPublico("Fx") }
+        assertTrue(sesion.interprete.valorDe("Fx") is Valor.FuncionTabulada)
+        val r = sesion.interprete.ejecutar("Fx(1.5)")
+        assertEquals(Math.sin(1.5), ((r as es.rafael.calcnumerica.core.common.Resultado.Exito).valor as Valor.Escalar).valor, 1e-3)
+    }
+
+    @Test
+    fun laAcumuladaOfreceExportarSuTablaACsv() {
+        abrir()
+        elegir(MetodoId.INTEG_ACUMULADA)
+        regla.onNodeWithTag("ig_ejemplo").performScrollTo().performClick()
+        calcular()
+        regla.onNodeWithTag("ig_exportar_csv").performScrollTo().performClick()
+        regla.onNodeWithTag("dialogo_exportar_csv").assertIsDisplayed()
+    }
+
+    @Test
+    fun filonConUnaFrecuenciaEnormeDaElValorAnalitico() {
+        abrir()
+        elegir(MetodoId.INTEG_FILON)
+        regla.onNodeWithTag("ig_funcion").performTextReplacement("exp(x)")
+        regla.onNodeWithTag("ig_a").performTextReplacement("0")
+        regla.onNodeWithTag("ig_b").performTextReplacement("1")
+        regla.onNodeWithTag("ig_omega").performTextReplacement("100000")
+        regla.onNodeWithTag("ig_tipo_coseno").performScrollTo().performClick()
+        calcular()
+        // el valor es del orden de 1e-5 y la integral de e^x·cos(1e5·x): el aviso explica que ω(b − a) es demasiado grande para otra regla ordinaria
+        regla.onNodeWithTag("tarjeta_resultado_ig").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithText("otra regla ordinaria", substring = true, useUnmergedTree = true).assertExists()
+        assertEquals(false, existe("texto_error_ig"))
     }
 }

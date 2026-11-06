@@ -387,11 +387,31 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 5. `ParametroId` gana `NUM_SUBINTERVALOS` y `MAX_SUBDIVISIONES`; Romberg reutiliza `NIVELES_RICHARDSON`. Niveles: reglas, Simpson adaptativo, Romberg y Gauss-Kronrod adaptativo Simple; Gauss-Kronrod global Avanzado (PLAN: «Especializados»).
 6. No se creó `dominio/ParametrosMetodo.kt`: el descriptor de `MetodoId` (core) ya dice qué parámetros usa cada método y la interfaz lo consume directamente.
 
-### [ ] 4C · Integrales: casos especiales y acumulada (1-2)
+### [x] 4C · Integrales: casos especiales y acumulada (1-2) — hecha el 2026-11-06
 - **Archivos:** `quad/{TanhSinh,LimitesInfinitos,Filon,ValorPrincipal,PuntosEspeciales,Acumulada}.kt`, ampliación de `ui/integrales/*`.
 - **Pruebas:** nodos de Filon; la acumulada se guarda como tabulada y se puede llamar en la calculadora; CSV de F(x).
 - **Referencia:** `1/sqrt(x)` en [0,1] = 2; `ln(x)` en [0,1] = -1; `exp(-x^2)` en ℝ = √π; `1/(1+x^2)` en ℝ = π; `exp(-x)` en [0,∞) = 1; `∫₀¹ cos(100x)` con Filon (f=1); valor principal de `1/x` en [-1,2] = ln 2; F de `cos` = `sin`.
 - **APK:** §6 completo.
+
+**Resultado de la fase 4C**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1514 pruebas en `:core` y 203 en `:app`; lint sin errores; en dispositivo 136 de 136 en API 24 y en API 37 (26 nuevas entre `IntegralesUiTest` e `IntegralesDisenoTest` ampliadas).
+- **Tanh-sinh** (`TanhSinh`, doble exponencial de Takahasi y Mori): `1/√x` en [0,1] = 2 y `ln x` = −1 con error ≤ 1e-14 y menos de 1000 nodos; 12 singularidades integrables con forma cerrada (mpmath) y las 25 integrales regulares. Los pesos y las distancias a los extremos se calculan sin desbordar (4s/(1+s)², d = (b−a)·s/(1+s)).
+- **Límites infinitos** (`LimitesInfinitos`): cambio de variable a [0,1) o (−1,1) y Gauss-Kronrod global; `exp(−x²)` en ℝ = √π, `1/(1+x²)` = π, `exp(−x)` en [0,∞) = 1 y 15 impropias de referencia a 1e-9. Una integral divergente (`1/x` desde 1) o un integrando que se desborda es un fallo que dice «¿la integral diverge?», no un número.
+- **Filon** (`Filon`, Abramowitz y Stegun 25.4.47): precisión independiente de ω (`e^x·cos(ωx)` con ω = 1e3 y 1e5 coincide con la integral analítica; el trapecio con 200 puntos falla en ω = 1e4); exacto en polinomios de grado 2; 14 oscilatorias de referencia (ω hasta 1e4) a 1e-10. Para |θ| < 1 los coeficientes α, β, γ salen de series de potencias generadas con fracciones exactas (`tools/referencia/filon.py`): la fórmula cerrada perdería todos los dígitos por cancelación.
+- **Valor principal de Cauchy** (`ValorPrincipal`): tramo simétrico ∫₀ᵐ [g(c+t) − g(c−t)]/t dt (la resta cancela la singularidad) más los dos restos ordinarios; `1/x` en [−1,2] = ln 2 y 9 casos de referencia calculados con la fórmula DISTINTA restando la singularidad. La comprobación posterior usa esa otra fórmula.
+- **Puntos especiales** (`PuntosEspeciales`): divide [a,b] en tramos y suma con el método elegido; `floor` en [0,3] con los saltos 1 y 2 = 3 exacto; una singularidad interior (`1/√|x|` en 0) la resuelve tanh-sinh partiendo en ella (4 exacto).
+- **Función acumulada** (`FuncionAcumulada`): F(x) = ∫ₐˣ f en N puntos, tramo a tramo con Gauss-Kronrod global y suma de Neumaier; `F` de `cos` = `sin` a 1e-13 en los 201 puntos. Sale como `Valor.FuncionTabulada` (guardable y llamable en la calculadora: `F(1.5)`) y como `Valor.Tabla` (exportable a CSV con el diálogo de la 2C, botón «Exportar la tabla a CSV» en el propio módulo).
+- **Módulo Integrales 1D**: ahora 16 métodos; campos nuevos (frecuencia, seno/coseno, punto singular, puntos especiales, puntos de la tabla) que se deshabilitan con su motivo; los límites aceptan `inf`, `-inf` y `∞` solo con «Límites infinitos».
+
+**Decisiones y desviaciones de 4C**
+1. **Límite honrado de tanh-sinh**: con una singularidad en un extremo NO nulo (`1/√(1−x²)` en 1), `x = 1 − d` redondea a 1 para d < ε y esos nodos se omiten: el error es ≈ √ε (≈ 1e-8). El resultado lo avisa con la pérdida estimada. Con la singularidad en 0 no hay pérdida (1e-14).
+2. **Reglas cerradas y saltos**: Simpson adaptativo, Romberg, trapecio… evalúan en los extremos de cada tramo y en un salto ven el valor de un solo lado; para saltos con puntos especiales hay que elegir una regla abierta (Gauss-Kronrod, tanh-sinh, punto medio, Gauss-Legendre). Hay una prueba que lo documenta (la cerrada falla o da otro valor).
+3. **Comprobación de las impropias con una regla ABIERTA** (tanh-sinh): el integrando transformado no está definido exactamente en t = 1 y Simpson (regla cerrada) lo evaluaba allí.
+4. Las singularidades `x^(−0,9)` etc. no se calculan con `mp.quad` (ni a 80 dígitos pasa de 1e-8): sus referencias son las formas cerradas.
+5. Filon con ω(b − a) > 2000 no se contrasta con otra regla (necesitaría una regla ordinaria con ≈ 10 nodos por oscilación) y lo avisa; el error estimado viene de duplicar los subintervalos más el redondeo de la fase (ε·ω·|x|·∫|f|).
+6. `ctx.punto()` al terminar cada método: un método que converge sin más iteraciones también respeta el límite de evaluaciones y la cancelación (antes un adaptativo suave podía pasarse del límite sin enterarse).
+7. En API 24 `∫₀¹ ln x dx` sale −0,9999999999999999 (ART y la JVM difieren una ulp en `exp`/`sinh`): la prueba de interfaz acepta las dos formas (riesgo R4 del plan: nunca igualdad exacta).
+8. `ParametroId` gana FRECUENCIA, TIPO_OSCILACION, PUNTO_SINGULAR, PUNTOS_ESPECIALES y NUM_PUNTOS_SALIDA. Niveles: límites infinitos y función acumulada Simple; tanh-sinh, Filon y valor principal Avanzado (PLAN: «Especializados»).
 
 ### [ ] 5A · Gráficos 2D (2)
 - **Archivos:** `core/…/plot/{MuestreoAdaptativo,Asintotas,Parametrica,Polar,MarchingSquares,Contorno}.kt`, `ui/graficos/{GraficosScreen,GestosGrafico,Deslizadores}.kt`.

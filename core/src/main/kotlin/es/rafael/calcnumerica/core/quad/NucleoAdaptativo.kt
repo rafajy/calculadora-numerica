@@ -45,6 +45,7 @@ internal object Adaptativos {
         p: ParametrosIntegral,
         ctx: ContextoCalculo,
         usadoGk: Boolean,
+        abierta: Boolean = false,
         motor: (FuncionContada, Double, Double, ParametrosIntegral, ContextoCalculo) -> Nucleo,
     ): Resultado<Integral> {
         p.problema()?.let { return Resultado.fallo(it) }
@@ -55,6 +56,7 @@ internal object Adaptativos {
         val c = FuncionContada(f, ctx)
         try {
             val n = motor(c, limites.a, limites.b, p, ctx)
+            ctx.punto() // un método que converge sin más iteraciones también respeta los límites de evaluaciones y la cancelación
             val traza = Traza(n.columnas, n.filas)
             val avisos = ArrayList<Aviso>()
             val signo = limites.signo
@@ -65,7 +67,7 @@ internal object Adaptativos {
                     Valor.Escalar(integral.valor), n.subdivisiones, ctx.evaluaciones - inicio, avisos, traza,
                 )
             }
-            val comprobacion = ComprobacionIntegral.otraRegla(c, limites.a, limites.b, n.valor, n.error, n.escala, usadoGk, ctx, avisos)
+            val comprobacion = ComprobacionIntegral.otraRegla(c, limites.a, limites.b, n.valor, n.error, n.escala, usadoGk, ctx, avisos, abierta)
             return Resultado.exito(
                 integral,
                 CriterioParada.ToleranciaCombinada(p.tolAbs, p.tolRel),
@@ -100,10 +102,13 @@ internal object ComprobacionIntegral {
         usadoGk: Boolean,
         ctx: ContextoCalculo,
         avisos: MutableList<Aviso>,
+        abierta: Boolean = false,
     ): Comprobacion? {
-        val nombre = if (usadoGk) "Simpson adaptativo" else "Gauss-Kronrod 15/7 global"
+        val nombre = if (abierta) "Tanh-sinh" else if (usadoGk) "Simpson adaptativo" else "Gauss-Kronrod 15/7 global"
+        // con una regla ABIERTA (que no toca los extremos) cuando el integrando transformado no está definido en ellos
         val otro = try {
-            if (usadoGk) SimpsonAdaptativo.nucleo(f, a, b, ParametrosIntegral(0.0, 1e-9, 5000), ctx)
+            if (abierta) TanhSinh.nucleo(f, a, b, ParametrosIntegral(0.0, 1e-10, 500, 14), ctx).let { Nucleo(it.valor, it.error + it.perdida, it.escala, DoubleArray(0), 0, it.cumplida, emptyList(), emptyList()) }
+            else if (usadoGk) SimpsonAdaptativo.nucleo(f, a, b, ParametrosIntegral(0.0, 1e-9, 5000), ctx)
             else GaussKronrodGlobal.nucleo(f, a, b, ParametrosIntegral(0.0, 1e-10, 500), ctx)
         } catch (e: FuncionIndefinida) {
             avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "No se pudo comprobar con $nombre: el integrando no está definido en x = ${e.x}, que el método no había evaluado (¿una singularidad escondida?)."))

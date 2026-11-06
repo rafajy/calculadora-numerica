@@ -268,4 +268,22 @@ class GraficosIntegralesTest {
         assertEquals(0, GraficosInteg.funcion(g, 0.0, 1.0, DoubleArray(0))!!.primitivas.filterIsInstance<LineaVertical>().size)
         assertNull(GraficosInteg.funcion(es.rafael.calcnumerica.core.roots.FuncionEscalar { Double.NaN }, 0.0, 1.0, bordes))
     }
+
+    @Test
+    fun `tanh-sinh y Filon tienen su curva de convergencia`() {
+        val ts = es.rafael.calcnumerica.core.quad.TanhSinh.integrar(es.rafael.calcnumerica.core.roots.FuncionEscalar { 1 / kotlin.math.sqrt(it) }, 0.0, 1.0, es.rafael.calcnumerica.core.quad.ParametrosIntegral(), ctx()) as es.rafael.calcnumerica.core.common.Resultado.Exito
+        assertNotNull(GraficosInteg.convergencia(es.rafael.calcnumerica.core.common.MetodoId.INTEG_TANH_SINH, ts.traza))
+        val fi = es.rafael.calcnumerica.core.quad.Filon.integrar(es.rafael.calcnumerica.core.roots.FuncionEscalar { kotlin.math.exp(it) }, 0.0, 1.0, 50.0, false, 16, es.rafael.calcnumerica.core.quad.ParametrosIntegral(), ctx()) as es.rafael.calcnumerica.core.common.Resultado.Exito
+        assertNotNull(GraficosInteg.convergencia(es.rafael.calcnumerica.core.common.MetodoId.INTEG_FILON, fi.traza))
+    }
+
+    @Test
+    fun `la acumulada dibuja F con sus puntos y f, y se rechaza lo incoherente`() {
+        val x = DoubleArray(21) { it * 0.1 }
+        val escena = GraficosInteg.acumulada(x, DoubleArray(21) { kotlin.math.sin(x[it]) }, es.rafael.calcnumerica.core.roots.FuncionEscalar { kotlin.math.cos(it) })!!
+        assertEquals(2, escena.primitivas.filterIsInstance<Polilinea>().size)
+        assertEquals(1, escena.primitivas.filterIsInstance<Puntos>().size)
+        assertNull(GraficosInteg.acumulada(DoubleArray(1), DoubleArray(1), es.rafael.calcnumerica.core.roots.FuncionEscalar { 0.0 }))
+        assertNull(GraficosInteg.acumulada(x, DoubleArray(3), es.rafael.calcnumerica.core.roots.FuncionEscalar { 0.0 }))
+    }
 }

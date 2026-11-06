@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,18 +22,27 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.ParametroId
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.csv.CsvEscritor
+import es.rafael.calcnumerica.core.quad.Acumulada
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.plataforma.ArchivoNoLegible
+import es.rafael.calcnumerica.nativa.plataforma.Documentos
+import es.rafael.calcnumerica.nativa.plataforma.rememberCrearDocumento
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
+import es.rafael.calcnumerica.nativa.ui.csv.DialogoExportarCsv
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
 import es.rafael.calcnumerica.nativa.ui.componentes.TablaTraza
@@ -40,11 +50,32 @@ import es.rafael.calcnumerica.nativa.ui.graficos.LinePlot
 import es.rafael.calcnumerica.nativa.ui.nombreRes
 import es.rafael.calcnumerica.nativa.ui.raices.Motivo
 import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Módulo Integrales 1D (SPEC §6). */
 @Composable
 fun IntegralesScreen(onVolver: () -> Unit, viewModel: IntegralesViewModel = viewModelConSesion { IntegralesViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
+    val resolver = LocalContext.current.contentResolver
+    val ambito = rememberCoroutineScope()
+    var exportando by remember { mutableStateOf(false) }
+    var csvAEscribir by remember { mutableStateOf<String?>(null) }
+    var errorArchivo by remember { mutableStateOf<String?>(null) }
+    val crearCsv = rememberCrearDocumento("text/csv") { uri ->
+        val texto = csvAEscribir
+        csvAEscribir = null
+        if (uri != null && texto != null) {
+            ambito.launch {
+                try {
+                    withContext(Dispatchers.IO) { Documentos.escribirTexto(resolver, uri, texto) }
+                } catch (e: ArchivoNoLegible) {
+                    errorArchivo = e.message
+                }
+            }
+        }
+    }
     IntegralesContenido(
         estado = estado,
         onEntrada = viewModel::cambiar,
@@ -53,7 +84,22 @@ fun IntegralesScreen(onVolver: () -> Unit, viewModel: IntegralesViewModel = view
         onEjemplo = viewModel::ejemplo,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onVolver = onVolver,
+        onExportarCsv = { exportando = true },
+        errorArchivo = errorArchivo,
     )
+    if (exportando) {
+        val tabla = ((estado.salida as? SalidaInteg.Terminada)?.resultado as? Resultado.Exito<*>)?.valor?.let { (it as? Acumulada)?.salidas()?.get(1)?.valor }
+        DialogoExportarCsv(
+            onExportar = { opciones, bom ->
+                val csv = tabla?.let { CsvEscritor.deValor(it, opciones, bom) }
+                if (csv != null) {
+                    csvAEscribir = csv
+                    crearCsv("acumulada.csv")
+                }
+            },
+            onCerrar = { exportando = false },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,6 +113,8 @@ fun IntegralesContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    onExportarCsv: (() -> Unit)? = null,
+    errorArchivo: String? = null,
 ) {
     val e = estado.entrada
     val usa = e.metodo.parametros
@@ -94,12 +142,25 @@ fun IntegralesContenido(
         ) {
             SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
             Text(stringResource(ayudaDe(e.metodo)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ig_ayuda"))
-            campo(R.string.ig_funcion, e.funcion, "ig_funcion", CampoInteg.FUNCION, ayuda = R.string.ig_funcion_ayuda) { onEntrada(e.copy(funcion = it)) }
+            campo(if (e.metodo == MetodoId.INTEG_VALOR_PRINCIPAL) R.string.ig_funcion_g else R.string.ig_funcion, e.funcion, "ig_funcion", CampoInteg.FUNCION, ayuda = R.string.ig_funcion_ayuda) { onEntrada(e.copy(funcion = it)) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 campo(R.string.ig_a, e.a, "ig_a", CampoInteg.A, Modifier.weight(1f)) { onEntrada(e.copy(a = it)) }
                 campo(R.string.ig_b, e.b, "ig_b", CampoInteg.B, Modifier.weight(1f)) { onEntrada(e.copy(b = it)) }
             }
-            campo(R.string.ig_n, e.n, "ig_n", CampoInteg.N, habilitado = ParametroId.NUM_SUBINTERVALOS in usa, motivoNo = R.string.ig_no_n) { onEntrada(e.copy(n = it)) }
+            campo(if (e.metodo == MetodoId.INTEG_FILON) R.string.ig_n_filon else R.string.ig_n, e.n, "ig_n", CampoInteg.N, habilitado = ParametroId.NUM_SUBINTERVALOS in usa, motivoNo = R.string.ig_no_n) { onEntrada(e.copy(n = it)) }
+            campo(R.string.ig_omega, e.omega, "ig_omega", CampoInteg.OMEGA, habilitado = ParametroId.FRECUENCIA in usa, motivoNo = R.string.ig_no_omega) { onEntrada(e.copy(omega = it)) }
+            Column {
+                Text(stringResource(R.string.ig_tipo), style = MaterialTheme.typography.labelMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val habilitado = ParametroId.TIPO_OSCILACION in usa
+                    FilterChip(selected = e.seno, onClick = { onEntrada(e.copy(seno = true)) }, enabled = habilitado, label = { Text(stringResource(R.string.ig_tipo_seno)) }, modifier = Modifier.testTag("ig_tipo_seno"))
+                    FilterChip(selected = !e.seno, onClick = { onEntrada(e.copy(seno = false)) }, enabled = habilitado, label = { Text(stringResource(R.string.ig_tipo_coseno)) }, modifier = Modifier.testTag("ig_tipo_coseno"))
+                }
+                if (ParametroId.TIPO_OSCILACION !in usa) Text(stringResource(R.string.ig_no_tipo), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ig_tipo_motivo"))
+            }
+            campo(R.string.ig_singular, e.singular, "ig_singular", CampoInteg.SINGULAR, habilitado = ParametroId.PUNTO_SINGULAR in usa, motivoNo = R.string.ig_no_singular) { onEntrada(e.copy(singular = it)) }
+            campo(R.string.ig_puntos_especiales, e.puntosEspeciales, "ig_puntos_especiales", CampoInteg.PUNTOS_ESPECIALES, habilitado = ParametroId.PUNTOS_ESPECIALES in usa, motivoNo = R.string.ig_no_puntos_especiales, ayuda = if (ParametroId.PUNTOS_ESPECIALES in usa) R.string.ig_ayuda_puntos_especiales else null) { onEntrada(e.copy(puntosEspeciales = it)) }
+            campo(R.string.ig_puntos_salida, e.puntosSalida, "ig_puntos_salida", CampoInteg.PUNTOS_SALIDA, habilitado = ParametroId.NUM_PUNTOS_SALIDA in usa, motivoNo = R.string.ig_no_puntos_salida) { onEntrada(e.copy(puntosSalida = it)) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 campo(R.string.rz_tol_abs, e.tolAbs, "ig_tol_abs", CampoInteg.TOL_ABS, Modifier.weight(1f), habilitado = tolerancias, motivoNo = R.string.ig_no_tol) { onEntrada(e.copy(tolAbs = it)) }
                 campo(R.string.rz_tol_rel, e.tolRel, "ig_tol_rel", CampoInteg.TOL_REL, Modifier.weight(1f), habilitado = tolerancias, motivoNo = R.string.ig_no_tol) { onEntrada(e.copy(tolRel = it)) }
@@ -114,7 +175,8 @@ fun IntegralesContenido(
                 LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ig_progreso"))
                 OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ig_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
             }
-            (estado.salida as? SalidaInteg.Terminada)?.let { Resultados(it, guardar) }
+            errorArchivo?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ig_error_archivo")) }
+            (estado.salida as? SalidaInteg.Terminada)?.let { Resultados(it, guardar, onExportarCsv) }
         }
     }
 }
@@ -129,6 +191,11 @@ private fun ayudaDe(m: MetodoId): Int = when (m) {
     MetodoId.INTEG_SIMPSON_ADAPTATIVO -> R.string.ig_ayuda_simpson_adaptativo
     MetodoId.INTEG_ROMBERG -> R.string.ig_ayuda_romberg
     MetodoId.INTEG_GK_ADAPTATIVO -> R.string.ig_ayuda_gk_adaptativo
+    MetodoId.INTEG_TANH_SINH -> R.string.ig_ayuda_tanh_sinh
+    MetodoId.INTEG_INFINITOS -> R.string.ig_ayuda_infinitos
+    MetodoId.INTEG_FILON -> R.string.ig_ayuda_filon
+    MetodoId.INTEG_VALOR_PRINCIPAL -> R.string.ig_ayuda_valor_principal
+    MetodoId.INTEG_ACUMULADA -> R.string.ig_ayuda_acumulada
     else -> R.string.ig_ayuda_gk_global
 }
 
@@ -144,11 +211,15 @@ private fun textoDelError(e: SalidaInteg.ErrorEntrada): String {
 }
 
 @Composable
-private fun Resultados(s: SalidaInteg.Terminada, guardar: AccionGuardar?) {
+private fun Resultados(s: SalidaInteg.Terminada, guardar: AccionGuardar?, onExportarCsv: (() -> Unit)?) {
     ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ig", guardar = guardar)
+    if (onExportarCsv != null && s.metodo == MetodoId.INTEG_ACUMULADA && s.resultado is Resultado.Exito) {
+        OutlinedButton(onClick = onExportarCsv, modifier = Modifier.fillMaxWidth().testTag("ig_exportar_csv")) { Text(stringResource(R.string.ig_exportar_csv)) }
+    }
     s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
-        val enteros = traza.columnas.firstOrNull().let { it == "n" || it == "k" || it == "subdivisión" }
-        Text(stringResource(tituloTabla(s.metodo)), style = MaterialTheme.typography.titleSmall)
+        val enteros = traza.columnas.firstOrNull().let { it == "n" || it == "k" || it == "subdivisión" || it == "nivel" || it == "subintervalos" }
+        val porTramos = traza.columnas.size == 5 && traza.columnas[0] == "a" && traza.columnas[4] == "evaluaciones" // los tramos de los puntos especiales
+        Text(stringResource(if (porTramos) R.string.ig_tabla_tramos else tituloTabla(s.metodo)), style = MaterialTheme.typography.titleSmall)
         TablaTraza(traza, primeraEntera = enteros, maxFilas = 60)
     }
     for (g in s.graficos) {
@@ -161,6 +232,11 @@ private fun tituloTabla(m: MetodoId): Int = when (m) {
     MetodoId.INTEG_ROMBERG -> R.string.ig_tabla_romberg
     MetodoId.INTEG_GK_GLOBAL -> R.string.ig_tabla_global
     MetodoId.INTEG_SIMPSON_ADAPTATIVO, MetodoId.INTEG_GK_ADAPTATIVO -> R.string.ig_tabla_particion
+    MetodoId.INTEG_TANH_SINH -> R.string.ig_tabla_tanh
+    MetodoId.INTEG_INFINITOS -> R.string.ig_tabla_global
+    MetodoId.INTEG_FILON -> R.string.ig_tabla_filon
+    MetodoId.INTEG_VALOR_PRINCIPAL -> R.string.ig_tabla_particion
+    MetodoId.INTEG_ACUMULADA -> R.string.ig_tabla_acumulada
     else -> R.string.ig_tabla_convergencia
 }
 

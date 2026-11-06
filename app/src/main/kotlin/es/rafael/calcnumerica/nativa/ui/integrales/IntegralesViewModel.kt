@@ -15,13 +15,20 @@ import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.expr.Contexto
 import es.rafael.calcnumerica.core.plot.GraficosInteg
 import es.rafael.calcnumerica.core.plot.PlotScene
+import es.rafael.calcnumerica.core.quad.Acumulada
 import es.rafael.calcnumerica.core.quad.Compuestas
+import es.rafael.calcnumerica.core.quad.Filon
+import es.rafael.calcnumerica.core.quad.FuncionAcumulada
 import es.rafael.calcnumerica.core.quad.GaussKronrodAdaptativo
 import es.rafael.calcnumerica.core.quad.GaussKronrodGlobal
 import es.rafael.calcnumerica.core.quad.Integral
+import es.rafael.calcnumerica.core.quad.LimitesInfinitos
 import es.rafael.calcnumerica.core.quad.ParametrosIntegral
+import es.rafael.calcnumerica.core.quad.PuntosEspeciales
 import es.rafael.calcnumerica.core.quad.Romberg
 import es.rafael.calcnumerica.core.quad.SimpsonAdaptativo
+import es.rafael.calcnumerica.core.quad.TanhSinh
+import es.rafael.calcnumerica.core.quad.ValorPrincipal
 import es.rafael.calcnumerica.core.roots.FuncionEscalar
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ejecucion.EjecutorCalculos
@@ -43,6 +50,7 @@ internal val METODOS_INTEGRACION: List<MetodoId> = listOf(
     MetodoId.INTEG_GK_ADAPTATIVO, MetodoId.INTEG_GK_GLOBAL, MetodoId.INTEG_SIMPSON_ADAPTATIVO, MetodoId.INTEG_ROMBERG,
     MetodoId.INTEG_GAUSS_LEGENDRE5, MetodoId.INTEG_SIMPSON_13, MetodoId.INTEG_SIMPSON_38, MetodoId.INTEG_TRAPECIO,
     MetodoId.INTEG_PUNTO_MEDIO, MetodoId.INTEG_RECT_IZQUIERDO, MetodoId.INTEG_RECT_DERECHO,
+    MetodoId.INTEG_TANH_SINH, MetodoId.INTEG_INFINITOS, MetodoId.INTEG_FILON, MetodoId.INTEG_VALOR_PRINCIPAL, MetodoId.INTEG_ACUMULADA,
 )
 
 /** Los textos del formulario (se interpretan al calcular). */
@@ -56,11 +64,22 @@ data class EntradaInteg(
     val tolRel: String = "1e-10",
     val maxSubdivisiones: String = "20000",
     val niveles: String = "15",
+    /** Frecuencia ω de Filon. */
+    val omega: String = "",
+    /** `true`: el factor oscilante es sin(ωx); `false`: cos(ωx). */
+    val seno: Boolean = true,
+    /** El punto c de g(x)/(x − c) (valor principal). */
+    val singular: String = "",
+    /** Puntos especiales separados por comas (esquinas, saltos, singularidades interiores). */
+    val puntosEspeciales: String = "",
+    /** Puntos de la tabla de la función acumulada. */
+    val puntosSalida: String = "101",
 )
 
 enum class CampoInteg(@StringRes val nombre: Int) {
     FUNCION(R.string.ig_campo_funcion), A(R.string.ig_campo_a), B(R.string.ig_campo_b), N(R.string.ig_campo_n),
     TOL_ABS(R.string.rz_campo_tol_abs), TOL_REL(R.string.rz_campo_tol_rel), MAX_SUB(R.string.ig_campo_max_sub), NIVELES(R.string.ig_campo_niveles),
+    OMEGA(R.string.ig_campo_omega), SINGULAR(R.string.ig_campo_singular), PUNTOS_ESPECIALES(R.string.ig_campo_puntos_especiales), PUNTOS_SALIDA(R.string.ig_campo_puntos_salida),
 }
 
 class GraficoInteg(@StringRes val titulo: Int, val escena: PlotScene, val etiqueta: String)
@@ -81,12 +100,27 @@ internal class PlanInteg(
     val b: Double,
     val n: Int,
     val parametros: ParametrosIntegral,
+    val omega: Double = 0.0,
+    val seno: Boolean = true,
+    val singular: Double = 0.0,
+    val puntosEspeciales: DoubleArray = DoubleArray(0),
+    val puntosSalida: Int = 0,
 ) {
-    fun ejecutar(ctx: ContextoCalculo): Resultado<Integral> = when (metodo) {
+    fun ejecutar(ctx: ContextoCalculo): Resultado<ConSalidas> = when {
+        metodo == MetodoId.INTEG_ACUMULADA -> FuncionAcumulada.calcular(f, a, b, puntosSalida, parametros, ctx)
+        metodo == MetodoId.INTEG_INFINITOS -> LimitesInfinitos.integrar(f, a, b, parametros, ctx)
+        metodo == MetodoId.INTEG_FILON -> Filon.integrar(f, a, b, omega, seno, n, parametros, ctx)
+        metodo == MetodoId.INTEG_VALOR_PRINCIPAL -> ValorPrincipal.integrar(f, a, b, singular, parametros, ctx)
+        puntosEspeciales.isNotEmpty() -> PuntosEspeciales.integrar(metodo, f, a, b, puntosEspeciales, parametros, n, ctx)
+        else -> integrarSinPuntos(ctx)
+    }
+
+    private fun integrarSinPuntos(ctx: ContextoCalculo): Resultado<Integral> = when (metodo) {
         MetodoId.INTEG_SIMPSON_ADAPTATIVO -> SimpsonAdaptativo.integrar(f, a, b, parametros, ctx)
         MetodoId.INTEG_ROMBERG -> Romberg.integrar(f, a, b, parametros, ctx)
         MetodoId.INTEG_GK_ADAPTATIVO -> GaussKronrodAdaptativo.integrar(f, a, b, parametros, ctx)
         MetodoId.INTEG_GK_GLOBAL -> GaussKronrodGlobal.integrar(f, a, b, parametros, ctx)
+        MetodoId.INTEG_TANH_SINH -> TanhSinh.integrar(f, a, b, parametros, ctx)
         else -> Compuestas.integrar(metodo, f, a, b, n, ctx)
     }
 }
@@ -96,6 +130,13 @@ internal object InterpreteInteg {
 
     private class FalloCampo(val campo: CampoInteg, val motivo: Motivo) : RuntimeException(null, null, false, false)
 
+    /** Un número, o ±∞ si se escribe «inf», «-inf», «∞»… (solo los límites infinitos los admiten). */
+    private fun limiteInfinito(texto: String): Double? = when (texto.trim().lowercase().replace('−', '-')) {
+        "inf", "+inf", "∞", "+∞", "infinito", "+infinito" -> Double.POSITIVE_INFINITY
+        "-inf", "-∞", "-infinito" -> Double.NEGATIVE_INFINITY
+        else -> null
+    }
+
     fun planear(e: EntradaInteg, contexto: Contexto): Pair<PlanInteg?, Fallo?> {
         try {
             val usa = e.metodo.parametros
@@ -103,23 +144,32 @@ internal object InterpreteInteg {
                 if (texto.isBlank()) throw FalloCampo(campo, Motivo.Falta)
                 return InterpreteRaices.escalar(texto, contexto) ?: throw FalloCampo(campo, Motivo.NoEsNumero)
             }
+            fun limite(campo: CampoInteg, texto: String): Double {
+                val inf = limiteInfinito(texto)
+                if (inf != null) {
+                    if (e.metodo != MetodoId.INTEG_INFINITOS) throw FalloCampo(campo, Motivo.Texto("debe ser un número finito (para un límite infinito elige «Límites infinitos»)"))
+                    return inf
+                }
+                return numero(campo, texto)
+            }
             fun entero(campo: CampoInteg, texto: String): Int {
                 if (texto.isBlank()) throw FalloCampo(campo, Motivo.Falta)
                 return texto.trim().toIntOrNull() ?: throw FalloCampo(campo, Motivo.NoEsEntero)
             }
             if (e.funcion.isBlank()) throw FalloCampo(CampoInteg.FUNCION, Motivo.Falta)
             val f = InterpreteRaices.compilar(e.funcion, contexto) ?: throw FalloCampo(CampoInteg.FUNCION, InterpreteRaices.motivoDeCompilacion(e.funcion, contexto))
-            val a = numero(CampoInteg.A, e.a)
-            val b = numero(CampoInteg.B, e.b)
+            val a = limite(CampoInteg.A, e.a)
+            val b = limite(CampoInteg.B, e.b)
+            if (a == b) throw FalloCampo(CampoInteg.B, Motivo.Texto("debe ser distinto de a"))
             val n = if (ParametroId.NUM_SUBINTERVALOS in usa) {
                 val n = entero(CampoInteg.N, e.n)
                 if (n < 1) throw FalloCampo(CampoInteg.N, Motivo.Texto("debe ser al menos 1"))
                 when (e.metodo) {
                     MetodoId.INTEG_SIMPSON_13 -> if (n % 2 != 0) throw FalloCampo(CampoInteg.N, Motivo.Texto("debe ser par (Simpson 1/3 toma los puntos de dos en dos subintervalos)"))
                     MetodoId.INTEG_SIMPSON_38 -> if (n % 3 != 0) throw FalloCampo(CampoInteg.N, Motivo.Texto("debe ser múltiplo de 3 (Simpson 3/8 toma los puntos de tres en tres subintervalos)"))
-                    else -> Unit
+                    MetodoId.INTEG_FILON -> if (n > Filon.PANELES_MAXIMOS) throw FalloCampo(CampoInteg.N, Motivo.Texto("como máximo ${Filon.PANELES_MAXIMOS}"))
+                    else -> if (n > Compuestas.N_MAXIMO) throw FalloCampo(CampoInteg.N, Motivo.Texto("como máximo ${Compuestas.N_MAXIMO}"))
                 }
-                if (n > Compuestas.N_MAXIMO) throw FalloCampo(CampoInteg.N, Motivo.Texto("como máximo ${Compuestas.N_MAXIMO}"))
                 n
             } else 1
             val tolerancias = ParametroId.TOLERANCIA_RELATIVA in usa
@@ -129,7 +179,27 @@ internal object InterpreteInteg {
             val niveles = if (ParametroId.NIVELES_RICHARDSON in usa) entero(CampoInteg.NIVELES, e.niveles) else 15
             val parametros = ParametrosIntegral(tolAbs, tolRel, maxSub, niveles)
             parametros.problema()?.let { throw FalloCampo(campoDe(it), Motivo.Texto(it.motivo)) }
-            return PlanInteg(e.metodo, f, a, b, n, parametros) to null
+            val omega = if (ParametroId.FRECUENCIA in usa) numero(CampoInteg.OMEGA, e.omega) else 0.0
+            val singular = if (ParametroId.PUNTO_SINGULAR in usa) {
+                numero(CampoInteg.SINGULAR, e.singular).also { c ->
+                    if (!(c > minOf(a, b) && c < maxOf(a, b))) throw FalloCampo(CampoInteg.SINGULAR, Motivo.Texto("debe estar estrictamente dentro de (a, b)"))
+                }
+            } else 0.0
+            val puntos = if (ParametroId.PUNTOS_ESPECIALES in usa && e.puntosEspeciales.isNotBlank()) {
+                val trozos = e.puntosEspeciales.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                DoubleArray(trozos.size) { i ->
+                    val x = InterpreteRaices.escalar(trozos[i], contexto) ?: throw FalloCampo(CampoInteg.PUNTOS_ESPECIALES, Motivo.Texto("«${trozos[i]}» no es un número"))
+                    if (!(x > minOf(a, b) && x < maxOf(a, b))) throw FalloCampo(CampoInteg.PUNTOS_ESPECIALES, Motivo.Texto("$x no está estrictamente dentro de (a, b)"))
+                    x
+                }
+            } else DoubleArray(0)
+            val salida = if (ParametroId.NUM_PUNTOS_SALIDA in usa) {
+                val k = entero(CampoInteg.PUNTOS_SALIDA, e.puntosSalida)
+                if (k !in FuncionAcumulada.PUNTOS_MINIMOS..FuncionAcumulada.PUNTOS_MAXIMOS) throw FalloCampo(CampoInteg.PUNTOS_SALIDA, Motivo.Texto("debe estar entre ${FuncionAcumulada.PUNTOS_MINIMOS} y ${FuncionAcumulada.PUNTOS_MAXIMOS}"))
+                if (a >= b) throw FalloCampo(CampoInteg.B, Motivo.Texto("debe ser mayor que a (la tabla va de a hacia b)"))
+                k
+            } else 0
+            return PlanInteg(e.metodo, f, a, b, n, parametros, omega, e.seno, singular, puntos, salida) to null
         } catch (x: FalloCampo) {
             return null to Fallo(x.campo, x.motivo)
         }
@@ -152,10 +222,20 @@ class IntegralesViewModel(private val sesion: SesionCalculo = SesionCalculo()) :
 
     fun cambiar(entrada: EntradaInteg) = _estado.update { it.copy(entrada = entrada) }
 
-    /** Un ejemplo: ∫₀¹ e^(−x²) dx = 0,7468241328124270 (con n adecuado a la regla elegida). */
+    /** Un ejemplo del método elegido (con n adecuado a la regla): la gaussiana, una singularidad, la recta real, una oscilación, un valor principal o la acumulada de cos. */
     fun ejemplo() {
         val e = _estado.value.entrada
-        cambiar(e.copy(funcion = "exp(-x^2)", a = "0", b = "1", n = if (e.metodo == MetodoId.INTEG_SIMPSON_38) "9" else "8"))
+        val n = if (e.metodo == MetodoId.INTEG_SIMPSON_38) "9" else "8"
+        cambiar(
+            when (e.metodo) {
+                MetodoId.INTEG_TANH_SINH -> e.copy(funcion = "1/sqrt(x)", a = "0", b = "1", puntosEspeciales = "")
+                MetodoId.INTEG_INFINITOS -> e.copy(funcion = "exp(-x^2)", a = "-inf", b = "inf")
+                MetodoId.INTEG_FILON -> e.copy(funcion = "exp(x)", a = "0", b = "1", omega = "1000", seno = false, n = "16")
+                MetodoId.INTEG_VALOR_PRINCIPAL -> e.copy(funcion = "exp(x)", a = "-1", b = "1", singular = "0")
+                MetodoId.INTEG_ACUMULADA -> e.copy(funcion = "cos(x)", a = "0", b = "2*pi", puntosSalida = "101")
+                else -> e.copy(funcion = "exp(-x^2)", a = "0", b = "1", n = n, puntosEspeciales = "")
+            },
+        )
     }
 
     fun nombreSugerido(): String = sesion.nombreLibre("integral")
@@ -185,13 +265,23 @@ class IntegralesViewModel(private val sesion: SesionCalculo = SesionCalculo()) :
     }
 
     private fun graficos(plan: PlanInteg, r: Resultado<ConSalidas>): List<GraficoInteg> {
-        val integral = (r as? Resultado.Exito<*>)?.valor as? Integral
+        val exito = (r as? Resultado.Exito<*>)?.valor
+        if (exito is Acumulada) {
+            return listOfNotNull(GraficosInteg.acumulada(exito.x, exito.f, plan.f)?.let { GraficoInteg(R.string.ig_grafica_acumulada, it, "ig_grafica_acumulada") })
+        }
+        val integral = exito as? Integral
         // en una regla compuesta, la «partición» son sus n subintervalos (si caben)
         val bordes = integral?.bordes?.takeIf { it.isNotEmpty() }
-            ?: if (integral != null && plan.n in 1..150 && plan.metodo != MetodoId.INTEG_ROMBERG) DoubleArray(plan.n + 1) { plan.a + (plan.b - plan.a) * it / plan.n } else DoubleArray(0)
+            ?: if (integral != null && plan.n in 1..150 && plan.metodo in REGLAS_COMPUESTAS) DoubleArray(plan.n + 1) { plan.a + (plan.b - plan.a) * it / plan.n } else DoubleArray(0)
+        val finito = plan.a.isFinite() && plan.b.isFinite()
         return listOfNotNull(
-            GraficosInteg.convergencia(plan.metodo, r.traza)?.let { GraficoInteg(R.string.ig_grafica_convergencia, it, "ig_grafica_convergencia") },
-            GraficosInteg.funcion(plan.f, plan.a, plan.b, bordes)?.let { GraficoInteg(R.string.ig_grafica_funcion, it, "ig_grafica_funcion") },
+            GraficosInteg.convergencia(plan.metodo, r.traza)?.takeIf { plan.puntosEspeciales.isEmpty() }?.let { GraficoInteg(R.string.ig_grafica_convergencia, it, "ig_grafica_convergencia") },
+            if (finito) GraficosInteg.funcion(plan.f, plan.a, plan.b, bordes)?.let { GraficoInteg(R.string.ig_grafica_funcion, it, "ig_grafica_funcion") } else null,
         )
     }
+
+    private val REGLAS_COMPUESTAS = setOf(
+        MetodoId.INTEG_RECT_IZQUIERDO, MetodoId.INTEG_RECT_DERECHO, MetodoId.INTEG_PUNTO_MEDIO, MetodoId.INTEG_TRAPECIO,
+        MetodoId.INTEG_SIMPSON_13, MetodoId.INTEG_SIMPSON_38, MetodoId.INTEG_GAUSS_LEGENDRE5,
+    )
 }

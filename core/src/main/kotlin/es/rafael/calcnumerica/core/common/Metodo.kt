@@ -57,11 +57,26 @@ enum class ParametroId {
 
     /** Máximo de subdivisiones de un método adaptativo. */
     MAX_SUBDIVISIONES,
+
+    /** Frecuencia ω de f(x)·sin(ωx) o f(x)·cos(ωx) (Filon). */
+    FRECUENCIA,
+
+    /** Si el factor oscilante es el seno o el coseno (Filon). */
+    TIPO_OSCILACION,
+
+    /** El punto c de la singularidad g(x)/(x − c) (valor principal de Cauchy). */
+    PUNTO_SINGULAR,
+
+    /** Puntos del intervalo donde el integrando tiene una esquina, un salto o una singularidad: dividen la integral. */
+    PUNTOS_ESPECIALES,
+
+    /** Número de puntos de la tabla de la función acumulada. */
+    NUM_PUNTOS_SALIDA,
 }
 
-private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS)
+private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTOS_ESPECIALES)
 
-private val INTEG_ADAPTATIVO = setOf(ParametroId.INTERVALO, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_SUBDIVISIONES)
+private val INTEG_ADAPTATIVO = setOf(ParametroId.INTERVALO, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_SUBDIVISIONES, ParametroId.PUNTOS_ESPECIALES)
 
 private val DERIV_BASE = setOf(ParametroId.PUNTO_EVALUACION, ParametroId.VARIABLE_PARCIAL)
 
@@ -150,9 +165,25 @@ enum class MetodoId(
     INTEG_SIMPSON_38(Area.QUAD, Nivel.SIMPLE, INTEG_REGLA),
     INTEG_GAUSS_LEGENDRE5(Area.QUAD, Nivel.SIMPLE, INTEG_REGLA),
     INTEG_SIMPSON_ADAPTATIVO(Area.QUAD, Nivel.SIMPLE, INTEG_ADAPTATIVO),
-    INTEG_ROMBERG(Area.QUAD, Nivel.SIMPLE, setOf(ParametroId.INTERVALO, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA, ParametroId.NIVELES_RICHARDSON)),
+    INTEG_ROMBERG(Area.QUAD, Nivel.SIMPLE, setOf(ParametroId.INTERVALO, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA, ParametroId.NIVELES_RICHARDSON, ParametroId.PUNTOS_ESPECIALES)),
     INTEG_GK_ADAPTATIVO(Area.QUAD, Nivel.SIMPLE, INTEG_ADAPTATIVO),
     INTEG_GK_GLOBAL(Area.QUAD, Nivel.AVANZADO, INTEG_ADAPTATIVO),
+
+    // ---------- integración 1D: casos especiales (fase 4C) ----------
+    /** Tanh-sinh (doble exponencial): singularidades integrables en los extremos. */
+    INTEG_TANH_SINH(Area.QUAD, Nivel.AVANZADO, setOf(ParametroId.INTERVALO, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA, ParametroId.NIVELES_RICHARDSON, ParametroId.PUNTOS_ESPECIALES)),
+
+    /** Límites infinitos (−∞, +∞) por cambio de variable. */
+    INTEG_INFINITOS(Area.QUAD, Nivel.SIMPLE, setOf(ParametroId.INTERVALO, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_SUBDIVISIONES)),
+
+    /** Filon: f(x)·sin(ωx) y f(x)·cos(ωx) con ω grande. */
+    INTEG_FILON(Area.QUAD, Nivel.AVANZADO, setOf(ParametroId.INTERVALO, ParametroId.FRECUENCIA, ParametroId.TIPO_OSCILACION, ParametroId.NUM_SUBINTERVALOS, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA, ParametroId.NIVELES_RICHARDSON)),
+
+    /** Valor principal de Cauchy de g(x)/(x − c). */
+    INTEG_VALOR_PRINCIPAL(Area.QUAD, Nivel.AVANZADO, setOf(ParametroId.INTERVALO, ParametroId.PUNTO_SINGULAR, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_SUBDIVISIONES)),
+
+    /** Función acumulada F(x) = ∫ₐˣ f: tabla, gráfica, CSV y función tabulada. */
+    INTEG_ACUMULADA(Area.QUAD, Nivel.SIMPLE, setOf(ParametroId.INTERVALO, ParametroId.NUM_PUNTOS_SALIDA, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA)),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

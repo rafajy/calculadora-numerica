@@ -73,8 +73,8 @@ class IntegralesDisenoTest {
         val traza = (resultado as es.rafael.calcnumerica.core.common.Resultado.Exito).traza
         val grafico = GraficoInteg(es.rafael.calcnumerica.nativa.R.string.ig_grafica_convergencia, GraficosInteg.convergencia(MetodoId.INTEG_TRAPECIO, traza)!!, "ig_grafica_convergencia")
         val conResultado = SalidaInteg.Terminada(MetodoId.INTEG_TRAPECIO, resultado, 5, listOf(grafico))
-        val etiquetas = listOf("ig_metodo", "ig_funcion", "ig_a", "ig_b", "ig_n", "ig_tol_abs", "ig_tol_rel", "ig_max_sub", "ig_niveles", "ig_calcular", "ig_ejemplo")
-        val parejas = listOf("ig_a" to "ig_b", "ig_tol_abs" to "ig_tol_rel", "ig_calcular" to "ig_ejemplo")
+        val etiquetas = listOf("ig_metodo", "ig_funcion", "ig_a", "ig_b", "ig_n", "ig_omega", "ig_tipo_seno", "ig_tipo_coseno", "ig_singular", "ig_puntos_especiales", "ig_puntos_salida", "ig_tol_abs", "ig_tol_rel", "ig_max_sub", "ig_niveles", "ig_calcular", "ig_ejemplo")
+        val parejas = listOf("ig_a" to "ig_b", "ig_tipo_seno" to "ig_tipo_coseno", "ig_tol_abs" to "ig_tol_rel", "ig_calcular" to "ig_ejemplo")
         for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
             for (metodo in METODOS_INTEGRACION) for (salida in listOf(SalidaInteg.Nada, if (metodo == MetodoId.INTEG_TRAPECIO) conResultado else SalidaInteg.Nada)) {
                 ancho = w

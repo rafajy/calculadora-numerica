@@ -17,12 +17,16 @@ import java.util.PriorityQueue
  * La traza guarda la evolución (subdivisión, integral, error, evaluaciones): su curva es la de convergencia del método.
  */
 object GaussKronrodGlobal {
-    fun integrar(f: FuncionEscalar, a: Double, b: Double, p: ParametrosIntegral, ctx: ContextoCalculo): Resultado<Integral> =
-        Adaptativos.ejecutar(MetodoId.INTEG_GK_GLOBAL, f, a, b, p, ctx, usadoGk = true) { c, x, y, pp, cc -> nucleo(c, x, y, pp, cc) }
+    fun integrar(f: FuncionEscalar, a: Double, b: Double, p: ParametrosIntegral, ctx: ContextoCalculo): Resultado<Integral> = integrar(f, a, b, p, ctx, abierta = false)
+
+    /** Con [abierta] la comprobación posterior usa una regla que no evalúa en los extremos (tanh-sinh): para un integrando transformado no definido en ellos. */
+    internal fun integrar(f: FuncionEscalar, a: Double, b: Double, p: ParametrosIntegral, ctx: ContextoCalculo, abierta: Boolean): Resultado<Integral> =
+        Adaptativos.ejecutar(MetodoId.INTEG_GK_GLOBAL, f, a, b, p, ctx, usadoGk = true, abierta = abierta) { c, x, y, pp, cc -> nucleo(c, x, y, pp, cc) }
 
     private class Region(val a: Double, val b: Double, val r: ResultadoGk)
 
-    internal fun nucleo(f: FuncionContada, a: Double, b: Double, p: ParametrosIntegral, ctx: ContextoCalculo): Nucleo {
+    /** [paneles] es el número de regiones iniciales: más de una evita que un integrando que se anula en los nodos de una sola regla se dé por cero. */
+    internal fun nucleo(f: FuncionContada, a: Double, b: Double, p: ParametrosIntegral, ctx: ContextoCalculo, paneles: Int = Adaptativos.PANELES_INICIALES): Nucleo {
         val cola = PriorityQueue<Region>(compareByDescending<Region> { it.r.error })
         val integral = AcumuladorNeumaier()
         val error = AcumuladorNeumaier()
@@ -32,7 +36,7 @@ object GaussKronrodGlobal {
             error.sumar(signo * g.r.error)
             escala.sumar(signo * g.r.absoluto)
         }
-        val n0 = Adaptativos.PANELES_INICIALES
+        val n0 = paneles
         for (k in 0 until n0) {
             val g = Region(nodo(a, b, k, n0), nodo(a, b, k + 1, n0), Gk15.evaluar(f, nodo(a, b, k, n0), nodo(a, b, k + 1, n0)))
             cola.add(g)

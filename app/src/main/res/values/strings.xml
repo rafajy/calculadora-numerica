@@ -38,6 +38,11 @@
     <string name="metodo_integ_romberg">Romberg</string>
     <string name="metodo_integ_gk_adaptativo">Gauss-Kronrod adaptativo</string>
     <string name="metodo_integ_gk_global">Gauss-Kronrod 15/7 global (cola de prioridad)</string>
+    <string name="metodo_integ_tanh_sinh">Tanh-sinh (singularidades en los extremos)</string>
+    <string name="metodo_integ_infinitos">Límites infinitos</string>
+    <string name="metodo_integ_filon">Filon (integrando oscilante)</string>
+    <string name="metodo_integ_valor_principal">Valor principal de Cauchy</string>
+    <string name="metodo_integ_acumulada">Función acumulada F(x)</string>
     <string name="metodo_regiones_atraccion">Regiones de atracción</string>
     <string name="metodo_sensibilidad_raiz">Sensibilidad de la raíz a un parámetro</string>
 
@@ -472,5 +477,35 @@
     <string name="ig_tabla_particion">Subintervalos finales (extremos, integral y error de cada uno)</string>
     <string name="ig_grafica_convergencia">Curva de convergencia (escala log-log)</string>
     <string name="ig_grafica_funcion">La función y su partición (líneas grises)</string>
+    <string name="ig_omega">Frecuencia ω</string>
+    <string name="ig_tipo">Factor oscilante</string>
+    <string name="ig_tipo_seno">sin(ωx)</string>
+    <string name="ig_tipo_coseno">cos(ωx)</string>
+    <string name="ig_singular">Punto singular c</string>
+    <string name="ig_puntos_especiales">Puntos especiales (con comas, opcional)</string>
+    <string name="ig_puntos_salida">Puntos de la tabla</string>
+    <string name="ig_n_filon">Pares de subintervalos iniciales</string>
+    <string name="ig_funcion_g">g(x) =  (se integra g(x)/(x − c))</string>
+    <string name="ig_no_omega">No se usa: solo Filon tiene frecuencia.</string>
+    <string name="ig_no_tipo">No se usa: solo Filon tiene factor oscilante.</string>
+    <string name="ig_no_singular">No se usa: solo el valor principal tiene un punto singular.</string>
+    <string name="ig_no_puntos_especiales">No se usa: este método ya trata sus singularidades o no admite tramos.</string>
+    <string name="ig_no_puntos_salida">No se usa: solo la función acumulada tiene una tabla de salida.</string>
+    <string name="ig_ayuda_tanh_sinh">Cambio de variable doble exponencial: domina singularidades integrables en los extremos (1/√x, ln x). Los dígitos se duplican por nivel.</string>
+    <string name="ig_ayuda_infinitos">Límites infinitos: escribe «inf» o «-inf» (o ∞). Cambio de variable a un intervalo finito; si la integral diverge, lo dice.</string>
+    <string name="ig_ayuda_filon">Para f(x)·sin(ωx) o f(x)·cos(ωx) con ω grande y f suave: integra la parábola de f contra el seno o coseno de forma exacta, con precisión independiente de ω.</string>
+    <string name="ig_ayuda_valor_principal">Valor principal de Cauchy de ∫ g(x)/(x − c) dx con c dentro de (a, b): la integral ordinaria diverge y se toma el límite simétrico.</string>
+    <string name="ig_ayuda_acumulada">Calcula F(x) = ∫ₐˣ f en una tabla de puntos (de a hacia b). Se guarda como función tabulada que puedes llamar en la calculadora, y se exporta a CSV.</string>
+    <string name="ig_ayuda_puntos_especiales">Puntos donde el integrando tiene una esquina, un salto o una singularidad: dividen la integral en tramos. Para saltos usa un método de regla abierta (Gauss-Kronrod, tanh-sinh).</string>
+    <string name="ig_campo_omega">La frecuencia ω</string>
+    <string name="ig_campo_singular">El punto singular c</string>
+    <string name="ig_campo_puntos_especiales">Los puntos especiales</string>
+    <string name="ig_campo_puntos_salida">Los puntos de la tabla</string>
+    <string name="ig_grafica_acumulada">La acumulada F(x) (azul) y el integrando (naranja)</string>
+    <string name="ig_exportar_csv">Exportar la tabla (x, F(x)) a CSV</string>
+    <string name="ig_tabla_acumulada">Tabla de la función acumulada (x, F(x), error acumulado)</string>
+    <string name="ig_tabla_tramos">Tramos (extremos, integral, error y evaluaciones)</string>
+    <string name="ig_tabla_filon">Duplicaciones de los subintervalos de Filon</string>
+    <string name="ig_tabla_tanh">Niveles de tanh-sinh (integral, cambio entre niveles y nodos)</string>
     <string name="rz_sin_grafica">No hay gráfica del residuo (el residuo fue siempre 0).</string>
 </resources>

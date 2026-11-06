@@ -51,7 +51,8 @@ class IntegralesViewModelTest {
     fun `cada metodo se interpreta con su formulario`() {
         for (m in METODOS_INTEGRACION) {
             val n = if (m == MetodoId.INTEG_SIMPSON_38) "9" else "8"
-            assertNull(planear(base.copy(metodo = m, n = n)).second, m.name)
+            val e = base.copy(metodo = m, n = n, omega = "10", singular = "0.5", puntosSalida = "11")
+            assertNull(planear(e).second, m.name)
         }
     }
 
@@ -93,6 +94,10 @@ class IntegralesViewModelTest {
             vm.cambiar(EntradaInteg(metodo = m))
             vm.ejemplo()
             val s = assertIs<SalidaInteg.Terminada>(vm.calcularYEsperar(), m.name)
+            if (m in setOf(MetodoId.INTEG_FILON, MetodoId.INTEG_VALOR_PRINCIPAL, MetodoId.INTEG_ACUMULADA, MetodoId.INTEG_INFINITOS, MetodoId.INTEG_TANH_SINH)) {
+                assertIs<Resultado.Exito<*>>(s.resultado, "$m: ${s.resultado}")
+                continue // su ejemplo no es la gaussiana en [0, 1]: tienen prueba propia
+            }
             val tolerancia = when (m) {
                 MetodoId.INTEG_RECT_IZQUIERDO, MetodoId.INTEG_RECT_DERECHO -> 0.05
                 MetodoId.INTEG_PUNTO_MEDIO, MetodoId.INTEG_TRAPECIO -> 1e-3
@@ -149,9 +154,106 @@ class IntegralesViewModelTest {
     }
 
     @Test
-    fun `el menu ofrece los once metodos de integracion`() {
-        assertEquals(11, METODOS_INTEGRACION.size)
+    fun `el menu ofrece los dieciseis metodos de integracion`() {
+        assertEquals(16, METODOS_INTEGRACION.size)
         assertEquals(MetodoId.INTEG_GK_ADAPTATIVO, METODOS_INTEGRACION[0])
         assertTrue(METODOS_INTEGRACION.all { it.area == es.rafael.calcnumerica.core.common.Area.QUAD })
+    }
+
+    // ---------- 4C ----------
+
+    @Test
+    fun `los limites infinitos se escriben inf o menos inf y solo los admite el metodo de limites infinitos`() {
+        val inf = base.copy(metodo = MetodoId.INTEG_INFINITOS, a = "-inf", b = "inf")
+        val (plan, fallo) = planear(inf)
+        assertNull(fallo)
+        assertEquals(Double.NEGATIVE_INFINITY, plan!!.a)
+        assertEquals(Double.POSITIVE_INFINITY, plan.b)
+        assertEquals(Double.POSITIVE_INFINITY, planear(inf.copy(a = "0", b = "∞")).first!!.b)
+        assertEquals(Double.NEGATIVE_INFINITY, planear(inf.copy(a = "−∞", b = "0")).first!!.a, "con el signo menos tipográfico del teclado")
+        assertEquals(CampoInteg.B, fallo(base.copy(b = "inf")).campo, "una regla no admite un límite infinito")
+        assertEquals(CampoInteg.A, fallo(base.copy(metodo = MetodoId.INTEG_TANH_SINH, a = "-inf")).campo)
+        assertEquals(CampoInteg.B, fallo(inf.copy(a = "inf", b = "inf")).campo)
+    }
+
+    @Test
+    fun `los campos nuevos se validan cuando el metodo los usa`() {
+        val filon = base.copy(metodo = MetodoId.INTEG_FILON, n = "16", omega = "100")
+        assertNull(planear(filon).second)
+        assertEquals(CampoInteg.OMEGA, fallo(filon.copy(omega = "")).campo)
+        assertEquals(CampoInteg.OMEGA, fallo(filon.copy(omega = "x")).campo)
+        assertEquals(CampoInteg.N, fallo(filon.copy(n = "0")).campo)
+        val vp = base.copy(metodo = MetodoId.INTEG_VALOR_PRINCIPAL, singular = "0.5")
+        assertNull(planear(vp).second)
+        for (c in listOf("", "x", "0", "1", "2", "-1")) assertEquals(CampoInteg.SINGULAR, fallo(vp.copy(singular = c)).campo, "c=$c")
+        val ac = base.copy(metodo = MetodoId.INTEG_ACUMULADA, puntosSalida = "51")
+        assertNull(planear(ac).second)
+        for (k in listOf("", "x", "1", "1000000")) assertEquals(CampoInteg.PUNTOS_SALIDA, fallo(ac.copy(puntosSalida = k)).campo, "k=$k")
+        assertEquals(CampoInteg.B, fallo(ac.copy(a = "1", b = "0")).campo, "la tabla va de a hacia b")
+    }
+
+    @Test
+    fun `los puntos especiales se leen como expresiones y deben estar dentro del intervalo`() {
+        val e = base.copy(metodo = MetodoId.INTEG_GK_GLOBAL, a = "0", b = "pi", puntosEspeciales = "1, pi/2")
+        val (plan, fallo) = planear(e)
+        assertNull(fallo)
+        assertEquals(listOf(1.0, Math.PI / 2), plan!!.puntosEspeciales.toList())
+        for (p in listOf("x", "0", "pi", "4", "1,, 5")) assertEquals(CampoInteg.PUNTOS_ESPECIALES, fallo(e.copy(puntosEspeciales = p)).campo, "puntos=$p")
+        // un método que no los usa los ignora aunque haya basura
+        assertNull(planear(e.copy(metodo = MetodoId.INTEG_FILON, omega = "1", n = "16", puntosEspeciales = "basura!")).second)
+    }
+
+    @Test
+    fun `cada metodo nuevo calcula su ejemplo con el valor correcto`() = runBlocking<Unit> {
+        val esperado = mapOf(
+            MetodoId.INTEG_TANH_SINH to 2.0, MetodoId.INTEG_INFINITOS to Math.sqrt(Math.PI), MetodoId.INTEG_VALOR_PRINCIPAL to 2.114501750751457,
+            MetodoId.INTEG_FILON to (Math.E * (Math.cos(1000.0) + 1000 * Math.sin(1000.0)) - 1) / (1 + 1e6),
+        )
+        for ((m, v) in esperado) {
+            val vm = IntegralesViewModel(SesionCalculo())
+            vm.cambiar(EntradaInteg(metodo = m))
+            vm.ejemplo()
+            assertEquals(v, valor(vm.calcularYEsperar()), 1e-9, m.name)
+        }
+    }
+
+    @Test
+    fun `la acumulada da una funcion tabulada guardable, llamable en la calculadora, y su grafica`() = runBlocking<Unit> {
+        val sesion = SesionCalculo()
+        val vm = IntegralesViewModel(sesion)
+        vm.cambiar(EntradaInteg(metodo = MetodoId.INTEG_ACUMULADA))
+        vm.ejemplo()
+        val s = assertIs<SalidaInteg.Terminada>(vm.calcularYEsperar())
+        val acumulada = assertIs<es.rafael.calcnumerica.core.quad.Acumulada>(assertIs<Resultado.Exito<*>>(s.resultado).valor)
+        assertEquals(101, acumulada.x.size)
+        assertEquals(listOf("ig_grafica_acumulada"), s.graficos.map { it.etiqueta })
+        var error: ErrorNumerico? = ErrorNumerico.Cancelado
+        vm.guardarComoVariable("F", acumulada.salidas()[0].valor) { error = it }
+        assertNull(error)
+        val llamada = assertIs<Resultado.Exito<Valor>>(sesion.interprete.ejecutar("F(1.5)"))
+        assertEquals(Math.sin(1.5), (llamada.valor as Valor.Escalar).valor, 1e-3)
+    }
+
+    @Test
+    fun `los puntos especiales dividen la integral y la tabla es por tramos`() = runBlocking<Unit> {
+        val vm = IntegralesViewModel(SesionCalculo())
+        vm.cambiar(EntradaInteg(metodo = MetodoId.INTEG_GK_ADAPTATIVO, funcion = "floor(x)", a = "0", b = "3", puntosEspeciales = "1, 2"))
+        val s = assertIs<SalidaInteg.Terminada>(vm.calcularYEsperar())
+        assertEquals(3.0, valor(s), 1e-12)
+        assertEquals(listOf("a", "b", "integral", "error", "evaluaciones"), s.resultado.traza!!.columnas)
+        assertEquals(3, s.resultado.traza!!.filas.size)
+        assertEquals(listOf("ig_grafica_funcion"), s.graficos.map { it.etiqueta })
+    }
+
+    @Test
+    fun `una integral impropia divergente se muestra como fallo y un limite infinito no dibuja la funcion`() = runBlocking<Unit> {
+        val vm = IntegralesViewModel(SesionCalculo())
+        vm.cambiar(EntradaInteg(metodo = MetodoId.INTEG_INFINITOS, funcion = "1/x", a = "1", b = "inf", maxSubdivisiones = "200"))
+        val s = assertIs<SalidaInteg.Terminada>(vm.calcularYEsperar())
+        assertTrue(assertIs<Resultado.Fallo>(s.resultado).error.mensaje.contains("diverge", ignoreCase = true))
+        vm.cambiar(EntradaInteg(metodo = MetodoId.INTEG_INFINITOS, funcion = "exp(-x)", a = "0", b = "inf"))
+        val ok = assertIs<SalidaInteg.Terminada>(vm.calcularYEsperar())
+        assertEquals(1.0, valor(ok), 1e-10)
+        assertTrue(ok.graficos.none { it.etiqueta == "ig_grafica_funcion" }, "no hay intervalo finito que dibujar")
     }
 }

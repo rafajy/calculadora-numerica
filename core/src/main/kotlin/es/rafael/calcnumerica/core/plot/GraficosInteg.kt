@@ -19,12 +19,22 @@ object GraficosInteg {
         val c = traza.columnas
         return when (metodo) {
             MetodoId.INTEG_ROMBERG -> romberg(traza)
-            MetodoId.INTEG_GK_GLOBAL -> {
+            MetodoId.INTEG_TANH_SINH -> {
+                val n = c.indexOf("nodos")
+                val d = c.indexOf("diferencia")
+                if (n < 0 || d < 0) null else serie(traza, n, d, "nodos evaluados", "|T(h) − T(2h)|", "Convergencia de tanh-sinh (los dígitos se duplican por nivel)", logX = true)
+            }
+            MetodoId.INTEG_FILON -> {
+                val n = c.indexOf("subintervalos")
+                val d = c.indexOf("diferencia")
+                if (n < 0 || d < 0) null else serie(traza, n, d, "subintervalos", "cambio al duplicar", "Convergencia de Filon", logX = true)
+            }
+            MetodoId.INTEG_GK_GLOBAL, MetodoId.INTEG_INFINITOS -> {
                 val e = c.indexOf("error estimado")
                 val v = c.indexOf("evaluaciones")
                 if (e < 0 || v < 0) null else serie(traza, v, e, "evaluaciones", "error estimado", "Convergencia del método global", logX = true)
             }
-            MetodoId.INTEG_SIMPSON_ADAPTATIVO, MetodoId.INTEG_GK_ADAPTATIVO -> null // su gráfica es la partición
+            MetodoId.INTEG_SIMPSON_ADAPTATIVO, MetodoId.INTEG_GK_ADAPTATIVO, MetodoId.INTEG_VALOR_PRINCIPAL, MetodoId.INTEG_ACUMULADA -> null // su gráfica es la partición o la propia curva
             else -> {
                 val n = c.indexOf("n")
                 val d = c.indexOf("diferencia")
@@ -82,5 +92,17 @@ object GraficosInteg {
         val paso = maxOf(1, (bordes.size + MAX_BORDES - 1) / MAX_BORDES)
         for (i in bordes.indices step paso) primitivas.add(LineaVertical(bordes[i], GraficosRaiz.COLOR_SIN_CONVERGENCIA, 1f, true))
         return PlotScene(primitivas, EjeSpec("x"), EjeSpec("f(x)", min = ventana?.first, max = ventana?.second), if (bordes.isEmpty()) "f(x)" else "f(x) y su partición")
+    }
+
+    /** La acumulada F(x) (azul, con sus puntos) junto al integrando f (naranja): F sube donde f es positiva y baja donde es negativa. `null` si no hay datos. */
+    fun acumulada(x: DoubleArray, acumulada: DoubleArray, f: FuncionEscalar): PlotScene? {
+        if (x.size < 2 || x.size != acumulada.size) return null
+        val ys = DoubleArray(x.size) { val v = f.evaluar(x[it]); if (v.isFinite()) v else Double.NaN }
+        val primitivas = ArrayList<Primitiva>()
+        primitivas.add(LineaHorizontal(0.0, GraficosRaiz.COLOR_EJE, 1f, false))
+        primitivas.add(Polilinea(x, ys, GraficosDeriv.COLOR_TANGENTE, 1.2f))
+        primitivas.add(Polilinea(x, acumulada, GraficosRaiz.COLOR_CURVA, 2f))
+        if (x.size <= 60) primitivas.add(Puntos(x, acumulada, GraficosRaiz.COLOR_PUNTOS, 3f))
+        return PlotScene(primitivas, EjeSpec("x"), EjeSpec("F(x) (azul) y f(x) (naranja)"), "Función acumulada")
     }
 }

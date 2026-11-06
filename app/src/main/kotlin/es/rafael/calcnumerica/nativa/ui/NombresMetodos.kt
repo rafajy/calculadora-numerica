@@ -45,4 +45,9 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.INTEG_ROMBERG -> R.string.metodo_integ_romberg
     MetodoId.INTEG_GK_ADAPTATIVO -> R.string.metodo_integ_gk_adaptativo
     MetodoId.INTEG_GK_GLOBAL -> R.string.metodo_integ_gk_global
+    MetodoId.INTEG_TANH_SINH -> R.string.metodo_integ_tanh_sinh
+    MetodoId.INTEG_INFINITOS -> R.string.metodo_integ_infinitos
+    MetodoId.INTEG_FILON -> R.string.metodo_integ_filon
+    MetodoId.INTEG_VALOR_PRINCIPAL -> R.string.metodo_integ_valor_principal
+    MetodoId.INTEG_ACUMULADA -> R.string.metodo_integ_acumulada
 }
