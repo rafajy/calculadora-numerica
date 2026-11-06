@@ -94,6 +94,19 @@ object SVD {
         }
     }
 
+    /**
+     * Amplía una matriz de columnas ortonormales [delgada] (n×k, k ≤ n) a una base ortonormal COMPLETA n×n: las k primeras columnas son las dadas y
+     * las demás se completan (Gram-Schmidt reortogonalizado con la base canónica). Sirve para los espacios nulos (la SVD delgada no los trae enteros).
+     */
+    internal fun ampliarABase(delgada: Valor.Matriz): MatrizDensa {
+        val n = delgada.filas
+        val k = delgada.columnas
+        val x = MatrizDensa(n, n)
+        for (i in 0 until n) for (j in 0 until k) x[i, j] = delgada[i, j]
+        completarBase(x, BooleanArray(n) { it >= k })
+        return x
+    }
+
     private class Descomposicion(val u: MatrizDensa, val s: DoubleArray, val v: MatrizDensa, val barridos: Int)
 
     /** ‖XᵀX − I‖ en norma infinito. */
@@ -178,7 +191,7 @@ object SVD {
      * Rellena las columnas marcadas de [x] con vectores unitarios ortogonales a todas las demás (Gram-Schmidt reortogonalizado con la base
      * canónica): una base ortonormal completa cuando la SVD tiene valores singulares nulos.
      */
-    private fun completarBase(x: MatrizDensa, completar: BooleanArray) {
+    internal fun completarBase(x: MatrizDensa, completar: BooleanArray) {
         val filas = x.filas
         var candidato = 0
         for (j in completar.indices) {

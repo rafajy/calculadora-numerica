@@ -74,8 +74,11 @@ fun Valor.comoTexto(): String = when (this) {
     is Valor.Matriz -> (0 until filas).joinToString(", ", "[", "]") { i ->
         (0 until columnas).joinToString(", ", "[", "]") { j -> this[i, j].aTexto() }
     }
+    // un elemento de parte imaginaria exactamente 0 es real: se muestra sin «+ 0i» (los valores propios reales de una matriz general salen así)
+    is Valor.VectorComplejo -> (0 until tamano).joinToString(", ", "[", "]") {
+        if (im(it) == 0.0) re(it).aTexto() else complejoATexto(re(it).aTexto(), im(it) < 0, abs(im(it)).aTexto())
+    }
     is Valor.FuncionDefinida -> descripcion
     is Valor.Tabla -> "tabla $numFilas×${columnas.size} (${columnas.joinToString(", ")})"
     is Valor.FuncionTabulada -> "función tabulada: $numPuntos puntos en [${dominioInicio.aTexto()}, ${dominioFin.aTexto()}]"
-    else -> toString()
 }

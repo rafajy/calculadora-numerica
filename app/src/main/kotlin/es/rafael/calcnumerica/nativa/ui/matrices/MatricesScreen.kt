@@ -42,6 +42,8 @@ import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.ParametroId
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.linalg.ComparacionDescomposiciones
+import es.rafael.calcnumerica.core.linalg.EstadisticasMatriz
 import es.rafael.calcnumerica.core.linalg.TipoNorma
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
@@ -52,9 +54,21 @@ import es.rafael.calcnumerica.nativa.ui.nombreRes
 import es.rafael.calcnumerica.nativa.ui.raices.Motivo
 import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 
+/** Módulo «Álgebra +» (SPEC §9, nivel Avanzado): espacios fundamentales, proyección, mínimos cuadrados de norma mínima, perturbación, comparación, mapa de calor y patrón. */
+@Composable
+fun AlgebraMasScreen(onVolver: () -> Unit, viewModel: MatricesViewModel = viewModelConSesion { MatricesViewModel(it, METODOS_ALGEBRA_MAS_PUBLICOS.first()) }) {
+    MatricesScreen(onVolver, viewModel, operaciones = METODOS_ALGEBRA_MAS_PUBLICOS, titulo = R.string.aa_titulo, etiqueta = "pantalla_algebra_mas")
+}
+
 /** Módulo Matrices (SPEC §9): editor por celdas, generadores, operaciones y descomposiciones. */
 @Composable
-fun MatricesScreen(onVolver: () -> Unit, viewModel: MatricesViewModel = viewModelConSesion { MatricesViewModel(it) }) {
+fun MatricesScreen(
+    onVolver: () -> Unit,
+    viewModel: MatricesViewModel = viewModelConSesion { MatricesViewModel(it) },
+    operaciones: List<MetodoId> = METODOS_MATRICES_PUBLICOS,
+    titulo: Int = R.string.mt_titulo,
+    etiqueta: String = "pantalla_matrices",
+) {
     val estado by viewModel.estado.collectAsState()
     var generando by remember { mutableStateOf<Destino?>(null) }
     var guardando by remember { mutableStateOf<Destino?>(null) }
@@ -74,6 +88,9 @@ fun MatricesScreen(onVolver: () -> Unit, viewModel: MatricesViewModel = viewMode
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         avisoLocal = aviso,
         onVolver = onVolver,
+        operaciones = operaciones,
+        titulo = titulo,
+        etiqueta = etiqueta,
     )
     generando?.let { d ->
         DialogoGenerador(d, onGenerar = { p -> viewModel.generar(d, p).also { error -> if (error == null) { generando = null; aviso = null } } }, onCerrar = { generando = null })
@@ -105,21 +122,24 @@ fun MatricesContenido(
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
     avisoLocal: String? = null,
+    operaciones: List<MetodoId> = METODOS_MATRICES_PUBLICOS,
+    titulo: Int = R.string.mt_titulo,
+    etiqueta: String = "pantalla_matrices",
 ) {
     val e = estado.entrada
     val usa = e.operacion.parametros
     val error = (estado.salida as? SalidaMatrices.ErrorEntrada)?.error
     Scaffold(
-        modifier = modifier.testTag("pantalla_matrices"),
+        modifier = modifier.testTag(etiqueta),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.mt_titulo)) },
+                title = { Text(stringResource(titulo)) },
                 navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
             )
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SelectorOperacion(e.operacion) { onEntrada(e.copy(operacion = it)) }
+            SelectorOperacion(e.operacion, operaciones) { onEntrada(e.copy(operacion = it)) }
             Text(stringResource(R.string.mt_ayuda_celdas), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             EditorMatriz(
                 titulo = stringResource(R.string.mt_matriz_a), prefijo = "mt_a", grilla = e.a,
@@ -128,21 +148,40 @@ fun MatricesContenido(
                 onCelda = { i, j, t -> onCelda(Destino.A, i, j, t) }, onTamano = { f, c -> onTamano(Destino.A, f, c) },
                 onGenerar = { onGenerar(Destino.A) }, onCargar = { onCargar(Destino.A, it) }, onGuardar = { onGuardar(Destino.A) },
             )
-            if (ParametroId.MATRIZ_B in usa) {
+            if (ParametroId.MATRIZ_B in usa || ParametroId.VECTOR_B in usa) {
+                val vector = ParametroId.VECTOR_B in usa
                 EditorMatriz(
-                    titulo = stringResource(R.string.mt_matriz_b), prefijo = "mt_b", grilla = e.b,
+                    titulo = stringResource(if (vector) R.string.mt_vector_b else R.string.mt_matriz_b), prefijo = "mt_b", grilla = e.b, columnasFijas = vector,
                     celdaConError = error?.takeIf { it.destino == Destino.B }?.let { it.fila to it.columna },
                     variables = variables,
                     onCelda = { i, j, t -> onCelda(Destino.B, i, j, t) }, onTamano = { f, c -> onTamano(Destino.B, f, c) },
                     onGenerar = { onGenerar(Destino.B) }, onCargar = { onCargar(Destino.B, it) }, onGuardar = { onGuardar(Destino.B) },
                 )
-            } else {
+            } else if (ParametroId.VARIABLE_FUENTE !in usa) {
                 Text(stringResource(R.string.mt_solo_a), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("mt_solo_a"))
+            }
+            if (ParametroId.PERTURBACION in usa) {
+                CampoTexto(
+                    etiqueta = stringResource(R.string.mt_epsilon), valor = e.epsilon, etiquetaTest = "mt_epsilon",
+                    mensajeError = error?.takeIf { it.destino == null && it.campo == "epsilon" }?.let { textoMotivo(it.motivo) }, etiquetaError = "mt_error_epsilon",
+                ) { onEntrada(e.copy(epsilon = it)) }
+            }
+            if (ParametroId.SEMILLA in usa) {
+                CampoTexto(
+                    etiqueta = stringResource(R.string.mt_semilla), valor = e.semilla, etiquetaTest = "mt_semilla",
+                    mensajeError = error?.takeIf { it.destino == null && it.campo == "semilla" }?.let { textoMotivo(it.motivo) }, etiquetaError = "mt_error_semilla",
+                ) { onEntrada(e.copy(semilla = it)) }
+            }
+            if (ParametroId.VARIABLE_FUENTE in usa) {
+                CampoTexto(
+                    etiqueta = stringResource(R.string.mt_variable_fuente), valor = e.variableFuente, etiquetaTest = "mt_variable_fuente",
+                    mensajeError = error?.takeIf { it.destino == null && it.campo == "variable" }?.let { textoMotivo(it.motivo) }, etiquetaError = "mt_error_variable",
+                ) { onEntrada(e.copy(variableFuente = it)) }
             }
             if (ParametroId.EXPONENTE_MATRIZ in usa) {
                 CampoTexto(
                     etiqueta = stringResource(R.string.mt_exponente), valor = e.exponente, etiquetaTest = "mt_exponente",
-                    mensajeError = error?.takeIf { it.destino == null }?.let { textoMotivo(it.motivo) }, etiquetaError = "mt_error_exponente",
+                    mensajeError = error?.takeIf { it.destino == null && it.campo == "exponente" }?.let { textoMotivo(it.motivo) }, etiquetaError = "mt_error_exponente",
                 ) { onEntrada(e.copy(exponente = it)) }
             }
             if (ParametroId.TIPO_NORMA in usa) {
@@ -155,7 +194,7 @@ fun MatricesContenido(
             }
             if (error != null) {
                 Text(
-                    if (error.destino == null) stringResource(R.string.mt_error_exponente, textoMotivo(error.motivo))
+                    if (error.destino == null) stringResource(R.string.mt_error_campo, stringResource(when (error.campo) { "epsilon" -> R.string.mt_campo_epsilon; "semilla" -> R.string.mt_campo_semilla; "variable" -> R.string.mt_campo_variable; else -> R.string.mt_exponente }), textoMotivo(error.motivo))
                     else stringResource(R.string.mt_error_celda, error.fila + 1, error.columna + 1, error.destino.name, textoMotivo(error.motivo)),
                     color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("mt_error_entrada"),
                 )
@@ -180,13 +219,13 @@ private fun textoMotivo(m: Motivo): String = when (m) {
 }
 
 @Composable
-private fun SelectorOperacion(operacion: MetodoId, onElegir: (MetodoId) -> Unit) {
+private fun SelectorOperacion(operacion: MetodoId, operaciones: List<MetodoId>, onElegir: (MetodoId) -> Unit) {
     var abierto by remember { mutableStateOf(false) }
     Column {
         Text(stringResource(R.string.mt_operacion), style = MaterialTheme.typography.labelMedium)
         OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("mt_operacion")) { Text(stringResource(operacion.nombreRes()) + "  ▾", maxLines = 1) }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            for (m in METODOS_MATRICES) {
+            for (m in operaciones) {
                 DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; onElegir(m) }, modifier = Modifier.testTag("mt_op_${m.name.lowercase()}"))
             }
         }
@@ -198,6 +237,11 @@ private fun SelectorOperacion(operacion: MetodoId, onElegir: (MetodoId) -> Unit)
 private fun Resultados(s: SalidaMatrices.Terminada, guardar: AccionGuardar?, onUsarComoA: (Valor.Matriz) -> Unit) {
     ResultadoCard(s.resultado, s.duracionMs, sufijo = "_mt", guardar = guardar, resumirMatrices = true)
     val exito = s.resultado as? Resultado.Exito<ConSalidas> ?: return
+    val valor = exito.valor
+    if (valor is ComparacionDescomposiciones) TablaDescomposiciones(valor, Modifier.padding(top = 4.dp))
+    if (valor is EstadisticasMatriz && s.matriz != null) {
+        if (s.metodo == MetodoId.MATRICES_MAPA_CALOR) MapaCalor(s.matriz, valor, Modifier.padding(top = 4.dp)) else PatronDispersion(s.matriz, valor, Modifier.padding(top = 4.dp))
+    }
     for ((k, salida) in exito.valor.salidas().withIndex()) {
         val m = salida.valor as? Valor.Matriz ?: continue
         Text(stringResource(R.string.mt_resultado_matriz, salida.nombre, m.filas, m.columnas), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))

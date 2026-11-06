@@ -16,6 +16,13 @@ class FormatoNumeroTest {
     }
 
     @Test
+    fun `un vector complejo omite la parte imaginaria de los elementos reales`() {
+        val v = Valor.VectorComplejo(doubleArrayOf(3.0, 1.0, 0.5), doubleArrayOf(0.0, -0.0, -2.0))
+        assertEquals("[3, 1, 0,5 − 2i]", v.comoTexto())
+        assertEquals("[1 + 1i, 1 − 1i]", Valor.VectorComplejo(doubleArrayOf(1.0, 1.0), doubleArrayOf(1.0, -1.0)).comoTexto())
+    }
+
+    @Test
     fun `el valor exacto solo se muestra si anade algo`() {
         assertEquals("π/6", Valor.Escalar(0.5235987755982988, Exacto.MultiploDePi(1, 6)).exactoComoTexto())
         assertEquals("3/10", Valor.Escalar(0.30000000000000004, Exacto.Racional(3, 10)).exactoComoTexto())

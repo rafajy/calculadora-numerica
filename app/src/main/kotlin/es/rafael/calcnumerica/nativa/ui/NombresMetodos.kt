@@ -76,4 +76,14 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.MATRICES_COND -> R.string.metodo_matrices_cond
     MetodoId.MATRICES_KRON -> R.string.metodo_matrices_kron
     MetodoId.MATRICES_EXPM -> R.string.metodo_matrices_expm
+    MetodoId.MATRICES_EIG_SIMETRICA -> R.string.metodo_matrices_eig_simetrica
+    MetodoId.MATRICES_EIG_GENERAL -> R.string.metodo_matrices_eig_general
+    MetodoId.MATRICES_SCHUR -> R.string.metodo_matrices_schur
+    MetodoId.MATRICES_ESPACIOS -> R.string.metodo_matrices_espacios
+    MetodoId.MATRICES_PROYECCION -> R.string.metodo_matrices_proyeccion
+    MetodoId.MATRICES_MINIMA_NORMA -> R.string.metodo_matrices_minima_norma
+    MetodoId.MATRICES_PERTURBACION -> R.string.metodo_matrices_perturbacion
+    MetodoId.MATRICES_COMPARAR -> R.string.metodo_matrices_comparar
+    MetodoId.MATRICES_MAPA_CALOR -> R.string.metodo_matrices_mapa_calor
+    MetodoId.MATRICES_PATRON -> R.string.metodo_matrices_patron
 }

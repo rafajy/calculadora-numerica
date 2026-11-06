@@ -25,12 +25,15 @@ import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.linalg.CompararDescomposiciones
+import es.rafael.calcnumerica.core.linalg.Estadisticas
 import es.rafael.calcnumerica.core.linalg.Generadores
 import es.rafael.calcnumerica.core.linalg.LU
 import es.rafael.calcnumerica.nativa.ui.matrices.EntradaMatrices
 import es.rafael.calcnumerica.nativa.ui.matrices.EstadoMatrices
 import es.rafael.calcnumerica.nativa.ui.matrices.GrillaMatriz
 import es.rafael.calcnumerica.nativa.ui.matrices.MatricesContenido
+import es.rafael.calcnumerica.nativa.ui.matrices.METODOS_ALGEBRA_MAS_PUBLICOS
 import es.rafael.calcnumerica.nativa.ui.matrices.METODOS_MATRICES_PUBLICOS
 import es.rafael.calcnumerica.nativa.ui.matrices.SalidaMatrices
 import es.rafael.calcnumerica.nativa.ui.theme.CalculadoraTheme
@@ -55,6 +58,7 @@ class MatricesDisenoTest {
         var ancho by mutableStateOf(320)
         var alto by mutableStateOf(640)
         var estado by mutableStateOf(EstadoMatrices())
+        var operaciones by mutableStateOf(METODOS_MATRICES_PUBLICOS)
         regla.setContent {
             val ventana = LocalWindowInfo.current.containerSize
             val actual = LocalDensity.current
@@ -62,7 +66,7 @@ class MatricesDisenoTest {
             CompositionLocalProvider(LocalDensity provides Density(densidad, actual.fontScale)) {
                 CalculadoraTheme {
                     Box(Modifier.requiredSize(ancho.dp, alto.dp).consumeWindowInsets(WindowInsets.systemBars).testTag("marco")) {
-                        MatricesContenido(estado, emptyList(), {}, { _, _, _, _ -> }, { _, _, _ -> }, {}, { _, _ -> }, {}, {}, {}, {}, null, {})
+                        MatricesContenido(estado, emptyList(), {}, { _, _, _, _ -> }, { _, _, _ -> }, {}, { _, _ -> }, {}, {}, {}, {}, null, {}, operaciones = operaciones)
                     }
                 }
             }
@@ -70,18 +74,35 @@ class MatricesDisenoTest {
         val lu = LU.factorizar(Generadores.spd(4, 7L)) as Resultado.Exito<ConSalidas>
         val resultado = SalidaMatrices.Terminada(MetodoId.MATRICES_LU, lu, 3)
         val grande = GrillaMatriz(10, 10, List(100) { "${it + 1}.5" })
+        val spd = Generadores.spd(4, 3L)
+        val estadisticas = Estadisticas.de(Generadores.tridiagonal(8, -1.0, 2.0, -1.0), MetodoId.MATRICES_MAPA_CALOR) as Resultado.Exito<ConSalidas>
+        val patron = Estadisticas.de(Generadores.tridiagonal(8, -1.0, 2.0, -1.0), MetodoId.MATRICES_PATRON) as Resultado.Exito<ConSalidas>
+        val comparacion = CompararDescomposiciones.de(spd) as Resultado.Exito<ConSalidas>
+        val tridiagonal = Generadores.tridiagonal(8, -1.0, 2.0, -1.0)
         for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
-            for (op in METODOS_MATRICES_PUBLICOS) for (lado in listOf(2, 10)) {
+            for ((lista, op) in METODOS_MATRICES_PUBLICOS.map { METODOS_MATRICES_PUBLICOS to it } + METODOS_ALGEBRA_MAS_PUBLICOS.map { METODOS_ALGEBRA_MAS_PUBLICOS to it }) for (lado in listOf(2, 10)) {
                 ancho = w
                 alto = h
+                operaciones = lista
+                val vector = op.parametros.any { it.name == "VECTOR_B" }
                 val g = if (lado == 10) grande else GrillaMatriz(2, 2, listOf("1", "2", "3", "4"))
-                estado = EstadoMatrices(EntradaMatrices(operacion = op, a = g, b = g), if (op == MetodoId.MATRICES_LU) resultado else SalidaMatrices.Nada)
+                val b = if (vector) GrillaMatriz(g.filas, 1, List(g.filas) { "1" }) else g
+                val salida = when {
+                    op == MetodoId.MATRICES_LU && lado == 2 -> resultado
+                    op == MetodoId.MATRICES_MAPA_CALOR && lado == 2 -> SalidaMatrices.Terminada(op, estadisticas, 2, tridiagonal)
+                    op == MetodoId.MATRICES_PATRON && lado == 2 -> SalidaMatrices.Terminada(op, patron, 2, tridiagonal)
+                    op == MetodoId.MATRICES_COMPARAR && lado == 2 -> SalidaMatrices.Terminada(op, comparacion, 2, spd)
+                    else -> SalidaMatrices.Nada
+                }
+                estado = EstadoMatrices(EntradaMatrices(operacion = op, a = g, b = b), salida)
                 regla.waitForIdle()
                 val donde = "${w}x$h, $op, ${lado}x$lado"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
                 val etiquetas = mutableListOf("mt_operacion", "mt_a_editor", "mt_a_filas_mas", "mt_a_filas_menos", "mt_a_columnas_mas", "mt_a_columnas_menos", "mt_a_generar", "mt_a_cargar", "mt_a_guardar", "mt_calcular")
-                if (op.parametros.any { it.name == "MATRIZ_B" }) etiquetas += listOf("mt_b_editor", "mt_b_generar", "mt_b_cargar", "mt_b_guardar")
+                if (op.parametros.any { it.name == "MATRIZ_B" || it.name == "VECTOR_B" }) etiquetas += listOf("mt_b_editor", "mt_b_generar", "mt_b_cargar", "mt_b_guardar")
+                if (op.parametros.any { it.name == "PERTURBACION" }) etiquetas += listOf("mt_epsilon", "mt_semilla")
+                if (op.parametros.any { it.name == "VARIABLE_FUENTE" }) etiquetas += "mt_variable_fuente"
                 if (op == MetodoId.MATRICES_POTENCIA) etiquetas += "mt_exponente"
                 if (op == MetodoId.MATRICES_NORMA || op == MetodoId.MATRICES_COND) etiquetas += listOf("mt_norma_uno", "mt_norma_dos", "mt_norma_infinito", "mt_norma_frobenius")
                 for (tag in etiquetas) {
@@ -98,6 +119,18 @@ class MatricesDisenoTest {
                 val c1 = regla.onNodeWithTag("mt_a_filas_mas").getUnclippedBoundsInRoot()
                 val c2 = regla.onNodeWithTag("mt_a_columnas_menos").getUnclippedBoundsInRoot()
                 assertTrue("los contadores se pisan en $donde", !cruza(c1, c2))
+                val visuales = when {
+                    op == MetodoId.MATRICES_MAPA_CALOR && lado == 2 -> listOf("mt_mapa_lienzo", "mt_mapa_leyenda")
+                    op == MetodoId.MATRICES_PATRON && lado == 2 -> listOf("mt_patron_lienzo", "mt_patron_leyenda")
+                    op == MetodoId.MATRICES_COMPARAR && lado == 2 -> listOf("cmp_tabla")
+                    else -> emptyList()
+                }
+                for (tag in visuales) {
+                    val nodo = regla.onNodeWithTag(tag)
+                    nodo.performScrollTo()
+                    val v = nodo.getUnclippedBoundsInRoot()
+                    assertTrue("$tag se sale del ancho en $donde: $v", v.left >= dentro.left - 0.5.dp && v.right <= dentro.right + 0.5.dp && v.bottom - v.top > 10.dp)
+                }
                 if (op == MetodoId.MATRICES_LU && lado == 2) {
                     for (tag in listOf("tarjeta_resultado_mt", "mt_res_0_rejilla", "mt_res_1_rejilla", "mt_res_2_rejilla", "mt_usar_como_a_0")) {
                         val nodo = regla.onNodeWithTag(tag)

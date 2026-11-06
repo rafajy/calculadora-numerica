@@ -240,4 +240,26 @@ class CoreEnDispositivoTest {
         assertEquals(2.0, escalar("rank([[1,2,3],[4,5,6],[7,8,9]])"))
         assertCercano(14.933034373659268, escalar("cond([[1,2],[3,4]])"), tolRel = 1e-12)
     }
+
+    @Test
+    fun losValoresPropiosLaFormaDeSchurYLosEspaciosDanEnARTLasReferencias() {
+        val refs = es.rafael.calcnumerica.core.testutil.ReferenciasMatrices
+        // Jacobi: Hilbert 5 y el Laplaciano
+        for ((nombre, esperados) in refs.AUTOVALORES_SIMETRICOS) {
+            val a = Valor.Matriz(esperados.size, esperados.size, refs.ENTRADAS_SIMETRICAS.getValue(nombre).flatMap { it.toList() }.toDoubleArray())
+            val r = (es.rafael.calcnumerica.core.linalg.JacobiSimetrica.de(a) as Resultado.Exito).valor
+            for (i in esperados.indices) assertCercano(esperados[i], r.valores[i], tolRel = 1e-8, tolAbs = 1e-15)
+        }
+        // Schur real: una 5×5 con dos pares complejos
+        val entrada = refs.ENTRADAS_GENERALES.getValue("g5")
+        val g5 = Valor.Matriz(5, 5, entrada.flatMap { it.toList() }.toDoubleArray())
+        val schur = (es.rafael.calcnumerica.core.linalg.SchurReal.factorizar(g5) as Resultado.Exito).valor
+        val esperados = refs.AUTOVALORES_GENERALES.getValue("g5")
+        val obtenidos = (0 until 5).map { schur.valores.re(it) to schur.valores.im(it) }.sortedWith(compareBy({ it.first }, { it.second }))
+        for (i in 0 until 5) { assertCercano(esperados[i][0], obtenidos[i].first, tolRel = 1e-9, tolAbs = 1e-12); assertCercano(esperados[i][1], obtenidos[i].second, tolRel = 1e-9, tolAbs = 1e-12) }
+        // espacios fundamentales de [[1,2],[2,4]]: rango 1 y Nul(A) ∝ (2, −1)
+        val e = (es.rafael.calcnumerica.core.linalg.EspaciosFundamentales.de(Valor.Matriz(2, 2, doubleArrayOf(1.0, 2.0, 2.0, 4.0))) as Resultado.Exito).valor
+        assertEquals(1, e.rango)
+        assertEquals(2.0 / Math.sqrt(5.0), Math.abs(e.nulo!![0, 0]), 1e-14)
+    }
 }

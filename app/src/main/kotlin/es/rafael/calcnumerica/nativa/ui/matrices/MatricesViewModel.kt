@@ -6,12 +6,22 @@ import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Limites
+import es.rafael.calcnumerica.core.common.ParametroId
 import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Trabajo
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.expr.Contexto
 import es.rafael.calcnumerica.core.linalg.Cholesky
+import es.rafael.calcnumerica.core.linalg.CompararDescomposiciones
+import es.rafael.calcnumerica.core.linalg.EspaciosFundamentales
+import es.rafael.calcnumerica.core.linalg.Estadisticas
+import es.rafael.calcnumerica.core.linalg.JacobiSimetrica
+import es.rafael.calcnumerica.core.linalg.MinimaNorma
+import es.rafael.calcnumerica.core.linalg.Perturbacion
+import es.rafael.calcnumerica.core.linalg.Proyeccion
+import es.rafael.calcnumerica.core.linalg.SchurReal
+import es.rafael.calcnumerica.core.linalg.ValoresPropios
 import es.rafael.calcnumerica.core.linalg.Condicion
 import es.rafael.calcnumerica.core.linalg.Expm
 import es.rafael.calcnumerica.core.linalg.Generadores
@@ -42,6 +52,13 @@ val METODOS_MATRICES_PUBLICOS: List<MetodoId> = listOf(
     MetodoId.MATRICES_TRANSPUESTA, MetodoId.MATRICES_POTENCIA, MetodoId.MATRICES_TRAZA, MetodoId.MATRICES_NORMA,
     MetodoId.MATRICES_LU, MetodoId.MATRICES_QR, MetodoId.MATRICES_QR_PIVOTEO, MetodoId.MATRICES_CHOLESKY, MetodoId.MATRICES_LDLT,
     MetodoId.MATRICES_SVD, MetodoId.MATRICES_RANGO, MetodoId.MATRICES_PINV, MetodoId.MATRICES_COND, MetodoId.MATRICES_KRON, MetodoId.MATRICES_EXPM,
+    MetodoId.MATRICES_EIG_SIMETRICA, MetodoId.MATRICES_EIG_GENERAL, MetodoId.MATRICES_SCHUR,
+)
+
+/** Las operaciones del módulo «Álgebra +» (SPEC §9) en el orden del menú. */
+val METODOS_ALGEBRA_MAS_PUBLICOS: List<MetodoId> = listOf(
+    MetodoId.MATRICES_ESPACIOS, MetodoId.MATRICES_PROYECCION, MetodoId.MATRICES_MINIMA_NORMA, MetodoId.MATRICES_PERTURBACION,
+    MetodoId.MATRICES_COMPARAR, MetodoId.MATRICES_MAPA_CALOR, MetodoId.MATRICES_PATRON,
 )
 
 internal val METODOS_MATRICES: List<MetodoId> get() = METODOS_MATRICES_PUBLICOS
@@ -90,21 +107,35 @@ data class EntradaMatrices(
     val b: GrillaMatriz = GrillaMatriz(2, 2, listOf("5", "6", "7", "8")),
     val exponente: String = "2",
     val norma: TipoNorma = TipoNorma.UNO,
+    /** Perturbación relativa ε y semilla de su dirección (la perturbación de A·x = b). */
+    val epsilon: String = "1e-8",
+    val semilla: String = "1",
+    /** Una variable de tipo matriz de cualquier tamaño (mapa de calor y patrón de dispersión); vacío: la matriz A del editor. */
+    val variableFuente: String = "",
 )
 
-/** Qué no se pudo interpretar: una celda de A o de B, o el exponente ([destino] `null`). */
-data class ErrorEntradaMatriz(val destino: Destino?, val fila: Int, val columna: Int, val motivo: Motivo)
+/** Qué no se pudo interpretar: una celda de A o de B, o (con [destino] `null`) el [campo] suelto: `exponente`, `epsilon`, `semilla` o `variable`. */
+data class ErrorEntradaMatriz(val destino: Destino?, val fila: Int, val columna: Int, val motivo: Motivo, val campo: String = "exponente")
 
 sealed interface SalidaMatrices {
     data object Nada : SalidaMatrices
     data class ErrorEntrada(val error: ErrorEntradaMatriz) : SalidaMatrices
-    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long) : SalidaMatrices
+    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val matriz: Valor.Matriz? = null) : SalidaMatrices
 }
 
 data class EstadoMatrices(val entrada: EntradaMatrices = EntradaMatrices(), val salida: SalidaMatrices = SalidaMatrices.Nada, val enCurso: Boolean = false, val mensaje: String? = null)
 
 /** Lo ya interpretado del formulario. */
-internal class PlanMatrices(val metodo: MetodoId, val a: Valor.Matriz, val b: Valor.Matriz?, val k: Int, val norma: TipoNorma) {
+internal class PlanMatrices(
+    val metodo: MetodoId,
+    val a: Valor.Matriz,
+    val b: Valor.Matriz?,
+    val k: Int,
+    val norma: TipoNorma,
+    val vector: DoubleArray? = null,
+    val epsilon: Double = 1e-8,
+    val semilla: Long = 1L,
+) {
     fun ejecutar(ctx: ContextoCalculo): Resultado<ConSalidas> = when (metodo) {
         MetodoId.MATRICES_SUMA -> Operaciones.suma(a, b!!, ctx)
         MetodoId.MATRICES_RESTA -> Operaciones.resta(a, b!!, ctx)
@@ -126,6 +157,16 @@ internal class PlanMatrices(val metodo: MetodoId, val a: Valor.Matriz, val b: Va
         MetodoId.MATRICES_COND -> Condicion.de(a, norma, ctx)
         MetodoId.MATRICES_KRON -> Operaciones.kron(a, b!!, ctx)
         MetodoId.MATRICES_EXPM -> Expm.de(a, ctx)
+        MetodoId.MATRICES_EIG_SIMETRICA -> JacobiSimetrica.de(a, ctx)
+        MetodoId.MATRICES_EIG_GENERAL -> ValoresPropios.general(a, ctx)
+        MetodoId.MATRICES_SCHUR -> SchurReal.factorizar(a, ctx)
+        MetodoId.MATRICES_ESPACIOS -> EspaciosFundamentales.de(a, ctx)
+        MetodoId.MATRICES_PROYECCION -> Proyeccion.de(a, vector!!, ctx)
+        MetodoId.MATRICES_MINIMA_NORMA -> MinimaNorma.de(a, vector!!, ctx)
+        MetodoId.MATRICES_PERTURBACION -> Perturbacion.de(a, vector!!, epsilon, semilla, ctx)
+        MetodoId.MATRICES_COMPARAR -> CompararDescomposiciones.de(a, ctx)
+        MetodoId.MATRICES_MAPA_CALOR -> Estadisticas.de(a, MetodoId.MATRICES_MAPA_CALOR, ctx = ctx)
+        MetodoId.MATRICES_PATRON -> Estadisticas.de(a, MetodoId.MATRICES_PATRON, ctx = ctx)
         else -> throw IllegalArgumentException("$metodo no es una operación del módulo Matrices")
     }
 }
@@ -146,17 +187,32 @@ internal object InterpreteMatrices {
         return Valor.Matriz(g.filas, g.columnas, datos)
     }
 
-    fun planear(e: EntradaMatrices, contexto: Contexto): Pair<PlanMatrices?, Fallo?> {
+    fun planear(e: EntradaMatrices, contexto: Contexto, valorDe: (String) -> Valor? = { null }): Pair<PlanMatrices?, Fallo?> {
         val usa = e.operacion.parametros
         try {
-            val a = matriz(e.a, Destino.A, contexto)
-            val b = if (es.rafael.calcnumerica.core.common.ParametroId.MATRIZ_B in usa) matriz(e.b, Destino.B, contexto) else null
+            val a = if (ParametroId.VARIABLE_FUENTE in usa && e.variableFuente.isNotBlank()) {
+                val nombre = e.variableFuente.trim()
+                valorDe(nombre) as? Valor.Matriz ?: throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.Texto("«$nombre» no es una variable de tipo matriz"), "variable"))
+            } else matriz(e.a, Destino.A, contexto)
+            val b = if (ParametroId.MATRIZ_B in usa) matriz(e.b, Destino.B, contexto) else null
+            val vector = if (ParametroId.VECTOR_B in usa) matriz(e.b, Destino.B, contexto).let { m -> DoubleArray(m.filas) { m[it, 0] } } else null
             var k = 0
-            if (es.rafael.calcnumerica.core.common.ParametroId.EXPONENTE_MATRIZ in usa) {
+            if (ParametroId.EXPONENTE_MATRIZ in usa) {
                 if (e.exponente.isBlank()) throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.Falta))
                 k = e.exponente.trim().toIntOrNull() ?: throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.NoEsEntero))
             }
-            return PlanMatrices(e.operacion, a, b, k, e.norma) to null
+            var epsilon = 1e-8
+            if (ParametroId.PERTURBACION in usa) {
+                if (e.epsilon.isBlank()) throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.Falta, "epsilon"))
+                epsilon = InterpreteRaices.escalar(e.epsilon, contexto) ?: throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.NoEsNumero, "epsilon"))
+                if (!(epsilon > 0.0 && epsilon < 1.0)) throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.Texto("debe estar entre 0 y 1 (por ejemplo 1e-8)"), "epsilon"))
+            }
+            var semilla = 1L
+            if (ParametroId.SEMILLA in usa) {
+                if (e.semilla.isBlank()) throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.Falta, "semilla"))
+                semilla = e.semilla.trim().toLongOrNull() ?: throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.NoEsEntero, "semilla"))
+            }
+            return PlanMatrices(e.operacion, a, b, k, e.norma, vector, epsilon, semilla) to null
         } catch (f: FalloCelda) {
             return null to Fallo(f.error)
         }
@@ -190,21 +246,31 @@ internal object InterpreteMatrices {
     }
 }
 
+/**
+ * Una operación con «vector b» (proyección, mínimos cuadrados, perturbación) necesita b como UNA columna con tantas filas como A: la grilla de B se
+ * ajusta a eso (conserva lo escrito) al elegir la operación o al cambiar las filas de A.
+ */
+internal fun normalizar(e: EntradaMatrices): EntradaMatrices {
+    if (ParametroId.VECTOR_B !in e.operacion.parametros) return e
+    if (e.b.columnas == 1 && e.b.filas == e.a.filas) return e
+    return e.copy(b = e.b.redimensionada(e.a.filas, 1))
+}
+
 /** Módulo Matrices (SPEC §9): editor por celdas, generadores, operaciones y descomposiciones; el resultado se guarda como variable. */
-class MatricesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
+class MatricesViewModel(private val sesion: SesionCalculo = SesionCalculo(), operacionInicial: MetodoId = MetodoId.MATRICES_DET) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
-    private val _estado = MutableStateFlow(EstadoMatrices())
+    private val _estado = MutableStateFlow(EstadoMatrices(normalizar(EntradaMatrices(operacion = operacionInicial))))
     val estado: StateFlow<EstadoMatrices> = _estado
     private var observador: Job? = null
 
-    fun cambiar(entrada: EntradaMatrices) = _estado.update { it.copy(entrada = entrada, mensaje = null) }
+    fun cambiar(entrada: EntradaMatrices) = _estado.update { it.copy(entrada = normalizar(entrada), mensaje = null) }
 
     private fun grilla(e: EntradaMatrices, d: Destino) = if (d == Destino.A) e.a else e.b
     private fun conGrilla(e: EntradaMatrices, d: Destino, g: GrillaMatriz) = if (d == Destino.A) e.copy(a = g) else e.copy(b = g)
 
     fun cambiarCelda(d: Destino, i: Int, j: Int, texto: String) = _estado.update { it.copy(entrada = conGrilla(it.entrada, d, grilla(it.entrada, d).con(i, j, texto)), mensaje = null) }
 
-    fun redimensionar(d: Destino, filas: Int, columnas: Int) = _estado.update { it.copy(entrada = conGrilla(it.entrada, d, grilla(it.entrada, d).redimensionada(filas, columnas)), mensaje = null) }
+    fun redimensionar(d: Destino, filas: Int, columnas: Int) = _estado.update { it.copy(entrada = normalizar(conGrilla(it.entrada, d, grilla(it.entrada, d).redimensionada(filas, columnas))), mensaje = null) }
 
     /** Rellena A o B con una matriz generada; devuelve el error (en español) si la petición no vale. */
     fun generar(d: Destino, p: PeticionGenerador): String? {
@@ -254,7 +320,7 @@ class MatricesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : V
 
     fun calcular() {
         val entrada = _estado.value.entrada
-        val (plan, fallo) = InterpreteMatrices.planear(entrada, sesion.interprete.contexto)
+        val (plan, fallo) = InterpreteMatrices.planear(entrada, sesion.interprete.contexto, sesion.interprete::valorDe)
         if (plan == null) {
             _estado.update { it.copy(salida = SalidaMatrices.ErrorEntrada(fallo!!.error), enCurso = false) }
             return
@@ -265,7 +331,7 @@ class MatricesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : V
         observador?.cancel()
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
-            _estado.update { it.copy(salida = SalidaMatrices.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L), enCurso = false) }
+            _estado.update { it.copy(salida = SalidaMatrices.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, plan.a), enCurso = false) }
         }
     }
 }

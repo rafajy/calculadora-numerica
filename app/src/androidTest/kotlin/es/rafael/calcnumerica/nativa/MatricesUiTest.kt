@@ -40,7 +40,7 @@ class MatricesUiTest {
 
     private fun elegir(m: MetodoId) {
         regla.onNodeWithTag("mt_operacion").performScrollTo().performClick()
-        regla.onNodeWithTag("mt_op_${m.name.lowercase()}").performClick()
+        regla.onNodeWithTag("mt_op_${m.name.lowercase()}").performScrollTo().performClick()
     }
 
     private fun calcular() {

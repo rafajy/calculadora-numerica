@@ -44,4 +44,32 @@ object ReferenciasMatrices {
         "rango2" to arrayOf(doubleArrayOf(1.0, 2.0, 3.0, 4.0), doubleArrayOf(2.0, 4.0, 6.0, 8.0), doubleArrayOf(1.0, 0.0, 1.0, 0.0), doubleArrayOf(0.0, 1.0, 0.0, 1.0)),
         "escalada" to arrayOf(doubleArrayOf(0.00000001, 0.00000002), doubleArrayOf(0.00000003, 0.00000004)),
     )
+
+    /** Valores propios (re, im) de matrices generales, ordenados por (re, im). */
+    val AUTOVALORES_GENERALES: Map<String, Array<DoubleArray>> = mapOf(
+        "g5" to arrayOf(doubleArrayOf(-0.349098338337411087814081320769, -1.31484442527158608238464806854), doubleArrayOf(-0.349098338337411087814081320769, 1.31484442527158608238464806854), doubleArrayOf(2.59909833833741108781408132077, -2.65016338355024169358299416923), doubleArrayOf(2.59909833833741108781408132077, 2.65016338355024169358299416923), doubleArrayOf(3.0, 0.0)),
+        "companera" to arrayOf(doubleArrayOf(1.0, -1.65947707092007888858872236539e-51), doubleArrayOf(2.0, 3.19493811989668967018984305233e-51), doubleArrayOf(3.0, 8.51858586129863435322035033396e-52), doubleArrayOf(4.0, -2.70963268033638730971644962887e-52)),
+        "no_simetrica_2x2" to arrayOf(doubleArrayOf(2.0, 0.0), doubleArrayOf(5.0, 0.0)),
+        "rotacion" to arrayOf(doubleArrayOf(0.0, -1.0), doubleArrayOf(0.0, 1.0)),
+    )
+
+    val ENTRADAS_GENERALES: Map<String, Array<DoubleArray>> = mapOf(
+        "g5" to arrayOf(doubleArrayOf(1.0, 2.0, 0.0, -1.0, 3.0), doubleArrayOf(-2.0, 1.0, 1.0, 0.0, 2.0), doubleArrayOf(0.0, -1.0, 3.0, 2.0, -1.0), doubleArrayOf(1.0, 0.0, -2.0, 0.5, 1.0), doubleArrayOf(2.0, 1.0, 0.0, -3.0, 2.0)),
+        "companera" to arrayOf(doubleArrayOf(10.0, -35.0, 50.0, -24.0), doubleArrayOf(1.0, 0.0, 0.0, 0.0), doubleArrayOf(0.0, 1.0, 0.0, 0.0), doubleArrayOf(0.0, 0.0, 1.0, 0.0)),
+        "no_simetrica_2x2" to arrayOf(doubleArrayOf(4.0, 1.0), doubleArrayOf(2.0, 3.0)),
+        "rotacion" to arrayOf(doubleArrayOf(0.0, -1.0), doubleArrayOf(1.0, 0.0)),
+    )
+
+    /** Valores propios (ascendentes) de matrices simétricas. */
+    val AUTOVALORES_SIMETRICOS: Map<String, DoubleArray> = mapOf(
+        "hilbert5" to doubleArrayOf(0.00000328792877217186295711500476054, 0.000305898040151191726879497840693, 0.0114074916234198065594514588666, 0.208534218611013335905002510069, 1.56705069109823079553301100552),
+        "tridiagonal6" to doubleArrayOf(0.198062264195161747527795360985, 0.753020396282532938949990231992, 1.55495813208737119142219487101, 2.44504186791262880857780512899, 3.24697960371746706105000976801, 3.80193773580483825247220463901),
+        "dos_uno" to doubleArrayOf(1.0, 3.0),
+    )
+
+    val ENTRADAS_SIMETRICAS: Map<String, Array<DoubleArray>> = mapOf(
+        "hilbert5" to arrayOf(doubleArrayOf(1.0, 0.5, 0.333333333333333333333333333333, 0.25, 0.2), doubleArrayOf(0.5, 0.333333333333333333333333333333, 0.25, 0.2, 0.166666666666666666666666666667), doubleArrayOf(0.333333333333333333333333333333, 0.25, 0.2, 0.166666666666666666666666666667, 0.142857142857142857142857142857), doubleArrayOf(0.25, 0.2, 0.166666666666666666666666666667, 0.142857142857142857142857142857, 0.125), doubleArrayOf(0.2, 0.166666666666666666666666666667, 0.142857142857142857142857142857, 0.125, 0.111111111111111111111111111111)),
+        "tridiagonal6" to arrayOf(doubleArrayOf(2.0, -1.0, 0.0, 0.0, 0.0, 0.0), doubleArrayOf(-1.0, 2.0, -1.0, 0.0, 0.0, 0.0), doubleArrayOf(0.0, -1.0, 2.0, -1.0, 0.0, 0.0), doubleArrayOf(0.0, 0.0, -1.0, 2.0, -1.0, 0.0), doubleArrayOf(0.0, 0.0, 0.0, -1.0, 2.0, -1.0), doubleArrayOf(0.0, 0.0, 0.0, 0.0, -1.0, 2.0)),
+        "dos_uno" to arrayOf(doubleArrayOf(2.0, 1.0), doubleArrayOf(1.0, 2.0)),
+    )
 }

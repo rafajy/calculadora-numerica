@@ -81,6 +81,18 @@ enum class ParametroId {
 
     /** Qué norma de matriz (1, ∞ o Frobenius). */
     TIPO_NORMA,
+
+    /** Vector b (una columna) de un sistema o una proyección. */
+    VECTOR_B,
+
+    /** Tamaño relativo de la perturbación de A y de b. */
+    PERTURBACION,
+
+    /** Semilla de lo aleatorio (la dirección de una perturbación). */
+    SEMILLA,
+
+    /** Nombre de una variable de tipo matriz de cualquier tamaño (en lugar de la matriz del editor). */
+    VARIABLE_FUENTE,
 }
 
 private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTOS_ESPECIALES)
@@ -261,6 +273,37 @@ enum class MetodoId(
 
     /** Exponencial de una matriz por escalado y cuadrado con aproximantes de Padé (Higham, 2005). */
     MATRICES_EXPM(Area.LINALG, Nivel.INTERMEDIO),
+
+    // ---------- matrices: valores propios y Álgebra + (fase 6C) ----------
+    /** Valores y vectores propios de una matriz SIMÉTRICA por el método de Jacobi cíclico (Rutishauser, 1966). */
+    MATRICES_EIG_SIMETRICA(Area.LINALG, Nivel.SIMPLE),
+
+    /** Valores propios de una matriz general por la forma de Schur real (Francis, 1961) y vectores propios por iteración inversa. */
+    MATRICES_EIG_GENERAL(Area.LINALG, Nivel.INTERMEDIO),
+
+    /** Forma de Schur real A = Q·T·Qᵀ (T casi triangular superior: bloques 1×1 y 2×2). */
+    MATRICES_SCHUR(Area.LINALG, Nivel.INTERMEDIO),
+
+    /** Los cuatro espacios fundamentales de A con bases ortonormales (por la SVD). */
+    MATRICES_ESPACIOS(Area.LINALG, Nivel.AVANZADO),
+
+    /** Proyección ortogonal de b sobre el espacio columna de A. */
+    MATRICES_PROYECCION(Area.LINALG, Nivel.AVANZADO, setOf(ParametroId.VECTOR_B)),
+
+    /** Mínimos cuadrados de norma mínima: x = A⁺·b. */
+    MATRICES_MINIMA_NORMA(Area.LINALG, Nivel.AVANZADO, setOf(ParametroId.VECTOR_B)),
+
+    /** Perturbación de A·x = b: cota teórica según κ(A) frente a la variación real. */
+    MATRICES_PERTURBACION(Area.LINALG, Nivel.AVANZADO, setOf(ParametroId.VECTOR_B, ParametroId.PERTURBACION, ParametroId.SEMILLA)),
+
+    /** Comparar LU, QR, QR con pivoteo, Cholesky y SVD sobre la misma matriz (residuo, ortogonalidad, tiempo). */
+    MATRICES_COMPARAR(Area.LINALG, Nivel.AVANZADO),
+
+    /** Mapa de calor de los valores de una matriz (con sus estadísticas). */
+    MATRICES_MAPA_CALOR(Area.LINALG, Nivel.AVANZADO, setOf(ParametroId.VARIABLE_FUENTE)),
+
+    /** Patrón de dispersión de una matriz (dónde están los elementos no nulos). */
+    MATRICES_PATRON(Area.LINALG, Nivel.AVANZADO, setOf(ParametroId.VARIABLE_FUENTE)),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

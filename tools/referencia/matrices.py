@@ -48,6 +48,20 @@ EXPMS = {
     "aleatoria4": ALEA4,
 }
 
+GENERALES = {
+    # 5×5 general con dos pares complejos y un valor real
+    "g5": matrix([[1, 2, 0, -1, 3], [-2, 1, 1, 0, 2], [0, -1, 3, 2, -1], [1, 0, -2, 0.5, 1], [2, 1, 0, -3, 2]]),
+    # matriz compañera de x⁴ − 10x³ + 35x² − 50x + 24 = (x−1)(x−2)(x−3)(x−4)
+    "companera": matrix([[10, -35, 50, -24], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0]]),
+    "no_simetrica_2x2": matrix([[4, 1], [2, 3]]),
+    "rotacion": matrix([[0, -1], [1, 0]]),
+}
+SIMETRICAS = {
+    "hilbert5": hilbert(5),
+    "tridiagonal6": matrix([[2 if i == j else (-1 if abs(i - j) == 1 else 0) for j in range(6)] for i in range(6)]),
+    "dos_uno": matrix([[2, 1], [1, 2]]),
+}
+
 salida = ["package es.rafael.calcnumerica.core.testutil", "",
           "/** Generado por tools/referencia/matrices.py (mpmath 50 dígitos): NO editar a mano. */",
           "object ReferenciasMatrices {"]
@@ -79,6 +93,36 @@ salida.append("")
 salida.append("    /** Las matrices de entrada de SINGULARES. */")
 salida.append("    val ENTRADAS_SINGULARES: Map<String, Array<DoubleArray>> = mapOf(")
 for nombre, m in SVDS.items():
+    salida.append(f'        "{nombre}" to {kotlin_matriz(m)},')
+salida.append("    )")
+def vec_complejo(w):
+    pares = sorted([(mp.nstr(mp.re(x), 30), mp.nstr(mp.im(x), 30)) for x in w], key=lambda p: (float(p[0]), float(p[1])))
+    return pares
+
+salida.append("")
+salida.append("    /** Valores propios (re, im) de matrices generales, ordenados por (re, im). */")
+salida.append("    val AUTOVALORES_GENERALES: Map<String, Array<DoubleArray>> = mapOf(")
+for nombre, m in GENERALES.items():
+    w = mp.eig(m, left=False, right=False)
+    pares = vec_complejo(w)
+    filas = ", ".join(f"doubleArrayOf({a}, {b})" for a, b in pares)
+    salida.append(f'        "{nombre}" to arrayOf({filas}),')
+salida.append("    )")
+salida.append("")
+salida.append("    val ENTRADAS_GENERALES: Map<String, Array<DoubleArray>> = mapOf(")
+for nombre, m in GENERALES.items():
+    salida.append(f'        "{nombre}" to {kotlin_matriz(m)},')
+salida.append("    )")
+salida.append("")
+salida.append("    /** Valores propios (ascendentes) de matrices simétricas. */")
+salida.append("    val AUTOVALORES_SIMETRICOS: Map<String, DoubleArray> = mapOf(")
+for nombre, m in SIMETRICAS.items():
+    w = sorted([mp.re(x) for x in mp.eigsy(m, eigvals_only=True)])
+    salida.append(f'        "{nombre}" to doubleArrayOf(' + ", ".join(mp.nstr(x, 30) for x in w) + "),")
+salida.append("    )")
+salida.append("")
+salida.append("    val ENTRADAS_SIMETRICAS: Map<String, Array<DoubleArray>> = mapOf(")
+for nombre, m in SIMETRICAS.items():
     salida.append(f'        "{nombre}" to {kotlin_matriz(m)},')
 salida.append("    )")
 salida.append("}")

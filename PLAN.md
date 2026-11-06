@@ -505,11 +505,26 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 6. Niveles: rango y condición Simple; SVD, pseudoinversa, Kronecker y e^A Intermedio (las comparaciones de descomposiciones del «Álgebra +» llegan en la 6C).
 7. **Corrección hallada en el móvil (teclado de Android):** al escribir con el teclado del sistema a veces una tecla «no entraba», sin patrón aparente. Causa: un `TextField` exige un valor SÍNCRONO, y el texto llegaba del `StateFlow` del ViewModel un instante después, de modo que una pulsación rápida se procesaba contra el valor viejo y el eco atrasado de la anterior pisaba el texto; además, reconstruir el `TextFieldValue` en cada recomposición perdía la región de composición del teclado. Ahora el campo del editor del sistema (`EditorDelSistema`), todos los campos de los módulos (`CampoTexto`) y las celdas del editor de matrices tienen su PROPIO valor local (`rememberCampoSincrono`) y solo aplican lo que viene del ViewModel si es un cambio de fuera, no el eco de lo que ya enviaron. Pruebas: `EditorSistemaTest` (comprobado que FALLA sin la corrección) y `CampoSincronoTest`. En una prueba de interfaz no se puede reproducir la velocidad real del teclado: la prueba simula el retraso del ViewModel aplicando los ecos viejos a mano.
 
-### [ ] 6C · Valores propios y Álgebra + (1-2)
+### [x] 6C · Valores propios y Álgebra + (1-2) — hecha el 2026-11-06
 - **Archivos:** `linalg/{JacobiSimetrica,Hessenberg,SchurReal,IteracionInversa,EspaciosFundamentales,Proyeccion,MinimaNorma,Perturbacion}.kt`, `ui/matrices/{ValoresPropiosScreen,AlgebraMasScreen,MapaCalor,PatronDispersion}.kt`.
 - **Pruebas:** A·v≈λ·v con aleatorias; suma = traza, producto = det; ortogonalidad de espacios; Schur con escala 1e-8.
 - **Referencia:** `[[2,1],[1,2]]` → 1, 3; `[[4,1],[2,3]]` → 2, 5; `[[0,-1],[1,0]]` → ±i.
 - **APK:** §9 completo.
+
+**Resultado de la fase 6C**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1693 pruebas en `:core` y 258 en `:app`; lint sin errores (14 avisos: 11 de la base y 3 de textos de esta fase: dos «plurales candidatos» y un `1/3` tipográfico heredado; se quitó la cadena que quedó sin uso); en dispositivo 177 de 177 en API 37 y en API 24 (ver nota de la prueba intermitente).
+- **Valores propios**: simétricas con Jacobi cíclico (valores y vectores ortonormales; una no simétrica es `ProblemaIncompatible`). General: Hessenberg (Householder) + Schur real por QR de Francis de doble desplazamiento (puerto del esquema de EISPACK `hqr2`/JAMA, con Q acumulada), espectro complejo como `VectorComplejo`; vectores propios por iteración inversa con LU compleja, con aviso si hay valores múltiples. Probado: A·v ≈ λ·v en matrices aleatorias, suma = traza, producto = det, Q·T·Qᵀ ≈ A con T casi triangular por bloques, referencias de mpmath (`[[2,1],[1,2]]` → 1, 3; `[[4,1],[2,3]]` → 2, 5; `[[0,-1],[1,0]]` → ±i, compañera, Hilbert 5, tridiagonal), y escala 1e-8 y 1e8.
+- **Álgebra +** (pantalla propia `AlgebraMasScreen`, nivel Avanzado): espacios fundamentales (columnas, filas, núcleo, núcleo izquierdo; bases ortonormales por SVD completadas hasta la base entera, ortogonalidad comprobada), proyección ortogonal sobre Col(A), mínimos cuadrados de norma mínima (también rango deficiente), perturbación y condición (cota 2κε/(1−κε) frente al cambio real con una dirección aleatoria de semilla fija), comparar descomposiciones (LU, QR, QR con pivoteo, Cholesky, SVD con su residuo, tiempo y comprobación; las que no se aplican llevan su motivo), mapa de calor y patrón de dispersión.
+
+**Decisiones y desviaciones de 6C**
+1. **Sin `IteracionInversa.kt` ni pantallas `ValoresPropiosScreen`/`MapaCalor`/`PatronDispersion` separadas**: la iteración inversa vive en `ValoresPropios.kt`; los valores propios (simétricos, generales y Schur) son operaciones de la pantalla Matrices, y el mapa de calor y el patrón son composables de `Visualizaciones.kt` dentro de Álgebra +.
+2. **Dos caminos**: simétrica → Jacobi (precisión alta y vectores ortogonales); general → Schur real. El módulo no elige por el usuario: son operaciones distintas.
+3. **Vectores propios generales**: con valores múltiples o casi múltiples la iteración inversa puede dar vectores no independientes; el resultado lo avisa, no lo oculta.
+4. **Editor limitado a 10×10**; el mapa de calor y el patrón admiten una matriz de CUALQUIER tamaño tomada de una variable (`VARIABLE_FUENTE`) y la reducen a como mucho 120×120 bloques (promedio del mapa; el patrón marca un bloque si contiene un no nulo), indicándolo en pantalla.
+5. **Vector b** de proyección, norma mínima y perturbación: se edita como una matriz de una columna con las filas de A.
+6. **Comparar descomposiciones** usa su propia tabla (`TablaDescomposiciones`: método, residuo ‖A − factorización‖∞, tiempo, comprobación) en vez de `TablaComparacion`, que tiene una columna «Valor» que aquí no tiene sentido.
+7. **Umbral de «nulo»** del patrón: 1e-14·máx|a|.
+8. **Prueba intermitente en API 24**: `IntegralesUiTest.laIntegralDeLaGaussianaEnTodaLaRectaRealVaRaizDePi` (fase 4C, nada que ver con esta) agotó los 60 s de espera dos veces seguidas justo tras el arranque en frío del emulador y pasó en 3 s al repetir la clase entera (17/17) y sola. No se ha cambiado; queda anotada por si reaparece.
 
 ### [ ] 7A · Sistemas lineales (1-2)
 - **Archivos:** `linalg/{Jacobi,GaussSeidel,SOR,GradienteConjugado,Recomendador,DiagnosticoSolucion}.kt`, `ui/sistemas/*`.

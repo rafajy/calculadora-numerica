@@ -261,8 +261,99 @@ class MatricesViewModelTest {
     }
 
     @Test
-    fun `el menu tiene las 20 operaciones y cada una pide solo lo que usa`() {
-        assertEquals(20, METODOS_MATRICES.size)
+    fun `los valores propios simetricos generales y la forma de Schur desde el modulo`() = runBlocking<Unit> {
+        val vm = MatricesViewModel(SesionCalculo())
+        val sim = vm.con(MetodoId.MATRICES_EIG_SIMETRICA) { copy(a = grilla(listOf("2", "1"), listOf("1", "2"))) }
+        val l = exito(sim).valor.salidas().first { it.nombre == "valores propios" }.valor as Valor.Vector
+        assertEquals(1.0, l[0], 1e-14); assertEquals(3.0, l[1], 1e-14)
+        val no = vm.con(MetodoId.MATRICES_EIG_SIMETRICA) { copy(a = grilla(listOf("1", "2"), listOf("3", "4"))) }
+        assertIs<ErrorNumerico.ProblemaIncompatible>(assertIs<Resultado.Fallo>(assertIs<SalidaMatrices.Terminada>(no).resultado).error)
+        val rot = vm.con(MetodoId.MATRICES_EIG_GENERAL) { copy(a = grilla(listOf("0", "-1"), listOf("1", "0"))) }
+        val w = exito(rot).valor.salidas().first { it.nombre == "valores propios" }.valor as Valor.VectorComplejo
+        assertEquals(2, w.tamano); assertEquals(1.0, Math.abs(w.im(0)), 1e-14)
+        assertTrue(exito(rot).valor.salidas().any { it.nombre == "vector propio 1" })
+        val schur = vm.con(MetodoId.MATRICES_SCHUR) { copy(a = grilla(listOf("4", "1"), listOf("2", "3"))) }
+        assertEquals(listOf("Q", "T", "valores propios"), exito(schur).valor.salidas().map { it.nombre })
+    }
+
+    @Test
+    fun `las operaciones con vector b ajustan B a una columna con las filas de A y se pueden calcular`() = runBlocking<Unit> {
+        val vm = MatricesViewModel(SesionCalculo())
+        vm.redimensionar(Destino.A, 3, 2)
+        vm.cambiar(vm.estado.value.entrada.copy(operacion = MetodoId.MATRICES_PROYECCION, a = grilla(listOf("1", "0"), listOf("0", "1"), listOf("0", "0"))))
+        val b = vm.estado.value.entrada.b
+        assertEquals(3 to 1, b.filas to b.columnas, "B pasa a ser el vector b de 3 filas")
+        vm.cambiarCelda(Destino.B, 0, 0, "1"); vm.cambiarCelda(Destino.B, 1, 0, "2"); vm.cambiarCelda(Destino.B, 2, 0, "3")
+        val p = vm.calcularYEsperar()
+        val pb = exito(p).valor.salidas().first { it.nombre == "Pb" }.valor as Valor.Vector
+        assertEquals(listOf(1.0, 2.0, 0.0), (0 until 3).map { pb[it] })
+        // al cambiar las filas de A, b sigue a A
+        vm.redimensionar(Destino.A, 4, 2)
+        assertEquals(4, vm.estado.value.entrada.b.filas)
+        // mínimos cuadrados de norma mínima: [1 2 3] x = 6
+        val mn = vm.con(MetodoId.MATRICES_MINIMA_NORMA) { copy(a = grilla(listOf("1", "2", "3")), b = grilla(listOf("6"))) }
+        val x = exito(mn).valor.salidas().first { it.nombre == "x" }.valor as Valor.Vector
+        assertEquals(6.0 / 14.0, x[0], 1e-14)
+    }
+
+    @Test
+    fun `la perturbacion valida epsilon y semilla y da la cota y la variacion real`() = runBlocking<Unit> {
+        val vm = MatricesViewModel(SesionCalculo())
+        vm.cambiar(vm.estado.value.entrada.copy(operacion = MetodoId.MATRICES_PERTURBACION))
+        val ok = vm.calcularYEsperar()
+        val s = exito(ok).valor.salidas()
+        assertEquals(14.933034373659268, (s.first { it.nombre == "κ₂(A)" }.valor as Valor.Escalar).valor, 1e-12)
+        val real = (s.first { it.nombre == "variación real" }.valor as Valor.Escalar).valor
+        val cota = (s.first { it.nombre == "cota del error relativo" }.valor as Valor.Escalar).valor
+        assertTrue(real in 0.0..cota)
+        vm.cambiar(vm.estado.value.entrada.copy(epsilon = "abc"))
+        vm.calcular()
+        assertEquals(ErrorEntradaMatriz(null, 0, 0, Motivo.NoEsNumero, "epsilon"), assertIs<SalidaMatrices.ErrorEntrada>(vm.estado.value.salida).error)
+        vm.cambiar(vm.estado.value.entrada.copy(epsilon = "2"))
+        vm.calcular()
+        assertEquals("epsilon", assertIs<SalidaMatrices.ErrorEntrada>(vm.estado.value.salida).error.campo)
+        vm.cambiar(vm.estado.value.entrada.copy(epsilon = "1e-8", semilla = "x"))
+        vm.calcular()
+        assertEquals(ErrorEntradaMatriz(null, 0, 0, Motivo.NoEsEntero, "semilla"), assertIs<SalidaMatrices.ErrorEntrada>(vm.estado.value.salida).error)
+    }
+
+    @Test
+    fun `espacios fundamentales y comparar descomposiciones`() = runBlocking<Unit> {
+        val vm = MatricesViewModel(SesionCalculo())
+        val e = vm.con(MetodoId.MATRICES_ESPACIOS) { copy(a = grilla(listOf("1", "2"), listOf("2", "4"))) }
+        val nombres = exito(e).valor.salidas().map { it.nombre }
+        assertEquals(listOf("rango", "Col(A)", "Nul(Aᵀ)", "Fil(A)", "Nul(A)"), nombres)
+        val c = vm.con(MetodoId.MATRICES_COMPARAR) { copy(a = grilla(listOf("4", "2"), listOf("2", "3"))) }
+        assertIs<es.rafael.calcnumerica.core.linalg.ComparacionDescomposiciones>(exito(c).valor)
+    }
+
+    @Test
+    fun `el mapa de calor y el patron toman la variable fuente de cualquier tamano o la matriz A`() = runBlocking<Unit> {
+        val sesion = SesionCalculo()
+        sesion.definir("T=[[1,0,0],[0,2,0],[0,0,3],[4,0,0]]")
+        sesion.definir("k=5")
+        val vm = MatricesViewModel(sesion)
+        val sinVar = vm.con(MetodoId.MATRICES_PATRON)
+        assertEquals(4L, (exito(sinVar).valor as es.rafael.calcnumerica.core.linalg.EstadisticasMatriz).noNulos, "A = 1 2 3 4: no hay ceros")
+        val conVar = vm.con(MetodoId.MATRICES_MAPA_CALOR) { copy(variableFuente = "T") }
+        val t = assertIs<SalidaMatrices.Terminada>(conVar)
+        assertEquals(4L, (exito(conVar).valor as es.rafael.calcnumerica.core.linalg.EstadisticasMatriz).noNulos)
+        assertEquals(4, t.matriz!!.filas, "se guarda la matriz usada para dibujarla")
+        vm.cambiar(vm.estado.value.entrada.copy(variableFuente = "k"))
+        vm.calcular()
+        val err = assertIs<SalidaMatrices.ErrorEntrada>(vm.estado.value.salida).error
+        assertEquals("variable", err.campo)
+        vm.cambiar(vm.estado.value.entrada.copy(variableFuente = "zz"))
+        vm.calcular()
+        assertEquals("variable", assertIs<SalidaMatrices.ErrorEntrada>(vm.estado.value.salida).error.campo)
+    }
+
+    @Test
+    fun `el menu tiene las 23 operaciones y las 7 de Algebra mas y cada una pide solo lo que usa`() {
+        assertEquals(23, METODOS_MATRICES.size)
+        assertEquals(7, METODOS_ALGEBRA_MAS_PUBLICOS.size)
+        assertTrue(METODOS_ALGEBRA_MAS_PUBLICOS.none { it in METODOS_MATRICES })
+        assertEquals(MetodoId.MATRICES_ESPACIOS, MatricesViewModel(SesionCalculo(), METODOS_ALGEBRA_MAS_PUBLICOS.first()).estado.value.entrada.operacion)
         assertTrue(METODOS_MATRICES.all { it.area == es.rafael.calcnumerica.core.common.Area.LINALG })
         val usaB = METODOS_MATRICES.filter { es.rafael.calcnumerica.core.common.ParametroId.MATRIZ_B in it.parametros }
         assertEquals(setOf(MetodoId.MATRICES_SUMA, MetodoId.MATRICES_RESTA, MetodoId.MATRICES_PRODUCTO, MetodoId.MATRICES_KRON), usaB.toSet())

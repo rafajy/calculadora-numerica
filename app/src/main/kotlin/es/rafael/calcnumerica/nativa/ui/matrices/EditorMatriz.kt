@@ -95,12 +95,14 @@ fun EditorMatriz(
     onCargar: (String) -> Unit,
     onGuardar: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Una sola columna (un vector b): no se ofrece el contador de columnas. */
+    columnasFijas: Boolean = false,
 ) {
     Column(modifier.testTag("${prefijo}_editor"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(titulo, style = MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             Contador(stringResource(R.string.mt_filas), grilla.filas, 1, GrillaMatriz.MAX_LADO, "${prefijo}_filas", { onTamano(it, grilla.columnas) })
-            Contador(stringResource(R.string.mt_columnas), grilla.columnas, 1, GrillaMatriz.MAX_LADO, "${prefijo}_columnas", { onTamano(grilla.filas, it) })
+            if (!columnasFijas) Contador(stringResource(R.string.mt_columnas), grilla.columnas, 1, GrillaMatriz.MAX_LADO, "${prefijo}_columnas", { onTamano(grilla.filas, it) })
         }
         // cada columna es tan ancha como su texto más largo (entre 64 y 170 dp): un número generado de 17 cifras se ve entero
         val anchos = List(grilla.columnas) { j -> ((0 until grilla.filas).maxOf { grilla.celda(it, j).length } * 8.6f + 16f).dp.coerceIn(ANCHO_CELDA, 170.dp) }

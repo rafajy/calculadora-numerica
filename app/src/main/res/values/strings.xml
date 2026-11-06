@@ -597,6 +597,36 @@
     <string name="metodo_matrices_kron">Producto de Kronecker A ⊗ B</string>
     <string name="metodo_matrices_expm">Exponencial de una matriz e^A</string>
     <string name="mt_norma_2">Norma 2 (mayor valor singular)</string>
+    <string name="metodo_matrices_eig_simetrica">Valores y vectores propios (simétrica, Jacobi)</string>
+    <string name="metodo_matrices_eig_general">Valores y vectores propios (general)</string>
+    <string name="metodo_matrices_schur">Forma de Schur real (A = Q·T·Qᵀ)</string>
+    <string name="metodo_matrices_espacios">Espacios fundamentales de A</string>
+    <string name="metodo_matrices_proyeccion">Proyección ortogonal de b sobre Col(A)</string>
+    <string name="metodo_matrices_minima_norma">Mínimos cuadrados de norma mínima</string>
+    <string name="metodo_matrices_perturbacion">Perturbación de A·x = b y condición</string>
+    <string name="metodo_matrices_comparar">Comparar descomposiciones</string>
+    <string name="metodo_matrices_mapa_calor">Mapa de calor de A</string>
+    <string name="metodo_matrices_patron">Patrón de dispersión de A</string>
+    <string name="aa_titulo">Álgebra +</string>
+    <string name="mt_vector_b">Vector b (una columna con las filas de A)</string>
+    <string name="mt_epsilon">Perturbación relativa ε (por ejemplo 1e-8)</string>
+    <string name="mt_semilla">Semilla de la dirección de la perturbación (entero)</string>
+    <string name="mt_variable_fuente">Variable de tipo matriz de cualquier tamaño (vacío: la matriz A del editor)</string>
+    <string name="mt_error_campo">%1$s: %2$s</string>
+    <string name="mt_campo_epsilon">Perturbación ε</string>
+    <string name="mt_campo_semilla">Semilla</string>
+    <string name="mt_campo_variable">Variable</string>
+    <string name="mt_mapa_leyenda">Azul: %1$s · Blanco: 0 · Rojo: %2$s</string>
+    <string name="mt_mapa_leyenda_positivo">Del claro (%1$s) al oscuro (%2$s)</string>
+    <string name="mt_patron_leyenda">%1$d no nulos de %2$d elementos (densidad %3$s) · bandas %4$d inferior y %5$d superior</string>
+    <string name="mt_visual_reducido">Mostrada en %1$d×%2$d bloques (cada bloque resume varias celdas)</string>
+    <string name="dc_metodo">Método</string>
+    <string name="dc_residuo">Residuo ‖A − factorización‖∞</string>
+    <string name="dc_tiempo">ms</string>
+    <string name="dc_ok">✓ comprobada</string>
+    <string name="dc_mal">✗ no pasa la comprobación</string>
+    <string name="dc_no_aplica">no se aplica: %1$s</string>
+    <string name="dc_leyenda">◆ menor residuo · el residuo es el de la propia descomposición (‖P·A − L·U‖, ‖A − Q·R‖, ‖A − L·Lᵀ‖, ‖A − U·Σ·Vᵀ‖)</string>
     <string name="mt_titulo">Matrices</string>
     <string name="mt_operacion">Operación</string>
     <string name="mt_matriz_a">Matriz A</string>
@@ -620,7 +650,6 @@
     <string name="mt_resultado_matriz">%1$s (%2$d×%3$d)</string>
     <string name="mt_usar_como_a">Usar como A</string>
     <string name="mt_error_celda">Celda (%1$d, %2$d) de %3$s: %4$s</string>
-    <string name="mt_error_exponente">Exponente: %1$s</string>
     <string name="mt_gen_titulo">Generar una matriz</string>
     <string name="mt_gen_destino">Se escribe en la matriz %1$s</string>
     <string name="mt_gen_identidad">Identidad</string>
