@@ -83,7 +83,7 @@ class MatricesDisenoTest {
                 val etiquetas = mutableListOf("mt_operacion", "mt_a_editor", "mt_a_filas_mas", "mt_a_filas_menos", "mt_a_columnas_mas", "mt_a_columnas_menos", "mt_a_generar", "mt_a_cargar", "mt_a_guardar", "mt_calcular")
                 if (op.parametros.any { it.name == "MATRIZ_B" }) etiquetas += listOf("mt_b_editor", "mt_b_generar", "mt_b_cargar", "mt_b_guardar")
                 if (op == MetodoId.MATRICES_POTENCIA) etiquetas += "mt_exponente"
-                if (op == MetodoId.MATRICES_NORMA) etiquetas += listOf("mt_norma_uno", "mt_norma_infinito", "mt_norma_frobenius")
+                if (op == MetodoId.MATRICES_NORMA || op == MetodoId.MATRICES_COND) etiquetas += listOf("mt_norma_uno", "mt_norma_dos", "mt_norma_infinito", "mt_norma_frobenius")
                 for (tag in etiquetas) {
                     val nodo = regla.onNodeWithTag(tag)
                     nodo.performScrollTo()

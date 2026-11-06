@@ -238,11 +238,34 @@ class MatricesViewModelTest {
     }
 
     @Test
-    fun `el menu tiene las 14 operaciones y cada una pide solo lo que usa`() {
-        assertEquals(14, METODOS_MATRICES.size)
+    fun `la SVD el rango la pseudoinversa la condicion kron y expm desde el modulo`() = runBlocking<Unit> {
+        val vm = MatricesViewModel(SesionCalculo())
+        val svd = vm.con(MetodoId.MATRICES_SVD)
+        assertEquals(listOf("U", "valores singulares", "V"), exito(svd).valor.salidas().map { it.nombre })
+        val s = exito(svd).valor.salidas()[1].valor as Valor.Vector
+        assertEquals(5.464985704219043, s[0], 1e-13); assertEquals(0.3659661906262578, s[1], 1e-13)
+        assertEquals(2.0, escalar(vm.con(MetodoId.MATRICES_RANGO)), 0.0)
+        assertEquals(1.0, escalar(vm.con(MetodoId.MATRICES_RANGO) { copy(a = grilla(listOf("1", "2"), listOf("2", "4"))) }), 0.0)
+        val p = matriz(vm.con(MetodoId.MATRICES_PINV) { copy(a = grilla(listOf("1", "2"), listOf("3", "4"))) }, "A⁺")
+        assertEquals(-2.0, p[0, 0], 1e-13); assertEquals(1.5, p[1, 0], 1e-13)
+        assertEquals(14.933034373659268, escalar(vm.con(MetodoId.MATRICES_COND) { copy(norma = TipoNorma.DOS) }), 1e-12)
+        assertEquals(21.0, escalar(vm.con(MetodoId.MATRICES_COND) { copy(norma = TipoNorma.UNO) }), 1e-12)
+        assertEquals(5.464985704219043, escalar(vm.con(MetodoId.MATRICES_NORMA) { copy(norma = TipoNorma.DOS) }), 1e-13)
+        val k = matriz(vm.con(MetodoId.MATRICES_KRON), "Resultado")
+        assertEquals(4, k.filas); assertEquals(5.0, k[0, 0]); assertEquals(32.0, k[3, 3])
+        val e = matriz(vm.con(MetodoId.MATRICES_EXPM) { copy(a = grilla(listOf("0", "1"), listOf("0", "0"))) }, "exp(A)")
+        assertEquals(1.0, e[0, 1], 1e-14); assertEquals(1.0, e[0, 0], 1e-14)
+        // una singular no tiene condición finita
+        val c = vm.con(MetodoId.MATRICES_COND) { copy(a = grilla(listOf("1", "2"), listOf("2", "4"))) }
+        assertIs<ErrorNumerico.MatrizSingular>(assertIs<Resultado.Fallo>(assertIs<SalidaMatrices.Terminada>(c).resultado).error)
+    }
+
+    @Test
+    fun `el menu tiene las 20 operaciones y cada una pide solo lo que usa`() {
+        assertEquals(20, METODOS_MATRICES.size)
         assertTrue(METODOS_MATRICES.all { it.area == es.rafael.calcnumerica.core.common.Area.LINALG })
         val usaB = METODOS_MATRICES.filter { es.rafael.calcnumerica.core.common.ParametroId.MATRIZ_B in it.parametros }
-        assertEquals(setOf(MetodoId.MATRICES_SUMA, MetodoId.MATRICES_RESTA, MetodoId.MATRICES_PRODUCTO), usaB.toSet())
+        assertEquals(setOf(MetodoId.MATRICES_SUMA, MetodoId.MATRICES_RESTA, MetodoId.MATRICES_PRODUCTO, MetodoId.MATRICES_KRON), usaB.toSet())
         assertEquals(listOf(MetodoId.MATRICES_POTENCIA), METODOS_MATRICES.filter { es.rafael.calcnumerica.core.common.ParametroId.EXPONENTE_MATRIZ in it.parametros })
     }
 }

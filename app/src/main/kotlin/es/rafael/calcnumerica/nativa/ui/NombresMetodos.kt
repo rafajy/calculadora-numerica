@@ -70,4 +70,10 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.MATRICES_CHOLESKY -> R.string.metodo_matrices_cholesky
     MetodoId.MATRICES_LDLT -> R.string.metodo_matrices_ldlt
     MetodoId.MATRICES_THOMAS -> R.string.metodo_matrices_thomas
+    MetodoId.MATRICES_SVD -> R.string.metodo_matrices_svd
+    MetodoId.MATRICES_RANGO -> R.string.metodo_matrices_rango
+    MetodoId.MATRICES_PINV -> R.string.metodo_matrices_pinv
+    MetodoId.MATRICES_COND -> R.string.metodo_matrices_cond
+    MetodoId.MATRICES_KRON -> R.string.metodo_matrices_kron
+    MetodoId.MATRICES_EXPM -> R.string.metodo_matrices_expm
 }

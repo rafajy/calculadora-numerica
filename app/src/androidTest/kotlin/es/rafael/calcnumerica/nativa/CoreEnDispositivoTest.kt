@@ -219,4 +219,25 @@ class CoreEnDispositivoTest {
         assertEquals(-2.0, escalar("det([[1,2],[3,4]])"))
         assertEquals(5.0, escalar("trace([[1,2],[3,4]])"))
     }
+
+    @Test
+    fun laSvdLaExponencialYElRangoDanEnARTLasReferenciasDeMpmath() {
+        val h5 = es.rafael.calcnumerica.core.linalg.Generadores.hilbert(5)
+        val esperados = es.rafael.calcnumerica.core.testutil.ReferenciasMatrices.SINGULARES.getValue("hilbert5")
+        val s = (es.rafael.calcnumerica.core.linalg.SVD.factorizar(h5) as Resultado.Exito).valor.s
+        for (i in esperados.indices) assertCercano(esperados[i], s[i], tolRel = 1e-9, tolAbs = 1e-15)
+        assertCercano(es.rafael.calcnumerica.core.testutil.ReferenciasMatrices.COND2_HILBERT5, ((es.rafael.calcnumerica.core.linalg.Condicion.de(h5, es.rafael.calcnumerica.core.linalg.TipoNorma.DOS) as Resultado.Exito).valor.valor), tolRel = 1e-9)
+        // exp(rotación de π) = −I y exp de una nilpotente
+        val rot = (es.rafael.calcnumerica.core.linalg.Expm.de(Valor.Matriz(2, 2, doubleArrayOf(0.0, -Math.PI, Math.PI, 0.0))) as Resultado.Exito).valor.exponencial
+        assertEquals(-1.0, rot[0, 0], 1e-14); assertEquals(0.0, rot[0, 1], 1e-14)
+        val nil = (es.rafael.calcnumerica.core.linalg.Expm.de(Valor.Matriz(2, 2, doubleArrayOf(0.0, 1.0, 0.0, 0.0))) as Resultado.Exito).valor.exponencial
+        assertEquals(1.0, nil[0, 1], 1e-15)
+        // el rango de A y de 1e-8·A es el mismo; y desde la calculadora
+        val a = Valor.Matriz(3, 3, doubleArrayOf(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0))
+        val pequena = Valor.Matriz(3, 3, a.aArray().map { it * 1e-8 }.toDoubleArray())
+        assertEquals(2, (es.rafael.calcnumerica.core.linalg.Rango.de(a) as Resultado.Exito).valor.rango)
+        assertEquals(2, (es.rafael.calcnumerica.core.linalg.Rango.de(pequena) as Resultado.Exito).valor.rango)
+        assertEquals(2.0, escalar("rank([[1,2,3],[4,5,6],[7,8,9]])"))
+        assertCercano(14.933034373659268, escalar("cond([[1,2],[3,4]])"), tolRel = 1e-12)
+    }
 }

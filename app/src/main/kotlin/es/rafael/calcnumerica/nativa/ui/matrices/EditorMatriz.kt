@@ -49,9 +49,10 @@ private val ANCHO_CELDA = 64.dp
 @Composable
 private fun CeldaMatriz(texto: String, ancho: androidx.compose.ui.unit.Dp, error: Boolean, tag: String, onCambio: (String) -> Unit) {
     val color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
+    val (campo, alEscribir) = es.rafael.calcnumerica.nativa.ui.componentes.rememberCampoSincrono(texto, onCambio)
     BasicTextField(
-        value = texto,
-        onValueChange = onCambio,
+        value = campo,
+        onValueChange = alEscribir,
         singleLine = true,
         textStyle = EstiloNumerico.copy(fontSize = 14.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),

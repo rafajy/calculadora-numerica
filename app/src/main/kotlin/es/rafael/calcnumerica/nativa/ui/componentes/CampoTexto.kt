@@ -30,10 +30,11 @@ fun CampoTexto(
     ayuda: String? = null,
     alCambiar: (String) -> Unit,
 ) {
+    val (campo, alEscribir) = rememberCampoSincrono(valor, alCambiar)
     Column(modifier) {
         OutlinedTextField(
-            value = valor,
-            onValueChange = alCambiar,
+            value = campo,
+            onValueChange = alEscribir,
             label = { Text(etiqueta, maxLines = 1) },
             enabled = habilitado,
             isError = mensajeError != null,

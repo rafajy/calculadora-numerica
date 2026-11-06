@@ -195,3 +195,26 @@ class HessianaTest {
         assertIs<ErrorNumerico.FuncionNoDefinida>(assertIs<Resultado.Fallo>(hessiana(FuncionMultivariable { 1 / it[0] }, doubleArrayOf(0.0))).error)
     }
 }
+
+/** SPEC §5: la CONDICIÓN del jacobiano y de la hessiana (κ₂ por la SVD de la fase 6B) sale en un aviso. */
+class CondicionJacobianoHessianaTest {
+    @Test
+    fun `el jacobiano diagonal 2 y 0,5 tiene condicion 4 y lo dice`() {
+        val r = assertIs<Resultado.Exito<Valor.Matriz>>(Jacobiano.calcular(CampoVectorial { v -> doubleArrayOf(2 * v[0], 0.5 * v[1]) }, doubleArrayOf(1.0, 1.0), null, ctx()))
+        assertTrue(r.avisos.any { "κ₂ = 4" in it.mensaje }, r.avisos.toString())
+    }
+
+    @Test
+    fun `un jacobiano singular tiene condicion infinita y avisa con el codigo de jacobiano singular`() {
+        val r = assertIs<Resultado.Exito<Valor.Matriz>>(Jacobiano.calcular(CampoVectorial { v -> doubleArrayOf(v[0], v[0]) }, doubleArrayOf(1.0, 1.0), null, ctx()))
+        val aviso = r.avisos.single { "κ₂" in it.mensaje }
+        assertEquals(es.rafael.calcnumerica.core.common.CodigoAviso.JACOBIANO_SINGULAR, aviso.codigo)
+        assertTrue("∞" in aviso.mensaje, aviso.mensaje)
+    }
+
+    @Test
+    fun `la hessiana de x al cuadrado mas 3 y al cuadrado tiene condicion 3`() {
+        val r = assertIs<Resultado.Exito<Valor.Matriz>>(Hessiana.calcular(FuncionMultivariable { v -> v[0] * v[0] + 3 * v[1] * v[1] }, doubleArrayOf(0.5, 0.5), null, ctx()))
+        assertTrue(r.avisos.any { "κ₂ = 3" in it.mensaje }, r.avisos.toString())
+    }
+}

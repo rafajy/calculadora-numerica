@@ -590,6 +590,13 @@
     <string name="metodo_matrices_thomas">Algoritmo de Thomas (tridiagonal)</string>
     <string name="mt_variable_item">%1$s  (%2$d×%3$d)</string>
     <string name="res_matriz_resumen">matriz %1$d×%2$d (abajo)</string>
+    <string name="metodo_matrices_svd">SVD (A = U·Σ·Vᵀ)</string>
+    <string name="metodo_matrices_rango">Rango (por la SVD)</string>
+    <string name="metodo_matrices_pinv">Pseudoinversa A⁺ (Moore-Penrose)</string>
+    <string name="metodo_matrices_cond">Número de condición κ(A)</string>
+    <string name="metodo_matrices_kron">Producto de Kronecker A ⊗ B</string>
+    <string name="metodo_matrices_expm">Exponencial de una matriz e^A</string>
+    <string name="mt_norma_2">Norma 2 (mayor valor singular)</string>
     <string name="mt_titulo">Matrices</string>
     <string name="mt_operacion">Operación</string>
     <string name="mt_matriz_a">Matriz A</string>

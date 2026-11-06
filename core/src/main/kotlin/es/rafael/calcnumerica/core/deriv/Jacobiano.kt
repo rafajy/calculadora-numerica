@@ -23,7 +23,7 @@ import kotlin.math.max
  * El error se estima repitiendo con h/2: el error de J(h) es ≈ |J(h) − J(h/2)|·4/3, más el redondeo. La comprobación posterior es esa
  * misma repetición: pasa si el error estimado es ≤ 1e-4·‖J‖∞ (o la matriz es nula dentro del redondeo).
  *
- * La condición del jacobiano (SPEC §5) necesita la SVD (fase 6B).
+ * La condición κ₂ del jacobiano (SPEC §5, σ_máx/σ_mín por la SVD de la fase 6B) sale en un aviso.
  */
 object Jacobiano {
     private const val PRECISION_ACEPTABLE = 1e-4
@@ -79,8 +79,10 @@ object Jacobiano {
         if (!superada) {
             avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "El jacobiano no se pudo comprobar con medio paso (error estimado ${"%.1e".format(error)} frente a ‖J‖ = ${"%.1e".format(norma)}): F puede no ser derivable en el punto."))
         }
+        val matrizResultado = Valor.Matriz(m, n, j1)
+        es.rafael.calcnumerica.core.linalg.Condicion.aviso(matrizResultado)?.let { avisos.add(it) }
         return Resultado.exito(
-            Valor.Matriz(m, n, j1),
+            matrizResultado,
             CriterioParada.PasosFijos(1),
             MetodoId.DERIV_JACOBIANO,
             errorEstimado = ErrorEstimado(error, if (norma > 0.0) error / norma else null, OrigenError.DIFERENCIA_ENTRE_MALLAS),

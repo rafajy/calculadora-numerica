@@ -4,7 +4,10 @@ import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.Exacto
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.linalg.Condicion
 import es.rafael.calcnumerica.core.linalg.LU
+import es.rafael.calcnumerica.core.linalg.Rango
+import es.rafael.calcnumerica.core.linalg.TipoNorma
 import es.rafael.calcnumerica.core.linalg.Operaciones as OperacionesLineales
 import kotlin.math.PI
 import kotlin.math.abs
@@ -300,6 +303,24 @@ internal object Funciones {
             is Resultado.Fallo -> falla(p, "«$nombre»: ${r.error.mensaje}")
         }
 
+        /** Una matriz (o un escalar como matriz 1×1) para `rank`, `cond` y `matnorm`. */
+        fun comoMatriz(nombre: String, v: Valor, p: Int): Valor.Matriz = when (v) {
+            is Valor.Matriz -> v
+            is Valor.Escalar -> Valor.Matriz(1, 1, doubleArrayOf(v.valor))
+            else -> falla(p, "«$nombre» necesita una matriz")
+        }
+
+        /** El segundo argumento de `cond` y `matnorm`: 1 (norma 1), 2 (norma 2) o 0 (norma ∞); sin él, `cond` usa la 2 y `matnorm` la de Frobenius. */
+        fun tipoDeNorma(nombre: String, v: Valor, p: Int): TipoNorma {
+            val k = (v as? Valor.Escalar)?.valor
+            return when (k) {
+                1.0 -> TipoNorma.UNO
+                2.0 -> TipoNorma.DOS
+                0.0 -> TipoNorma.INFINITO
+                else -> falla(p, "«$nombre»: el segundo argumento es la norma: 1, 2 o 0 (norma ∞); sin él, ${if (nombre == "cond") "κ₂" else "la norma de Frobenius"}")
+            }
+        }
+
         fun sinMatrices(n: String, min: Int, max: Int) {
             m[n] = Funcion(n, min, max) { _, p, _ -> falla(p, "«$n» necesita el módulo de matrices (aún no disponible)") }
         }
@@ -446,9 +467,20 @@ internal object Funciones {
                 else -> falla(p, "«trace» necesita una matriz cuadrada")
             }
         }
-        sinMatrices("rank", 1, 1)
-        sinMatrices("cond", 1, 2)
-        sinMatrices("matnorm", 1, 2)
+        m["rank"] = Funcion("rank", 1, 1) { a, p, _ ->
+            val matriz = comoMatriz("rank", a[0], p)
+            Valor.Escalar(unico("rank", Rango.de(matriz), p).rango.toDouble())
+        }
+        m["cond"] = Funcion("cond", 1, 2) { a, p, _ ->
+            val matriz = comoMatriz("cond", a[0], p)
+            val tipo = if (a.size == 2) tipoDeNorma("cond", a[1], p) else TipoNorma.DOS
+            Valor.Escalar(unico("cond", Condicion.de(matriz, tipo), p).valor)
+        }
+        m["matnorm"] = Funcion("matnorm", 1, 2) { a, p, _ ->
+            val matriz = comoMatriz("matnorm", a[0], p)
+            val tipo = if (a.size == 2) tipoDeNorma("matnorm", a[1], p) else TipoNorma.FROBENIUS
+            (unico("matnorm", OperacionesLineales.norma(matriz, tipo), p).valor)
+        }
         return m
     }
 }

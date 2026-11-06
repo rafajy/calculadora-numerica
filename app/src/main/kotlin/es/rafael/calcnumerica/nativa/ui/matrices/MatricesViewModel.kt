@@ -12,11 +12,16 @@ import es.rafael.calcnumerica.core.common.Trabajo
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.expr.Contexto
 import es.rafael.calcnumerica.core.linalg.Cholesky
+import es.rafael.calcnumerica.core.linalg.Condicion
+import es.rafael.calcnumerica.core.linalg.Expm
 import es.rafael.calcnumerica.core.linalg.Generadores
 import es.rafael.calcnumerica.core.linalg.LDLt
 import es.rafael.calcnumerica.core.linalg.LU
 import es.rafael.calcnumerica.core.linalg.Operaciones
+import es.rafael.calcnumerica.core.linalg.Pseudoinversa
 import es.rafael.calcnumerica.core.linalg.QR
+import es.rafael.calcnumerica.core.linalg.Rango
+import es.rafael.calcnumerica.core.linalg.SVD
 import es.rafael.calcnumerica.core.linalg.QRPivoteo
 import es.rafael.calcnumerica.core.linalg.TipoNorma
 import es.rafael.calcnumerica.nativa.ejecucion.EjecutorCalculos
@@ -36,6 +41,7 @@ val METODOS_MATRICES_PUBLICOS: List<MetodoId> = listOf(
     MetodoId.MATRICES_DET, MetodoId.MATRICES_INV, MetodoId.MATRICES_SUMA, MetodoId.MATRICES_RESTA, MetodoId.MATRICES_PRODUCTO,
     MetodoId.MATRICES_TRANSPUESTA, MetodoId.MATRICES_POTENCIA, MetodoId.MATRICES_TRAZA, MetodoId.MATRICES_NORMA,
     MetodoId.MATRICES_LU, MetodoId.MATRICES_QR, MetodoId.MATRICES_QR_PIVOTEO, MetodoId.MATRICES_CHOLESKY, MetodoId.MATRICES_LDLT,
+    MetodoId.MATRICES_SVD, MetodoId.MATRICES_RANGO, MetodoId.MATRICES_PINV, MetodoId.MATRICES_COND, MetodoId.MATRICES_KRON, MetodoId.MATRICES_EXPM,
 )
 
 internal val METODOS_MATRICES: List<MetodoId> get() = METODOS_MATRICES_PUBLICOS
@@ -114,6 +120,12 @@ internal class PlanMatrices(val metodo: MetodoId, val a: Valor.Matriz, val b: Va
         MetodoId.MATRICES_QR_PIVOTEO -> QRPivoteo.factorizar(a, ctx)
         MetodoId.MATRICES_CHOLESKY -> Cholesky.factorizar(a, ctx)
         MetodoId.MATRICES_LDLT -> LDLt.factorizar(a, ctx)
+        MetodoId.MATRICES_SVD -> SVD.factorizar(a, ctx)
+        MetodoId.MATRICES_RANGO -> Rango.de(a, null, ctx)
+        MetodoId.MATRICES_PINV -> Pseudoinversa.de(a, null, ctx)
+        MetodoId.MATRICES_COND -> Condicion.de(a, norma, ctx)
+        MetodoId.MATRICES_KRON -> Operaciones.kron(a, b!!, ctx)
+        MetodoId.MATRICES_EXPM -> Expm.de(a, ctx)
         else -> throw IllegalArgumentException("$metodo no es una operación del módulo Matrices")
     }
 }

@@ -148,7 +148,7 @@ fun MatricesContenido(
             if (ParametroId.TIPO_NORMA in usa) {
                 Text(stringResource(R.string.mt_norma), style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for ((tipo, texto) in listOf(TipoNorma.UNO to R.string.mt_norma_1, TipoNorma.INFINITO to R.string.mt_norma_inf, TipoNorma.FROBENIUS to R.string.mt_norma_fro)) {
+                    for ((tipo, texto) in listOf(TipoNorma.UNO to R.string.mt_norma_1, TipoNorma.DOS to R.string.mt_norma_2, TipoNorma.INFINITO to R.string.mt_norma_inf, TipoNorma.FROBENIUS to R.string.mt_norma_fro)) {
                         FilterChip(selected = e.norma == tipo, onClick = { onEntrada(e.copy(norma = tipo)) }, label = { Text(stringResource(texto), fontSize = 12.sp) }, modifier = Modifier.testTag("mt_norma_${tipo.name.lowercase()}"))
                     }
                 }

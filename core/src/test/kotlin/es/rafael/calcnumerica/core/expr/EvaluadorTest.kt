@@ -123,8 +123,7 @@ class EvaluadorErroresTest(private val texto: String, private val posicion: Int,
             Triple("10^400", 2, "rango"), Triple("exp(1000)", 0, "rango"), Triple("1e308*10", 5, "rango"),
             Triple("sinh(1000)", 0, "rango"), Triple("cosh(1000)", 0, "rango"),
             // aún sin soporte (las fases 1B y 6 los resuelven)
-            Triple("rank([[1,2],[3,4]])", 0, "aún no disponible"),
-            Triple("cond([[1,2],[3,4]])", 0, "aún no disponible"), Triple("matnorm([[1,2],[3,4]])", 0, "aún no disponible"),
+            Triple("cond([[1,2],[2,4]])", 0, "∞"), Triple("matnorm([[1,2],[3,4]],5)", 0, "norma"), Triple("rank([1,2])", 0, "matriz"),
             // número de argumentos
             Triple("sin(1,2)", 0, "argumento"), Triple("atan2(1)", 0, "argumento"), Triple("max()", 0, "argumento"),
             Triple("log()", 0, "argumento"), Triple("round(1,2)", 0, "argumento"), Triple("cbrt()", 0, "argumento"),

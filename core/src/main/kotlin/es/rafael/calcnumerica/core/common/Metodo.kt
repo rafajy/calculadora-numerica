@@ -242,6 +242,25 @@ enum class MetodoId(
 
     /** Algoritmo de Thomas para sistemas tridiagonales (O(n), memoria lineal). */
     MATRICES_THOMAS(Area.LINALG, Nivel.SIMPLE),
+
+    // ---------- matrices: SVD, rango, pseudoinversa, condición, kron y expm (fase 6B) ----------
+    /** SVD A = U·Σ·Vᵀ por Jacobi unilateral con QR con pivoteo previo (Drmač y Veselić, 2008). */
+    MATRICES_SVD(Area.LINALG, Nivel.INTERMEDIO),
+
+    /** Rango numérico por los valores singulares (σᵢ > máx(m, n)·ε·σ₁). */
+    MATRICES_RANGO(Area.LINALG, Nivel.SIMPLE),
+
+    /** Pseudoinversa de Moore-Penrose A⁺ = V·Σ⁺·Uᵀ. */
+    MATRICES_PINV(Area.LINALG, Nivel.INTERMEDIO),
+
+    /** Número de condición κ(A) en norma 1, 2, ∞ o de Frobenius. */
+    MATRICES_COND(Area.LINALG, Nivel.SIMPLE, setOf(ParametroId.TIPO_NORMA)),
+
+    /** Producto de Kronecker A ⊗ B. */
+    MATRICES_KRON(Area.LINALG, Nivel.INTERMEDIO, setOf(ParametroId.MATRIZ_B)),
+
+    /** Exponencial de una matriz por escalado y cuadrado con aproximantes de Padé (Higham, 2005). */
+    MATRICES_EXPM(Area.LINALG, Nivel.INTERMEDIO),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

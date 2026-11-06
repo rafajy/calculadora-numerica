@@ -135,6 +135,16 @@ private fun EditorPropio(
     }
 }
 
+/**
+ * El campo del teclado de Android. Un `BasicTextField` exige que su valor se actualice de forma SÍNCRONA: si se le pasa un valor que viene de
+ * un `StateFlow` (que llega a la composición un instante después), una pulsación rápida se procesa contra el valor viejo y el eco atrasado de la
+ * anterior lo pisa: el carácter «no entra», a veces sí y a veces no según la velocidad (error visto en el móvil). Además, reconstruir el
+ * `TextFieldValue` en cada recomposición pierde la región de composición del teclado (autocorrector, predicción).
+ *
+ * Por eso el campo tiene su PROPIO `TextFieldValue` local, que se cambia al instante en `onValueChange` (conservando la composición) y se
+ * envía al ViewModel; lo que vuelve del ViewModel solo se aplica si es un cambio de FUERA (una tecla propia, deshacer, un reciente), no el eco de
+ * lo que el propio campo ya envió: se recuerdan los textos enviados y el eco de cualquiera de ellos se descarta.
+ */
 @Composable
 private fun EditorDelSistema(
     editor: TextoEditable,
@@ -149,9 +159,32 @@ private fun EditorDelSistema(
         foco.requestFocus()
         teclado?.show()
     }
+    var valor by remember { mutableStateOf(TextFieldValue(editor.texto, TextRange(editor.cursor))) }
+    val enviados = remember { ArrayDeque<String>() }
+    LaunchedEffect(editor.texto, editor.cursor) {
+        val i = enviados.indexOfLast { it == editor.texto }
+        if (i >= 0) {
+            // el eco de algo que el propio campo envió (puede ser uno atrasado: ya hay texto más nuevo en el campo): se descarta hasta él
+            repeat(i + 1) { enviados.removeFirst() }
+        } else {
+            // un cambio de fuera (una tecla de la calculadora, deshacer, un reciente…)
+            enviados.clear()
+            if (valor.text != editor.texto || valor.selection.start != editor.cursor || !valor.selection.collapsed) {
+                valor = TextFieldValue(editor.texto, TextRange(editor.cursor))
+            }
+        }
+    }
     BasicTextField(
-        value = TextFieldValue(editor.texto, TextRange(editor.cursor)),
-        onValueChange = { onTexto(it.text, it.selection.start) },
+        value = valor,
+        onValueChange = { nuevo ->
+            val cambio = nuevo.text != valor.text || nuevo.selection != valor.selection
+            valor = nuevo
+            if (cambio) {
+                enviados.addLast(nuevo.text)
+                while (enviados.size > 64) enviados.removeFirst()
+                onTexto(nuevo.text, nuevo.selection.start)
+            }
+        },
         textStyle = estilo,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = KeyboardOptions(

@@ -93,8 +93,10 @@ object Hessiana {
         if (!superada) {
             avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "La hessiana no se pudo comprobar con medio paso (error estimado ${"%.1e".format(error)} frente a ‖H‖ = ${"%.1e".format(norma)}): f puede no ser dos veces derivable en el punto."))
         }
+        val matrizResultado = Valor.Matriz(n, n, h1)
+        es.rafael.calcnumerica.core.linalg.Condicion.aviso(matrizResultado)?.let { avisos.add(it) }
         return Resultado.exito(
-            Valor.Matriz(n, n, h1),
+            matrizResultado,
             CriterioParada.PasosFijos(1),
             MetodoId.DERIV_HESSIANA,
             errorEstimado = ErrorEstimado(error, if (norma > 0.0) error / norma else null, OrigenError.DIFERENCIA_ENTRE_MALLAS),

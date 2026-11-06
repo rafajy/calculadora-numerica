@@ -53,10 +53,28 @@ class MatricesEnLenguajeTest {
     }
 
     @Test
-    fun `una singular no tiene inversa y rank cond y matnorm siguen pendientes de la SVD`() {
+    fun `una singular no tiene inversa`() {
         assertTrue("inversa" in error("[[1,2],[2,4]]^-1").mensaje)
-        assertTrue("aún no disponible" in error("rank([[1,2],[3,4]])").mensaje)
-        assertTrue("aún no disponible" in error("cond([[1,2],[3,4]])").mensaje)
+    }
+
+    @Test
+    fun `rank cond y matnorm desde la calculadora`() {
+        assertEquals(2.0, escalar("rank([[1,2],[3,4]])"), 0.0)
+        assertEquals(1.0, escalar("rank([[1,2],[2,4]])"), 0.0)
+        assertEquals(3.0, escalar("rank([[1,2,3],[4,5,6],[7,8,10]])"), 0.0)
+        assertEquals(1.0, escalar("rank(5)"), 0.0)
+        assertEquals(14.933034373659268, escalar("cond([[1,2],[3,4]])"), 1e-12)
+        assertEquals(21.0, escalar("cond([[1,2],[3,4]], 1)"), 1e-12)
+        assertEquals(21.0, escalar("cond([[1,2],[3,4]], 0)"), 1e-12)
+        assertEquals(Math.sqrt(30.0), escalar("matnorm([[1,2],[3,4]])"), 1e-14)
+        assertEquals(6.0, escalar("matnorm([[1,2],[3,4]], 1)"), 0.0)
+        assertEquals(5.464985704219043, escalar("matnorm([[1,2],[3,4]], 2)"), 1e-14)
+        assertEquals(7.0, escalar("matnorm([[1,2],[3,4]], 0)"), 0.0)
+        valor("H=[[1,1/2,1/3],[1/2,1/3,1/4],[1/3,1/4,1/5]]")
+        assertEquals(524.0567775860624, escalar("cond(H)"), 1e-9) // κ₂ de Hilbert 3 = 524,0567775860…
+        assertTrue("∞" in error("cond([[1,2],[2,4]])").mensaje)
+        assertTrue("segundo argumento" in error("matnorm([[1,2],[3,4]], 3)").mensaje)
+        assertTrue("matriz" in error("rank([1,2])").mensaje)
     }
 
     @Test

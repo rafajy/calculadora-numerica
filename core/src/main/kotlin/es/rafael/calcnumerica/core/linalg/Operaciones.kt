@@ -8,8 +8,8 @@ import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
 import kotlin.math.abs
 
-/** Qué norma de matriz: 1 (mayor suma por columnas), ∞ (mayor suma por filas) o Frobenius. La 2 llega con la SVD (6B). */
-enum class TipoNorma { UNO, INFINITO, FROBENIUS }
+/** Qué norma de matriz: 1 (mayor suma por columnas), 2 (el mayor valor singular, por la SVD), ∞ (mayor suma por filas) o Frobenius. */
+enum class TipoNorma { UNO, DOS, INFINITO, FROBENIUS }
 
 /**
  * Operaciones entre matrices de SPEC §9: A + B, A − B, A·B, Aᵀ, Aᵏ (con k negativo = la inversa elevada a |k|), traza y normas. Cada una valida las
@@ -94,12 +94,37 @@ object Operaciones {
         return ok(Valor.Escalar(s), MetodoId.MATRICES_TRAZA, "traza")
     }
 
-    fun norma(a: Valor.Matriz, tipo: TipoNorma): Resultado<ResultadoOperacion> {
+    /** Producto de Kronecker A ⊗ B (Van Loan, «The ubiquitous Kronecker product», 2000): el bloque (i, j) es a_ij·B; mide (m·p)×(n·q). */
+    fun kron(a: Valor.Matriz, b: Valor.Matriz, ctx: ContextoCalculo = contextoPorOmision()): Resultado<ResultadoOperacion> {
+        Entrada.problema(a, "A")?.let { return Resultado.fallo(it) }
+        Entrada.problema(b, "B")?.let { return Resultado.fallo(it) }
+        val filas = a.filas.toLong() * b.filas
+        val columnas = a.columnas.toLong() * b.columnas
+        if (filas > 100_000 || columnas > 100_000) return Resultado.fallo(ErrorNumerico.MemoriaInsuficiente("A ⊗ B sería de $filas×$columnas"))
+        ctx.reservarCeldas(filas * columnas)
+        val f = filas.toInt()
+        val c = columnas.toInt()
+        val k = DoubleArray(f * c)
+        for (i in 0 until a.filas) {
+            ctx.punto()
+            for (j in 0 until a.columnas) {
+                val aij = a[i, j]
+                for (p in 0 until b.filas) for (q in 0 until b.columnas) k[(i * b.filas + p) * c + j * b.columnas + q] = aij * b[p, q]
+            }
+        }
+        return ok(Valor.Matriz(f, c, k), MetodoId.MATRICES_KRON)
+    }
+
+    fun norma(a: Valor.Matriz, tipo: TipoNorma, ctx: ContextoCalculo = contextoPorOmision()): Resultado<ResultadoOperacion> {
         Entrada.problema(a)?.let { return Resultado.fallo(it) }
         val v = when (tipo) {
             TipoNorma.UNO -> Normas.norma1(a)
             TipoNorma.INFINITO -> Normas.normaInf(a)
             TipoNorma.FROBENIUS -> Normas.normaFrobenius(a)
+            TipoNorma.DOS -> when (val r = SVD.valoresSingulares(a, ctx)) {
+                is Resultado.Fallo -> return Resultado.fallo(r.error, avisos = r.avisos)
+                is Resultado.Exito -> r.valor[0]
+            }
         }
         return ok(Valor.Escalar(v), MetodoId.MATRICES_NORMA, "norma")
     }
