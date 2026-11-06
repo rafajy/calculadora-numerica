@@ -545,4 +545,30 @@
     <string name="gr_rango_max">máx</string>
     <string name="gr_aviso_sin_curva">No hay curva en esta ventana: acerca, aleja o pulsa «Ajustar».</string>
     <string name="gr_vista_descripcion">x de %1$s a %2$s; y de %3$s a %4$s</string>
+
+    <!-- Explorador y exportación de gráficos (fase 5B) -->
+    <string name="metodo_opt_seccion_aurea">Sección áurea (mínimo 1D)</string>
+    <string name="metodo_opt_brent_1d">Brent (mínimo 1D)</string>
+    <string name="metodo_explorador_raices">Explorador: raíces de una curva</string>
+    <string name="metodo_explorador_extremos">Explorador: extremos locales de una curva</string>
+    <string name="metodo_explorador_intersecciones">Explorador: intersecciones de dos curvas</string>
+    <string name="gr_exp_titulo">Explorador</string>
+    <string name="gr_exp_desde">x desde (vacío: lo que se ve)</string>
+    <string name="gr_exp_hasta">x hasta</string>
+    <string name="gr_exp_curva">Curva</string>
+    <string name="gr_exp_con">con la curva</string>
+    <string name="gr_exp_raices">Raíces</string>
+    <string name="gr_exp_extremos">Extremos</string>
+    <string name="gr_exp_intersecciones">Intersecciones</string>
+    <string name="gr_exp_solo_cartesianas">El explorador funciona con curvas cartesianas y = f(x).</string>
+    <string name="gr_tipo_raiz">Raíz</string>
+    <string name="gr_tipo_maximo">Máximo</string>
+    <string name="gr_tipo_minimo">Mínimo</string>
+    <string name="gr_tipo_interseccion">Intersección</string>
+    <string name="gr_marcador">%1$d · %2$s: x = %3$s, y = %4$s (residuo %5$s)</string>
+    <string name="gr_exportar_titulo">Exportar</string>
+    <string name="gr_exportar_png">Imagen PNG</string>
+    <string name="gr_exportar_csv">Datos CSV</string>
+    <string name="gr_exportado">Guardado.</string>
+    <string name="gr_exportar_sin_datos">No hay puntos que exportar.</string>
 </resources>

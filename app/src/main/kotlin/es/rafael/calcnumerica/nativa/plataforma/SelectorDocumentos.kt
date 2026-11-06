@@ -40,10 +40,13 @@ object Documentos {
         return decodificar(bytes)
     }
 
-    fun escribirTexto(resolver: ContentResolver, uri: Uri, texto: String) {
+    fun escribirTexto(resolver: ContentResolver, uri: Uri, texto: String) = escribirBytes(resolver, uri, texto.toByteArray(Charsets.UTF_8))
+
+    /** Escribe [bytes] tal cual (una imagen PNG, por ejemplo) en el documento elegido, sustituyendo lo que hubiera. */
+    fun escribirBytes(resolver: ContentResolver, uri: Uri, bytes: ByteArray) {
         try {
             val salida = resolver.openOutputStream(uri, "wt") ?: throw ArchivoNoLegible("no se pudo abrir el archivo para escribir")
-            salida.use { it.write(texto.toByteArray(Charsets.UTF_8)) }
+            salida.use { it.write(bytes) }
         } catch (e: ArchivoNoLegible) {
             throw e
         } catch (e: IOException) {

@@ -6,6 +6,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -200,5 +202,75 @@ class GraficosUiTest {
         abrir()
         regla.onNodeWithTag("boton_volver").performClick()
         regla.onNodeWithTag("modulo_graficos").assertExists()
+    }
+
+    @Test
+    fun elExploradorMarcaLosExtremosDeSinXConSuResiduoYElResultadoCompleto() {
+        abrir()
+        regla.onNodeWithTag("grafico_curva_0").performTextReplacement("sin(x)")
+        graficar()
+        esperar()
+        regla.onNodeWithTag("grafico_exp_desde").performScrollTo().performTextReplacement("0")
+        regla.onNodeWithTag("grafico_exp_hasta").performTextReplacement("2*pi")
+        regla.onNodeWithTag("grafico_exp_extremos").performScrollTo().performClick()
+        regla.waitUntil(30_000) { existe("grafico_exp_marcador_1") }
+        regla.onNodeWithTag("grafico_exp_marcador_0", useUnmergedTree = true).assertTextContains("Máximo", substring = true)
+        regla.onNodeWithTag("grafico_exp_marcador_0", useUnmergedTree = true).assertTextContains("x = 1,5707963", substring = true)
+        regla.onNodeWithTag("grafico_exp_marcador_1", useUnmergedTree = true).assertTextContains("Mínimo", substring = true)
+        regla.onNodeWithTag("tarjeta_resultado_gr").performScrollTo().assertIsDisplayed()
+        // los marcadores se ven en el gráfico (puntos rojo y azul) y la pantalla no queda tapada
+        if (PUEDE_CAPTURAR) {
+            assertTrue(regla.onNodeWithTag("grafico_lienzo").coloresVisibles() > 8)
+            regla.onNodeWithTag("grafico_exp_extremos").performScrollTo()
+            assertTrue(regla.onNodeWithTag("grafico_exp_extremos").coloresVisibles() > 2)
+        }
+    }
+
+    @Test
+    fun elExploradorHallaLasRaicesYLasInterseccionesDeDosCurvas() {
+        abrir()
+        regla.onNodeWithTag("grafico_anadir_curva").performScrollTo().performClick()
+        regla.onNodeWithTag("grafico_curva_0").performTextReplacement("x^2")
+        regla.onNodeWithTag("grafico_curva_1").performTextReplacement("x+2")
+        graficar()
+        esperar()
+        regla.onNodeWithTag("grafico_exp_desde").performScrollTo().performTextReplacement("-3")
+        regla.onNodeWithTag("grafico_exp_hasta").performTextReplacement("3")
+        regla.onNodeWithTag("grafico_exp_b_1").performScrollTo().performClick()
+        regla.onNodeWithTag("grafico_exp_intersecciones").performScrollTo().performClick()
+        regla.waitUntil(30_000) { existe("grafico_exp_marcador_1") }
+        regla.onNodeWithTag("grafico_exp_marcador_0", useUnmergedTree = true).assertTextContains("Intersección", substring = true)
+        regla.onNodeWithTag("grafico_exp_marcador_0", useUnmergedTree = true).assertTextContains("x = -1", substring = true)
+        regla.onNodeWithTag("grafico_exp_marcador_1", useUnmergedTree = true).assertTextContains("x = 2", substring = true)
+        // dos curvas iguales: error en su sitio
+        regla.onNodeWithTag("grafico_exp_b_0").performScrollTo().performClick()
+        regla.onNodeWithTag("grafico_exp_intersecciones").performScrollTo().performClick()
+        regla.onNodeWithTag("gr_error_exp_curva_b").performScrollTo().assertIsDisplayed()
+        // raíces de la curva 1 (x²): la raíz doble en 0
+        regla.onNodeWithTag("grafico_exp_raices").performScrollTo().performClick()
+        regla.waitUntil(30_000) { existe("grafico_exp_marcador_0") && !existe("gr_error_exp_curva_b") }
+        regla.onNodeWithTag("grafico_exp_marcador_0", useUnmergedTree = true).assertTextContains("Raíz", substring = true)
+    }
+
+    @Test
+    fun exportarCsvAbreSuDialogoConOpcionesYSinGraficoLosBotonesEstanDesactivados() {
+        abrir()
+        regla.onNodeWithTag("grafico_exportar_csv").performScrollTo().assertIsNotEnabled()
+        regla.onNodeWithTag("grafico_exportar_png").assertIsNotEnabled()
+        regla.onNodeWithTag("grafico_curva_0").performTextReplacement("x^2")
+        graficar()
+        esperar()
+        regla.onNodeWithTag("grafico_exportar_csv").performScrollTo().assertIsEnabled().performClick()
+        regla.onNodeWithTag("dialogo_exportar_csv").assertIsDisplayed()
+    }
+
+    @Test
+    fun elExploradorAvisaSiElGraficoNoEsCartesiano() {
+        abrir()
+        modo(ModoGrafico.IMPLICITAS)
+        regla.onNodeWithTag("grafico_ejemplo").performScrollTo().performClick()
+        graficar()
+        esperar()
+        regla.onNodeWithTag("grafico_exp_solo_cartesianas").performScrollTo().assertIsDisplayed()
     }
 }

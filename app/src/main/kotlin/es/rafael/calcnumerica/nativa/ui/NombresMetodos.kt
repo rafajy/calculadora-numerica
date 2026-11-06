@@ -50,4 +50,9 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.INTEG_FILON -> R.string.metodo_integ_filon
     MetodoId.INTEG_VALOR_PRINCIPAL -> R.string.metodo_integ_valor_principal
     MetodoId.INTEG_ACUMULADA -> R.string.metodo_integ_acumulada
+    MetodoId.OPT_SECCION_AUREA -> R.string.metodo_opt_seccion_aurea
+    MetodoId.OPT_BRENT_1D -> R.string.metodo_opt_brent_1d
+    MetodoId.EXPLORADOR_RAICES -> R.string.metodo_explorador_raices
+    MetodoId.EXPLORADOR_EXTREMOS -> R.string.metodo_explorador_extremos
+    MetodoId.EXPLORADOR_INTERSECCIONES -> R.string.metodo_explorador_intersecciones
 }

@@ -437,11 +437,26 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 7. Con el móvil conectado `connectedAndroidTest` se ejecuta en todos los dispositivos: se siguió usando `ANDROID_SERIAL`. Un fallo encontrado por una prueba: el orden de los dedos del `pinch` de Compose es (inicio0, fin0, inicio1, fin1).
 8. Exportar PNG/CSV, el explorador de raíces/extremos/intersecciones y los deslizadores de barrido son de la 5B.
 
-### [ ] 5B · Explorador y exportación (1-2)
+### [x] 5B · Explorador y exportación (1-2) — hecha el 2026-11-06
 - **Archivos:** `core/…/opt/{SeccionAurea,BrentMin}.kt`, `core/…/plot/Explorador.kt`, `ui/graficos/{ExploradorPanel,ExportarPng,ExportarCsv}.kt`.
 - **Pruebas:** motor 1D; marcadores comprobados con residuo; PNG con tamaño y contenido no vacío.
 - **Referencia:** `(x-2)^2+1` en [0,5]: x=2, f=1; intersección de `x^2` y `x+2`: x=-1 y x=2; `sin(x)` en [0,2π]: máx π/2, mín 3π/2.
 - **APK:** explorador, deslizadores, PNG y CSV.
+
+**Resultado de la fase 5B**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1588 pruebas en `:core` y 233 en `:app`; lint sin errores (10 avisos, los de antes); en dispositivo 155 de 155 en API 24 y en API 37 (7 nuevas: `ExportarPngTest` ×3 y 4 en `GraficosUiTest`, más la ampliación de `GraficosDisenoTest`).
+- **Mínimo 1D** (`core/opt`, motor reutilizable por la fase 8): `SeccionAurea` (Kiefer, 1953) y `BrentMin` (Brent, 1973, `localmin`) con el contrato común: tolerancias en x (`ParametrosMinimo`), `MaxIter` es `Fallo`, función no definida es `FuncionNoDefinida`, comprobación posterior (f a ambos lados no es menor), aviso «mínimo local candidato» y aviso de borde. Referencias analíticas: `(x−2)²+1` → x = 2, f = 1; `cos x` en [2, 4] → π, −1; `x·ln x` → 1/e, −1/e; `x⁴` (mínimo plano, precisión ε^(1/4)); invariantes a la escala de f y de x (1e-8 y 1e8). Brent gasta menos evaluaciones que la áurea.
+- **Explorador** (`core/plot/Explorador`): raíces (reutiliza `TodasLasRaices`), intersecciones (raíces de f − g) y extremos locales interiores (malla de 2001 puntos + `BrentMin` en cada encierro). **Cada marcador está verificado y lo que no, se descarta con un aviso**: un «mínimo» junto a un polo (f′ no ≈ 0), una meseta (`floor x`), una «intersección» en un polo. Residuo: |f| en raíces, |f − g| en intersecciones, |f′|·(b − a)/escala de f en extremos. Referencias: `sin x` en [0, 2π] → máx π/2 (1), mín 3π/2 (−1); `x²` y `x+2` → x = −1 y x = 2; `sin` y `cos` → π/4 y 5π/4; `cos x` en [−10, 10] → 3 máx y 4 mín; `x³−3x` → máx −1, mín 1.
+- **Interfaz**: panel «Explorador» (intervalo, curva y «con la curva», Raíces · Extremos · Intersecciones), marcadores numerados en el gráfico con el color de su tipo, lista con x, y y residuo, y la tarjeta de resultado de siempre (con la tabla `tipo, x, y, residuo` guardable en una variable). **Exportar**: PNG (`ExportarPng`: 1600×1000, tema claro, el mismo renderizador) y CSV `curva, x, y` de los puntos dibujados (`TablaDeCurvas`, con el diálogo de opciones de la 2C) con el selector de documentos del sistema.
+
+**Decisiones y desviaciones de 5B**
+1. **Los deslizadores ya estaban hechos en la 5A**; los «barridos» del nivel Intermedio («Parámetros») quedan para su módulo.
+2. El explorador solo trabaja con **curvas cartesianas**; en los demás tipos el panel lo dice. Los extremos del borde del intervalo no se buscan (un aviso lo dice), y dos hallazgos más próximos que el paso de la malla pueden escaparse (otro aviso).
+3. Los marcadores se borran al mover un deslizador o volver a graficar (con otro valor del parámetro ya no valen); zoom y desplazamiento los conservan.
+4. El CSV exporta lo DIBUJADO (los vértices de cada polilínea, incluidas implícitas y niveles de contorno), no una evaluación nueva; el número de curva (o de nivel) va en la primera columna.
+5. `EXPLORADOR_RAICES` y `EXPLORADOR_INTERSECCIONES` llevan `Area.COMUN` (no `Area.ROOTS`): con `ROOTS` se colaban en el menú del módulo Raíces (lo detectaron dos pruebas).
+6. **No se puede probar el selector real** (como en la 2C): se prueba el PNG por separado (firma, tamaño, contenido) y el diálogo del CSV; el recorrido completo con el selector hay que probarlo en el móvil.
+7. Hallado por una prueba en API 24: el marco de la prueba de diseño es más alto que la ventana real y `assertIsDisplayed` falla con lo último del desplazamiento sin que el diseño esté mal; esa comprobación se hace ahora con la geometría dentro del marco.
 
 ### [ ] 6A · Matrices: editor, LU, QR, Cholesky (2)
 - **Archivos:** `core/…/linalg/{Matriz,Generadores,Operaciones,LU,QRHouseholder,QRPivoteo,Cholesky,LDLt,Thomas,Normas}.kt`, `ui/matrices/{EditorMatriz,OperacionesScreen}.kt`, conexión de `det` y `trace`.

@@ -37,6 +37,17 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import es.rafael.calcnumerica.core.csv.CsvEscritor
+import es.rafael.calcnumerica.nativa.plataforma.ArchivoNoLegible
+import es.rafael.calcnumerica.nativa.plataforma.Documentos
+import es.rafael.calcnumerica.nativa.plataforma.rememberCrearDocumento
+import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
+import es.rafael.calcnumerica.nativa.ui.csv.DialogoExportarCsv
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,6 +74,29 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 @Composable
 fun GraficosScreen(onVolver: () -> Unit, viewModel: GraficosViewModel = viewModelConSesion { GraficosViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
+    val resolver = LocalContext.current.contentResolver
+    val ambito = rememberCoroutineScope()
+    val sinDatos = stringResource(R.string.gr_exportar_sin_datos)
+    val guardado = stringResource(R.string.gr_exportado)
+    var mensaje by remember { mutableStateOf<String?>(null) }
+    var exportandoCsv by remember { mutableStateOf(false) }
+    var pendiente by remember { mutableStateOf<ByteArray?>(null) }
+    val escribir: (android.net.Uri?) -> Unit = { uri ->
+        val bytes = pendiente
+        pendiente = null
+        if (uri != null && bytes != null) {
+            ambito.launch {
+                mensaje = try {
+                    withContext(Dispatchers.IO) { Documentos.escribirBytes(resolver, uri, bytes) }
+                    guardado
+                } catch (e: ArchivoNoLegible) {
+                    e.message
+                }
+            }
+        }
+    }
+    val crearPng = rememberCrearDocumento("image/png", escribir)
+    val crearCsv = rememberCrearDocumento("text/csv", escribir)
     GraficosContenido(
         estado = estado,
         onEntrada = viewModel::cambiar,
@@ -76,7 +110,37 @@ fun GraficosScreen(onVolver: () -> Unit, viewModel: GraficosViewModel = viewMode
         onParametro = viewModel::cambiarParametro,
         onRango = viewModel::cambiarRango,
         onVolver = onVolver,
+        acciones = AccionesGraficos(
+            onExplorar = viewModel::explorar,
+            onExportarPng = {
+                mensaje = null
+                // el PNG se dibuja y se codifica fuera del hilo de la interfaz con la escena de este momento (marcadores incluidos)
+                val escena = estado.escena()
+                ambito.launch {
+                    pendiente = withContext(Dispatchers.Default) { ExportarPng.bytes(escena) }
+                    crearPng("grafico.png")
+                }
+            },
+            onExportarCsv = {
+                mensaje = null
+                if (viewModel.tablaDeCurvas() == null) mensaje = sinDatos else exportandoCsv = true
+            },
+            guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
+            mensajeExportar = mensaje,
+        ),
     )
+    if (exportandoCsv) {
+        DialogoExportarCsv(
+            onExportar = { opciones, bom ->
+                val csv = viewModel.tablaDeCurvas()?.let { CsvEscritor.deValor(it, opciones, bom) }
+                if (csv != null) {
+                    pendiente = csv.toByteArray(Charsets.UTF_8)
+                    crearCsv("grafico.csv")
+                }
+            },
+            onCerrar = { exportandoCsv = false },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -95,6 +159,7 @@ fun GraficosContenido(
     onRango: (String, Double, Double) -> Unit,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    acciones: AccionesGraficos = AccionesGraficos(),
 ) {
     Scaffold(
         modifier = modifier.testTag("pantalla_graficos"),
@@ -112,7 +177,7 @@ fun GraficosContenido(
                 PanelGrafico(estado, onAjustar, onIgualar, onTransformar, onTocar, onTamano, m)
             }
             val controles: @Composable (Modifier) -> Unit = { m ->
-                Controles(estado, onEntrada, onGraficar, onEjemplo, onParametro, onRango, m)
+                Controles(estado, onEntrada, onGraficar, onEjemplo, onParametro, onRango, acciones, m)
             }
             if (horizontal) {
                 Row(Modifier.fillMaxSize()) {
@@ -233,6 +298,7 @@ private fun Controles(
     onEjemplo: () -> Unit,
     onParametro: (String, Double) -> Unit,
     onRango: (String, Double, Double) -> Unit,
+    acciones: AccionesGraficos,
     modifier: Modifier,
 ) {
     val e = estado.entrada
@@ -316,6 +382,8 @@ private fun Controles(
             Text(stringResource(R.string.gr_parametros), style = MaterialTheme.typography.titleSmall)
             for (d in estado.deslizadores) FilaDeslizador(d, onParametro, onRango)
         }
+        if (estado.hayGrafico) ExploradorPanel(estado, onEntrada, acciones)
+        ExportarFila(estado.hayGrafico, acciones)
     }
 }
 

@@ -184,6 +184,22 @@ enum class MetodoId(
 
     /** Función acumulada F(x) = ∫ₐˣ f: tabla, gráfica, CSV y función tabulada. */
     INTEG_ACUMULADA(Area.QUAD, Nivel.SIMPLE, setOf(ParametroId.INTERVALO, ParametroId.NUM_PUNTOS_SALIDA, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA)),
+
+    // ---------- mínimo 1D y explorador de gráficos (fase 5B) ----------
+    /** Sección áurea (Kiefer, 1953): mínimo de una función unimodal en [a, b] sin derivadas. */
+    OPT_SECCION_AUREA(Area.OPT, Nivel.INTERMEDIO, TOL_RAIZ + ParametroId.INTERVALO),
+
+    /** Brent (1973): sección áurea con interpolación parabólica; mínimo de una función unimodal en [a, b]. */
+    OPT_BRENT_1D(Area.OPT, Nivel.INTERMEDIO, TOL_RAIZ + ParametroId.INTERVALO),
+
+    /** Explorador: raíces de una curva en [a, b] (todas, verificadas). Área COMUN: no es un método del módulo Raíces (su menú es el de `Area.ROOTS`). */
+    EXPLORADOR_RAICES(Area.COMUN, Nivel.SIMPLE, TOL_RAIZ + ParametroId.INTERVALO),
+
+    /** Explorador: máximos y mínimos locales interiores de una curva en [a, b]. */
+    EXPLORADOR_EXTREMOS(Area.OPT, Nivel.SIMPLE, TOL_RAIZ + ParametroId.INTERVALO),
+
+    /** Explorador: puntos donde se cortan dos curvas en [a, b] (raíces de f − g). */
+    EXPLORADOR_INTERSECCIONES(Area.COMUN, Nivel.SIMPLE, TOL_RAIZ + ParametroId.INTERVALO),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

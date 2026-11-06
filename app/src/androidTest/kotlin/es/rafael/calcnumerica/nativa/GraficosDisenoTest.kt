@@ -22,7 +22,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import es.rafael.calcnumerica.core.common.ContextoLimitado
+import es.rafael.calcnumerica.core.common.Limites
+import es.rafael.calcnumerica.core.plot.Explorador
 import es.rafael.calcnumerica.core.plot.Graficos2D
+import es.rafael.calcnumerica.core.roots.FuncionEscalar
+import es.rafael.calcnumerica.core.roots.ParametrosRaiz
+import es.rafael.calcnumerica.nativa.ui.graficos.AccionExplorador
+import es.rafael.calcnumerica.nativa.ui.graficos.Exploracion
 import es.rafael.calcnumerica.core.plot.Polilinea
 import es.rafael.calcnumerica.core.plot.Vista
 import es.rafael.calcnumerica.nativa.ui.graficos.Deslizador
@@ -66,6 +73,8 @@ class GraficosDisenoTest {
         }
         val vista = Vista(-10.0, 10.0, -2.0, 2.0)
         val curva = Polilinea(DoubleArray(50) { -10.0 + it * 20.0 / 49 }, DoubleArray(50) { Math.sin(-10.0 + it * 20.0 / 49) }, Graficos2D.color(0))
+        val extremos = Explorador.extremos(FuncionEscalar { Math.sin(it) }, 0.0, 2 * Math.PI, ParametrosRaiz(), ContextoLimitado(Limites.Predeterminados))
+        val exploracion = Exploracion(AccionExplorador.EXTREMOS, extremos, 12, 0.0, 2 * Math.PI, 0, 1)
         val deslizadores = listOf(Deslizador("a", 1.0), Deslizador("b", 2.5), Deslizador("c", -3.0))
         for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
             for (modo in ModoGrafico.entries) {
@@ -74,7 +83,8 @@ class GraficosDisenoTest {
                 val curvas = if (modo == ModoGrafico.CARTESIANAS) List(6) { "a*sin(b*x)+c" } else listOf("x^2+y^2=4")
                 estado = EstadoGraficos(
                     entrada = EntradaGraficos(modo = modo, curvas = curvas, xt = "cos(t)", yt = "sin(t)"),
-                    vista = vista, primitivas = listOf(curva), polilineas = listOf(curva), hayGrafico = true, numeroDeCurvas = 1, deslizadores = deslizadores,
+                    vista = vista, primitivas = listOf(curva), polilineas = listOf(curva), hayGrafico = true, numeroDeCurvas = if (modo == ModoGrafico.CARTESIANAS) 6 else 1, deslizadores = deslizadores,
+                    exploracion = exploracion,
                 )
                 regla.waitForIdle()
                 val donde = "${w}x$h, $modo"
@@ -110,6 +120,32 @@ class GraficosDisenoTest {
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
                 }
+                // explorador (solo con curvas cartesianas) y exportación
+                val explorador = if (modo == ModoGrafico.CARTESIANAS) listOf("grafico_exp_desde", "grafico_exp_hasta", "grafico_exp_a_0", "grafico_exp_a_5", "grafico_exp_b_0", "grafico_exp_b_5", "grafico_exp_raices", "grafico_exp_extremos", "grafico_exp_intersecciones", "grafico_exp_marcador_0", "grafico_exp_marcador_1", "tarjeta_resultado_gr")
+                else listOf("grafico_exp_solo_cartesianas")
+                for (tag in explorador + listOf("grafico_exportar_png", "grafico_exportar_csv")) {
+                    val nodo = regla.onNodeWithTag(tag)
+                    nodo.performScrollTo()
+                    // (con la ventana real más baja que el marco de la prueba —API 24—, lo último del desplazamiento queda bajo la barra del sistema y
+                    // assertIsDisplayed falla sin que el diseño esté mal: se comprueba que el nodo cae dentro del marco)
+                    nodo.assertExists()
+                    val v = nodo.getUnclippedBoundsInRoot()
+                    // (la tarjeta del resultado es más alta que la pantalla: solo se comprueba el ancho, y que empieza a la vista)
+                    if (tag == "tarjeta_resultado_gr") assertTrue("$tag no empieza dentro del marco en $donde: $v", v.top >= dentro.top - 0.5.dp && v.top < dentro.bottom)
+                    else assertTrue("$tag queda fuera del marco en $donde: $v", v.top >= dentro.top - 0.5.dp && v.bottom <= dentro.bottom + 0.5.dp)
+                    val b = nodo.getUnclippedBoundsInRoot()
+                    assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
+                }
+                if (modo == ModoGrafico.CARTESIANAS) {
+                    val botones3 = listOf("grafico_exp_raices", "grafico_exp_extremos", "grafico_exp_intersecciones").map { regla.onNodeWithTag(it).getUnclippedBoundsInRoot() }
+                    for (i in botones3.indices) for (j in i + 1 until botones3.size) assertTrue("botones del explorador $i y $j se pisan en $donde", !cruza(botones3[i], botones3[j]))
+                    val d1 = regla.onNodeWithTag("grafico_exp_desde").getUnclippedBoundsInRoot()
+                    val h1 = regla.onNodeWithTag("grafico_exp_hasta").getUnclippedBoundsInRoot()
+                    assertTrue("desde y hasta se pisan en $donde", !cruza(d1, h1))
+                }
+                val png = regla.onNodeWithTag("grafico_exportar_png").getUnclippedBoundsInRoot()
+                val csv = regla.onNodeWithTag("grafico_exportar_csv").getUnclippedBoundsInRoot()
+                assertTrue("PNG y CSV se pisan en $donde", !cruza(png, csv))
                 val a = regla.onNodeWithTag("grafico_rango_min_c").getUnclippedBoundsInRoot()
                 val b = regla.onNodeWithTag("grafico_rango_max_c").getUnclippedBoundsInRoot()
                 assertTrue("los campos de rango se pisan en $donde", !cruza(a, b))

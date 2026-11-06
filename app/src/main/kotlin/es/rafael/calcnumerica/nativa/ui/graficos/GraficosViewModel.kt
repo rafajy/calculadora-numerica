@@ -7,6 +7,11 @@ import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.InterrupcionCalculo
 import es.rafael.calcnumerica.core.common.Limites
+import es.rafael.calcnumerica.core.common.ErrorNumerico
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.roots.FuncionEscalar
+import es.rafael.calcnumerica.core.roots.ParametrosRaiz
 import es.rafael.calcnumerica.core.expr.Analizado
 import es.rafael.calcnumerica.core.expr.CompiladorReal
 import es.rafael.calcnumerica.core.expr.Contexto
@@ -24,6 +29,11 @@ import es.rafael.calcnumerica.core.plot.Polilinea
 import es.rafael.calcnumerica.core.plot.Primitiva
 import es.rafael.calcnumerica.core.plot.Puntos
 import es.rafael.calcnumerica.core.plot.Texto
+import es.rafael.calcnumerica.core.plot.Explorador
+import es.rafael.calcnumerica.core.plot.Hallazgos
+import es.rafael.calcnumerica.core.plot.Marcador
+import es.rafael.calcnumerica.core.plot.TablaDeCurvas
+import es.rafael.calcnumerica.core.plot.TipoMarcador
 import es.rafael.calcnumerica.core.plot.Toque
 import es.rafael.calcnumerica.core.plot.Vista
 import es.rafael.calcnumerica.core.plot.Vistas
@@ -67,19 +77,30 @@ data class EntradaGraficos(
     val niveles: String = "8",
     /** Nombres (separados por comas) que llevan deslizador aunque ya existan como variables de la sesión. */
     val deslizar: String = "",
+    /** Explorador: intervalo de x (vacío = lo que se ve) y las curvas (desde 0) sobre las que se explora. */
+    val desde: String = "",
+    val hasta: String = "",
+    val curvaA: Int = 0,
+    val curvaB: Int = 1,
 ) {
     companion object {
         const val MAX_CURVAS = 6
     }
 }
 
-enum class CampoGrafico { CURVA, XT, YT, T_MIN, T_MAX, NIVELES, PARAMETROS }
+enum class CampoGrafico { CURVA, XT, YT, T_MIN, T_MAX, NIVELES, PARAMETROS, DESDE, HASTA, CURVA_B }
 
 /** Un campo del formulario que no se pudo interpretar; [indice] es la curva (en cartesianas). */
 data class ErrorGraficos(val campo: CampoGrafico, val indice: Int, val motivo: Motivo)
 
 /** Un parámetro libre con su deslizador. */
 data class Deslizador(val nombre: String, val valor: Double, val min: Double = -5.0, val max: Double = 5.0)
+
+/** Qué busca el explorador sobre una curva cartesiana. */
+enum class AccionExplorador { RAICES, EXTREMOS, INTERSECCIONES }
+
+/** Lo que halló el explorador en [a], [b] sobre la curva [curva] (desde 0) y, en intersecciones, la [otra]. */
+class Exploracion(val accion: AccionExplorador, val resultado: Resultado<Hallazgos>, val duracionMs: Long, val a: Double, val b: Double, val curva: Int, val otra: Int)
 
 /** El punto que muestra la lectura al tocar: sobre una curva ([enCurva]) o en el punto tocado. */
 data class Lectura(val x: Double, val y: Double, val enCurva: Boolean, val curva: Int)
@@ -100,15 +121,37 @@ data class EstadoGraficos(
     val numeroDeCurvas: Int = 0,
     @StringRes val aviso: Int? = null,
     val avisoTexto: String? = null,
+    /** Lo que halló el explorador (sus marcadores se dibujan sobre las curvas) y si está buscando. */
+    val exploracion: Exploracion? = null,
+    val explorando: Boolean = false,
+    val errorExplorador: ErrorGraficos? = null,
 ) {
-    /** La escena para el renderizador: las primitivas ya muestreadas más el marcador del toque, con los ejes fijados a la [vista]. */
+    /** Los marcadores verificados del explorador (vacío si no hay o fue un fallo). */
+    val marcadores: List<Marcador> get() = (exploracion?.resultado as? Resultado.Exito)?.valor?.marcadores ?: emptyList()
+
+    /**
+     * La escena para el renderizador: las primitivas ya muestreadas, los marcadores del explorador (un punto de color por tipo, numerado como en la
+     * lista) y el del toque, con los ejes fijados a la [vista].
+     */
     fun escena(): PlotScene {
-        val extra = lectura?.let { listOf<Primitiva>(Puntos(doubleArrayOf(it.x), doubleArrayOf(it.y), MARCADOR, 4.5f)) } ?: emptyList()
+        val extra = ArrayList<Primitiva>()
+        for ((k, m) in marcadores.withIndex()) {
+            extra.add(Puntos(doubleArrayOf(m.x), doubleArrayOf(m.y), colorDe(m.tipo), 5f))
+            extra.add(Texto(m.x, m.y, (k + 1).toString(), colorDe(m.tipo), 10f))
+        }
+        lectura?.let { extra.add(Puntos(doubleArrayOf(it.x), doubleArrayOf(it.y), MARCADOR, 4.5f)) }
         return Graficos2D.escena(primitivas + extra, vista)
     }
 
     companion object {
         const val MARCADOR = 0xFFD81B60.toInt()
+
+        fun colorDe(t: TipoMarcador): Int = when (t) {
+            TipoMarcador.RAIZ -> 0xFF2E7D32.toInt()
+            TipoMarcador.MAXIMO -> 0xFFC62828.toInt()
+            TipoMarcador.MINIMO -> 0xFF1565C0.toInt()
+            TipoMarcador.INTERSECCION -> 0xFFEF6C00.toInt()
+        }
     }
 }
 
@@ -327,6 +370,7 @@ class GraficosViewModel(
 
     private var plan: PlanGrafico? = null
     private var trabajo: Job? = null
+    private var trabajoExplorar: Job? = null
     private var anchoPx = 720
     private var altoPx = 480
 
@@ -377,7 +421,8 @@ class GraficosViewModel(
         plan = p
         val anteriores = _estado.value.deslizadores.associateBy { it.nombre }
         val deslizadores = p.parametros.map { anteriores[it] ?: Deslizador(it, 1.0) }
-        _estado.update { it.copy(error = null, deslizadores = deslizadores, lectura = null, hayGrafico = true) }
+        trabajoExplorar?.cancel()
+        _estado.update { it.copy(error = null, deslizadores = deslizadores, lectura = null, hayGrafico = true, exploracion = null, explorando = false, errorExplorador = null) }
         remuestrear(ajustar = true)
     }
 
@@ -406,13 +451,13 @@ class GraficosViewModel(
 
     fun cambiarParametro(nombre: String, valor: Double) {
         if (!valor.isFinite()) return
-        _estado.update { s -> s.copy(deslizadores = s.deslizadores.map { if (it.nombre == nombre) it.copy(valor = valor.coerceIn(it.min, it.max)) else it }) }
+        _estado.update { s -> s.copy(deslizadores = s.deslizadores.map { if (it.nombre == nombre) it.copy(valor = valor.coerceIn(it.min, it.max)) else it }, exploracion = null) }
         remuestrear(ajustar = false)
     }
 
     fun cambiarRango(nombre: String, min: Double, max: Double) {
         if (!(min.isFinite() && max.isFinite()) || min >= max) return
-        _estado.update { s -> s.copy(deslizadores = s.deslizadores.map { if (it.nombre == nombre) it.copy(min = min, max = max, valor = it.valor.coerceIn(min, max)) else it }) }
+        _estado.update { s -> s.copy(deslizadores = s.deslizadores.map { if (it.nombre == nombre) it.copy(min = min, max = max, valor = it.valor.coerceIn(min, max)) else it }, exploracion = null) }
         remuestrear(ajustar = false)
     }
 
@@ -428,6 +473,67 @@ class GraficosViewModel(
     }
 
     fun limpiarLectura() = _estado.update { it.copy(lectura = null) }
+
+    /** Nombre libre para guardar una salida (la tabla de marcadores) como variable. */
+    fun nombreSugerido(): String = sesion.nombreLibre("marcas")
+
+    fun guardarComoVariable(nombre: String, valor: Valor, alTerminar: (ErrorNumerico?) -> Unit) {
+        viewModelScope.launch { alTerminar(sesion.guardarComoVariable(nombre, valor)) }
+    }
+
+    /** Los puntos de las curvas dibujadas como tabla `curva, x, y` para el CSV (`null` si no hay ninguno). */
+    fun tablaDeCurvas(): Valor.Tabla? = TablaDeCurvas.deCurvas(_estado.value.polilineas)
+
+    /**
+     * Busca raíces, extremos o intersecciones de las curvas cartesianas en [desde, hasta] (por omisión, lo que se ve) y los marca en el gráfico.
+     * Cada marcador es un hecho verificado (ver [Explorador]); lo que no se verifica se descarta con un aviso.
+     */
+    fun explorar(accion: AccionExplorador) {
+        val p = plan
+        val s = _estado.value
+        if (p == null || p.modo != ModoGrafico.CARTESIANAS || !s.hayGrafico) return
+        val entrada = s.entrada
+        fun fallo(campo: CampoGrafico, motivo: Motivo) = _estado.update { it.copy(errorExplorador = ErrorGraficos(campo, 0, motivo)) }
+        val contexto = sesion.interprete.contexto
+        val a = if (entrada.desde.isBlank()) s.vista.xMin else InterpreteRaices.escalar(entrada.desde, contexto) ?: return fallo(CampoGrafico.DESDE, Motivo.NoEsNumero)
+        val b = if (entrada.hasta.isBlank()) s.vista.xMax else InterpreteRaices.escalar(entrada.hasta, contexto) ?: return fallo(CampoGrafico.HASTA, Motivo.NoEsNumero)
+        if (!(b > a)) return fallo(CampoGrafico.HASTA, Motivo.Texto("«hasta» debe ser mayor que «desde»"))
+        val n = p.funciones.size
+        val ka = entrada.curvaA
+        val kb = entrada.curvaB
+        if (ka !in 0 until n) return fallo(CampoGrafico.CURVA, Motivo.Texto("esa curva no existe"))
+        if (accion == AccionExplorador.INTERSECCIONES) {
+            if (kb !in 0 until n) return fallo(CampoGrafico.CURVA_B, Motivo.Texto("esa curva no existe"))
+            if (ka == kb) return fallo(CampoGrafico.CURVA_B, Motivo.Texto("elige dos curvas distintas"))
+        }
+        val params = DoubleArray(p.parametros.size) { k -> s.deslizadores.firstOrNull { it.nombre == p.parametros[k] }?.valor ?: 1.0 }
+        fun funcion(k: Int): FuncionEscalar {
+            val fr = p.funciones[k]
+            val arr = DoubleArray(1 + params.size).also { params.copyInto(it, 1) }
+            return FuncionEscalar { x -> arr[0] = x; fr.evaluar(arr) }
+        }
+        trabajoExplorar?.cancel()
+        _estado.update { it.copy(explorando = true, errorExplorador = null) }
+        trabajoExplorar = viewModelScope.launch {
+            val job = coroutineContext[Job]
+            val inicio = System.nanoTime()
+            val resultado: Resultado<Hallazgos> = try {
+                withContext(despachador) {
+                    val ctx = ContextoLimitado(Limites.Predeterminados, cancelado = { job?.isActive == false })
+                    when (accion) {
+                        AccionExplorador.RAICES -> Explorador.raices(funcion(ka), a, b, ParametrosRaiz(), ctx)
+                        AccionExplorador.EXTREMOS -> Explorador.extremos(funcion(ka), a, b, ParametrosRaiz(), ctx)
+                        AccionExplorador.INTERSECCIONES -> Explorador.intersecciones(funcion(ka), funcion(kb), a, b, ParametrosRaiz(), ctx)
+                    }
+                }
+            } catch (e: InterrupcionCalculo) {
+                if (job?.isActive == true) _estado.update { it.copy(explorando = false, errorExplorador = ErrorGraficos(CampoGrafico.DESDE, 0, Motivo.Texto(e.message ?: ""))) }
+                return@launch
+            }
+            val ms = (System.nanoTime() - inicio) / 1_000_000L
+            _estado.update { it.copy(exploracion = Exploracion(accion, resultado, ms, a, b, ka, kb), explorando = false) }
+        }
+    }
 
     private fun remuestrear(ajustar: Boolean) {
         val p = plan ?: return

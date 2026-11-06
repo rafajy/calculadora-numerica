@@ -41,6 +41,13 @@ sealed class ErrorNumerico {
                 "dos raíces dentro de una misma celda de la malla pueden pasar desapercibidas)."
     }
 
+    /** El explorador no halló [que] en [a, b] (una malla no prueba que no existan). */
+    data class SinHallazgos(val que: String, val a: Double, val b: Double, val puntos: Int) : ErrorNumerico() {
+        override val mensaje: String
+            get() = "No se encontró ningún $que en [$a, $b] con una malla de $puntos puntos (no prueba que no exista: " +
+                "dos coincidencias dentro de una misma celda de la malla pueden pasar desapercibidas)."
+    }
+
     /** La función no está definida (o no es real) en [x]. */
     data class FuncionNoDefinida(val x: Double?, val detalle: String) : ErrorNumerico() {
         override val mensaje: String

@@ -311,4 +311,109 @@ class GraficosViewModelTest {
         assertNotNull(f2, "sin la función definida es un error (foo(x) no es un parámetro)")
         Unit
     }
+
+    // ---------- explorador (fase 5B) ----------
+
+    private fun GraficosViewModel.marcas() = estado.value.marcadores
+
+    @Test
+    fun `el explorador halla el maximo y el minimo de sin x en 0 a 2 pi y los marca en la escena`() {
+        val v = vm().con(EntradaGraficos(curvas = listOf("sin(x)"), desde = "0", hasta = "2*pi"))
+        v.explorar(AccionExplorador.EXTREMOS)
+        val m = v.marcas()
+        assertEquals(2, m.size)
+        assertEquals(es.rafael.calcnumerica.core.plot.TipoMarcador.MAXIMO, m[0].tipo)
+        assertEquals(Math.PI / 2, m[0].x, 1e-7); assertEquals(1.0, m[0].y, 1e-13)
+        assertEquals(3 * Math.PI / 2, m[1].x, 1e-7)
+        assertFalse(v.estado.value.explorando)
+        // la escena lleva un punto y una etiqueta numerada por marcador, además de las curvas y los ejes
+        val prim = v.estado.value.escena().primitivas
+        assertEquals(2, prim.count { it is es.rafael.calcnumerica.core.plot.Puntos && it.radio == 5f })
+        assertTrue(prim.filterIsInstance<es.rafael.calcnumerica.core.plot.Texto>().map { it.texto }.containsAll(listOf("1", "2")))
+    }
+
+    @Test
+    fun `sin intervalo el explorador usa lo que se ve y halla las 7 raices de sin x entre -10 y 10`() {
+        val v = vm().con(EntradaGraficos(curvas = listOf("sin(x)")))
+        v.explorar(AccionExplorador.RAICES)
+        assertEquals(7, v.marcas().size)
+        assertTrue(v.marcas().all { abs(it.y) < 1e-12 })
+        // si se acerca la vista, explora solo esa parte
+        v.transformar(0.5, 0.5, 5.0, 0.0, 0.0)
+        v.explorar(AccionExplorador.RAICES)
+        assertTrue(v.marcas().size in 1..2, "raíces dentro de la vista acercada: ${v.marcas().size}")
+    }
+
+    @Test
+    fun `las intersecciones de dos curvas son las de f menos g y piden dos curvas distintas`() {
+        val v = vm().con(EntradaGraficos(curvas = listOf("x^2", "x+2"), desde = "-3", hasta = "3", curvaA = 0, curvaB = 1))
+        v.explorar(AccionExplorador.INTERSECCIONES)
+        val m = v.marcas()
+        assertEquals(listOf(-1.0, 2.0), m.map { Math.round(it.x * 1e6) / 1e6 })
+        assertEquals(listOf(1.0, 4.0), m.map { Math.round(it.y * 1e6) / 1e6 })
+        v.cambiar(v.estado.value.entrada.copy(curvaB = 0))
+        v.explorar(AccionExplorador.INTERSECCIONES)
+        assertEquals(CampoGrafico.CURVA_B, v.estado.value.errorExplorador!!.campo)
+        v.cambiar(v.estado.value.entrada.copy(curvaB = 7))
+        v.explorar(AccionExplorador.INTERSECCIONES)
+        assertEquals(CampoGrafico.CURVA_B, v.estado.value.errorExplorador!!.campo)
+    }
+
+    @Test
+    fun `el intervalo del explorador se valida`() {
+        val v = vm().con(EntradaGraficos(curvas = listOf("sin(x)"), desde = "abc"))
+        v.explorar(AccionExplorador.RAICES)
+        assertEquals(ErrorGraficos(CampoGrafico.DESDE, 0, Motivo.NoEsNumero), v.estado.value.errorExplorador)
+        v.cambiar(v.estado.value.entrada.copy(desde = "3", hasta = "1"))
+        v.explorar(AccionExplorador.RAICES)
+        assertEquals(CampoGrafico.HASTA, v.estado.value.errorExplorador!!.campo)
+        assertNull(v.estado.value.exploracion)
+        // corregido, el error desaparece
+        v.cambiar(v.estado.value.entrada.copy(desde = "0", hasta = "7"))
+        v.explorar(AccionExplorador.RAICES)
+        assertNull(v.estado.value.errorExplorador)
+        assertEquals(3, v.marcas().size)
+    }
+
+    @Test
+    fun `un fallo del explorador se conserva con su motivo y no pone marcadores`() {
+        val v = vm().con(EntradaGraficos(curvas = listOf("x^2+1"), desde = "-3", hasta = "3"))
+        v.explorar(AccionExplorador.RAICES)
+        val ex = v.estado.value.exploracion!!
+        assertIs<es.rafael.calcnumerica.core.common.Resultado.Fallo>(ex.resultado)
+        assertTrue(v.marcas().isEmpty())
+    }
+
+    @Test
+    fun `mover un deslizador o graficar de nuevo borra los marcadores y los parametros cuentan`() {
+        val v = vm().con(EntradaGraficos(curvas = listOf("a*sin(x)"), desde = "0", hasta = "2*pi"))
+        v.cambiarParametro("a", 2.0)
+        v.explorar(AccionExplorador.EXTREMOS)
+        assertEquals(2.0, v.marcas()[0].y, 1e-12)
+        v.cambiarParametro("a", 3.0)
+        assertNull(v.estado.value.exploracion, "con otro valor de a los marcadores ya no valen")
+        v.explorar(AccionExplorador.EXTREMOS)
+        assertEquals(3.0, v.marcas()[0].y, 1e-12)
+        v.graficar()
+        assertNull(v.estado.value.exploracion)
+    }
+
+    @Test
+    fun `fuera de las cartesianas el explorador no hace nada`() {
+        val v = vm().con(EntradaGraficos(modo = ModoGrafico.IMPLICITAS, curvas = listOf("x^2+y^2=4")))
+        v.explorar(AccionExplorador.RAICES)
+        assertNull(v.estado.value.exploracion)
+    }
+
+    @Test
+    fun `la tabla de curvas para el CSV son los puntos dibujados`() {
+        val v = vm().con(EntradaGraficos(curvas = listOf("sin(x)", "cos(x)")))
+        val t = assertNotNull(v.tablaDeCurvas())
+        assertEquals(listOf("curva", "x", "y"), t.columnas)
+        assertTrue(t.numFilas > 400)
+        assertEquals(setOf(1.0, 2.0), (0 until t.numFilas).map { t[it, 0] }.toSet())
+        assertNull(vm().tablaDeCurvas())
+        val circulo = vm().con(EntradaGraficos(modo = ModoGrafico.IMPLICITAS, curvas = listOf("x^2+y^2=4")))
+        assertTrue(circulo.tablaDeCurvas()!!.numFilas > 100)
+    }
 }
