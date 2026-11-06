@@ -72,4 +72,26 @@ object ReferenciasMatrices {
         "tridiagonal6" to arrayOf(doubleArrayOf(2.0, -1.0, 0.0, 0.0, 0.0, 0.0), doubleArrayOf(-1.0, 2.0, -1.0, 0.0, 0.0, 0.0), doubleArrayOf(0.0, -1.0, 2.0, -1.0, 0.0, 0.0), doubleArrayOf(0.0, 0.0, -1.0, 2.0, -1.0, 0.0), doubleArrayOf(0.0, 0.0, 0.0, -1.0, 2.0, -1.0), doubleArrayOf(0.0, 0.0, 0.0, 0.0, -1.0, 2.0)),
         "dos_uno" to arrayOf(doubleArrayOf(2.0, 1.0), doubleArrayOf(1.0, 2.0)),
     )
+
+    /** Sistemas lineales (A, b) y su solución con mpmath (mínimos cuadrados si A es alta). */
+    val SISTEMAS_A: Map<String, Array<DoubleArray>> = mapOf(
+        "ejemplo3" to arrayOf(doubleArrayOf(2.0, 1.0, -1.0), doubleArrayOf(-3.0, -1.0, 2.0), doubleArrayOf(-2.0, 1.0, 2.0)),
+        "tridiagonal6" to arrayOf(doubleArrayOf(2.0, -1.0, 0.0, 0.0, 0.0, 0.0), doubleArrayOf(-1.0, 2.0, -1.0, 0.0, 0.0, 0.0), doubleArrayOf(0.0, -1.0, 2.0, -1.0, 0.0, 0.0), doubleArrayOf(0.0, 0.0, -1.0, 2.0, -1.0, 0.0), doubleArrayOf(0.0, 0.0, 0.0, -1.0, 2.0, -1.0), doubleArrayOf(0.0, 0.0, 0.0, 0.0, -1.0, 2.0)),
+        "ajuste6x3" to arrayOf(doubleArrayOf(1.0, 1.0, 1.0), doubleArrayOf(1.0, 2.0, 4.0), doubleArrayOf(1.0, 3.0, 9.0), doubleArrayOf(1.0, 4.0, 16.0), doubleArrayOf(1.0, 5.0, 25.0), doubleArrayOf(1.0, 6.0, 36.0)),
+        "dominante4" to arrayOf(doubleArrayOf(10.0, -1.0, 2.0, 0.0), doubleArrayOf(-1.0, 11.0, -1.0, 3.0), doubleArrayOf(2.0, -1.0, 10.0, -1.0), doubleArrayOf(0.0, 3.0, -1.0, 8.0)),
+    )
+
+    val SISTEMAS_B: Map<String, DoubleArray> = mapOf(
+        "ejemplo3" to doubleArrayOf(8.0, -11.0, -3.0),
+        "tridiagonal6" to doubleArrayOf(1.0, 2.0, 3.0, 4.0, 5.0, 6.0),
+        "ajuste6x3" to doubleArrayOf(1.19999999999999995559107901499, 2.10000000000000008881784197001, 2.89999999999999991118215802999, 4.20000000000000017763568394003, 4.79999999999999982236431605997, 6.5),
+        "dominante4" to doubleArrayOf(6.0, 25.0, -11.0, 15.0),
+    )
+
+    val SISTEMAS_X: Map<String, DoubleArray> = mapOf(
+        "ejemplo3" to doubleArrayOf(2.0, 3.0, -1.0),
+        "tridiagonal6" to doubleArrayOf(8.0, 15.0, 20.0, 22.0, 20.0, 13.0),
+        "ajuste6x3" to doubleArrayOf(0.559999999999999942268402719492, 0.625714285714285766466196443097, 0.0571428571428571341339619493738),
+        "dominante4" to doubleArrayOf(1.0, 2.0, -1.0, 1.0),
+    )
 }

@@ -262,4 +262,28 @@ class CoreEnDispositivoTest {
         assertEquals(1, e.rango)
         assertEquals(2.0 / Math.sqrt(5.0), Math.abs(e.nulo!![0, 0]), 1e-14)
     }
+
+    @Test
+    fun losSistemasLinealesDanEnARTLasReferenciasDeMpmath() {
+        val refs = es.rafael.calcnumerica.core.testutil.ReferenciasMatrices
+        for (nombre in listOf("ejemplo3", "tridiagonal6", "dominante4")) {
+            val filas = refs.SISTEMAS_A.getValue(nombre)
+            val a = Valor.Matriz(filas.size, filas[0].size, filas.flatMap { it.toList() }.toDoubleArray())
+            val b = refs.SISTEMAS_B.getValue(nombre)
+            val esperado = refs.SISTEMAS_X.getValue(nombre)
+            // (los iterativos solo valen donde convergen: la del ejemplo no es dominante ni SPD)
+            val metodos = listOf(es.rafael.calcnumerica.core.linalg.SistemasLineales.lu(a, b), es.rafael.calcnumerica.core.linalg.SistemasLineales.qr(a, b)) +
+                if (nombre == "ejemplo3") emptyList() else listOf(es.rafael.calcnumerica.core.linalg.GaussSeidel.resolver(a, b), es.rafael.calcnumerica.core.linalg.GradienteConjugado.resolver(a, b))
+            for ((k, r) in metodos.withIndex()) {
+                val x = (r as Resultado.Exito).valor.x
+                for (i in esperado.indices) assertCercano(esperado[i], x[i], tolRel = 1e-6, tolAbs = 1e-9, mensaje = "$nombre, método $k")
+            }
+        }
+        // mínimos cuadrados de la parábola ajustada a 6 puntos
+        val filas = refs.SISTEMAS_A.getValue("ajuste6x3")
+        val a = Valor.Matriz(6, 3, filas.flatMap { it.toList() }.toDoubleArray())
+        val x = (es.rafael.calcnumerica.core.linalg.SistemasLineales.qr(a, refs.SISTEMAS_B.getValue("ajuste6x3")) as Resultado.Exito).valor.x
+        val esperado = refs.SISTEMAS_X.getValue("ajuste6x3")
+        for (i in 0 until 3) assertCercano(esperado[i], x[i], tolRel = 1e-12, tolAbs = 1e-14)
+    }
 }

@@ -9,11 +9,17 @@ sealed class ErrorNumerico {
 
     override fun toString(): String = "${this::class.simpleName}: $mensaje"
 
-    /** El método agotó [maxIteraciones] sin cumplir el criterio de convergencia. */
-    data class NoConverge(val iteraciones: Int, val maxIteraciones: Int, val detalle: String? = null) : ErrorNumerico() {
+    /**
+     * El método agotó [maxIteraciones] sin cumplir el criterio de convergencia, o (con [diverge]) se detuvo antes, tras [iteraciones], porque el
+     * residuo crecía sin control: seguir iterando no habría servido.
+     */
+    data class NoConverge(val iteraciones: Int, val maxIteraciones: Int, val detalle: String? = null, val diverge: Boolean = false) : ErrorNumerico() {
         override val mensaje: String
-            get() = "El método no converge: se alcanzó el máximo de $maxIteraciones iteraciones sin cumplir la tolerancia" +
-                (detalle?.let { " ($it)" } ?: "") + "."
+            get() = if (diverge) {
+                "El método diverge: se detuvo tras $iteraciones iteraciones" + (detalle?.let { " ($it)" } ?: "") + "."
+            } else {
+                "El método no converge: se alcanzó el máximo de $maxIteraciones iteraciones sin cumplir la tolerancia" + (detalle?.let { " ($it)" } ?: "") + "."
+            }
     }
 
     /** No hay cambio de signo en el intervalo: no se puede garantizar una raíz. */

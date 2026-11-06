@@ -22,7 +22,7 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     INTEGRALES(Nivel.SIMPLE, R.string.mod_integrales, RUTA_INTEGRALES),
     GRAFICOS(Nivel.SIMPLE, R.string.mod_graficos, RUTA_GRAFICOS),
     MATRICES(Nivel.SIMPLE, R.string.mod_matrices, RUTA_MATRICES),
-    SISTEMAS(Nivel.SIMPLE, R.string.mod_sistemas),
+    SISTEMAS(Nivel.SIMPLE, R.string.mod_sistemas, RUTA_SISTEMAS),
     INTERPOLACION(Nivel.SIMPLE, R.string.mod_interpolacion),
     EXPLORADOR(Nivel.SIMPLE, R.string.mod_explorador),
     CONVERSOR(Nivel.SIMPLE, R.string.mod_conversor),
@@ -58,3 +58,4 @@ const val RUTA_LABORATORIO = "laboratorio_raices"
 const val RUTA_GRAFICOS = "graficos"
 const val RUTA_MATRICES = "matrices"
 const val RUTA_ALGEBRA_MAS = "algebra_mas"
+const val RUTA_SISTEMAS = "sistemas"

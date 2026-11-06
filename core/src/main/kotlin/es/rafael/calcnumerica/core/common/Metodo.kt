@@ -93,6 +93,12 @@ enum class ParametroId {
 
     /** Nombre de una variable de tipo matriz de cualquier tamaño (en lugar de la matriz del editor). */
     VARIABLE_FUENTE,
+
+    /** Vector x: la aproximación inicial x₀ de un método iterativo o la solución que se quiere diagnosticar. */
+    VECTOR_X,
+
+    /** Factor de relajación ω de SOR (0 < ω < 2). */
+    OMEGA,
 }
 
 private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTOS_ESPECIALES)
@@ -102,6 +108,9 @@ private val INTEG_ADAPTATIVO = setOf(ParametroId.INTERVALO, ParametroId.TOLERANC
 private val DERIV_BASE = setOf(ParametroId.PUNTO_EVALUACION, ParametroId.VARIABLE_PARCIAL)
 
 private val TOL_RAIZ = setOf(ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_ITERACIONES)
+
+/** Lo que piden los métodos iterativos de sistemas: b, x₀ opcional, tolerancia del error hacia atrás y máximo de iteraciones. */
+private val ITER_SISTEMA = setOf(ParametroId.VECTOR_B, ParametroId.VECTOR_X, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_ITERACIONES)
 
 private operator fun Set<ParametroId>.plus(p: ParametroId): Set<ParametroId> = this + setOf(p)
 
@@ -304,6 +313,37 @@ enum class MetodoId(
 
     /** Patrón de dispersión de una matriz (dónde están los elementos no nulos). */
     MATRICES_PATRON(Area.LINALG, Nivel.AVANZADO, setOf(ParametroId.VARIABLE_FUENTE)),
+
+    // ---------- sistemas lineales A·x = b (fase 7A) ----------
+    /** Gauss con pivoteo parcial (P·A = L·U) y sustituciones; error hacia atrás y número de condición. */
+    SISTEMAS_LU(Area.LINALG, Nivel.SIMPLE, setOf(ParametroId.VECTOR_B)),
+
+    /** QR con pivoteo de columnas: mínimos cuadrados de un sistema alto de rango completo (también cuadrado). */
+    SISTEMAS_QR(Area.LINALG, Nivel.SIMPLE, setOf(ParametroId.VECTOR_B)),
+
+    /** Jacobi: x⁽ᵏ⁺¹⁾ = D⁻¹(b − (L+U)x⁽ᵏ⁾). */
+    SISTEMAS_JACOBI(Area.LINALG, Nivel.INTERMEDIO, ITER_SISTEMA),
+
+    /** Gauss-Seidel: usa en cada paso las componentes ya actualizadas. */
+    SISTEMAS_GAUSS_SEIDEL(Area.LINALG, Nivel.INTERMEDIO, ITER_SISTEMA),
+
+    /** SOR: Gauss-Seidel con sobrerrelajación ω. */
+    SISTEMAS_SOR(Area.LINALG, Nivel.INTERMEDIO, ITER_SISTEMA + ParametroId.OMEGA),
+
+    /** Barrido de ω de SOR: iteraciones frente a ω y ω óptimo teórico de Young. */
+    SISTEMAS_SOR_BARRIDO(Area.LINALG, Nivel.AVANZADO, ITER_SISTEMA),
+
+    /** Gradiente conjugado de Hestenes y Stiefel (exige A simétrica definida positiva). */
+    SISTEMAS_GRADIENTE_CONJUGADO(Area.LINALG, Nivel.INTERMEDIO, ITER_SISTEMA),
+
+    /** Recomendador: qué método conviene según la forma, la simetría, la dominancia y el condicionamiento de A. */
+    SISTEMAS_RECOMENDADOR(Area.LINALG, Nivel.SIMPLE),
+
+    /** Comparación de LU, QR, Jacobi, Gauss-Seidel, SOR y gradiente conjugado sobre el mismo sistema. */
+    SISTEMAS_COMPARAR(Area.LINALG, Nivel.INTERMEDIO, ITER_SISTEMA + ParametroId.OMEGA),
+
+    /** Diagnóstico de una solución x dada: residuo, error hacia atrás, cota y error relativo. */
+    SISTEMAS_DIAGNOSTICO(Area.LINALG, Nivel.SIMPLE, setOf(ParametroId.VECTOR_B, ParametroId.VECTOR_X)),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

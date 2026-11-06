@@ -86,4 +86,14 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.MATRICES_COMPARAR -> R.string.metodo_matrices_comparar
     MetodoId.MATRICES_MAPA_CALOR -> R.string.metodo_matrices_mapa_calor
     MetodoId.MATRICES_PATRON -> R.string.metodo_matrices_patron
+    MetodoId.SISTEMAS_LU -> R.string.metodo_sistemas_lu
+    MetodoId.SISTEMAS_QR -> R.string.metodo_sistemas_qr
+    MetodoId.SISTEMAS_JACOBI -> R.string.metodo_sistemas_jacobi
+    MetodoId.SISTEMAS_GAUSS_SEIDEL -> R.string.metodo_sistemas_gauss_seidel
+    MetodoId.SISTEMAS_SOR -> R.string.metodo_sistemas_sor
+    MetodoId.SISTEMAS_SOR_BARRIDO -> R.string.metodo_sistemas_sor_barrido
+    MetodoId.SISTEMAS_GRADIENTE_CONJUGADO -> R.string.metodo_sistemas_gradiente_conjugado
+    MetodoId.SISTEMAS_RECOMENDADOR -> R.string.metodo_sistemas_recomendador
+    MetodoId.SISTEMAS_COMPARAR -> R.string.metodo_sistemas_comparar
+    MetodoId.SISTEMAS_DIAGNOSTICO -> R.string.metodo_sistemas_diagnostico
 }

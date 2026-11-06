@@ -14,6 +14,15 @@ import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.expr.Contexto
 import es.rafael.calcnumerica.core.linalg.Cholesky
 import es.rafael.calcnumerica.core.linalg.CompararDescomposiciones
+import es.rafael.calcnumerica.core.linalg.CompararSistemas
+import es.rafael.calcnumerica.core.linalg.DiagnosticoSolucion
+import es.rafael.calcnumerica.core.linalg.GaussSeidel
+import es.rafael.calcnumerica.core.linalg.GradienteConjugado
+import es.rafael.calcnumerica.core.linalg.Jacobi
+import es.rafael.calcnumerica.core.linalg.OpcionesIterativas
+import es.rafael.calcnumerica.core.linalg.Recomendador
+import es.rafael.calcnumerica.core.linalg.SOR
+import es.rafael.calcnumerica.core.linalg.SistemasLineales
 import es.rafael.calcnumerica.core.linalg.EspaciosFundamentales
 import es.rafael.calcnumerica.core.linalg.Estadisticas
 import es.rafael.calcnumerica.core.linalg.JacobiSimetrica
@@ -61,9 +70,17 @@ val METODOS_ALGEBRA_MAS_PUBLICOS: List<MetodoId> = listOf(
     MetodoId.MATRICES_COMPARAR, MetodoId.MATRICES_MAPA_CALOR, MetodoId.MATRICES_PATRON,
 )
 
+/** Las operaciones del módulo «Sistemas de ecuaciones» (SPEC §10, lineales) en el orden del menú. */
+val METODOS_SISTEMAS_PUBLICOS: List<MetodoId> = listOf(
+    MetodoId.SISTEMAS_LU, MetodoId.SISTEMAS_QR, MetodoId.SISTEMAS_JACOBI, MetodoId.SISTEMAS_GAUSS_SEIDEL, MetodoId.SISTEMAS_SOR,
+    MetodoId.SISTEMAS_SOR_BARRIDO, MetodoId.SISTEMAS_GRADIENTE_CONJUGADO, MetodoId.SISTEMAS_RECOMENDADOR, MetodoId.SISTEMAS_COMPARAR,
+    MetodoId.SISTEMAS_DIAGNOSTICO, MetodoId.MATRICES_PERTURBACION,
+)
+
 internal val METODOS_MATRICES: List<MetodoId> get() = METODOS_MATRICES_PUBLICOS
 
-enum class Destino { A, B }
+/** A, B (matriz o vector b) y C (el vector x: la aproximación inicial o la solución a diagnosticar). */
+enum class Destino { A, B, C }
 
 /** Una matriz como el editor la tiene: los TEXTOS de las celdas por filas (cada celda admite una expresión: `1/3`, `pi/2`, una variable…). */
 data class GrillaMatriz(val filas: Int, val columnas: Int, val celdas: List<String>) {
@@ -112,9 +129,25 @@ data class EntradaMatrices(
     val semilla: String = "1",
     /** Una variable de tipo matriz de cualquier tamaño (mapa de calor y patrón de dispersión); vacío: la matriz A del editor. */
     val variableFuente: String = "",
-)
+    /** El vector x (una columna con las columnas de A): x₀ de un método iterativo o la solución que se diagnostica. */
+    val c: GrillaMatriz = GrillaMatriz.ceros(2, 1),
+    /** Factor de relajación de SOR, tolerancia del error hacia atrás y máximo de iteraciones de los métodos iterativos (textos). */
+    val omega: String = "1.2",
+    val tolerancia: String = "1e-10",
+    val maxIteraciones: String = "1000",
+) {
+    companion object {
+        /** El ejemplo con el que abre «Sistemas de ecuaciones»: [[2,1,−1],[−3,−1,2],[−2,1,2]]·x = [8,−11,−3], de solución (2, 3, −1). */
+        fun ejemploSistemas(): EntradaMatrices = EntradaMatrices(
+            operacion = MetodoId.SISTEMAS_LU,
+            a = GrillaMatriz(3, 3, listOf("2", "1", "-1", "-3", "-1", "2", "-2", "1", "2")),
+            b = GrillaMatriz(3, 1, listOf("8", "-11", "-3")),
+            c = GrillaMatriz.ceros(3, 1),
+        )
+    }
+}
 
-/** Qué no se pudo interpretar: una celda de A o de B, o (con [destino] `null`) el [campo] suelto: `exponente`, `epsilon`, `semilla` o `variable`. */
+/** Qué no se pudo interpretar: una celda de A o de B, o (con [destino] `null`) el [campo] suelto: `exponente`, `epsilon`, `semilla`, `variable`, `omega`, `tolerancia` o `maxIter`. */
 data class ErrorEntradaMatriz(val destino: Destino?, val fila: Int, val columna: Int, val motivo: Motivo, val campo: String = "exponente")
 
 sealed interface SalidaMatrices {
@@ -135,7 +168,14 @@ internal class PlanMatrices(
     val vector: DoubleArray? = null,
     val epsilon: Double = 1e-8,
     val semilla: Long = 1L,
+    /** El vector x (x₀ o la solución a diagnosticar), el factor ω y las opciones de los iterativos. */
+    val x: DoubleArray? = null,
+    val omega: Double = 1.2,
+    val tolerancia: Double = 1e-10,
+    val maxIteraciones: Int = 1000,
 ) {
+    private fun opciones() = OpcionesIterativas(x0 = x, tolerancia = tolerancia, maxIteraciones = maxIteraciones)
+
     fun ejecutar(ctx: ContextoCalculo): Resultado<ConSalidas> = when (metodo) {
         MetodoId.MATRICES_SUMA -> Operaciones.suma(a, b!!, ctx)
         MetodoId.MATRICES_RESTA -> Operaciones.resta(a, b!!, ctx)
@@ -167,6 +207,16 @@ internal class PlanMatrices(
         MetodoId.MATRICES_COMPARAR -> CompararDescomposiciones.de(a, ctx)
         MetodoId.MATRICES_MAPA_CALOR -> Estadisticas.de(a, MetodoId.MATRICES_MAPA_CALOR, ctx = ctx)
         MetodoId.MATRICES_PATRON -> Estadisticas.de(a, MetodoId.MATRICES_PATRON, ctx = ctx)
+        MetodoId.SISTEMAS_LU -> SistemasLineales.lu(a, vector!!, ctx)
+        MetodoId.SISTEMAS_QR -> SistemasLineales.qr(a, vector!!, ctx)
+        MetodoId.SISTEMAS_JACOBI -> Jacobi.resolver(a, vector!!, opciones(), ctx)
+        MetodoId.SISTEMAS_GAUSS_SEIDEL -> GaussSeidel.resolver(a, vector!!, opciones(), ctx)
+        MetodoId.SISTEMAS_SOR -> SOR.resolver(a, vector!!, omega, opciones(), ctx)
+        MetodoId.SISTEMAS_SOR_BARRIDO -> SOR.barrido(a, vector!!, opciones(), ctx)
+        MetodoId.SISTEMAS_GRADIENTE_CONJUGADO -> GradienteConjugado.resolver(a, vector!!, opciones(), ctx)
+        MetodoId.SISTEMAS_RECOMENDADOR -> Recomendador.de(a, ctx)
+        MetodoId.SISTEMAS_COMPARAR -> CompararSistemas.de(a, vector!!, omega, opciones(), ctx)
+        MetodoId.SISTEMAS_DIAGNOSTICO -> DiagnosticoSolucion.de(a, vector!!, x!!, ctx)
         else -> throw IllegalArgumentException("$metodo no es una operación del módulo Matrices")
     }
 }
@@ -212,7 +262,23 @@ internal object InterpreteMatrices {
                 if (e.semilla.isBlank()) throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.Falta, "semilla"))
                 semilla = e.semilla.trim().toLongOrNull() ?: throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.NoEsEntero, "semilla"))
             }
-            return PlanMatrices(e.operacion, a, b, k, e.norma, vector, epsilon, semilla) to null
+            val x = if (ParametroId.VECTOR_X in usa) matriz(e.c, Destino.C, contexto).let { m -> DoubleArray(m.filas) { m[it, 0] } } else null
+            var omega = 1.2
+            if (e.operacion.parametros.contains(ParametroId.OMEGA)) {
+                if (e.omega.isBlank()) throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.Falta, "omega"))
+                omega = InterpreteRaices.escalar(e.omega, contexto) ?: throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.NoEsNumero, "omega"))
+            }
+            var tolerancia = 1e-10
+            if (ParametroId.TOLERANCIA_RELATIVA in usa) {
+                if (e.tolerancia.isBlank()) throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.Falta, "tolerancia"))
+                tolerancia = InterpreteRaices.escalar(e.tolerancia, contexto) ?: throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.NoEsNumero, "tolerancia"))
+            }
+            var maxIteraciones = 1000
+            if (ParametroId.MAX_ITERACIONES in usa) {
+                if (e.maxIteraciones.isBlank()) throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.Falta, "maxIter"))
+                maxIteraciones = e.maxIteraciones.trim().toIntOrNull() ?: throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.NoEsEntero, "maxIter"))
+            }
+            return PlanMatrices(e.operacion, a, b, k, e.norma, vector, epsilon, semilla, x, omega, tolerancia, maxIteraciones) to null
         } catch (f: FalloCelda) {
             return null to Fallo(f.error)
         }
@@ -251,22 +317,27 @@ internal object InterpreteMatrices {
  * ajusta a eso (conserva lo escrito) al elegir la operación o al cambiar las filas de A.
  */
 internal fun normalizar(e: EntradaMatrices): EntradaMatrices {
-    if (ParametroId.VECTOR_B !in e.operacion.parametros) return e
-    if (e.b.columnas == 1 && e.b.filas == e.a.filas) return e
-    return e.copy(b = e.b.redimensionada(e.a.filas, 1))
+    var r = e
+    if (ParametroId.VECTOR_B in e.operacion.parametros && !(e.b.columnas == 1 && e.b.filas == e.a.filas)) r = r.copy(b = e.b.redimensionada(e.a.filas, 1))
+    if (ParametroId.VECTOR_X in e.operacion.parametros && !(e.c.columnas == 1 && e.c.filas == e.a.columnas)) r = r.copy(c = e.c.redimensionada(e.a.columnas, 1))
+    return r
 }
 
-/** Módulo Matrices (SPEC §9): editor por celdas, generadores, operaciones y descomposiciones; el resultado se guarda como variable. */
-class MatricesViewModel(private val sesion: SesionCalculo = SesionCalculo(), operacionInicial: MetodoId = MetodoId.MATRICES_DET) : ViewModel() {
+/** Módulo Matrices (SPEC §9) y Sistemas lineales (SPEC §10): editor por celdas, generadores, operaciones; el resultado se guarda como variable. */
+class MatricesViewModel(
+    private val sesion: SesionCalculo = SesionCalculo(),
+    operacionInicial: MetodoId = MetodoId.MATRICES_DET,
+    entradaInicial: EntradaMatrices = EntradaMatrices(),
+) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
-    private val _estado = MutableStateFlow(EstadoMatrices(normalizar(EntradaMatrices(operacion = operacionInicial))))
+    private val _estado = MutableStateFlow(EstadoMatrices(normalizar(entradaInicial.copy(operacion = operacionInicial))))
     val estado: StateFlow<EstadoMatrices> = _estado
     private var observador: Job? = null
 
     fun cambiar(entrada: EntradaMatrices) = _estado.update { it.copy(entrada = normalizar(entrada), mensaje = null) }
 
-    private fun grilla(e: EntradaMatrices, d: Destino) = if (d == Destino.A) e.a else e.b
-    private fun conGrilla(e: EntradaMatrices, d: Destino, g: GrillaMatriz) = if (d == Destino.A) e.copy(a = g) else e.copy(b = g)
+    private fun grilla(e: EntradaMatrices, d: Destino) = when (d) { Destino.A -> e.a; Destino.B -> e.b; Destino.C -> e.c }
+    private fun conGrilla(e: EntradaMatrices, d: Destino, g: GrillaMatriz) = when (d) { Destino.A -> e.copy(a = g); Destino.B -> e.copy(b = g); Destino.C -> e.copy(c = g) }
 
     fun cambiarCelda(d: Destino, i: Int, j: Int, texto: String) = _estado.update { it.copy(entrada = conGrilla(it.entrada, d, grilla(it.entrada, d).con(i, j, texto)), mensaje = null) }
 
@@ -276,7 +347,7 @@ class MatricesViewModel(private val sesion: SesionCalculo = SesionCalculo(), ope
     fun generar(d: Destino, p: PeticionGenerador): String? {
         val (m, error) = InterpreteMatrices.generar(p)
         if (m == null) return error
-        _estado.update { it.copy(entrada = conGrilla(it.entrada, d, GrillaMatriz.deValor(m)!!), mensaje = null, salida = SalidaMatrices.Nada) }
+        _estado.update { it.copy(entrada = normalizar(conGrilla(it.entrada, d, GrillaMatriz.deValor(m)!!)), mensaje = null, salida = SalidaMatrices.Nada) }
         return null
     }
 
@@ -288,7 +359,7 @@ class MatricesViewModel(private val sesion: SesionCalculo = SesionCalculo(), ope
     fun cargarVariable(d: Destino, nombre: String): String? {
         val m = sesion.interprete.valorDe(nombre) as? Valor.Matriz ?: return "«$nombre» no es una matriz"
         val g = GrillaMatriz.deValor(m) ?: return "«$nombre» es de ${m.filas}×${m.columnas}: el editor admite hasta ${GrillaMatriz.MAX_LADO}×${GrillaMatriz.MAX_LADO}"
-        _estado.update { it.copy(entrada = conGrilla(it.entrada, d, g), mensaje = null) }
+        _estado.update { it.copy(entrada = normalizar(conGrilla(it.entrada, d, g)), mensaje = null) }
         return null
     }
 
@@ -296,6 +367,14 @@ class MatricesViewModel(private val sesion: SesionCalculo = SesionCalculo(), ope
     fun usarComoA(m: Valor.Matriz): String? {
         val g = GrillaMatriz.deValor(m) ?: return "el resultado es de ${m.filas}×${m.columnas}: el editor admite hasta ${GrillaMatriz.MAX_LADO}×${GrillaMatriz.MAX_LADO}"
         _estado.update { it.copy(entrada = it.entrada.copy(a = g), mensaje = null) }
+        return null
+    }
+
+    /** Pone un vector (la solución de un sistema…) como x. Devuelve el motivo si no cabe en el editor. */
+    fun usarComoX(v: Valor.Vector): String? {
+        if (v.tamano > GrillaMatriz.MAX_LADO) return "el vector es de ${v.tamano} elementos: el editor admite hasta ${GrillaMatriz.MAX_LADO}"
+        val g = GrillaMatriz(v.tamano, 1, List(v.tamano) { GrillaMatriz.textoEditable(v[it]) })
+        _estado.update { it.copy(entrada = normalizar(it.entrada.copy(c = g)), mensaje = null) }
         return null
     }
 

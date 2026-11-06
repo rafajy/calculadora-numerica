@@ -125,6 +125,40 @@ salida.append("    val ENTRADAS_SIMETRICAS: Map<String, Array<DoubleArray>> = ma
 for nombre, m in SIMETRICAS.items():
     salida.append(f'        "{nombre}" to {kotlin_matriz(m)},')
 salida.append("    )")
+
+# ---------- fase 7A: sistemas lineales A·x = b (solución exacta de mpmath con los datos tal como son en double) ----------
+def fila_mp(v):
+    return matrix([mpf(float(t)) for t in v])
+
+
+SISTEMAS = {
+    # el ejemplo del plan: solución (2, 3, -1)
+    "ejemplo3": ([[2, 1, -1], [-3, -1, 2], [-2, 1, 2]], [8, -11, -3]),
+    # tridiagonal 6×6 (Poisson 1D) con b = 1..6
+    "tridiagonal6": ([[2, -1, 0, 0, 0, 0], [-1, 2, -1, 0, 0, 0], [0, -1, 2, -1, 0, 0], [0, 0, -1, 2, -1, 0], [0, 0, 0, -1, 2, -1], [0, 0, 0, 0, -1, 2]], [1, 2, 3, 4, 5, 6]),
+    # sobredeterminado 6×3 (ajuste de una parábola a datos con ruido): mínimos cuadrados
+    "ajuste6x3": ([[1, 1, 1], [1, 2, 4], [1, 3, 9], [1, 4, 16], [1, 5, 25], [1, 6, 36]], [1.2, 2.1, 2.9, 4.2, 4.8, 6.5]),
+    # diagonalmente dominante 4×4 (simétrica y definida positiva)
+    "dominante4": ([[10, -1, 2, 0], [-1, 11, -1, 3], [2, -1, 10, -1], [0, 3, -1, 8]], [6, 25, -11, 15]),
+}
+salida.append("")
+salida.append("    /** Sistemas lineales (A, b) y su solución con mpmath (mínimos cuadrados si A es alta). */")
+salida.append("    val SISTEMAS_A: Map<String, Array<DoubleArray>> = mapOf(")
+for nombre, (a, b) in SISTEMAS.items():
+    salida.append(f'        "{nombre}" to {kotlin_matriz(matrix([[mpf(float(t)) for t in f] for f in a]))},')
+salida.append("    )")
+salida.append("")
+salida.append("    val SISTEMAS_B: Map<String, DoubleArray> = mapOf(")
+for nombre, (a, b) in SISTEMAS.items():
+    salida.append(f'        "{nombre}" to doubleArrayOf(' + ", ".join(mp.nstr(mpf(float(t)), 30) for t in b) + "),")
+salida.append("    )")
+salida.append("")
+salida.append("    val SISTEMAS_X: Map<String, DoubleArray> = mapOf(")
+for nombre, (a, b) in SISTEMAS.items():
+    am = matrix([[mpf(float(t)) for t in f] for f in a])
+    x = mp.lu_solve(am, fila_mp(b))
+    salida.append(f'        "{nombre}" to doubleArrayOf(' + ", ".join(mp.nstr(x[i], 30) for i in range(x.rows)) + "),")
+salida.append("    )")
 salida.append("}")
 destino = pathlib.Path(__file__).resolve().parents[2] / "core/src/testFixtures/kotlin/es/rafael/calcnumerica/core/testutil/ReferenciasMatrices.kt"
 destino.write_text("\n".join(salida) + "\n")

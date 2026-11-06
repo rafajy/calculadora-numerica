@@ -526,11 +526,27 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 7. **Umbral de «nulo»** del patrón: 1e-14·máx|a|.
 8. **Prueba intermitente en API 24**: `IntegralesUiTest.laIntegralDeLaGaussianaEnTodaLaRectaRealVaRaizDePi` (fase 4C, nada que ver con esta) agotó los 60 s de espera dos veces seguidas justo tras el arranque en frío del emulador y pasó en 3 s al repetir la clase entera (17/17) y sola. No se ha cambiado; queda anotada por si reaparece.
 
-### [ ] 7A · Sistemas lineales (1-2)
+### [x] 7A · Sistemas lineales (1-2) — hecha el 2026-11-07
 - **Archivos:** `linalg/{Jacobi,GaussSeidel,SOR,GradienteConjugado,Recomendador,DiagnosticoSolucion}.kt`, `ui/sistemas/*`.
 - **Pruebas:** convergencia con dominancia; SOR con barrido de ω; CG exige SPD; recomendador con simétrica, SPD y dominante; escala 1e-8 y 1e8.
 - **Referencia:** `[[2,1,-1],[-3,-1,2],[-2,1,2]]x=[8,-11,-3]` → (2,3,-1); `[[1,2],[2,4]]x=[1,2]` da aviso de singular; mínimos cuadrados frente a NumPy.
 - **APK:** módulo Sistemas con comparación y diagnóstico.
+
+**Resultado de la fase 7A**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1727 pruebas en `:core` y 264 en `:app`; lint sin errores (14 avisos, ninguno nuevo de esta fase); en dispositivo 185 de 185 en API 24 y en API 37 (`SistemasUiTest` 6, `SistemasDisenoTest` 1 en tres tamaños, y una prueba nueva en `CoreEnDispositivoTest` con las referencias de mpmath en ART).
+- **Directos** (`SistemasLineales`): LU con pivoteo parcial y QR de Householder con pivoteo de columnas (mínimos cuadrados). Informan del **error hacia atrás** η = ‖b−Ax‖∞/(‖A‖∞‖x‖∞+‖b‖∞) (no depende de la escala), de κ₂(A) y de una cota κ₂·η del error de x; con κ > 1e8 avisan de las cifras que se pierden. Una matriz singular es un error tipado que remite a QR y a la solución de norma mínima; un sistema ancho o de rango deficiente en QR, también. Probados: el ejemplo del plan (2, 3, −1), cuatro sistemas contra mpmath (`tools/referencia/matrices.py`: ejemplo, Poisson 1D, ajuste de una parábola 6×3 y uno dominante 4×4), 100 sistemas aleatorios y las tres escalas.
+- **Iterativos** (`Jacobi`, `GaussSeidel`, `SOR`, `GradienteConjugado`): el criterio es η con el residuo VERDADERO recalculado en cada paso, así que es invariante de escala (mismo número de pasos a 1e-8 y 1e8). Traza por iteración (‖r‖∞, ‖Δx‖∞, η), error estimado κ·η y el radio espectral ρ(T) de la iteración (Schur real, n ≤ 60) con el ritmo de convergencia. Un método que se aleja se detiene como «diverge» con su ρ; agotar las iteraciones es `Fallo` con la última aproximación; diagonal nula, ω fuera de (0, 2) y tolerancias imposibles son errores tipados. SOR(ω = 1) coincide con Gauss-Seidel paso por paso. **CG** exige SPD (simetría + Cholesky) y recalcula el residuo verdadero al converger (reinicia si derivó). **Barrido de ω** (rejilla 0,05…1,95 más el ω de Young): Poisson 1D n = 10 da el óptimo a ≤ 0,1 de 2/(1+sin(π/(n+1))) y ≥ 3× menos pasos que Gauss-Seidel.
+- **Recomendador, diagnóstico y comparación**: el recomendador mira forma, rango, simetría, SPD, dominancia por filas y columnas, κ y ρ(T_J), ρ(T_GS), y devuelve el método principal, los que se aplican y los que no con su motivo. El diagnóstico de una x dada da residuo, η, κ, la cota ‖A⁻¹‖‖r‖/‖x‖ y, si A es cuadrada no singular, la x de referencia por LU y el error relativo real. La comparación pone LU, QR, Jacobi, Gauss-Seidel, SOR y CG lado a lado (residuo, iteraciones, tiempo y discrepancia con la solución de menor residuo ◆); un método que no se aplica es una fila con su motivo.
+- **Módulo Sistemas de ecuaciones** (`SistemasScreen`, reutiliza el editor de Matrices): 11 operaciones (las 10 anteriores más la sensibilidad `MATRICES_PERTURBACION`), abre con el ejemplo del plan, editor de x (aproximación inicial o solución a diagnosticar), campos de ω, tolerancia e iteraciones solo donde se usan, «Usar como x» para pasar una solución al diagnóstico, y las tablas de comparación y recomendación.
+
+**Decisiones y desviaciones de 7A**
+1. **Sin `ui/sistemas/*` propio**: el módulo reutiliza `MatricesViewModel`/`MatricesContenido` (como Álgebra +), con `Destino.C` para el vector x y campos nuevos en `EntradaMatrices`; las tablas están en `VisualizacionesSistemas.kt`. `Jacobi`, `GaussSeidel`, `SOR` y `GradienteConjugado` viven juntos en `SistemasIterativos.kt`.
+2. **«Aviso de singular»** del plan: una matriz singular en LU es un `Fallo` (`MatrizSingular`) que explica qué hacer, no un resultado con aviso; el recomendador sí lo detecta antes y propone la solución de norma mínima.
+3. **Tolerancia mínima 8·ε ≈ 1,8e-15** del error hacia atrás: por debajo no se puede alcanzar con doubles y se rechaza en vez de iterar hasta el máximo.
+4. **Nuevo campo `diverge` en `NoConverge`** (por omisión `false`): el mensaje de una divergencia no dice «se alcanzó el máximo de iteraciones».
+5. **Recomendador**: con n pequeña recomienda siempre LU (directo); solo para n > 500 y SPD/dominante prefiere CG/Gauss-Seidel. Con n > 60 no calcula los radios espectrales y usa dominancia/SPD como garantía.
+6. **Condicionamiento y sensibilidad (SPEC §10)** se cubren con κ₂ y la cota en cada resolución más `MATRICES_PERTURBACION` en el menú; no hay una pantalla aparte.
+7. Editor limitado a 10×10 (como Matrices); sistemas mayores se tratarán con los dispersos de la 7B.
 
 ### [ ] 7B · Dispersos (1-2)
 - **Archivos:** `core/…/sparse/{Coo,Csr,Gmres,BiCgStab,Pcg,Minres,PrecJacobi,Ilu0,Ic0}.kt`, `ui/sistemas/DispersosScreen.kt`.

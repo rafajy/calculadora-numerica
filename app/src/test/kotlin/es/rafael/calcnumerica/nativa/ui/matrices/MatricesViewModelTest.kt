@@ -3,6 +3,7 @@ package es.rafael.calcnumerica.nativa.ui.matrices
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.core.common.ParametroId
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.linalg.TipoNorma
@@ -358,5 +359,96 @@ class MatricesViewModelTest {
         val usaB = METODOS_MATRICES.filter { es.rafael.calcnumerica.core.common.ParametroId.MATRIZ_B in it.parametros }
         assertEquals(setOf(MetodoId.MATRICES_SUMA, MetodoId.MATRICES_RESTA, MetodoId.MATRICES_PRODUCTO, MetodoId.MATRICES_KRON), usaB.toSet())
         assertEquals(listOf(MetodoId.MATRICES_POTENCIA), METODOS_MATRICES.filter { es.rafael.calcnumerica.core.common.ParametroId.EXPONENTE_MATRIZ in it.parametros })
+    }
+
+    // ---------- Sistemas de ecuaciones (fase 7A) ----------
+
+    private fun vectorX(s: SalidaMatrices): Valor.Vector = exito(s).valor.salidas().first { it.nombre == "x" }.valor as Valor.Vector
+
+    @Test
+    fun `el modulo de sistemas abre con el ejemplo y su solucion es 2 3 menos 1 por LU y por QR`() = runBlocking<Unit> {
+        val vm = MatricesViewModel(SesionCalculo(), METODOS_SISTEMAS_PUBLICOS.first(), EntradaMatrices.ejemploSistemas())
+        val e = vm.estado.value.entrada
+        assertEquals(MetodoId.SISTEMAS_LU, e.operacion)
+        assertEquals(3 to 3, e.a.filas to e.a.columnas)
+        assertEquals(3 to 1, e.b.filas to e.b.columnas)
+        for (id in listOf(MetodoId.SISTEMAS_LU, MetodoId.SISTEMAS_QR)) {
+            val x = vectorX(vm.con(id))
+            assertEquals(2.0, x[0], 1e-12); assertEquals(3.0, x[1], 1e-12); assertEquals(-1.0, x[2], 1e-12)
+        }
+    }
+
+    @Test
+    fun `los metodos iterativos, el barrido de omega, la comparacion y el recomendador funcionan desde el modulo`() = runBlocking<Unit> {
+        val vm = MatricesViewModel(SesionCalculo(), METODOS_SISTEMAS_PUBLICOS.first())
+        val a = grilla(listOf("4", "1"), listOf("1", "3"))
+        val b = grilla(listOf("1"), listOf("2"))
+        fun SalidaMatrices.cercaDe(x0: Double, x1: Double) { val x = vectorX(this); assertEquals(x0, x[0], 1e-8); assertEquals(x1, x[1], 1e-8) }
+        for (id in listOf(MetodoId.SISTEMAS_JACOBI, MetodoId.SISTEMAS_GAUSS_SEIDEL, MetodoId.SISTEMAS_SOR, MetodoId.SISTEMAS_GRADIENTE_CONJUGADO)) {
+            vm.con(id) { copy(a = a, b = b, omega = "1.1") }.cercaDe(1.0 / 11.0, 7.0 / 11.0)
+        }
+        val barrido = exito(vm.con(MetodoId.SISTEMAS_SOR_BARRIDO) { copy(a = a, b = b) })
+        assertTrue(barrido.valor.salidas().any { it.valor is Valor.Tabla })
+        val cmp = exito(vm.con(MetodoId.SISTEMAS_COMPARAR) { copy(a = a, b = b) }).valor
+        assertIs<es.rafael.calcnumerica.core.linalg.ComparacionSistemas>(cmp)
+        assertEquals(6, cmp.comparacion.filas.size)
+        val rec = exito(vm.con(MetodoId.SISTEMAS_RECOMENDADOR) { copy(a = a) }).valor
+        assertIs<es.rafael.calcnumerica.core.linalg.Recomendacion>(rec)
+        assertEquals(MetodoId.SISTEMAS_LU, rec.principal)
+    }
+
+    @Test
+    fun `el diagnostico toma x de su editor y un valor propio de resultado se puede usar como x`() = runBlocking<Unit> {
+        val vm = MatricesViewModel(SesionCalculo(), METODOS_SISTEMAS_PUBLICOS.first(), EntradaMatrices.ejemploSistemas())
+        vm.cambiar(vm.estado.value.entrada.copy(operacion = MetodoId.SISTEMAS_DIAGNOSTICO))
+        assertEquals(3 to 1, vm.estado.value.entrada.c.filas to vm.estado.value.entrada.c.columnas)
+        val malo = vm.calcularYEsperar()
+        val d = exito(malo).valor as es.rafael.calcnumerica.core.linalg.DiagnosticoSistema
+        assertTrue(d.errorHaciaAtras > 0.1, "x = 0 no resuelve el sistema")
+        // la solución calculada por LU se pasa a x y el diagnóstico la da por buena
+        val x = vectorX(vm.con(MetodoId.SISTEMAS_LU))
+        assertNull(vm.usarComoX(x))
+        val bueno = exito(vm.con(MetodoId.SISTEMAS_DIAGNOSTICO)).valor as es.rafael.calcnumerica.core.linalg.DiagnosticoSistema
+        assertTrue(bueno.errorHaciaAtras < 1e-15)
+        assertNotNull(vm.usarComoX(Valor.Vector(DoubleArray(11))), "un vector de 11 elementos no cabe en el editor")
+    }
+
+    @Test
+    fun `x se ajusta a las columnas de A y los campos de los iterativos se validan con su celda o su campo`() = runBlocking<Unit> {
+        val vm = MatricesViewModel(SesionCalculo(), MetodoId.SISTEMAS_JACOBI, EntradaMatrices.ejemploSistemas())
+        vm.redimensionar(Destino.A, 3, 4)
+        assertEquals(4 to 1, vm.estado.value.entrada.c.filas to vm.estado.value.entrada.c.columnas)
+        vm.redimensionar(Destino.A, 3, 3)
+        val base = EntradaMatrices.ejemploSistemas().copy(operacion = MetodoId.SISTEMAS_JACOBI)
+        for ((entrada, campo) in listOf(
+            base.copy(tolerancia = "abc") to "tolerancia", base.copy(tolerancia = "") to "tolerancia",
+            base.copy(maxIteraciones = "1.5") to "maxIter", base.copy(maxIteraciones = " ") to "maxIter",
+        )) {
+            vm.cambiar(entrada)
+            vm.calcular()
+            assertEquals(campo, assertIs<SalidaMatrices.ErrorEntrada>(vm.estado.value.salida).error.campo)
+        }
+        vm.cambiar(EntradaMatrices.ejemploSistemas().copy(operacion = MetodoId.SISTEMAS_SOR, omega = "mucho"))
+        vm.calcular()
+        assertEquals("omega", assertIs<SalidaMatrices.ErrorEntrada>(vm.estado.value.salida).error.campo)
+        val sinX = EntradaMatrices.ejemploSistemas().copy(operacion = MetodoId.SISTEMAS_DIAGNOSTICO, c = grilla(listOf("1"), listOf("zz"), listOf("0")))
+        vm.cambiar(sinX)
+        vm.calcular()
+        val celda = assertIs<SalidaMatrices.ErrorEntrada>(vm.estado.value.salida).error
+        assertEquals(Destino.C, celda.destino); assertEquals(1, celda.fila)
+        // un omega fuera de (0, 2) o una tolerancia fuera de rango llegan como error tipado del núcleo
+        vm.cambiar(EntradaMatrices.ejemploSistemas())
+        val fuera = vm.con(MetodoId.SISTEMAS_SOR) { copy(omega = "2.5") }
+        assertIs<ErrorNumerico.ParametroInvalido>(assertIs<Resultado.Fallo>(assertIs<SalidaMatrices.Terminada>(fuera).resultado).error)
+    }
+
+    @Test
+    fun `el menu de sistemas tiene 11 operaciones y cada una pide solo lo que usa`() {
+        assertEquals(11, METODOS_SISTEMAS_PUBLICOS.size)
+        assertTrue(METODOS_SISTEMAS_PUBLICOS.all { it.area == es.rafael.calcnumerica.core.common.Area.LINALG })
+        assertEquals(setOf(MetodoId.SISTEMAS_SOR, MetodoId.SISTEMAS_COMPARAR), METODOS_SISTEMAS_PUBLICOS.filter { ParametroId.OMEGA in it.parametros }.toSet())
+        assertEquals(setOf(MetodoId.SISTEMAS_DIAGNOSTICO), METODOS_SISTEMAS_PUBLICOS.filter { ParametroId.VECTOR_X in it.parametros && ParametroId.TOLERANCIA_RELATIVA !in it.parametros }.toSet())
+        assertTrue(ParametroId.VECTOR_B !in MetodoId.SISTEMAS_RECOMENDADOR.parametros, "el recomendador solo mira A")
+        assertTrue(METODOS_SISTEMAS_PUBLICOS.filter { it != MetodoId.SISTEMAS_RECOMENDADOR }.all { ParametroId.VECTOR_B in it.parametros })
     }
 }
