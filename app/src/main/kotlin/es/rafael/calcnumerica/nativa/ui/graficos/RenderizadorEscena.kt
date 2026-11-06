@@ -48,24 +48,11 @@ object RenderizadorEscena {
         val tamanoTexto = 11f * densidad
         val texto = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tema.texto; textSize = tamanoTexto }
         val vista = escena.vista()
-        val logX = escena.ejeX.escala == TipoEscala.LOGARITMICA
-        val logY = escena.ejeY.escala == TipoEscala.LOGARITMICA
-
-        // los márgenes salen del ancho de las etiquetas del eje y
-        val altoMinimo = 120f * densidad
-        val anchoMinimo = 120f * densidad
-        if (ancho < anchoMinimo || alto < altoMinimo) return
-        val maxMarcasY = ((alto / (38f * densidad)).toInt()).coerceIn(2, 10)
-        val maxMarcasX = ((ancho / (70f * densidad)).toInt()).coerceIn(2, 10)
-        val marcasY = if (logY) Ejes.marcasLogaritmicas(vista.yMin, vista.yMax) else Ejes.marcasLineales(vista.yMin, vista.yMax, maxMarcasY)
-        val marcasX = if (logX) Ejes.marcasLogaritmicas(vista.xMin, vista.xMax) else Ejes.marcasLineales(vista.xMin, vista.xMax, maxMarcasX)
-        val anchoEtiquetasY = marcasY.filter { it.principal }.maxOfOrNull { texto.measureText(it.etiqueta) } ?: 0f
-        val izquierda = anchoEtiquetasY + 12f * densidad
-        val arriba = (if (escena.titulo != null) 22f else 8f) * densidad
-        val derecha = 10f * densidad
-        val abajo = (if (escena.ejeX.etiqueta.isNotEmpty()) 36f else 22f) * densidad
-        val area = RectF(izquierda, arriba, ancho - derecha, alto - abajo)
-        if (area.width() <= 20f || area.height() <= 20f) return
+        val disposicion = disponer(escena, ancho, alto, densidad, texto) ?: return
+        val area = disposicion.area
+        val marcasX = disposicion.marcasX
+        val marcasY = disposicion.marcasY
+        val arriba = disposicion.arriba
 
         fun px(x: Double): Float? = Ejes.fraccion(x, vista.xMin, vista.xMax, escena.ejeX.escala)?.let { area.left + (it * area.width()).toFloat().coerceIn(-1e6f, 1e6f) }
         fun py(y: Double): Float? = Ejes.fraccion(y, vista.yMin, vista.yMax, escena.ejeY.escala)?.let { area.bottom - (it * area.height()).toFloat().coerceIn(-1e6f, 1e6f) }
@@ -126,6 +113,40 @@ object RenderizadorEscena {
         if (escena.ejeX.etiqueta.isNotEmpty()) canvas.drawText(escena.ejeX.etiqueta, (area.left + area.right) / 2f, alto - 6f * densidad, texto)
         texto.textAlign = Paint.Align.LEFT
         escena.titulo?.let { canvas.drawText(it + if (escena.ejeY.etiqueta.isNotEmpty() && escena.ejeY.etiqueta != it) "  ·  ${escena.ejeY.etiqueta}" else "", area.left, arriba - 6f * densidad, texto) }
+    }
+
+    /** Dónde cae la zona de dibujo (sin los márgenes de las etiquetas) y las marcas de cada eje. */
+    class Disposicion(val area: RectF, val marcasX: List<Marca>, val marcasY: List<Marca>, val arriba: Float)
+
+    private fun disponer(escena: PlotScene, ancho: Float, alto: Float, densidad: Float, texto: Paint): Disposicion? {
+        val vista = escena.vista()
+        val logX = escena.ejeX.escala == TipoEscala.LOGARITMICA
+        val logY = escena.ejeY.escala == TipoEscala.LOGARITMICA
+        // los márgenes salen del ancho de las etiquetas del eje y
+        val altoMinimo = 120f * densidad
+        val anchoMinimo = 120f * densidad
+        if (ancho < anchoMinimo || alto < altoMinimo) return null
+        val maxMarcasY = ((alto / (38f * densidad)).toInt()).coerceIn(2, 10)
+        val maxMarcasX = ((ancho / (70f * densidad)).toInt()).coerceIn(2, 10)
+        val marcasY = if (logY) Ejes.marcasLogaritmicas(vista.yMin, vista.yMax) else Ejes.marcasLineales(vista.yMin, vista.yMax, maxMarcasY)
+        val marcasX = if (logX) Ejes.marcasLogaritmicas(vista.xMin, vista.xMax) else Ejes.marcasLineales(vista.xMin, vista.xMax, maxMarcasX)
+        val anchoEtiquetasY = marcasY.filter { it.principal }.maxOfOrNull { texto.measureText(it.etiqueta) } ?: 0f
+        val izquierda = anchoEtiquetasY + 12f * densidad
+        val arriba = (if (escena.titulo != null) 22f else 8f) * densidad
+        val derecha = 10f * densidad
+        val abajo = (if (escena.ejeX.etiqueta.isNotEmpty()) 36f else 22f) * densidad
+        val area = RectF(izquierda, arriba, ancho - derecha, alto - abajo)
+        if (area.width() <= 20f || area.height() <= 20f) return null
+        return Disposicion(area, marcasX, marcasY, arriba)
+    }
+
+    /**
+     * La zona de dibujo (el recuadro de los ejes) que tendría [escena] en un lienzo de [ancho] × [alto] píxeles, o `null` si es demasiado pequeño.
+     * Los gestos la usan para pasar de píxeles a datos con la MISMA geometría que el dibujo.
+     */
+    fun zonaDeDibujo(escena: PlotScene, ancho: Float, alto: Float, densidad: Float): RectF? {
+        val texto = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f * densidad }
+        return disponer(escena, ancho, alto, densidad, texto)?.area
     }
 
     private fun trazo(color: Int, grosor: Float, discontinuo: Boolean, densidad: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {

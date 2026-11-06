@@ -127,4 +127,32 @@ class RenderizadorEscenaTest {
         }
         assertTrue("el residuo empieza arriba a la izquierda y acaba abajo a la derecha", izqArriba && derAbajo)
     }
+
+    @Test
+    fun laZonaDeDibujoCoincideConLaGeometriaDelDibujo() {
+        // Los gestos pasan de píxeles a datos con zonaDeDibujo: una vertical en el centro de la vista debe caer en el centro de esa zona
+        val vista = es.rafael.calcnumerica.core.plot.Vista(-4.0, 6.0, -1.0, 1.0)
+        val escena = es.rafael.calcnumerica.core.plot.Graficos2D.escena(
+            listOf(LineaVertical(1.0, VERDE, 2f, false), LineaHorizontal(0.0, ROJO, 2f, false)), vista,
+        )
+        val bitmap = RenderizadorEscena.aBitmap(escena, 600, 400, 2f)
+        val zona = RenderizadorEscena.zonaDeDibujo(escena, 600f, 400f, 2f)!!
+        // x = 1 está en la fracción 0,5 de [-4, 6]; y = 0 en la 0,5 de [-1, 1]
+        val xEsperado = zona.left + 0.5f * zona.width()
+        val yEsperado = zona.bottom - 0.5f * zona.height()
+        fun hayColor(color: Int, x: Int, y: Int): Boolean = (-3..3).any { d -> cerca(bitmap.getPixel(x + d, y), color, 30) } || (-3..3).any { d -> cerca(bitmap.getPixel(x, y + d), color, 30) }
+        assertTrue("la vertical x = 1 debe pasar por el centro de la zona (${xEsperado.toInt()})", hayColor(VERDE, xEsperado.toInt(), zona.top.toInt() + 30))
+        assertTrue("la horizontal y = 0 debe pasar por el centro de la zona (${yEsperado.toInt()})", hayColor(ROJO, zona.left.toInt() + 30, yEsperado.toInt()))
+        assertTrue("la zona cabe en el lienzo", zona.left > 0 && zona.top >= 0 && zona.right < 600 && zona.bottom < 400)
+        assertEquals(null, RenderizadorEscena.zonaDeDibujo(escena, 100f, 80f, 2f))
+    }
+
+    @Test
+    fun laVistaFijadaPorLosEjesNoSeEnsanchaConUnMargen() {
+        val vista = es.rafael.calcnumerica.core.plot.Vista(0.0, 10.0, 0.0, 5.0)
+        val escena = es.rafael.calcnumerica.core.plot.Graficos2D.escena(listOf(Polilinea(doubleArrayOf(0.0, 10.0), doubleArrayOf(0.0, 5.0), AZUL, 2f)), vista)
+        val v = escena.vista()
+        assertEquals(0.0, v.xMin, 0.0); assertEquals(10.0, v.xMax, 0.0)
+        assertEquals(0.0, v.yMin, 0.0); assertEquals(5.0, v.yMax, 0.0)
+    }
 }

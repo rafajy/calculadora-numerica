@@ -1,0 +1,463 @@
+package es.rafael.calcnumerica.nativa.ui.graficos
+
+import androidx.annotation.StringRes
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import es.rafael.calcnumerica.core.common.ContextoCalculo
+import es.rafael.calcnumerica.core.common.ContextoLimitado
+import es.rafael.calcnumerica.core.common.InterrupcionCalculo
+import es.rafael.calcnumerica.core.common.Limites
+import es.rafael.calcnumerica.core.expr.Analizado
+import es.rafael.calcnumerica.core.expr.CompiladorReal
+import es.rafael.calcnumerica.core.expr.Contexto
+import es.rafael.calcnumerica.core.expr.FuncionReal
+import es.rafael.calcnumerica.core.plot.Contorno
+import es.rafael.calcnumerica.core.plot.Curva
+import es.rafael.calcnumerica.core.plot.Curva2D
+import es.rafael.calcnumerica.core.plot.Graficos2D
+import es.rafael.calcnumerica.core.plot.MuestreoAdaptativo
+import es.rafael.calcnumerica.core.plot.Parametrica
+import es.rafael.calcnumerica.core.plot.ParametrosLibres
+import es.rafael.calcnumerica.core.plot.PlotScene
+import es.rafael.calcnumerica.core.plot.Polar
+import es.rafael.calcnumerica.core.plot.Polilinea
+import es.rafael.calcnumerica.core.plot.Primitiva
+import es.rafael.calcnumerica.core.plot.Puntos
+import es.rafael.calcnumerica.core.plot.Texto
+import es.rafael.calcnumerica.core.plot.Toque
+import es.rafael.calcnumerica.core.plot.Vista
+import es.rafael.calcnumerica.core.plot.Vistas
+import es.rafael.calcnumerica.core.plot.MarchingSquares
+import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.sesion.SesionCalculo
+import es.rafael.calcnumerica.nativa.sesion.SolicitudGrafica
+import es.rafael.calcnumerica.nativa.ui.aTexto
+import es.rafael.calcnumerica.nativa.ui.raices.InterpreteRaices
+import es.rafael.calcnumerica.nativa.ui.raices.Motivo
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.coroutineContext
+
+/** Los tipos de gráfico 2D de SPEC §8. */
+enum class ModoGrafico(@StringRes val nombre: Int) {
+    CARTESIANAS(R.string.gr_modo_cartesianas),
+    PARAMETRICAS(R.string.gr_modo_parametricas),
+    POLARES(R.string.gr_modo_polares),
+    IMPLICITAS(R.string.gr_modo_implicitas),
+    CONTORNO(R.string.gr_modo_contorno),
+}
+
+/** Los textos del formulario (se interpretan al graficar). */
+data class EntradaGraficos(
+    val modo: ModoGrafico = ModoGrafico.CARTESIANAS,
+    /** Cartesianas: hasta [MAX_CURVAS] expresiones en x. En los demás modos solo se usa la primera (r(t), F(x, y), f(x, y)). */
+    val curvas: List<String> = listOf(""),
+    val xt: String = "",
+    val yt: String = "",
+    val tMin: String = "0",
+    val tMax: String = "2*pi",
+    val niveles: String = "8",
+    /** Nombres (separados por comas) que llevan deslizador aunque ya existan como variables de la sesión. */
+    val deslizar: String = "",
+) {
+    companion object {
+        const val MAX_CURVAS = 6
+    }
+}
+
+enum class CampoGrafico { CURVA, XT, YT, T_MIN, T_MAX, NIVELES, PARAMETROS }
+
+/** Un campo del formulario que no se pudo interpretar; [indice] es la curva (en cartesianas). */
+data class ErrorGraficos(val campo: CampoGrafico, val indice: Int, val motivo: Motivo)
+
+/** Un parámetro libre con su deslizador. */
+data class Deslizador(val nombre: String, val valor: Double, val min: Double = -5.0, val max: Double = 5.0)
+
+/** El punto que muestra la lectura al tocar: sobre una curva ([enCurva]) o en el punto tocado. */
+data class Lectura(val x: Double, val y: Double, val enCurva: Boolean, val curva: Int)
+
+data class EstadoGraficos(
+    val entrada: EntradaGraficos = EntradaGraficos(),
+    val vista: Vista = Vista(-10.0, 10.0, -10.0, 10.0),
+    /** Lo muestreado, en datos: se redibuja tal cual aunque la [vista] cambie mientras se vuelve a muestrear. */
+    val primitivas: List<Primitiva> = emptyList(),
+    /** Las curvas para buscar el punto más cercano a un toque. */
+    val polilineas: List<Polilinea> = emptyList(),
+    val deslizadores: List<Deslizador> = emptyList(),
+    val error: ErrorGraficos? = null,
+    val hayGrafico: Boolean = false,
+    val trabajando: Boolean = false,
+    val lectura: Lectura? = null,
+    /** Cuántas curvas hay (cartesianas) o 1; la interfaz da a cada una su color. */
+    val numeroDeCurvas: Int = 0,
+    @StringRes val aviso: Int? = null,
+    val avisoTexto: String? = null,
+) {
+    /** La escena para el renderizador: las primitivas ya muestreadas más el marcador del toque, con los ejes fijados a la [vista]. */
+    fun escena(): PlotScene {
+        val extra = lectura?.let { listOf<Primitiva>(Puntos(doubleArrayOf(it.x), doubleArrayOf(it.y), MARCADOR, 4.5f)) } ?: emptyList()
+        return Graficos2D.escena(primitivas + extra, vista)
+    }
+
+    companion object {
+        const val MARCADOR = 0xFFD81B60.toInt()
+    }
+}
+
+/** Lo ya interpretado del formulario. */
+internal class PlanGrafico(
+    val modo: ModoGrafico,
+    val funciones: List<FuncionReal>,
+    val parametros: List<String>,
+    val tMin: Double,
+    val tMax: Double,
+    val niveles: Int,
+)
+
+internal object InterpreteGraficos {
+    class Fallo(val error: ErrorGraficos)
+
+    private val PREFIJO_Y = Regex("^\\s*(y|r|z)\\s*=(?!=)")
+
+    /** Quita un `y =`, `r =` o `z =` del principio (`y = sin(x)` → `sin(x)`). */
+    fun sinPrefijo(texto: String): String = texto.replace(PREFIJO_Y, "").trim()
+
+    /** `izq = der` → `(izq)-(der)`; sin `=` se deja igual. `null` si hay más de un `=`. */
+    fun implicita(texto: String): String? {
+        val partes = texto.split('=')
+        return when (partes.size) {
+            1 -> texto
+            2 -> if (partes[0].isBlank() || partes[1].isBlank()) null else "(${partes[0].trim()})-(${partes[1].trim()})"
+            else -> null
+        }
+    }
+
+    fun planear(entrada: EntradaGraficos, contexto: Contexto): Pair<PlanGrafico?, Fallo?> {
+        fun fallo(campo: CampoGrafico, indice: Int, motivo: Motivo) = null to Fallo(ErrorGraficos(campo, indice, motivo))
+        val modo = entrada.modo
+        // (campo, índice, texto) de cada expresión y las variables de la gráfica
+        val fuentes = ArrayList<Triple<CampoGrafico, Int, String>>()
+        val fijas: List<String>
+        when (modo) {
+            ModoGrafico.CARTESIANAS -> {
+                entrada.curvas.forEachIndexed { i, c -> if (c.isNotBlank()) fuentes.add(Triple(CampoGrafico.CURVA, i, sinPrefijo(c))) }
+                if (fuentes.isEmpty()) return fallo(CampoGrafico.CURVA, 0, Motivo.Falta)
+                fijas = listOf("x")
+            }
+            ModoGrafico.PARAMETRICAS -> {
+                if (entrada.xt.isBlank()) return fallo(CampoGrafico.XT, 0, Motivo.Falta)
+                if (entrada.yt.isBlank()) return fallo(CampoGrafico.YT, 0, Motivo.Falta)
+                fuentes.add(Triple(CampoGrafico.XT, 0, entrada.xt))
+                fuentes.add(Triple(CampoGrafico.YT, 0, entrada.yt))
+                fijas = listOf("t")
+            }
+            ModoGrafico.POLARES -> {
+                val c = entrada.curvas.firstOrNull().orEmpty()
+                if (c.isBlank()) return fallo(CampoGrafico.CURVA, 0, Motivo.Falta)
+                fuentes.add(Triple(CampoGrafico.CURVA, 0, sinPrefijo(c)))
+                fijas = listOf("t")
+            }
+            ModoGrafico.IMPLICITAS -> {
+                val c = entrada.curvas.firstOrNull().orEmpty()
+                if (c.isBlank()) return fallo(CampoGrafico.CURVA, 0, Motivo.Falta)
+                val f = implicita(c) ?: return fallo(CampoGrafico.CURVA, 0, Motivo.Texto("escribe F(x, y) o «izquierda = derecha» (un solo «=»)"))
+                fuentes.add(Triple(CampoGrafico.CURVA, 0, f))
+                fijas = listOf("x", "y")
+            }
+            ModoGrafico.CONTORNO -> {
+                val c = entrada.curvas.firstOrNull().orEmpty()
+                if (c.isBlank()) return fallo(CampoGrafico.CURVA, 0, Motivo.Falta)
+                fuentes.add(Triple(CampoGrafico.CURVA, 0, sinPrefijo(c)))
+                fijas = listOf("x", "y")
+            }
+        }
+        var tMin = 0.0
+        var tMax = 1.0
+        if (modo == ModoGrafico.PARAMETRICAS || modo == ModoGrafico.POLARES) {
+            if (entrada.tMin.isBlank()) return fallo(CampoGrafico.T_MIN, 0, Motivo.Falta)
+            if (entrada.tMax.isBlank()) return fallo(CampoGrafico.T_MAX, 0, Motivo.Falta)
+            tMin = InterpreteRaices.escalar(entrada.tMin, contexto) ?: return fallo(CampoGrafico.T_MIN, 0, Motivo.NoEsNumero)
+            tMax = InterpreteRaices.escalar(entrada.tMax, contexto) ?: return fallo(CampoGrafico.T_MAX, 0, Motivo.NoEsNumero)
+            if (!(tMax > tMin)) return fallo(CampoGrafico.T_MAX, 0, Motivo.Texto("t máx debe ser mayor que t mín"))
+        }
+        var niveles = 0
+        if (modo == ModoGrafico.CONTORNO) {
+            niveles = entrada.niveles.trim().toIntOrNull() ?: return fallo(CampoGrafico.NIVELES, 0, if (entrada.niveles.isBlank()) Motivo.Falta else Motivo.NoEsEntero)
+            if (niveles !in 1..30) return fallo(CampoGrafico.NIVELES, 0, Motivo.Texto("entre 1 y 30 niveles"))
+        }
+        val forzados = entrada.deslizar.split(',', ';', ' ').map { it.trim() }.filter { it.isNotEmpty() }
+        val libres = when (val d = ParametrosLibres.detectar(fuentes.map { it.third }, fijas, contexto, forzados)) {
+            is ParametrosLibres.Deteccion.Parametros -> d.nombres
+            is ParametrosLibres.Deteccion.Error -> {
+                if (d.error is es.rafael.calcnumerica.core.common.ErrorNumerico.ParametroInvalido) return fallo(CampoGrafico.PARAMETROS, 0, Motivo.Texto(d.error.mensaje))
+                val culpable = fuentes.firstOrNull { it.third == d.fuente } ?: fuentes.first()
+                return fallo(culpable.first, culpable.second, Motivo.Texto(d.error.mensaje))
+            }
+        }
+        val funciones = ArrayList<FuncionReal>()
+        for ((campo, i, texto) in fuentes) {
+            when (val r = CompiladorReal.compilar(texto, fijas + libres, contexto)) {
+                is Analizado.Ok -> funciones.add(r.valor)
+                is Analizado.Error -> return fallo(campo, i, Motivo.Texto(r.error.mensaje))
+            }
+        }
+        return PlanGrafico(modo, funciones, libres, tMin, tMax, niveles) to null
+    }
+}
+
+/** Resultado de muestrear un gráfico para una vista. */
+internal class Muestra(val primitivas: List<Primitiva>, val polilineas: List<Polilinea>, val vista: Vista, val numeroDeCurvas: Int, @StringRes val aviso: Int?)
+
+internal object Muestreo {
+    private fun valores(plan: PlanGrafico, params: DoubleArray, fijas: Int): DoubleArray = DoubleArray(fijas + plan.parametros.size).also { a -> params.copyInto(a, fijas) }
+
+    /** La vista que se ve «entera» la primera vez (o con «Ajustar»). [proporcion] = ancho/alto de la zona de dibujo en píxeles. */
+    fun vistaAjustada(plan: PlanGrafico, params: DoubleArray, proporcion: Double): Vista = when (plan.modo) {
+        ModoGrafico.CARTESIANAS -> {
+            val fs = plan.funciones.map { fr -> val a = valores(plan, params, 1); { x: Double -> a[0] = x; fr.evaluar(a) } }
+            Vistas.ajustarCartesianas(fs, -10.0, 10.0)
+        }
+        ModoGrafico.PARAMETRICAS, ModoGrafico.POLARES -> {
+            val n = 1000
+            val ts = DoubleArray(n) { plan.tMin + (plan.tMax - plan.tMin) * it / (n - 1) }
+            val xs = DoubleArray(n)
+            val ys = DoubleArray(n)
+            val a = valores(plan, params, 1)
+            for (i in 0 until n) {
+                a[0] = ts[i]
+                if (plan.modo == ModoGrafico.PARAMETRICAS) {
+                    xs[i] = plan.funciones[0].evaluar(a)
+                    ys[i] = plan.funciones[1].evaluar(a)
+                } else {
+                    val r = plan.funciones[0].evaluar(a)
+                    xs[i] = r * Math.cos(ts[i])
+                    ys[i] = r * Math.sin(ts[i])
+                }
+            }
+            Vistas.igualar(Vistas.ajustarPuntos(xs, ys, 0.1, robusto = true) ?: Vista(-5.0, 5.0, -5.0, 5.0), proporcion)
+        }
+        ModoGrafico.IMPLICITAS, ModoGrafico.CONTORNO -> Vistas.igualar(Vista(-5.0, 5.0, -5.0, 5.0), proporcion)
+    }
+
+    fun muestrear(plan: PlanGrafico, params: DoubleArray, vista: Vista, anchoPx: Int, altoPx: Int, ctx: ContextoCalculo): Muestra {
+        val celdasX = Contorno.celdasPara(anchoPx)
+        val celdasY = Contorno.celdasPara(altoPx)
+        when (plan.modo) {
+            ModoGrafico.CARTESIANAS -> {
+                val prim = ArrayList<Primitiva>()
+                val lineas = ArrayList<Polilinea>()
+                for ((k, fr) in plan.funciones.withIndex()) {
+                    val a = valores(plan, params, 1)
+                    val c: Curva = MuestreoAdaptativo.muestrear({ x -> a[0] = x; fr.evaluar(a) }, vista.xMin, vista.xMax, vista.yMin, vista.yMax, muestras = (anchoPx / 2).coerceIn(200, 800), ctx = ctx)
+                    val p = Graficos2D.primitivas(c, Graficos2D.color(k))
+                    prim.addAll(p)
+                    lineas.add(p.last() as Polilinea)
+                }
+                return Muestra(prim, lineas, vista, plan.funciones.size, null)
+            }
+            ModoGrafico.PARAMETRICAS -> {
+                val a = valores(plan, params, 1)
+                val c = Parametrica.muestrear(Curva2D { t, s -> a[0] = t; s[0] = plan.funciones[0].evaluar(a); s[1] = plan.funciones[1].evaluar(a) }, plan.tMin, plan.tMax, vista, ctx = ctx)
+                val p = Graficos2D.primitivas(c, Graficos2D.color(0), conAsintotas = false)
+                return Muestra(p, p.filterIsInstance<Polilinea>(), vista, 1, null)
+            }
+            ModoGrafico.POLARES -> {
+                val a = valores(plan, params, 1)
+                val c = Polar.muestrear({ t -> a[0] = t; plan.funciones[0].evaluar(a) }, plan.tMin, plan.tMax, vista, ctx = ctx)
+                val p = Graficos2D.primitivas(c, Graficos2D.color(0), conAsintotas = false)
+                return Muestra(p, p.filterIsInstance<Polilinea>(), vista, 1, null)
+            }
+            ModoGrafico.IMPLICITAS -> {
+                val a = valores(plan, params, 2)
+                val t = Contorno.implicita({ x, y -> a[0] = x; a[1] = y; plan.funciones[0].evaluar(a) }, vista, celdasX, celdasY, ctx)
+                val linea = Polilinea(t.xs, t.ys, Graficos2D.color(0), 1.8f)
+                return Muestra(listOf(linea), listOf(linea), vista, 1, if (t.vacio) R.string.gr_aviso_sin_curva else null)
+            }
+            ModoGrafico.CONTORNO -> {
+                val a = valores(plan, params, 2)
+                val niveles = Contorno.niveles({ x, y -> a[0] = x; a[1] = y; plan.funciones[0].evaluar(a) }, vista, plan.niveles, celdasX, celdasY, ctx)
+                val prim = ArrayList<Primitiva>()
+                val lineas = ArrayList<Polilinea>()
+                for ((k, n) in niveles.withIndex()) {
+                    val color = Contorno.colorNivel(if (niveles.size > 1) k.toDouble() / (niveles.size - 1) else 0.0)
+                    val linea = Polilinea(n.trazado.xs, n.trazado.ys, color, 1.5f)
+                    prim.add(linea)
+                    lineas.add(linea)
+                    // la etiqueta del nivel en el vértice más cercano al centro de la vista (así no se amontonan en los bordes)
+                    val cx = 0.5 * (vista.xMin + vista.xMax)
+                    val cy = 0.5 * (vista.yMin + vista.yMax)
+                    var mejor = -1
+                    var distancia = Double.POSITIVE_INFINITY
+                    for (i in n.trazado.xs.indices) {
+                        if (!n.trazado.xs[i].isFinite()) continue
+                        val d = Math.hypot((n.trazado.xs[i] - cx) / (vista.xMax - vista.xMin), (n.trazado.ys[i] - cy) / (vista.yMax - vista.yMin))
+                        if (d < distancia) { distancia = d; mejor = i }
+                    }
+                    if (mejor >= 0) prim.add(Texto(n.trazado.xs[mejor], n.trazado.ys[mejor], n.nivel.aTexto4(), color, 9f))
+                }
+                return Muestra(prim, lineas, vista, 1, if (niveles.isEmpty()) R.string.gr_aviso_sin_curva else null)
+            }
+        }
+    }
+}
+
+/**
+ * Módulo Gráficos 2D (SPEC §8): cartesianas (varias), paramétricas, polares, implícitas F(x, y) = 0 y contorno de z = f(x, y), con zoom, arrastre,
+ * coordenadas al tocar y deslizadores para los parámetros libres.
+ *
+ * Los gestos cambian la [EstadoGraficos.vista] al instante; la escena anterior (en coordenadas de datos) se redibuja estirada mientras en segundo
+ * plano se vuelve a muestrear para la vista nueva (gana siempre la última petición: la anterior se cancela). [retardoMs] agrupa las peticiones
+ * de un gesto continuo.
+ */
+class GraficosViewModel(
+    private val sesion: SesionCalculo = SesionCalculo(),
+    private val despachador: CoroutineDispatcher = Dispatchers.Default,
+    private val retardoMs: Long = 25L,
+) : ViewModel() {
+    private val _estado = MutableStateFlow(EstadoGraficos())
+    val estado: StateFlow<EstadoGraficos> = _estado
+
+    private var plan: PlanGrafico? = null
+    private var trabajo: Job? = null
+    private var anchoPx = 720
+    private var altoPx = 480
+
+    init {
+        sesion.tomarSolicitudGrafica()?.let { aplicarSolicitud(it) }
+    }
+
+    private fun aplicarSolicitud(s: SolicitudGrafica) {
+        val entrada = EntradaGraficos(modo = if (s.contorno) ModoGrafico.CONTORNO else ModoGrafico.CARTESIANAS, curvas = listOf(s.expresion), deslizar = s.deslizadores.joinToString(", "))
+        _estado.update { it.copy(entrada = entrada) }
+        graficar()
+    }
+
+    fun cambiar(entrada: EntradaGraficos) = _estado.update { it.copy(entrada = entrada) }
+
+    /** La interfaz avisa del tamaño en píxeles de la zona de dibujo (fija la proporción 1:1 y las celdas de las mallas). */
+    fun fijarTamano(ancho: Int, alto: Int) {
+        if (ancho > 0 && alto > 0) {
+            anchoPx = ancho
+            altoPx = alto
+        }
+    }
+
+    private val proporcion: Double get() = anchoPx.toDouble() / altoPx
+
+    fun ejemplo() {
+        val e = _estado.value.entrada
+        val nueva = when (e.modo) {
+            ModoGrafico.CARTESIANAS -> e.copy(curvas = listOf("sin(x)", "a*cos(b*x)"), deslizar = "a, b")
+            ModoGrafico.PARAMETRICAS -> e.copy(xt = "cos(3*t)", yt = "sin(2*t)", tMin = "0", tMax = "2*pi")
+            ModoGrafico.POLARES -> e.copy(curvas = listOf("cos(4*t)"), tMin = "0", tMax = "2*pi")
+            ModoGrafico.IMPLICITAS -> e.copy(curvas = listOf("x^2+y^2=4"))
+            ModoGrafico.CONTORNO -> e.copy(curvas = listOf("sin(x)*cos(y)"), niveles = "8")
+        }
+        _estado.update { it.copy(entrada = nueva) }
+    }
+
+    /** Interpreta el formulario, ajusta la vista a lo dibujado y muestrea. */
+    fun graficar() {
+        val entrada = _estado.value.entrada
+        val (p, fallo) = InterpreteGraficos.planear(entrada, sesion.interprete.contexto)
+        if (p == null) {
+            trabajo?.cancel()
+            plan = null
+            _estado.update { it.copy(error = fallo!!.error, hayGrafico = false, trabajando = false, primitivas = emptyList(), polilineas = emptyList(), deslizadores = emptyList(), lectura = null, aviso = null) }
+            return
+        }
+        plan = p
+        val anteriores = _estado.value.deslizadores.associateBy { it.nombre }
+        val deslizadores = p.parametros.map { anteriores[it] ?: Deslizador(it, 1.0) }
+        _estado.update { it.copy(error = null, deslizadores = deslizadores, lectura = null, hayGrafico = true) }
+        remuestrear(ajustar = true)
+    }
+
+    /** Vuelve a ajustar la vista a toda la gráfica. */
+    fun ajustar() {
+        if (plan != null) remuestrear(ajustar = true)
+    }
+
+    /** Iguala la escala de x e y (un círculo se ve redondo). */
+    fun igualarEjes() {
+        _estado.update { it.copy(vista = Vistas.igualar(it.vista, proporcion), lectura = null) }
+        remuestrear(ajustar = false)
+    }
+
+    /** Un paso de gesto: zoom de [factor] alrededor de la fracción ([fx], [fy]) de la zona de dibujo y luego desplazamiento de ([dx], [dy]) veces su tamaño. */
+    fun transformar(fx: Double, fy: Double, factor: Double, dx: Double, dy: Double) {
+        if (plan == null) return
+        _estado.update {
+            val v = Vistas.desplazar(Vistas.zoom(it.vista, fx, fy, factor), dx, dy)
+            if (v == it.vista) it else it.copy(vista = v)
+        }
+        remuestrear(ajustar = false)
+    }
+
+    fun zoom(factor: Double) = transformar(0.5, 0.5, factor, 0.0, 0.0)
+
+    fun cambiarParametro(nombre: String, valor: Double) {
+        if (!valor.isFinite()) return
+        _estado.update { s -> s.copy(deslizadores = s.deslizadores.map { if (it.nombre == nombre) it.copy(valor = valor.coerceIn(it.min, it.max)) else it }) }
+        remuestrear(ajustar = false)
+    }
+
+    fun cambiarRango(nombre: String, min: Double, max: Double) {
+        if (!(min.isFinite() && max.isFinite()) || min >= max) return
+        _estado.update { s -> s.copy(deslizadores = s.deslizadores.map { if (it.nombre == nombre) it.copy(min = min, max = max, valor = it.valor.coerceIn(min, max)) else it }) }
+        remuestrear(ajustar = false)
+    }
+
+    /** Un toque en la fracción ([fx], [fy]) (desde la izquierda y desde ABAJO) de una zona de dibujo de [anchoPx] × [altoPx] píxeles. */
+    fun tocar(fx: Double, fy: Double, anchoPx: Float, altoPx: Float, radioPx: Float) {
+        val s = _estado.value
+        if (!s.hayGrafico) return
+        val v = s.vista
+        val x = v.xMin + fx * (v.xMax - v.xMin)
+        val y = v.yMin + fy * (v.yMax - v.yMin)
+        val cerca = Toque.masCercano(s.polilineas, x, y, (v.xMax - v.xMin) / anchoPx, (v.yMax - v.yMin) / altoPx, radioPx.toDouble())
+        _estado.update { it.copy(lectura = if (cerca != null) Lectura(cerca.x, cerca.y, true, cerca.curva) else Lectura(x, y, false, -1)) }
+    }
+
+    fun limpiarLectura() = _estado.update { it.copy(lectura = null) }
+
+    private fun remuestrear(ajustar: Boolean) {
+        val p = plan ?: return
+        val params = DoubleArray(p.parametros.size) { k -> _estado.value.deslizadores.firstOrNull { it.nombre == p.parametros[k] }?.valor ?: 1.0 }
+        val vistaActual = _estado.value.vista
+        val (ancho, alto) = anchoPx to altoPx
+        val prop = proporcion
+        trabajo?.cancel()
+        _estado.update { it.copy(trabajando = true) }
+        trabajo = viewModelScope.launch {
+            if (retardoMs > 0) delay(retardoMs)
+            val job = coroutineContext[Job]
+            val muestra = try {
+                withContext(despachador) {
+                    val ctx = ContextoLimitado(Limites.Predeterminados, cancelado = { job?.isActive == false })
+                    val vista = if (ajustar) Muestreo.vistaAjustada(p, params, prop) else vistaActual
+                    Muestreo.muestrear(p, params, vista, ancho, alto, ctx)
+                }
+            } catch (e: InterrupcionCalculo) {
+                // cancelado o fuera de límites: si no fue una petición más nueva, se avisa
+                if (job?.isActive == true) _estado.update { it.copy(trabajando = false, avisoTexto = e.message) }
+                return@launch
+            }
+            _estado.update {
+                it.copy(
+                    primitivas = muestra.primitivas, polilineas = muestra.polilineas, numeroDeCurvas = muestra.numeroDeCurvas, aviso = muestra.aviso, avisoTexto = null,
+                    // «ajustar» fija la vista con la que se muestreó; si no, la vista es la actual del gesto (puede haber cambiado desde entonces)
+                    vista = if (ajustar) muestra.vista else it.vista, trabajando = false,
+                )
+            }
+        }
+    }
+}

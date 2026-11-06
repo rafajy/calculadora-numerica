@@ -2,7 +2,6 @@ package es.rafael.calcnumerica.nativa
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -186,7 +185,26 @@ class VariablesUiTest {
     }
 
     @Test
-    fun elGestorCreaFuncionesConGraficaDesactivadaYLasInsertaEnLaCalculadora() {
+    fun elBotonGraficaDeUnaFuncionAbreElModuloGraficosConEllaYSusParametrosComoDeslizadores() {
+        irAVariables()
+        regla.onNodeWithTag("pestana_funciones").performClick()
+        regla.onNodeWithTag("boton_nueva_funcion").performClick()
+        regla.onNodeWithTag("campo_funcion_nombre").performTextReplacement("onda")
+        regla.onNodeWithTag("campo_funcion_parametros").performTextReplacement("t, a")
+        regla.onNodeWithTag("campo_funcion_cuerpo").performTextReplacement("a*sin(t)")
+        regla.onNodeWithTag("boton_definicion_guardar").performClick()
+        regla.waitUntil(10_000) { existe("funcion_texto_onda") }
+        regla.onNodeWithTag("funcion_grafica_onda").performClick()
+        regla.onNodeWithTag("pantalla_graficos").assertIsDisplayed()
+        regla.onNodeWithTag("grafico_curva_0").assertTextContains("onda(x, a)", substring = true)
+        regla.waitUntil(30_000) { existe("grafico_deslizador_a") }
+        regla.onNodeWithTag("grafico_lienzo").assertIsDisplayed()
+        regla.onNodeWithTag("boton_volver").performClick()
+        regla.onNodeWithTag("pantalla_variables").assertIsDisplayed()
+    }
+
+    @Test
+    fun elGestorCreaFuncionesConGraficaYLasInsertaEnLaCalculadora() {
         irAVariables()
         regla.onNodeWithTag("pestana_funciones").performClick()
         regla.onNodeWithTag("sin_funciones").assertIsDisplayed()
@@ -197,7 +215,7 @@ class VariablesUiTest {
         regla.onNodeWithTag("boton_definicion_guardar").performClick()
         regla.waitUntil(10_000) { existe("funcion_texto_area") }
         regla.onNodeWithTag("funcion_texto_area", useUnmergedTree = true).assertTextContains("area(r) = pi*r^2", substring = true)
-        regla.onNodeWithTag("funcion_grafica_area").assertIsNotEnabled() // se activa en la fase 5A
+        regla.onNodeWithTag("funcion_grafica_area").assertIsEnabled()
         regla.onNodeWithTag("funcion_editar_area").assertIsEnabled().performClick()
         regla.onNodeWithTag("campo_funcion_cuerpo").performTextReplacement("3*r^2")
         regla.onNodeWithTag("boton_definicion_guardar").performClick()

@@ -13,6 +13,9 @@ import kotlinx.coroutines.launch
 class GestorViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     val definiciones: StateFlow<Definiciones> = sesion.definiciones
 
+    /** Pide al módulo Gráficos que dibuje la función [f] (lo hace al abrirse). */
+    fun pedirGrafica(f: es.rafael.calcnumerica.nativa.sesion.FuncionVista) = sesion.pedirGrafica(es.rafael.calcnumerica.nativa.sesion.SolicitudGrafica.de(f))
+
     /** Crea o redefine con texto (`a = 3`, `f(x) = x^2`). [alTerminar] recibe el error o `null`. */
     fun definir(texto: String, alTerminar: (ErrorNumerico?) -> Unit) {
         viewModelScope.launch { alTerminar(sesion.definir(texto)) }

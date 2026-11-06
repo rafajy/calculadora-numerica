@@ -63,7 +63,7 @@ import kotlinx.coroutines.withContext
 
 /** Variables y funciones (SPEC §3): ver, crear, editar, duplicar, eliminar e insertar en la calculadora. */
 @Composable
-fun VariablesFuncionesScreen(onVolver: () -> Unit, onInsertado: () -> Unit, viewModel: GestorViewModel = viewModelConSesion { GestorViewModel(it) }) {
+fun VariablesFuncionesScreen(onVolver: () -> Unit, onInsertado: () -> Unit, onGrafica: () -> Unit = {}, viewModel: GestorViewModel = viewModelConSesion { GestorViewModel(it) }) {
     val definiciones by viewModel.definiciones.collectAsState()
     val resolver = LocalContext.current.contentResolver
     val ambito = rememberCoroutineScope()
@@ -108,6 +108,10 @@ fun VariablesFuncionesScreen(onVolver: () -> Unit, onInsertado: () -> Unit, view
         onDefinir = viewModel::definir,
         onEliminar = viewModel::eliminar,
         onDuplicar = { viewModel.duplicar(it) },
+        onGrafica = { f ->
+            viewModel.pedirGrafica(f)
+            onGrafica()
+        },
     )
     csvLeido?.let { texto ->
         DialogoImportarCsv(
@@ -148,6 +152,7 @@ fun VariablesFuncionesContenido(
     onEliminar: (String, (ErrorNumerico?) -> Unit) -> Unit,
     onDuplicar: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onGrafica: (FuncionVista) -> Unit = {},
     onImportarCsv: () -> Unit = {},
     onExportarCsv: (VariableVista) -> Unit = {},
     errorArchivo: String? = null,
@@ -195,6 +200,7 @@ fun VariablesFuncionesContenido(
                         onEditar = { dialogo = Dialogo.Funcion(it) },
                         onDuplicar = { onDuplicar(it.nombre) },
                         onEliminar = { dialogo = Dialogo.Eliminar(it.nombre) },
+                        onGrafica = onGrafica,
                     )
                 }
             }

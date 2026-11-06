@@ -30,7 +30,7 @@ import es.rafael.calcnumerica.nativa.sesion.FuncionVista
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 import es.rafael.calcnumerica.nativa.ui.variables.AccionesFila
 
-/** Lista de funciones definidas: Insertar · Editar · Duplicar · Gráfica (se activa en la fase 5A) · Eliminar. */
+/** Lista de funciones definidas: Insertar · Editar · Duplicar · Gráfica · Eliminar. */
 @Composable
 fun FuncionesLista(
     funciones: List<FuncionVista>,
@@ -38,6 +38,7 @@ fun FuncionesLista(
     onEditar: (FuncionVista) -> Unit,
     onDuplicar: (FuncionVista) -> Unit,
     onEliminar: (FuncionVista) -> Unit,
+    onGrafica: (FuncionVista) -> Unit = {},
 ) {
     for (f in funciones) {
         Card(Modifier.fillMaxWidth().testTag("funcion_${f.nombre}")) {
@@ -52,8 +53,7 @@ fun FuncionesLista(
                     onDuplicar = { onDuplicar(f) },
                     onEliminar = { onEliminar(f) },
                     extra = {
-                        // «Gráfica» existe pero está desactivada hasta que haya gráficos (fase 5A)
-                        TextButton(onClick = {}, enabled = false, modifier = Modifier.testTag("funcion_grafica_${f.nombre}")) { Text(stringResource(R.string.accion_grafica), fontSize = 12.sp) }
+                        TextButton(onClick = { onGrafica(f) }, modifier = Modifier.testTag("funcion_grafica_${f.nombre}")) { Text(stringResource(R.string.accion_grafica), fontSize = 12.sp) }
                     },
                 )
             }

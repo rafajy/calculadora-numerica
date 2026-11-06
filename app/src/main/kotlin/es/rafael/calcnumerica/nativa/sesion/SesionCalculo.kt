@@ -33,6 +33,25 @@ data class FuncionVista(val nombre: String, val parametros: List<String>, val cu
     val descripcion: String get() = "$nombre(${parametros.joinToString(", ")}) = $cuerpo"
 }
 
+/**
+ * Lo que el editor de funciones pide al módulo Gráficos con «Gráfica»: la [expresion] a dibujar (`f(x)`, `g(x, a)`) y si es una función de dos
+ * variables [contorno] (`h(x, y)`, que se dibuja como curvas de nivel). [deslizadores] son los parámetros que llevan deslizador aunque exista una
+ * variable con su nombre.
+ */
+data class SolicitudGrafica(val expresion: String, val contorno: Boolean = false, val deslizadores: List<String> = emptyList()) {
+    companion object {
+        /** La solicitud para la función [f]: 1 parámetro → `f(x)`; (x, y) → contorno; si no, `f(x, a, b…)` con los demás como deslizadores. */
+        fun de(f: FuncionVista): SolicitudGrafica {
+            val p = f.parametros
+            return when {
+                p.size == 2 && p[0] == "x" && p[1] == "y" -> SolicitudGrafica("${f.nombre}(x, y)", contorno = true)
+                p.isEmpty() -> SolicitudGrafica(f.nombre + "()")
+                else -> SolicitudGrafica("${f.nombre}(${(listOf("x") + p.drop(1)).joinToString(", ")})", deslizadores = p.drop(1))
+            }
+        }
+    }
+}
+
 data class Definiciones(val variables: List<VariableVista> = emptyList(), val funciones: List<FuncionVista> = emptyList())
 
 /** El resultado de duplicar: el nombre nuevo y, si falló, el error. */
@@ -225,6 +244,22 @@ class SesionCalculo(
     }
 
     fun consumirInsercion() = _insercion.update { null }
+
+    private val _grafica = MutableStateFlow<SolicitudGrafica?>(null)
+
+    /** La función que el usuario quiere dibujar desde el editor de funciones; el módulo Gráficos la toma con [tomarSolicitudGrafica]. */
+    val graficaPendiente: StateFlow<SolicitudGrafica?> = _grafica
+
+    fun pedirGrafica(solicitud: SolicitudGrafica) {
+        _grafica.value = solicitud
+    }
+
+    /** Devuelve la solicitud pendiente (si hay) y la borra. */
+    fun tomarSolicitudGrafica(): SolicitudGrafica? {
+        val s = _grafica.value
+        _grafica.value = null
+        return s
+    }
 
     // ---------- unidad de ángulo (por proyecto) ----------
 

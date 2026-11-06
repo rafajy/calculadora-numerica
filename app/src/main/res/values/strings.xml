@@ -508,4 +508,41 @@
     <string name="ig_tabla_filon">Duplicaciones de los subintervalos de Filon</string>
     <string name="ig_tabla_tanh">Niveles de tanh-sinh (integral, cambio entre niveles y nodos)</string>
     <string name="rz_sin_grafica">No hay gráfica del residuo (el residuo fue siempre 0).</string>
+
+    <!-- Gráficos 2D (fase 5A) -->
+    <string name="gr_titulo">Gráficos 2D</string>
+    <string name="gr_modo_cartesianas">Cartesianas</string>
+    <string name="gr_modo_parametricas">Paramétricas</string>
+    <string name="gr_modo_polares">Polares</string>
+    <string name="gr_modo_implicitas">Implícitas</string>
+    <string name="gr_modo_contorno">Contorno</string>
+    <string name="gr_campo_curva">y = f(x)</string>
+    <string name="gr_campo_curva_n">Curva %1$d: y = f(x)</string>
+    <string name="gr_campo_xt">x(t)</string>
+    <string name="gr_campo_yt">y(t)</string>
+    <string name="gr_campo_polar">r(t)  (t es el ángulo θ)</string>
+    <string name="gr_campo_implicita">F(x, y) = 0   (o izquierda = derecha)</string>
+    <string name="gr_campo_contorno">z = f(x, y)</string>
+    <string name="gr_campo_tmin">t mín</string>
+    <string name="gr_campo_tmax">t máx</string>
+    <string name="gr_campo_niveles">Niveles</string>
+    <string name="gr_campo_deslizar">Con deslizador aunque ya sean variables (a, b…)</string>
+    <string name="gr_graficar">Graficar</string>
+    <string name="gr_ejemplo">Ejemplo</string>
+    <string name="gr_anadir_curva">Añadir curva</string>
+    <string name="gr_quitar_curva">✕</string>
+    <string name="gr_ajustar">Ajustar</string>
+    <string name="gr_igualar">1:1</string>
+    <string name="gr_zoom_mas">+</string>
+    <string name="gr_zoom_menos">−</string>
+    <string name="gr_ayuda_toque">Toca la gráfica para ver las coordenadas · pellizca para acercar · arrastra para mover · doble toque para ajustar</string>
+    <string name="gr_lectura_curva">Curva %3$d:  x = %1$s    y = %2$s</string>
+    <string name="gr_lectura_punto">Punto:  x = %1$s    y = %2$s</string>
+    <string name="gr_descripcion">Gráfico 2D</string>
+    <string name="gr_parametros">Parámetros</string>
+    <string name="gr_parametro_valor">%1$s = %2$s</string>
+    <string name="gr_rango_min">mín</string>
+    <string name="gr_rango_max">máx</string>
+    <string name="gr_aviso_sin_curva">No hay curva en esta ventana: acerca, aleja o pulsa «Ajustar».</string>
+    <string name="gr_vista_descripcion">x de %1$s a %2$s; y de %3$s a %4$s</string>
 </resources>
