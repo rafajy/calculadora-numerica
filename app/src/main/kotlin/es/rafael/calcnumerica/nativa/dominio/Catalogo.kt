@@ -18,7 +18,7 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     CALCULADORA(Nivel.SIMPLE, R.string.mod_calculadora, RUTA_CALCULADORA),
     VARIABLES_FUNCIONES(Nivel.SIMPLE, R.string.mod_variables_funciones, RUTA_VARIABLES),
     RAICES(Nivel.SIMPLE, R.string.mod_raices, RUTA_RAICES),
-    DERIVADAS(Nivel.SIMPLE, R.string.mod_derivadas),
+    DERIVADAS(Nivel.SIMPLE, R.string.mod_derivadas, RUTA_DERIVADAS),
     INTEGRALES(Nivel.SIMPLE, R.string.mod_integrales),
     GRAFICOS(Nivel.SIMPLE, R.string.mod_graficos),
     MATRICES(Nivel.SIMPLE, R.string.mod_matrices),
@@ -52,4 +52,5 @@ const val RUTA_DIAGNOSTICO = "diagnostico"
 const val RUTA_VARIABLES = "variables_funciones"
 const val RUTA_PROYECTOS = "proyectos"
 const val RUTA_RAICES = "raices"
+const val RUTA_DERIVADAS = "derivadas"
 const val RUTA_LABORATORIO = "laboratorio_raices"

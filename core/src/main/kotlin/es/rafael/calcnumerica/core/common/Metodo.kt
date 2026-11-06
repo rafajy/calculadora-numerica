@@ -27,7 +27,33 @@ enum class ParametroId {
 
     /** Multiplicidad conocida de la raíz (opcional). */
     MULTIPLICIDAD,
+
+    /** Punto en el que se deriva (un número, o uno por variable). */
+    PUNTO_EVALUACION,
+
+    /** Orden de la derivada (1 a 4). */
+    ORDEN_DERIVADA,
+
+    /** Esquema de diferencias: progresivo, regresivo o centrado. */
+    ESQUEMA_DIFERENCIAS,
+
+    /** Orden de precisión del esquema (p: el error de truncamiento es O(hᵖ)). */
+    ORDEN_PRECISION,
+
+    /** Paso h (manual); si falta, se elige automáticamente. */
+    PASO_H,
+
+    /** Variable respecto a la que se deriva (derivadas parciales). */
+    VARIABLE_PARCIAL,
+
+    /** Niveles de la extrapolación de Richardson. */
+    NIVELES_RICHARDSON,
+
+    /** Grado del polinomio local y número de puntos de la ventana (derivación de datos). */
+    AJUSTE_LOCAL,
 }
+
+private val DERIV_BASE = setOf(ParametroId.PUNTO_EVALUACION, ParametroId.VARIABLE_PARCIAL)
 
 private val TOL_RAIZ = setOf(ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_ITERACIONES)
 
@@ -79,6 +105,31 @@ enum class MetodoId(
 
     /** Laboratorio: cómo se mueve la raíz al variar un parámetro de f. */
     SENSIBILIDAD_RAIZ(Area.ROOTS, Nivel.AVANZADO, TOL_RAIZ + ParametroId.PUNTO_INICIAL),
+
+    // ---------- derivación numérica (fase 4A) ----------
+    /** Diferencias finitas (progresivas, regresivas o centradas, orden 1 a 4) con paso manual o automático. */
+    DERIV_DIFERENCIAS(Area.DERIV, Nivel.SIMPLE, DERIV_BASE + setOf(ParametroId.ORDEN_DERIVADA, ParametroId.ESQUEMA_DIFERENCIAS, ParametroId.ORDEN_PRECISION, ParametroId.PASO_H)),
+
+    /** Extrapolación de Richardson sobre diferencias centradas. */
+    DERIV_RICHARDSON(Area.DERIV, Nivel.INTERMEDIO, DERIV_BASE + setOf(ParametroId.ORDEN_DERIVADA, ParametroId.PASO_H, ParametroId.NIVELES_RICHARDSON)),
+
+    /** Paso complejo f′(x) ≈ Im f(x + ih)/h (solo expresiones analíticas). */
+    DERIV_PASO_COMPLEJO(Area.DERIV, Nivel.AVANZADO, DERIV_BASE),
+
+    /** Barrido de h: aproximación, discrepancia y redondeo para cada paso. */
+    DERIV_BARRIDO_H(Area.DERIV, Nivel.AVANZADO, DERIV_BASE + setOf(ParametroId.ORDEN_DERIVADA, ParametroId.ESQUEMA_DIFERENCIAS, ParametroId.ORDEN_PRECISION)),
+
+    /** Detección de esquinas, saltos y derivadas infinitas. */
+    DERIV_ESQUINAS(Area.DERIV, Nivel.INTERMEDIO, DERIV_BASE),
+
+    /** Derivada de datos tabulados (CSV) por ajuste polinómico local. */
+    DERIV_DATOS(Area.DERIV, Nivel.SIMPLE, setOf(ParametroId.ORDEN_DERIVADA, ParametroId.AJUSTE_LOCAL)),
+
+    /** Jacobiano de F: ℝⁿ → ℝᵐ. */
+    DERIV_JACOBIANO(Area.DERIV, Nivel.INTERMEDIO, setOf(ParametroId.PUNTO_EVALUACION, ParametroId.PASO_H)),
+
+    /** Hessiana de f: ℝⁿ → ℝ. */
+    DERIV_HESSIANA(Area.DERIV, Nivel.INTERMEDIO, setOf(ParametroId.PUNTO_EVALUACION, ParametroId.PASO_H)),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

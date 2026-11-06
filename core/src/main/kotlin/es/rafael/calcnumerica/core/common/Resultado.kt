@@ -8,6 +8,9 @@ enum class OrigenError {
     PASO_SUCESIVO,
     COTA_ENCIERRO,
     COTA_TEORICA,
+
+    /** Error estándar de un ajuste por mínimos cuadrados (derivación de datos, regresión). */
+    ERROR_ESTANDAR,
 }
 
 /** Error absoluto y/o relativo estimado. `null` significa "no disponible"; nunca NaN. */

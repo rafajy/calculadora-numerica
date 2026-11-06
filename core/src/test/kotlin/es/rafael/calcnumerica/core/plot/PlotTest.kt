@@ -193,3 +193,42 @@ class GraficosLaboratorioTest {
         assertNull(GraficosRaiz.sensibilidad(es.rafael.calcnumerica.core.roots.SensibilidadRaiz(l, DoubleArray(3) { Double.NaN }, DoubleArray(3) { Double.NaN }, DoubleArray(3) { Double.NaN })).first)
     }
 }
+
+/** Gráficos de derivadas (4A). */
+class GraficosDerivadasTest {
+    private fun ctx() = es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados)
+
+    @Test
+    fun `el barrido de h dibuja tres curvas y el mejor paso en log-log`() {
+        val r = (es.rafael.calcnumerica.core.deriv.BarridoH.barrer(es.rafael.calcnumerica.core.roots.FuncionEscalar { kotlin.math.sin(it) }, 1.0, es.rafael.calcnumerica.core.deriv.ParametrosDerivada(), ctx()) as es.rafael.calcnumerica.core.common.Resultado.Exito).valor
+        val escena = GraficosDeriv.barrido(r)!!
+        assertEquals(3, escena.primitivas.filterIsInstance<Polilinea>().size)
+        assertEquals(1, escena.primitivas.filterIsInstance<LineaVertical>().size)
+        assertEquals(TipoEscala.LOGARITMICA, escena.ejeX.escala)
+        assertEquals(TipoEscala.LOGARITMICA, escena.ejeY.escala)
+    }
+
+    @Test
+    fun `la tangente pasa por el punto con la pendiente dada`() {
+        val escena = GraficosDeriv.tangente(es.rafael.calcnumerica.core.roots.FuncionEscalar { it * it }, 1.0, 2.0)!!
+        val tangente = escena.primitivas.filterIsInstance<Polilinea>().single { it.discontinua }
+        assertEquals(1.0, tangente.ys[0] + 2.0 * (1.0 - tangente.xs[0]), 1e-12)
+        assertEquals(1, escena.primitivas.filterIsInstance<Puntos>().size)
+        assertNull(GraficosDeriv.tangente(es.rafael.calcnumerica.core.roots.FuncionEscalar { Double.NaN }, 1.0, 1.0))
+    }
+
+    @Test
+    fun `la esquina dibuja las dos tangentes laterales`() {
+        val g = es.rafael.calcnumerica.core.roots.FuncionEscalar { kotlin.math.abs(it) }
+        val i = (es.rafael.calcnumerica.core.deriv.DeteccionEsquinas.analizar(g, 0.0, ctx()) as es.rafael.calcnumerica.core.common.Resultado.Exito).valor
+        val escena = GraficosDeriv.esquina(g, i)!!
+        assertEquals(2, escena.primitivas.filterIsInstance<Polilinea>().count { it.discontinua })
+    }
+
+    @Test
+    fun `los datos se dibujan como puntos y linea y se rechazan los incoherentes`() {
+        assertEquals(2, GraficosDeriv.datos(doubleArrayOf(0.0, 1.0), doubleArrayOf(1.0, 2.0), "y")!!.primitivas.size)
+        assertNull(GraficosDeriv.datos(doubleArrayOf(), doubleArrayOf(), "y"))
+        assertNull(GraficosDeriv.datos(doubleArrayOf(1.0), doubleArrayOf(), "y"))
+    }
+}

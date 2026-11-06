@@ -1,0 +1,211 @@
+package es.rafael.calcnumerica.nativa.ui.derivadas
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.core.common.ParametroId
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.common.Traza
+import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.deriv.Esquema
+import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
+import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
+import es.rafael.calcnumerica.nativa.ui.componentes.TablaTraza
+import es.rafael.calcnumerica.nativa.ui.graficos.LinePlot
+import es.rafael.calcnumerica.nativa.ui.nombreRes
+import es.rafael.calcnumerica.nativa.ui.raices.Motivo
+import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
+
+/** Módulo Derivadas (SPEC §5). */
+@Composable
+fun DerivadasScreen(onVolver: () -> Unit, viewModel: DerivadasViewModel = viewModelConSesion { DerivadasViewModel(it) }) {
+    val estado by viewModel.estado.collectAsState()
+    DerivadasContenido(
+        estado = estado,
+        onEntrada = viewModel::cambiar,
+        onCalcular = viewModel::calcular,
+        onCancelar = viewModel::cancelar,
+        onEjemplo = viewModel::ejemplo,
+        guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
+        onVolver = onVolver,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DerivadasContenido(
+    estado: EstadoDeriv,
+    onEntrada: (EntradaDeriv) -> Unit,
+    onCalcular: () -> Unit,
+    onCancelar: () -> Unit,
+    onEjemplo: () -> Unit,
+    guardar: AccionGuardar?,
+    onVolver: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val e = estado.entrada
+    val usa = e.metodo.parametros
+    val datos = e.metodo == MetodoId.DERIV_DATOS
+    val error = estado.salida as? SalidaDeriv.ErrorEntrada
+    @Composable
+    fun campo(etiqueta: Int, valor: String, tag: String, culpable: CampoDeriv, mod: Modifier = Modifier, habilitado: Boolean = true, motivoNo: Int? = null, ayuda: Int? = null, alCambiar: (String) -> Unit) {
+        CampoTexto(
+            etiqueta = stringResource(etiqueta), valor = valor, etiquetaTest = tag, modifier = mod, habilitado = habilitado, motivoNo = motivoNo?.let { stringResource(it) },
+            mensajeError = error?.takeIf { it.campo == culpable }?.let { textoDelError(it) }, etiquetaError = "dv_error_entrada", ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
+        )
+    }
+    Scaffold(
+        modifier = modifier.testTag("pantalla_derivadas"),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.dv_titulo)) },
+                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
+            )
+        },
+    ) { relleno ->
+        Column(
+            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
+            Text(stringResource(ayudaDe(e.metodo)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("dv_ayuda"))
+            if (datos) {
+                campo(R.string.dv_tabla, e.tabla, "dv_tabla", CampoDeriv.TABLA) { onEntrada(e.copy(tabla = it)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    campo(R.string.dv_orden, e.orden, "dv_orden", CampoDeriv.ORDEN, Modifier.weight(1f)) { onEntrada(e.copy(orden = it)) }
+                    campo(R.string.dv_grado, e.grado, "dv_grado", CampoDeriv.GRADO, Modifier.weight(1f)) { onEntrada(e.copy(grado = it)) }
+                }
+                campo(R.string.dv_ventana, e.ventana, "dv_ventana", CampoDeriv.VENTANA) { onEntrada(e.copy(ventana = it)) }
+            } else {
+                campo(if (e.metodo == MetodoId.DERIV_JACOBIANO) R.string.dv_funcion_jacobiano else R.string.dv_funcion, e.funcion, "dv_funcion", CampoDeriv.FUNCION, ayuda = R.string.dv_funcion_ayuda) { onEntrada(e.copy(funcion = it)) }
+                campo(R.string.dv_variables, e.variables, "dv_variables", CampoDeriv.VARIABLES) { onEntrada(e.copy(variables = it)) }
+                campo(R.string.dv_punto, e.punto, "dv_punto", CampoDeriv.PUNTO) { onEntrada(e.copy(punto = it)) }
+                campo(R.string.dv_respecto, e.respecto, "dv_respecto", CampoDeriv.RESPECTO, habilitado = ParametroId.VARIABLE_PARCIAL in usa, motivoNo = R.string.dv_no_respecto) { onEntrada(e.copy(respecto = it)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    campo(R.string.dv_orden, e.orden, "dv_orden", CampoDeriv.ORDEN, Modifier.weight(1f), habilitado = ParametroId.ORDEN_DERIVADA in usa, motivoNo = R.string.dv_no_orden) { onEntrada(e.copy(orden = it)) }
+                    campo(R.string.dv_precision, e.precision, "dv_precision", CampoDeriv.PRECISION, Modifier.weight(1f), habilitado = ParametroId.ORDEN_PRECISION in usa, motivoNo = R.string.dv_no_precision) { onEntrada(e.copy(precision = it)) }
+                }
+                SelectorEsquema(e.esquema, habilitado = ParametroId.ESQUEMA_DIFERENCIAS in usa) { onEntrada(e.copy(esquema = it)) }
+                if (ParametroId.ESQUEMA_DIFERENCIAS !in usa) Text(stringResource(R.string.dv_no_esquema), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("dv_esquema_motivo"))
+                campo(R.string.dv_h, e.h, "dv_h", CampoDeriv.H, habilitado = ParametroId.PASO_H in usa, motivoNo = R.string.dv_no_h) { onEntrada(e.copy(h = it)) }
+                campo(R.string.dv_niveles, e.niveles, "dv_niveles", CampoDeriv.NIVELES, habilitado = ParametroId.NIVELES_RICHARDSON in usa, motivoNo = R.string.dv_no_niveles) { onEntrada(e.copy(niveles = it)) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("dv_calcular")) { Text(stringResource(R.string.dv_calcular), maxLines = 1) }
+                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("dv_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
+            }
+            if (estado.enCurso) {
+                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("dv_progreso"))
+                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("dv_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
+            }
+            (estado.salida as? SalidaDeriv.Terminada)?.let { Resultados(it, guardar) }
+        }
+    }
+}
+
+private fun ayudaDe(m: MetodoId): Int = when (m) {
+    MetodoId.DERIV_DIFERENCIAS -> R.string.dv_ayuda_diferencias
+    MetodoId.DERIV_RICHARDSON -> R.string.dv_ayuda_richardson
+    MetodoId.DERIV_PASO_COMPLEJO -> R.string.dv_ayuda_paso_complejo
+    MetodoId.DERIV_BARRIDO_H -> R.string.dv_ayuda_barrido
+    MetodoId.DERIV_ESQUINAS -> R.string.dv_ayuda_esquinas
+    MetodoId.DERIV_DATOS -> R.string.dv_ayuda_datos
+    MetodoId.DERIV_JACOBIANO -> R.string.dv_ayuda_jacobiano
+    else -> R.string.dv_ayuda_hessiana
+}
+
+@Composable
+private fun textoDelError(e: SalidaDeriv.ErrorEntrada): String {
+    val motivo = when (val m = e.motivo) {
+        Motivo.Falta -> stringResource(R.string.rz_falta)
+        Motivo.NoEsNumero -> stringResource(R.string.rz_no_numero)
+        Motivo.NoEsEntero -> stringResource(R.string.rz_no_entero)
+        is Motivo.Texto -> m.mensaje
+    }
+    return stringResource(R.string.rz_error_campo, stringResource(e.campo.nombre), motivo)
+}
+
+@Composable
+private fun Resultados(s: SalidaDeriv.Terminada, guardar: AccionGuardar?) {
+    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_dv", guardar = guardar)
+    val exito = s.resultado as? Resultado.Exito<*>
+    val valor = exito?.valor
+    when {
+        // el barrido y el tablero de Richardson vienen como traza
+        s.metodo == MetodoId.DERIV_BARRIDO_H || s.metodo == MetodoId.DERIV_RICHARDSON -> s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let {
+            Text(stringResource(if (s.metodo == MetodoId.DERIV_BARRIDO_H) R.string.dv_tabla_barrido else R.string.dv_tabla_richardson), style = MaterialTheme.typography.titleSmall)
+            TablaTraza(it, primeraEntera = s.metodo == MetodoId.DERIV_RICHARDSON, maxFilas = 60)
+        }
+        valor is Valor.Tabla -> {
+            Text(stringResource(R.string.dv_tabla_datos), style = MaterialTheme.typography.titleSmall)
+            TablaTraza(Traza(valor.columnas, List(valor.numFilas) { valor.fila(it) }), primeraEntera = false)
+        }
+        valor is Valor.Matriz -> {
+            Text(stringResource(R.string.dv_tabla_matriz), style = MaterialTheme.typography.titleSmall)
+            val columnas = if (s.variables.size == valor.columnas) s.variables.map { "∂/∂$it" } else List(valor.columnas) { "c${it + 1}" }
+            TablaTraza(Traza(columnas, List(valor.filas) { i -> DoubleArray(valor.columnas) { j -> valor[i, j] } }), primeraEntera = false)
+        }
+    }
+    for (g in s.graficos) {
+        Text(stringResource(g.titulo), style = MaterialTheme.typography.titleSmall)
+        LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
+    }
+}
+
+@Composable
+private fun SelectorMetodo(metodo: MetodoId, onElegir: (MetodoId) -> Unit) {
+    var abierto by remember { mutableStateOf(false) }
+    Column {
+        Text(stringResource(R.string.dv_metodo), style = MaterialTheme.typography.labelMedium)
+        OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("dv_metodo")) { Text(stringResource(metodo.nombreRes()) + "  ▾", maxLines = 1) }
+        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            for (m in METODOS_DERIVACION) {
+                DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; onElegir(m) }, modifier = Modifier.testTag("dv_metodo_${m.name.lowercase()}"))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectorEsquema(esquema: Esquema, habilitado: Boolean, onElegir: (Esquema) -> Unit) {
+    var abierto by remember { mutableStateOf(false) }
+    fun nombre(e: Esquema) = when (e) { Esquema.PROGRESIVA -> R.string.dv_esquema_progresiva; Esquema.REGRESIVA -> R.string.dv_esquema_regresiva; Esquema.CENTRADA -> R.string.dv_esquema_centrada }
+    Column {
+        Text(stringResource(R.string.dv_esquema), style = MaterialTheme.typography.labelMedium)
+        OutlinedButton(onClick = { abierto = true }, enabled = habilitado, modifier = Modifier.fillMaxWidth().testTag("dv_esquema")) { Text(stringResource(nombre(esquema)) + "  ▾", maxLines = 1) }
+        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            for (x in Esquema.entries) {
+                DropdownMenuItem(text = { Text(stringResource(nombre(x))) }, onClick = { abierto = false; onElegir(x) }, modifier = Modifier.testTag("dv_esquema_${x.name.lowercase()}"))
+            }
+        }
+    }
+}

@@ -19,6 +19,14 @@
     <string name="metodo_raices_automatico">Automático protegido</string>
     <string name="metodo_todas_las_raices">Todas las raíces en [a, b]</string>
     <string name="metodo_comparacion_raices">Comparación de métodos de raíces</string>
+    <string name="metodo_deriv_diferencias">Diferencias finitas</string>
+    <string name="metodo_deriv_richardson">Extrapolación de Richardson</string>
+    <string name="metodo_deriv_paso_complejo">Paso complejo</string>
+    <string name="metodo_deriv_barrido_h">Barrido de h</string>
+    <string name="metodo_deriv_esquinas">Detección de esquinas</string>
+    <string name="metodo_deriv_datos">Derivada de datos (ajuste local)</string>
+    <string name="metodo_deriv_jacobiano">Jacobiano</string>
+    <string name="metodo_deriv_hessiana">Hessiana</string>
     <string name="metodo_regiones_atraccion">Regiones de atracción</string>
     <string name="metodo_sensibilidad_raiz">Sensibilidad de la raíz a un parámetro</string>
 
@@ -76,6 +84,7 @@
     <string name="origen_paso_sucesivo">paso sucesivo</string>
     <string name="origen_cota_encierro">cota del encierro</string>
     <string name="origen_cota_teorica">cota teórica</string>
+    <string name="origen_error_estandar">error estándar del ajuste</string>
 
     <!-- Pantalla Entorno -->
     <string name="entorno_titulo">Entorno</string>
@@ -362,5 +371,60 @@
     <string name="cmp_orden">Orden p</string>
     <string name="cmp_tiempo">Tiempo</string>
     <string name="cmp_leyenda">★ menos evaluaciones de f · ◆ referencia (menor residuo; la discrepancia es la distancia a ella) · el cuadrado tiene el color de su curva en la gráfica.</string>
+    <string name="dv_titulo">Derivadas</string>
+    <string name="dv_metodo">Método</string>
+    <string name="dv_funcion">f(variables) =</string>
+    <string name="dv_funcion_jacobiano">F = expresiones separadas por «;»</string>
+    <string name="dv_funcion_ayuda">Ej.: sin(x), x^2*y+exp(z), abs(x). Puedes usar variables y funciones de la sesión.</string>
+    <string name="dv_variables">Variables (con comas)</string>
+    <string name="dv_punto">Punto (valores con comas)</string>
+    <string name="dv_respecto">Derivar respecto a (opcional)</string>
+    <string name="dv_orden">Orden (1 a 4)</string>
+    <string name="dv_esquema">Esquema</string>
+    <string name="dv_esquema_progresiva">Progresiva (hacia delante)</string>
+    <string name="dv_esquema_regresiva">Regresiva (hacia atrás)</string>
+    <string name="dv_esquema_centrada">Centrada</string>
+    <string name="dv_precision">Precisión p</string>
+    <string name="dv_h">Paso h (vacío: automático)</string>
+    <string name="dv_niveles">Niveles de Richardson</string>
+    <string name="dv_tabla">Variable con los datos</string>
+    <string name="dv_grado">Grado local</string>
+    <string name="dv_ventana">Puntos por ventana</string>
+    <string name="dv_calcular">Calcular</string>
+    <string name="dv_no_punto">No se usa: este método trabaja con una tabla de datos.</string>
+    <string name="dv_no_respecto">No se usa: este método no deriva respecto a una sola variable.</string>
+    <string name="dv_no_orden">No se usa: este método calcula la derivada primera (o las segundas de la hessiana).</string>
+    <string name="dv_no_esquema">No se usa: este método siempre emplea diferencias centradas.</string>
+    <string name="dv_no_precision">No se usa: este método fija su propia precisión.</string>
+    <string name="dv_no_h">No se usa: este método no admite un paso manual.</string>
+    <string name="dv_no_niveles">No se usa: solo la extrapolación de Richardson tiene niveles.</string>
+    <string name="dv_ayuda_diferencias">Derivada de orden 1 a 4 por diferencias finitas. Sin h, se busca el paso que minimiza el error estimado.</string>
+    <string name="dv_ayuda_richardson">Diferencias centradas con h, h/2, h/4… y extrapolación: gana varios órdenes de precisión. La precisión del esquema no se elige: sube sola.</string>
+    <string name="dv_ayuda_paso_complejo">Im f(x + ih)/h con h = 1e-20: precisión de máquina, sin restas. Solo vale para expresiones analíticas (sin abs, floor, max…).</string>
+    <string name="dv_ayuda_barrido">Tabla de h, aproximación, discrepancia y redondeo: el error tiene forma de V y el mejor paso está en el fondo.</string>
+    <string name="dv_ayuda_esquinas">Dice si f es derivable en el punto o tiene una esquina, un salto o una derivada infinita.</string>
+    <string name="dv_ayuda_datos">Deriva datos tabulados ajustando un polinomio local a cada ventana de puntos (promedia el ruido). Los datos son una variable de la sesión: una tabla o función tabulada importada de un CSV, o una matriz de 2 columnas (x, y).</string>
+    <string name="dv_ayuda_jacobiano">Matriz de las derivadas parciales de F (una fila por expresión, una columna por variable).</string>
+    <string name="dv_ayuda_hessiana">Matriz de las derivadas segundas parciales de f (simétrica).</string>
+    <string name="dv_campo_funcion">La función</string>
+    <string name="dv_campo_variables">Las variables</string>
+    <string name="dv_campo_punto">El punto</string>
+    <string name="dv_campo_respecto">La variable de derivación</string>
+    <string name="dv_campo_orden">El orden</string>
+    <string name="dv_campo_precision">El orden de precisión</string>
+    <string name="dv_campo_h">El paso h</string>
+    <string name="dv_campo_niveles">Los niveles</string>
+    <string name="dv_campo_tabla">La variable de datos</string>
+    <string name="dv_campo_grado">El grado</string>
+    <string name="dv_campo_ventana">La ventana</string>
+    <string name="dv_tabla_barrido">Barrido de h</string>
+    <string name="dv_tabla_richardson">Tablero de Richardson</string>
+    <string name="dv_tabla_datos">Derivada en cada punto de los datos</string>
+    <string name="dv_tabla_matriz">Matriz calculada (columna = variable)</string>
+    <string name="dv_grafica_tangente">La función y su tangente (línea naranja) en el punto</string>
+    <string name="dv_grafica_barrido">Error según h (escala log-log): azul = truncamiento, rojo = redondeo, verde = total</string>
+    <string name="dv_grafica_esquina">La función cerca del punto, con las tangentes laterales (verde: derecha; morado: izquierda)</string>
+    <string name="dv_grafica_datos">Los datos</string>
+    <string name="dv_grafica_derivada">Su derivada</string>
     <string name="rz_sin_grafica">No hay gráfica del residuo (el residuo fue siempre 0).</string>
 </resources>

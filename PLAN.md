@@ -337,11 +337,31 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 7. La tabla de comparación y la de raíces son desplazables en horizontal; en comparar, la secante usa a y b como puntos iniciales y los abiertos, x₀ (por omisión el punto medio).
 8. Prueba nueva de píxeles (`coloresVisibles`, API ≥ 26) contra la regresión de la 3A (gráfico que tapa la pantalla); se comprobó que falla si se quita el recorte.
 
-### [ ] 4A · Derivadas (1-2)
+### [x] 4A · Derivadas (1-2) — hecha el 2026-11-06
 - **Archivos:** `core/…/deriv/{Stencils,Fornberg,Richardson,PasoAutomatico,BarridoH,PasoComplejo,DeteccionEsquinas,DerivadaDatos,Jacobiano,Hessiana,Parciales}.kt`, `ui/derivadas/*`.
 - **Pruebas:** orden 1 a 4 de cada esquema (pendiente log-log); comprobación posterior con otro paso; paso complejo rechaza `abs`, `floor`, etc.
 - **Referencia:** `sin'(0)`=1; `(x^3)''(2)`=12; `(x^4)''''`=24; `(1/x)'(1e-3)`=-1e6; función de Squire-Trapp en 1.5 (contrastada con `mpmath`); `abs(x)` en 0 detecta esquina.
 - **APK:** módulo Derivadas con barrido de h, CSV y jacobiano/hessiana.
+
+**Resultado de la fase 4A**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1239 pruebas en `:core` y 186 en `:app`; lint sin errores; en dispositivo 118 de 118 en API 24 y en API 37 (22 nuevas: `DerivadasUiTest`, `DerivadasDisenoTest` y `AyudasPixeles` heredado de la 3B).
+- **Diferencias finitas** (`Stencils`, `Fornberg`, `Derivacion`): derivadas de orden 1 a 4, progresivas, regresivas y centradas, con precisión elegible (centradas 2, 4, 6, 8; laterales 1 a 8). Los pesos salen del algoritmo de Fornberg en `BigDecimal` (son los racionales exactos: −1/12, 4/3…). Probado: exactos hasta grado d + p − 1, momentos, pendiente log-log = p en cada esquema, 64 derivadas de referencia de mpmath.
+- **Paso h automático** (`PasoAutomatico` dentro de `Barrido`): barrido de h (40 pasos, mitades de una potencia de 2) y se toma el fondo de la «V» del error estimado (truncamiento + redondeo); no depende de conocer f″ ni f‴. `(1/x)′` en 1e-3 da −1e6 con error relativo 1e-9.
+- **Barrido de h** (`BarridoH`): tabla (h, D(h), discrepancia, redondeo, error) y gráfica log-log de la V.
+- **Richardson** (`Richardson`): tablero con h₀/2ᵏ, criterio de parada de Ridders; gana ≈ 5 órdenes sobre la diferencia centrada con el mismo h₀.
+- **Paso complejo** (`PasoComplejo`, con `CompiladorComplejo`/`FuncionCompleja` nuevos en `expr`): precisión de máquina (error ≤ 4e-16 relativo en las referencias); rechaza lo no analítico con el nombre de la culpable (`abs`, `floor`, `max`, `mod`, `!`, `atan2`…) usando `Analiticidad` (1B); comprueba que Re f(x+ih) = f(x) y contrasta con diferencias finitas de precisión 4.
+- **Detección de esquinas** (`DeteccionEsquinas`): `abs x` en 0 → esquina con derivadas laterales ±1; también saltos (`sign`, `floor`), derivadas infinitas (√|x|, ∛x), bordes del dominio y cocientes sin límite.
+- **Derivada de datos** (`DerivadaDatos`): ajuste polinómico local por QR de Householder (abscisas cualesquiera, ventanas unilaterales en los bordes), con error estándar y comprobación con una ventana mayor.
+- **Parciales, jacobiano y hessiana** (`Parciales`, `Jacobiano`, `Hessiana`): paso por variable (ε^(1/3) y ε^(1/4) × max(|xᵢ|, 1)), error estimado y comprobación con h/2; la hessiana sale simétrica por construcción.
+- **Módulo Derivadas** (Módulos → Derivadas): 8 métodos en un menú, campos que se deshabilitan con su motivo, variables y funciones de la sesión, derivada parcial respecto a la variable elegida, gráficas (tangente, barrido de h, esquina, datos y su derivada) y tablas; «Guardar en variable» en cualquier resultado.
+
+**Decisiones y desviaciones de 4A**
+1. **Condición del jacobiano y la hessiana (SPEC §5)**: se mueve a 6B (necesita la SVD), como ya anunciaba la tabla de ajustes del plan. Hasta entonces el resultado lleva su error estimado y su comprobación con h/2.
+2. **CSV**: la derivada de datos no tiene su propio selector de archivos; usa una variable de la sesión (una tabla o función tabulada importada en Variables y funciones → Importar CSV, o una matriz de 2 columnas). Así reutiliza el selector y la vista previa de la 2C.
+3. Niveles de los `MetodoId` nuevos: diferencias y datos Simple; Richardson, esquinas, jacobiano y hessiana Intermedio; paso complejo y barrido de h Avanzado (PLAN: «Especializados» y «Laboratorios 1D»). El selector llega en 15A.
+4. Una derivada con error estimado > 1e-4·|D| (o con sospecha de esquina) se devuelve como éxito pero con `comprobacion.superada = false` y un aviso que remite a «Detección de esquinas»: no se esconde, y tampoco se convierte en fallo porque el valor sí es un número útil.
+5. `OrigenError` gana `ERROR_ESTANDAR` (error estándar de un ajuste por mínimos cuadrados), que reutilizará la regresión (9B).
+6. El tablero de Richardson se acota con 64 × el mejor paso del barrido para no empezar donde f cambia de escala (p. ej. 1/x en 1e-3); y su error estimado es la cota conservadora |T(k,j) − T(k,j−1)| (con la diferencia diagonal de Ridders, 1/(1+x²) se daba por buena demasiado pronto).
 
 ### [ ] 4B · Integrales: reglas y adaptativos (1)
 - **Archivos:** `core/…/quad/{Rectangulo,PuntoMedio,Trapecio,Simpson,SimpsonAdaptativo,Romberg,GaussLegendre,GaussKronrod,GaussKronrodGlobal,TablaConvergencia}.kt`, `ui/integrales/*`, `dominio/ParametrosMetodo.kt`.

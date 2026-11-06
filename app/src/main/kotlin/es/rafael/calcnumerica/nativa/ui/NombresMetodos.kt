@@ -26,4 +26,12 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.COMPARACION_RAICES -> R.string.metodo_comparacion_raices
     MetodoId.REGIONES_ATRACCION -> R.string.metodo_regiones_atraccion
     MetodoId.SENSIBILIDAD_RAIZ -> R.string.metodo_sensibilidad_raiz
+    MetodoId.DERIV_DIFERENCIAS -> R.string.metodo_deriv_diferencias
+    MetodoId.DERIV_RICHARDSON -> R.string.metodo_deriv_richardson
+    MetodoId.DERIV_PASO_COMPLEJO -> R.string.metodo_deriv_paso_complejo
+    MetodoId.DERIV_BARRIDO_H -> R.string.metodo_deriv_barrido_h
+    MetodoId.DERIV_ESQUINAS -> R.string.metodo_deriv_esquinas
+    MetodoId.DERIV_DATOS -> R.string.metodo_deriv_datos
+    MetodoId.DERIV_JACOBIANO -> R.string.metodo_deriv_jacobiano
+    MetodoId.DERIV_HESSIANA -> R.string.metodo_deriv_hessiana
 }

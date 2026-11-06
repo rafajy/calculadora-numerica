@@ -142,4 +142,5 @@ private fun OrigenError.textoRes(): Int = when (this) {
     OrigenError.PASO_SUCESIVO -> R.string.origen_paso_sucesivo
     OrigenError.COTA_ENCIERRO -> R.string.origen_cota_encierro
     OrigenError.COTA_TEORICA -> R.string.origen_cota_teorica
+    OrigenError.ERROR_ESTANDAR -> R.string.origen_error_estandar
 }

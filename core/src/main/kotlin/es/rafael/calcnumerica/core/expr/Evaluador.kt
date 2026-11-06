@@ -34,6 +34,17 @@ internal class Evaluador(
         override fun hashCode() = 31 * nombre.hashCode() + args.hashCode()
     }
 
+    /** Evalúa [n] con las variables locales [valores] (p. ej. `x` = un complejo): lo usa [FuncionCompleja]. */
+    fun evaluarConLocales(n: Nodo, valores: Map<String, Valor>): Valor {
+        val guardados = locales
+        locales = valores
+        try {
+            return evaluar(n)
+        } finally {
+            locales = guardados
+        }
+    }
+
     fun evaluar(n: Nodo): Valor {
         if (n is Binario) return binario(n)
         ctx.contarEvaluaciones()
