@@ -55,4 +55,19 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.EXPLORADOR_RAICES -> R.string.metodo_explorador_raices
     MetodoId.EXPLORADOR_EXTREMOS -> R.string.metodo_explorador_extremos
     MetodoId.EXPLORADOR_INTERSECCIONES -> R.string.metodo_explorador_intersecciones
+    MetodoId.MATRICES_SUMA -> R.string.metodo_matrices_suma
+    MetodoId.MATRICES_RESTA -> R.string.metodo_matrices_resta
+    MetodoId.MATRICES_PRODUCTO -> R.string.metodo_matrices_producto
+    MetodoId.MATRICES_TRANSPUESTA -> R.string.metodo_matrices_transpuesta
+    MetodoId.MATRICES_POTENCIA -> R.string.metodo_matrices_potencia
+    MetodoId.MATRICES_TRAZA -> R.string.metodo_matrices_traza
+    MetodoId.MATRICES_NORMA -> R.string.metodo_matrices_norma
+    MetodoId.MATRICES_DET -> R.string.metodo_matrices_det
+    MetodoId.MATRICES_INV -> R.string.metodo_matrices_inv
+    MetodoId.MATRICES_LU -> R.string.metodo_matrices_lu
+    MetodoId.MATRICES_QR -> R.string.metodo_matrices_qr
+    MetodoId.MATRICES_QR_PIVOTEO -> R.string.metodo_matrices_qr_pivoteo
+    MetodoId.MATRICES_CHOLESKY -> R.string.metodo_matrices_cholesky
+    MetodoId.MATRICES_LDLT -> R.string.metodo_matrices_ldlt
+    MetodoId.MATRICES_THOMAS -> R.string.metodo_matrices_thomas
 }

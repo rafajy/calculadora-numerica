@@ -1,7 +1,9 @@
 package es.rafael.calcnumerica.core.expr
 
 import es.rafael.calcnumerica.core.common.Exacto
+import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.linalg.LU
 import kotlin.math.abs
 import kotlin.math.floor
 
@@ -247,8 +249,15 @@ internal object Operaciones {
     private fun potenciaMatriz(m: Valor.Matriz, e: Double, pos: Int): Valor {
         if (m.filas != m.columnas) falla(pos, "solo se puede elevar una matriz cuadrada")
         if (e != floor(e)) falla(pos, "el exponente de una matriz debe ser un número entero")
-        if (e < 0) falla(pos, "la potencia negativa de una matriz necesita la inversa (módulo de matrices, aún no disponible)")
-        if (e > 1e9) falla(pos, "el exponente es demasiado grande")
+        if (e > 1e9 || e < -1e9) falla(pos, "el exponente es demasiado grande")
+        if (e < 0) {
+            // A^−k = (A⁻¹)^k: la inversa por LU con pivoteo (error claro si la matriz es singular)
+            val inversa = when (val r = LU.inversa(m)) {
+                is Resultado.Exito -> r.valor.inversa
+                is Resultado.Fallo -> falla(pos, "la matriz no tiene inversa: ${r.error.mensaje}")
+            }
+            return potenciaMatriz(inversa, -e, pos)
+        }
         val n = m.filas
         var resultado: Valor.Matriz = Valor.Matriz(n, n, DoubleArray(n * n) { if (it / n == it % n) 1.0 else 0.0 })
         var base = m

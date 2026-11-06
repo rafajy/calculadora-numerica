@@ -323,11 +323,14 @@ class CalculadoraViewModelTest {
     fun `fijar y quitar recientes desde el ViewModel`() = runBlocking<Unit> {
         val vm = CalculadoraViewModel()
         for (k in 1..7) vm.escribirYCalcular("$k*10")
+        // los recientes se guardan en segundo plano: se espera a ver el último (antes la prueba fallaba de vez en cuando por esa carrera)
+        withTimeout(10_000) { vm.estado.first { e -> e.recientes.any { it.expresion == "7*10" } } }
         assertEquals(5, vm.estado.value.recientes.size)
         val id = vm.estado.value.recientes.last().id
         vm.fijarReciente(id, true)
-        assertEquals(id, vm.estado.value.recientes.first().id)
+        withTimeout(10_000) { vm.estado.first { it.recientes.firstOrNull()?.id == id } }
         vm.quitarReciente(id)
+        withTimeout(10_000) { vm.estado.first { it.recientes.size == 4 } }
         assertEquals(4, vm.estado.value.recientes.size)
     }
 

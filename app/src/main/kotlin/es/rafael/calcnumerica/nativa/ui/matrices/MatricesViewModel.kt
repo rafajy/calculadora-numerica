@@ -1,0 +1,259 @@
+package es.rafael.calcnumerica.nativa.ui.matrices
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import es.rafael.calcnumerica.core.common.ConSalidas
+import es.rafael.calcnumerica.core.common.ContextoCalculo
+import es.rafael.calcnumerica.core.common.ErrorNumerico
+import es.rafael.calcnumerica.core.common.Limites
+import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.common.Trabajo
+import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.expr.Contexto
+import es.rafael.calcnumerica.core.linalg.Cholesky
+import es.rafael.calcnumerica.core.linalg.Generadores
+import es.rafael.calcnumerica.core.linalg.LDLt
+import es.rafael.calcnumerica.core.linalg.LU
+import es.rafael.calcnumerica.core.linalg.Operaciones
+import es.rafael.calcnumerica.core.linalg.QR
+import es.rafael.calcnumerica.core.linalg.QRPivoteo
+import es.rafael.calcnumerica.core.linalg.TipoNorma
+import es.rafael.calcnumerica.nativa.ejecucion.EjecutorCalculos
+import es.rafael.calcnumerica.nativa.ejecucion.EstadoTrabajo
+import es.rafael.calcnumerica.nativa.sesion.SesionCalculo
+import es.rafael.calcnumerica.nativa.ui.raices.InterpreteRaices
+import es.rafael.calcnumerica.nativa.ui.raices.Motivo
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** Las operaciones del módulo Matrices en el orden del menú. */
+val METODOS_MATRICES_PUBLICOS: List<MetodoId> = listOf(
+    MetodoId.MATRICES_DET, MetodoId.MATRICES_INV, MetodoId.MATRICES_SUMA, MetodoId.MATRICES_RESTA, MetodoId.MATRICES_PRODUCTO,
+    MetodoId.MATRICES_TRANSPUESTA, MetodoId.MATRICES_POTENCIA, MetodoId.MATRICES_TRAZA, MetodoId.MATRICES_NORMA,
+    MetodoId.MATRICES_LU, MetodoId.MATRICES_QR, MetodoId.MATRICES_QR_PIVOTEO, MetodoId.MATRICES_CHOLESKY, MetodoId.MATRICES_LDLT,
+)
+
+internal val METODOS_MATRICES: List<MetodoId> get() = METODOS_MATRICES_PUBLICOS
+
+enum class Destino { A, B }
+
+/** Una matriz como el editor la tiene: los TEXTOS de las celdas por filas (cada celda admite una expresión: `1/3`, `pi/2`, una variable…). */
+data class GrillaMatriz(val filas: Int, val columnas: Int, val celdas: List<String>) {
+    init {
+        require(celdas.size == filas * columnas) { "faltan celdas" }
+    }
+
+    fun celda(i: Int, j: Int): String = celdas[i * columnas + j]
+
+    fun con(i: Int, j: Int, texto: String): GrillaMatriz = copy(celdas = celdas.toMutableList().also { it[i * columnas + j] = texto })
+
+    /** El mismo contenido en otras dimensiones: lo que cabe se conserva y las celdas nuevas valen 0. */
+    fun redimensionada(f: Int, c: Int): GrillaMatriz {
+        val nueva = f.coerceIn(1, MAX_LADO)
+        val nuevaC = c.coerceIn(1, MAX_LADO)
+        return GrillaMatriz(nueva, nuevaC, List(nueva * nuevaC) { k -> val i = k / nuevaC; val j = k % nuevaC; if (i < filas && j < columnas) celda(i, j) else "0" })
+    }
+
+    companion object {
+        /** Lado máximo de la matriz que se edita celda a celda (las mayores se usan como variables en la calculadora). */
+        const val MAX_LADO = 10
+
+        fun deValor(m: Valor.Matriz): GrillaMatriz? =
+            if (m.filas > MAX_LADO || m.columnas > MAX_LADO) null else GrillaMatriz(m.filas, m.columnas, List(m.filas * m.columnas) { textoEditable(m[it / m.columnas, it % m.columnas]) })
+
+        fun ceros(f: Int, c: Int) = GrillaMatriz(f, c, List(f * c) { "0" })
+
+        /** Un número como se edita: entero sin «.0», decimal con punto y TODA su precisión. */
+        fun textoEditable(x: Double): String = if (x == Math.rint(x) && Math.abs(x) < 1e15) x.toLong().toString() else x.toString()
+    }
+}
+
+enum class TipoGenerador { IDENTIDAD, DIAGONAL, HILBERT, VANDERMONDE, TRIDIAGONAL, SPD, ALEATORIA }
+
+/** Lo que se pide al generador: [n] (lado), [filas] y [columnas] (solo la aleatoria) y la [semilla] (SPD y aleatoria). Los campos son textos. */
+data class PeticionGenerador(val tipo: TipoGenerador = TipoGenerador.IDENTIDAD, val n: String = "3", val filas: String = "3", val columnas: String = "3", val semilla: String = "1")
+
+data class EntradaMatrices(
+    val operacion: MetodoId = MetodoId.MATRICES_DET,
+    val a: GrillaMatriz = GrillaMatriz(2, 2, listOf("1", "2", "3", "4")),
+    val b: GrillaMatriz = GrillaMatriz(2, 2, listOf("5", "6", "7", "8")),
+    val exponente: String = "2",
+    val norma: TipoNorma = TipoNorma.UNO,
+)
+
+/** Qué no se pudo interpretar: una celda de A o de B, o el exponente ([destino] `null`). */
+data class ErrorEntradaMatriz(val destino: Destino?, val fila: Int, val columna: Int, val motivo: Motivo)
+
+sealed interface SalidaMatrices {
+    data object Nada : SalidaMatrices
+    data class ErrorEntrada(val error: ErrorEntradaMatriz) : SalidaMatrices
+    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long) : SalidaMatrices
+}
+
+data class EstadoMatrices(val entrada: EntradaMatrices = EntradaMatrices(), val salida: SalidaMatrices = SalidaMatrices.Nada, val enCurso: Boolean = false, val mensaje: String? = null)
+
+/** Lo ya interpretado del formulario. */
+internal class PlanMatrices(val metodo: MetodoId, val a: Valor.Matriz, val b: Valor.Matriz?, val k: Int, val norma: TipoNorma) {
+    fun ejecutar(ctx: ContextoCalculo): Resultado<ConSalidas> = when (metodo) {
+        MetodoId.MATRICES_SUMA -> Operaciones.suma(a, b!!, ctx)
+        MetodoId.MATRICES_RESTA -> Operaciones.resta(a, b!!, ctx)
+        MetodoId.MATRICES_PRODUCTO -> Operaciones.producto(a, b!!, ctx)
+        MetodoId.MATRICES_TRANSPUESTA -> Operaciones.transpuesta(a)
+        MetodoId.MATRICES_POTENCIA -> Operaciones.potencia(a, k, ctx)
+        MetodoId.MATRICES_TRAZA -> Operaciones.traza(a)
+        MetodoId.MATRICES_NORMA -> Operaciones.norma(a, norma)
+        MetodoId.MATRICES_DET -> LU.determinante(a, ctx)
+        MetodoId.MATRICES_INV -> LU.inversa(a, ctx)
+        MetodoId.MATRICES_LU -> LU.factorizar(a, ctx)
+        MetodoId.MATRICES_QR -> QR.factorizar(a, ctx)
+        MetodoId.MATRICES_QR_PIVOTEO -> QRPivoteo.factorizar(a, ctx)
+        MetodoId.MATRICES_CHOLESKY -> Cholesky.factorizar(a, ctx)
+        MetodoId.MATRICES_LDLT -> LDLt.factorizar(a, ctx)
+        else -> throw IllegalArgumentException("$metodo no es una operación del módulo Matrices")
+    }
+}
+
+internal object InterpreteMatrices {
+    class Fallo(val error: ErrorEntradaMatriz)
+
+    private class FalloCelda(val error: ErrorEntradaMatriz) : RuntimeException(null, null, false, false)
+
+    /** Cada celda es una expresión numérica (`2`, `1/3`, `pi/2`, `a+1`…); una vacía o no numérica señala SU celda. */
+    fun matriz(g: GrillaMatriz, destino: Destino, contexto: Contexto): Valor.Matriz {
+        val datos = DoubleArray(g.filas * g.columnas)
+        for (i in 0 until g.filas) for (j in 0 until g.columnas) {
+            val t = g.celda(i, j)
+            if (t.isBlank()) throw FalloCelda(ErrorEntradaMatriz(destino, i, j, Motivo.Falta))
+            datos[i * g.columnas + j] = InterpreteRaices.escalar(t, contexto) ?: throw FalloCelda(ErrorEntradaMatriz(destino, i, j, Motivo.NoEsNumero))
+        }
+        return Valor.Matriz(g.filas, g.columnas, datos)
+    }
+
+    fun planear(e: EntradaMatrices, contexto: Contexto): Pair<PlanMatrices?, Fallo?> {
+        val usa = e.operacion.parametros
+        try {
+            val a = matriz(e.a, Destino.A, contexto)
+            val b = if (es.rafael.calcnumerica.core.common.ParametroId.MATRIZ_B in usa) matriz(e.b, Destino.B, contexto) else null
+            var k = 0
+            if (es.rafael.calcnumerica.core.common.ParametroId.EXPONENTE_MATRIZ in usa) {
+                if (e.exponente.isBlank()) throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.Falta))
+                k = e.exponente.trim().toIntOrNull() ?: throw FalloCelda(ErrorEntradaMatriz(null, 0, 0, Motivo.NoEsEntero))
+            }
+            return PlanMatrices(e.operacion, a, b, k, e.norma) to null
+        } catch (f: FalloCelda) {
+            return null to Fallo(f.error)
+        }
+    }
+
+    /** Genera una matriz; devuelve el error del campo mal escrito como texto. */
+    fun generar(p: PeticionGenerador): Pair<Valor.Matriz?, String?> {
+        fun entero(texto: String, nombre: String, min: Int, max: Int): Int? = texto.trim().toIntOrNull()?.takeIf { it in min..max }
+        val lado = GrillaMatriz.MAX_LADO
+        val semilla = p.semilla.trim().toLongOrNull()
+        return when (p.tipo) {
+            TipoGenerador.ALEATORIA -> {
+                val f = entero(p.filas, "filas", 1, lado) ?: return null to "las filas deben ser un entero de 1 a $lado"
+                val c = entero(p.columnas, "columnas", 1, lado) ?: return null to "las columnas deben ser un entero de 1 a $lado"
+                Generadores.aleatoria(f, c, semilla ?: return null to "la semilla debe ser un número entero") to null
+            }
+            else -> {
+                val n = entero(p.n, "n", 1, lado) ?: return null to "n debe ser un entero de 1 a $lado"
+                val m = when (p.tipo) {
+                    TipoGenerador.IDENTIDAD -> Generadores.identidad(n)
+                    TipoGenerador.DIAGONAL -> Generadores.diagonal(DoubleArray(n) { it + 1.0 })
+                    TipoGenerador.HILBERT -> Generadores.hilbert(n)
+                    TipoGenerador.VANDERMONDE -> Generadores.vandermonde(DoubleArray(n) { it + 1.0 })
+                    TipoGenerador.TRIDIAGONAL -> Generadores.tridiagonal(n, -1.0, 2.0, -1.0)
+                    TipoGenerador.SPD -> Generadores.spd(n, semilla ?: return null to "la semilla debe ser un número entero")
+                    TipoGenerador.ALEATORIA -> throw IllegalStateException()
+                }
+                m to null
+            }
+        }
+    }
+}
+
+/** Módulo Matrices (SPEC §9): editor por celdas, generadores, operaciones y descomposiciones; el resultado se guarda como variable. */
+class MatricesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
+    private val ejecutor = EjecutorCalculos(viewModelScope)
+    private val _estado = MutableStateFlow(EstadoMatrices())
+    val estado: StateFlow<EstadoMatrices> = _estado
+    private var observador: Job? = null
+
+    fun cambiar(entrada: EntradaMatrices) = _estado.update { it.copy(entrada = entrada, mensaje = null) }
+
+    private fun grilla(e: EntradaMatrices, d: Destino) = if (d == Destino.A) e.a else e.b
+    private fun conGrilla(e: EntradaMatrices, d: Destino, g: GrillaMatriz) = if (d == Destino.A) e.copy(a = g) else e.copy(b = g)
+
+    fun cambiarCelda(d: Destino, i: Int, j: Int, texto: String) = _estado.update { it.copy(entrada = conGrilla(it.entrada, d, grilla(it.entrada, d).con(i, j, texto)), mensaje = null) }
+
+    fun redimensionar(d: Destino, filas: Int, columnas: Int) = _estado.update { it.copy(entrada = conGrilla(it.entrada, d, grilla(it.entrada, d).redimensionada(filas, columnas)), mensaje = null) }
+
+    /** Rellena A o B con una matriz generada; devuelve el error (en español) si la petición no vale. */
+    fun generar(d: Destino, p: PeticionGenerador): String? {
+        val (m, error) = InterpreteMatrices.generar(p)
+        if (m == null) return error
+        _estado.update { it.copy(entrada = conGrilla(it.entrada, d, GrillaMatriz.deValor(m)!!), mensaje = null, salida = SalidaMatrices.Nada) }
+        return null
+    }
+
+    /** Las matrices guardadas como variables que caben en el editor, con su nombre. */
+    fun variablesMatriz(): List<Pair<String, Valor.Matriz>> =
+        sesion.definiciones.value.variables.mapNotNull { v -> (v.valor as? Valor.Matriz)?.let { m -> v.nombre to m } }
+
+    /** Copia una variable de tipo matriz al editor; devuelve el motivo si no cabe o no existe. */
+    fun cargarVariable(d: Destino, nombre: String): String? {
+        val m = sesion.interprete.valorDe(nombre) as? Valor.Matriz ?: return "«$nombre» no es una matriz"
+        val g = GrillaMatriz.deValor(m) ?: return "«$nombre» es de ${m.filas}×${m.columnas}: el editor admite hasta ${GrillaMatriz.MAX_LADO}×${GrillaMatriz.MAX_LADO}"
+        _estado.update { it.copy(entrada = conGrilla(it.entrada, d, g), mensaje = null) }
+        return null
+    }
+
+    /** Pone un resultado (matriz) como A. Devuelve el motivo si no cabe. */
+    fun usarComoA(m: Valor.Matriz): String? {
+        val g = GrillaMatriz.deValor(m) ?: return "el resultado es de ${m.filas}×${m.columnas}: el editor admite hasta ${GrillaMatriz.MAX_LADO}×${GrillaMatriz.MAX_LADO}"
+        _estado.update { it.copy(entrada = it.entrada.copy(a = g), mensaje = null) }
+        return null
+    }
+
+    fun nombreSugerido(): String = sesion.nombreLibre("M")
+
+    fun guardarComoVariable(nombre: String, valor: Valor, alTerminar: (ErrorNumerico?) -> Unit) {
+        viewModelScope.launch { alTerminar(sesion.guardarComoVariable(nombre, valor)) }
+    }
+
+    /** Guarda la matriz del editor (A o B) como variable; una celda vacía o que no es un número es un error del diálogo. */
+    fun guardarGrilla(d: Destino, nombre: String, alTerminar: (ErrorNumerico?) -> Unit) {
+        val m = try {
+            InterpreteMatrices.matriz(grilla(_estado.value.entrada, d), d, sesion.interprete.contexto)
+        } catch (e: RuntimeException) {
+            alTerminar(ErrorNumerico.ParametroInvalido("matriz ${d.name}", "hay una celda vacía o que no es un número"))
+            return
+        }
+        viewModelScope.launch { alTerminar(sesion.guardarComoVariable(nombre, m)) }
+    }
+
+    fun cancelar() = ejecutor.cancelar()
+
+    fun calcular() {
+        val entrada = _estado.value.entrada
+        val (plan, fallo) = InterpreteMatrices.planear(entrada, sesion.interprete.contexto)
+        if (plan == null) {
+            _estado.update { it.copy(salida = SalidaMatrices.ErrorEntrada(fallo!!.error), enCurso = false) }
+            return
+        }
+        val inicio = System.nanoTime()
+        _estado.update { it.copy(salida = SalidaMatrices.Nada, enCurso = true) }
+        val flujo = ejecutor.lanzar(Trabajo<ConSalidas> { ctx -> plan.ejecutar(ctx) }, Limites.Predeterminados, largo = false)
+        observador?.cancel()
+        observador = viewModelScope.launch {
+            val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
+            _estado.update { it.copy(salida = SalidaMatrices.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L), enCurso = false) }
+        }
+    }
+}

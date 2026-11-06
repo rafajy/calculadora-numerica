@@ -571,4 +571,61 @@
     <string name="gr_exportar_csv">Datos CSV</string>
     <string name="gr_exportado">Guardado.</string>
     <string name="gr_exportar_sin_datos">No hay puntos que exportar.</string>
+
+    <!-- Matrices (fase 6A) -->
+    <string name="metodo_matrices_suma">Suma A + B</string>
+    <string name="metodo_matrices_resta">Resta A − B</string>
+    <string name="metodo_matrices_producto">Producto A · B</string>
+    <string name="metodo_matrices_transpuesta">Transpuesta Aᵀ</string>
+    <string name="metodo_matrices_potencia">Potencia Aᵏ</string>
+    <string name="metodo_matrices_traza">Traza</string>
+    <string name="metodo_matrices_norma">Norma de A</string>
+    <string name="metodo_matrices_det">Determinante det(A)</string>
+    <string name="metodo_matrices_inv">Inversa A⁻¹</string>
+    <string name="metodo_matrices_lu">LU con pivoteo (P·A = L·U)</string>
+    <string name="metodo_matrices_qr">QR de Householder (A = Q·R)</string>
+    <string name="metodo_matrices_qr_pivoteo">QR con pivoteo de columnas (A·P = Q·R)</string>
+    <string name="metodo_matrices_cholesky">Cholesky (A = L·Lᵀ)</string>
+    <string name="metodo_matrices_ldlt">LDLᵀ (A = L·D·Lᵀ)</string>
+    <string name="metodo_matrices_thomas">Algoritmo de Thomas (tridiagonal)</string>
+    <string name="mt_variable_item">%1$s  (%2$d×%3$d)</string>
+    <string name="res_matriz_resumen">matriz %1$d×%2$d (abajo)</string>
+    <string name="mt_titulo">Matrices</string>
+    <string name="mt_operacion">Operación</string>
+    <string name="mt_matriz_a">Matriz A</string>
+    <string name="mt_matriz_b">Matriz B</string>
+    <string name="mt_filas">Filas</string>
+    <string name="mt_columnas">Columnas</string>
+    <string name="mt_mas">+</string>
+    <string name="mt_menos">−</string>
+    <string name="mt_generar">Generar…</string>
+    <string name="mt_cargar">Cargar variable…</string>
+    <string name="mt_guardar_matriz">Guardar como variable</string>
+    <string name="mt_sin_variables">No hay matrices guardadas que quepan en el editor (hasta 10×10). Crea una en la calculadora: A = [[1,2],[3,4]].</string>
+    <string name="mt_solo_a">Esta operación solo usa la matriz A.</string>
+    <string name="mt_ayuda_celdas">Cada celda admite un número o una expresión (1/3, pi/2, una variable).</string>
+    <string name="mt_exponente">Exponente k (entero; negativo: inversa)</string>
+    <string name="mt_norma">Norma</string>
+    <string name="mt_norma_1">Norma 1 (mayor suma por columnas)</string>
+    <string name="mt_norma_inf">Norma ∞ (mayor suma por filas)</string>
+    <string name="mt_norma_fro">Norma de Frobenius</string>
+    <string name="mt_calcular">Calcular</string>
+    <string name="mt_resultado_matriz">%1$s (%2$d×%3$d)</string>
+    <string name="mt_usar_como_a">Usar como A</string>
+    <string name="mt_error_celda">Celda (%1$d, %2$d) de %3$s: %4$s</string>
+    <string name="mt_error_exponente">Exponente: %1$s</string>
+    <string name="mt_gen_titulo">Generar una matriz</string>
+    <string name="mt_gen_destino">Se escribe en la matriz %1$s</string>
+    <string name="mt_gen_identidad">Identidad</string>
+    <string name="mt_gen_diagonal">Diagonal (1, 2, …, n)</string>
+    <string name="mt_gen_hilbert">Hilbert</string>
+    <string name="mt_gen_vandermonde">Vandermonde (puntos 1, 2, …, n)</string>
+    <string name="mt_gen_tridiagonal">Tridiagonal (−1, 2, −1)</string>
+    <string name="mt_gen_spd">Simétrica definida positiva (con semilla)</string>
+    <string name="mt_gen_aleatoria">Aleatoria en [−1, 1) (con semilla)</string>
+    <string name="mt_gen_n">n (lado, de 1 a 10)</string>
+    <string name="mt_gen_filas">Filas (1 a 10)</string>
+    <string name="mt_gen_columnas">Columnas (1 a 10)</string>
+    <string name="mt_gen_semilla">Semilla (entero): la misma da siempre la misma matriz</string>
+    <string name="mt_gen_aplicar">Generar</string>
 </resources>

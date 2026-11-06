@@ -198,4 +198,25 @@ class CoreEnDispositivoTest {
         hilo.join()
         fallo?.let { throw AssertionError("falló en ART: $it", it) }
     }
+
+    @Test
+    fun elAlgebraLinealDaLasMismasReferenciasQueLaJvmYLaMismaSemillaLaMismaMatriz() {
+        // determinante exacto (Bareiss) y por LU, inversa, Cholesky y QR con las referencias analíticas de la fase 6A
+        val a = Valor.Matriz(2, 2, doubleArrayOf(1.0, 2.0, 3.0, 4.0))
+        assertEquals(-2.0, ((es.rafael.calcnumerica.core.linalg.LU.determinante(a) as Resultado.Exito).valor.valor), 0.0)
+        val inv = (es.rafael.calcnumerica.core.linalg.LU.inversa(a) as Resultado.Exito).valor.inversa
+        assertEnUlps(-2.0, inv[0, 0], 8); assertEnUlps(1.5, inv[1, 0], 8); assertEnUlps(-0.5, inv[1, 1], 8)
+        val l = (es.rafael.calcnumerica.core.linalg.Cholesky.factorizar(Valor.Matriz(2, 2, doubleArrayOf(4.0, 2.0, 2.0, 3.0))) as Resultado.Exito).valor.l
+        assertEquals(2.0, l[0, 0], 0.0); assertEquals(1.0, l[1, 0], 0.0); assertEnUlps(Math.sqrt(2.0), l[1, 1], 2)
+        assertIs<ErrorNumerico.NoSPD>(assertIs<Resultado.Fallo>(es.rafael.calcnumerica.core.linalg.Cholesky.factorizar(Valor.Matriz(2, 2, doubleArrayOf(1.0, 2.0, 2.0, 1.0)))).error)
+        val qr = (es.rafael.calcnumerica.core.linalg.QR.factorizar(Valor.Matriz(3, 3, doubleArrayOf(12.0, -51.0, 4.0, 6.0, 167.0, -68.0, -4.0, 24.0, -41.0))) as Resultado.Exito).valor
+        assertEquals(-14.0, qr.r[0, 0], 1e-12); assertEquals(175.0, Math.abs(qr.r[1, 1]), 1e-12)
+        // SplitMix64: la secuencia es la misma en ART que en la JVM (la semilla 0 da 0xE220A8397B1DCDAF)
+        assertEquals(-0x1DDF57C684E23251L, es.rafael.calcnumerica.core.common.Rng(0L).siguienteLong())
+        val m1 = es.rafael.calcnumerica.core.linalg.Generadores.aleatoria(3, 3, 12345L)
+        assertEquals(m1, es.rafael.calcnumerica.core.linalg.Generadores.aleatoria(3, 3, 12345L))
+        // y desde la calculadora: det, trace y A^-1
+        assertEquals(-2.0, escalar("det([[1,2],[3,4]])"))
+        assertEquals(5.0, escalar("trace([[1,2],[3,4]])"))
+    }
 }

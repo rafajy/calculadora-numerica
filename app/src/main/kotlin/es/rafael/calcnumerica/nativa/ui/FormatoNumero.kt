@@ -15,6 +15,15 @@ private val ES: Locale = Locale.forLanguageTag("es-ES")
 fun Double.aTexto(): String =
     if (this == Math.rint(this) && abs(this) < 1e15) toLong().toString() else toString().replace('.', ',')
 
+/** Un número con [n] cifras significativas y coma decimal (para mostrar celdas de una matriz); notación científica fuera de 1e-4…1e7. */
+fun Double.conCifras(n: Int = 6): String {
+    if (this == 0.0) return "0"
+    if (!isFinite()) return toString().replace('.', ',')
+    val a = abs(this)
+    val texto = if (a >= 1e7 || a < 1e-4) String.format(Locale.ROOT, "%.${n - 1}e", this) else java.math.BigDecimal(this).round(java.math.MathContext(n)).stripTrailingZeros().toPlainString()
+    return texto.replace('.', ',')
+}
+
 fun Long.agrupado(): String = NumberFormat.getIntegerInstance(ES).format(this)
 
 fun Double.conDecimales(n: Int): String = String.format(ES, "%.${n}f", this)

@@ -1,7 +1,11 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.Exacto
+import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.linalg.LU
+import es.rafael.calcnumerica.core.linalg.Operaciones as OperacionesLineales
 import kotlin.math.PI
 import kotlin.math.abs
 
@@ -290,6 +294,12 @@ internal object Funciones {
             }
         }
 
+        /** El valor de un resultado de `linalg`, o el error de evaluación con su mensaje (en la posición [p] de la llamada). */
+        fun <V : ConSalidas> unico(nombre: String, r: Resultado<V>, p: Int): V = when (r) {
+            is Resultado.Exito -> r.valor
+            is Resultado.Fallo -> falla(p, "«$nombre»: ${r.error.mensaje}")
+        }
+
         fun sinMatrices(n: String, min: Int, max: Int) {
             m[n] = Funcion(n, min, max) { _, p, _ -> falla(p, "«$n» necesita el módulo de matrices (aún no disponible)") }
         }
@@ -421,10 +431,22 @@ internal object Funciones {
             }
         }
 
-        // álgebra lineal: llegan con el módulo de matrices (fase 6)
-        sinMatrices("det", 1, 1)
+        // álgebra lineal: det y trace desde la fase 6A; rank, cond y matnorm llegan con la SVD (6B)
+        m["det"] = Funcion("det", 1, 1) { a, p, _ ->
+            when (val v = a[0]) {
+                is Valor.Escalar -> v
+                is Valor.Matriz -> Valor.Escalar(unico("det", LU.determinante(v), p).valor)
+                else -> falla(p, "«det» necesita una matriz cuadrada")
+            }
+        }
+        m["trace"] = Funcion("trace", 1, 1) { a, p, _ ->
+            when (val v = a[0]) {
+                is Valor.Escalar -> v
+                is Valor.Matriz -> unico("trace", OperacionesLineales.traza(v), p).valor
+                else -> falla(p, "«trace» necesita una matriz cuadrada")
+            }
+        }
         sinMatrices("rank", 1, 1)
-        sinMatrices("trace", 1, 1)
         sinMatrices("cond", 1, 2)
         sinMatrices("matnorm", 1, 2)
         return m

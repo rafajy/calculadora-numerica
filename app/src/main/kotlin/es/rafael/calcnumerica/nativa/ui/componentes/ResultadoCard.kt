@@ -52,6 +52,8 @@ fun ResultadoCard(
     referencia: Double? = null,
     sufijo: String = "",
     guardar: AccionGuardar? = null,
+    /** Las matrices se resumen como «matriz 4×4» (la pantalla ya las dibuja en una rejilla): evita repetir una pared de números. */
+    resumirMatrices: Boolean = false,
 ) {
     var guardando by remember { mutableStateOf<Valor?>(null) }
     val exito = resultado is Resultado.Exito
@@ -70,8 +72,9 @@ fun ResultadoCard(
                         val v = salida.valor
                         // con varias salidas (p. ej. la raíz y f(raíz)) cada una lleva su nombre, y la principal conserva la etiqueta de siempre
                         val varias = salidas.size > 1
+                        val textoValor = if (resumirMatrices && v is Valor.Matriz) stringResource(R.string.res_matriz_resumen, v.filas, v.columnas) else v.comoTexto()
                         Text(
-                            if (varias) stringResource(R.string.res_salida, salida.nombre, v.comoTexto()) else stringResource(R.string.res_valor, v.comoTexto()),
+                            if (varias) stringResource(R.string.res_salida, salida.nombre, textoValor) else stringResource(R.string.res_valor, textoValor),
                             style = EstiloNumerico,
                             modifier = Modifier.testTag(if (k == 0) "texto_valor$sufijo" else "texto_valor${sufijo}_$k"),
                         )

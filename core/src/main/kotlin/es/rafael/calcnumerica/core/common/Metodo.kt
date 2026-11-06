@@ -72,6 +72,15 @@ enum class ParametroId {
 
     /** Número de puntos de la tabla de la función acumulada. */
     NUM_PUNTOS_SALIDA,
+
+    /** Segunda matriz B de una operación (A + B, A·B…). */
+    MATRIZ_B,
+
+    /** Exponente entero k de A^k (negativo: potencia de la inversa). */
+    EXPONENTE_MATRIZ,
+
+    /** Qué norma de matriz (1, ∞ o Frobenius). */
+    TIPO_NORMA,
 }
 
 private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTOS_ESPECIALES)
@@ -200,6 +209,39 @@ enum class MetodoId(
 
     /** Explorador: puntos donde se cortan dos curvas en [a, b] (raíces de f − g). */
     EXPLORADOR_INTERSECCIONES(Area.COMUN, Nivel.SIMPLE, TOL_RAIZ + ParametroId.INTERVALO),
+
+    // ---------- matrices: operaciones y descomposiciones (fase 6A) ----------
+    MATRICES_SUMA(Area.LINALG, Nivel.SIMPLE, setOf(ParametroId.MATRIZ_B)),
+    MATRICES_RESTA(Area.LINALG, Nivel.SIMPLE, setOf(ParametroId.MATRIZ_B)),
+    MATRICES_PRODUCTO(Area.LINALG, Nivel.SIMPLE, setOf(ParametroId.MATRIZ_B)),
+    MATRICES_TRANSPUESTA(Area.LINALG, Nivel.SIMPLE),
+    MATRICES_POTENCIA(Area.LINALG, Nivel.SIMPLE, setOf(ParametroId.EXPONENTE_MATRIZ)),
+    MATRICES_TRAZA(Area.LINALG, Nivel.SIMPLE),
+    MATRICES_NORMA(Area.LINALG, Nivel.SIMPLE, setOf(ParametroId.TIPO_NORMA)),
+
+    /** Determinante: exacto (Bareiss, BigInteger) si todos los elementos son enteros; si no, por LU con pivoteo parcial. */
+    MATRICES_DET(Area.LINALG, Nivel.SIMPLE),
+
+    /** Inversa por LU con pivoteo parcial. */
+    MATRICES_INV(Area.LINALG, Nivel.SIMPLE),
+
+    /** P·A = L·U con pivoteo parcial por filas (Golub y Van Loan, alg. 3.4.1). */
+    MATRICES_LU(Area.LINALG, Nivel.SIMPLE),
+
+    /** A = Q·R por reflexiones de Householder. */
+    MATRICES_QR(Area.LINALG, Nivel.SIMPLE),
+
+    /** A·P = Q·R con pivoteo de columnas (Businger y Golub, 1965): revela el rango. */
+    MATRICES_QR_PIVOTEO(Area.LINALG, Nivel.INTERMEDIO),
+
+    /** A = L·Lᵀ de una matriz simétrica definida positiva. */
+    MATRICES_CHOLESKY(Area.LINALG, Nivel.SIMPLE),
+
+    /** A = L·D·Lᵀ de una matriz simétrica (sin pivoteo). */
+    MATRICES_LDLT(Area.LINALG, Nivel.INTERMEDIO),
+
+    /** Algoritmo de Thomas para sistemas tridiagonales (O(n), memoria lineal). */
+    MATRICES_THOMAS(Area.LINALG, Nivel.SIMPLE),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

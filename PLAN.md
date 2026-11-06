@@ -458,11 +458,29 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 6. **No se puede probar el selector real** (como en la 2C): se prueba el PNG por separado (firma, tamaño, contenido) y el diálogo del CSV; el recorrido completo con el selector hay que probarlo en el móvil.
 7. Hallado por una prueba en API 24: el marco de la prueba de diseño es más alto que la ventana real y `assertIsDisplayed` falla con lo último del desplazamiento sin que el diseño esté mal; esa comprobación se hace ahora con la geometría dentro del marco.
 
-### [ ] 6A · Matrices: editor, LU, QR, Cholesky (2)
+### [x] 6A · Matrices: editor, LU, QR, Cholesky (2) — hecha el 2026-11-06
 - **Archivos:** `core/…/linalg/{Matriz,Generadores,Operaciones,LU,QRHouseholder,QRPivoteo,Cholesky,LDLt,Thomas,Normas}.kt`, `ui/matrices/{EditorMatriz,OperacionesScreen}.kt`, conexión de `det` y `trace`.
 - **Pruebas:** propiedades con 100 matrices aleatorias de 2×2 a 20×20 con semilla (PA≈LU, QR≈A, Q'Q≈I, A·inv(A)≈I); generador propio de semilla reproducible; escala 1e-8 y 1e8 (singularidad relativa).
 - **Referencia:** `det([[1,2],[3,4]])`=-2; `inv` = [[-2,1],[1.5,-0.5]]; `[[1,2],[2,4]]` da `MatrizSingular`; Cholesky de no SPD da `NoSPD`.
 - **APK:** editor por celdas, generadores, guardar como variable, `det(A)` en la calculadora.
+
+**Resultado de la fase 6A**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1635 pruebas en `:core` y 248 en `:app`; lint sin errores (11 avisos, ninguno de matrices); en dispositivo 164 de 164 en API 24 y en API 37 (9 nuevas: `MatricesUiTest` ×6, `MatricesDisenoTest` ×2 y la de álgebra lineal en `CoreEnDispositivoTest`).
+- **Núcleo `linalg`**: `LU` (pivoteo parcial; determinante; inversa), `QR` (Householder) y `QRPivoteo` (Businger y Golub), `Cholesky`, `LDLt`, `Thomas` (tridiagonal, O(n)), `Operaciones` (A + B, A − B, A·B, Aᵀ, Aᵏ con k negativo, traza, normas 1/∞/Frobenius), `Normas` y `Generadores` (identidad, diagonal, Hilbert, Vandermonde, tridiagonal, SPD y aleatoria con semilla). Generador propio **SplitMix64** (`common/Rng`) con la misma secuencia en la JVM y en ART (probado en las dos).
+- **Pruebas de propiedades con 100 matrices aleatorias de 2 a 20** (semilla fija): P·A ≈ L·U con multiplicadores en [−1, 1]; A·A⁻¹ ≈ I con tolerancia 50·n·ε·κ₁; Q ortogonal y Q·R ≈ A en todas las formas m×n; A·P ≈ Q·R con |rₖₖ| decreciente; A ≈ L·Lᵀ en SPD. Referencias: `det([[1,2],[3,4]])` = −2 EXACTO, su inversa [[−2, 1], [1,5, −0,5]], el QR clásico de Householder, Cholesky `[[25,15,−5],…]` = `[[5,0,0],[3,3,0],[−1,1,3]]`, det de Hilbert 5 = 1/266716800000; `[[1,2],[2,4]]` da `MatrizSingular`; Cholesky de una no SPD da `NoSPD` con su motivo.
+- **Escala 1e-8 y 1e8**: la singularidad es RELATIVA (`|u_kk| ≤ n·ε·max|aᵢⱼ|`), así que multiplicar la matriz por 1e-8 o 1e8 no cambia el veredicto; el rango por QR con pivoteo tampoco.
+- **Calculadora**: `det(A)`, `trace(A)` y `A^-1`/`A^-k` funcionan con literales y con variables de tipo matriz; `rank`, `cond` y `matnorm` siguen «aún no disponible» hasta la SVD (6B).
+- **Módulo Matrices** (Módulos → Matrices): 14 operaciones en un menú que pide solo lo que usan (B solo en suma, resta y producto; exponente solo en la potencia; tipo de norma solo en la norma), editor por celdas (hasta 10×10, cada celda admite una expresión: `1/3`, `pi/2`, una variable), contadores de filas y columnas que conservan lo escrito, generadores con semilla, cargar una variable de tipo matriz, guardar A o B como variable, resultados en rejilla con «Usar como A» y la tarjeta de siempre (residuo, comprobación, avisos) con «Guardar en variable» por cada matriz.
+
+**Decisiones y desviaciones de 6A**
+1. **Determinante exacto con enteros**: si todos los elementos son enteros (|a| ≤ 2⁵³) y n ≤ 40 se calcula con el algoritmo de Bareiss en `BigInteger`: `det([[1,2],[3,4]])` es −2, no −2,0000000000000004 (la eliminación gaussiana daría eso), y `det([[1,2,3],[4,5,6],[7,8,9]])` es 0 exacto, no 6e-16. Con decimales va por LU. Siempre se contrasta con |det| = Π|rₖₖ| del QR.
+2. **LDLᵀ sin pivoteo** (no está en SPEC el de Bunch-Kaufman): un pivote ≈ 0 es `RupturaMetodo` aunque la matriz sea no singular (`[[0,1],[1,0]]`), y avisa de que puede ser inestable en indefinidas. La norma 2 llega con la SVD (6B).
+3. **LU solo cuadradas**; el QR admite cualquier forma m×n. Un determinante que desborda es un error tipado (`ResultadoNoFinito`), no un infinito; el producto de la diagonal se reescala por mantisa y exponente para que `diag(1e200, 1e200, 1e-300)` dé 1e100.
+4. **Editor limitado a 10×10**: las matrices mayores se usan como variables en la calculadora y no se pueden cargar en el editor (se dice por qué). Las columnas del editor se ensanchan según su texto (64 a 170 dp) para que un número generado de 17 cifras se vea entero.
+5. `A^-1` en el evaluador usa la inversa por LU: una matriz singular o casi (pivote relativo) da «la matriz no tiene inversa» con el motivo, y con κ₁ > 1e12 la inversa avisa de cuántas cifras se pierden.
+6. Niveles (selector en 15A): operaciones básicas, determinante, inversa, LU, QR y Cholesky Simple; QR con pivoteo y LDLᵀ Intermedio. `MATRICES_THOMAS` existe como método (lo usarán el spline y los problemas de contorno) pero no tiene pantalla propia.
+7. `ParametroId` gana `MATRIZ_B`, `EXPONENTE_MATRIZ` y `TIPO_NORMA`. Se corrigió una carrera de una prueba antigua de recientes (`CalculadoraViewModelTest`) que fallaba de vez en cuando.
+8. Pendiente de la 6B: kron, expm, SVD, rango, pinv y la condición (hay un κ₁ exacto en la inversa; el κ₂ llega con la SVD).
 
 ### [ ] 6B · SVD, rango, pinv, expm (1-2)
 - **Archivos:** `linalg/{SvdJacobi,Rango,Pseudoinversa,Condicion,Kronecker,PotenciaMatriz,Expm}.kt`, conexión de `rank`, `cond`, `matnorm`; condición en jacobiano/hessiana.
