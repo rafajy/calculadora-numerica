@@ -34,4 +34,15 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.DERIV_DATOS -> R.string.metodo_deriv_datos
     MetodoId.DERIV_JACOBIANO -> R.string.metodo_deriv_jacobiano
     MetodoId.DERIV_HESSIANA -> R.string.metodo_deriv_hessiana
+    MetodoId.INTEG_RECT_IZQUIERDO -> R.string.metodo_integ_rect_izquierdo
+    MetodoId.INTEG_RECT_DERECHO -> R.string.metodo_integ_rect_derecho
+    MetodoId.INTEG_PUNTO_MEDIO -> R.string.metodo_integ_punto_medio
+    MetodoId.INTEG_TRAPECIO -> R.string.metodo_integ_trapecio
+    MetodoId.INTEG_SIMPSON_13 -> R.string.metodo_integ_simpson_13
+    MetodoId.INTEG_SIMPSON_38 -> R.string.metodo_integ_simpson_38
+    MetodoId.INTEG_GAUSS_LEGENDRE5 -> R.string.metodo_integ_gauss_legendre5
+    MetodoId.INTEG_SIMPSON_ADAPTATIVO -> R.string.metodo_integ_simpson_adaptativo
+    MetodoId.INTEG_ROMBERG -> R.string.metodo_integ_romberg
+    MetodoId.INTEG_GK_ADAPTATIVO -> R.string.metodo_integ_gk_adaptativo
+    MetodoId.INTEG_GK_GLOBAL -> R.string.metodo_integ_gk_global
 }

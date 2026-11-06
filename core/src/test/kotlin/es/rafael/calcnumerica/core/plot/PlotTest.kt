@@ -232,3 +232,40 @@ class GraficosDerivadasTest {
         assertNull(GraficosDeriv.datos(doubleArrayOf(1.0), doubleArrayOf(), "y"))
     }
 }
+
+/** Gráficos de integrales (4B). */
+class GraficosIntegralesTest {
+    private fun ctx() = es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados)
+    private val g = es.rafael.calcnumerica.core.roots.FuncionEscalar { kotlin.math.exp(-it * it) }
+
+    @Test
+    fun `la curva de una regla compuesta es log-log y su pendiente es menos el orden`() {
+        val r = es.rafael.calcnumerica.core.quad.Compuestas.integrar(es.rafael.calcnumerica.core.common.MetodoId.INTEG_TRAPECIO, g, 0.0, 1.0, 8, ctx()) as es.rafael.calcnumerica.core.common.Resultado.Exito
+        val escena = GraficosInteg.convergencia(es.rafael.calcnumerica.core.common.MetodoId.INTEG_TRAPECIO, r.traza)!!
+        assertEquals(TipoEscala.LOGARITMICA, escena.ejeX.escala)
+        assertEquals(TipoEscala.LOGARITMICA, escena.ejeY.escala)
+        val l = escena.primitivas.filterIsInstance<Polilinea>().single()
+        val pendiente = (kotlin.math.ln(l.ys[3]) - kotlin.math.ln(l.ys[1])) / (kotlin.math.ln(l.xs[3]) - kotlin.math.ln(l.xs[1]))
+        assertEquals(-2.0, pendiente, 0.15)
+    }
+
+    @Test
+    fun `Romberg dibuja dos curvas y el global la del error contra las evaluaciones`() {
+        val r = es.rafael.calcnumerica.core.quad.Romberg.integrar(es.rafael.calcnumerica.core.roots.FuncionEscalar { kotlin.math.exp(it) }, 0.0, 1.0, es.rafael.calcnumerica.core.quad.ParametrosIntegral(), ctx()) as es.rafael.calcnumerica.core.common.Resultado.Exito
+        assertEquals(2, GraficosInteg.convergencia(es.rafael.calcnumerica.core.common.MetodoId.INTEG_ROMBERG, r.traza)!!.primitivas.filterIsInstance<Polilinea>().size)
+        val s = es.rafael.calcnumerica.core.quad.GaussKronrodGlobal.integrar(es.rafael.calcnumerica.core.roots.FuncionEscalar { Math.sqrt(it) }, 0.0, 1.0, es.rafael.calcnumerica.core.quad.ParametrosIntegral(), ctx()) as es.rafael.calcnumerica.core.common.Resultado.Exito
+        assertNotNull(GraficosInteg.convergencia(es.rafael.calcnumerica.core.common.MetodoId.INTEG_GK_GLOBAL, s.traza))
+        assertNull(GraficosInteg.convergencia(es.rafael.calcnumerica.core.common.MetodoId.INTEG_SIMPSON_ADAPTATIVO, s.traza))
+        assertNull(GraficosInteg.convergencia(es.rafael.calcnumerica.core.common.MetodoId.INTEG_TRAPECIO, null))
+    }
+
+    @Test
+    fun `la funcion lleva la particion como lineas verticales, a lo sumo 150`() {
+        val bordes = DoubleArray(1000) { it / 999.0 }
+        val escena = GraficosInteg.funcion(g, 0.0, 1.0, bordes)!!
+        val verticales = escena.primitivas.filterIsInstance<LineaVertical>().size
+        assertTrue(verticales in 100..150, "$verticales")
+        assertEquals(0, GraficosInteg.funcion(g, 0.0, 1.0, DoubleArray(0))!!.primitivas.filterIsInstance<LineaVertical>().size)
+        assertNull(GraficosInteg.funcion(es.rafael.calcnumerica.core.roots.FuncionEscalar { Double.NaN }, 0.0, 1.0, bordes))
+    }
+}

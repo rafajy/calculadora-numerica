@@ -11,6 +11,7 @@ import es.rafael.calcnumerica.nativa.dominio.RUTA_CALCULADORA
 import es.rafael.calcnumerica.nativa.dominio.RUTA_DIAGNOSTICO
 import es.rafael.calcnumerica.nativa.dominio.RUTA_PROYECTOS
 import es.rafael.calcnumerica.nativa.dominio.RUTA_DERIVADAS
+import es.rafael.calcnumerica.nativa.dominio.RUTA_INTEGRALES
 import es.rafael.calcnumerica.nativa.dominio.RUTA_LABORATORIO
 import es.rafael.calcnumerica.nativa.dominio.RUTA_RAICES
 import es.rafael.calcnumerica.nativa.dominio.RUTA_VARIABLES
@@ -20,6 +21,7 @@ import es.rafael.calcnumerica.nativa.ui.diagnostico.EntornoScreen
 import es.rafael.calcnumerica.nativa.ui.modulos.CatalogoScreen
 import es.rafael.calcnumerica.nativa.ui.proyectos.ProyectosScreen
 import es.rafael.calcnumerica.nativa.ui.derivadas.DerivadasScreen
+import es.rafael.calcnumerica.nativa.ui.integrales.IntegralesScreen
 import es.rafael.calcnumerica.nativa.ui.raices.LaboratorioScreen
 import es.rafael.calcnumerica.nativa.ui.raices.RaicesScreen
 import es.rafael.calcnumerica.nativa.ui.variables.VariablesFuncionesScreen
@@ -33,6 +35,7 @@ object Rutas {
     const val RAICES = RUTA_RAICES
     const val LABORATORIO = RUTA_LABORATORIO
     const val DERIVADAS = RUTA_DERIVADAS
+    const val INTEGRALES = RUTA_INTEGRALES
     const val ENTORNO = "entorno"
 }
 
@@ -57,6 +60,9 @@ fun AppNav(navController: NavHostController = rememberNavController()) {
         }
         composable(Rutas.RAICES) {
             RaicesScreen(onVolver = { navController.popBackStack() }, onLaboratorio = { navController.navigate(Rutas.LABORATORIO) })
+        }
+        composable(Rutas.INTEGRALES) {
+            IntegralesScreen(onVolver = { navController.popBackStack() })
         }
         composable(Rutas.DERIVADAS) {
             DerivadasScreen(onVolver = { navController.popBackStack() })

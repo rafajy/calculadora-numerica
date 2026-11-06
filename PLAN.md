@@ -363,11 +363,29 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 5. `OrigenError` gana `ERROR_ESTANDAR` (error estándar de un ajuste por mínimos cuadrados), que reutilizará la regresión (9B).
 6. El tablero de Richardson se acota con 64 × el mejor paso del barrido para no empezar donde f cambia de escala (p. ej. 1/x en 1e-3); y su error estimado es la cota conservadora |T(k,j) − T(k,j−1)| (con la diferencia diagonal de Ridders, 1/(1+x²) se daba por buena demasiado pronto).
 
-### [ ] 4B · Integrales: reglas y adaptativos (1)
+### [x] 4B · Integrales: reglas y adaptativos (1) — hecha el 2026-11-06
 - **Archivos:** `core/…/quad/{Rectangulo,PuntoMedio,Trapecio,Simpson,SimpsonAdaptativo,Romberg,GaussLegendre,GaussKronrod,GaussKronrodGlobal,TablaConvergencia}.kt`, `ui/integrales/*`, `dominio/ParametrosMetodo.kt`.
 - **Pruebas:** orden de cada regla; nodos y pesos GK15/7 contrastados con `mpmath`; el formulario solo habilita lo que el método usa; comprobación con otra regla; Romberg sin falso «convergido» por aliasing.
 - **Referencia:** `sin` en [0,π] = 2; `exp(-x^2)` en [0,1] = 0.7468241328124270; `cos(100x)` en [0,1] = sin(100)/100; `|x-1|` en [0,2] = 1.
 - **APK:** integrales con tabla y curva de convergencia.
+
+**Resultado de la fase 4B**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1378 pruebas en `:core` y 196 en `:app`; lint sin errores; en dispositivo 128 de 128 en API 24 y en API 37 (10 nuevas: `IntegralesUiTest` y `IntegralesDisenoTest`).
+- **Reglas compuestas** (`Compuestas`, 7 reglas de SPEC §6): rectángulo izquierdo y derecho, punto medio, trapecio, Simpson 1/3, Simpson 3/8 y Gauss-Legendre de 5 puntos, con n subintervalos (n = 1, o el múltiplo mínimo, es la regla simple). Probado: exactas hasta su grado (0, 1, 3 y 9), orden observado 1, 2, 4 y 10 (pendiente log-2 del error al duplicar n), 25 integrales de referencia de mpmath, suma compensada de Neumaier con 1e6 paneles.
+- **Tabla y curva de convergencia** (`TablaConvergencia`): n = m, 2m, 4m…, con la diferencia entre aproximaciones sucesivas y el orden observado; si es menor que el teórico se avisa («el integrando no es suficientemente suave»). El error estimado de I(n) sale de I(2n): |I(2n) − I(n)|·2ᵖ/(2ᵖ − 1).
+- **Gauss-Kronrod 15/7** (`GaussKronrod`, constantes de QUADPACK construidas con mpmath en `tools/referencia/gauss_kronrod.py` y contrastadas): exacta hasta grado 22 (la de 7 hasta 13), error con el estimador de QUADPACK. Tres usos: regla de un panel, **adaptativo local** (cuota de error por longitud) y **global con cola de prioridad** (QAG: se parte siempre la región de mayor error).
+- **Simpson adaptativo** (Lyness 1969, con corrección de Richardson) y **Romberg** (trapecio + extrapolación). Los tres adaptativos y Romberg dan las 25 referencias a 1e-9.
+- **Romberg sin falso «convergido» por aliasing**: antes de aceptar la convergencia se contrasta con una regla independiente (Gauss-Legendre de 5 puntos con un número primo de paneles ≈ n/2). `cos(2π·8x)` en [0,1] tiene T(1) = T(2) = T(4) = T(8) = 1 (la tabla «converge» a 1 con diferencia 0) y la integral es 0: Romberg da 0, avisa del aliasing y, si con los niveles permitidos solo hay aliasing, es un fallo `NoConverge`, no un número.
+- **Comprobación posterior con otra regla** en todos los métodos: Gauss-Kronrod global para los demás y Simpson adaptativo para los de Gauss-Kronrod; pasa si la diferencia es ≤ 5·(errores estimados) + 8ε·∫|f|. Un máximo estrecho que n y 2n trapecios no ven (campana de ancho 0,004 entre nodos) hace que no pase. Si la otra regla no puede ni converger, se dice y no se contrasta.
+- **Módulo Integrales 1D** (Módulos → Integrales 1D): 11 métodos, campos que se deshabilitan con su motivo (n solo en las reglas; tolerancias y subdivisiones en los adaptativos; niveles en Romberg), tabla de convergencia o tablero o partición, curva de convergencia log-log, función con su partición, «Guardar en variable».
+
+**Decisiones y desviaciones de 4B**
+1. **Tolerancia a la escala del problema**: el error pedido es `max(tolAbs, tolRel·|I|, 100·ε·∫|f|)`, con ∫|f| estimada con las propias evaluaciones; así vale con f de 1e-8 y de 1e8 y con integrales que casi se anulan (∫ sin en [0,2π]). Por omisión `tolAbs` = 0 y `tolRel` = 1e-10. Un subintervalo cuyo error ya es el suelo de redondeo (50ε·∫|f| de QUADPACK, o 8ε en Simpson) se acepta: no se puede mejorar.
+2. **Límite del control LOCAL**: con la cuota proporcional a la longitud, una singularidad integrable con exponente débil (x^(−0,4)) no se puede resolver, porque el error de [0, δ] (∝ δ^0,6) supera su cuota (∝ δ) para todo δ. El adaptativo local lo dice (`NoConverge` o función no definida), no inventa; el **global** sí lo resuelve (1/0,6 con error 1e-6). `√x` (exponente 1,5) la resuelven los tres.
+3. Máximo de subdivisiones por omisión 20 000 (un `cos(100x)` con Simpson adaptativo y tolerancia 1e-10 necesita unas 8 000 regiones). Una integral que no llega a la tolerancia con ese máximo es un FALLO con la mejor estimación, nunca un resultado.
+4. Integrales impropias (límites infinitos, singularidades en los extremos con tanh-sinh) y Filon, valor principal, puntos especiales y la función acumulada son de 4C; aquí un extremo infinito da un error claro que remite a esa fase.
+5. `ParametroId` gana `NUM_SUBINTERVALOS` y `MAX_SUBDIVISIONES`; Romberg reutiliza `NIVELES_RICHARDSON`. Niveles: reglas, Simpson adaptativo, Romberg y Gauss-Kronrod adaptativo Simple; Gauss-Kronrod global Avanzado (PLAN: «Especializados»).
+6. No se creó `dominio/ParametrosMetodo.kt`: el descriptor de `MetodoId` (core) ya dice qué parámetros usa cada método y la interfaz lo consume directamente.
 
 ### [ ] 4C · Integrales: casos especiales y acumulada (1-2)
 - **Archivos:** `quad/{TanhSinh,LimitesInfinitos,Filon,ValorPrincipal,PuntosEspeciales,Acumulada}.kt`, ampliación de `ui/integrales/*`.

@@ -51,7 +51,17 @@ enum class ParametroId {
 
     /** Grado del polinomio local y número de puntos de la ventana (derivación de datos). */
     AJUSTE_LOCAL,
+
+    /** Número de subintervalos n de una regla compuesta (n = 1: la regla simple). */
+    NUM_SUBINTERVALOS,
+
+    /** Máximo de subdivisiones de un método adaptativo. */
+    MAX_SUBDIVISIONES,
 }
+
+private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS)
+
+private val INTEG_ADAPTATIVO = setOf(ParametroId.INTERVALO, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_SUBDIVISIONES)
 
 private val DERIV_BASE = setOf(ParametroId.PUNTO_EVALUACION, ParametroId.VARIABLE_PARCIAL)
 
@@ -130,6 +140,19 @@ enum class MetodoId(
 
     /** Hessiana de f: ℝⁿ → ℝ. */
     DERIV_HESSIANA(Area.DERIV, Nivel.INTERMEDIO, setOf(ParametroId.PUNTO_EVALUACION, ParametroId.PASO_H)),
+
+    // ---------- integración 1D (fase 4B) ----------
+    INTEG_RECT_IZQUIERDO(Area.QUAD, Nivel.SIMPLE, INTEG_REGLA),
+    INTEG_RECT_DERECHO(Area.QUAD, Nivel.SIMPLE, INTEG_REGLA),
+    INTEG_PUNTO_MEDIO(Area.QUAD, Nivel.SIMPLE, INTEG_REGLA),
+    INTEG_TRAPECIO(Area.QUAD, Nivel.SIMPLE, INTEG_REGLA),
+    INTEG_SIMPSON_13(Area.QUAD, Nivel.SIMPLE, INTEG_REGLA),
+    INTEG_SIMPSON_38(Area.QUAD, Nivel.SIMPLE, INTEG_REGLA),
+    INTEG_GAUSS_LEGENDRE5(Area.QUAD, Nivel.SIMPLE, INTEG_REGLA),
+    INTEG_SIMPSON_ADAPTATIVO(Area.QUAD, Nivel.SIMPLE, INTEG_ADAPTATIVO),
+    INTEG_ROMBERG(Area.QUAD, Nivel.SIMPLE, setOf(ParametroId.INTERVALO, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA, ParametroId.NIVELES_RICHARDSON)),
+    INTEG_GK_ADAPTATIVO(Area.QUAD, Nivel.SIMPLE, INTEG_ADAPTATIVO),
+    INTEG_GK_GLOBAL(Area.QUAD, Nivel.AVANZADO, INTEG_ADAPTATIVO),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

@@ -1,0 +1,179 @@
+package es.rafael.calcnumerica.nativa.ui.integrales
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.core.common.ParametroId
+import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
+import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
+import es.rafael.calcnumerica.nativa.ui.componentes.TablaTraza
+import es.rafael.calcnumerica.nativa.ui.graficos.LinePlot
+import es.rafael.calcnumerica.nativa.ui.nombreRes
+import es.rafael.calcnumerica.nativa.ui.raices.Motivo
+import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
+
+/** Módulo Integrales 1D (SPEC §6). */
+@Composable
+fun IntegralesScreen(onVolver: () -> Unit, viewModel: IntegralesViewModel = viewModelConSesion { IntegralesViewModel(it) }) {
+    val estado by viewModel.estado.collectAsState()
+    IntegralesContenido(
+        estado = estado,
+        onEntrada = viewModel::cambiar,
+        onCalcular = viewModel::calcular,
+        onCancelar = viewModel::cancelar,
+        onEjemplo = viewModel::ejemplo,
+        guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
+        onVolver = onVolver,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun IntegralesContenido(
+    estado: EstadoInteg,
+    onEntrada: (EntradaInteg) -> Unit,
+    onCalcular: () -> Unit,
+    onCancelar: () -> Unit,
+    onEjemplo: () -> Unit,
+    guardar: AccionGuardar?,
+    onVolver: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val e = estado.entrada
+    val usa = e.metodo.parametros
+    val error = estado.salida as? SalidaInteg.ErrorEntrada
+    @Composable
+    fun campo(etiqueta: Int, valor: String, tag: String, culpable: CampoInteg, mod: Modifier = Modifier, habilitado: Boolean = true, motivoNo: Int? = null, ayuda: Int? = null, alCambiar: (String) -> Unit) {
+        CampoTexto(
+            etiqueta = stringResource(etiqueta), valor = valor, etiquetaTest = tag, modifier = mod, habilitado = habilitado, motivoNo = motivoNo?.let { stringResource(it) },
+            mensajeError = error?.takeIf { it.campo == culpable }?.let { textoDelError(it) }, etiquetaError = "ig_error_entrada", ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
+        )
+    }
+    val tolerancias = ParametroId.TOLERANCIA_RELATIVA in usa
+    Scaffold(
+        modifier = modifier.testTag("pantalla_integrales"),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.ig_titulo)) },
+                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
+            )
+        },
+    ) { relleno ->
+        Column(
+            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
+            Text(stringResource(ayudaDe(e.metodo)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ig_ayuda"))
+            campo(R.string.ig_funcion, e.funcion, "ig_funcion", CampoInteg.FUNCION, ayuda = R.string.ig_funcion_ayuda) { onEntrada(e.copy(funcion = it)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                campo(R.string.ig_a, e.a, "ig_a", CampoInteg.A, Modifier.weight(1f)) { onEntrada(e.copy(a = it)) }
+                campo(R.string.ig_b, e.b, "ig_b", CampoInteg.B, Modifier.weight(1f)) { onEntrada(e.copy(b = it)) }
+            }
+            campo(R.string.ig_n, e.n, "ig_n", CampoInteg.N, habilitado = ParametroId.NUM_SUBINTERVALOS in usa, motivoNo = R.string.ig_no_n) { onEntrada(e.copy(n = it)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                campo(R.string.rz_tol_abs, e.tolAbs, "ig_tol_abs", CampoInteg.TOL_ABS, Modifier.weight(1f), habilitado = tolerancias, motivoNo = R.string.ig_no_tol) { onEntrada(e.copy(tolAbs = it)) }
+                campo(R.string.rz_tol_rel, e.tolRel, "ig_tol_rel", CampoInteg.TOL_REL, Modifier.weight(1f), habilitado = tolerancias, motivoNo = R.string.ig_no_tol) { onEntrada(e.copy(tolRel = it)) }
+            }
+            campo(R.string.ig_max_sub, e.maxSubdivisiones, "ig_max_sub", CampoInteg.MAX_SUB, habilitado = ParametroId.MAX_SUBDIVISIONES in usa, motivoNo = R.string.ig_no_max_sub) { onEntrada(e.copy(maxSubdivisiones = it)) }
+            campo(R.string.ig_niveles, e.niveles, "ig_niveles", CampoInteg.NIVELES, habilitado = ParametroId.NIVELES_RICHARDSON in usa, motivoNo = R.string.ig_no_niveles) { onEntrada(e.copy(niveles = it)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("ig_calcular")) { Text(stringResource(R.string.ig_calcular), maxLines = 1) }
+                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("ig_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
+            }
+            if (estado.enCurso) {
+                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ig_progreso"))
+                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ig_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
+            }
+            (estado.salida as? SalidaInteg.Terminada)?.let { Resultados(it, guardar) }
+        }
+    }
+}
+
+private fun ayudaDe(m: MetodoId): Int = when (m) {
+    MetodoId.INTEG_RECT_IZQUIERDO, MetodoId.INTEG_RECT_DERECHO -> R.string.ig_ayuda_rectangulo
+    MetodoId.INTEG_PUNTO_MEDIO -> R.string.ig_ayuda_punto_medio
+    MetodoId.INTEG_TRAPECIO -> R.string.ig_ayuda_trapecio
+    MetodoId.INTEG_SIMPSON_13 -> R.string.ig_ayuda_simpson_13
+    MetodoId.INTEG_SIMPSON_38 -> R.string.ig_ayuda_simpson_38
+    MetodoId.INTEG_GAUSS_LEGENDRE5 -> R.string.ig_ayuda_gauss_legendre
+    MetodoId.INTEG_SIMPSON_ADAPTATIVO -> R.string.ig_ayuda_simpson_adaptativo
+    MetodoId.INTEG_ROMBERG -> R.string.ig_ayuda_romberg
+    MetodoId.INTEG_GK_ADAPTATIVO -> R.string.ig_ayuda_gk_adaptativo
+    else -> R.string.ig_ayuda_gk_global
+}
+
+@Composable
+private fun textoDelError(e: SalidaInteg.ErrorEntrada): String {
+    val motivo = when (val m = e.motivo) {
+        Motivo.Falta -> stringResource(R.string.rz_falta)
+        Motivo.NoEsNumero -> stringResource(R.string.rz_no_numero)
+        Motivo.NoEsEntero -> stringResource(R.string.rz_no_entero)
+        is Motivo.Texto -> m.mensaje
+    }
+    return stringResource(R.string.rz_error_campo, stringResource(e.campo.nombre), motivo)
+}
+
+@Composable
+private fun Resultados(s: SalidaInteg.Terminada, guardar: AccionGuardar?) {
+    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ig", guardar = guardar)
+    s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
+        val enteros = traza.columnas.firstOrNull().let { it == "n" || it == "k" || it == "subdivisión" }
+        Text(stringResource(tituloTabla(s.metodo)), style = MaterialTheme.typography.titleSmall)
+        TablaTraza(traza, primeraEntera = enteros, maxFilas = 60)
+    }
+    for (g in s.graficos) {
+        Text(stringResource(g.titulo), style = MaterialTheme.typography.titleSmall)
+        LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
+    }
+}
+
+private fun tituloTabla(m: MetodoId): Int = when (m) {
+    MetodoId.INTEG_ROMBERG -> R.string.ig_tabla_romberg
+    MetodoId.INTEG_GK_GLOBAL -> R.string.ig_tabla_global
+    MetodoId.INTEG_SIMPSON_ADAPTATIVO, MetodoId.INTEG_GK_ADAPTATIVO -> R.string.ig_tabla_particion
+    else -> R.string.ig_tabla_convergencia
+}
+
+@Composable
+private fun SelectorMetodo(metodo: MetodoId, onElegir: (MetodoId) -> Unit) {
+    var abierto by remember { mutableStateOf(false) }
+    Column {
+        Text(stringResource(R.string.rz_metodo), style = MaterialTheme.typography.labelMedium)
+        OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("ig_metodo")) { Text(stringResource(metodo.nombreRes()) + "  ▾", maxLines = 1) }
+        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            for (m in METODOS_INTEGRACION) {
+                DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; onElegir(m) }, modifier = Modifier.testTag("ig_metodo_${m.name.lowercase()}"))
+            }
+        }
+    }
+}
