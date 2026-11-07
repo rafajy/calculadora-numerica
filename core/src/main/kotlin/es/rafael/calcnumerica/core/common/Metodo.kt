@@ -105,6 +105,15 @@ enum class ParametroId {
 
     /** Dimensión m del espacio de Krylov de GMRES(m) antes de reiniciar. */
     REINICIO_GMRES,
+
+    /** Las ecuaciones F₁(x) = 0, …, Fₘ(x) = 0 de un sistema no lineal (separadas por «;»; vale «lado = lado»). */
+    ECUACIONES,
+
+    /** Los nombres de las incógnitas de un sistema no lineal. */
+    VARIABLES_SISTEMA,
+
+    /** El nombre del parámetro λ de una continuación F(x, λ) = 0. */
+    PARAMETRO_CONTINUACION,
 }
 
 private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTOS_ESPECIALES)
@@ -120,6 +129,9 @@ private val ITER_SISTEMA = setOf(ParametroId.VECTOR_B, ParametroId.VECTOR_X, Par
 
 /** Lo que piden los métodos para sistemas dispersos: b, tolerancia del error hacia atrás, máximo de iteraciones y precondicionador. */
 private val DISPERSO = setOf(ParametroId.VECTOR_B, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_ITERACIONES, ParametroId.PRECONDICIONADOR)
+
+/** Lo que piden los métodos para sistemas no lineales: las ecuaciones, sus incógnitas, el punto inicial, la reducción exigida del residuo y las iteraciones. */
+private val NO_LINEAL = setOf(ParametroId.ECUACIONES, ParametroId.VARIABLES_SISTEMA, ParametroId.PUNTO_INICIAL, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_ITERACIONES)
 
 private operator fun Set<ParametroId>.plus(p: ParametroId): Set<ParametroId> = this + setOf(p)
 
@@ -372,6 +384,28 @@ enum class MetodoId(
 
     /** Comparación de los cuatro precondicionadores con el método elegido. */
     SPARSE_COMPARAR_PREC(Area.SPARSE, Nivel.AVANZADO, DISPERSO + ParametroId.REINICIO_GMRES),
+
+    // ---------- sistemas no lineales F(x) = 0 (fase 7C) ----------
+    /** Newton con jacobiano central numérico y amortiguación (búsqueda lineal por retroceso sobre ‖F‖₂). */
+    NOLINEAL_NEWTON(Area.NONLINEAR, Nivel.SIMPLE, NO_LINEAL),
+
+    /** Broyden amortiguado: actualiza el jacobiano con una modificación de rango 1 en vez de recalcularlo. */
+    NOLINEAL_BROYDEN(Area.NONLINEAR, Nivel.INTERMEDIO, NO_LINEAL),
+
+    /** Levenberg-Marquardt (Nielsen, 1999): también para más ecuaciones que incógnitas. */
+    NOLINEAL_LM(Area.NONLINEAR, Nivel.INTERMEDIO, NO_LINEAL),
+
+    /** Dogleg de Powell (región de confianza). */
+    NOLINEAL_DOGLEG(Area.NONLINEAR, Nivel.INTERMEDIO, NO_LINEAL),
+
+    /** Comparación de Newton, Broyden, Levenberg-Marquardt y dogleg desde el mismo punto inicial. */
+    NOLINEAL_COMPARAR(Area.NONLINEAR, Nivel.INTERMEDIO, NO_LINEAL),
+
+    /** Continuación en un parámetro: sigue la solución de F(x, λ) = 0 desde λ₀ hasta λ₁. */
+    NOLINEAL_CONTINUACION(
+        Area.NONLINEAR, Nivel.AVANZADO,
+        NO_LINEAL + setOf(ParametroId.PARAMETRO_CONTINUACION, ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS),
+    ),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

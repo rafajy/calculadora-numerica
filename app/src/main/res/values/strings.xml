@@ -733,6 +733,51 @@
     <string name="dp_tabla_leyenda">◆ menor residuo (la referencia). La discrepancia es ‖x − x◆‖∞/‖x◆‖∞.</string>
     <string name="dp_fila_etiqueta">%1$s · %2$s</string>
     <string name="dp_fila_referencia">%1$s · %2$s ◆</string>
+    <string name="metodo_nolineal_newton">Newton amortiguado</string>
+    <string name="metodo_nolineal_broyden">Broyden amortiguado</string>
+    <string name="metodo_nolineal_lm">Levenberg-Marquardt</string>
+    <string name="metodo_nolineal_dogleg">Dogleg (región de confianza)</string>
+    <string name="metodo_nolineal_comparar">Comparar métodos</string>
+    <string name="metodo_nolineal_continuacion">Continuación en un parámetro</string>
+    <string name="ss_no_lineales">Sistemas no lineales F(x) = 0 →</string>
+    <string name="nl_titulo">Sistemas no lineales</string>
+    <string name="nl_ayuda">Resuelve F(x) = 0: escribe las ecuaciones separadas por «;» (vale «lado = lado»), las incógnitas y un punto inicial. El jacobiano se calcula por diferencias centradas. Un residuo pequeño con el jacobiano singular NO certifica una raíz, y el programa lo avisa.</string>
+    <string name="nl_ejemplos">Ejemplos</string>
+    <string name="nl_ej_circulo">Círculo y recta</string>
+    <string name="nl_ej_rosenbrock">Rosenbrock</string>
+    <string name="nl_ej_doble">Raíz doble (aviso)</string>
+    <string name="nl_ej_sin_raiz">Sin raíz real</string>
+    <string name="nl_ej_continuacion">Continuación x² = λ</string>
+    <string name="nl_ecuaciones">Ecuaciones (separadas por «;»)</string>
+    <string name="nl_variables">Incógnitas (separadas por comas)</string>
+    <string name="nl_punto">Punto inicial (un valor por incógnita)</string>
+    <string name="nl_metodo">Método</string>
+    <string name="nl_tolerancia">Reducción exigida del residuo (por ejemplo 1e-10)</string>
+    <string name="nl_max_iter">Máximo de iteraciones</string>
+    <string name="nl_parametro">Nombre del parámetro λ (por ejemplo l)</string>
+    <string name="nl_lambda0">λ inicial</string>
+    <string name="nl_lambda1">λ final</string>
+    <string name="nl_pasos">Pasos iniciales (el paso se adapta)</string>
+    <string name="nl_resolver">Resolver</string>
+    <string name="nl_campo_ecuaciones">Ecuaciones</string>
+    <string name="nl_campo_variables">Incógnitas</string>
+    <string name="nl_campo_punto">Punto inicial</string>
+    <string name="nl_campo_tolerancia">Reducción</string>
+    <string name="nl_campo_max_iter">Máximo de iteraciones</string>
+    <string name="nl_campo_parametro">Parámetro</string>
+    <string name="nl_campo_lambda0">λ inicial</string>
+    <string name="nl_campo_lambda1">λ final</string>
+    <string name="nl_campo_pasos">Pasos</string>
+    <string name="nl_error_campo">%1$s: %2$s</string>
+    <string name="nl_tabla_metodo">Método</string>
+    <string name="nl_tabla_residuo">Residuo ‖F‖₂</string>
+    <string name="nl_tabla_detalle">%1$s iteraciones · %2$s evaluaciones de F · %3$d ms · discrepancia %4$s</string>
+    <string name="nl_tabla_no_aplica">no se aplica: %1$s</string>
+    <string name="nl_tabla_leyenda">◆ menor residuo (la referencia). La discrepancia es ‖x − x◆‖∞/(1 + ‖x◆‖∞).</string>
+    <string name="nl_fila_titulo">■ %1$s</string>
+    <string name="nl_fila_referencia">■ %1$s ◆</string>
+    <string name="nl_rama_titulo">Rama recorrida (%1$d puntos, muestra de %2$d)</string>
+    <string name="nl_rama_fila">λ = %1$s → %2$s</string>
     <string name="mt_titulo">Matrices</string>
     <string name="mt_operacion">Operación</string>
     <string name="mt_matriz_a">Matriz A</string>

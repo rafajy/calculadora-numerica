@@ -102,4 +102,10 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.SPARSE_BICGSTAB -> R.string.metodo_sparse_bicgstab
     MetodoId.SPARSE_COMPARAR -> R.string.metodo_sparse_comparar
     MetodoId.SPARSE_COMPARAR_PREC -> R.string.metodo_sparse_comparar_prec
+    MetodoId.NOLINEAL_NEWTON -> R.string.metodo_nolineal_newton
+    MetodoId.NOLINEAL_BROYDEN -> R.string.metodo_nolineal_broyden
+    MetodoId.NOLINEAL_LM -> R.string.metodo_nolineal_lm
+    MetodoId.NOLINEAL_DOGLEG -> R.string.metodo_nolineal_dogleg
+    MetodoId.NOLINEAL_COMPARAR -> R.string.metodo_nolineal_comparar
+    MetodoId.NOLINEAL_CONTINUACION -> R.string.metodo_nolineal_continuacion
 }

@@ -308,4 +308,24 @@ class CoreEnDispositivoTest {
         val sin = (es.rafael.calcnumerica.core.sparse.Pcg.resolver(a, b) as Resultado.Exito).iteraciones
         assertTrue(ic < sin, "IC(0): $ic frente a $sin")
     }
+
+    @Test
+    fun losSistemasNoLinealesDanEnARTLaRaizDeLosCuatroMetodosYLaContinuacion() {
+        val f = es.rafael.calcnumerica.core.deriv.CampoVectorial { v -> doubleArrayOf(v[0] * v[0] + v[1] * v[1] - 4.0, v[0] - v[1]) }
+        val x0 = doubleArrayOf(1.0, 0.5)
+        val op = es.rafael.calcnumerica.core.nonlinear.OpcionesNoLineales(maxIteraciones = 200)
+        val resultados = listOf(
+            es.rafael.calcnumerica.core.nonlinear.NewtonAmortiguado.resolver(f, x0, op), es.rafael.calcnumerica.core.nonlinear.Broyden.resolver(f, x0, op),
+            es.rafael.calcnumerica.core.nonlinear.LevenbergMarquardt.resolver(f, x0, op), es.rafael.calcnumerica.core.nonlinear.Dogleg.resolver(f, x0, op),
+        )
+        for ((k, r) in resultados.withIndex()) {
+            val e = r as Resultado.Exito
+            assertCercano(Math.sqrt(2.0), e.valor.x[0], tolRel = 1e-8, mensaje = "método $k")
+            assertTrue(e.valor.certificada, "método $k: el jacobiano es regular en la raíz")
+        }
+        val rama = es.rafael.calcnumerica.core.nonlinear.Continuacion.seguir(es.rafael.calcnumerica.core.nonlinear.CampoParametrico { x, l -> doubleArrayOf(x[0] * x[0] - l) }, doubleArrayOf(1.0), 1.0, 4.0) as Resultado.Exito
+        assertCercano(2.0, rama.valor.x[0], tolRel = 1e-8)
+        val doble = es.rafael.calcnumerica.core.nonlinear.NewtonAmortiguado.resolver(es.rafael.calcnumerica.core.deriv.CampoVectorial { v -> doubleArrayOf(v[0] * v[0], v[1] * v[1]) }, doubleArrayOf(1.0, 1.0), es.rafael.calcnumerica.core.nonlinear.OpcionesNoLineales(maxIteraciones = 500)) as Resultado.Exito
+        assertTrue(!doble.valor.certificada, "una raíz doble no se certifica")
+    }
 }

@@ -69,9 +69,10 @@ fun AlgebraMasScreen(onVolver: () -> Unit, viewModel: MatricesViewModel = viewMo
 @Composable
 fun SistemasScreen(
     onVolver: () -> Unit,
+    onNoLineales: (() -> Unit)? = null,
     viewModel: MatricesViewModel = viewModelConSesion { MatricesViewModel(it, METODOS_SISTEMAS_PUBLICOS.first(), EntradaMatrices.ejemploSistemas()) },
 ) {
-    MatricesScreen(onVolver, viewModel, operaciones = METODOS_SISTEMAS_PUBLICOS, titulo = R.string.ss_titulo, etiqueta = "pantalla_sistemas")
+    MatricesScreen(onVolver, viewModel, operaciones = METODOS_SISTEMAS_PUBLICOS, titulo = R.string.ss_titulo, etiqueta = "pantalla_sistemas", onNoLineales = onNoLineales)
 }
 
 /** Módulo Matrices (SPEC §9): editor por celdas, generadores, operaciones y descomposiciones. */
@@ -82,6 +83,7 @@ fun MatricesScreen(
     operaciones: List<MetodoId> = METODOS_MATRICES_PUBLICOS,
     titulo: Int = R.string.mt_titulo,
     etiqueta: String = "pantalla_matrices",
+    onNoLineales: (() -> Unit)? = null,
 ) {
     val estado by viewModel.estado.collectAsState()
     var generando by remember { mutableStateOf<Destino?>(null) }
@@ -106,6 +108,7 @@ fun MatricesScreen(
         operaciones = operaciones,
         titulo = titulo,
         etiqueta = etiqueta,
+        onNoLineales = onNoLineales,
     )
     generando?.let { d ->
         DialogoGenerador(d, onGenerar = { p -> viewModel.generar(d, p).also { error -> if (error == null) { generando = null; aviso = null } } }, onCerrar = { generando = null })
@@ -141,6 +144,7 @@ fun MatricesContenido(
     operaciones: List<MetodoId> = METODOS_MATRICES_PUBLICOS,
     titulo: Int = R.string.mt_titulo,
     etiqueta: String = "pantalla_matrices",
+    onNoLineales: (() -> Unit)? = null,
 ) {
     val e = estado.entrada
     val usa = e.operacion.parametros
@@ -155,6 +159,7 @@ fun MatricesContenido(
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (onNoLineales != null) OutlinedButton(onClick = onNoLineales, modifier = Modifier.fillMaxWidth().testTag("ss_ir_no_lineales")) { Text(stringResource(R.string.ss_no_lineales)) }
             SelectorOperacion(e.operacion, operaciones) { onEntrada(e.copy(operacion = it)) }
             if (e.operacion in METODOS_SISTEMAS_PUBLICOS) Text(stringResource(R.string.ss_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ss_ayuda"))
             Text(stringResource(R.string.mt_ayuda_celdas), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -571,11 +571,28 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 6. **`CampoTexto` admite varias líneas** (`lineas`) para la lista COO.
 7. Aviso de lint nuevo: la línea de información de la matriz (`dp_info`: «N×M con …») que lint querría como plural.
 
-### [ ] 7C · Sistemas no lineales (1-2)
+### [x] 7C · Sistemas no lineales (1-2) — hecha el 2026-11-08
 - **Archivos:** `core/…/nonlinear/{JacobianoCentral,NewtonAmortiguado,Broyden,LevenbergMarquardt,Dogleg,Continuacion}.kt`, `ui/nolineales/*`.
 - **Pruebas:** escala de F; jacobiano singular con residuo pequeño da aviso «no certifica raíz».
 - **Referencia:** `x^2+y^2=4, x=y` desde (1,0.5) → (√2,√2); Rosenbrock como sistema → (1,1); continuación `x^2-λ=0`, λ de 1 a 4 → x=2; `x^2=0, y^2=0` da aviso.
 - **APK:** §10 completo.
+
+**Resultado de la fase 7C**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1763 pruebas en `:core` y 281 en `:app`; lint sin errores (16 avisos: los 15 de la base y un «plural candidato» de un texto nuevo); en dispositivo 198 de 198 en API 24 y en API 37 (`NoLinealesUiTest` 4, `NoLinealesDisenoTest` 1 en tres tamaños × 6 operaciones, y una prueba nueva en `CoreEnDispositivoTest`: los cuatro métodos, la continuación y la raíz doble en ART).
+- **Jacobiano central** (`JacobianoCentral`): columna j = (F(x+hⱼeⱼ) − F(x−hⱼeⱼ))/2hⱼ con hⱼ = ε^(1/3)·máx(|xⱼ|, 1) (2n evaluaciones); exacto a 1e-7 en el ejemplo de la 4A y con variables de 1e8 y 1e-8; `null` si F no está definida alrededor.
+- **Newton amortiguado, Broyden, Levenberg-Marquardt y dogleg**: criterio común = reducción del residuo ‖F(x)‖∞ ≤ tolerancia·‖F(x₀)‖∞, que NO depende de la escala de F (probado a 1e-8, 1 y 1e8: misma raíz y mismas iteraciones ±1 en los cuatro). Probados: el círculo y la recta (√2, √2) desde (1; 0,5), Rosenbrock como sistema (1, 1) desde (−1,2; 1), convergencia cuadrática de Newton cerca de la raíz, Broyden con menos evaluaciones de F que Newton en un sistema de 8 incógnitas, LM con un sistema sobredeterminado compatible (los otros tres piden un sistema cuadrado), y que un sistema sin raíz (x² + 1 = 0) es un `Fallo` con la última aproximación en los cuatro, no un mínimo local presentado como solución.
+- **Un jacobiano singular con residuo pequeño NO certifica una raíz** (`Certificacion`): κ₂(J) por la SVD (singular si σ_mín ≤ máx(m,n)·ε·σ_máx o κ > 1e8) y un paso de Newton extra cuyo cociente ‖F(x−J⁻¹F)‖/‖F(x)‖ debe ser < 0,1 (≈ ‖F‖ en una raíz regular, ≈ ¼ en una doble). `x² = 0, y² = 0` converge, pero con aviso `JACOBIANO_SINGULAR`, comprobación NO superada y SIN error estimado de x; empezar exactamente en la raíz múltiple da «Solución exacta» con el mismo aviso. En una raíz certificada el error estimado es el paso de Newton ‖J⁻¹F‖∞.
+- **Continuación en un parámetro** (`Continuacion`): predictor de secante, corrector de Newton, paso adaptativo (×1,5 si el corrector converge en ≤ 3 iteraciones, ÷2 si falla). `x² − λ = 0`, λ de 1 a 4 → x = 2 con la rama x = √λ en cada punto (también la rama negativa y hacia atrás), y un x₀ fuera de la rama se corrige antes. Un punto de retorno (`x² = λ` hacia λ = −1) detiene la continuación con un `Fallo` que lo dice y la última solución como aproximación parcial.
+- **Comparación** (`CompararNoLineales`): los cuatro métodos con residuo, iteraciones, evaluaciones de F, tiempo y discrepancia con el de menor residuo; lo que no se aplica va con su motivo.
+- **Pantalla «Sistemas no lineales»** (se llega desde el módulo Sistemas de ecuaciones con un botón): ecuaciones separadas por «;» (vale «lado = lado»), incógnitas con los nombres que se quiera, punto inicial, método, reducción exigida, iteraciones, y para la continuación el nombre del parámetro, λ₀, λ₁ y los pasos; cinco ejemplos que rellenan el formulario; tabla de comparación y muestra de la rama recorrida.
+
+**Decisiones y desviaciones de 7C**
+1. **Tolerancia = reducción del residuo** (`ToleranciaRelativa`), no absoluta: es lo que hace que F·1e-8 y F·1e8 den lo mismo. Si el punto inicial ya es casi la raíz y no se puede reducir 10¹⁰ veces, el método se detiene al nivel del redondeo y es éxito (`PrecisionMaquina`) solo si el residuo bajó al menos a √tolerancia·‖F(x₀)‖∞; si no, es fallo.
+2. **Sin Newton clásico sin amortiguar** y sin jacobiano analítico: SPEC pide el numérico, central. Si J es singular en una iteración, Newton da un paso regularizado de Levenberg-Marquardt y avisa.
+3. **Continuación por el parámetro natural, no por longitud de arco**: no pasa un punto de retorno (lo detecta y lo dice). La longitud de arco queda como posible mejora de «Especializados».
+4. **Sin archivo propio por método de álgebra**: `Sistemas.kt` agrupa las opciones, el evaluador con conteo, el jacobiano central, la certificación y los pasos comunes (búsqueda lineal, paso regularizado); la comparación es `CompararNoLineales.kt`.
+5. **Pantalla separada** en `ui/nolineales/` con su `NoLinealesViewModel`, alcanzable desde Sistemas (no hay un módulo nuevo en el catálogo).
+6. Aviso de lint nuevo: la línea de título de la rama («N puntos») que lint querría como plural.
 
 ### [ ] 8A · Optimización sin restricciones (1-2)
 - **Archivos:** `core/…/opt/{Gradiente,NewtonHessiano,Bfgs,NelderMead,Coordenadas,BusquedaLineal,Diagnostico}.kt`, `ui/optimizacion/*`.
