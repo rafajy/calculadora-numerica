@@ -665,6 +665,74 @@
     <string name="rc_propiedades">%1$d×%2$d · rango %3$d · simétrica: %4$s · definida positiva: %5$s · dominante por filas: %6$s · por columnas: %7$s</string>
     <string name="rc_si">sí</string>
     <string name="rc_no">no</string>
+    <string name="metodo_sparse_pcg">Gradiente conjugado precondicionado (PCG)</string>
+    <string name="metodo_sparse_minres">MINRES</string>
+    <string name="metodo_sparse_gmres">GMRES(m)</string>
+    <string name="metodo_sparse_bicgstab">BiCGSTAB</string>
+    <string name="metodo_sparse_comparar">Comparar métodos</string>
+    <string name="metodo_sparse_comparar_prec">Comparar precondicionadores</string>
+    <string name="dp_titulo">Álgebra dispersa</string>
+    <string name="dp_ayuda">Sistemas A·x = b con matrices dispersas (casi todo ceros), guardadas en formato CSR: la memoria crece con los elementos no nulos, no con n². Se resuelven con métodos iterativos de Krylov y se comprueba siempre el residuo verdadero b − A·x.</string>
+    <string name="dp_entrada">Matriz A</string>
+    <string name="dp_entrada_generador">Ejemplo</string>
+    <string name="dp_entrada_tridiagonal">Tridiagonal</string>
+    <string name="dp_entrada_coo">Lista COO</string>
+    <string name="dp_gen_tipo">Ejemplo de matriz</string>
+    <string name="dp_gen_poisson1d">Poisson 1D (SPD, tridiagonal)</string>
+    <string name="dp_gen_poisson2d">Poisson 2D (SPD, malla m×m)</string>
+    <string name="dp_gen_conv">Convección-difusión 1D (no simétrica)</string>
+    <string name="dp_tamano_1d">Incógnitas n</string>
+    <string name="dp_tamano_2d">Lado m de la malla (n = m²)</string>
+    <string name="dp_peclet">Parámetro de convección c (0 = simétrica)</string>
+    <string name="dp_n">Tamaño n</string>
+    <string name="dp_inferior">Diagonal inferior (un número o n−1 separados por comas)</string>
+    <string name="dp_diagonal">Diagonal (un número o n separados por comas)</string>
+    <string name="dp_superior">Diagonal superior (un número o n−1 separados por comas)</string>
+    <string name="dp_coo_ayuda">Una línea por elemento: fila columna valor (desde 1). Los repetidos se suman.</string>
+    <string name="dp_coo">Elementos (fila columna valor)</string>
+    <string name="dp_coo_filas">Filas (vacío: la mayor fila escrita)</string>
+    <string name="dp_coo_columnas">Columnas (vacío: la mayor columna escrita)</string>
+    <string name="dp_b">Vector b</string>
+    <string name="dp_b_unos">b = (1, …, 1)</string>
+    <string name="dp_b_solucion">b = A·(1, …, 1)</string>
+    <string name="dp_b_lista">Escribir b</string>
+    <string name="dp_lista_b">b (n números separados por comas)</string>
+    <string name="dp_b_solucion_ayuda">Con b = A·(1, …, 1) la solución exacta es x = (1, …, 1) y se muestra el error real.</string>
+    <string name="dp_metodo">Método</string>
+    <string name="dp_metodo_base">Método a comparar</string>
+    <string name="dp_precond">Precondicionador</string>
+    <string name="dp_prec_ninguno">Ninguno</string>
+    <string name="dp_prec_jacobi">Jacobi</string>
+    <string name="dp_prec_ilu0">ILU(0)</string>
+    <string name="dp_prec_ic0">IC(0)</string>
+    <string name="dp_tolerancia">Tolerancia del error hacia atrás (por ejemplo 1e-10)</string>
+    <string name="dp_max_iter">Máximo de iteraciones</string>
+    <string name="dp_reinicio">Reinicio m de GMRES(m)</string>
+    <string name="dp_calcular">Resolver</string>
+    <string name="dp_campo_n">Tamaño n</string>
+    <string name="dp_campo_tamano">Tamaño</string>
+    <string name="dp_campo_peclet">Parámetro c</string>
+    <string name="dp_campo_inferior">Diagonal inferior</string>
+    <string name="dp_campo_diagonal">Diagonal</string>
+    <string name="dp_campo_superior">Diagonal superior</string>
+    <string name="dp_campo_coo">Lista COO</string>
+    <string name="dp_campo_coo_filas">Filas</string>
+    <string name="dp_campo_coo_columnas">Columnas</string>
+    <string name="dp_campo_lista_b">b</string>
+    <string name="dp_campo_tolerancia">Tolerancia</string>
+    <string name="dp_campo_max_iter">Máximo de iteraciones</string>
+    <string name="dp_campo_reinicio">Reinicio</string>
+    <string name="dp_error_campo">%1$s: %2$s</string>
+    <string name="dp_error_linea">Línea %1$d de la lista COO: %2$s</string>
+    <string name="dp_info">A: %1$d×%2$d con %3$d no nulos (densidad %4$s %%), %5$d celdas de memoria; una matriz densa del mismo tamaño necesitaría %6$s celdas.</string>
+    <string name="dp_error_conocido">Error frente a la solución conocida x = (1, …, 1): %1$s</string>
+    <string name="dp_tabla_fila">Combinación</string>
+    <string name="dp_tabla_residuo">Residuo</string>
+    <string name="dp_tabla_detalle">%1$s iteraciones · %2$s productos A·v · %3$d ms · discrepancia %4$s</string>
+    <string name="dp_tabla_no_aplica">no se aplica: %1$s</string>
+    <string name="dp_tabla_leyenda">◆ menor residuo (la referencia). La discrepancia es ‖x − x◆‖∞/‖x◆‖∞.</string>
+    <string name="dp_fila_etiqueta">%1$s · %2$s</string>
+    <string name="dp_fila_referencia">%1$s · %2$s ◆</string>
     <string name="mt_titulo">Matrices</string>
     <string name="mt_operacion">Operación</string>
     <string name="mt_matriz_a">Matriz A</string>

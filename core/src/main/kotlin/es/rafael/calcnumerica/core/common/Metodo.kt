@@ -99,6 +99,12 @@ enum class ParametroId {
 
     /** Factor de relajación ω de SOR (0 < ω < 2). */
     OMEGA,
+
+    /** Precondicionador de un sistema disperso: ninguno, Jacobi, ILU(0) o IC(0). */
+    PRECONDICIONADOR,
+
+    /** Dimensión m del espacio de Krylov de GMRES(m) antes de reiniciar. */
+    REINICIO_GMRES,
 }
 
 private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTOS_ESPECIALES)
@@ -111,6 +117,9 @@ private val TOL_RAIZ = setOf(ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERA
 
 /** Lo que piden los métodos iterativos de sistemas: b, x₀ opcional, tolerancia del error hacia atrás y máximo de iteraciones. */
 private val ITER_SISTEMA = setOf(ParametroId.VECTOR_B, ParametroId.VECTOR_X, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_ITERACIONES)
+
+/** Lo que piden los métodos para sistemas dispersos: b, tolerancia del error hacia atrás, máximo de iteraciones y precondicionador. */
+private val DISPERSO = setOf(ParametroId.VECTOR_B, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_ITERACIONES, ParametroId.PRECONDICIONADOR)
 
 private operator fun Set<ParametroId>.plus(p: ParametroId): Set<ParametroId> = this + setOf(p)
 
@@ -344,6 +353,25 @@ enum class MetodoId(
 
     /** Diagnóstico de una solución x dada: residuo, error hacia atrás, cota y error relativo. */
     SISTEMAS_DIAGNOSTICO(Area.LINALG, Nivel.SIMPLE, setOf(ParametroId.VECTOR_B, ParametroId.VECTOR_X)),
+
+    // ---------- sistemas dispersos (fase 7B) ----------
+    /** Gradiente conjugado precondicionado (A simétrica definida positiva, precondicionador SPD: Jacobi o IC(0)). */
+    SPARSE_PCG(Area.SPARSE, Nivel.AVANZADO, DISPERSO),
+
+    /** MINRES de Paige y Saunders: A simétrica, también indefinida. */
+    SPARSE_MINRES(Area.SPARSE, Nivel.AVANZADO, DISPERSO),
+
+    /** GMRES(m) con reinicio y precondicionamiento por la derecha: A cualquiera. */
+    SPARSE_GMRES(Area.SPARSE, Nivel.AVANZADO, DISPERSO + ParametroId.REINICIO_GMRES),
+
+    /** BiCGSTAB de van der Vorst con precondicionamiento por la derecha: A cualquiera. */
+    SPARSE_BICGSTAB(Area.SPARSE, Nivel.AVANZADO, DISPERSO),
+
+    /** Comparación de PCG, MINRES, GMRES y BiCGSTAB con el precondicionador elegido. */
+    SPARSE_COMPARAR(Area.SPARSE, Nivel.AVANZADO, DISPERSO + ParametroId.REINICIO_GMRES),
+
+    /** Comparación de los cuatro precondicionadores con el método elegido. */
+    SPARSE_COMPARAR_PREC(Area.SPARSE, Nivel.AVANZADO, DISPERSO + ParametroId.REINICIO_GMRES),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

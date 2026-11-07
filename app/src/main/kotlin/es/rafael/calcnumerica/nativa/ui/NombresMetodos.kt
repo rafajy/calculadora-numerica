@@ -96,4 +96,10 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.SISTEMAS_RECOMENDADOR -> R.string.metodo_sistemas_recomendador
     MetodoId.SISTEMAS_COMPARAR -> R.string.metodo_sistemas_comparar
     MetodoId.SISTEMAS_DIAGNOSTICO -> R.string.metodo_sistemas_diagnostico
+    MetodoId.SPARSE_PCG -> R.string.metodo_sparse_pcg
+    MetodoId.SPARSE_MINRES -> R.string.metodo_sparse_minres
+    MetodoId.SPARSE_GMRES -> R.string.metodo_sparse_gmres
+    MetodoId.SPARSE_BICGSTAB -> R.string.metodo_sparse_bicgstab
+    MetodoId.SPARSE_COMPARAR -> R.string.metodo_sparse_comparar
+    MetodoId.SPARSE_COMPARAR_PREC -> R.string.metodo_sparse_comparar_prec
 }

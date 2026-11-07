@@ -25,6 +25,7 @@ import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ui.aTexto
 import es.rafael.calcnumerica.nativa.ui.comoTexto
+import es.rafael.calcnumerica.nativa.ui.comoTextoResumido
 import es.rafael.calcnumerica.nativa.ui.exactoComoTexto
 import es.rafael.calcnumerica.nativa.ui.conDecimales
 import es.rafael.calcnumerica.nativa.ui.nombreRes
@@ -54,6 +55,8 @@ fun ResultadoCard(
     guardar: AccionGuardar? = null,
     /** Las matrices se resumen como «matriz 4×4» (la pantalla ya las dibuja en una rejilla): evita repetir una pared de números. */
     resumirMatrices: Boolean = false,
+    /** Los vectores largos se resumen con sus primeros y últimos elementos (sistemas dispersos: cientos de miles de componentes). */
+    resumirVectores: Boolean = false,
 ) {
     var guardando by remember { mutableStateOf<Valor?>(null) }
     val exito = resultado is Resultado.Exito
@@ -72,7 +75,7 @@ fun ResultadoCard(
                         val v = salida.valor
                         // con varias salidas (p. ej. la raíz y f(raíz)) cada una lleva su nombre, y la principal conserva la etiqueta de siempre
                         val varias = salidas.size > 1
-                        val textoValor = if (resumirMatrices && v is Valor.Matriz) stringResource(R.string.res_matriz_resumen, v.filas, v.columnas) else v.comoTexto()
+                        val textoValor = if (resumirMatrices && v is Valor.Matriz) stringResource(R.string.res_matriz_resumen, v.filas, v.columnas) else if (resumirVectores) v.comoTextoResumido() else v.comoTexto()
                         Text(
                             if (varias) stringResource(R.string.res_salida, salida.nombre, textoValor) else stringResource(R.string.res_valor, textoValor),
                             style = EstiloNumerico,
@@ -117,7 +120,7 @@ fun ResultadoCard(
                 is Resultado.Fallo -> {
                     Text(stringResource(R.string.res_titulo_fallo), style = MaterialTheme.typography.titleMedium)
                     Text(resultado.error.mensaje, modifier = Modifier.testTag("texto_error$sufijo"))
-                    resultado.mejorParcial?.let { Text(stringResource(R.string.res_parcial, it.comoTexto()), style = EstiloNumerico) }
+                    resultado.mejorParcial?.let { Text(stringResource(R.string.res_parcial, if (resumirVectores) it.comoTextoResumido() else it.comoTexto()), style = EstiloNumerico) }
                     Text(stringResource(R.string.res_evaluaciones, resultado.evaluaciones))
                 }
             }

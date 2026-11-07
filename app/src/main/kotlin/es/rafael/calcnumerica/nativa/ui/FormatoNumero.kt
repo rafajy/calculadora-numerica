@@ -66,6 +66,18 @@ fun Valor.comoExpresion(): String? = when (this) {
     else -> null
 }
 
+/**
+ * Como [comoTexto], pero un vector de más de [maximo] elementos se resume con sus primeros y últimos (`[1, 2, 3, …, 98, 99, 100] (100 elementos)`): los
+ * resultados de los sistemas dispersos tienen cientos de miles de componentes y no caben en pantalla; «Guardar en variable» conserva el vector entero.
+ */
+fun Valor.comoTextoResumido(maximo: Int = 12): String {
+    if (this !is Valor.Vector || tamano <= maximo) return comoTexto()
+    val k = maximo / 2
+    val ini = (0 until k).joinToString(", ") { this[it].aTexto() }
+    val fin = (tamano - k until tamano).joinToString(", ") { this[it].aTexto() }
+    return "[$ini, …, $fin] ($tamano elementos)"
+}
+
 /** Presentación provisional de un [Valor]; el formato final (redondeo, notación) llega en la fase 2B. */
 fun Valor.comoTexto(): String = when (this) {
     is Valor.Escalar -> valor.aTexto()

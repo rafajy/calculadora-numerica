@@ -548,11 +548,28 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 6. **Condicionamiento y sensibilidad (SPEC §10)** se cubren con κ₂ y la cota en cada resolución más `MATRICES_PERTURBACION` en el menú; no hay una pantalla aparte.
 7. Editor limitado a 10×10 (como Matrices); sistemas mayores se tratarán con los dispersos de la 7B.
 
-### [ ] 7B · Dispersos (1-2)
+### [x] 7B · Dispersos (1-2) — hecha el 2026-11-07
 - **Archivos:** `core/…/sparse/{Coo,Csr,Gmres,BiCgStab,Pcg,Minres,PrecJacobi,Ilu0,Ic0}.kt`, `ui/sistemas/DispersosScreen.kt`.
 - **Pruebas:** residuo verdadero recalculado en todos; ruptura tipada; IC(0) en no SPD da error; memoria proporcional a nnz.
 - **Referencia:** Poisson 1D y 2D (solución fabricada); MINRES con simétrica indefinida; matriz no simétrica de convección-difusión.
 - **APK:** COO, tridiagonal, métodos y precondicionadores.
+
+**Resultado de la fase 7B**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1749 pruebas en `:core` y 274 en `:app`; lint sin errores (15 avisos: los 14 de la base y un «plural candidato» de un texto nuevo); en dispositivo 192 de 192 en API 24 y en API 37 (`DispersosUiTest` 5, `DispersosDisenoTest` 1 en tres tamaños × 3 modos de entrada × 6 operaciones, y una prueba nueva en `CoreEnDispositivoTest`: los cuatro métodos con solución fabricada en ART).
+- **Matrices** (`Csr`, `Coo`, `Dispersas`): CSR con las columnas ordenadas por fila (≈ 2·nnz + n celdas, no n²); COO suma los duplicados y rechaza índices fuera de rango, NaN y listas de longitud distinta; tridiagonal (constantes o tres listas) y generadores de Poisson 1D/2D y de convección-difusión no simétrica. Una densa de 300 000×300 000 se rechaza antes de reservarla (`aDensa` y GMRES con demasiadas direcciones lo piden al límite de celdas, error tipado de memoria); n = 300 000 cabe y se resuelve en 1-2 pasos con IC(0).
+- **Métodos** (`Pcg`, `Minres`, `Gmres`, `BiCgStab`): el criterio es el error hacia atrás η = ‖b−Ax‖∞/(‖A‖∞‖x‖∞+‖b‖∞) con el residuo VERDADERO recalculado al cumplirse la estimación de la recurrencia; si el verdadero no cumple (deriva por redondeo) se reinicia (PCG, BiCGSTAB) o se exige más (MINRES), y GMRES lo comprueba al inicio de cada ciclo. Probado en las 4×4 combinaciones con Poisson 1D (solución fabricada pseudoaleatoria, η calculado aparte con la matriz densa), Poisson 2D (IC(0) reduce las iteraciones del CG a menos de 6/10; Jacobi no cambia nada porque la diagonal es constante), MINRES con una simétrica indefinida (≤ n pasos) y convección-difusión no simétrica (GMRES(20) y BiCGSTAB convergen; PCG da `NoSPD` y MINRES `ProblemaIncompatible`). Rupturas tipadas: dirección de curvatura negativa en PCG, ρ ≈ 0 y r̂ᵀv ≈ 0 en BiCGSTAB. Escala 1e-8 y 1e8.
+- **Precondicionadores** (`Precondicionadores`): Jacobi, ILU(0) (cero relleno, LU exacta si la matriz es tridiagonal) e IC(0) (Cholesky incompleto; exacto en una tridiagonal SPD). IC(0) en una matriz no simétrica o no definida positiva es `NoSPD` con el pivote; ILU(0) y Jacobi con un cero en la diagonal son `RupturaMetodo`.
+- **Comparación** (`CompararDispersos`): métodos con el precondicionador elegido, o precondicionadores con el método elegido; cada fila con residuo, iteraciones, productos A·v, tiempo y discrepancia con la de menor residuo; lo que no se aplica lleva su motivo.
+- **Módulo «Álgebra dispersa»** (nivel Avanzado, `DispersosScreen`): entrada por ejemplo (Poisson 1D/2D, convección-difusión), tridiagonal o lista COO («fila columna valor»), b = A·(1,…,1) (muestra el error real frente a x = 1), b = 1 o b escrito; los cuatro métodos y las dos comparaciones; precondicionador, tolerancia, iteraciones y reinicio de GMRES(m) solo donde se usan; los vectores largos se resumen en pantalla («[…] (2500 elementos)») y «Guardar en variable» guarda el entero; muestra n, nnz y la memoria frente a una densa.
+
+**Decisiones y desviaciones de 7B**
+1. **Archivos agrupados**: `Csr.kt` (CSR, COO y generadores), `Precondicionadores.kt` (los tres) y `Krylov.kt` (los cuatro métodos); la pantalla vive en `ui/dispersos/`, no en `ui/sistemas/`, con su propio `DispersosViewModel`.
+2. **ILU(0) no se acepta con PCG ni MINRES** (no es simétrico): error tipado que remite a Jacobi o IC(0); sirve a GMRES y BiCGSTAB. Jacobi con diagonal no positiva tampoco vale para ellos.
+3. **GMRES usa memoria (m+1)·n**: con n grande y m = 30 puede superar el límite de 5·10⁶ celdas y se rechaza con el mensaje de memoria; hay que bajar m. Con m pequeño puede estancarse y entonces es un fallo («pruebe un reinicio mayor»), nunca un resultado.
+4. **El «máximo de iteraciones»** cuenta pasos de Arnoldi en GMRES y de Lanczos/CG en el resto; BiCGSTAB hace dos productos A·v por iteración (la columna «productos A·v» lo muestra).
+5. **Entrada**: una lista COO es texto (una línea por elemento, `#` empieza un comentario); para tamaños grandes están los ejemplos y la tridiagonal. No se importan matrices desde CSV todavía.
+6. **`CampoTexto` admite varias líneas** (`lineas`) para la lista COO.
+7. Aviso de lint nuevo: la línea de información de la matriz (`dp_info`: «N×M con …») que lint querría como plural.
 
 ### [ ] 7C · Sistemas no lineales (1-2)
 - **Archivos:** `core/…/nonlinear/{JacobianoCentral,NewtonAmortiguado,Broyden,LevenbergMarquardt,Dogleg,Continuacion}.kt`, `ui/nolineales/*`.

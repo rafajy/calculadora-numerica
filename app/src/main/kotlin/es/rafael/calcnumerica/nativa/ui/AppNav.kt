@@ -14,6 +14,7 @@ import es.rafael.calcnumerica.nativa.dominio.RUTA_DERIVADAS
 import es.rafael.calcnumerica.nativa.dominio.RUTA_GRAFICOS
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ALGEBRA_MAS
 import es.rafael.calcnumerica.nativa.dominio.RUTA_SISTEMAS
+import es.rafael.calcnumerica.nativa.dominio.RUTA_ALGEBRA_DISPERSA
 import es.rafael.calcnumerica.nativa.dominio.RUTA_MATRICES
 import es.rafael.calcnumerica.nativa.dominio.RUTA_INTEGRALES
 import es.rafael.calcnumerica.nativa.dominio.RUTA_LABORATORIO
@@ -29,6 +30,7 @@ import es.rafael.calcnumerica.nativa.ui.graficos.GraficosScreen
 import es.rafael.calcnumerica.nativa.ui.matrices.AlgebraMasScreen
 import es.rafael.calcnumerica.nativa.ui.matrices.MatricesScreen
 import es.rafael.calcnumerica.nativa.ui.matrices.SistemasScreen
+import es.rafael.calcnumerica.nativa.ui.dispersos.DispersosScreen
 import es.rafael.calcnumerica.nativa.ui.integrales.IntegralesScreen
 import es.rafael.calcnumerica.nativa.ui.raices.LaboratorioScreen
 import es.rafael.calcnumerica.nativa.ui.raices.RaicesScreen
@@ -48,6 +50,7 @@ object Rutas {
     const val MATRICES = RUTA_MATRICES
     const val ALGEBRA_MAS = RUTA_ALGEBRA_MAS
     const val SISTEMAS = RUTA_SISTEMAS
+    const val ALGEBRA_DISPERSA = RUTA_ALGEBRA_DISPERSA
     const val ENTORNO = "entorno"
 }
 
@@ -78,6 +81,9 @@ fun AppNav(navController: NavHostController = rememberNavController()) {
         }
         composable(Rutas.DERIVADAS) {
             DerivadasScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.ALGEBRA_DISPERSA) {
+            DispersosScreen(onVolver = { navController.popBackStack() })
         }
         composable(Rutas.SISTEMAS) {
             SistemasScreen(onVolver = { navController.popBackStack() })

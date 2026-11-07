@@ -3,6 +3,7 @@ package es.rafael.calcnumerica.nativa
 import es.rafael.calcnumerica.core.common.Exacto
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.nativa.ui.comoTexto
+import es.rafael.calcnumerica.nativa.ui.comoTextoResumido
 import es.rafael.calcnumerica.nativa.ui.exactoComoTexto
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -20,6 +21,13 @@ class FormatoNumeroTest {
         val v = Valor.VectorComplejo(doubleArrayOf(3.0, 1.0, 0.5), doubleArrayOf(0.0, -0.0, -2.0))
         assertEquals("[3, 1, 0,5 − 2i]", v.comoTexto())
         assertEquals("[1 + 1i, 1 − 1i]", Valor.VectorComplejo(doubleArrayOf(1.0, 1.0), doubleArrayOf(1.0, -1.0)).comoTexto())
+    }
+
+    @Test
+    fun `un vector largo se resume con sus primeros y ultimos elementos y uno corto se muestra entero`() {
+        val largo = Valor.Vector(DoubleArray(100) { it + 1.0 })
+        assertEquals("[1, 2, 3, 4, 5, 6, …, 95, 96, 97, 98, 99, 100] (100 elementos)", largo.comoTextoResumido())
+        assertEquals("[1, 2, 3]", Valor.Vector(doubleArrayOf(1.0, 2.0, 3.0)).comoTextoResumido())
     }
 
     @Test

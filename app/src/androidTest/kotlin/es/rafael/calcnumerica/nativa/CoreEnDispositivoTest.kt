@@ -286,4 +286,26 @@ class CoreEnDispositivoTest {
         val esperado = refs.SISTEMAS_X.getValue("ajuste6x3")
         for (i in 0 until 3) assertCercano(esperado[i], x[i], tolRel = 1e-12, tolAbs = 1e-14)
     }
+
+    @Test
+    fun losSistemasDispersosDanEnARTLaSolucionFabricadaConElResiduoVerdadero() {
+        val a = (es.rafael.calcnumerica.core.sparse.Dispersas.poisson2D(25)).csr!!
+        val rng = es.rafael.calcnumerica.core.common.Rng(11L)
+        val xs = DoubleArray(a.filas) { 1.0 + rng.siguienteDouble(-1.0, 1.0) }
+        val b = a.multiplicar(xs)
+        val metodos = listOf<(es.rafael.calcnumerica.core.sparse.OpcionesDispersas) -> Resultado<es.rafael.calcnumerica.core.linalg.SolucionSistema>>(
+            { o -> es.rafael.calcnumerica.core.sparse.Pcg.resolver(a, b, o) }, { o -> es.rafael.calcnumerica.core.sparse.Minres.resolver(a, b, o) },
+            { o -> es.rafael.calcnumerica.core.sparse.Gmres.resolver(a, b, o) }, { o -> es.rafael.calcnumerica.core.sparse.BiCgStab.resolver(a, b, o) },
+        )
+        for ((k, m) in metodos.withIndex()) {
+            val o = es.rafael.calcnumerica.core.sparse.OpcionesDispersas(tolerancia = 1e-10, maxIteraciones = 5000, reinicio = 100)
+            val r = m(o) as Resultado.Exito
+            val x = r.valor.x
+            for (i in xs.indices) assertCercano(xs[i], x[i], tolRel = 1e-6, tolAbs = 1e-8, mensaje = "método $k, componente $i")
+        }
+        // IC(0) acelera el gradiente conjugado y en una tridiagonal es exacto
+        val ic = (es.rafael.calcnumerica.core.sparse.Pcg.resolver(a, b, es.rafael.calcnumerica.core.sparse.OpcionesDispersas(precondicionador = es.rafael.calcnumerica.core.sparse.TipoPrecondicionador.IC0)) as Resultado.Exito).iteraciones
+        val sin = (es.rafael.calcnumerica.core.sparse.Pcg.resolver(a, b) as Resultado.Exito).iteraciones
+        assertTrue(ic < sin, "IC(0): $ic frente a $sin")
+    }
 }

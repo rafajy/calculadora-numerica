@@ -28,6 +28,8 @@ fun CampoTexto(
     mensajeError: String? = null,
     etiquetaError: String = "error_entrada",
     ayuda: String? = null,
+    /** Líneas visibles: con más de 1 el campo es de varias líneas (Intro añade una línea). */
+    lineas: Int = 1,
     alCambiar: (String) -> Unit,
 ) {
     val (campo, alEscribir) = rememberCampoSincrono(valor, alCambiar)
@@ -38,8 +40,10 @@ fun CampoTexto(
             label = { Text(etiqueta, maxLines = 1) },
             enabled = habilitado,
             isError = mensajeError != null,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
+            singleLine = lineas <= 1,
+            minLines = lineas.coerceAtLeast(1),
+            maxLines = if (lineas <= 1) 1 else lineas + 4,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Text, imeAction = if (lineas <= 1) ImeAction.Next else ImeAction.Default),
             modifier = Modifier.fillMaxWidth().testTag(etiquetaTest),
         )
         when {

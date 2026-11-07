@@ -212,7 +212,7 @@ private fun Campo(
     ayuda: String? = null,
     alCambiar: (String) -> Unit,
 ) {
-    CampoTexto(etiqueta, valor, etiquetaTest, modifier, habilitado, motivoNo?.let { stringResource(it) }, error?.let { textoDelError(it) }, "rz_error_entrada", ayuda, alCambiar)
+    CampoTexto(etiqueta, valor, etiquetaTest, modifier, habilitado, motivoNo?.let { stringResource(it) }, error?.let { textoDelError(it) }, "rz_error_entrada", ayuda, alCambiar = alCambiar)
 }
 
 @Composable
