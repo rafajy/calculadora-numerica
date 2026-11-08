@@ -16,6 +16,7 @@ import es.rafael.calcnumerica.nativa.dominio.RUTA_ALGEBRA_MAS
 import es.rafael.calcnumerica.nativa.dominio.RUTA_SISTEMAS
 import es.rafael.calcnumerica.nativa.dominio.RUTA_NO_LINEALES
 import es.rafael.calcnumerica.nativa.dominio.RUTA_OPTIMIZACION
+import es.rafael.calcnumerica.nativa.dominio.RUTA_INTERPOLACION
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ALGEBRA_DISPERSA
 import es.rafael.calcnumerica.nativa.dominio.RUTA_MATRICES
 import es.rafael.calcnumerica.nativa.dominio.RUTA_INTEGRALES
@@ -34,6 +35,7 @@ import es.rafael.calcnumerica.nativa.ui.matrices.MatricesScreen
 import es.rafael.calcnumerica.nativa.ui.matrices.SistemasScreen
 import es.rafael.calcnumerica.nativa.ui.nolineales.NoLinealesScreen
 import es.rafael.calcnumerica.nativa.ui.optimizacion.OptimizacionScreen
+import es.rafael.calcnumerica.nativa.ui.interpolacion.InterpolacionScreen
 import es.rafael.calcnumerica.nativa.ui.dispersos.DispersosScreen
 import es.rafael.calcnumerica.nativa.ui.integrales.IntegralesScreen
 import es.rafael.calcnumerica.nativa.ui.raices.LaboratorioScreen
@@ -56,6 +58,7 @@ object Rutas {
     const val SISTEMAS = RUTA_SISTEMAS
     const val NO_LINEALES = RUTA_NO_LINEALES
     const val OPTIMIZACION = RUTA_OPTIMIZACION
+    const val INTERPOLACION = RUTA_INTERPOLACION
     const val ALGEBRA_DISPERSA = RUTA_ALGEBRA_DISPERSA
     const val ENTORNO = "entorno"
 }
@@ -96,6 +99,9 @@ fun AppNav(navController: NavHostController = rememberNavController()) {
         }
         composable(Rutas.OPTIMIZACION) {
             OptimizacionScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.INTERPOLACION) {
+            InterpolacionScreen(onVolver = { navController.popBackStack() })
         }
         composable(Rutas.NO_LINEALES) {
             NoLinealesScreen(onVolver = { navController.popBackStack() })

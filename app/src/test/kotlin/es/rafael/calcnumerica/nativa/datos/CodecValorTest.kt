@@ -3,6 +3,7 @@ package es.rafael.calcnumerica.nativa.datos
 import es.rafael.calcnumerica.core.common.Exacto
 import es.rafael.calcnumerica.core.common.Valor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -57,8 +58,19 @@ class CodecValorTest {
             Valor.Matriz(2, 3, doubleArrayOf(1.0, 2.0, 3.0, 4.0, 5.0, 6.0 + 1e-15)),
             Valor.Tabla(listOf("t", "y(t)", "ñ"), listOf(doubleArrayOf(0.0, 1.0, 2.0), doubleArrayOf(0.1, 1.1, 2.1))),
             Valor.FuncionTabulada(doubleArrayOf(0.0, 1.0, 3.0), doubleArrayOf(0.0, 2.0, 3.0)),
+            Valor.FuncionTabulada(doubleArrayOf(0.0, 1.0, 3.0), doubleArrayOf(0.0, 2.0, 3.0), doubleArrayOf(0.0, -1.0 / 3.0, 0.0)),
         )
         for (v in casos) assertEquals(v.toString(), v, ida(v))
+    }
+
+    @Test
+    fun `un spline guardado conserva sus segundas derivadas y sus valores bit a bit`() {
+        val s = Valor.FuncionTabulada(doubleArrayOf(0.0, 0.7, 2.0), doubleArrayOf(1.0, -0.1 - 0.2, 7.0), doubleArrayOf(0.0, 1.0 / 7.0, 0.0))
+        val r = ida(s) as Valor.FuncionTabulada
+        assertTrue(r.esSpline)
+        for (x in doubleArrayOf(0.1, 0.35, 0.69, 1.3, 1.99)) assertEquals(bits(s.evaluar(x)!!), bits(r.evaluar(x)!!))
+        // y una tabulada lineal sigue siéndolo
+        assertFalse((ida(Valor.FuncionTabulada(doubleArrayOf(0.0, 1.0), doubleArrayOf(0.0, 1.0))) as Valor.FuncionTabulada).esSpline)
     }
 
     @Test

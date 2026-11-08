@@ -23,7 +23,7 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     GRAFICOS(Nivel.SIMPLE, R.string.mod_graficos, RUTA_GRAFICOS),
     MATRICES(Nivel.SIMPLE, R.string.mod_matrices, RUTA_MATRICES),
     SISTEMAS(Nivel.SIMPLE, R.string.mod_sistemas, RUTA_SISTEMAS),
-    INTERPOLACION(Nivel.SIMPLE, R.string.mod_interpolacion),
+    INTERPOLACION(Nivel.SIMPLE, R.string.mod_interpolacion, RUTA_INTERPOLACION),
     EXPLORADOR(Nivel.SIMPLE, R.string.mod_explorador),
     CONVERSOR(Nivel.SIMPLE, R.string.mod_conversor),
     OPTIMIZACION(Nivel.INTERMEDIO, R.string.mod_optimizacion, RUTA_OPTIMIZACION),
@@ -62,3 +62,4 @@ const val RUTA_SISTEMAS = "sistemas"
 const val RUTA_ALGEBRA_DISPERSA = "algebra_dispersa"
 const val RUTA_NO_LINEALES = "no_lineales"
 const val RUTA_OPTIMIZACION = "optimizacion"
+const val RUTA_INTERPOLACION = "interpolacion"

@@ -129,6 +129,12 @@ enum class ParametroId {
 
     /** Número de arranques del multinicio. */
     NUM_ARRANQUES,
+
+    /** Los puntos (xᵢ, yᵢ) que se interpolan: escritos a mano (uno por línea) o una variable (tabla, CSV importado). */
+    PUNTOS_DATOS,
+
+    /** Las derivadas y′ᵢ en los nodos (interpolación de Hermite): una tercera columna de los datos. */
+    DERIVADAS_DATOS,
 }
 
 private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTOS_ESPECIALES)
@@ -484,6 +490,19 @@ enum class MetodoId(
 
     /** Sensibilidad paramétrica: cómo se mueven x*(p) y f*(p) al variar un parámetro p de f. */
     OPT_SENSIBILIDAD(Area.OPT, Nivel.INTERMEDIO, OPT_ND + setOf(ParametroId.PARAMETRO_CONTINUACION, ParametroId.INTERVALO, ParametroId.NUM_PUNTOS_SALIDA)),
+
+    // ---------- interpolación (fase 9A) ----------
+    /** Polinomio interpolador en la forma de Newton (diferencias divididas). */
+    INTERP_NEWTON(Area.INTERP, Nivel.SIMPLE, setOf(ParametroId.PUNTOS_DATOS, ParametroId.PUNTO_EVALUACION)),
+
+    /** Polinomio interpolador de Lagrange evaluado con la fórmula baricéntrica. */
+    INTERP_LAGRANGE(Area.INTERP, Nivel.SIMPLE, setOf(ParametroId.PUNTOS_DATOS, ParametroId.PUNTO_EVALUACION)),
+
+    /** Polinomio de Hermite: interpola los valores y las derivadas primeras en los nodos. */
+    INTERP_HERMITE(Area.INTERP, Nivel.SIMPLE, setOf(ParametroId.PUNTOS_DATOS, ParametroId.DERIVADAS_DATOS, ParametroId.PUNTO_EVALUACION)),
+
+    /** Spline cúbico natural (S″ = 0 en los extremos), con el polinomio de cada tramo. */
+    INTERP_SPLINE(Area.INTERP, Nivel.SIMPLE, setOf(ParametroId.PUNTOS_DATOS, ParametroId.PUNTO_EVALUACION)),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

@@ -1,0 +1,123 @@
+package es.rafael.calcnumerica.nativa
+
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.common.Valor
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+
+/** El módulo «Interpolación» (fase 9A) en la interfaz real. */
+@RunWith(AndroidJUnit4::class)
+class InterpolacionUiTest {
+    private val regla = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val cadena: RuleChain = RuleChain.outerRule(SesionLimpia()).around(regla)
+
+    private val sesion get() = ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion
+
+    private fun existe(etiqueta: String) = regla.onAllNodesWithTag(etiqueta, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    private fun abrir() {
+        regla.onNodeWithTag("boton_modulos").performClick()
+        regla.onNodeWithTag("modulo_interpolacion").performScrollTo().performClick()
+        regla.onNodeWithTag("pantalla_interpolacion").assertIsDisplayed()
+    }
+
+    private fun elegir(m: MetodoId) {
+        regla.onNodeWithTag("ip_metodo").performScrollTo().performClick()
+        regla.onNodeWithTag("ip_metodo_${m.name.lowercase()}").performClick()
+    }
+
+    private fun interpolar(listo: String = "tarjeta_resultado_ip") {
+        regla.onNodeWithTag("ip_calcular").performScrollTo().performClick()
+        regla.waitUntil(60_000) { existe(listo) || existe("ip_error_entrada") }
+    }
+
+    private fun textoDe(etiqueta: String): String {
+        regla.onNodeWithTag(etiqueta, useUnmergedTree = true).performScrollTo()
+        return regla.onNodeWithTag(etiqueta, useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("") { it.text }
+    }
+
+    private fun guardarComoFuncion(nombre: String) {
+        regla.onNodeWithTag("ip_guardar_funcion").performScrollTo().performClick()
+        regla.onNodeWithTag("campo_nombre_variable").performTextReplacement(nombre)
+        regla.onNodeWithTag("boton_guardar_confirmar").performClick()
+        regla.waitUntil(10_000) { sesion.interprete.contexto.esDefinidoPublico(nombre) }
+    }
+
+    private fun valor(expresion: String): Double = ((sesion.interprete.ejecutar(expresion) as Resultado.Exito).valor as Valor.Escalar).valor
+
+    @Test
+    fun elEjemploDeNewtonDa475ConSuFormulaYSeGuardaComoFuncion() {
+        abrir()
+        regla.onNodeWithTag("ip_ejemplo").performScrollTo().performClick()
+        interpolar()
+        assertTrue(textoDe("texto_valor_ip"), textoDe("texto_valor_ip").contains("4,75"))
+        regla.onNodeWithTag("ip_formula").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("ip_grafica").performScrollTo().assertIsDisplayed()
+        guardarComoFuncion("p")
+        assertEquals(4.75, valor("p(1.5)"), 0.0)
+        regla.onNodeWithTag("ip_copiar").performScrollTo().performClick()
+        regla.onNodeWithTag("ip_copiado", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun elSplineMuestraSusTramosYSeGuardaComoFuncionTabulada() {
+        abrir()
+        elegir(MetodoId.INTERP_SPLINE)
+        regla.onNodeWithTag("ip_ejemplo").performScrollTo().performClick()
+        interpolar()
+        regla.onNodeWithTag("ip_formula").performScrollTo()
+        regla.onNodeWithText("S₁(x)", substring = true, useUnmergedTree = true).assertExists()
+        regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
+        guardarComoFuncion("s")
+        assertTrue((sesion.interprete.valorDe("s") as Valor.FuncionTabulada).esSpline)
+        assertEquals(textoDe("texto_valor_ip").substringAfterLast(": ").replace(',', '.').toDouble(), valor("s(2.5)"), 1e-15)
+    }
+
+    @Test
+    fun hermiteConSuEjemploYErroresDeEntradaConLaLinea() {
+        abrir()
+        elegir(MetodoId.INTERP_HERMITE)
+        regla.onNodeWithTag("ip_puntos").performScrollTo().performTextReplacement("0, 0\n1, 1")
+        interpolar()
+        regla.onNodeWithTag("ip_error_entrada", useUnmergedTree = true).performScrollTo().assertTextContains("línea 1", substring = true)
+        regla.onNodeWithTag("ip_ejemplo").performScrollTo().performClick()
+        interpolar()
+        assertTrue(textoDe("texto_valor_ip"), textoDe("texto_valor_ip").contains("0,125"))
+    }
+
+    @Test
+    fun losDatosDeUnaVariableYUnSplineFueraDeSuDominioEsUnError() {
+        runBlocking { sesion.esperarCarga(); sesion.definir("tab = [[0, 1], [1, 3], [2, 7]]") }
+        abrir()
+        regla.onNodeWithTag("ip_fuente_variable").performScrollTo().performClick()
+        regla.onNodeWithTag("ip_variable").performScrollTo().performTextReplacement("tab")
+        regla.onNodeWithTag("ip_evaluar").performScrollTo().performTextReplacement("1.5")
+        interpolar()
+        assertTrue(textoDe("texto_valor_ip"), textoDe("texto_valor_ip").contains("4,75"))
+        elegir(MetodoId.INTERP_SPLINE)
+        regla.onNodeWithTag("ip_evaluar").performScrollTo().performTextReplacement("3")
+        interpolar("texto_error_ip")
+        regla.onNodeWithTag("texto_error_ip", useUnmergedTree = true).performScrollTo().assertTextContains("dominio", substring = true)
+        regla.onNodeWithTag("ip_importar_csv").performScrollTo().assertIsDisplayed()
+    }
+}

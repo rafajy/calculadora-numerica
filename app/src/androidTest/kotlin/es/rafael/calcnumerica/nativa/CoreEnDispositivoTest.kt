@@ -388,4 +388,25 @@ class CoreEnDispositivoTest {
         val s = (es.rafael.calcnumerica.core.opt.SensibilidadParametrica.barrer({ x, p -> (x[0] - p) * (x[0] - p) + p * p }, doubleArrayOf(0.0), -1.0, 1.0) as Resultado.Exito).valor
         for (q in s.puntos) assertEquals(2.0 * q.p, q.derivada, 1e-5)
     }
+
+    @Test
+    fun laInterpolacionDaEnARTLasReferenciasYLaCopiaCompletaReproduceLosValores() {
+        val x = doubleArrayOf(0.0, 1.0, 2.0)
+        val y = doubleArrayOf(1.0, 3.0, 7.0)
+        assertEquals(4.75, (es.rafael.calcnumerica.core.interp.Newton.interpolar(x, y, doubleArrayOf(1.5)) as Resultado.Exito).valor.valores[0])
+        assertEquals(4.75, (es.rafael.calcnumerica.core.interp.LagrangeBaricentrico.interpolar(x, y, doubleArrayOf(1.5)) as Resultado.Exito).valor.valores[0], 1e-15)
+        val h = (es.rafael.calcnumerica.core.interp.Hermite.interpolar(doubleArrayOf(0.0, 1.0), doubleArrayOf(0.0, 1.0), doubleArrayOf(0.0, 3.0)) as Resultado.Exito).valor.interpolante
+        for (k in 0..16) { val t = k / 8.0; assertEquals(t * t * t, h.evaluar(t)) }
+        val s = (es.rafael.calcnumerica.core.interp.SplineNatural.interpolar(x, y, doubleArrayOf(1.5)) as Resultado.Exito).valor
+        assertEquals(4.8125, s.valores[0], 1e-15)
+        // la copia a precisión completa del polinomio, definida en el intérprete, da los mismos bits en ART
+        val azar = java.util.Random(5)
+        val xs = DoubleArray(7) { it + 0.4 * azar.nextDouble() }
+        val ys = DoubleArray(7) { azar.nextGaussian() }
+        val p = (es.rafael.calcnumerica.core.interp.Newton.interpolar(xs, ys) as Resultado.Exito).valor.interpolante
+        val i = Interprete()
+        assertEquals(null, i.definir("p(x) = ${p.expresion()}"))
+        val f = (CompiladorReal.compilar("p(t)", listOf("t"), i.contexto) as Analizado.Ok).valor
+        for (k in 0..60) { val t = k * 0.11; assertEquals(java.lang.Double.doubleToRawLongBits(p.evaluar(t)), java.lang.Double.doubleToRawLongBits(f.evaluar(t))) }
+    }
 }

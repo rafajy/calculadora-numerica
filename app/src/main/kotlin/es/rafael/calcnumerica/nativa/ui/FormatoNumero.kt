@@ -92,5 +92,5 @@ fun Valor.comoTexto(): String = when (this) {
     }
     is Valor.FuncionDefinida -> descripcion
     is Valor.Tabla -> "tabla $numFilas×${columnas.size} (${columnas.joinToString(", ")})"
-    is Valor.FuncionTabulada -> "función tabulada: $numPuntos puntos en [${dominioInicio.aTexto()}, ${dominioFin.aTexto()}]"
+    is Valor.FuncionTabulada -> "${if (esSpline) "spline cúbico" else "función tabulada"}: $numPuntos puntos en [${dominioInicio.aTexto()}, ${dominioFin.aTexto()}]"
 }

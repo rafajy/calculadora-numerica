@@ -55,6 +55,7 @@ object CodecValor {
         is Valor.FuncionTabulada -> objeto("FT") {
             put("x", bits(valor.xs()))
             put("y", bits(valor.ys()))
+            valor.segundas()?.let { put("m", bits(it)) } // spline cúbico (fase 9A); sin «m», lineal por tramos
         }
         is Valor.FuncionDefinida -> throw IllegalArgumentException("una función definida no es un valor guardable: se guarda como función")
     }
@@ -77,7 +78,7 @@ object CodecValor {
                     require(d.size == filas * columnas.size) { "tabla con datos de más o de menos" }
                     Valor.Tabla(columnas, List(filas) { i -> DoubleArray(columnas.size) { j -> d[i * columnas.size + j] } })
                 }
-                "FT" -> Valor.FuncionTabulada(doubles(o, "x"), doubles(o, "y"))
+                "FT" -> Valor.FuncionTabulada(doubles(o, "x"), doubles(o, "y"), if (o.containsKey("m")) doubles(o, "m") else null)
                 else -> throw IllegalArgumentException("tipo de valor desconocido «$tipo»")
             }
         } catch (e: IllegalArgumentException) {

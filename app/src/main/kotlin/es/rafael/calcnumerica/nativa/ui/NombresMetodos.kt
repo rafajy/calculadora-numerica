@@ -125,4 +125,8 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.OPT_PARETO_EPSILON -> R.string.metodo_opt_pareto_epsilon
     MetodoId.OPT_CLASIFICAR -> R.string.metodo_opt_clasificar
     MetodoId.OPT_SENSIBILIDAD -> R.string.metodo_opt_sensibilidad
+    MetodoId.INTERP_NEWTON -> R.string.metodo_interp_newton
+    MetodoId.INTERP_LAGRANGE -> R.string.metodo_interp_lagrange
+    MetodoId.INTERP_HERMITE -> R.string.metodo_interp_hermite
+    MetodoId.INTERP_SPLINE -> R.string.metodo_interp_spline
 }

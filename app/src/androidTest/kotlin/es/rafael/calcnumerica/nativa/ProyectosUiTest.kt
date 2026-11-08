@@ -129,7 +129,8 @@ class ProyectosUiTest {
         }
         irAProyectos()
         regla.onNodeWithTag("copia_restaurar_0").performScrollTo().assertIsDisplayed().performClick()
-        regla.waitUntil(10_000) { sesion.proyectos.value.size == 2 }
+        // la lista de proyectos se publica antes de terminar de abrir el restaurado: se espera también a sus definiciones
+        regla.waitUntil(10_000) { sesion.proyectos.value.size == 2 && sesion.interprete.valorDe("importante") != null }
         assertEquals(42.0, ((sesion.interprete.valorDe("importante")) as Valor.Escalar).valor, 0.0)
         assertTrue(sesion.proyectoActivo.value.nombre.startsWith("Proyecto 1"))
     }

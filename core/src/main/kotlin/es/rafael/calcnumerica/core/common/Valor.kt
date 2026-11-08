@@ -143,29 +143,39 @@ sealed interface Valor : ConSalidas {
     }
 
     /**
-     * Función dada por puntos (xs estrictamente creciente). La interpolación lineal por tramos y el
-     * dominio explícito se implementan en la fase 2C; aquí solo vive el dato.
+     * Función dada por puntos (xs estrictamente creciente) con dominio EXPLÍCITO [primera x, última x]. Entre nodos se interpola
+     * linealmente por tramos (SPEC §3) o, si lleva [segundas] derivadas, con el **spline cúbico** que ellas definen (fase 9A: «guardar el
+     * spline como función» sin perder un bit; ver `interp.SplineNatural`).
+     *
+     * @param segundas las segundas derivadas Mᵢ = S″(xᵢ) del spline en cada nodo (`null`: lineal por tramos).
      */
-    class FuncionTabulada(xs: DoubleArray, ys: DoubleArray) : Valor {
+    class FuncionTabulada(xs: DoubleArray, ys: DoubleArray, segundas: DoubleArray? = null) : Valor {
         init {
             require(xs.size >= 2) { "Una función tabulada necesita al menos 2 puntos" }
             require(xs.size == ys.size) { "xs e ys deben tener la misma longitud" }
             require(xs.all { it.isFinite() }) { "Las abscisas deben ser finitas" }
             for (i in 1 until xs.size) require(xs[i] > xs[i - 1]) { "Las abscisas deben ser estrictamente crecientes (fallo en el punto $i)" }
+            require(segundas == null || segundas.size == xs.size) { "Hace falta una segunda derivada por nodo" }
         }
 
         private val abscisas: DoubleArray = xs.copyOf()
         private val ordenadas: DoubleArray = ys.copyOf()
+        private val curvaturas: DoubleArray? = segundas?.copyOf()
         val numPuntos: Int get() = abscisas.size
         val dominioInicio: Double get() = abscisas.first()
         val dominioFin: Double get() = abscisas.last()
+
+        /** `true` si entre nodos es un spline cúbico (lleva segundas derivadas), `false` si es lineal por tramos. */
+        val esSpline: Boolean get() = curvaturas != null
         fun xs(): DoubleArray = abscisas.copyOf()
         fun ys(): DoubleArray = ordenadas.copyOf()
+        fun segundas(): DoubleArray? = curvaturas?.copyOf()
 
         /**
-         * y(x) por interpolación lineal por tramos (SPEC §3). El dominio es EXPLÍCITO: fuera de
-         * [dominioInicio, dominioFin] (o con x = NaN) no hay valor (`null`), nunca una extrapolación. En los nodos
-         * devuelve exactamente su ordenada.
+         * y(x) por interpolación lineal por tramos (SPEC §3) o por el spline cúbico de las segundas derivadas Mᵢ, en su forma
+         * S(x) = Mᵢ(xᵢ₊₁−x)³/6h + Mᵢ₊₁(x−xᵢ)³/6h + (yᵢ/h − Mᵢh/6)(xᵢ₊₁−x) + (yᵢ₊₁/h − Mᵢ₊₁h/6)(x−xᵢ) (Burden y Faires, §3.5). El dominio es
+         * EXPLÍCITO: fuera de [dominioInicio, dominioFin] (o con x = NaN) no hay valor (`null`), nunca una extrapolación. En los nodos devuelve
+         * exactamente su ordenada.
          */
         fun evaluar(x: Double): Double? {
             if (x.isNaN()) return null
@@ -174,14 +184,26 @@ sealed interface Valor : ConSalidas {
             val derecha = -k - 1 // primer nodo mayor que x
             if (derecha == 0 || derecha == abscisas.size) return null
             val i = derecha - 1
+            val m = curvaturas
+            if (m != null) return tramoCubico(abscisas[i], abscisas[derecha], ordenadas[i], ordenadas[derecha], m[i], m[derecha], x)
             val t = (x - abscisas[i]) / (abscisas[derecha] - abscisas[i])
             return ordenadas[i] + (ordenadas[derecha] - ordenadas[i]) * t
         }
-        override fun esFinito() = ordenadas.all { it.isFinite() }
-        override fun tieneNaN() = ordenadas.any { it.isNaN() }
+        override fun esFinito() = ordenadas.all { it.isFinite() } && (curvaturas?.all { it.isFinite() } ?: true)
+        override fun tieneNaN() = ordenadas.any { it.isNaN() } || (curvaturas?.any { it.isNaN() } ?: false)
         override fun equals(other: Any?) =
-            other is FuncionTabulada && Arrays.equals(abscisas, other.abscisas) && Arrays.equals(ordenadas, other.ordenadas)
-        override fun hashCode() = 31 * Arrays.hashCode(abscisas) + Arrays.hashCode(ordenadas)
-        override fun toString() = "FuncionTabulada($numPuntos puntos en [$dominioInicio, $dominioFin])"
+            other is FuncionTabulada && Arrays.equals(abscisas, other.abscisas) && Arrays.equals(ordenadas, other.ordenadas) && Arrays.equals(curvaturas, other.curvaturas)
+        override fun hashCode() = 31 * (31 * Arrays.hashCode(abscisas) + Arrays.hashCode(ordenadas)) + Arrays.hashCode(curvaturas)
+        override fun toString() = "FuncionTabulada($numPuntos puntos en [$dominioInicio, $dominioFin]${if (esSpline) ", spline cúbico" else ""})"
+
+        companion object {
+            /** Un tramo del spline cúbico en la forma de las segundas derivadas (ver [evaluar]); lo comparte `interp.SplineNatural`. */
+            fun tramoCubico(x0: Double, x1: Double, y0: Double, y1: Double, m0: Double, m1: Double, x: Double): Double {
+                val h = x1 - x0
+                val a = x1 - x
+                val b = x - x0
+                return (m0 * a * a * a + m1 * b * b * b) / (6.0 * h) + (y0 / h - m0 * h / 6.0) * a + (y1 / h - m1 * h / 6.0) * b
+            }
+        }
     }
 }
