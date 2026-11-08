@@ -94,6 +94,9 @@ enum class CodigoAviso {
     MINIMO_LOCAL_CANDIDATO,
     JACOBIANO_SINGULAR,
     RIGIDEZ,
+
+    /** La solución propuesta incumple alguna restricción de un problema de optimización. */
+    RESTRICCIONES_INCUMPLIDAS,
 }
 
 /** Advertencia que acompaña a un resultado (o a un fallo). El texto va en español. */

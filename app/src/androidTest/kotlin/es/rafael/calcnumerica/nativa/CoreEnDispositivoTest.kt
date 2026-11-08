@@ -346,4 +346,31 @@ class CoreEnDispositivoTest {
         val silla = es.rafael.calcnumerica.core.opt.Diagnostico.clasificar(es.rafael.calcnumerica.core.deriv.FuncionMultivariable { it[0] * it[0] - it[1] * it[1] }, doubleArrayOf(0.0, 0.0))!!
         assertTrue(silla.tipo == es.rafael.calcnumerica.core.opt.TipoPunto.SILLA)
     }
+
+    @Test
+    fun laOptimizacionConRestriccionesDaEnARTLasReferenciasDelPlanYCumpleKkt() {
+        val inf = Double.POSITIVE_INFINITY
+        val igualdad = es.rafael.calcnumerica.core.opt.ProblemaRestringido(
+            es.rafael.calcnumerica.core.deriv.FuncionMultivariable { it[0] * it[0] + it[1] * it[1] }, igualdades = listOf(es.rafael.calcnumerica.core.deriv.FuncionMultivariable { it[0] + it[1] - 1.0 }),
+        )
+        val caja = es.rafael.calcnumerica.core.opt.ProblemaRestringido(es.rafael.calcnumerica.core.deriv.FuncionMultivariable { (it[0] - 3.0) * (it[0] - 3.0) + (it[1] + 1.0) * (it[1] + 1.0) }, inferior = doubleArrayOf(0.0, 0.0), superior = doubleArrayOf(2.0, 2.0))
+        val desigualdad = es.rafael.calcnumerica.core.opt.ProblemaRestringido(
+            es.rafael.calcnumerica.core.deriv.FuncionMultivariable { (it[0] - 1.0) * (it[0] - 1.0) + (it[1] - 2.0) * (it[1] - 2.0) }, desigualdades = listOf(es.rafael.calcnumerica.core.deriv.FuncionMultivariable { it[0] + it[1] - 2.0 }),
+            inferior = doubleArrayOf(0.0, 0.0), superior = doubleArrayOf(inf, inf),
+        )
+        val casos = listOf(
+            Triple(es.rafael.calcnumerica.core.opt.LagrangianoAumentado.minimizar(igualdad, doubleArrayOf(2.0, -1.0)), 0.5, 0.5),
+            Triple(es.rafael.calcnumerica.core.opt.Sqp.minimizar(igualdad, doubleArrayOf(2.0, -1.0)), 0.5, 0.5),
+            Triple(es.rafael.calcnumerica.core.opt.LBfgsB.minimizar(caja, doubleArrayOf(1.0, 1.0)), 2.0, 0.0),
+            Triple(es.rafael.calcnumerica.core.opt.RegionConfianza.minimizar(caja, doubleArrayOf(1.0, 1.0)), 2.0, 0.0),
+            Triple(es.rafael.calcnumerica.core.opt.Sqp.minimizar(desigualdad, doubleArrayOf(0.0, 0.0)), 0.5, 1.5),
+            Triple(es.rafael.calcnumerica.core.opt.Penalizacion.minimizar(desigualdad, doubleArrayOf(0.0, 0.0)), 0.5, 1.5),
+        )
+        for ((k, caso) in casos.withIndex()) {
+            val e = caso.first as Resultado.Exito
+            assertEquals(caso.second, e.valor.x[0], 1e-5, "caso $k")
+            assertEquals(caso.third, e.valor.x[1], 1e-5, "caso $k")
+            assertTrue(e.valor.kkt.cumple, "caso $k: KKT")
+        }
+    }
 }

@@ -617,11 +617,28 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 5. **Sin archivo propio de ayuda**: la infraestructura común (opciones, evaluador, diferencias finitas, cierre, estancamiento y no acotada) está en `Optimizacion.kt`; Cholesky mínimo en `NewtonHessiano.kt`.
 6. Las curvas de nivel con trayectoria, multinicio, Pareto y la clasificación ampliada son de la 8C; las restricciones, de la 8B.
 
-### [ ] 8B · Optimización con restricciones (2)
+### [x] 8B · Optimización con restricciones (2) — hecha el 2026-11-08
 - **Archivos:** `opt/{Penalizacion,LagrangianoAumentado,LBfgsB,Sqp,SubproblemaQP,RegionConfianza,Kkt}.kt`.
 - **Pruebas:** toda solución pasa comprobación KKT; restricciones incumplidas dan aviso; problema infactible da error tipado.
 - **Referencia:** `x^2+y^2` con `x+y=1` → (0.5,0.5), f=0.5; `(x-3)^2+(y+1)^2` en [0,2]² → (2,0), f=2; `(x-1)^2+(y-2)^2` con `x+y≤2`, x,y≥0 → (0.5,1.5), f=0.5.
 - **APK:** restricciones de igualdad, desigualdad y cotas.
+
+**Resultado de la fase 8B**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1787 pruebas en `:core` y 290 en `:app`; lint sin errores (16 avisos, ninguno nuevo de esta fase); en dispositivo 207 de 207 en API 24 y en API 37 (`OptimizacionUiTest` +2, `OptimizacionDisenoTest` con las 14 operaciones, y una prueba nueva en `CoreEnDispositivoTest`: las tres referencias del plan con cuatro métodos en ART y KKT).
+- **Problema** (`ProblemaRestringido`): min f con hᵢ = 0, gⱼ ≤ 0 y l ≤ x ≤ u. Internamente f y cada restricción se NORMALIZAN por su gradiente en x₀ (f̃ = f/s_f, c̃ = c/‖∇c(x₀)‖∞): multiplicar f o una restricción por 1e-8 o 1e8 no cambia ni la solución ni las iteraciones (probado en los tres métodos generales), y la violación se mide en unidades de x.
+- **Cinco métodos**: **penalización** cuadrática con μ = 10, 100…; **Lagrangiano aumentado** PHR (multiplicadores λ, ν y μ que solo crece si la violación no baja a la cuarta parte); **SQP** con subproblema QP, BFGS amortiguado de Powell, mérito ℓ₁ y corrección de segundo orden; **L-BFGS-B** (variante proyectada: L-BFGS de dos lazos en las variables libres, proyección en las fijas); **región de confianza** en norma ∞ con hessiana numérica (subproblema = QP en una caja). Las tres referencias del plan se cumplen con todos los métodos que se aplican (x a 1e-6; 1e-5 la penalización), con los multiplicadores λ = −1, ν = 1 y los de las cotas (2, 2); más (x − 2)² + (y − 1)² con x² ≤ y, x + y ≤ 2 → (1, 1) (ν = ⅔, ⅔) y x + y en x² + y² = 2 → (−1, −1).
+- **Subproblema QP** (`SubproblemaQP`): eliminación de las igualdades por la SVD, Cholesky y transformación a distancia mínima resuelta con **NNLS de Lawson y Hanson** (algoritmo LDP), escalado del objetivo, de cada fila y del propio LDP; detecta la incompatibilidad. Probado en casos conocidos y en 60 QP aleatorios con sus condiciones KKT a 1e-8.
+- **Comprobación KKT obligatoria e independiente** (`Kkt`): activas por holgura, multiplicadores por mínimos cuadrados de norma mínima, estacionariedad, factibilidad primal y dual (signo). Toda solución la supera; si no la supera se dice qué falla y no se da error estimado; probado que rechaza un punto no estacionario, uno infactible y uno con multiplicador negativo. El aviso de una solución es «mínimo local candidato… no se garantiza que sea el mínimo global».
+- **Infactible = error tipado**: restricciones lineales contradictorias, x² + y² ≤ −1 y cotas cruzadas dan `ProblemaIncompatible` «el problema parece infactible» (con una **restauración** que minimiza la violación antes de afirmarlo). **Restricciones incumplidas** al agotar las iteraciones: `Fallo` con el aviso `RESTRICCIONES_INCUMPLIDAS` y la última aproximación. Una función no acotada en la región factible es un fallo en los cinco.
+- **Módulo Optimización**: 14 operaciones (las 8 de la 8A más las 6 de esta fase); campo de restricciones (una por línea o con «;», con «=», «<=», «>=», «≤», «≥») y de cotas (una por variable; vacío, -inf o inf = sin cota) solo donde se usan; cuatro ejemplos nuevos (con igualdad, en una caja, con desigualdad, infactible); línea «Cumple KKT: mínimo local candidato» o «No cumple KKT: motivo»; tabla de comparación con violación y residuo KKT.
+
+**Decisiones y desviaciones de 8B**
+1. **L-BFGS-B es una variante proyectada**, no el punto de Cauchy generalizado de Byrd-Lu-Nocedal-Zhu: misma idea (cuasi-Newton en las libres, proyección en las fijas), mucho más corta y suficiente para el tamaño de la app.
+2. **Región de confianza solo con cotas** (y sin restricciones): en norma ∞ la región y las cotas forman una caja y el subproblema es un QP exacto. Para restricciones generales están penalización, Lagrangiano y SQP; L-BFGS-B y la región de confianza dan un error tipado con esa explicación.
+3. **QP propio por NNLS/LDP** en vez de Goldfarb-Idnani: más corto y robusto para pocos datos; los multiplicadores se obtienen después por mínimos cuadrados sobre las activas.
+4. **Gradiente exacto de la función penalizada**: se arma con los gradientes (numéricos) de f y de cada restricción, porque derivar por diferencias el máx(0, g)² cruza su pico y con μ grande el gradiente sale mal (lo detectó la comprobación KKT en la penalización).
+5. **Tolerancia de factibilidad por omisión 1e-8** sobre las restricciones normalizadas; la penalización es la menos precisa (x a ≈ 1e-6) porque su violación baja como λ/μ.
+6. **No se comprueban las condiciones de segundo orden**: un punto KKT es «mínimo local candidato», nunca más (la clasificación por la hessiana reducida queda para la 8C).
 
 ### [ ] 8C · Multinicio, Pareto y análisis (1-2)
 - **Archivos:** `opt/{Multinicio,Pareto,ClasificarEstacionario,SensibilidadParametrica}.kt`, `ui/optimizacion/{CurvasNivelTrayectoria,ParetoScreen}.kt`.

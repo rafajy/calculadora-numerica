@@ -117,6 +117,12 @@ enum class ParametroId {
 
     /** La función objetivo f(x₁, …, xₙ) a minimizar (una expresión). */
     FUNCION_OBJETIVO,
+
+    /** Restricciones de igualdad y desigualdad (una por línea: «x + y = 1», «x^2 <= y»…). */
+    RESTRICCIONES,
+
+    /** Cotas inferiores y superiores de las variables (l ≤ x ≤ u). */
+    COTAS,
 }
 
 private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTOS_ESPECIALES)
@@ -138,6 +144,9 @@ private val NO_LINEAL = setOf(ParametroId.ECUACIONES, ParametroId.VARIABLES_SIST
 
 /** Lo que piden los métodos de optimización en n variables: la función, sus variables, el punto inicial, la tolerancia y las iteraciones. */
 private val OPT_ND = setOf(ParametroId.FUNCION_OBJETIVO, ParametroId.VARIABLES_SISTEMA, ParametroId.PUNTO_INICIAL, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_ITERACIONES)
+
+/** Lo que piden los métodos con restricciones generales: lo de n variables más las restricciones y las cotas. */
+private val OPT_RESTRINGIDO = OPT_ND + setOf(ParametroId.RESTRICCIONES, ParametroId.COTAS)
 
 private operator fun Set<ParametroId>.plus(p: ParametroId): Set<ParametroId> = this + setOf(p)
 
@@ -431,6 +440,25 @@ enum class MetodoId(
 
     /** Comparación de los cinco métodos desde el mismo punto inicial. */
     OPT_COMPARAR(Area.OPT, Nivel.INTERMEDIO, OPT_ND),
+
+    // ---------- optimización con restricciones (fase 8B) ----------
+    /** Penalización cuadrática con μ creciente (igualdades, desigualdades y cotas). */
+    OPT_PENALIZACION(Area.OPT, Nivel.INTERMEDIO, OPT_RESTRINGIDO),
+
+    /** Lagrangiano aumentado de Powell-Hestenes-Rockafellar (igualdades, desigualdades y cotas). */
+    OPT_LAGRANGIANO(Area.OPT, Nivel.INTERMEDIO, OPT_RESTRINGIDO),
+
+    /** L-BFGS con cotas (variante proyectada): solo cotas l ≤ x ≤ u. */
+    OPT_LBFGSB(Area.OPT, Nivel.AVANZADO, OPT_ND + ParametroId.COTAS),
+
+    /** SQP con BFGS amortiguado, función de mérito ℓ₁ y corrección de segundo orden. */
+    OPT_SQP(Area.OPT, Nivel.AVANZADO, OPT_RESTRINGIDO),
+
+    /** Región de confianza (norma ∞) con hessiana numérica: solo cotas. */
+    OPT_REGION_CONFIANZA(Area.OPT, Nivel.INTERMEDIO, OPT_ND + ParametroId.COTAS),
+
+    /** Comparación de los cinco métodos con restricciones desde el mismo punto inicial. */
+    OPT_COMPARAR_RESTRINGIDO(Area.OPT, Nivel.INTERMEDIO, OPT_RESTRINGIDO),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

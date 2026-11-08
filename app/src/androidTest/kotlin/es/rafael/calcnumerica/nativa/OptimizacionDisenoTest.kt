@@ -28,6 +28,11 @@ import es.rafael.calcnumerica.core.deriv.FuncionMultivariable
 import es.rafael.calcnumerica.core.opt.Bfgs
 import es.rafael.calcnumerica.core.opt.CompararOptimizacion
 import es.rafael.calcnumerica.core.opt.OpcionesOptimizacion
+import es.rafael.calcnumerica.core.opt.CompararRestringida
+import es.rafael.calcnumerica.core.opt.ProblemaRestringido
+import es.rafael.calcnumerica.core.opt.Sqp
+import es.rafael.calcnumerica.nativa.ui.optimizacion.conCotas
+import es.rafael.calcnumerica.nativa.ui.optimizacion.conRestricciones
 import es.rafael.calcnumerica.nativa.ui.optimizacion.EntradaOptimizacion
 import es.rafael.calcnumerica.nativa.ui.optimizacion.EstadoOptimizacion
 import es.rafael.calcnumerica.nativa.ui.optimizacion.METODOS_OPTIMIZACION_PUBLICOS
@@ -67,6 +72,12 @@ class OptimizacionDisenoTest {
         val x0 = doubleArrayOf(-1.2, 1.0)
         val comparacion = CompararOptimizacion.de(ros, x0, OpcionesOptimizacion(maxIteraciones = 5000)) as Resultado.Exito<ConSalidas>
         val bfgs = Bfgs.minimizar(ros, x0) as Resultado.Exito<ConSalidas>
+        val desigualdad = ProblemaRestringido(
+            FuncionMultivariable { (it[0] - 1.0) * (it[0] - 1.0) + (it[1] - 2.0) * (it[1] - 2.0) }, desigualdades = listOf(FuncionMultivariable { it[0] + it[1] - 2.0 }),
+            inferior = doubleArrayOf(0.0, 0.0), superior = doubleArrayOf(Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY),
+        )
+        val sqp = Sqp.minimizar(desigualdad, doubleArrayOf(0.0, 0.0)) as Resultado.Exito<ConSalidas>
+        val comparacionR = CompararRestringida.de(desigualdad, doubleArrayOf(0.0, 0.0)) as Resultado.Exito<ConSalidas>
         for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
             for (op in METODOS_OPTIMIZACION_PUBLICOS) {
                 ancho = w
@@ -74,6 +85,8 @@ class OptimizacionDisenoTest {
                 val salida = when (op) {
                     MetodoId.OPT_COMPARAR -> SalidaOptimizacion.Terminada(op, comparacion, 3)
                     MetodoId.OPT_BFGS -> SalidaOptimizacion.Terminada(op, bfgs, 3)
+                    MetodoId.OPT_SQP -> SalidaOptimizacion.Terminada(op, sqp, 3)
+                    MetodoId.OPT_COMPARAR_RESTRINGIDO -> SalidaOptimizacion.Terminada(op, comparacionR, 3)
                     else -> SalidaOptimizacion.Nada
                 }
                 estado = EstadoOptimizacion(EntradaOptimizacion(operacion = op), salida)
@@ -85,6 +98,10 @@ class OptimizacionDisenoTest {
                 etiquetas += if (esUnaVariable(op)) listOf("ot_a", "ot_b") else listOf("ot_variables", "ot_punto")
                 if (op == MetodoId.OPT_COMPARAR) etiquetas += "ot_tabla"
                 if (op == MetodoId.OPT_BFGS) etiquetas += "ot_clasificacion"
+                if (conRestricciones(op)) etiquetas += "ot_restricciones"
+                if (conCotas(op)) etiquetas += listOf("ot_inferiores", "ot_superiores")
+                if (op == MetodoId.OPT_SQP) etiquetas += "ot_kkt"
+                if (op == MetodoId.OPT_COMPARAR_RESTRINGIDO) etiquetas += "ot_tabla_r"
                 for (tag in etiquetas) {
                     val nodo = regla.onNodeWithTag(tag)
                     nodo.performScrollTo()

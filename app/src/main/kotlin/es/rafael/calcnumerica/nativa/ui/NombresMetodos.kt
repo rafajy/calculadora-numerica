@@ -114,4 +114,10 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.OPT_NELDER_MEAD -> R.string.metodo_opt_nelder_mead
     MetodoId.OPT_COORDENADAS -> R.string.metodo_opt_coordenadas
     MetodoId.OPT_COMPARAR -> R.string.metodo_opt_comparar
+    MetodoId.OPT_PENALIZACION -> R.string.metodo_opt_penalizacion
+    MetodoId.OPT_LAGRANGIANO -> R.string.metodo_opt_lagrangiano
+    MetodoId.OPT_LBFGSB -> R.string.metodo_opt_lbfgsb
+    MetodoId.OPT_SQP -> R.string.metodo_opt_sqp
+    MetodoId.OPT_REGION_CONFIANZA -> R.string.metodo_opt_region_confianza
+    MetodoId.OPT_COMPARAR_RESTRINGIDO -> R.string.metodo_opt_comparar_restringido
 }

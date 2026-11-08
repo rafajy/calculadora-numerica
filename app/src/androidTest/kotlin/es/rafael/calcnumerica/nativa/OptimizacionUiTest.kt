@@ -95,4 +95,36 @@ class OptimizacionUiTest {
         regla.waitUntil(30_000) { existe("ot_error_entrada") }
         regla.onNodeWithTag("ot_error_entrada").performScrollTo().assertTextContains("Punto inicial", substring = true)
     }
+
+    @Test
+    fun conRestriccionesLosEjemplosDanLasReferenciasYCumplenKktYElInfactibleEsUnError() {
+        abrir()
+        assertTrue("sin restricciones no se piden ni restricciones ni cotas", !existe("ot_restricciones") && !existe("ot_inferiores"))
+        regla.onNodeWithTag("ot_ej_igualdad").performScrollTo().performClick()
+        assertTrue("el Lagrangiano pide restricciones y cotas", existe("ot_restricciones") && existe("ot_inferiores") && existe("ot_superiores"))
+        minimizar()
+        assertTrue("x = (½, ½): ${textoDe("texto_valor_ot")}", Regex("""\[(0,5|0,4999\d*|0,5000\d*), (0,5|0,4999\d*|0,5000\d*)]""").containsMatchIn(textoDe("texto_valor_ot")))
+        regla.onNodeWithTag("ot_kkt").performScrollTo().assertTextContains("Cumple KKT", substring = true)
+        regla.onNodeWithTag("ot_ej_caja").performScrollTo().performClick()
+        assertTrue("L-BFGS-B pide cotas pero no restricciones generales", existe("ot_inferiores") && !existe("ot_restricciones"))
+        minimizar()
+        regla.onNodeWithTag("ot_kkt").performScrollTo().assertTextContains("Cumple KKT", substring = true)
+        regla.onNodeWithTag("ot_ej_infactible").performScrollTo().performClick()
+        minimizar("texto_error_ot")
+        regla.onNodeWithTag("texto_error_ot", useUnmergedTree = true).performScrollTo().assertTextContains("infactible", substring = true)
+    }
+
+    @Test
+    fun compararConRestriccionesMuestraCincoFilasYUnaRestriccionMalEscritaSeSenala() {
+        abrir()
+        regla.onNodeWithTag("ot_ej_desigualdad").performScrollTo().performClick()
+        elegir(MetodoId.OPT_COMPARAR_RESTRINGIDO)
+        minimizar("ot_tabla_r")
+        regla.onNodeWithTag("ot_tabla_r").performScrollTo().assertIsDisplayed()
+        for (m in listOf(MetodoId.OPT_PENALIZACION, MetodoId.OPT_LAGRANGIANO, MetodoId.OPT_SQP, MetodoId.OPT_LBFGSB, MetodoId.OPT_REGION_CONFIANZA)) assertTrue("fila de $m", existe("ot_fila_r_${m.name.lowercase()}"))
+        regla.onNodeWithTag("ot_restricciones").performScrollTo().performTextReplacement("x + y")
+        regla.onNodeWithTag("ot_calcular").performScrollTo().performClick()
+        regla.waitUntil(30_000) { existe("ot_error_entrada") }
+        regla.onNodeWithTag("ot_error_entrada").performScrollTo().assertTextContains("Restricciones", substring = true)
+    }
 }

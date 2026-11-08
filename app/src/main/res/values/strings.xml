@@ -822,6 +822,25 @@
     <string name="ot_tabla_leyenda">◆ menor gradiente (la referencia). La discrepancia es ‖x − x◆‖∞/(1 + ‖x◆‖∞): si no es 0, los métodos acabaron en mínimos locales distintos.</string>
     <string name="ot_fila_titulo">■ %1$s</string>
     <string name="ot_fila_referencia">■ %1$s ◆</string>
+    <string name="metodo_opt_penalizacion">Penalización (con restricciones)</string>
+    <string name="metodo_opt_lagrangiano">Lagrangiano aumentado (con restricciones)</string>
+    <string name="metodo_opt_lbfgsb">L-BFGS-B (solo cotas)</string>
+    <string name="metodo_opt_sqp">SQP (con restricciones)</string>
+    <string name="metodo_opt_region_confianza">Región de confianza (solo cotas)</string>
+    <string name="metodo_opt_comparar_restringido">Comparar métodos con restricciones</string>
+    <string name="ot_restricciones">Restricciones (una por línea o separadas por «;»: x + y = 1, x^2 &lt;= y…)</string>
+    <string name="ot_inferiores">Cotas inferiores (una por variable; vacío o -inf = sin cota)</string>
+    <string name="ot_superiores">Cotas superiores (una por variable; vacío o inf = sin cota)</string>
+    <string name="ot_campo_restricciones">Restricciones</string>
+    <string name="ot_campo_inferiores">Cotas inferiores</string>
+    <string name="ot_campo_superiores">Cotas superiores</string>
+    <string name="ot_ej_igualdad">Con igualdad</string>
+    <string name="ot_ej_caja">En una caja</string>
+    <string name="ot_ej_desigualdad">Con desigualdad</string>
+    <string name="ot_ej_infactible">Infactible</string>
+    <string name="ot_kkt_cumple">Cumple KKT: mínimo local candidato</string>
+    <string name="ot_kkt_no_cumple">No cumple KKT: %1$s</string>
+    <string name="ot_tabla_detalle_r">violación %1$s · residuo KKT %2$s · %3$s iteraciones · %4$s evaluaciones · %5$d ms · discrepancia %6$s</string>
     <string name="mt_titulo">Matrices</string>
     <string name="mt_operacion">Operación</string>
     <string name="mt_matriz_a">Matriz A</string>

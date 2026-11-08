@@ -118,10 +118,69 @@ class OptimizacionViewModelTest {
     }
 
     @Test
-    fun `el menu tiene 8 operaciones del area de optimizacion y las de una variable no piden punto inicial`() {
-        assertEquals(8, METODOS_OPTIMIZACION_PUBLICOS.size)
+    fun `el menu tiene 14 operaciones del area de optimizacion y las de una variable no piden punto inicial`() {
+        assertEquals(14, METODOS_OPTIMIZACION_PUBLICOS.size)
+        assertTrue(conRestricciones(MetodoId.OPT_SQP) && !conRestricciones(MetodoId.OPT_LBFGSB) && conCotas(MetodoId.OPT_LBFGSB) && !conCotas(MetodoId.OPT_BFGS))
         assertTrue(METODOS_OPTIMIZACION_PUBLICOS.all { it.area == Area.OPT })
         assertTrue(esUnaVariable(MetodoId.OPT_BRENT_1D) && !esUnaVariable(MetodoId.OPT_BFGS))
         assertTrue(es.rafael.calcnumerica.core.common.ParametroId.FUNCION_OBJETIVO in MetodoId.OPT_BFGS.parametros)
+    }
+
+    // ---------- con restricciones (fase 8B) ----------
+
+    @Test
+    fun `los ejemplos con restricciones dan las referencias del plan y el infactible es un error tipado`() = runBlocking<Unit> {
+        val vm = OptimizacionViewModel(SesionCalculo())
+        for ((ej, esperado) in listOf(EjemploOptimizacion.IGUALDAD to (0.5 to 0.5), EjemploOptimizacion.CAJA to (2.0 to 0.0), EjemploOptimizacion.DESIGUALDAD to (0.5 to 1.5))) {
+            vm.cargarEjemplo(ej)
+            val e = exito(vm.resolver(vm.estado.value.entrada))
+            val r = e.valor as es.rafael.calcnumerica.core.opt.ResultadoRestringido
+            assertEquals(esperado.first, r.x[0], 1e-5, "$ej"); assertEquals(esperado.second, r.x[1], 1e-5, "$ej")
+            assertTrue(r.kkt.cumple && e.comprobacion!!.superada, "$ej")
+        }
+        vm.cargarEjemplo(EjemploOptimizacion.INFACTIBLE)
+        val e = fallo(vm.resolver(vm.estado.value.entrada))
+        assertIs<ErrorNumerico.ProblemaIncompatible>(e)
+        assertTrue("infactible" in e.mensaje)
+    }
+
+    @Test
+    fun `cada metodo con restricciones resuelve el ejemplo de la desigualdad y comparar da cinco filas`() = runBlocking<Unit> {
+        val vm = OptimizacionViewModel(SesionCalculo())
+        vm.cargarEjemplo(EjemploOptimizacion.DESIGUALDAD)
+        val base = vm.estado.value.entrada
+        for (m in listOf(MetodoId.OPT_PENALIZACION, MetodoId.OPT_LAGRANGIANO, MetodoId.OPT_SQP)) {
+            val r = exito(vm.resolver(base.copy(operacion = m))).valor as es.rafael.calcnumerica.core.opt.ResultadoRestringido
+            assertEquals(0.5, r.x[0], 1e-5, "$m")
+        }
+        // L-BFGS-B no mira las restricciones generales (el campo no se muestra): resuelve solo con las cotas
+        val cotas = exito(vm.resolver(base.copy(operacion = MetodoId.OPT_LBFGSB))).valor as es.rafael.calcnumerica.core.opt.ResultadoRestringido
+        assertEquals(1.0, cotas.x[0], 1e-5); assertEquals(2.0, cotas.x[1], 1e-5)
+        val c = exito(vm.resolver(base.copy(operacion = MetodoId.OPT_COMPARAR_RESTRINGIDO))).valor
+        assertEquals(5, assertIs<es.rafael.calcnumerica.core.opt.ComparacionRestringida>(c).comparacion.filas.size)
+    }
+
+    @Test
+    fun `las restricciones se leen con igual, menor o igual y mayor o igual y las mal escritas se senalan`() = runBlocking<Unit> {
+        val (eq, ineq) = InterpreteOptimizacion.restricciones("x + y = 1; x^2 <= y\nx >= 0", listOf("x", "y"), es.rafael.calcnumerica.core.expr.Contexto())
+        assertEquals(1, eq.size); assertEquals(2, ineq.size)
+        assertEquals(0.0, eq[0].evaluar(doubleArrayOf(0.5, 0.5)), 0.0)
+        assertEquals(-1.0, ineq[0].evaluar(doubleArrayOf(0.0, 1.0)), 0.0, "x² − y")
+        assertEquals(-1.0, ineq[1].evaluar(doubleArrayOf(1.0, 0.0)), 0.0, "x ≥ 0 se guarda como −x ≤ 0")
+        val vm = OptimizacionViewModel(SesionCalculo())
+        vm.cargarEjemplo(EjemploOptimizacion.DESIGUALDAD)
+        val base = vm.estado.value.entrada
+        for ((entrada, campo) in listOf(
+            base.copy(restricciones = "x + y") to CampoOptimizacion.RESTRICCIONES,
+            base.copy(restricciones = "x + y <=") to CampoOptimizacion.RESTRICCIONES,
+            base.copy(restricciones = "x + z <= 2") to CampoOptimizacion.RESTRICCIONES,
+            base.copy(inferiores = "0") to CampoOptimizacion.INFERIORES,
+            base.copy(superiores = "2, dos") to CampoOptimizacion.SUPERIORES,
+        )) {
+            assertEquals(campo, assertIs<SalidaOptimizacion.ErrorEntrada>(vm.resolver(entrada)).error.campo, entrada.toString())
+        }
+        // cotas cruzadas: el núcleo dice que es infactible
+        val cruzadas = fallo(vm.resolver(base.copy(inferiores = "3, 0", superiores = "1, 1")))
+        assertTrue("infactible" in cruzadas.mensaje)
     }
 }

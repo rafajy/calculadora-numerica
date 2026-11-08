@@ -18,6 +18,14 @@ import es.rafael.calcnumerica.core.expr.Contexto
 import es.rafael.calcnumerica.core.opt.Bfgs
 import es.rafael.calcnumerica.core.opt.BrentMin
 import es.rafael.calcnumerica.core.opt.CompararOptimizacion
+import es.rafael.calcnumerica.core.opt.CompararRestringida
+import es.rafael.calcnumerica.core.opt.LBfgsB
+import es.rafael.calcnumerica.core.opt.LagrangianoAumentado
+import es.rafael.calcnumerica.core.opt.OpcionesRestringidas
+import es.rafael.calcnumerica.core.opt.Penalizacion
+import es.rafael.calcnumerica.core.opt.ProblemaRestringido
+import es.rafael.calcnumerica.core.opt.RegionConfianza
+import es.rafael.calcnumerica.core.opt.Sqp
 import es.rafael.calcnumerica.core.opt.Coordenadas
 import es.rafael.calcnumerica.core.opt.Gradiente
 import es.rafael.calcnumerica.core.opt.NelderMead
@@ -42,7 +50,14 @@ import kotlinx.coroutines.launch
 /** Las operaciones de «Optimización» (SPEC §11, sin restricciones) en el orden del menú: dos de una variable y seis de varias. */
 val METODOS_OPTIMIZACION_PUBLICOS: List<MetodoId> = listOf(
     MetodoId.OPT_SECCION_AUREA, MetodoId.OPT_BRENT_1D, MetodoId.OPT_GRADIENTE, MetodoId.OPT_NEWTON, MetodoId.OPT_BFGS, MetodoId.OPT_NELDER_MEAD, MetodoId.OPT_COORDENADAS, MetodoId.OPT_COMPARAR,
+    MetodoId.OPT_PENALIZACION, MetodoId.OPT_LAGRANGIANO, MetodoId.OPT_SQP, MetodoId.OPT_LBFGSB, MetodoId.OPT_REGION_CONFIANZA, MetodoId.OPT_COMPARAR_RESTRINGIDO,
 )
+
+/** ¿Admite el método restricciones generales (igualdades y desigualdades)? */
+fun conRestricciones(m: MetodoId): Boolean = m == MetodoId.OPT_PENALIZACION || m == MetodoId.OPT_LAGRANGIANO || m == MetodoId.OPT_SQP || m == MetodoId.OPT_COMPARAR_RESTRINGIDO
+
+/** ¿Admite cotas l ≤ x ≤ u? (los de restricciones generales y los dos de solo cotas). */
+fun conCotas(m: MetodoId): Boolean = conRestricciones(m) || m == MetodoId.OPT_LBFGSB || m == MetodoId.OPT_REGION_CONFIANZA
 
 /** ¿Es un método de UNA variable en un intervalo [a, b]? */
 fun esUnaVariable(m: MetodoId): Boolean = m == MetodoId.OPT_SECCION_AUREA || m == MetodoId.OPT_BRENT_1D
@@ -57,6 +72,11 @@ data class EntradaOptimizacion(
     val b: String = "5",
     val tolerancia: String = "1e-8",
     val maxIteraciones: String = "1000",
+    /** Las restricciones (igualdades y desigualdades), una por línea o separadas por «;». */
+    val restricciones: String = "",
+    /** Las cotas, una por variable separadas por comas (vacío, -inf o inf: sin cota). */
+    val inferiores: String = "",
+    val superiores: String = "",
 )
 
 /** Los ejemplos de la pantalla (rellenan el formulario). */
@@ -67,11 +87,16 @@ enum class EjemploOptimizacion(@StringRes val nombre: Int, val entrada: EntradaO
     SILLA(R.string.ot_ej_silla, EntradaOptimizacion(funcion = "x^2 - y^2", punto = "0, 0")),
     NO_ACOTADA(R.string.ot_ej_no_acotada, EntradaOptimizacion(funcion = "-(x^2 + y^2)", punto = "1, 1")),
     UNA_VARIABLE(R.string.ot_ej_una_variable, EntradaOptimizacion(operacion = MetodoId.OPT_BRENT_1D, funcion = "(x - 2)^2 + 1", variables = "x", a = "0", b = "5")),
+    IGUALDAD(R.string.ot_ej_igualdad, EntradaOptimizacion(operacion = MetodoId.OPT_LAGRANGIANO, funcion = "x^2 + y^2", punto = "2, -1", restricciones = "x + y = 1", maxIteraciones = "200")),
+    CAJA(R.string.ot_ej_caja, EntradaOptimizacion(operacion = MetodoId.OPT_LBFGSB, funcion = "(x - 3)^2 + (y + 1)^2", punto = "1, 1", inferiores = "0, 0", superiores = "2, 2", maxIteraciones = "200")),
+    DESIGUALDAD(R.string.ot_ej_desigualdad, EntradaOptimizacion(operacion = MetodoId.OPT_SQP, funcion = "(x - 1)^2 + (y - 2)^2", punto = "0, 0", restricciones = "x + y <= 2", inferiores = "0, 0", superiores = "inf, inf", maxIteraciones = "200")),
+    INFACTIBLE(R.string.ot_ej_infactible, EntradaOptimizacion(operacion = MetodoId.OPT_SQP, funcion = "x^2 + y^2", punto = "0.3, 0.2", restricciones = "x + y >= 3; x + y <= 1", maxIteraciones = "200")),
 }
 
 enum class CampoOptimizacion(@StringRes val nombre: Int) {
     FUNCION(R.string.ot_campo_funcion), VARIABLES(R.string.ot_campo_variables), PUNTO(R.string.ot_campo_punto), A(R.string.ot_campo_a), B(R.string.ot_campo_b),
-    TOLERANCIA(R.string.ot_campo_tolerancia), MAX_ITER(R.string.ot_campo_max_iter),
+    TOLERANCIA(R.string.ot_campo_tolerancia), MAX_ITER(R.string.ot_campo_max_iter), RESTRICCIONES(R.string.ot_campo_restricciones),
+    INFERIORES(R.string.ot_campo_inferiores), SUPERIORES(R.string.ot_campo_superiores),
 }
 
 data class ErrorEntradaOptimizacion(val campo: CampoOptimizacion, val motivo: Motivo)
@@ -94,7 +119,10 @@ internal class PlanOptimizacion(
     val b: Double,
     val opciones: OpcionesOptimizacion,
     val minimo1D: ParametrosMinimo,
+    val restringido: ProblemaRestringido? = null,
 ) {
+    private fun opcionesR() = OpcionesRestringidas(tolerancia = opciones.tolerancia, maxIteraciones = opciones.maxIteraciones)
+
     fun ejecutar(ctx: ContextoCalculo): Resultado<ConSalidas> = when (metodo) {
         MetodoId.OPT_SECCION_AUREA -> SeccionAurea.minimizar(checkNotNull(escalar), a, b, minimo1D, ctx)
         MetodoId.OPT_BRENT_1D -> BrentMin.minimizar(checkNotNull(escalar), a, b, minimo1D, ctx)
@@ -104,6 +132,12 @@ internal class PlanOptimizacion(
         MetodoId.OPT_NELDER_MEAD -> NelderMead.minimizar(checkNotNull(multi), x0, opciones, ctx)
         MetodoId.OPT_COORDENADAS -> Coordenadas.minimizar(checkNotNull(multi), x0, opciones, ctx)
         MetodoId.OPT_COMPARAR -> CompararOptimizacion.de(checkNotNull(multi), x0, opciones, ctx)
+        MetodoId.OPT_PENALIZACION -> Penalizacion.minimizar(checkNotNull(restringido), x0, opcionesR(), ctx)
+        MetodoId.OPT_LAGRANGIANO -> LagrangianoAumentado.minimizar(checkNotNull(restringido), x0, opcionesR(), ctx)
+        MetodoId.OPT_SQP -> Sqp.minimizar(checkNotNull(restringido), x0, opcionesR(), ctx)
+        MetodoId.OPT_LBFGSB -> LBfgsB.minimizar(checkNotNull(restringido), x0, opcionesR(), ctx)
+        MetodoId.OPT_REGION_CONFIANZA -> RegionConfianza.minimizar(checkNotNull(restringido), x0, opcionesR(), ctx)
+        MetodoId.OPT_COMPARAR_RESTRINGIDO -> CompararRestringida.de(checkNotNull(restringido), x0, opcionesR(), ctx)
         else -> throw IllegalArgumentException("$metodo no es una operación de Optimización")
     }
 }
@@ -116,6 +150,46 @@ internal object InterpreteOptimizacion {
     private fun numero(texto: String, campo: CampoOptimizacion, contexto: Contexto): Double {
         if (texto.isBlank()) fallo(campo, Motivo.Falta)
         return InterpreteRaices.escalar(texto, contexto) ?: fallo(campo, Motivo.NoEsNumero)
+    }
+
+    /**
+     * Las restricciones: «a = b» es la igualdad (a) − (b) = 0; «a <= b» (o «≤», «<») la desigualdad (a) − (b) ≤ 0 y «a >= b» (o «≥», «>») la (b) − (a) ≤ 0. Una por
+     * línea o separadas por «;».
+     */
+    internal fun restricciones(texto: String, variables: List<String>, contexto: Contexto): Pair<List<FuncionMultivariable>, List<FuncionMultivariable>> {
+        val igualdades = ArrayList<FuncionMultivariable>()
+        val desigualdades = ArrayList<FuncionMultivariable>()
+        for (linea in texto.split(';', '\n').map { it.trim() }.filter { it.isNotEmpty() }) {
+            val ops = listOf("<=" to 'L', ">=" to 'G', "≤" to 'L', "≥" to 'G', "==" to 'E', "=" to 'E', "<" to 'L', ">" to 'G')
+            val (op, tipo) = ops.firstOrNull { linea.contains(it.first) } ?: fallo(CampoOptimizacion.RESTRICCIONES, Motivo.Texto("«$linea» no es una restricción: falta «=», «<=» o «>=»"))
+            val i = linea.indexOf(op)
+            val izq = linea.substring(0, i).trim()
+            val der = linea.substring(i + op.length).trim()
+            if (izq.isEmpty() || der.isEmpty()) fallo(CampoOptimizacion.RESTRICCIONES, Motivo.Texto("«$linea»: falta un lado de la restricción"))
+            val fuente = if (tipo == 'G') "($der)-($izq)" else "($izq)-($der)"
+            val f = when (val r = CompiladorReal.compilar(fuente, variables, contexto)) {
+                is Analizado.Ok -> r.valor
+                is Analizado.Error -> fallo(CampoOptimizacion.RESTRICCIONES, Motivo.Texto("«$linea»: ${r.error.mensaje}"))
+            }
+            val c = FuncionMultivariable { v -> f.evaluar(v) }
+            if (tipo == 'E') igualdades.add(c) else desigualdades.add(c)
+        }
+        return igualdades to desigualdades
+    }
+
+    /** Las cotas: vacío = ninguna; si no, una por variable separadas por comas (cada una vacía, «-inf»/«inf» o un número). */
+    private fun cotas(texto: String, n: Int, campo: CampoOptimizacion, contexto: Contexto, sinCota: Double): DoubleArray? {
+        if (texto.isBlank()) return null
+        val partes = texto.split(',').map { it.trim() }
+        if (partes.size != n) fallo(campo, Motivo.Texto("hacen falta $n valores, uno por variable (vacío, -inf o inf si no tiene cota)"))
+        return DoubleArray(n) { k ->
+            when (partes[k].lowercase()) {
+                "" -> sinCota
+                "inf", "+inf", "∞", "+∞" -> Double.POSITIVE_INFINITY
+                "-inf", "-∞" -> Double.NEGATIVE_INFINITY
+                else -> InterpreteRaices.escalar(partes[k], contexto) ?: fallo(campo, Motivo.Texto("«${partes[k]}» no es un número"))
+            }
+        }
     }
 
     fun planear(e: EntradaOptimizacion, contexto: Contexto): Pair<PlanOptimizacion?, ErrorEntradaOptimizacion?> {
@@ -146,7 +220,13 @@ internal object InterpreteOptimizacion {
             }
             val x0 = DoubleArray(valores.size) { i -> InterpreteRaices.escalar(valores[i], contexto) ?: fallo(CampoOptimizacion.PUNTO, Motivo.Texto("«${valores[i]}» no es un número")) }
             val multi = FuncionMultivariable { v -> funcion.evaluar(v) }
-            return PlanOptimizacion(e.operacion, multi, null, x0, 0.0, 0.0, OpcionesOptimizacion(tolerancia, maxIter), ParametrosMinimo()) to null
+            val restringido = if (conCotas(e.operacion)) {
+                val (igualdades, desigualdades) = if (conRestricciones(e.operacion)) restricciones(e.restricciones, variables, contexto) else emptyList<FuncionMultivariable>() to emptyList()
+                ProblemaRestringido(multi, igualdades, desigualdades, cotas(e.inferiores, variables.size, CampoOptimizacion.INFERIORES, contexto, Double.NEGATIVE_INFINITY), cotas(e.superiores, variables.size, CampoOptimizacion.SUPERIORES, contexto, Double.POSITIVE_INFINITY))
+            } else {
+                null
+            }
+            return PlanOptimizacion(e.operacion, multi, null, x0, 0.0, 0.0, OpcionesOptimizacion(tolerancia, maxIter), ParametrosMinimo(), restringido) to null
         } catch (f: FalloCampo) {
             return null to f.error
         }

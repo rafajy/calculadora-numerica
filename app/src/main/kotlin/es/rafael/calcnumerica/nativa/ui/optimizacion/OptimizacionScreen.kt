@@ -40,6 +40,8 @@ import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.opt.ComparacionOptimizacion
+import es.rafael.calcnumerica.core.opt.ComparacionRestringida
+import es.rafael.calcnumerica.core.opt.ResultadoRestringido
 import es.rafael.calcnumerica.core.opt.ResultadoOptimizacion
 import es.rafael.calcnumerica.core.opt.TipoPunto
 import es.rafael.calcnumerica.core.plot.GraficosRaiz
@@ -113,6 +115,13 @@ fun OptimizacionContenido(
                 Campo(stringResource(R.string.ot_variables), e.variables, "ot_variables", errorDe(CampoOptimizacion.VARIABLES)) { onEntrada(e.copy(variables = it)) }
                 Campo(stringResource(R.string.ot_punto), e.punto, "ot_punto", errorDe(CampoOptimizacion.PUNTO)) { onEntrada(e.copy(punto = it)) }
             }
+            if (conRestricciones(e.operacion)) {
+                Campo(stringResource(R.string.ot_restricciones), e.restricciones, "ot_restricciones", errorDe(CampoOptimizacion.RESTRICCIONES), lineas = 3) { onEntrada(e.copy(restricciones = it)) }
+            }
+            if (conCotas(e.operacion)) {
+                Campo(stringResource(R.string.ot_inferiores), e.inferiores, "ot_inferiores", errorDe(CampoOptimizacion.INFERIORES)) { onEntrada(e.copy(inferiores = it)) }
+                Campo(stringResource(R.string.ot_superiores), e.superiores, "ot_superiores", errorDe(CampoOptimizacion.SUPERIORES)) { onEntrada(e.copy(superiores = it)) }
+            }
             Campo(stringResource(R.string.ot_tolerancia), e.tolerancia, "ot_tolerancia", errorDe(CampoOptimizacion.TOLERANCIA)) { onEntrada(e.copy(tolerancia = it)) }
             Campo(stringResource(R.string.ot_max_iter), e.maxIteraciones, "ot_max_iter", errorDe(CampoOptimizacion.MAX_ITER)) { onEntrada(e.copy(maxIteraciones = it)) }
             if (error != null) {
@@ -129,8 +138,8 @@ fun OptimizacionContenido(
 }
 
 @Composable
-private fun Campo(etiqueta: String, valor: String, tag: String, error: ErrorEntradaOptimizacion?, alCambiar: (String) -> Unit) {
-    CampoTexto(etiqueta = etiqueta, valor = valor, etiquetaTest = tag, mensajeError = error?.let { textoMotivo(it.motivo) }, etiquetaError = "${tag}_error", alCambiar = alCambiar)
+private fun Campo(etiqueta: String, valor: String, tag: String, error: ErrorEntradaOptimizacion?, lineas: Int = 1, alCambiar: (String) -> Unit) {
+    CampoTexto(etiqueta = etiqueta, valor = valor, etiquetaTest = tag, mensajeError = error?.let { textoMotivo(it.motivo) }, etiquetaError = "${tag}_error", lineas = lineas, alCambiar = alCambiar)
 }
 
 @Composable
@@ -159,6 +168,41 @@ private fun Resultados(s: SalidaOptimizacion.Terminada, guardar: AccionGuardar?)
         Text(stringResource(R.string.ot_clase_titulo, stringResource(nombre)), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_clasificacion"))
     }
     (exito.valor as? ComparacionOptimizacion)?.let { TablaOptimizacion(it, Modifier.padding(top = 4.dp)) }
+    (exito.valor as? ResultadoRestringido)?.let { r ->
+        Text(
+            if (r.kkt.cumple) stringResource(R.string.ot_kkt_cumple) else stringResource(R.string.ot_kkt_no_cumple, r.kkt.motivo ?: ""),
+            style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_kkt"),
+        )
+    }
+    (exito.valor as? ComparacionRestringida)?.let { TablaRestringida(it, Modifier.padding(top = 4.dp)) }
+}
+
+/** La comparación de los métodos con restricciones: f(x), la violación, el residuo KKT, iteraciones, evaluaciones, tiempo y discrepancia; lo que no se aplica lleva su motivo. */
+@Composable
+fun TablaRestringida(c: ComparacionRestringida, modifier: Modifier = Modifier) {
+    val filas = c.comparacion.filas
+    Column(modifier.fillMaxWidth().testTag("ot_tabla_r")) {
+        Row(Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.ot_tabla_metodo), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.ot_tabla_f), style = MaterialTheme.typography.labelMedium)
+        }
+        for ((i, fila) in filas.withIndex()) {
+            val color = Color(GraficosRaiz.COLORES_RAICES[i % GraficosRaiz.COLORES_RAICES.size])
+            val r = (fila.resultado as? Resultado.Exito)?.valor
+            Column(Modifier.padding(top = 4.dp).testTag("ot_fila_r_${fila.metodo.name.lowercase()}")) {
+                Row(Modifier.fillMaxWidth()) {
+                    Text(stringResource(if (fila === c.comparacion.referencia) R.string.ot_fila_referencia else R.string.ot_fila_titulo, stringResource(fila.metodo.nombreRes())), color = color, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Text(if (r != null) cientifico(r.fx) else "—", style = EstiloNumerico.copy(fontSize = 12.sp))
+                }
+                if (r != null) {
+                    Text(stringResource(R.string.ot_tabla_detalle_r, cientifico(r.violacion), cientifico(fila.residuo), fila.iteraciones.toString(), fila.evaluaciones.toString(), fila.tiempoMs, cientifico(fila.discrepancia)), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    Text(stringResource(R.string.ot_tabla_no_converge, fila.mensaje ?: ""), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        Text(stringResource(R.string.ot_tabla_leyenda), style = MaterialTheme.typography.bodySmall, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+    }
 }
 
 /** La comparación de métodos: una fila por método con f(x), el gradiente final, iteraciones, evaluaciones de f, tiempo y discrepancia; lo que no converge lleva su motivo. */
