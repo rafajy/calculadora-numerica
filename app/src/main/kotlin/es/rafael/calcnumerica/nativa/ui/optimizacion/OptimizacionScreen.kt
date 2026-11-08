@@ -1,0 +1,190 @@
+package es.rafael.calcnumerica.nativa.ui.optimizacion
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import es.rafael.calcnumerica.core.common.ConSalidas
+import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.opt.ComparacionOptimizacion
+import es.rafael.calcnumerica.core.opt.ResultadoOptimizacion
+import es.rafael.calcnumerica.core.opt.TipoPunto
+import es.rafael.calcnumerica.core.plot.GraficosRaiz
+import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
+import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
+import es.rafael.calcnumerica.nativa.ui.nombreRes
+import es.rafael.calcnumerica.nativa.ui.raices.Motivo
+import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
+import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
+import java.util.Locale
+
+/** «Optimización» (SPEC §11, sin restricciones): de una variable en un intervalo y de varias desde un punto inicial; siempre «mínimo local candidato». */
+@Composable
+fun OptimizacionScreen(onVolver: () -> Unit, viewModel: OptimizacionViewModel = viewModelConSesion { OptimizacionViewModel(it) }) {
+    val estado by viewModel.estado.collectAsState()
+    OptimizacionContenido(
+        estado = estado, onEntrada = viewModel::cambiar, onEjemplo = viewModel::cargarEjemplo, onCalcular = viewModel::calcular, onCancelar = viewModel::cancelar,
+        onVolver = onVolver, guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
+    )
+}
+
+private fun cientifico(x: Double?): String = if (x == null) "—" else "%.2e".format(Locale.ROOT, x).replace('.', ',')
+
+@Composable
+private fun textoMotivo(m: Motivo): String = when (m) {
+    Motivo.Falta -> stringResource(R.string.rz_falta)
+    Motivo.NoEsNumero -> stringResource(R.string.rz_no_numero)
+    Motivo.NoEsEntero -> stringResource(R.string.rz_no_entero)
+    is Motivo.Texto -> m.mensaje
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun OptimizacionContenido(
+    estado: EstadoOptimizacion,
+    onEntrada: (EntradaOptimizacion) -> Unit,
+    onEjemplo: (EjemploOptimizacion) -> Unit,
+    onCalcular: () -> Unit,
+    onCancelar: () -> Unit,
+    onVolver: () -> Unit,
+    guardar: AccionGuardar?,
+    modifier: Modifier = Modifier,
+) {
+    val e = estado.entrada
+    val error = (estado.salida as? SalidaOptimizacion.ErrorEntrada)?.error
+    val una = esUnaVariable(e.operacion)
+    Scaffold(
+        modifier = modifier.testTag("pantalla_optimizacion"),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.ot_titulo)) },
+                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
+            )
+        },
+    ) { relleno ->
+        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.ot_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ot_ayuda"))
+            Text(stringResource(R.string.ot_ejemplos), style = MaterialTheme.typography.labelMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (ej in EjemploOptimizacion.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ot_ej_${ej.name.lowercase()}"))
+            }
+            Selector(stringResource(R.string.ot_metodo), e.operacion, METODOS_OPTIMIZACION_PUBLICOS) { onEntrada(e.copy(operacion = it)) }
+            fun errorDe(c: CampoOptimizacion) = error?.takeIf { it.campo == c }
+            Campo(stringResource(R.string.ot_funcion), e.funcion, "ot_funcion", errorDe(CampoOptimizacion.FUNCION)) { onEntrada(e.copy(funcion = it)) }
+            if (una) {
+                Campo(stringResource(R.string.ot_a), e.a, "ot_a", errorDe(CampoOptimizacion.A)) { onEntrada(e.copy(a = it)) }
+                Campo(stringResource(R.string.ot_b), e.b, "ot_b", errorDe(CampoOptimizacion.B)) { onEntrada(e.copy(b = it)) }
+            } else {
+                Campo(stringResource(R.string.ot_variables), e.variables, "ot_variables", errorDe(CampoOptimizacion.VARIABLES)) { onEntrada(e.copy(variables = it)) }
+                Campo(stringResource(R.string.ot_punto), e.punto, "ot_punto", errorDe(CampoOptimizacion.PUNTO)) { onEntrada(e.copy(punto = it)) }
+            }
+            Campo(stringResource(R.string.ot_tolerancia), e.tolerancia, "ot_tolerancia", errorDe(CampoOptimizacion.TOLERANCIA)) { onEntrada(e.copy(tolerancia = it)) }
+            Campo(stringResource(R.string.ot_max_iter), e.maxIteraciones, "ot_max_iter", errorDe(CampoOptimizacion.MAX_ITER)) { onEntrada(e.copy(maxIteraciones = it)) }
+            if (error != null) {
+                Text(stringResource(R.string.ot_error_campo, stringResource(error.campo.nombre), textoMotivo(error.motivo)), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ot_error_entrada"))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("ot_calcular")) { Text(stringResource(R.string.ot_calcular)) }
+                if (estado.enCurso) OutlinedButton(onClick = onCancelar, modifier = Modifier.weight(1f).testTag("ot_cancelar")) { Text(stringResource(R.string.accion_cancelar)) }
+            }
+            Box(Modifier.fillMaxWidth().height(4.dp)) { if (estado.enCurso) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ot_progreso")) }
+            (estado.salida as? SalidaOptimizacion.Terminada)?.let { Resultados(it, guardar) }
+        }
+    }
+}
+
+@Composable
+private fun Campo(etiqueta: String, valor: String, tag: String, error: ErrorEntradaOptimizacion?, alCambiar: (String) -> Unit) {
+    CampoTexto(etiqueta = etiqueta, valor = valor, etiquetaTest = tag, mensajeError = error?.let { textoMotivo(it.motivo) }, etiquetaError = "${tag}_error", alCambiar = alCambiar)
+}
+
+@Composable
+private fun Selector(titulo: String, actual: MetodoId, opciones: List<MetodoId>, alElegir: (MetodoId) -> Unit) {
+    var abierto by remember { mutableStateOf(false) }
+    Column {
+        Text(titulo, style = MaterialTheme.typography.labelMedium)
+        OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("ot_operacion")) { Text(stringResource(actual.nombreRes()) + "  ▾", maxLines = 1) }
+        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            for (m in opciones) DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; alElegir(m) }, modifier = Modifier.testTag("ot_op_${m.name.lowercase()}"))
+        }
+    }
+}
+
+@Composable
+private fun Resultados(s: SalidaOptimizacion.Terminada, guardar: AccionGuardar?) {
+    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ot", guardar = guardar)
+    val exito = s.resultado as? Resultado.Exito<ConSalidas> ?: return
+    (exito.valor as? ResultadoOptimizacion)?.clasificacion?.let { tipo ->
+        val nombre = when (tipo) {
+            TipoPunto.MINIMO_LOCAL -> R.string.ot_clase_minimo
+            TipoPunto.MAXIMO_LOCAL -> R.string.ot_clase_maximo
+            TipoPunto.SILLA -> R.string.ot_clase_silla
+            TipoPunto.INDETERMINADO -> R.string.ot_clase_indeterminado
+        }
+        Text(stringResource(R.string.ot_clase_titulo, stringResource(nombre)), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_clasificacion"))
+    }
+    (exito.valor as? ComparacionOptimizacion)?.let { TablaOptimizacion(it, Modifier.padding(top = 4.dp)) }
+}
+
+/** La comparación de métodos: una fila por método con f(x), el gradiente final, iteraciones, evaluaciones de f, tiempo y discrepancia; lo que no converge lleva su motivo. */
+@Composable
+fun TablaOptimizacion(c: ComparacionOptimizacion, modifier: Modifier = Modifier) {
+    val filas = c.comparacion.filas
+    Column(modifier.fillMaxWidth().testTag("ot_tabla")) {
+        Row(Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.ot_tabla_metodo), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.ot_tabla_f), style = MaterialTheme.typography.labelMedium)
+        }
+        for ((i, fila) in filas.withIndex()) {
+            val color = Color(GraficosRaiz.COLORES_RAICES[i % GraficosRaiz.COLORES_RAICES.size])
+            val fx = ((fila.resultado as? Resultado.Exito)?.valor)?.fx
+            Column(Modifier.padding(top = 4.dp).testTag("ot_fila_${fila.metodo.name.lowercase()}")) {
+                Row(Modifier.fillMaxWidth()) {
+                    Text(stringResource(if (fila === c.comparacion.referencia) R.string.ot_fila_referencia else R.string.ot_fila_titulo, stringResource(fila.metodo.nombreRes())), color = color, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Text(if (fila.exito) cientifico(fx) else "—", style = EstiloNumerico.copy(fontSize = 12.sp))
+                }
+                if (fila.exito) {
+                    Text(stringResource(R.string.ot_tabla_detalle, cientifico(fila.residuo), fila.iteraciones.toString(), fila.evaluaciones.toString(), fila.tiempoMs, cientifico(fila.discrepancia)), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    Text(stringResource(R.string.ot_tabla_no_converge, fila.mensaje ?: ""), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        Text(stringResource(R.string.ot_tabla_leyenda), style = MaterialTheme.typography.bodySmall, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+    }
+}

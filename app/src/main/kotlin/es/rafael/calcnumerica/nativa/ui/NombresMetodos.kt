@@ -108,4 +108,10 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.NOLINEAL_DOGLEG -> R.string.metodo_nolineal_dogleg
     MetodoId.NOLINEAL_COMPARAR -> R.string.metodo_nolineal_comparar
     MetodoId.NOLINEAL_CONTINUACION -> R.string.metodo_nolineal_continuacion
+    MetodoId.OPT_GRADIENTE -> R.string.metodo_opt_gradiente
+    MetodoId.OPT_NEWTON -> R.string.metodo_opt_newton
+    MetodoId.OPT_BFGS -> R.string.metodo_opt_bfgs
+    MetodoId.OPT_NELDER_MEAD -> R.string.metodo_opt_nelder_mead
+    MetodoId.OPT_COORDENADAS -> R.string.metodo_opt_coordenadas
+    MetodoId.OPT_COMPARAR -> R.string.metodo_opt_comparar
 }

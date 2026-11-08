@@ -114,6 +114,9 @@ enum class ParametroId {
 
     /** El nombre del parámetro λ de una continuación F(x, λ) = 0. */
     PARAMETRO_CONTINUACION,
+
+    /** La función objetivo f(x₁, …, xₙ) a minimizar (una expresión). */
+    FUNCION_OBJETIVO,
 }
 
 private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTOS_ESPECIALES)
@@ -132,6 +135,9 @@ private val DISPERSO = setOf(ParametroId.VECTOR_B, ParametroId.TOLERANCIA_RELATI
 
 /** Lo que piden los métodos para sistemas no lineales: las ecuaciones, sus incógnitas, el punto inicial, la reducción exigida del residuo y las iteraciones. */
 private val NO_LINEAL = setOf(ParametroId.ECUACIONES, ParametroId.VARIABLES_SISTEMA, ParametroId.PUNTO_INICIAL, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_ITERACIONES)
+
+/** Lo que piden los métodos de optimización en n variables: la función, sus variables, el punto inicial, la tolerancia y las iteraciones. */
+private val OPT_ND = setOf(ParametroId.FUNCION_OBJETIVO, ParametroId.VARIABLES_SISTEMA, ParametroId.PUNTO_INICIAL, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_ITERACIONES)
 
 private operator fun Set<ParametroId>.plus(p: ParametroId): Set<ParametroId> = this + setOf(p)
 
@@ -406,6 +412,25 @@ enum class MetodoId(
         Area.NONLINEAR, Nivel.AVANZADO,
         NO_LINEAL + setOf(ParametroId.PARAMETRO_CONTINUACION, ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS),
     ),
+
+    // ---------- optimización sin restricciones en n variables (fase 8A) ----------
+    /** Descenso por el gradiente con paso de Barzilai-Borwein y búsqueda lineal no monótona (Raydan, 1997). */
+    OPT_GRADIENTE(Area.OPT, Nivel.INTERMEDIO, OPT_ND),
+
+    /** Newton con hessiana por diferencias finitas, modificada si no es definida positiva, y búsqueda lineal de Armijo. */
+    OPT_NEWTON(Area.OPT, Nivel.INTERMEDIO, OPT_ND),
+
+    /** BFGS (cuasi-Newton) con búsqueda lineal de Wolfe fuerte. */
+    OPT_BFGS(Area.OPT, Nivel.INTERMEDIO, OPT_ND),
+
+    /** Nelder-Mead (símplice): sin derivadas. */
+    OPT_NELDER_MEAD(Area.OPT, Nivel.INTERMEDIO, OPT_ND),
+
+    /** Búsqueda por coordenadas (una variable cada vez) con aceleración a lo largo del desplazamiento del ciclo: sin derivadas. */
+    OPT_COORDENADAS(Area.OPT, Nivel.INTERMEDIO, OPT_ND),
+
+    /** Comparación de los cinco métodos desde el mismo punto inicial. */
+    OPT_COMPARAR(Area.OPT, Nivel.INTERMEDIO, OPT_ND),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

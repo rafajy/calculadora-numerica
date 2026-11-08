@@ -328,4 +328,22 @@ class CoreEnDispositivoTest {
         val doble = es.rafael.calcnumerica.core.nonlinear.NewtonAmortiguado.resolver(es.rafael.calcnumerica.core.deriv.CampoVectorial { v -> doubleArrayOf(v[0] * v[0], v[1] * v[1]) }, doubleArrayOf(1.0, 1.0), es.rafael.calcnumerica.core.nonlinear.OpcionesNoLineales(maxIteraciones = 500)) as Resultado.Exito
         assertTrue(!doble.valor.certificada, "una raíz doble no se certifica")
     }
+
+    @Test
+    fun laOptimizacionSinRestriccionesDaEnARTElMinimoDeRosenbrockYClasificaLosPuntos() {
+        val ros = es.rafael.calcnumerica.core.deriv.FuncionMultivariable { v -> 100.0 * (v[1] - v[0] * v[0]) * (v[1] - v[0] * v[0]) + (1.0 - v[0]) * (1.0 - v[0]) }
+        val op = es.rafael.calcnumerica.core.opt.OpcionesOptimizacion(maxIteraciones = 5000)
+        val x0 = doubleArrayOf(-1.2, 1.0)
+        val resultados = listOf(
+            es.rafael.calcnumerica.core.opt.Gradiente.minimizar(ros, x0, op), es.rafael.calcnumerica.core.opt.NewtonHessiano.minimizar(ros, x0, op), es.rafael.calcnumerica.core.opt.Bfgs.minimizar(ros, x0, op),
+            es.rafael.calcnumerica.core.opt.NelderMead.minimizar(ros, x0, op), es.rafael.calcnumerica.core.opt.Coordenadas.minimizar(ros, x0, op),
+        )
+        for ((k, r) in resultados.withIndex()) {
+            val e = r as Resultado.Exito
+            assertCercano(1.0, e.valor.x[0], tolRel = 2e-4, mensaje = "método $k")
+            assertTrue(e.valor.clasificacion == es.rafael.calcnumerica.core.opt.TipoPunto.MINIMO_LOCAL, "método $k")
+        }
+        val silla = es.rafael.calcnumerica.core.opt.Diagnostico.clasificar(es.rafael.calcnumerica.core.deriv.FuncionMultivariable { it[0] * it[0] - it[1] * it[1] }, doubleArrayOf(0.0, 0.0))!!
+        assertTrue(silla.tipo == es.rafael.calcnumerica.core.opt.TipoPunto.SILLA)
+    }
 }

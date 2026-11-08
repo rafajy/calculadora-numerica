@@ -1,0 +1,98 @@
+package es.rafael.calcnumerica.nativa
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import es.rafael.calcnumerica.core.common.ConSalidas
+import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.deriv.FuncionMultivariable
+import es.rafael.calcnumerica.core.opt.Bfgs
+import es.rafael.calcnumerica.core.opt.CompararOptimizacion
+import es.rafael.calcnumerica.core.opt.OpcionesOptimizacion
+import es.rafael.calcnumerica.nativa.ui.optimizacion.EntradaOptimizacion
+import es.rafael.calcnumerica.nativa.ui.optimizacion.EstadoOptimizacion
+import es.rafael.calcnumerica.nativa.ui.optimizacion.METODOS_OPTIMIZACION_PUBLICOS
+import es.rafael.calcnumerica.nativa.ui.optimizacion.OptimizacionContenido
+import es.rafael.calcnumerica.nativa.ui.optimizacion.SalidaOptimizacion
+import es.rafael.calcnumerica.nativa.ui.optimizacion.esUnaVariable
+import es.rafael.calcnumerica.nativa.ui.theme.CalculadoraTheme
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Diseño de «Optimización»: cada operación cabe en 320×640, 360×780 y horizontal, con sus campos, el diagnóstico y la tabla de comparación. */
+@RunWith(AndroidJUnit4::class)
+class OptimizacionDisenoTest {
+    @get:Rule
+    val regla = createComposeRule()
+
+    @Test
+    fun cadaOperacionCabeEnTresTamanosConSusCamposSuDiagnosticoYSuTabla() {
+        var ancho by mutableStateOf(320)
+        var alto by mutableStateOf(640)
+        var estado by mutableStateOf(EstadoOptimizacion())
+        regla.setContent {
+            val ventana = LocalWindowInfo.current.containerSize
+            val actual = LocalDensity.current
+            val densidad = minOf(ventana.width / ancho.toFloat(), ventana.height / alto.toFloat())
+            CompositionLocalProvider(LocalDensity provides Density(densidad, actual.fontScale)) {
+                CalculadoraTheme {
+                    Box(Modifier.requiredSize(ancho.dp, alto.dp).consumeWindowInsets(WindowInsets.systemBars).testTag("marco")) {
+                        OptimizacionContenido(estado, {}, {}, {}, {}, {}, null)
+                    }
+                }
+            }
+        }
+        val ros = FuncionMultivariable { v -> 100.0 * (v[1] - v[0] * v[0]) * (v[1] - v[0] * v[0]) + (1.0 - v[0]) * (1.0 - v[0]) }
+        val x0 = doubleArrayOf(-1.2, 1.0)
+        val comparacion = CompararOptimizacion.de(ros, x0, OpcionesOptimizacion(maxIteraciones = 5000)) as Resultado.Exito<ConSalidas>
+        val bfgs = Bfgs.minimizar(ros, x0) as Resultado.Exito<ConSalidas>
+        for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
+            for (op in METODOS_OPTIMIZACION_PUBLICOS) {
+                ancho = w
+                alto = h
+                val salida = when (op) {
+                    MetodoId.OPT_COMPARAR -> SalidaOptimizacion.Terminada(op, comparacion, 3)
+                    MetodoId.OPT_BFGS -> SalidaOptimizacion.Terminada(op, bfgs, 3)
+                    else -> SalidaOptimizacion.Nada
+                }
+                estado = EstadoOptimizacion(EntradaOptimizacion(operacion = op), salida)
+                regla.waitForIdle()
+                val donde = "${w}x$h, $op"
+                val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
+                val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
+                val etiquetas = mutableListOf("ot_operacion", "ot_ej_rosenbrock", "ot_ej_una_variable", "ot_funcion", "ot_tolerancia", "ot_max_iter", "ot_calcular")
+                etiquetas += if (esUnaVariable(op)) listOf("ot_a", "ot_b") else listOf("ot_variables", "ot_punto")
+                if (op == MetodoId.OPT_COMPARAR) etiquetas += "ot_tabla"
+                if (op == MetodoId.OPT_BFGS) etiquetas += "ot_clasificacion"
+                for (tag in etiquetas) {
+                    val nodo = regla.onNodeWithTag(tag)
+                    nodo.performScrollTo()
+                    val r = nodo.getUnclippedBoundsInRoot()
+                    assertTrue("$tag se sale del ancho en $donde: $r", r.left >= dentro.left - 0.5.dp && r.right <= dentro.right + 0.5.dp)
+                    assertTrue("$tag no cabe en el marco en $donde: $r", r.top >= dentro.top - 0.5.dp && r.bottom - r.top > 5.dp)
+                }
+            }
+        }
+    }
+}

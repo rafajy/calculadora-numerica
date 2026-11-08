@@ -594,11 +594,28 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 5. **Pantalla separada** en `ui/nolineales/` con su `NoLinealesViewModel`, alcanzable desde Sistemas (no hay un módulo nuevo en el catálogo).
 6. Aviso de lint nuevo: la línea de título de la rama («N puntos») que lint querría como plural.
 
-### [ ] 8A · Optimización sin restricciones (1-2)
+### [x] 8A · Optimización sin restricciones (1-2) — hecha el 2026-11-08
 - **Archivos:** `core/…/opt/{Gradiente,NewtonHessiano,Bfgs,NelderMead,Coordenadas,BusquedaLineal,Diagnostico}.kt`, `ui/optimizacion/*`.
 - **Pruebas:** escala de f; función no acotada no se presenta como mínimo; textos «mínimo local candidato»; ninguna salida afirma optimalidad global.
 - **Referencia:** Rosenbrock desde (-1.2,1) → (1,1), f=0 (todos los nD); cuadrática mal condicionada.
 - **APK:** optimización 1D y nD.
+
+**Resultado de la fase 8A**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1774 pruebas en `:core` y 287 en `:app`; lint sin errores (16 avisos, ninguno nuevo de esta fase); en dispositivo 204 de 204 en API 24 y en API 37 (`OptimizacionUiTest` 4, `OptimizacionDisenoTest` 1 en tres tamaños × 8 operaciones, y una prueba nueva en `CoreEnDispositivoTest`: los cinco métodos sobre Rosenbrock y la silla en ART).
+- **Cinco métodos para n variables**, todos con el gradiente (y la hessiana) por diferencias centradas: **gradiente** con paso de Barzilai-Borwein y búsqueda lineal no monótona (Raydan, 1997), **Newton** con hessiana numérica modificada con τI si no es definida positiva (Nocedal y Wright, alg. 3.3) y Armijo, **BFGS** con búsqueda de Wolfe fuerte (alg. 3.5/3.6) y reescalado H₀ = yᵀs/yᵀy, **Nelder-Mead** (símplice de MATLAB) y **coordenadas** (descenso cíclico por ejes más minimización a lo largo del desplazamiento del ciclo, a la Powell/Hooke-Jeeves). Los cinco llegan a (1, 1) con f = 0 desde (−1,2; 1) en Rosenbrock (x a 1e-4) y al origen en la cuadrática x² + 1000y².
+- **Escala**: el criterio es el gradiente relativo máx|gᵢ|·máx(|xᵢ|,1) ≤ tolerancia·máx(|f(x)|,|f(x₀)|) más un último paso pequeño (los métodos sin derivadas: tamaño del símplice o del ciclo ≤ tolerancia·(1+‖x‖∞)); los primeros pasos miden 0,1·máx(1,‖x‖). Probado con f·1e-8 y f·1e8: mismo mínimo y mismas iteraciones (±20 %) en los cinco.
+- **Nunca se afirma optimalidad global**: un mínimo es siempre «mínimo local candidato» y el aviso dice «no se garantiza que sea el mínimo global»; con dos pozos (x²−1)² + 0,3x + y² desde (1,2; 0,5) se queda en el de la derecha. **Diagnóstico por la hessiana** (`Diagnostico`): autovalores por Jacobi y umbral que cubre el ruido; **mínimo / máximo / silla / indeterminado** (un autovalor ≈ 0 o una hessiana que cambia más de un 10 % al duplicar el paso, como x⁴ en 0). Una silla o un máximo con gradiente nulo son resultado con aviso, comprobación NO superada y SIN error estimado (igual que el jacobiano singular de la 7C).
+- **Una función no acotada (−x²−y², x + 2y…) es un fallo** con «la función parece no estar acotada inferiormente» y la última aproximación, en los cinco métodos; donde f no está definida (NaN) se trata como +∞ y los métodos no salen del dominio (x − ln x).
+- **Comparación** (`CompararOptimizacion`): f(x), gradiente final, iteraciones, evaluaciones de f, tiempo y discrepancia con el de menor gradiente; si los métodos acaban en mínimos locales distintos la discrepancia lo muestra.
+- **Módulo «Optimización»** (nivel Intermedio, ahora disponible en el catálogo): una variable en [a, b] (sección áurea y Brent de la 5B) o varias desde un punto inicial; función escrita con los nombres de variable que se quiera; seis ejemplos que rellenan el formulario (Rosenbrock, cuadrática mal condicionada, dos mínimos locales, silla, no acotada, una variable); diagnóstico «Mínimo local candidato / silla / máximo / sin confirmar» y tabla de comparación.
+
+**Decisiones y desviaciones de 8A**
+1. **«Gradiente» = paso de Barzilai-Borwein**, no el descenso clásico con paso exacto: ése necesita decenas de miles de iteraciones en Rosenbrock y no cumpliría «todos los nD llegan a (1,1)».
+2. **«Coordenadas» incluye la aceleración de Powell** a lo largo del desplazamiento del ciclo: el descenso por ejes puro avanza a pasitos por el valle de Rosenbrock. Sigue sin usar derivadas.
+3. **Sin derivadas analíticas**: el gradiente y la hessiana son numéricos (SPEC: «hessiano numérico»); límite de 100 variables para la hessiana (diagnóstico), más allá solo hay punto estacionario sin clasificar.
+4. **Tolerancia relativa a |f|**: si f tiene un desplazamiento enorme (f = 1e6 + (x−1)²), el gradiente relativo es poco exigente; por eso se pide además un último paso pequeño. La tolerancia por omisión es 1e-8.
+5. **Sin archivo propio de ayuda**: la infraestructura común (opciones, evaluador, diferencias finitas, cierre, estancamiento y no acotada) está en `Optimizacion.kt`; Cholesky mínimo en `NewtonHessiano.kt`.
+6. Las curvas de nivel con trayectoria, multinicio, Pareto y la clasificación ampliada son de la 8C; las restricciones, de la 8B.
 
 ### [ ] 8B · Optimización con restricciones (2)
 - **Archivos:** `opt/{Penalizacion,LagrangianoAumentado,LBfgsB,Sqp,SubproblemaQP,RegionConfianza,Kkt}.kt`.

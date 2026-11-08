@@ -7,7 +7,7 @@ import org.junit.Test
 class CatalogoTest {
     @Test
     fun `la calculadora, variables y funciones y el diagnostico estan disponibles y el resto es proximamente`() {
-        assertEquals(setOf(Modulo.CALCULADORA, Modulo.VARIABLES_FUNCIONES, Modulo.RAICES, Modulo.DERIVADAS, Modulo.INTEGRALES, Modulo.GRAFICOS, Modulo.MATRICES, Modulo.SISTEMAS, Modulo.ALGEBRA_MAS, Modulo.ALGEBRA_DISPERSA, Modulo.LABORATORIOS, Modulo.PROYECTOS, Modulo.DIAGNOSTICO), Modulo.entries.filter { it.disponible }.toSet())
+        assertEquals(setOf(Modulo.CALCULADORA, Modulo.VARIABLES_FUNCIONES, Modulo.RAICES, Modulo.DERIVADAS, Modulo.INTEGRALES, Modulo.GRAFICOS, Modulo.MATRICES, Modulo.SISTEMAS, Modulo.ALGEBRA_MAS, Modulo.ALGEBRA_DISPERSA, Modulo.OPTIMIZACION, Modulo.LABORATORIOS, Modulo.PROYECTOS, Modulo.DIAGNOSTICO), Modulo.entries.filter { it.disponible }.toSet())
         assertEquals(RUTA_CALCULADORA, Modulo.CALCULADORA.ruta)
     }
 
