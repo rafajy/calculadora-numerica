@@ -41,6 +41,10 @@ import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.opt.ComparacionOptimizacion
 import es.rafael.calcnumerica.core.opt.ComparacionRestringida
+import es.rafael.calcnumerica.core.opt.ResultadoClasificacion
+import es.rafael.calcnumerica.core.opt.ResultadoMultinicio
+import es.rafael.calcnumerica.nativa.ui.conCifras
+import es.rafael.calcnumerica.nativa.ui.graficos.LinePlot
 import es.rafael.calcnumerica.core.opt.ResultadoRestringido
 import es.rafael.calcnumerica.core.opt.ResultadoOptimizacion
 import es.rafael.calcnumerica.core.opt.TipoPunto
@@ -107,23 +111,40 @@ fun OptimizacionContenido(
             }
             Selector(stringResource(R.string.ot_metodo), e.operacion, METODOS_OPTIMIZACION_PUBLICOS) { onEntrada(e.copy(operacion = it)) }
             fun errorDe(c: CampoOptimizacion) = error?.takeIf { it.campo == c }
+            val op = e.operacion
             Campo(stringResource(R.string.ot_funcion), e.funcion, "ot_funcion", errorDe(CampoOptimizacion.FUNCION)) { onEntrada(e.copy(funcion = it)) }
+            if (esPareto(op)) Campo(stringResource(R.string.ot_funcion2), e.segundaFuncion, "ot_funcion2", errorDe(CampoOptimizacion.FUNCION2)) { onEntrada(e.copy(segundaFuncion = it)) }
             if (una) {
                 Campo(stringResource(R.string.ot_a), e.a, "ot_a", errorDe(CampoOptimizacion.A)) { onEntrada(e.copy(a = it)) }
                 Campo(stringResource(R.string.ot_b), e.b, "ot_b", errorDe(CampoOptimizacion.B)) { onEntrada(e.copy(b = it)) }
             } else {
                 Campo(stringResource(R.string.ot_variables), e.variables, "ot_variables", errorDe(CampoOptimizacion.VARIABLES)) { onEntrada(e.copy(variables = it)) }
-                Campo(stringResource(R.string.ot_punto), e.punto, "ot_punto", errorDe(CampoOptimizacion.PUNTO)) { onEntrada(e.copy(punto = it)) }
+                if (op != MetodoId.OPT_MULTINICIO) {
+                    Campo(stringResource(if (op == MetodoId.OPT_CLASIFICAR) R.string.ot_punto_clasificar else R.string.ot_punto), e.punto, "ot_punto", errorDe(CampoOptimizacion.PUNTO)) { onEntrada(e.copy(punto = it)) }
+                }
             }
-            if (conRestricciones(e.operacion)) {
+            if (op == MetodoId.OPT_SENSIBILIDAD) {
+                Campo(stringResource(R.string.ot_parametro), e.parametro, "ot_parametro", errorDe(CampoOptimizacion.PARAMETRO)) { onEntrada(e.copy(parametro = it)) }
+                Campo(stringResource(R.string.ot_p0), e.p0, "ot_p0", errorDe(CampoOptimizacion.P0)) { onEntrada(e.copy(p0 = it)) }
+                Campo(stringResource(R.string.ot_p1), e.p1, "ot_p1", errorDe(CampoOptimizacion.P1)) { onEntrada(e.copy(p1 = it)) }
+            }
+            if (conRestricciones(op)) {
                 Campo(stringResource(R.string.ot_restricciones), e.restricciones, "ot_restricciones", errorDe(CampoOptimizacion.RESTRICCIONES), lineas = 3) { onEntrada(e.copy(restricciones = it)) }
             }
-            if (conCotas(e.operacion)) {
-                Campo(stringResource(R.string.ot_inferiores), e.inferiores, "ot_inferiores", errorDe(CampoOptimizacion.INFERIORES)) { onEntrada(e.copy(inferiores = it)) }
-                Campo(stringResource(R.string.ot_superiores), e.superiores, "ot_superiores", errorDe(CampoOptimizacion.SUPERIORES)) { onEntrada(e.copy(superiores = it)) }
+            if (conCotas(op)) {
+                val multinicio = op == MetodoId.OPT_MULTINICIO
+                Campo(stringResource(if (multinicio) R.string.ot_caja_inferior else R.string.ot_inferiores), e.inferiores, "ot_inferiores", errorDe(CampoOptimizacion.INFERIORES)) { onEntrada(e.copy(inferiores = it)) }
+                Campo(stringResource(if (multinicio) R.string.ot_caja_superior else R.string.ot_superiores), e.superiores, "ot_superiores", errorDe(CampoOptimizacion.SUPERIORES)) { onEntrada(e.copy(superiores = it)) }
             }
-            Campo(stringResource(R.string.ot_tolerancia), e.tolerancia, "ot_tolerancia", errorDe(CampoOptimizacion.TOLERANCIA)) { onEntrada(e.copy(tolerancia = it)) }
-            Campo(stringResource(R.string.ot_max_iter), e.maxIteraciones, "ot_max_iter", errorDe(CampoOptimizacion.MAX_ITER)) { onEntrada(e.copy(maxIteraciones = it)) }
+            if (op == MetodoId.OPT_MULTINICIO) {
+                Campo(stringResource(R.string.ot_arranques), e.arranques, "ot_arranques", errorDe(CampoOptimizacion.ARRANQUES)) { onEntrada(e.copy(arranques = it)) }
+                Campo(stringResource(R.string.ot_semilla), e.semilla, "ot_semilla", errorDe(CampoOptimizacion.SEMILLA)) { onEntrada(e.copy(semilla = it)) }
+            }
+            if (esPareto(op) || op == MetodoId.OPT_SENSIBILIDAD) Campo(stringResource(R.string.ot_puntos), e.puntos, "ot_puntos", errorDe(CampoOptimizacion.PUNTOS)) { onEntrada(e.copy(puntos = it)) }
+            if (op != MetodoId.OPT_CLASIFICAR) {
+                Campo(stringResource(R.string.ot_tolerancia), e.tolerancia, "ot_tolerancia", errorDe(CampoOptimizacion.TOLERANCIA)) { onEntrada(e.copy(tolerancia = it)) }
+                Campo(stringResource(R.string.ot_max_iter), e.maxIteraciones, "ot_max_iter", errorDe(CampoOptimizacion.MAX_ITER)) { onEntrada(e.copy(maxIteraciones = it)) }
+            }
             if (error != null) {
                 Text(stringResource(R.string.ot_error_campo, stringResource(error.campo.nombre), textoMotivo(error.motivo)), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ot_error_entrada"))
             }
@@ -175,6 +196,36 @@ private fun Resultados(s: SalidaOptimizacion.Terminada, guardar: AccionGuardar?)
         )
     }
     (exito.valor as? ComparacionRestringida)?.let { TablaRestringida(it, Modifier.padding(top = 4.dp)) }
+    (exito.valor as? ResultadoClasificacion)?.let { c ->
+        val tipo = c.tipo
+        val texto = if (tipo == null) stringResource(R.string.ot_no_estacionario) else stringResource(R.string.ot_clase_titulo, stringResource(nombreTipo(tipo)))
+        Text(texto, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_clasificacion"))
+    }
+    (exito.valor as? ResultadoMultinicio)?.let { m ->
+        Column(Modifier.padding(top = 4.dp).testTag("ot_minimos")) {
+            Text(stringResource(R.string.ot_minimos_titulo), style = MaterialTheme.typography.titleSmall)
+            for ((i, min) in m.minimos.withIndex()) {
+                Text(stringResource(R.string.ot_minimo_fila, i + 1, min.x.joinToString(", ", "(", ")") { it.conCifras(6) }, min.fx.conCifras(4), min.veces), style = EstiloNumerico.copy(fontSize = 12.sp))
+            }
+        }
+    }
+    s.escena?.let { escena ->
+        val descripcion = when {
+            esPareto(s.metodo) -> R.string.ot_grafica_pareto
+            s.metodo == MetodoId.OPT_SENSIBILIDAD -> R.string.ot_grafica_sensibilidad
+            s.metodo == MetodoId.OPT_MULTINICIO -> R.string.ot_grafica_multinicio
+            else -> R.string.ot_grafica_curvas
+        }
+        Text(stringResource(descripcion), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+        LinePlot(escena, stringResource(descripcion), Modifier.fillMaxWidth().testTag("ot_grafica"), alto = 280.dp)
+    }
+}
+
+private fun nombreTipo(t: TipoPunto): Int = when (t) {
+    TipoPunto.MINIMO_LOCAL -> R.string.ot_clase_minimo
+    TipoPunto.MAXIMO_LOCAL -> R.string.ot_clase_maximo
+    TipoPunto.SILLA -> R.string.ot_clase_silla
+    TipoPunto.INDETERMINADO -> R.string.ot_clase_indeterminado
 }
 
 /** La comparación de los métodos con restricciones: f(x), la violación, el residuo KKT, iteraciones, evaluaciones, tiempo y discrepancia; lo que no se aplica lleva su motivo. */

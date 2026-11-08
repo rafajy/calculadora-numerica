@@ -52,6 +52,7 @@ object Sqp {
         var jg = pi.jacG(x) ?: return noDefinida(x, 0)
         var ultimo = Double.NaN
         for (k in 1..op.maxIteraciones) {
+            traza.punto(x)
             ctx.punto()
             val (ai, bi) = filas(pi, x, jg, gv)
             val sol = SubproblemaQP.resolver(b, gf, jh, DoubleArray(pi.mE) { -hv[it] }, ai, bi)

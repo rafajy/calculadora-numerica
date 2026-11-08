@@ -37,8 +37,10 @@ object NelderMead {
             for (i in 0..n) { v[i] = vv[i]; fv[i] = ff[i] }
         }
         fun tamano(): Double = (1..n).maxOf { i -> (0 until n).maxOf { abs(v[i][it] - v[0][it]) } }
+        traza.punto(x0)
         for (k in 1..op.maxIteraciones) {
             ordenar()
+            traza.punto(v[0])
             val t = tamano()
             val dispersion = fv[n] - fv[0]
             if (t <= op.tolerancia * (1.0 + normaInf(v[0])) && dispersion <= op.tolerancia * max(abs(fv[0]), abs(f0))) {

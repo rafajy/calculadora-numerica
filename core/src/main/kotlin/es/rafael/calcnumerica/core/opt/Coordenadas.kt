@@ -31,6 +31,7 @@ object Coordenadas {
         val x0Norma = normaInf(x0)
         val paso = DoubleArray(n) { 0.1 * max(1.0, abs(x0[it])) }
         for (k in 1..op.maxIteraciones) {
+            traza.punto(x)
             val inicio = x.copyOf()
             val fInicio = fx
             for (i in 0 until n) {

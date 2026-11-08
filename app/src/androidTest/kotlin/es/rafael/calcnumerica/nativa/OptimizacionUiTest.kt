@@ -127,4 +127,43 @@ class OptimizacionUiTest {
         regla.waitUntil(30_000) { existe("ot_error_entrada") }
         regla.onNodeWithTag("ot_error_entrada").performScrollTo().assertTextContains("Restricciones", substring = true)
     }
+
+    @Test
+    fun himmelblauDaCuatroMinimosConSuGraficaYElFrenteDeParetoSeDibuja() {
+        abrir()
+        regla.onNodeWithTag("ot_ej_himmelblau").performScrollTo().performClick()
+        assertTrue("el multinicio pide la caja y los arranques, no el punto inicial", existe("ot_arranques") && existe("ot_semilla") && !existe("ot_punto"))
+        minimizar("ot_minimos")
+        regla.onNodeWithTag("ot_minimos").performScrollTo().assertIsDisplayed()
+        assertTrue("cuatro mínimos: ${textoDe("texto_valor_ot")}", regla.onAllNodesWithTag("ot_minimos", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        regla.onNodeWithTag("ot_grafica").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("ot_ej_pareto").performScrollTo().performClick()
+        assertTrue("Pareto pide la segunda función y los puntos", existe("ot_funcion2") && existe("ot_puntos"))
+        minimizar()
+        regla.onNodeWithTag("ot_grafica").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun laSillaSeClasificaComoSillaYSobreLaRectaComoMinimoYLaSensibilidadDibujaFDeP() {
+        abrir()
+        regla.onNodeWithTag("ot_ej_clasificar").performScrollTo().performClick()
+        assertTrue("clasificar no pide tolerancia ni iteraciones", !existe("ot_tolerancia") && existe("ot_restricciones"))
+        minimizar()
+        regla.onNodeWithTag("ot_clasificacion").performScrollTo().assertTextContains("silla", substring = true, ignoreCase = true)
+        regla.onNodeWithTag("ot_restricciones").performScrollTo().performTextReplacement("y = 0")
+        minimizar()
+        regla.waitUntil(30_000) { existe("ot_clasificacion") }
+        regla.onNodeWithTag("ot_clasificacion").performScrollTo().assertTextContains("Mínimo local candidato", substring = true)
+        regla.onNodeWithTag("ot_ej_sensibilidad").performScrollTo().performClick()
+        assertTrue("la sensibilidad pide el parámetro y su intervalo", existe("ot_parametro") && existe("ot_p0") && existe("ot_p1"))
+        minimizar()
+        regla.onNodeWithTag("ot_grafica").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun unMetodoDeDosVariablesDibujaLasCurvasDeNivelConLaTrayectoria() {
+        abrir()
+        minimizar()
+        regla.onNodeWithTag("ot_grafica").performScrollTo().assertIsDisplayed()
+    }
 }

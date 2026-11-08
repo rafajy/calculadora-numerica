@@ -44,6 +44,8 @@ class ResultadoOptimizacion internal constructor(
     val normaGradiente: Double,
     val autovalores: Valor.Vector?,
     val clasificacion: TipoPunto?,
+    /** Los iterados x₀, x₁, …, x (para dibujarlos sobre las curvas de nivel). */
+    val trayectoria: List<DoubleArray> = emptyList(),
 ) : ConSalidas {
     override fun salidas(): List<Salida> = buildList {
         add(Salida("x", x))
@@ -162,6 +164,18 @@ internal fun noConverge(o: Objetivo, x: DoubleArray, k: Int, max: Int, detalle: 
 /** La traza de un método: una fila por iteración con las columnas que le son propias. */
 internal class TrazaOpt(private val columnas: List<String>) {
     private val filas = ArrayList<DoubleArray>()
+    private val puntos = ArrayList<DoubleArray>()
+
+    /** Anota un punto de la trayectoria (los iterados x₀, x₁…): la dibujan las curvas de nivel. */
+    fun punto(x: DoubleArray) {
+        if (puntos.isEmpty() || !puntos.last().contentEquals(x)) puntos.add(x.copyOf())
+    }
+
+    /** La trayectoria (como mucho ≈ 500 puntos: se conserva el primero y el último). */
+    fun trayectoria(): List<DoubleArray> {
+        val salto = (puntos.size + 499) / 500
+        return if (salto <= 1) puntos.toList() else puntos.filterIndexed { i, _ -> i % salto == 0 || i == puntos.lastIndex }
+    }
 
     fun anotar(vararg v: Double) {
         require(v.size == columnas.size)
@@ -184,6 +198,7 @@ internal class TrazaOpt(private val columnas: List<String>) {
 internal fun cerrarExito(
     o: Objetivo, x: DoubleArray, fx: Double, f0: Double, k: Int, criterio: CriterioParada, metodo: MetodoId, traza: TrazaOpt, avisosPrevios: List<Aviso>, ctx: ContextoCalculo,
 ): Resultado<ResultadoOptimizacion> {
+    traza.punto(x)
     val cl = Diagnostico.clasificar(o, x, fx)
     val g = cl?.gradiente ?: Diferencias.gradiente(o, x)
     val ng = g?.let { normaInf(it) } ?: Double.NaN
@@ -207,7 +222,7 @@ internal fun cerrarExito(
         null -> avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "No se pudo clasificar el punto con la hessiana (f no está definida alrededor de x, o hay demasiadas variables): es un punto estacionario, no se sabe si un mínimo."))
     }
     return Resultado.exito(
-        ResultadoOptimizacion(Valor.Vector(x), fx, ng, cl?.let { Valor.Vector(it.autovalores) }, cl?.tipo), criterio, metodo,
+        ResultadoOptimizacion(Valor.Vector(x), fx, ng, cl?.let { Valor.Vector(it.autovalores) }, cl?.tipo, traza.trayectoria()), criterio, metodo,
         errorEstimado = error,
         residuo = g?.let { Residuo(norma2(it), max(abs(fx), abs(f0)), "‖∇f(x)‖₂ frente a máx(|f(x)|, |f(x₀)|)") },
         iteraciones = k, evaluaciones = o.evaluaciones, avisos = avisos,

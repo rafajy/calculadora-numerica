@@ -640,10 +640,26 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 5. **Tolerancia de factibilidad por omisión 1e-8** sobre las restricciones normalizadas; la penalización es la menos precisa (x a ≈ 1e-6) porque su violación baja como λ/μ.
 6. **No se comprueban las condiciones de segundo orden**: un punto KKT es «mínimo local candidato», nunca más (la clasificación por la hessiana reducida queda para la 8C).
 
-### [ ] 8C · Multinicio, Pareto y análisis (1-2)
+### [x] 8C · Multinicio, Pareto y análisis (1-2) — hecha el 2026-11-08
 - **Archivos:** `opt/{Multinicio,Pareto,ClasificarEstacionario,SensibilidadParametrica}.kt`, `ui/optimizacion/{CurvasNivelTrayectoria,ParetoScreen}.kt`.
 - **Referencia:** Himmelblau: 4 mínimos con f=0; `x^2-y^2` en 0 es silla; `f1=x^2, f2=(x-2)^2`: frente con x=2(1-w) por suma ponderada, y coincide con ε-restricción.
 - **APK:** §11 completo; trayectorias sobre curvas de nivel.
+
+**Resultado de la fase 8C**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1798 pruebas en `:core` y 293 en `:app`; lint sin errores (17 avisos: los 16 de la base y un «plural candidato» de «%d arranques»); en dispositivo 211 de 211 en API 24 y en API 37 (`OptimizacionUiTest` +3, `OptimizacionDisenoTest` con las 19 operaciones y sus gráficas, y una prueba nueva en `CoreEnDispositivoTest`: multinicio, Pareto, clasificación y sensibilidad en ART).
+- **Multinicio** (`Multinicio`): BFGS desde N puntos de una caja por hipercubo latino con semilla (reproducible), agrupación de los mínimos que coinciden y solo los que la hessiana confirma como mínimo. Himmelblau en [−5, 5]² con 40 arranques: los **4 mínimos con f = 0** (3, 2), (−2,805; 3,131), (−3,779; −3,283), (3,584; −1,848). El aviso dice que el mejor es el mejor ENCONTRADO y que no se garantiza el global.
+- **Frente de Pareto** (`Pareto`): anclajes (mínimo de cada objetivo), puntos utopía y nadir; **suma ponderada** de los objetivos normalizados (con f₁ = x², f₂ = (x − 2)²: **x = 2(1 − w)** exacto) y **ε-restricción** por SQP (los puntos caen en el mismo frente √f₁ + √f₂ = 2); sin dominados, ordenado por f₁; invariante de escala de cada objetivo (probado con f₁·1e-8 y ·1e8: el segmento entre los dos mínimos).
+- **Clasificar un punto estacionario** (`ClasificarEstacionario`): sin restricciones por la hessiana (**x² − y² en 0 es silla**, autovalores −2 y 2); con restricciones, KKT y la hessiana del **Lagrangiano reducida al espacio tangente** (x² − y² sobre y = 0 es un mínimo; x + y sobre x² + y² = 2: mínimo en (−1, −1) y máximo en (1, 1)). Un punto que no es estacionario se dice y no se clasifica.
+- **Sensibilidad paramétrica** (`SensibilidadParametrica`): x*(p) y f*(p) por continuación y df*/dp por el **teorema de la envolvente** ((x − p)² + p²: x* = p, f* = p², df*/dp = 2p); si el mínimo seguido desaparece y salta a otro pozo, se avisa.
+- **Curvas de nivel con la trayectoria** (`GraficosOpt`): los diez métodos con y sin restricciones guardan los iterados; la escena tiene niveles que pasan por los iterados, las restricciones como su curva c = 0, el camino con inicio (verde) y final (rojo); también el frente de Pareto y f*(p).
+- **Módulo Optimización**: 19 operaciones; campos propios (segunda función, caja y arranques con semilla, punto a clasificar, parámetro y su intervalo, número de puntos) solo donde se usan; cuatro ejemplos nuevos (Himmelblau, dos objetivos, clasificar la silla, sensibilidad); gráfica bajo el resultado (curvas de nivel con la trayectoria en cualquier método de dos variables).
+
+**Decisiones y desviaciones de 8C**
+1. **Sin pantallas `CurvasNivelTrayectoria`/`ParetoScreen` separadas**: todo vive en el módulo Optimización; las escenas se construyen en `:core` (`plot/GraficosOpt.kt`, probadas en JVM) y las dibuja el `LinePlot` común, calculadas en segundo plano junto con el resultado.
+2. **El multinicio usa BFGS** como método local y la caja solo para los arranques (el método puede salir de ella). Es un cálculo «largo» (copia de recuperación antes de empezar).
+3. **Pareto con dos objetivos y sin restricciones adicionales**; la suma ponderada normaliza por utopía y nadir y solo alcanza la parte convexa (se avisa); la ε-restricción usa el SQP de la 8B.
+4. **Corrección en la 8B hallada aquí**: si el punto inicial de un problema con restricciones era ya un minimizador de f con f ≈ 0 (los anclajes del frente), la escala de normalización de f se desplomaba; ahora se toma la variación de f a distancia unidad cuando el gradiente y el valor son diminutos.
+5. Aviso de lint nuevo: «%d arranques» como plural candidato.
 
 ### [ ] 9A · Interpolación (1)
 - **Archivos:** `core/…/interp/{Newton,Baricentrico,Hermite,SplineNatural,FormulaLegible}.kt`, `ui/interpolacion/*`.

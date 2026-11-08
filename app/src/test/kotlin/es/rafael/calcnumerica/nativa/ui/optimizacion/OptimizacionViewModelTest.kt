@@ -118,8 +118,8 @@ class OptimizacionViewModelTest {
     }
 
     @Test
-    fun `el menu tiene 14 operaciones del area de optimizacion y las de una variable no piden punto inicial`() {
-        assertEquals(14, METODOS_OPTIMIZACION_PUBLICOS.size)
+    fun `el menu tiene 19 operaciones del area de optimizacion y las de una variable no piden punto inicial`() {
+        assertEquals(19, METODOS_OPTIMIZACION_PUBLICOS.size)
         assertTrue(conRestricciones(MetodoId.OPT_SQP) && !conRestricciones(MetodoId.OPT_LBFGSB) && conCotas(MetodoId.OPT_LBFGSB) && !conCotas(MetodoId.OPT_BFGS))
         assertTrue(METODOS_OPTIMIZACION_PUBLICOS.all { it.area == Area.OPT })
         assertTrue(esUnaVariable(MetodoId.OPT_BRENT_1D) && !esUnaVariable(MetodoId.OPT_BFGS))
@@ -182,5 +182,67 @@ class OptimizacionViewModelTest {
         // cotas cruzadas: el núcleo dice que es infactible
         val cruzadas = fallo(vm.resolver(base.copy(inferiores = "3, 0", superiores = "1, 1")))
         assertTrue("infactible" in cruzadas.mensaje)
+    }
+
+    // ---------- multinicio, Pareto, clasificación y sensibilidad (fase 8C) ----------
+
+    @Test
+    fun `los ejemplos de la 8C dan sus referencias y una grafica`() = runBlocking<Unit> {
+        val vm = OptimizacionViewModel(SesionCalculo())
+        vm.cargarEjemplo(EjemploOptimizacion.HIMMELBLAU)
+        val h = vm.resolver(vm.estado.value.entrada)
+        assertEquals(4, (exito(h).valor as es.rafael.calcnumerica.core.opt.ResultadoMultinicio).minimos.size)
+        assertTrue(assertIs<SalidaOptimizacion.Terminada>(h).escena != null, "curvas de nivel con los mínimos")
+        vm.cargarEjemplo(EjemploOptimizacion.PARETO)
+        val p = vm.resolver(vm.estado.value.entrada)
+        val frente = exito(p).valor as es.rafael.calcnumerica.core.opt.FrenteDePareto
+        assertTrue(frente.puntos.size >= 10 && frente.puntos.all { kotlin.math.abs(it.x[1]) < 1e-4 })
+        assertTrue(assertIs<SalidaOptimizacion.Terminada>(p).escena != null)
+        vm.cargarEjemplo(EjemploOptimizacion.CLASIFICAR)
+        assertEquals(TipoPunto.SILLA, (exito(vm.resolver(vm.estado.value.entrada)).valor as es.rafael.calcnumerica.core.opt.ResultadoClasificacion).tipo)
+        // la misma silla sobre la recta y = 0 es un mínimo
+        val recta = exito(vm.resolver(vm.estado.value.entrada.copy(restricciones = "y = 0"))).valor as es.rafael.calcnumerica.core.opt.ResultadoClasificacion
+        assertEquals(TipoPunto.MINIMO_LOCAL, recta.tipo)
+        vm.cargarEjemplo(EjemploOptimizacion.SENSIBILIDAD)
+        val sens = vm.resolver(vm.estado.value.entrada)
+        val r = exito(sens).valor as es.rafael.calcnumerica.core.opt.ResultadoSensibilidad
+        assertEquals(21, r.puntos.size)
+        assertEquals(2.0 * r.puntos.last().p, r.puntos.last().derivada, 1e-5)
+        assertTrue(assertIs<SalidaOptimizacion.Terminada>(sens).escena != null)
+    }
+
+    @Test
+    fun `un metodo de dos variables trae las curvas de nivel con la trayectoria y uno de tres no`() = runBlocking<Unit> {
+        val vm = OptimizacionViewModel(SesionCalculo())
+        val dos = assertIs<SalidaOptimizacion.Terminada>(vm.resolver(EntradaOptimizacion()))
+        assertTrue(dos.escena != null)
+        val tres = assertIs<SalidaOptimizacion.Terminada>(vm.resolver(EntradaOptimizacion(funcion = "x^2 + y^2 + z^2", variables = "x, y, z", punto = "1, 1, 1")))
+        assertTrue(tres.escena == null)
+        vm.cargarEjemplo(EjemploOptimizacion.IGUALDAD)
+        assertTrue(assertIs<SalidaOptimizacion.Terminada>(vm.resolver(vm.estado.value.entrada)).escena != null, "también con restricciones (se dibuja su curva)")
+    }
+
+    @Test
+    fun `los campos nuevos mal escritos se senalan por su nombre`() = runBlocking<Unit> {
+        val vm = OptimizacionViewModel(SesionCalculo())
+        val pareto = EjemploOptimizacion.PARETO.entrada
+        val multi = EjemploOptimizacion.HIMMELBLAU.entrada
+        val sens = EjemploOptimizacion.SENSIBILIDAD.entrada
+        for ((entrada, campo) in listOf(
+            pareto.copy(segundaFuncion = "") to CampoOptimizacion.FUNCION2,
+            pareto.copy(segundaFuncion = "x +") to CampoOptimizacion.FUNCION2,
+            pareto.copy(puntos = "diez") to CampoOptimizacion.PUNTOS,
+            multi.copy(arranques = "1.5") to CampoOptimizacion.ARRANQUES,
+            multi.copy(semilla = "") to CampoOptimizacion.SEMILLA,
+            multi.copy(inferiores = "") to CampoOptimizacion.INFERIORES,
+            sens.copy(parametro = "") to CampoOptimizacion.PARAMETRO,
+            sens.copy(parametro = "x") to CampoOptimizacion.PARAMETRO,
+            sens.copy(p0 = "") to CampoOptimizacion.P0,
+            sens.copy(p1 = "fin") to CampoOptimizacion.P1,
+        )) {
+            assertEquals(campo, assertIs<SalidaOptimizacion.ErrorEntrada>(vm.resolver(entrada)).error.campo, entrada.toString())
+        }
+        // el multinicio ignora el punto inicial (no lo pide)
+        assertIs<SalidaOptimizacion.Terminada>(vm.resolver(multi.copy(punto = "no es un punto", arranques = "6")))
     }
 }

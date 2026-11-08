@@ -73,6 +73,7 @@ internal object NucleoCotas {
         }
         for (k in 1..maxIter) {
             ctx.punto()
+            traza?.punto(x)
             val pg = proyectado(x, g)
             val rel = gradienteRelativo(pg, x, fx, f0)
             if (rel <= tol && (ultimoPaso.isNaN() || ultimoPaso <= sqrt(tol) * (1.0 + normaInf(x)))) return Salida(Estado.CONVERGIDO, x, fx, k - 1, ultimoPaso, normaInf(pg))

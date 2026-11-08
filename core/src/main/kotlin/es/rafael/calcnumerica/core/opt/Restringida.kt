@@ -46,7 +46,14 @@ class OpcionesRestringidas(val tolerancia: Double = 1e-8, val tolFactibilidad: D
  * La solución de un problema con restricciones: [x], f(x), la [violacion] máxima de las restricciones (normalizada) y la comprobación [kkt] (independiente del
  * método, con multiplicadores por mínimos cuadrados). Nunca se afirma optimalidad global.
  */
-class ResultadoRestringido internal constructor(val x: Valor.Vector, val fx: Double, val violacion: Double, val kkt: ResultadoKkt) : ConSalidas {
+class ResultadoRestringido internal constructor(
+    val x: Valor.Vector,
+    val fx: Double,
+    val violacion: Double,
+    val kkt: ResultadoKkt,
+    /** Los iterados (externos en penalización y Lagrangiano aumentado), para dibujarlos sobre las curvas de nivel. */
+    val trayectoria: List<DoubleArray> = emptyList(),
+) : ConSalidas {
     override fun salidas(): List<Salida> = buildList {
         add(Salida("x", x))
         add(Salida("f(x)", Valor.Escalar(fx)))
@@ -88,7 +95,11 @@ internal class ProblemaInterno(val p: ProblemaRestringido, val n: Int, private v
         if (!f0.isFinite()) return ErrorNumerico.FuncionNoDefinida(null, "f no está definida (o no es finita) en el punto inicial")
         val gf = gradiente(of, x0)
         val xn = max(1.0, normaInf(x0))
-        sf = max(gf?.let { normaInf(it) * xn } ?: 0.0, abs(f0)).takeIf { it > 0.0 && it.isFinite() } ?: 1.0
+        sf = max(gf?.let { normaInf(it) * xn } ?: 0.0, abs(f0))
+        // si x₀ es (casi) un punto estacionario de valor ≈ 0, el gradiente y el valor no dan la escala de f: se toma su variación a una distancia unidad
+        val sonda = sondaEscala(x0, f0, xn)
+        if (!(sf > 1e-6 * sonda)) sf = sonda
+        if (!(sf > 0.0 && sf.isFinite())) sf = 1.0
         for ((k, o) in oe.withIndex()) {
             val c = o.ev(x0)
             if (!c.isFinite()) return ErrorNumerico.FuncionNoDefinida(null, "la igualdad ${k + 1} no está definida en el punto inicial")
@@ -102,6 +113,19 @@ internal class ProblemaInterno(val p: ProblemaRestringido, val n: Int, private v
         return null
     }
 
+    /** máx |f(x₀ ± L·eᵢ) − f(x₀)| con L = máx(1, ‖x₀‖∞): cuánto cambia f a la distancia típica del problema. */
+    private fun sondaEscala(x0: DoubleArray, f0: Double, l: Double): Double {
+        var m = 0.0
+        val z = x0.copyOf()
+        for (i in 0 until n) for (s in doubleArrayOf(1.0, -1.0)) {
+            z[i] = x0[i] + s * l
+            val v = of.ev(z)
+            if (v.isFinite()) m = max(m, abs(v - f0))
+            z[i] = x0[i]
+        }
+        return m
+    }
+
     fun f(x: DoubleArray): Double = of.ev(x) / sf
     fun fOriginal(x: DoubleArray): Double = of.ev(x)
     fun h(x: DoubleArray): DoubleArray = DoubleArray(oe.size) { oe[it].ev(x) / se[it] }
@@ -112,6 +136,14 @@ internal class ProblemaInterno(val p: ProblemaRestringido, val n: Int, private v
     fun hessianaF(x: DoubleArray, fNormalizada: Double): DoubleArray? = Diferencias.hessiana(of, x, fNormalizada * sf)?.let { h -> DoubleArray(h.size) { h[it] / sf } }
     fun jacH(x: DoubleArray): List<DoubleArray>? = oe.mapIndexed { k, o -> gradiente(o, x)?.let { v -> DoubleArray(n) { v[it] / se[k] } } ?: return null }
     fun jacG(x: DoubleArray): List<DoubleArray>? = oi.mapIndexed { k, o -> gradiente(o, x)?.let { v -> DoubleArray(n) { v[it] / si[k] } } ?: return null }
+
+    /** ∇²L = ∇²f + Σλᵢ∇²hᵢ + Σμⱼ∇²gⱼ en las unidades ORIGINALES (por filas), por diferencias centradas; `null` si alguna no está definida alrededor de x. */
+    fun hessianaLagrangiana(x: DoubleArray, lam: DoubleArray, mu: DoubleArray): DoubleArray? {
+        val h = Diferencias.hessiana(of, x, of.ev(x)) ?: return null
+        for ((k, o) in oe.withIndex()) if (lam[k] != 0.0) { val hk = Diferencias.hessiana(o, x, o.ev(x)) ?: return null; for (i in h.indices) h[i] += lam[k] * hk[i] }
+        for ((k, o) in oi.withIndex()) if (mu[k] != 0.0) { val hk = Diferencias.hessiana(o, x, o.ev(x)) ?: return null; for (i in h.indices) h[i] += mu[k] * hk[i] }
+        return h
+    }
 
     /** Las escalas para devolver los multiplicadores en las unidades originales: λ = λ̃·s_f/s_c. */
     fun escalaIgualdad(k: Int) = sf / se[k]
@@ -201,6 +233,7 @@ internal fun falloNoAcotadaR(pi: ProblemaInterno, x: DoubleArray, k: Int, max: I
 internal fun cerrarRestringido(
     pi: ProblemaInterno, x: DoubleArray, k: Int, criterio: CriterioParada, metodo: MetodoId, traza: TrazaOpt, avisosPrevios: List<Aviso>, pasoFinal: Double?, ctx: ContextoCalculo,
 ): Resultado<ResultadoRestringido> {
+    traza.punto(x)
     val kkt = Kkt.evaluar(pi, x, ctx)
     val v = pi.violacion(x)
     val avisos = ArrayList(avisosPrevios)
@@ -212,7 +245,7 @@ internal fun cerrarRestringido(
     if (v > 0.0) avisos.add(Aviso(CodigoAviso.GENERAL, "Las restricciones se cumplen hasta ${f3(v)} (violación máxima normalizada por el gradiente de cada restricción)."))
     val error = if (kkt.cumple && pasoFinal != null && pasoFinal.isFinite()) ErrorEstimado(pasoFinal, if (normaInf(x) > 0.0) pasoFinal / normaInf(x) else null, OrigenError.PASO_SUCESIVO) else null
     return Resultado.exito(
-        ResultadoRestringido(Valor.Vector(x), pi.fOriginal(x), v, kkt), criterio, metodo,
+        ResultadoRestringido(Valor.Vector(x), pi.fOriginal(x), v, kkt, traza.trayectoria()), criterio, metodo,
         errorEstimado = error,
         residuo = Residuo(kkt.estacionariedad, 1.0, "estacionariedad KKT ‖∇f + Σ multiplicadores·∇restricciones‖∞ relativa"),
         iteraciones = k, evaluaciones = pi.evaluaciones, avisos = avisos,

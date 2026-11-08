@@ -373,4 +373,19 @@ class CoreEnDispositivoTest {
             assertTrue(e.valor.kkt.cumple, "caso $k: KKT")
         }
     }
+
+    @Test
+    fun elMultinicioParetoLaClasificacionYLaSensibilidadDanEnARTLasReferencias() {
+        val himmel = es.rafael.calcnumerica.core.deriv.FuncionMultivariable { (it[0] * it[0] + it[1] - 11.0).let { a -> a * a } + (it[0] + it[1] * it[1] - 7.0).let { b -> b * b } }
+        val m = (es.rafael.calcnumerica.core.opt.Multinicio.minimizar(himmel, doubleArrayOf(-5.0, -5.0), doubleArrayOf(5.0, 5.0), es.rafael.calcnumerica.core.opt.OpcionesMultinicio(arranques = 40, semilla = 3L)) as Resultado.Exito).valor
+        assertEquals(4, m.minimos.size)
+        val f1 = es.rafael.calcnumerica.core.deriv.FuncionMultivariable { it[0] * it[0] }
+        val f2 = es.rafael.calcnumerica.core.deriv.FuncionMultivariable { (it[0] - 2.0) * (it[0] - 2.0) }
+        val sp = (es.rafael.calcnumerica.core.opt.Pareto.sumaPonderada(f1, f2, doubleArrayOf(1.0), es.rafael.calcnumerica.core.opt.OpcionesPareto(puntos = 11)) as Resultado.Exito).valor
+        for (p in sp.puntos) assertEquals(2.0 * (1.0 - p.parametro), p.x[0], 1e-5)
+        val silla = (es.rafael.calcnumerica.core.opt.ClasificarEstacionario.sinRestricciones(es.rafael.calcnumerica.core.deriv.FuncionMultivariable { it[0] * it[0] - it[1] * it[1] }, doubleArrayOf(0.0, 0.0)) as Resultado.Exito).valor
+        assertTrue(silla.tipo == es.rafael.calcnumerica.core.opt.TipoPunto.SILLA)
+        val s = (es.rafael.calcnumerica.core.opt.SensibilidadParametrica.barrer({ x, p -> (x[0] - p) * (x[0] - p) + p * p }, doubleArrayOf(0.0), -1.0, 1.0) as Resultado.Exito).valor
+        for (q in s.puntos) assertEquals(2.0 * q.p, q.derivada, 1e-5)
+    }
 }

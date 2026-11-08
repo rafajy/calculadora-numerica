@@ -123,6 +123,12 @@ enum class ParametroId {
 
     /** Cotas inferiores y superiores de las variables (l ≤ x ≤ u). */
     COTAS,
+
+    /** La segunda función objetivo f₂ (frente de Pareto). */
+    SEGUNDA_FUNCION,
+
+    /** Número de arranques del multinicio. */
+    NUM_ARRANQUES,
 }
 
 private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTOS_ESPECIALES)
@@ -459,6 +465,25 @@ enum class MetodoId(
 
     /** Comparación de los cinco métodos con restricciones desde el mismo punto inicial. */
     OPT_COMPARAR_RESTRINGIDO(Area.OPT, Nivel.INTERMEDIO, OPT_RESTRINGIDO),
+
+    // ---------- multinicio, Pareto y análisis (fase 8C) ----------
+    /** Multinicio: BFGS desde muchos puntos de una caja (hipercubo latino con semilla) y agrupación de los mínimos distintos. */
+    OPT_MULTINICIO(
+        Area.OPT, Nivel.INTERMEDIO,
+        setOf(ParametroId.FUNCION_OBJETIVO, ParametroId.VARIABLES_SISTEMA, ParametroId.COTAS, ParametroId.NUM_ARRANQUES, ParametroId.SEMILLA, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_ITERACIONES),
+    ),
+
+    /** Frente de Pareto de dos objetivos por suma ponderada (de los objetivos normalizados). */
+    OPT_PARETO_PONDERADA(Area.OPT, Nivel.AVANZADO, OPT_ND + setOf(ParametroId.SEGUNDA_FUNCION, ParametroId.NUM_PUNTOS_SALIDA)),
+
+    /** Frente de Pareto de dos objetivos por ε-restricción (min f₁ con f₂ ≤ ε, por SQP). */
+    OPT_PARETO_EPSILON(Area.OPT, Nivel.AVANZADO, OPT_ND + setOf(ParametroId.SEGUNDA_FUNCION, ParametroId.NUM_PUNTOS_SALIDA)),
+
+    /** Clasificar un punto estacionario por la hessiana (la del Lagrangiano reducida al espacio tangente si hay restricciones). */
+    OPT_CLASIFICAR(Area.OPT, Nivel.INTERMEDIO, setOf(ParametroId.FUNCION_OBJETIVO, ParametroId.VARIABLES_SISTEMA, ParametroId.PUNTO_EVALUACION, ParametroId.RESTRICCIONES, ParametroId.COTAS)),
+
+    /** Sensibilidad paramétrica: cómo se mueven x*(p) y f*(p) al variar un parámetro p de f. */
+    OPT_SENSIBILIDAD(Area.OPT, Nivel.INTERMEDIO, OPT_ND + setOf(ParametroId.PARAMETRO_CONTINUACION, ParametroId.INTERVALO, ParametroId.NUM_PUNTOS_SALIDA)),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

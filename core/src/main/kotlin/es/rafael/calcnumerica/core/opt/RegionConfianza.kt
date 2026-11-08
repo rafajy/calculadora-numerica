@@ -32,6 +32,7 @@ object RegionConfianza {
         var ultimo = Double.NaN
         fun noDefinida(k: Int) = Resultado.fallo(ErrorNumerico.FuncionNoDefinida(null, "f no está definida alrededor de x: no se pueden calcular sus derivadas"), Valor.Vector(x), k, pi.evaluaciones, emptyList(), traza.construir())
         for (k in 1..op.maxIteraciones) {
+            traza.punto(x)
             ctx.punto()
             val g = pi.gradF(x) ?: return noDefinida(k - 1)
             val pg = DoubleArray(n) { i ->

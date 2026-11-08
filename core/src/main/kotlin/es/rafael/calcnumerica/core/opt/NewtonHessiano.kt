@@ -33,6 +33,7 @@ object NewtonHessiano {
         var ultimoPaso = Double.NaN
         var modificadas = 0
         for (k in 1..op.maxIteraciones) {
+            traza.punto(x)
             val g = Diferencias.gradiente(o, x) ?: return noConverge(o, x, k - 1, op.maxIteraciones, "f no está definida alrededor de x en la iteración $k", traza)
             if (gradienteRelativo(g, x, fx, f0) <= op.tolerancia && (ultimoPaso.isNaN() || ultimoPaso <= sqrt(op.tolerancia) * (1.0 + normaInf(x)))) {
                 return cerrarExito(o, x, fx, f0, k - 1, CriterioParada.ToleranciaRelativa(op.tolerancia), metodo, traza, avisosModificadas(modificadas), ctx)

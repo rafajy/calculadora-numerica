@@ -74,6 +74,7 @@ object Penalizacion {
         var anterior = Double.POSITIVE_INFINITY
         var internas = 0
         for (k in 1..op.maxIteraciones) {
+            traza.punto(x)
             val m = mu
             val phi = { z: DoubleArray -> pi.f(z) + 0.5 * m * (pi.h(z).sumOf { it * it } + pi.g(z).sumOf { max(0.0, it).let { c -> c * c } }) }
             val grad = { z: DoubleArray -> gradienteCombinado(pi, z, { hz -> DoubleArray(hz.size) { m * hz[it] } }, { gz -> DoubleArray(gz.size) { m * max(0.0, gz[it]) } }) }
@@ -113,6 +114,7 @@ object LagrangianoAumentado {
         var mu = 10.0
         var anterior = Double.POSITIVE_INFINITY
         for (k in 1..op.maxIteraciones) {
+            traza.punto(x)
             val m = mu
             val l = lam.copyOf()
             val w = nu.copyOf()

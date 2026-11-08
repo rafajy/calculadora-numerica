@@ -17,7 +17,22 @@ import es.rafael.calcnumerica.core.expr.CompiladorReal
 import es.rafael.calcnumerica.core.expr.Contexto
 import es.rafael.calcnumerica.core.opt.Bfgs
 import es.rafael.calcnumerica.core.opt.BrentMin
+import es.rafael.calcnumerica.core.opt.ClasificarEstacionario
 import es.rafael.calcnumerica.core.opt.CompararOptimizacion
+import es.rafael.calcnumerica.core.opt.FrenteDePareto
+import es.rafael.calcnumerica.core.opt.FuncionParametrica
+import es.rafael.calcnumerica.core.opt.Multinicio
+import es.rafael.calcnumerica.core.opt.OpcionesMultinicio
+import es.rafael.calcnumerica.core.opt.OpcionesPareto
+import es.rafael.calcnumerica.core.opt.OpcionesSensibilidad
+import es.rafael.calcnumerica.core.opt.Pareto
+import es.rafael.calcnumerica.core.opt.ResultadoMultinicio
+import es.rafael.calcnumerica.core.opt.ResultadoOptimizacion
+import es.rafael.calcnumerica.core.opt.ResultadoRestringido
+import es.rafael.calcnumerica.core.opt.ResultadoSensibilidad
+import es.rafael.calcnumerica.core.opt.SensibilidadParametrica
+import es.rafael.calcnumerica.core.plot.GraficosOpt
+import es.rafael.calcnumerica.core.plot.PlotScene
 import es.rafael.calcnumerica.core.opt.CompararRestringida
 import es.rafael.calcnumerica.core.opt.LBfgsB
 import es.rafael.calcnumerica.core.opt.LagrangianoAumentado
@@ -51,13 +66,16 @@ import kotlinx.coroutines.launch
 val METODOS_OPTIMIZACION_PUBLICOS: List<MetodoId> = listOf(
     MetodoId.OPT_SECCION_AUREA, MetodoId.OPT_BRENT_1D, MetodoId.OPT_GRADIENTE, MetodoId.OPT_NEWTON, MetodoId.OPT_BFGS, MetodoId.OPT_NELDER_MEAD, MetodoId.OPT_COORDENADAS, MetodoId.OPT_COMPARAR,
     MetodoId.OPT_PENALIZACION, MetodoId.OPT_LAGRANGIANO, MetodoId.OPT_SQP, MetodoId.OPT_LBFGSB, MetodoId.OPT_REGION_CONFIANZA, MetodoId.OPT_COMPARAR_RESTRINGIDO,
+    MetodoId.OPT_MULTINICIO, MetodoId.OPT_PARETO_PONDERADA, MetodoId.OPT_PARETO_EPSILON, MetodoId.OPT_CLASIFICAR, MetodoId.OPT_SENSIBILIDAD,
 )
 
+fun esPareto(m: MetodoId): Boolean = m == MetodoId.OPT_PARETO_PONDERADA || m == MetodoId.OPT_PARETO_EPSILON
+
 /** ¿Admite el método restricciones generales (igualdades y desigualdades)? */
-fun conRestricciones(m: MetodoId): Boolean = m == MetodoId.OPT_PENALIZACION || m == MetodoId.OPT_LAGRANGIANO || m == MetodoId.OPT_SQP || m == MetodoId.OPT_COMPARAR_RESTRINGIDO
+fun conRestricciones(m: MetodoId): Boolean = m == MetodoId.OPT_PENALIZACION || m == MetodoId.OPT_LAGRANGIANO || m == MetodoId.OPT_SQP || m == MetodoId.OPT_COMPARAR_RESTRINGIDO || m == MetodoId.OPT_CLASIFICAR
 
 /** ¿Admite cotas l ≤ x ≤ u? (los de restricciones generales y los dos de solo cotas). */
-fun conCotas(m: MetodoId): Boolean = conRestricciones(m) || m == MetodoId.OPT_LBFGSB || m == MetodoId.OPT_REGION_CONFIANZA
+fun conCotas(m: MetodoId): Boolean = conRestricciones(m) || m == MetodoId.OPT_LBFGSB || m == MetodoId.OPT_REGION_CONFIANZA || m == MetodoId.OPT_MULTINICIO
 
 /** ¿Es un método de UNA variable en un intervalo [a, b]? */
 fun esUnaVariable(m: MetodoId): Boolean = m == MetodoId.OPT_SECCION_AUREA || m == MetodoId.OPT_BRENT_1D
@@ -77,6 +95,14 @@ data class EntradaOptimizacion(
     /** Las cotas, una por variable separadas por comas (vacío, -inf o inf: sin cota). */
     val inferiores: String = "",
     val superiores: String = "",
+    /** Pareto: la segunda función; multinicio: arranques y semilla; Pareto y sensibilidad: número de puntos; sensibilidad: parámetro y su intervalo. */
+    val segundaFuncion: String = "",
+    val arranques: String = "30",
+    val semilla: String = "1",
+    val puntos: String = "21",
+    val parametro: String = "p",
+    val p0: String = "-1",
+    val p1: String = "1",
 )
 
 /** Los ejemplos de la pantalla (rellenan el formulario). */
@@ -91,12 +117,17 @@ enum class EjemploOptimizacion(@StringRes val nombre: Int, val entrada: EntradaO
     CAJA(R.string.ot_ej_caja, EntradaOptimizacion(operacion = MetodoId.OPT_LBFGSB, funcion = "(x - 3)^2 + (y + 1)^2", punto = "1, 1", inferiores = "0, 0", superiores = "2, 2", maxIteraciones = "200")),
     DESIGUALDAD(R.string.ot_ej_desigualdad, EntradaOptimizacion(operacion = MetodoId.OPT_SQP, funcion = "(x - 1)^2 + (y - 2)^2", punto = "0, 0", restricciones = "x + y <= 2", inferiores = "0, 0", superiores = "inf, inf", maxIteraciones = "200")),
     INFACTIBLE(R.string.ot_ej_infactible, EntradaOptimizacion(operacion = MetodoId.OPT_SQP, funcion = "x^2 + y^2", punto = "0.3, 0.2", restricciones = "x + y >= 3; x + y <= 1", maxIteraciones = "200")),
+    HIMMELBLAU(R.string.ot_ej_himmelblau, EntradaOptimizacion(operacion = MetodoId.OPT_MULTINICIO, funcion = "(x^2 + y - 11)^2 + (x + y^2 - 7)^2", inferiores = "-5, -5", superiores = "5, 5", arranques = "30")),
+    PARETO(R.string.ot_ej_pareto, EntradaOptimizacion(operacion = MetodoId.OPT_PARETO_EPSILON, funcion = "(x - 1)^2 + y^2", segundaFuncion = "(x + 1)^2 + y^2", punto = "0, 1", puntos = "11")),
+    CLASIFICAR(R.string.ot_ej_clasificar, EntradaOptimizacion(operacion = MetodoId.OPT_CLASIFICAR, funcion = "x^2 - y^2", punto = "0, 0")),
+    SENSIBILIDAD(R.string.ot_ej_sensibilidad, EntradaOptimizacion(operacion = MetodoId.OPT_SENSIBILIDAD, funcion = "(x - p)^2 + p^2", variables = "x", punto = "0", parametro = "p", p0 = "-1", p1 = "1", puntos = "21")),
 }
 
 enum class CampoOptimizacion(@StringRes val nombre: Int) {
     FUNCION(R.string.ot_campo_funcion), VARIABLES(R.string.ot_campo_variables), PUNTO(R.string.ot_campo_punto), A(R.string.ot_campo_a), B(R.string.ot_campo_b),
     TOLERANCIA(R.string.ot_campo_tolerancia), MAX_ITER(R.string.ot_campo_max_iter), RESTRICCIONES(R.string.ot_campo_restricciones),
-    INFERIORES(R.string.ot_campo_inferiores), SUPERIORES(R.string.ot_campo_superiores),
+    INFERIORES(R.string.ot_campo_inferiores), SUPERIORES(R.string.ot_campo_superiores), FUNCION2(R.string.ot_campo_funcion2), ARRANQUES(R.string.ot_campo_arranques),
+    SEMILLA(R.string.ot_campo_semilla), PUNTOS(R.string.ot_campo_puntos), PARAMETRO(R.string.ot_campo_parametro), P0(R.string.ot_campo_p0), P1(R.string.ot_campo_p1),
 }
 
 data class ErrorEntradaOptimizacion(val campo: CampoOptimizacion, val motivo: Motivo)
@@ -104,7 +135,8 @@ data class ErrorEntradaOptimizacion(val campo: CampoOptimizacion, val motivo: Mo
 sealed interface SalidaOptimizacion {
     data object Nada : SalidaOptimizacion
     data class ErrorEntrada(val error: ErrorEntradaOptimizacion) : SalidaOptimizacion
-    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long) : SalidaOptimizacion
+    /** [escena]: la gráfica del resultado (curvas de nivel con la trayectoria si hay dos variables, el frente de Pareto, f*(p)…), o `null`. */
+    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val escena: PlotScene? = null) : SalidaOptimizacion
 }
 
 data class EstadoOptimizacion(val entrada: EntradaOptimizacion = EntradaOptimizacion(), val salida: SalidaOptimizacion = SalidaOptimizacion.Nada, val enCurso: Boolean = false)
@@ -120,7 +152,36 @@ internal class PlanOptimizacion(
     val opciones: OpcionesOptimizacion,
     val minimo1D: ParametrosMinimo,
     val restringido: ProblemaRestringido? = null,
+    val segunda: FuncionMultivariable? = null,
+    val parametrica: FuncionParametrica? = null,
+    val p0: Double = 0.0,
+    val p1: Double = 1.0,
+    val puntos: Int = 21,
+    val arranques: Int = 30,
+    val semilla: Long = 1L,
+    /** f y las restricciones como funciones de (x, y) si hay exactamente dos variables (para las curvas de nivel). */
+    val f2d: ((Double, Double) -> Double)? = null,
+    val restricciones2d: List<(Double, Double) -> Double> = emptyList(),
+    val nombres: List<String> = emptyList(),
 ) {
+    /** El resultado y su gráfica (calculada aquí, en segundo plano). */
+    fun ejecutarConEscena(ctx: ContextoCalculo, alEscena: (PlotScene) -> Unit): Resultado<ConSalidas> {
+        val r = ejecutar(ctx)
+        val valor = (r as? Resultado.Exito)?.valor ?: return r
+        val etiquetaX = nombres.getOrElse(0) { "x₁" }
+        val etiquetaY = nombres.getOrElse(1) { "x₂" }
+        val escena = when {
+            valor is ResultadoOptimizacion && f2d != null && valor.trayectoria.size >= 2 -> GraficosOpt.curvasConTrayectoria(f2d, valor.trayectoria, etiquetaX = etiquetaX, etiquetaY = etiquetaY)
+            valor is ResultadoRestringido && f2d != null && valor.trayectoria.isNotEmpty() -> GraficosOpt.curvasConTrayectoria(f2d, valor.trayectoria, restricciones2d, etiquetaX = etiquetaX, etiquetaY = etiquetaY)
+            valor is ResultadoMultinicio && f2d != null -> GraficosOpt.curvasConTrayectoria(f2d, emptyList(), marcas = valor.minimos.map { it.x }, etiquetaX = etiquetaX, etiquetaY = etiquetaY)
+            valor is FrenteDePareto -> GraficosOpt.frentePareto(valor.puntos.map { it.f1 to it.f2 })
+            valor is ResultadoSensibilidad -> GraficosOpt.serie(DoubleArray(valor.puntos.size) { valor.puntos[it].p }, DoubleArray(valor.puntos.size) { valor.puntos[it].fx }, "p", "f*(p)")
+            else -> null
+        }
+        escena?.let(alEscena)
+        return r
+    }
+
     private fun opcionesR() = OpcionesRestringidas(tolerancia = opciones.tolerancia, maxIteraciones = opciones.maxIteraciones)
 
     fun ejecutar(ctx: ContextoCalculo): Resultado<ConSalidas> = when (metodo) {
@@ -138,6 +199,11 @@ internal class PlanOptimizacion(
         MetodoId.OPT_LBFGSB -> LBfgsB.minimizar(checkNotNull(restringido), x0, opcionesR(), ctx)
         MetodoId.OPT_REGION_CONFIANZA -> RegionConfianza.minimizar(checkNotNull(restringido), x0, opcionesR(), ctx)
         MetodoId.OPT_COMPARAR_RESTRINGIDO -> CompararRestringida.de(checkNotNull(restringido), x0, opcionesR(), ctx)
+        MetodoId.OPT_MULTINICIO -> checkNotNull(restringido).let { r -> Multinicio.minimizar(checkNotNull(multi), checkNotNull(r.inferior), checkNotNull(r.superior), OpcionesMultinicio(arranques, semilla, opciones), ctx) }
+        MetodoId.OPT_PARETO_PONDERADA -> Pareto.sumaPonderada(checkNotNull(multi), checkNotNull(segunda), x0, OpcionesPareto(puntos, opciones), ctx)
+        MetodoId.OPT_PARETO_EPSILON -> Pareto.epsilonRestriccion(checkNotNull(multi), checkNotNull(segunda), x0, OpcionesPareto(puntos, opciones), ctx)
+        MetodoId.OPT_CLASIFICAR -> restringido?.let { ClasificarEstacionario.conRestricciones(it, x0, ctx) } ?: ClasificarEstacionario.sinRestricciones(checkNotNull(multi), x0, ctx)
+        MetodoId.OPT_SENSIBILIDAD -> SensibilidadParametrica.barrer(checkNotNull(parametrica), x0, p0, p1, OpcionesSensibilidad(puntos, opciones), ctx)
         else -> throw IllegalArgumentException("$metodo no es una operación de Optimización")
     }
 }
@@ -200,7 +266,16 @@ internal object InterpreteOptimizacion {
             if (variables.isEmpty()) fallo(CampoOptimizacion.VARIABLES, Motivo.Falta)
             if (variables.toSet().size != variables.size) fallo(CampoOptimizacion.VARIABLES, Motivo.Texto("hay nombres repetidos"))
             for (v in variables) contexto.motivoNombreInvalido(v)?.let { fallo(CampoOptimizacion.VARIABLES, Motivo.Texto("«$v»: $it")) }
-            val funcion = when (val r = CompiladorReal.compilar(e.funcion.trim(), variables, contexto)) {
+            val sensibilidad = e.operacion == MetodoId.OPT_SENSIBILIDAD
+            var nombres = variables
+            if (sensibilidad) {
+                val p = e.parametro.trim()
+                if (p.isEmpty()) fallo(CampoOptimizacion.PARAMETRO, Motivo.Falta)
+                contexto.motivoNombreInvalido(p)?.let { fallo(CampoOptimizacion.PARAMETRO, Motivo.Texto("«$p»: $it")) }
+                if (p in variables) fallo(CampoOptimizacion.PARAMETRO, Motivo.Texto("«$p» ya es una variable"))
+                nombres = variables + p
+            }
+            val funcion = when (val r = CompiladorReal.compilar(e.funcion.trim(), nombres, contexto)) {
                 is Analizado.Ok -> r.valor
                 is Analizado.Error -> fallo(CampoOptimizacion.FUNCION, Motivo.Texto(r.error.mensaje))
             }
@@ -213,20 +288,56 @@ internal object InterpreteOptimizacion {
                 val f = FuncionEscalar { t -> funcion.evaluar(doubleArrayOf(t)) }
                 return PlanOptimizacion(e.operacion, null, f, DoubleArray(0), a, b, OpcionesOptimizacion(), ParametrosMinimo(tolRel = tolerancia, maxIter = maxIter)) to null
             }
-            val valores = e.punto.split(',').map { it.trim() }.filter { it.isNotEmpty() }
-            if (valores.isEmpty()) fallo(CampoOptimizacion.PUNTO, Motivo.Falta)
-            if (valores.size != variables.size) {
-                fallo(CampoOptimizacion.PUNTO, Motivo.Texto(if (variables.size == 1) "hace falta un valor, el de ${variables[0]}" else "hacen falta ${variables.size} valores, uno por variable (${variables.joinToString(", ")}), separados por comas"))
+            val multinicio = e.operacion == MetodoId.OPT_MULTINICIO
+            val x0 = if (multinicio) DoubleArray(variables.size) else {
+                val valores = e.punto.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                if (valores.isEmpty()) fallo(CampoOptimizacion.PUNTO, Motivo.Falta)
+                if (valores.size != variables.size) {
+                    fallo(CampoOptimizacion.PUNTO, Motivo.Texto(if (variables.size == 1) "hace falta un valor, el de ${variables[0]}" else "hacen falta ${variables.size} valores, uno por variable (${variables.joinToString(", ")}), separados por comas"))
+                }
+                DoubleArray(valores.size) { i -> InterpreteRaices.escalar(valores[i], contexto) ?: fallo(CampoOptimizacion.PUNTO, Motivo.Texto("«${valores[i]}» no es un número")) }
             }
-            val x0 = DoubleArray(valores.size) { i -> InterpreteRaices.escalar(valores[i], contexto) ?: fallo(CampoOptimizacion.PUNTO, Motivo.Texto("«${valores[i]}» no es un número")) }
-            val multi = FuncionMultivariable { v -> funcion.evaluar(v) }
-            val restringido = if (conCotas(e.operacion)) {
+            val multi = if (sensibilidad) null else FuncionMultivariable { v -> funcion.evaluar(v) }
+            var restricciones2d: List<(Double, Double) -> Double> = emptyList()
+            val restringido = if (conCotas(e.operacion) && multi != null) {
                 val (igualdades, desigualdades) = if (conRestricciones(e.operacion)) restricciones(e.restricciones, variables, contexto) else emptyList<FuncionMultivariable>() to emptyList()
-                ProblemaRestringido(multi, igualdades, desigualdades, cotas(e.inferiores, variables.size, CampoOptimizacion.INFERIORES, contexto, Double.NEGATIVE_INFINITY), cotas(e.superiores, variables.size, CampoOptimizacion.SUPERIORES, contexto, Double.POSITIVE_INFINITY))
+                restricciones2d = (igualdades + desigualdades).map { c -> { x: Double, y: Double -> c.evaluar(doubleArrayOf(x, y)) } }
+                val inf = cotas(e.inferiores, variables.size, CampoOptimizacion.INFERIORES, contexto, Double.NEGATIVE_INFINITY)
+                val sup = cotas(e.superiores, variables.size, CampoOptimizacion.SUPERIORES, contexto, Double.POSITIVE_INFINITY)
+                if (multinicio && inf == null) fallo(CampoOptimizacion.INFERIORES, Motivo.Falta)
+                if (multinicio && sup == null) fallo(CampoOptimizacion.SUPERIORES, Motivo.Falta)
+                val nada = igualdades.isEmpty() && desigualdades.isEmpty() && inf == null && sup == null
+                if (e.operacion == MetodoId.OPT_CLASIFICAR && nada) null else ProblemaRestringido(multi, igualdades, desigualdades, inf, sup)
             } else {
                 null
             }
-            return PlanOptimizacion(e.operacion, multi, null, x0, 0.0, 0.0, OpcionesOptimizacion(tolerancia, maxIter), ParametrosMinimo(), restringido) to null
+            fun entero(texto: String, campo: CampoOptimizacion): Int {
+                if (texto.isBlank()) fallo(campo, Motivo.Falta)
+                return texto.trim().toIntOrNull() ?: fallo(campo, Motivo.NoEsEntero)
+            }
+            var segunda: FuncionMultivariable? = null
+            if (esPareto(e.operacion)) {
+                if (e.segundaFuncion.isBlank()) fallo(CampoOptimizacion.FUNCION2, Motivo.Falta)
+                val f2 = when (val r = CompiladorReal.compilar(e.segundaFuncion.trim(), variables, contexto)) {
+                    is Analizado.Ok -> r.valor
+                    is Analizado.Error -> fallo(CampoOptimizacion.FUNCION2, Motivo.Texto(r.error.mensaje))
+                }
+                segunda = FuncionMultivariable { v -> f2.evaluar(v) }
+            }
+            val puntos = if (esPareto(e.operacion) || sensibilidad) entero(e.puntos, CampoOptimizacion.PUNTOS) else 21
+            val arranques = if (multinicio) entero(e.arranques, CampoOptimizacion.ARRANQUES) else 30
+            val semilla = if (multinicio) {
+                if (e.semilla.isBlank()) fallo(CampoOptimizacion.SEMILLA, Motivo.Falta)
+                e.semilla.trim().toLongOrNull() ?: fallo(CampoOptimizacion.SEMILLA, Motivo.NoEsEntero)
+            } else 1L
+            val p0 = if (sensibilidad) numero(e.p0, CampoOptimizacion.P0, contexto) else 0.0
+            val p1 = if (sensibilidad) numero(e.p1, CampoOptimizacion.P1, contexto) else 1.0
+            val parametrica = if (sensibilidad) FuncionParametrica { v, p -> funcion.evaluar(v + p) } else null
+            val f2d = if (variables.size == 2 && !sensibilidad) { x: Double, y: Double -> funcion.evaluar(doubleArrayOf(x, y)) } else null
+            return PlanOptimizacion(
+                e.operacion, multi, null, x0, 0.0, 0.0, OpcionesOptimizacion(tolerancia, maxIter), ParametrosMinimo(), restringido,
+                segunda, parametrica, p0, p1, puntos, arranques, semilla, f2d, restricciones2d, variables,
+            ) to null
         } catch (f: FalloCampo) {
             return null to f.error
         }
@@ -260,11 +371,13 @@ class OptimizacionViewModel(private val sesion: SesionCalculo = SesionCalculo(),
         }
         val inicio = System.nanoTime()
         _estado.update { it.copy(salida = SalidaOptimizacion.Nada, enCurso = true) }
-        val flujo = ejecutor.lanzar(Trabajo<ConSalidas> { ctx -> plan.ejecutar(ctx) }, Limites.Predeterminados, largo = false)
+        val escena = java.util.concurrent.atomic.AtomicReference<PlotScene?>(null)
+        val largo = plan.metodo == MetodoId.OPT_MULTINICIO
+        val flujo = ejecutor.lanzar(Trabajo<ConSalidas> { ctx -> plan.ejecutarConEscena(ctx) { escena.set(it) } }, Limites.Predeterminados, largo = largo)
         observador?.cancel()
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
-            _estado.update { it.copy(salida = SalidaOptimizacion.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L), enCurso = false) }
+            _estado.update { it.copy(salida = SalidaOptimizacion.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, escena.get()), enCurso = false) }
         }
     }
 }

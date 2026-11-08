@@ -28,7 +28,14 @@ import es.rafael.calcnumerica.core.deriv.FuncionMultivariable
 import es.rafael.calcnumerica.core.opt.Bfgs
 import es.rafael.calcnumerica.core.opt.CompararOptimizacion
 import es.rafael.calcnumerica.core.opt.OpcionesOptimizacion
+import es.rafael.calcnumerica.core.opt.ClasificarEstacionario
 import es.rafael.calcnumerica.core.opt.CompararRestringida
+import es.rafael.calcnumerica.core.opt.Multinicio
+import es.rafael.calcnumerica.core.opt.OpcionesMultinicio
+import es.rafael.calcnumerica.core.opt.OpcionesPareto
+import es.rafael.calcnumerica.core.opt.Pareto
+import es.rafael.calcnumerica.core.plot.GraficosOpt
+import es.rafael.calcnumerica.nativa.ui.optimizacion.esPareto
 import es.rafael.calcnumerica.core.opt.ProblemaRestringido
 import es.rafael.calcnumerica.core.opt.Sqp
 import es.rafael.calcnumerica.nativa.ui.optimizacion.conCotas
@@ -78,13 +85,23 @@ class OptimizacionDisenoTest {
         )
         val sqp = Sqp.minimizar(desigualdad, doubleArrayOf(0.0, 0.0)) as Resultado.Exito<ConSalidas>
         val comparacionR = CompararRestringida.de(desigualdad, doubleArrayOf(0.0, 0.0)) as Resultado.Exito<ConSalidas>
+        val bfgsR = Bfgs.minimizar(ros, x0) as Resultado.Exito<es.rafael.calcnumerica.core.opt.ResultadoOptimizacion>
+        val escenaCurvas = GraficosOpt.curvasConTrayectoria({ x, y -> ros.evaluar(doubleArrayOf(x, y)) }, bfgsR.valor.trayectoria)
+        val himmel = FuncionMultivariable { (it[0] * it[0] + it[1] - 11.0).let { a -> a * a } + (it[0] + it[1] * it[1] - 7.0).let { b -> b * b } }
+        val multinicio = Multinicio.minimizar(himmel, doubleArrayOf(-5.0, -5.0), doubleArrayOf(5.0, 5.0), OpcionesMultinicio(arranques = 12)) as Resultado.Exito<ConSalidas>
+        val frente = Pareto.epsilonRestriccion(FuncionMultivariable { (it[0] - 1.0) * (it[0] - 1.0) + it[1] * it[1] }, FuncionMultivariable { (it[0] + 1.0) * (it[0] + 1.0) + it[1] * it[1] }, doubleArrayOf(0.0, 1.0), OpcionesPareto(puntos = 9)) as Resultado.Exito<es.rafael.calcnumerica.core.opt.FrenteDePareto>
+        val escenaFrente = GraficosOpt.frentePareto(frente.valor.puntos.map { it.f1 to it.f2 })
+        val clasif = ClasificarEstacionario.sinRestricciones(FuncionMultivariable { it[0] * it[0] - it[1] * it[1] }, doubleArrayOf(0.0, 0.0)) as Resultado.Exito<ConSalidas>
         for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
             for (op in METODOS_OPTIMIZACION_PUBLICOS) {
                 ancho = w
                 alto = h
                 val salida = when (op) {
                     MetodoId.OPT_COMPARAR -> SalidaOptimizacion.Terminada(op, comparacion, 3)
-                    MetodoId.OPT_BFGS -> SalidaOptimizacion.Terminada(op, bfgs, 3)
+                    MetodoId.OPT_BFGS -> SalidaOptimizacion.Terminada(op, bfgs, 3, escenaCurvas)
+                    MetodoId.OPT_MULTINICIO -> SalidaOptimizacion.Terminada(op, multinicio, 3, escenaCurvas)
+                    MetodoId.OPT_PARETO_EPSILON -> SalidaOptimizacion.Terminada(op, frente, 3, escenaFrente)
+                    MetodoId.OPT_CLASIFICAR -> SalidaOptimizacion.Terminada(op, clasif, 3)
                     MetodoId.OPT_SQP -> SalidaOptimizacion.Terminada(op, sqp, 3)
                     MetodoId.OPT_COMPARAR_RESTRINGIDO -> SalidaOptimizacion.Terminada(op, comparacionR, 3)
                     else -> SalidaOptimizacion.Nada
@@ -94,10 +111,16 @@ class OptimizacionDisenoTest {
                 val donde = "${w}x$h, $op"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
-                val etiquetas = mutableListOf("ot_operacion", "ot_ej_rosenbrock", "ot_ej_una_variable", "ot_funcion", "ot_tolerancia", "ot_max_iter", "ot_calcular")
-                etiquetas += if (esUnaVariable(op)) listOf("ot_a", "ot_b") else listOf("ot_variables", "ot_punto")
+                val etiquetas = mutableListOf("ot_operacion", "ot_ej_rosenbrock", "ot_ej_una_variable", "ot_ej_sensibilidad", "ot_funcion", "ot_calcular")
+                if (op != MetodoId.OPT_CLASIFICAR) etiquetas += listOf("ot_tolerancia", "ot_max_iter")
+                etiquetas += if (esUnaVariable(op)) listOf("ot_a", "ot_b") else listOf("ot_variables")
+                if (!esUnaVariable(op) && op != MetodoId.OPT_MULTINICIO) etiquetas += "ot_punto"
+                if (esPareto(op)) etiquetas += listOf("ot_funcion2", "ot_puntos")
+                if (op == MetodoId.OPT_MULTINICIO) etiquetas += listOf("ot_arranques", "ot_semilla", "ot_minimos", "ot_grafica")
+                if (op == MetodoId.OPT_SENSIBILIDAD) etiquetas += listOf("ot_parametro", "ot_p0", "ot_p1", "ot_puntos")
+                if (op == MetodoId.OPT_PARETO_EPSILON || op == MetodoId.OPT_BFGS) etiquetas += "ot_grafica"
                 if (op == MetodoId.OPT_COMPARAR) etiquetas += "ot_tabla"
-                if (op == MetodoId.OPT_BFGS) etiquetas += "ot_clasificacion"
+                if (op == MetodoId.OPT_BFGS || op == MetodoId.OPT_CLASIFICAR) etiquetas += "ot_clasificacion"
                 if (conRestricciones(op)) etiquetas += "ot_restricciones"
                 if (conCotas(op)) etiquetas += listOf("ot_inferiores", "ot_superiores")
                 if (op == MetodoId.OPT_SQP) etiquetas += "ot_kkt"

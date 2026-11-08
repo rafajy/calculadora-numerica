@@ -120,4 +120,9 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.OPT_SQP -> R.string.metodo_opt_sqp
     MetodoId.OPT_REGION_CONFIANZA -> R.string.metodo_opt_region_confianza
     MetodoId.OPT_COMPARAR_RESTRINGIDO -> R.string.metodo_opt_comparar_restringido
+    MetodoId.OPT_MULTINICIO -> R.string.metodo_opt_multinicio
+    MetodoId.OPT_PARETO_PONDERADA -> R.string.metodo_opt_pareto_ponderada
+    MetodoId.OPT_PARETO_EPSILON -> R.string.metodo_opt_pareto_epsilon
+    MetodoId.OPT_CLASIFICAR -> R.string.metodo_opt_clasificar
+    MetodoId.OPT_SENSIBILIDAD -> R.string.metodo_opt_sensibilidad
 }

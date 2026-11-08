@@ -40,6 +40,7 @@ object Bfgs {
         var reinicios = 0
         var ultimoPaso = Double.NaN
         for (k in 1..op.maxIteraciones) {
+            traza.punto(x)
             if (gradienteRelativo(g, x, fx, f0) <= op.tolerancia && (ultimoPaso.isNaN() || ultimoPaso <= sqrt(op.tolerancia) * (1.0 + normaInf(x)))) {
                 return cerrarExito(o, x, fx, f0, k - 1, CriterioParada.ToleranciaRelativa(op.tolerancia), metodo, traza, emptyList(), ctx)
             }
