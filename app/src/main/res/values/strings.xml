@@ -950,4 +950,36 @@
     <string name="ip_spline_como_funcion">El spline se guarda como función tabulada (spline): se llama igual, s(x), y da exactamente los mismos valores.</string>
     <string name="ip_tabla_tramos">Tramos: S(x) = a + b·(x − x₀) + c·(x − x₀)² + d·(x − x₀)³</string>
     <string name="ip_grafica">Datos e interpolante</string>
+    <!-- Ajuste de datos (fase 9B) -->
+    <string name="metodo_ajuste_polinomico">Regresión polinómica (QR)</string>
+    <string name="metodo_ajuste_robusto">Regresión robusta (IRLS)</string>
+    <string name="metodo_ajuste_no_lineal">Ajuste no lineal (Levenberg-Marquardt)</string>
+    <string name="ip_campo_grado">Grado</string>
+    <string name="ip_campo_modelo">Modelo</string>
+    <string name="ip_campo_parametros">Parámetros</string>
+    <string name="ip_campo_tolerancia">Tolerancia</string>
+    <string name="ip_campo_iteraciones">Máximo de iteraciones</string>
+    <string name="ip_puntos_pesos">Puntos (x, y, peso), uno por línea</string>
+    <string name="ip_puntos_pesos_ayuda">x, y y el peso w ≥ 0 de cada punto (un peso 2 cuenta como el punto repetido; 0 lo ignora).</string>
+    <string name="ip_variable_pesos_ayuda">Una tabla o una matriz con las columnas x, y y el peso, por ejemplo la de un CSV importado.</string>
+    <string name="ip_con_pesos">La 3.ª columna son los pesos</string>
+    <string name="ip_grado">Grado del polinomio</string>
+    <string name="ip_modelo">Modelo y = f(x; parámetros)</string>
+    <string name="ip_modelo_ayuda">Una expresión en x y los parámetros, por ejemplo a*exp(b*x) o a/(1+b*x^2).</string>
+    <string name="ip_parametros">Parámetros y valores iniciales</string>
+    <string name="ip_parametros_ayuda">Separados por comas: «a = 1, b = 0.1». Un mal arranque puede llevar a otro mínimo local.</string>
+    <string name="ip_perdida">Pérdida robusta</string>
+    <string name="ip_perdida_huber">Huber</string>
+    <string name="ip_perdida_soft_l1">Soft-L1</string>
+    <string name="ip_tolerancia">Tolerancia relativa</string>
+    <string name="ip_iteraciones">Máx. iteraciones</string>
+    <string name="ip_evaluar_ayuda_ajuste">Valores de x separados por comas donde evaluar el ajuste (fuera de los datos es una extrapolación).</string>
+    <string name="ip_ayuda_polinomico">Polinomio de mínimos cuadrados (con pesos si se dan), resuelto por QR sobre las abscisas reescaladas: no pasa por los puntos. Da errores estándar e intervalos de confianza al 90, 95 y 99 %.</string>
+    <string name="ip_ayuda_robusto">Como la regresión polinómica, pero los puntos que se alejan mucho (valores atípicos) pesan menos en cada iteración (Huber o Soft-L1).</string>
+    <string name="ip_ayuda_no_lineal">Ajusta los parámetros de un modelo que escribes tú minimizando la suma de cuadrados de los residuos. Es local: depende de los valores iniciales.</string>
+    <string name="ip_parametros_ajustados">Parámetros (valor ± error estándar)</string>
+    <string name="ip_tabla_coeficientes">Coeficientes con sus intervalos de confianza</string>
+    <string name="ip_tabla_residuos">Residuos</string>
+    <string name="ip_grafica_ajuste">Datos y ajuste</string>
+    <string name="ip_grafica_residuos">Residuos</string>
 </resources>

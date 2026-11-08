@@ -139,4 +139,77 @@ class InterpolacionViewModelTest {
         assertEquals("medidas", vm.estado.value.entrada.variable)
         assertEquals(1.0, exito(vm.resolver(vm.estado.value.entrada.copy(evaluar = "0.5"))).valores[0])
     }
+
+    private fun ajuste(s: SalidaInterp): es.rafael.calcnumerica.core.interp.ResultadoAjuste =
+        assertIs<Resultado.Exito<ConSalidas>>(terminada(s).resultado, terminada(s).resultado.toString()).valor as es.rafael.calcnumerica.core.interp.ResultadoAjuste
+
+    @Test
+    fun `la regresion del ejemplo da la recta de referencia con errores e IC y se guarda como funcion`() = runBlocking<Unit> {
+        val sesion = SesionCalculo()
+        val vm = InterpolacionViewModel(sesion)
+        vm.cambiar(EntradaInterp(metodo = MetodoId.AJUSTE_POLINOMICO))
+        vm.ejemplo()
+        val s = vm.resolver(vm.estado.value.entrada)
+        val r = ajuste(s)
+        assertEquals(1.07333333333333333, r.coeficientes[0], 1e-12)
+        assertEquals(1.99393939393939394, r.coeficientes[1], 1e-12)
+        val p = assertNotNull(terminada(s).presentacion)
+        assertEquals(2, p.parametros.size)
+        assertTrue(p.parametros[1].startsWith("a1 = 1,99394 ± 0,026428"), p.parametros[1])
+        assertTrue(p.parametros[1].contains("IC 95 %"))
+        assertNotNull(p.tablaCoeficientes)
+        assertNotNull(p.escenaResiduos)
+        assertTrue(p.estadisticos!!.contains("R²"))
+        assertNull(vm.guardarFuncion("recta"))
+        assertEquals(r.valores[0], (sesion.interprete.ejecutar("recta(11)") as Resultado.Exito<Valor>).valor.let { (it as Valor.Escalar).valor })
+    }
+
+    @Test
+    fun `la robusta del ejemplo baja el peso de los tres atipicos`() = runBlocking<Unit> {
+        val vm = InterpolacionViewModel(SesionCalculo())
+        for (perdida in es.rafael.calcnumerica.core.interp.Perdida.entries) {
+            vm.cambiar(EntradaInterp(metodo = MetodoId.AJUSTE_ROBUSTO))
+            vm.ejemplo()
+            val r = ajuste(vm.resolver(vm.estado.value.entrada.copy(perdida = perdida)))
+            assertEquals(2.0, r.coeficientes[0], 0.2)
+            assertEquals(3.0, r.coeficientes[1], 0.05)
+            val w = assertNotNull(r.pesosFinales)
+            for (k in intArrayOf(3, 8, 12)) assertTrue(w[k] < 0.2, "$perdida: peso $k = ${w[k]}")
+        }
+    }
+
+    @Test
+    fun `el ajuste no lineal del ejemplo da la exponencial de referencia y valida sus campos`() = runBlocking<Unit> {
+        val sesion = SesionCalculo()
+        val vm = InterpolacionViewModel(sesion)
+        vm.cambiar(EntradaInterp(metodo = MetodoId.AJUSTE_NO_LINEAL))
+        vm.ejemplo()
+        val s = vm.resolver(vm.estado.value.entrada)
+        val r = ajuste(s)
+        assertEquals(1.995719429, r.coeficientes[0], 1e-8)
+        assertEquals(0.5008919752, r.coeficientes[1], 1e-9)
+        assertEquals(listOf("y(x) = 1,99572*exp(0,500892*x)"), assertNotNull(terminada(s).presentacion).formula)
+        assertNull(vm.guardarFuncion("g"))
+        assertEquals(r.valores[0], (sesion.interprete.ejecutar("g(6)") as Resultado.Exito<Valor>).valor.let { (it as Valor.Escalar).valor })
+        val e = vm.estado.value.entrada
+        assertEquals(CampoInterp.PARAMETROS, assertIs<SalidaInterp.ErrorEntrada>(vm.resolver(e.copy(parametros = "a 1"))).campo)
+        assertEquals(CampoInterp.PARAMETROS, assertIs<SalidaInterp.ErrorEntrada>(vm.resolver(e.copy(parametros = "a = 1, a = 2"))).campo)
+        assertEquals(CampoInterp.PARAMETROS, assertIs<SalidaInterp.ErrorEntrada>(vm.resolver(e.copy(parametros = "x = 1"))).campo)
+        assertEquals(CampoInterp.MODELO, assertIs<SalidaInterp.ErrorEntrada>(vm.resolver(e.copy(modelo = "a*exp(b*x"))).campo)
+        assertEquals(CampoInterp.ITERACIONES, assertIs<SalidaInterp.ErrorEntrada>(vm.resolver(e.copy(maxIteraciones = "0"))).campo)
+        // «y = …» delante del modelo vale
+        assertEquals(1.995719429, ajuste(vm.resolver(e.copy(modelo = "y = a*exp(b*x)"))).coeficientes[0], 1e-8)
+    }
+
+    @Test
+    fun `los pesos son la tercera columna solo si se pide`() = runBlocking<Unit> {
+        val vm = InterpolacionViewModel(SesionCalculo())
+        val datos = "0, 1, 1\n1, 2.5, 2\n2, 2.9, 1\n3, 4.4, 1\n4, 6.1, 1"
+        val sin = assertIs<SalidaInterp.ErrorEntrada>(vm.resolver(EntradaInterp(metodo = MetodoId.AJUSTE_POLINOMICO, grado = "2", puntos = datos)))
+        assertTrue((sin.motivo as Motivo.Texto).mensaje.contains("2 valores"))
+        val con = ajuste(vm.resolver(EntradaInterp(metodo = MetodoId.AJUSTE_POLINOMICO, grado = "2", puntos = datos, conPesos = true)))
+        val repetido = ajuste(vm.resolver(EntradaInterp(metodo = MetodoId.AJUSTE_POLINOMICO, grado = "2", puntos = "0, 1\n1, 2.5\n1, 2.5\n2, 2.9\n3, 4.4\n4, 6.1")))
+        for (k in 0..2) assertEquals(repetido.coeficientes[k], con.coeficientes[k], 1e-12)
+        assertEquals(CampoInterp.GRADO, assertIs<SalidaInterp.ErrorEntrada>(vm.resolver(EntradaInterp(metodo = MetodoId.AJUSTE_POLINOMICO, grado = "dos", puntos = "0, 1\n1, 2"))).campo)
+    }
 }

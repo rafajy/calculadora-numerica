@@ -129,4 +129,7 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.INTERP_LAGRANGE -> R.string.metodo_interp_lagrange
     MetodoId.INTERP_HERMITE -> R.string.metodo_interp_hermite
     MetodoId.INTERP_SPLINE -> R.string.metodo_interp_spline
+    MetodoId.AJUSTE_POLINOMICO -> R.string.metodo_ajuste_polinomico
+    MetodoId.AJUSTE_ROBUSTO -> R.string.metodo_ajuste_robusto
+    MetodoId.AJUSTE_NO_LINEAL -> R.string.metodo_ajuste_no_lineal
 }

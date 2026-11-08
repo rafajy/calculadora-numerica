@@ -12,7 +12,16 @@ import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Trabajo
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.expr.Contexto
+import es.rafael.calcnumerica.core.expr.Analizado
+import es.rafael.calcnumerica.core.expr.CompiladorReal
+import es.rafael.calcnumerica.core.interp.AjusteNoLineal
 import es.rafael.calcnumerica.core.interp.FormulaLegible
+import es.rafael.calcnumerica.core.interp.ModeloParametrico
+import es.rafael.calcnumerica.core.interp.OpcionesAjuste
+import es.rafael.calcnumerica.core.interp.Perdida
+import es.rafael.calcnumerica.core.interp.RegresionPolinomica
+import es.rafael.calcnumerica.core.interp.RegresionRobusta
+import es.rafael.calcnumerica.core.interp.ResultadoAjuste
 import es.rafael.calcnumerica.core.interp.Hermite
 import es.rafael.calcnumerica.core.interp.LagrangeBaricentrico
 import es.rafael.calcnumerica.core.interp.Newton
@@ -35,8 +44,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicReference
 
-/** Los métodos de interpolación en el orden del menú. */
-internal val METODOS_INTERPOLACION: List<MetodoId> = listOf(MetodoId.INTERP_NEWTON, MetodoId.INTERP_LAGRANGE, MetodoId.INTERP_HERMITE, MetodoId.INTERP_SPLINE)
+/** Los métodos del módulo en el orden del menú: interpolación (9A) y ajuste (9B). */
+internal val METODOS_INTERPOLACION: List<MetodoId> = listOf(
+    MetodoId.INTERP_NEWTON, MetodoId.INTERP_LAGRANGE, MetodoId.INTERP_HERMITE, MetodoId.INTERP_SPLINE,
+    MetodoId.AJUSTE_POLINOMICO, MetodoId.AJUSTE_ROBUSTO, MetodoId.AJUSTE_NO_LINEAL,
+)
+
+/** Si el método es un ajuste (no pasa por los puntos; admite pesos). */
+internal fun MetodoId.esAjuste(): Boolean = this == MetodoId.AJUSTE_POLINOMICO || this == MetodoId.AJUSTE_ROBUSTO || this == MetodoId.AJUSTE_NO_LINEAL
 
 /** De dónde salen los puntos: escritos a mano o de una variable de la sesión (una tabla, un CSV importado, una matriz). */
 enum class FuenteDatos { MANUAL, VARIABLE }
@@ -51,11 +66,23 @@ data class EntradaInterp(
     val puntos: String = "",
     val variable: String = "",
     val evaluar: String = "",
+    /** Ajustes: la tercera columna de los datos son los pesos wᵢ. */
+    val conPesos: Boolean = false,
+    val grado: String = "1",
+    val perdida: Perdida = Perdida.HUBER,
+    val modelo: String = "",
+    /** «a = 1, b = 0.1»: los nombres de los parámetros y sus valores iniciales. */
+    val parametros: String = "",
+    val tolerancia: String = "1e-10",
+    val maxIteraciones: String = "200",
 )
 
-enum class CampoInterp(@StringRes val nombre: Int) { PUNTOS(R.string.ip_campo_puntos), VARIABLE(R.string.ip_campo_variable), EVALUAR(R.string.ip_campo_evaluar) }
+enum class CampoInterp(@StringRes val nombre: Int) {
+    PUNTOS(R.string.ip_campo_puntos), VARIABLE(R.string.ip_campo_variable), EVALUAR(R.string.ip_campo_evaluar), GRADO(R.string.ip_campo_grado),
+    MODELO(R.string.ip_campo_modelo), PARAMETROS(R.string.ip_campo_parametros), TOLERANCIA(R.string.ip_campo_tolerancia), ITERACIONES(R.string.ip_campo_iteraciones),
+}
 
-/** Lo que se muestra de un interpolante, preparado en segundo plano. */
+/** Lo que se muestra de un interpolante o de un ajuste, preparado en segundo plano. */
 class PresentacionInterp(
     val escena: PlotScene?,
     /** La fórmula término a término (con la coma decimal). */
@@ -68,6 +95,13 @@ class PresentacionInterp(
     val esSpline: Boolean,
     val funcionSpline: Valor.FuncionTabulada?,
     val tramos: Valor.Tabla?,
+    /** Ajustes: cada parámetro con su valor, error estándar e IC 95 % («a = 1,9957 ± 0,0154  (IC 95 %: 1,96 … 2,03)»). */
+    val parametros: List<String> = emptyList(),
+    val tablaCoeficientes: Valor.Tabla? = null,
+    val residuos: Valor.Tabla? = null,
+    val escenaResiduos: PlotScene? = null,
+    /** «σ = …   R² = …   n − p = …». */
+    val estadisticos: String? = null,
 )
 
 sealed interface SalidaInterp {
@@ -79,17 +113,40 @@ sealed interface SalidaInterp {
 data class EstadoInterp(val entrada: EntradaInterp = EntradaInterp(), val salida: SalidaInterp = SalidaInterp.Nada, val enCurso: Boolean = false)
 
 /** Lo ya interpretado del formulario. */
-internal class PlanInterp(val metodo: MetodoId, val x: DoubleArray, val y: DoubleArray, val dy: DoubleArray?, val puntos: DoubleArray) {
-    fun ejecutar(ctx: ContextoCalculo): Resultado<ResultadoInterpolacion> = when (metodo) {
+internal class PlanInterp(
+    val metodo: MetodoId,
+    val x: DoubleArray,
+    val y: DoubleArray,
+    val dy: DoubleArray?,
+    val puntos: DoubleArray,
+    val pesos: DoubleArray? = null,
+    val grado: Int = 1,
+    val perdida: Perdida = Perdida.HUBER,
+    val fuenteModelo: String = "",
+    val modelo: ModeloParametrico? = null,
+    val nombres: List<String> = emptyList(),
+    val iniciales: DoubleArray = DoubleArray(0),
+    val opciones: OpcionesAjuste = OpcionesAjuste(),
+) {
+    fun ejecutar(ctx: ContextoCalculo): Resultado<ConSalidas> = when (metodo) {
         MetodoId.INTERP_NEWTON -> Newton.interpolar(x, y, puntos, ctx)
         MetodoId.INTERP_LAGRANGE -> LagrangeBaricentrico.interpolar(x, y, puntos, ctx)
         MetodoId.INTERP_HERMITE -> Hermite.interpolar(x, y, checkNotNull(dy), puntos, ctx)
         MetodoId.INTERP_SPLINE -> SplineNatural.interpolar(x, y, puntos, ctx)
-        else -> throw IllegalArgumentException("$metodo no es un método de interpolación")
+        MetodoId.AJUSTE_POLINOMICO -> RegresionPolinomica.ajustar(x, y, grado, pesos, puntos, ctx)
+        MetodoId.AJUSTE_ROBUSTO -> RegresionRobusta.ajustar(x, y, grado, perdida, pesos, puntos, opciones, ctx)
+        MetodoId.AJUSTE_NO_LINEAL -> AjusteNoLineal.ajustar(fuenteModelo, checkNotNull(modelo), nombres, iniciales, x, y, pesos, puntos, opciones, ctx)
+        else -> throw IllegalArgumentException("$metodo no es un método de interpolación ni de ajuste")
     }
 
-    /** La fórmula, la gráfica y la copia (en el hilo del cálculo: con 10⁵ tramos no es instantáneo). */
-    fun presentar(r: ResultadoInterpolacion, ctx: ContextoCalculo): PresentacionInterp {
+    /** La fórmula, las gráficas y la copia (en el hilo del cálculo: con 10⁵ tramos no es instantáneo). */
+    fun presentar(valor: ConSalidas, ctx: ContextoCalculo): PresentacionInterp? = when (valor) {
+        is ResultadoInterpolacion -> presentarInterpolacion(valor, ctx)
+        is ResultadoAjuste -> presentarAjuste(valor, ctx)
+        else -> null
+    }
+
+    private fun presentarInterpolacion(r: ResultadoInterpolacion, ctx: ContextoCalculo): PresentacionInterp {
         val i = r.interpolante
         ctx.punto()
         val escena = GraficosInterp.interpolante(i, x, y, r.puntos, r.valores)
@@ -102,11 +159,32 @@ internal class PlanInterp(val metodo: MetodoId, val x: DoubleArray, val y: Doubl
         )
     }
 
+    private fun presentarAjuste(r: ResultadoAjuste, ctx: ContextoCalculo): PresentacionInterp {
+        val m = r.modelo
+        ctx.punto()
+        val escena = GraficosInterp.interpolante(m, x, y, r.puntos, r.valores)
+        val escenaResiduos = GraficosInterp.residuos(x, r.residuos)
+        val se = r.erroresEstandar
+        val c = r.coeficientes
+        val lineas = r.nombres.indices.map { k ->
+            val base = "${r.nombres[k]} = ${comaDecimal(c[k])}"
+            if (se == null) base else {
+                val ic = r.intervalo(k, 0.95)
+                base + " ± ${comaDecimal(se[k])}" + (ic?.let { "  (IC 95 %: ${comaDecimal(it.first)} … ${comaDecimal(it.second)})" } ?: "")
+            }
+        }
+        val est = listOfNotNull(r.sigma?.let { "σ = ${comaDecimal(it)}" }, r.r2?.let { "R² = ${FormulaLegible.corto(it).replace('.', ',')}" }, "n − p = ${r.gradosLibertad}").joinToString("    ")
+        return PresentacionInterp(
+            escena, m.formulaLegible({ comaDecimal(it) }, MAX_LINEAS_FORMULA), m.expresion(), m.motivoSinExpresion(), m.copiaCompleta().takeIf { it.length <= MAX_COPIA },
+            false, null, null, lineas, r.tablaCoeficientes(), r.tablaResiduos(), escenaResiduos, est,
+        )
+    }
+
     companion object {
         const val MAX_LINEAS_FORMULA = 60
         const val MAX_TRAMOS_COPIA = 1500
 
-        fun comaDecimal(v: Double): String = FormulaLegible.corto(v).replace('.', ',')
+        fun comaDecimal(v: Double): String = FormulaLegible.corto(v).replace('.', ',').let { if (it.startsWith("-")) "−" + it.substring(1) else it }
     }
 }
 
@@ -119,16 +197,57 @@ internal object InterpreteInterp {
     fun planear(e: EntradaInterp, contexto: Contexto, valorDe: (String) -> Valor? = { null }): Pair<PlanInterp?, Fallo?> {
         try {
             val hermite = e.metodo == MetodoId.INTERP_HERMITE
-            val columnas = if (hermite) 3 else 2
-            val filas: List<DoubleArray> = if (e.fuente == FuenteDatos.MANUAL) manual(e.puntos, columnas, contexto) else deVariable(e.variable, columnas, valorDe)
+            val conPesos = e.metodo.esAjuste() && e.conPesos
+            val columnas = if (hermite || conPesos) 3 else 2
+            val nombres = if (hermite) "x, y, y′" else if (conPesos) "x, y, peso" else "x, y"
+            val filas: List<DoubleArray> = if (e.fuente == FuenteDatos.MANUAL) manual(e.puntos, columnas, nombres, contexto) else deVariable(e.variable, columnas, nombres, valorDe)
             val x = DoubleArray(filas.size) { filas[it][0] }
             val y = DoubleArray(filas.size) { filas[it][1] }
             val dy = if (hermite) DoubleArray(filas.size) { filas[it][2] } else null
+            val pesos = if (conPesos) DoubleArray(filas.size) { filas[it][2] } else null
             val textos = e.evaluar.split(',').map { it.trim() }.filter { it.isNotEmpty() }
             val puntos = DoubleArray(textos.size) { k ->
                 InterpreteRaices.escalar(textos[k], contexto) ?: throw FalloCampo(CampoInterp.EVALUAR, Motivo.Texto("«${textos[k]}» no es un número"))
             }
-            return PlanInterp(e.metodo, x, y, dy, puntos) to null
+            if (!e.metodo.esAjuste()) return PlanInterp(e.metodo, x, y, dy, puntos) to null
+            fun entero(campo: CampoInterp, texto: String, min: Int, max: Int): Int {
+                if (texto.isBlank()) throw FalloCampo(campo, Motivo.Falta)
+                val v = texto.trim().toIntOrNull() ?: throw FalloCampo(campo, Motivo.NoEsEntero)
+                if (v !in min..max) throw FalloCampo(campo, Motivo.Texto("debe estar entre $min y $max"))
+                return v
+            }
+            val iterativo = e.metodo != MetodoId.AJUSTE_POLINOMICO
+            val opciones = if (iterativo) {
+                if (e.tolerancia.isBlank()) throw FalloCampo(CampoInterp.TOLERANCIA, Motivo.Falta)
+                val tol = InterpreteRaices.escalar(e.tolerancia, contexto) ?: throw FalloCampo(CampoInterp.TOLERANCIA, Motivo.NoEsNumero)
+                if (!(tol > 0 && tol < 1)) throw FalloCampo(CampoInterp.TOLERANCIA, Motivo.Texto("debe estar entre 0 y 1"))
+                OpcionesAjuste(tol, entero(CampoInterp.ITERACIONES, e.maxIteraciones, 1, 100_000))
+            } else OpcionesAjuste()
+            if (e.metodo != MetodoId.AJUSTE_NO_LINEAL) {
+                val grado = entero(CampoInterp.GRADO, e.grado, 0, RegresionPolinomica.MAX_GRADO)
+                return PlanInterp(e.metodo, x, y, null, puntos, pesos, grado, e.perdida, opciones = opciones) to null
+            }
+            // ajuste no lineal: los parámetros «a = 1, b = 0.1» y el modelo en x y esos parámetros
+            if (e.parametros.isBlank()) throw FalloCampo(CampoInterp.PARAMETROS, Motivo.Falta)
+            val pares = e.parametros.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }.map { par ->
+                val i = par.indexOf('=')
+                if (i <= 0) throw FalloCampo(CampoInterp.PARAMETROS, Motivo.Texto("«$par»: escribe nombre = valor inicial (a = 1)"))
+                val nombre = par.substring(0, i).trim()
+                contexto.motivoNombreInvalido(nombre)?.let { throw FalloCampo(CampoInterp.PARAMETROS, Motivo.Texto("«$nombre»: $it")) }
+                if (nombre == "x") throw FalloCampo(CampoInterp.PARAMETROS, Motivo.Texto("«x» es la variable del modelo, no un parámetro"))
+                val v = InterpreteRaices.escalar(par.substring(i + 1).trim(), contexto) ?: throw FalloCampo(CampoInterp.PARAMETROS, Motivo.Texto("el valor inicial de «$nombre» no es un número"))
+                nombre to v
+            }
+            val nombresP = pares.map { it.first }
+            if (nombresP.toSet().size != nombresP.size) throw FalloCampo(CampoInterp.PARAMETROS, Motivo.Texto("hay nombres repetidos"))
+            val fuente = e.modelo.trim().removePrefix("y =").removePrefix("y=").trim()
+            if (fuente.isEmpty()) throw FalloCampo(CampoInterp.MODELO, Motivo.Falta)
+            val f = when (val c = CompiladorReal.compilar(fuente, listOf("x") + nombresP, contexto)) {
+                is Analizado.Ok -> c.valor
+                is Analizado.Error -> throw FalloCampo(CampoInterp.MODELO, Motivo.Texto(c.error.mensaje))
+            }
+            val modelo = ModeloParametrico { xv, p -> f.evaluar(doubleArrayOf(xv) + p) }
+            return PlanInterp(e.metodo, x, y, null, puntos, pesos, fuenteModelo = fuente, modelo = modelo, nombres = nombresP, iniciales = pares.map { it.second }.toDoubleArray(), opciones = opciones) to null
         } catch (f: FalloCampo) {
             return null to Fallo(f.campo, f.motivo)
         }
@@ -138,14 +257,14 @@ internal object InterpreteInterp {
      * Una fila por línea: los valores separados por comas, punto y coma o tabuladores (o, si no hay ninguno, por espacios); cada valor puede
      * ser una expresión (`pi/2`). Las líneas vacías y las que empiezan por `#` no cuentan.
      */
-    private fun manual(texto: String, columnas: Int, contexto: Contexto): List<DoubleArray> {
+    private fun manual(texto: String, columnas: Int, nombres: String, contexto: Contexto): List<DoubleArray> {
         val filas = ArrayList<DoubleArray>()
         texto.lines().forEachIndexed { k, bruta ->
             val linea = bruta.trim()
             if (linea.isEmpty() || linea.startsWith("#")) return@forEachIndexed
             val partes = (if (linea.any { it == ',' || it == ';' || it == '\t' }) linea.split(',', ';', '\t') else linea.split(Regex("\\s+"))).map { it.trim() }
             if (partes.size != columnas || partes.any { it.isEmpty() }) {
-                throw FalloCampo(CampoInterp.PUNTOS, Motivo.Texto("línea ${k + 1}: se esperaban $columnas valores (${if (columnas == 3) "x, y, y′" else "x, y"}) separados por comas y hay ${partes.count { it.isNotEmpty() }}"))
+                throw FalloCampo(CampoInterp.PUNTOS, Motivo.Texto("línea ${k + 1}: se esperaban $columnas valores ($nombres) separados por comas y hay ${partes.count { it.isNotEmpty() }}"))
             }
             filas.add(DoubleArray(columnas) { j -> InterpreteRaices.escalar(partes[j], contexto) ?: throw FalloCampo(CampoInterp.PUNTOS, Motivo.Texto("línea ${k + 1}: «${partes[j]}» no es un número")) })
         }
@@ -153,12 +272,12 @@ internal object InterpreteInterp {
         return filas
     }
 
-    /** Los datos de una variable: una tabla o una matriz con 2 columnas (3 en Hermite: x, y, y′) o una función tabulada. */
-    private fun deVariable(nombre: String, columnas: Int, valorDe: (String) -> Valor?): List<DoubleArray> {
+    /** Los datos de una variable: una tabla o una matriz con 2 columnas (3 en Hermite o con pesos) o una función tabulada. */
+    private fun deVariable(nombre: String, columnas: Int, nombres: String, valorDe: (String) -> Valor?): List<DoubleArray> {
         val n = nombre.trim()
         if (n.isEmpty()) throw FalloCampo(CampoInterp.VARIABLE, Motivo.Falta)
         val valor = valorDe(n) ?: throw FalloCampo(CampoInterp.VARIABLE, Motivo.Texto("no hay ninguna variable llamada «$n» (importa los datos con «Importar CSV»)"))
-        val faltan = "«$n» necesita al menos $columnas columnas (${if (columnas == 3) "x, y, y′" else "x, y"})"
+        val faltan = "«$n» necesita al menos $columnas columnas ($nombres)"
         return when (valor) {
             is Valor.FuncionTabulada -> if (columnas == 3) throw FalloCampo(CampoInterp.VARIABLE, Motivo.Texto("$faltan; una función tabulada solo tiene x e y")) else {
                 val xs = valor.xs()
@@ -173,6 +292,15 @@ internal object InterpreteInterp {
 }
 
 /** Módulo Interpolación (SPEC §12): valida el formulario, interpola en segundo plano (cancelable) y prepara fórmula, gráfica y copia. */
+/** La recta de las referencias (mpmath): a₀ = 1,0733…, a₁ = 1,9939… */
+internal const val EJEMPLO_RECTA = "1, 2.9\n2, 5.2\n3, 6.8\n4, 9.4\n5, 11.1\n6, 12.8\n7, 15.3\n8, 16.9\n9, 19.2\n10, 20.8"
+
+/** y ≈ 2 + 3x con tres valores atípicos (los puntos 4, 9 y 13). */
+internal const val EJEMPLO_ATIPICOS = "0, 2.0\n1, 5.1\n2, 7.9\n3, 41.0\n4, 14.1\n5, 16.9\n6, 20.0\n7, 23.1\n8, -1.0\n9, 29.0\n10, 32.1\n11, 34.9\n12, 70.0\n13, 41.1\n14, 43.9"
+
+/** y ≈ 2·e^(0,5x) con ruido (la referencia exponencial de mpmath). */
+internal const val EJEMPLO_EXPONENCIAL = "0, 2.05\n0.5, 2.53\n1, 3.31\n1.5, 4.18\n2, 5.39\n2.5, 7.04\n3, 8.92\n3.5, 11.63\n4, 14.71\n4.5, 19.05\n5, 24.41"
+
 class InterpolacionViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val _estado = MutableStateFlow(EstadoInterp())
@@ -188,6 +316,9 @@ class InterpolacionViewModel(private val sesion: SesionCalculo = SesionCalculo()
             when (e.metodo) {
                 MetodoId.INTERP_HERMITE -> e.copy(fuente = FuenteDatos.MANUAL, puntos = "0, 0, 0\n1, 1, 3", evaluar = "0.5")
                 MetodoId.INTERP_SPLINE -> e.copy(fuente = FuenteDatos.MANUAL, puntos = "0, 0\n1, 0.8415\n2, 0.9093\n3, 0.1411\n4, -0.7568\n5, -0.9589", evaluar = "2.5")
+                MetodoId.AJUSTE_POLINOMICO -> e.copy(fuente = FuenteDatos.MANUAL, conPesos = false, grado = "1", puntos = EJEMPLO_RECTA, evaluar = "11")
+                MetodoId.AJUSTE_ROBUSTO -> e.copy(fuente = FuenteDatos.MANUAL, conPesos = false, grado = "1", perdida = Perdida.HUBER, puntos = EJEMPLO_ATIPICOS, evaluar = "")
+                MetodoId.AJUSTE_NO_LINEAL -> e.copy(fuente = FuenteDatos.MANUAL, conPesos = false, modelo = "a*exp(b*x)", parametros = "a = 1, b = 1", puntos = EJEMPLO_EXPONENCIAL, evaluar = "6")
                 else -> e.copy(fuente = FuenteDatos.MANUAL, puntos = "0, 1\n1, 3\n2, 7", evaluar = "1.5")
             },
         )

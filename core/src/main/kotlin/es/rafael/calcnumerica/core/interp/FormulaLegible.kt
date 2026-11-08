@@ -87,6 +87,16 @@ object FormulaLegible {
         else -> "(x-$z)"
     }
 
+    /** La forma de Horner en una variable ya escrita ([factor], p. ej. «((x-2010.0)/20.0)»): c₀+t*(c₁+t*(…*(cₙ))). */
+    internal fun anidadaCon(coef: DoubleArray, factor: String): String {
+        val n = coef.size
+        val sb = StringBuilder()
+        for (k in 0 until n - 1) sb.append(literal(coef[k])).append('+').append(factor).append("*(")
+        sb.append(literal(coef[n - 1]))
+        repeat(n - 1) { sb.append(')') }
+        return sb.toString()
+    }
+
     /** La forma anidada de Horner/Newton c₀+(x−z₀)*(c₁+(x−z₁)*(…*(cₙ))). */
     internal fun anidada(coef: DoubleArray, nodos: DoubleArray): String {
         val n = coef.size

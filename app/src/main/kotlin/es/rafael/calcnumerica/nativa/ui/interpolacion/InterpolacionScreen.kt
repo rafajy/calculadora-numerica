@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,7 +31,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -39,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.Traza
+import es.rafael.calcnumerica.core.interp.Perdida
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.plataforma.ArchivoNoLegible
 import es.rafael.calcnumerica.nativa.plataforma.Documentos
@@ -128,6 +133,8 @@ fun InterpolacionContenido(
     val e = estado.entrada
     val error = estado.salida as? SalidaInterp.ErrorEntrada
     val hermite = e.metodo == MetodoId.INTERP_HERMITE
+    val ajuste = e.metodo.esAjuste()
+    val pesos = ajuste && e.conPesos
     @Composable
     fun campo(etiqueta: Int, valor: String, tag: String, culpable: CampoInterp, ayuda: Int? = null, lineas: Int = 1, alCambiar: (String) -> Unit) {
         CampoTexto(
@@ -156,15 +163,44 @@ fun InterpolacionContenido(
                 FilterChip(selected = e.fuente == FuenteDatos.VARIABLE, onClick = { onEntrada(e.copy(fuente = FuenteDatos.VARIABLE)) }, label = { Text(stringResource(R.string.ip_fuente_variable), fontSize = 12.sp) }, modifier = Modifier.testTag("ip_fuente_variable"))
             }
             if (e.fuente == FuenteDatos.MANUAL) {
-                campo(if (hermite) R.string.ip_puntos_hermite else R.string.ip_puntos, e.puntos, "ip_puntos", CampoInterp.PUNTOS, if (hermite) R.string.ip_puntos_hermite_ayuda else R.string.ip_puntos_ayuda, lineas = 5) { onEntrada(e.copy(puntos = it)) }
+                val etiqueta = when { hermite -> R.string.ip_puntos_hermite; pesos -> R.string.ip_puntos_pesos; else -> R.string.ip_puntos }
+                val ayuda = when { hermite -> R.string.ip_puntos_hermite_ayuda; pesos -> R.string.ip_puntos_pesos_ayuda; else -> R.string.ip_puntos_ayuda }
+                campo(etiqueta, e.puntos, "ip_puntos", CampoInterp.PUNTOS, ayuda, lineas = 5) { onEntrada(e.copy(puntos = it)) }
             } else {
-                campo(R.string.ip_variable, e.variable, "ip_variable", CampoInterp.VARIABLE, if (hermite) R.string.ip_variable_hermite_ayuda else R.string.ip_variable_ayuda) { onEntrada(e.copy(variable = it)) }
+                val ayuda = when { hermite -> R.string.ip_variable_hermite_ayuda; pesos -> R.string.ip_variable_pesos_ayuda; else -> R.string.ip_variable_ayuda }
+                campo(R.string.ip_variable, e.variable, "ip_variable", CampoInterp.VARIABLE, ayuda) { onEntrada(e.copy(variable = it)) }
+            }
+            if (ajuste) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().toggleable(value = e.conPesos, role = Role.Checkbox, onValueChange = { onEntrada(e.copy(conPesos = it)) }).testTag("ip_con_pesos")) {
+                    Checkbox(checked = e.conPesos, onCheckedChange = null)
+                    Text(stringResource(R.string.ip_con_pesos), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 6.dp))
+                }
+                if (e.metodo == MetodoId.AJUSTE_NO_LINEAL) {
+                    campo(R.string.ip_modelo, e.modelo, "ip_modelo", CampoInterp.MODELO, R.string.ip_modelo_ayuda) { onEntrada(e.copy(modelo = it)) }
+                    campo(R.string.ip_parametros, e.parametros, "ip_parametros", CampoInterp.PARAMETROS, R.string.ip_parametros_ayuda) { onEntrada(e.copy(parametros = it)) }
+                } else {
+                    campo(R.string.ip_grado, e.grado, "ip_grado", CampoInterp.GRADO) { onEntrada(e.copy(grado = it)) }
+                }
+                if (e.metodo == MetodoId.AJUSTE_ROBUSTO) {
+                    Text(stringResource(R.string.ip_perdida), style = MaterialTheme.typography.labelMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (p in Perdida.entries) {
+                            FilterChip(selected = e.perdida == p, onClick = { onEntrada(e.copy(perdida = p)) }, label = { Text(stringResource(if (p == Perdida.HUBER) R.string.ip_perdida_huber else R.string.ip_perdida_soft_l1), fontSize = 12.sp) }, modifier = Modifier.testTag("ip_perdida_${p.name.lowercase()}"))
+                        }
+                    }
+                }
+                if (e.metodo != MetodoId.AJUSTE_POLINOMICO) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f)) { campo(R.string.ip_tolerancia, e.tolerancia, "ip_tolerancia", CampoInterp.TOLERANCIA) { onEntrada(e.copy(tolerancia = it)) } }
+                        Column(Modifier.weight(1f)) { campo(R.string.ip_iteraciones, e.maxIteraciones, "ip_iteraciones", CampoInterp.ITERACIONES) { onEntrada(e.copy(maxIteraciones = it)) } }
+                    }
+                }
             }
             if (acciones != null) {
                 OutlinedButton(onClick = acciones.onImportarCsv, modifier = Modifier.fillMaxWidth().testTag("ip_importar_csv")) { Text(stringResource(R.string.ip_importar_csv), maxLines = 1) }
             }
             errorArchivo?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ip_error_archivo")) }
-            campo(R.string.ip_evaluar, e.evaluar, "ip_evaluar", CampoInterp.EVALUAR, if (e.metodo == MetodoId.INTERP_SPLINE) R.string.ip_evaluar_ayuda_spline else R.string.ip_evaluar_ayuda) { onEntrada(e.copy(evaluar = it)) }
+            campo(R.string.ip_evaluar, e.evaluar, "ip_evaluar", CampoInterp.EVALUAR, when { e.metodo == MetodoId.INTERP_SPLINE -> R.string.ip_evaluar_ayuda_spline; ajuste -> R.string.ip_evaluar_ayuda_ajuste; else -> R.string.ip_evaluar_ayuda }) { onEntrada(e.copy(evaluar = it)) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("ip_calcular")) { Text(stringResource(R.string.ip_calcular), maxLines = 1) }
                 OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("ip_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
@@ -182,6 +218,9 @@ private fun ayudaDe(m: MetodoId): Int = when (m) {
     MetodoId.INTERP_NEWTON -> R.string.ip_ayuda_newton
     MetodoId.INTERP_LAGRANGE -> R.string.ip_ayuda_lagrange
     MetodoId.INTERP_HERMITE -> R.string.ip_ayuda_hermite
+    MetodoId.AJUSTE_POLINOMICO -> R.string.ip_ayuda_polinomico
+    MetodoId.AJUSTE_ROBUSTO -> R.string.ip_ayuda_robusto
+    MetodoId.AJUSTE_NO_LINEAL -> R.string.ip_ayuda_no_lineal
     else -> R.string.ip_ayuda_spline
 }
 
@@ -202,6 +241,13 @@ private fun Resultados(s: SalidaInterp.Terminada, guardar: AccionGuardar?, accio
     val p = s.presentacion ?: return
     var guardandoFuncion by remember { mutableStateOf(false) }
     var copiado by remember(s) { mutableStateOf(false) }
+    if (p.parametros.isNotEmpty()) {
+        Text(stringResource(R.string.ip_parametros_ajustados), style = MaterialTheme.typography.titleSmall)
+        Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("ip_parametros_ajustados")) {
+            for (linea in p.parametros) Text(linea, style = EstiloNumerico.copy(fontSize = 13.sp))
+        }
+        p.estadisticos?.let { Text(it, style = EstiloNumerico.copy(fontSize = 13.sp), modifier = Modifier.testTag("ip_estadisticos")) }
+    }
     Text(stringResource(if (p.esSpline) R.string.ip_formula_tramos else R.string.ip_formula), style = MaterialTheme.typography.titleSmall)
     Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("ip_formula")) {
         for (linea in p.formula) Text(linea, style = EstiloNumerico.copy(fontSize = 13.sp))
@@ -233,9 +279,21 @@ private fun Resultados(s: SalidaInterp.Terminada, guardar: AccionGuardar?, accio
         Text(stringResource(R.string.ip_tabla_tramos), style = MaterialTheme.typography.titleSmall)
         TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), primeraEntera = false, maxFilas = 60)
     }
+    p.tablaCoeficientes?.let { t ->
+        Text(stringResource(R.string.ip_tabla_coeficientes), style = MaterialTheme.typography.titleSmall)
+        TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), Modifier.testTag("ip_tabla_coeficientes"), primeraEntera = true, maxFilas = 60)
+    }
     p.escena?.let {
-        Text(stringResource(R.string.ip_grafica), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(if (p.parametros.isEmpty()) R.string.ip_grafica else R.string.ip_grafica_ajuste), style = MaterialTheme.typography.titleSmall)
         LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ip_grafica)), Modifier.testTag("ip_grafica"))
+    }
+    p.escenaResiduos?.let {
+        Text(stringResource(R.string.ip_grafica_residuos), style = MaterialTheme.typography.titleSmall)
+        LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ip_grafica_residuos)), Modifier.testTag("ip_grafica_residuos"), alto = 160.dp)
+    }
+    p.residuos?.let { t ->
+        Text(stringResource(R.string.ip_tabla_residuos), style = MaterialTheme.typography.titleSmall)
+        TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), Modifier.testTag("ip_tabla_residuos"), primeraEntera = false, maxFilas = 60)
     }
 }
 

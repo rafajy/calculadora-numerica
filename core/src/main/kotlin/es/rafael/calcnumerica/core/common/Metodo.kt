@@ -135,6 +135,21 @@ enum class ParametroId {
 
     /** Las derivadas y′ᵢ en los nodos (interpolación de Hermite): una tercera columna de los datos. */
     DERIVADAS_DATOS,
+
+    /** Los pesos wᵢ ≥ 0 de cada punto (mínimos cuadrados ponderados): una tercera columna opcional de los datos. */
+    PESOS_DATOS,
+
+    /** El grado del polinomio de la regresión. */
+    GRADO_POLINOMIO,
+
+    /** La pérdida robusta de IRLS: Huber o Soft-L1. */
+    PERDIDA_ROBUSTA,
+
+    /** El modelo y = f(x; p₁, p₂…) del ajuste no lineal (una expresión en x y los parámetros). */
+    MODELO_AJUSTE,
+
+    /** Los nombres de los parámetros del modelo y sus valores iniciales. */
+    PARAMETROS_MODELO,
 }
 
 private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTOS_ESPECIALES)
@@ -503,6 +518,22 @@ enum class MetodoId(
 
     /** Spline cúbico natural (S″ = 0 en los extremos), con el polinomio de cada tramo. */
     INTERP_SPLINE(Area.INTERP, Nivel.SIMPLE, setOf(ParametroId.PUNTOS_DATOS, ParametroId.PUNTO_EVALUACION)),
+
+    // ---------- ajuste de datos (fase 9B) ----------
+    /** Regresión polinómica por mínimos cuadrados (ponderados) con QR, errores estándar e IC 90/95/99 %. */
+    AJUSTE_POLINOMICO(Area.INTERP, Nivel.SIMPLE, setOf(ParametroId.PUNTOS_DATOS, ParametroId.PESOS_DATOS, ParametroId.GRADO_POLINOMIO, ParametroId.PUNTO_EVALUACION)),
+
+    /** Regresión polinómica robusta (Huber o Soft-L1) por mínimos cuadrados iterativamente reponderados. */
+    AJUSTE_ROBUSTO(
+        Area.INTERP, Nivel.INTERMEDIO,
+        setOf(ParametroId.PUNTOS_DATOS, ParametroId.PESOS_DATOS, ParametroId.GRADO_POLINOMIO, ParametroId.PERDIDA_ROBUSTA, ParametroId.PUNTO_EVALUACION, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_ITERACIONES),
+    ),
+
+    /** Ajuste no lineal de un modelo y = f(x; p) por Levenberg-Marquardt, con errores estándar asintóticos. */
+    AJUSTE_NO_LINEAL(
+        Area.INTERP, Nivel.INTERMEDIO,
+        setOf(ParametroId.PUNTOS_DATOS, ParametroId.PESOS_DATOS, ParametroId.MODELO_AJUSTE, ParametroId.PARAMETROS_MODELO, ParametroId.PUNTO_EVALUACION, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_ITERACIONES),
+    ),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

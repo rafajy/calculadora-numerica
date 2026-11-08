@@ -25,7 +25,9 @@ import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.Limites
 import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.Resultado
-import es.rafael.calcnumerica.core.interp.ResultadoInterpolacion
+import es.rafael.calcnumerica.core.common.ConSalidas
+import es.rafael.calcnumerica.core.interp.ModeloParametrico
+import es.rafael.calcnumerica.nativa.ui.interpolacion.esAjuste
 import es.rafael.calcnumerica.nativa.ui.interpolacion.AccionesInterp
 import es.rafael.calcnumerica.nativa.ui.interpolacion.EntradaInterp
 import es.rafael.calcnumerica.nativa.ui.interpolacion.EstadoInterp
@@ -40,7 +42,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Diseño de «Interpolación»: cada método, con sus datos escritos o de una variable, cabe en 320×640, 360×780 y horizontal con su fórmula y su gráfica. */
+/** Diseño de «Interpolación»: cada método (interpolación y ajuste), con sus datos escritos o de una variable, cabe en 320×640, 360×780 y horizontal con su fórmula y su gráfica. */
 @RunWith(AndroidJUnit4::class)
 class InterpolacionDisenoTest {
     @get:Rule
@@ -68,10 +70,13 @@ class InterpolacionDisenoTest {
         val y = DoubleArray(6) { Math.sin(x[it]) }
         val dy = DoubleArray(6) { Math.cos(x[it]) }
         val ctx = ContextoLimitado(Limites.Predeterminados)
+        val modelo = ModeloParametrico { xv, p -> p[0] * Math.sin(p[1] * xv) }
         val salidas = METODOS_INTERPOLACION.associateWith { m ->
-            val plan = PlanInterp(m, x, y, if (m == MetodoId.INTERP_HERMITE) dy else null, doubleArrayOf(2.5))
-            @Suppress("UNCHECKED_CAST")
-            val r = plan.ejecutar(ctx) as Resultado.Exito<ResultadoInterpolacion>
+            val plan = PlanInterp(
+                m, x, y, if (m == MetodoId.INTERP_HERMITE) dy else null, doubleArrayOf(2.5), grado = 3,
+                fuenteModelo = "a*sin(b*x)", modelo = modelo, nombres = listOf("a", "b"), iniciales = doubleArrayOf(0.8, 1.1),
+            )
+            val r = plan.ejecutar(ctx) as Resultado.Exito<ConSalidas>
             SalidaInterp.Terminada(m, r, 3, plan.presentar(r.valor, ctx))
         }
         for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
@@ -88,6 +93,11 @@ class InterpolacionDisenoTest {
                     etiquetas += if (fuente == FuenteDatos.MANUAL) "ip_puntos" else "ip_variable"
                     etiquetas += listOf("tarjeta_resultado_ip", "ip_formula", "ip_copiar", "ip_guardar_funcion", "ip_grafica")
                     if (m == MetodoId.INTERP_SPLINE) etiquetas += "rz_tabla_traza"
+                    if (m.esAjuste()) etiquetas += listOf("ip_con_pesos", "ip_parametros_ajustados", "ip_estadisticos", "ip_tabla_coeficientes", "ip_grafica_residuos", "ip_tabla_residuos")
+                    if (m == MetodoId.AJUSTE_POLINOMICO || m == MetodoId.AJUSTE_ROBUSTO) etiquetas += "ip_grado"
+                    if (m == MetodoId.AJUSTE_ROBUSTO) etiquetas += listOf("ip_perdida_huber", "ip_perdida_soft_l1")
+                    if (m == MetodoId.AJUSTE_NO_LINEAL) etiquetas += listOf("ip_modelo", "ip_parametros")
+                    if (m == MetodoId.AJUSTE_ROBUSTO || m == MetodoId.AJUSTE_NO_LINEAL) etiquetas += listOf("ip_tolerancia", "ip_iteraciones")
                     for (tag in etiquetas) {
                         val nodo = regla.onNodeWithTag(tag)
                         nodo.performScrollTo()

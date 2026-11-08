@@ -409,4 +409,22 @@ class CoreEnDispositivoTest {
         val f = (CompiladorReal.compilar("p(t)", listOf("t"), i.contexto) as Analizado.Ok).valor
         for (k in 0..60) { val t = k * 0.11; assertEquals(java.lang.Double.doubleToRawLongBits(p.evaluar(t)), java.lang.Double.doubleToRawLongBits(f.evaluar(t))) }
     }
+
+    @Test
+    fun laRegresionLaTDeStudentYLevenbergMarquardtDanEnARTLasReferencias() {
+        val ref = es.rafael.calcnumerica.core.testutil.ReferenciasRegresion
+        for ((nu, p, q) in ref.CUANTILES_T) assertCercano(q, es.rafael.calcnumerica.core.interp.DistribucionT.cuantil(p, nu), tolRel = 1e-11, tolAbs = 1e-14)
+        val recta = (es.rafael.calcnumerica.core.interp.RegresionPolinomica.ajustar(ref.RECTA_X, ref.RECTA_Y, 1) as Resultado.Exito).valor
+        for (k in 0..1) {
+            assertCercano(ref.RECTA_COEF[k], recta.coeficientes[k], tolRel = 1e-12)
+            assertCercano(ref.RECTA_SE[k], recta.erroresEstandar!![k], tolRel = 1e-10)
+        }
+        val f = (CompiladorReal.compilar("b1*(1-exp(-b2*x))", listOf("x", "b1", "b2")) as Analizado.Ok).valor
+        val modelo = es.rafael.calcnumerica.core.interp.ModeloParametrico { x, p -> f.evaluar(doubleArrayOf(x) + p) }
+        val misra = (es.rafael.calcnumerica.core.interp.AjusteNoLineal.ajustar("b1*(1-exp(-b2*x))", modelo, listOf("b1", "b2"), doubleArrayOf(500.0, 1e-4), ref.MISRA1A_X, ref.MISRA1A_Y) as Resultado.Exito).valor
+        for (k in 0..1) {
+            assertCercano(ref.MISRA1A_P[k], misra.coeficientes[k], tolRel = 1e-8)
+            assertCercano(ref.MISRA1A_SE[k], misra.erroresEstandar!![k], tolRel = 1e-6)
+        }
+    }
 }

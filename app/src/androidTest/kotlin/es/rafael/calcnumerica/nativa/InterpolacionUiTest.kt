@@ -120,4 +120,38 @@ class InterpolacionUiTest {
         regla.onNodeWithTag("texto_error_ip", useUnmergedTree = true).performScrollTo().assertTextContains("dominio", substring = true)
         regla.onNodeWithTag("ip_importar_csv").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun laRegresionPolinomicaMuestraParametrosConErrorYSusTablasYSeGuardaComoFuncion() {
+        abrir()
+        elegir(MetodoId.AJUSTE_POLINOMICO)
+        regla.onNodeWithTag("ip_ejemplo").performScrollTo().performClick()
+        interpolar()
+        regla.onNodeWithText("a1 = 1,99394 ±", substring = true, useUnmergedTree = true).assertExists()
+        regla.onNodeWithTag("ip_estadisticos", useUnmergedTree = true).performScrollTo().assertTextContains("R²", substring = true)
+        regla.onNodeWithTag("ip_tabla_coeficientes").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("ip_grafica_residuos").performScrollTo().assertIsDisplayed()
+        guardarComoFuncion("recta")
+        assertEquals(1.0733333333333333 + 1.9939393939393939 * 11, valor("recta(11)"), 1e-12)
+    }
+
+    @Test
+    fun elAjusteNoLinealDelEjemploYLaRobustaConSusCampos() {
+        abrir()
+        elegir(MetodoId.AJUSTE_NO_LINEAL)
+        assertTrue(existe("ip_modelo") && existe("ip_parametros") && existe("ip_tolerancia") && !existe("ip_grado"))
+        regla.onNodeWithTag("ip_ejemplo").performScrollTo().performClick()
+        interpolar()
+        regla.onNodeWithTag("ip_formula").performScrollTo()
+        regla.onNodeWithText("y(x) = 1,99572*exp(0,500892*x)", useUnmergedTree = true).assertExists()
+        elegir(MetodoId.AJUSTE_ROBUSTO)
+        assertTrue(existe("ip_grado") && existe("ip_perdida_huber") && existe("ip_perdida_soft_l1") && !existe("ip_modelo"))
+        regla.onNodeWithTag("ip_ejemplo").performScrollTo().performClick()
+        regla.onNodeWithTag("ip_perdida_soft_l1").performScrollTo().performClick()
+        interpolar()
+        regla.onNodeWithTag("ip_tabla_residuos").performScrollTo().assertIsDisplayed()
+        val linea = regla.onNodeWithText("a1 = ", substring = true, useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("") { it.text }
+        val a1 = linea.substringAfter("a1 = ").substringBefore(" ").replace(',', '.').toDouble()
+        assertEquals("la pendiente robusta ($linea)", 3.0, a1, 0.05)
+    }
 }

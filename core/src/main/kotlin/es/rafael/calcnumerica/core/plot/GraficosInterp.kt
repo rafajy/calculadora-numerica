@@ -44,4 +44,15 @@ object GraficosInterp {
         val ejeY = if (dispara) EjeSpec("y", min = yMin - alto, max = yMax + alto) else EjeSpec("y")
         return PlotScene(prim, EjeSpec("x"), ejeY)
     }
+
+    /** Los residuos yᵢ − ŷᵢ frente a x con la línea del cero: un patrón (curvatura, embudo) dice que el modelo no basta. */
+    fun residuos(x: DoubleArray, r: DoubleArray): PlotScene? {
+        if (x.isEmpty() || x.size != r.size) return null
+        val paso = max(1, (x.size + MAX_PUNTOS_DIBUJADOS - 1) / MAX_PUNTOS_DIBUJADOS)
+        val ix = x.indices.filter { it % paso == 0 }
+        return PlotScene(
+            listOf(LineaHorizontal(0.0, COLOR_CURVA, 1f, true), Puntos(DoubleArray(ix.size) { x[ix[it]] }, DoubleArray(ix.size) { r[ix[it]] }, COLOR_DATOS, 3.5f)),
+            EjeSpec("x"), EjeSpec("residuo"),
+        )
+    }
 }
