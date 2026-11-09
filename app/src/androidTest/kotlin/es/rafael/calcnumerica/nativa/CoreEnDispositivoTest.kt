@@ -473,4 +473,16 @@ class CoreEnDispositivoTest {
         val nu = es.rafael.calcnumerica.core.bvp.DiferenciasFinitas.resolver(es.rafael.calcnumerica.core.bvp.EcuacionLineal({ 0.0 }, { 0.0 }, { 0.0 }), nn, 100) as Resultado.Fallo
         assertTrue(nu.error is es.rafael.calcnumerica.core.common.ErrorNumerico.SinUnicidad)
     }
+
+    @Test
+    fun lasIntegralesMultiplesDanEnARTLasReferenciasDelPlan() {
+        val uno = es.rafael.calcnumerica.core.deriv.FuncionMultivariable { 1.0 }
+        fun lim(a: Double, b: Double) = es.rafael.calcnumerica.core.multi.Limite(es.rafael.calcnumerica.core.deriv.FuncionMultivariable { a }, es.rafael.calcnumerica.core.deriv.FuncionMultivariable { b })
+        val bola = (es.rafael.calcnumerica.core.multi.IntegralMultiple.integrar(uno, listOf(lim(0.0, 2 * Math.PI), lim(0.0, Math.PI), lim(0.0, 1.0)), es.rafael.calcnumerica.core.multi.Coordenadas.ESFERICAS) as Resultado.Exito).valor.valor
+        assertCercano(4 * Math.PI / 3, bola, tolRel = 1e-10)
+        val piramide = (es.rafael.calcnumerica.core.multi.IntegralMultiple.integrar(uno, listOf(lim(0.0, 1.0), es.rafael.calcnumerica.core.multi.Limite(es.rafael.calcnumerica.core.deriv.FuncionMultivariable { 0.0 }, es.rafael.calcnumerica.core.deriv.FuncionMultivariable { it[0] }), es.rafael.calcnumerica.core.multi.Limite(es.rafael.calcnumerica.core.deriv.FuncionMultivariable { 0.0 }, es.rafael.calcnumerica.core.deriv.FuncionMultivariable { it[1] })), es.rafael.calcnumerica.core.multi.Coordenadas.CARTESIANAS) as Resultado.Exito).valor.valor
+        assertEquals(1.0 / 6, piramide, 1e-14)
+        val disco = (es.rafael.calcnumerica.core.multi.IntegralMultiple.integrar(uno, listOf(lim(0.0, 2 * Math.PI), lim(0.0, 1.0)), es.rafael.calcnumerica.core.multi.Coordenadas.POLARES) as Resultado.Exito).valor.valor
+        assertEquals(Math.PI, disco, 1e-13)
+    }
 }

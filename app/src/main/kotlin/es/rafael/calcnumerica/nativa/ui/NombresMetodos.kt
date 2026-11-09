@@ -151,4 +151,6 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.EDO_COMPARATIVA -> R.string.metodo_edo_comparativa
     MetodoId.BVP_DISPARO -> R.string.metodo_bvp_disparo
     MetodoId.BVP_DIFERENCIAS -> R.string.metodo_bvp_diferencias
+    MetodoId.MULTI_DOBLE -> R.string.metodo_multi_doble
+    MetodoId.MULTI_TRIPLE -> R.string.metodo_multi_triple
 }

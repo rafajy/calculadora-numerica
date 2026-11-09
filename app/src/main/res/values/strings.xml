@@ -1119,4 +1119,35 @@
     <string name="ct_leyenda_y">— y(t)</string>
     <string name="ct_leyenda_dy">- - y′(t)</string>
     <string name="ct_tabla">Tabla de la solución</string>
+    <!-- Integrales múltiples (fase 12A) -->
+    <string name="metodo_multi_doble">Integral doble (Gauss-Legendre tensorial)</string>
+    <string name="metodo_multi_triple">Integral triple (Gauss-Legendre tensorial)</string>
+    <string name="mu_titulo">Integrales múltiples</string>
+    <string name="mu_ayuda">Gauss-Legendre en producto tensorial: se duplican las subdivisiones de cada variable hasta que dos mallas seguidas coinciden a la tolerancia; esa diferencia es el error estimado.</string>
+    <string name="mu_ejemplos">Ejemplos</string>
+    <string name="mu_ej_xy">xy en [0, 1]²</string>
+    <string name="mu_ej_disco">Disco (polares)</string>
+    <string name="mu_ej_piramide">∫₀¹∫₀ˣ∫₀ʸ 1</string>
+    <string name="mu_ej_cilindro">Cilindro r = 1, h = 2</string>
+    <string name="mu_ej_bola">Bola (esféricas)</string>
+    <string name="mu_doble">Doble</string>
+    <string name="mu_triple">Triple</string>
+    <string name="mu_cartesianas">Cartesianas</string>
+    <string name="mu_polares">Polares</string>
+    <string name="mu_cilindricas">Cilíndricas</string>
+    <string name="mu_esfericas">Esféricas</string>
+    <string name="mu_jac_cartesianas">Jacobiano 1.</string>
+    <string name="mu_jac_polares">x = r·cos θ, y = r·sin θ; jacobiano r (ya incluido).</string>
+    <string name="mu_jac_cilindricas">x = r·cos θ, y = r·sin θ, z; jacobiano r (ya incluido).</string>
+    <string name="mu_jac_esfericas">x = ρ·sin φ·cos θ, y = ρ·sin φ·sin θ, z = ρ·cos φ (φ desde el eje z); jacobiano ρ²·sin φ (ya incluido).</string>
+    <string name="mu_integrando">Integrando f</string>
+    <string name="mu_integrando_ayuda">Puede usar %1$s (escribe theta, phi, rho para θ, φ, ρ).</string>
+    <string name="mu_limites">Límites (de la variable exterior a la interior)</string>
+    <string name="mu_desde">%1$s desde</string>
+    <string name="mu_hasta">%1$s hasta</string>
+    <string name="mu_limites_ayuda">Los límites de una variable pueden depender de las de arriba (por ejemplo, y hasta x).</string>
+    <string name="mu_puntos">Gauss %1$d puntos</string>
+    <string name="mu_tolerancia">Tolerancia relativa</string>
+    <string name="mu_calcular">Integrar</string>
+    <string name="mu_tabla_mallas">Mallas (subdivisiones por variable, nodos, integral, diferencia)</string>
 </resources>

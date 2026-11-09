@@ -790,11 +790,39 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 4. **El valor propio se declara** si el menor autovalor del operador discreto es menor que h²·(máx|q| + (π/(b − a))²)²/4, un margen de 3 sobre el error de discretización de un autovalor verdadero. Un problema cercano a la resonancia, pero con solución única, puede dar valores enormes: la comprobación con 2N lo delata.
 5. Sin `ui/contorno/*` aparte de `ContornoViewModel` y `ContornoScreen`; la gráfica está en `plot/GraficosContorno.kt`.
 
-### [ ] 12A · Integrales múltiples (1)
+### [x] 12A · Integrales múltiples (1) — hecha el 2026-11-09
 - **Archivos:** `core/…/multi/{GaussTensorial,LimitesVariables,CambioCoordenadas}.kt`, `ui/multiples/*`.
 - **Pruebas:** error entre mallas al duplicar; grado de exactitud; límite de celdas (`maxCeldas`) da error tipado.
 - **Referencia:** `xy` en [0,1]² = 0.25; 1 en la bola (esféricas) = 4π/3; `∫₀¹∫₀ˣ∫₀ʸ 1` = 1/6; disco en polares = π; cilindro r=1, h=2 = 2π.
 - **APK:** §7 completo.
+
+**Resultado de la fase 12A**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1889 pruebas en `:core` y 316 en `:app`; lint sin errores (19 avisos: los 18 de la base y el de «Gauss %d puntos»); en dispositivo 236 de 236 en API 24 y en API 37 (`MultiplesUiTest` 2, `MultiplesDisenoTest` 1 en tres tamaños × 5 combinaciones de dimensión y coordenadas, y una prueba nueva en `CoreEnDispositivoTest`: la bola, la pirámide y el disco en ART).
+- **Gauss-Legendre en producto tensorial** (`IntegralMultiple`): integral iterada doble o triple con k subintervalos y la regla de 3 o 5 puntos en cada variable (nodos y pesos en forma cerrada). Los límites de cada variable se evalúan en los nodos de las exteriores (**límites variables**: y hasta x, z hasta y). Se **duplica k** hasta que dos mallas seguidas difieren menos que máx(tolAbs, tolRel·|I|), y esa diferencia es el **error estimado entre mallas**. Comprobación con la otra regla (3 ↔ 5 puntos) en la misma malla; traza de las mallas (subdivisiones, nodos, integral, diferencia).
+- **Cambios de coordenadas** (`Coordenadas`) con su jacobiano: polares (θ, r; r), cilíndricas (θ, r, z; r) y esféricas (θ, φ, ρ; ρ²·sin φ). El integrando se escribe en x, y, z o en las variables del sistema.
+- **Referencias del plan**:
+  - xy en [0, 1]² = 0,25 (exacta);
+  - la bola en esféricas = 4π/3 (a 1e-10);
+  - ∫₀¹∫₀ˣ∫₀ʸ 1 = 1/6 (exacta);
+  - el disco en polares = π;
+  - el cilindro r = 1, h = 2 = 2π;
+  - además, x² + y² en el disco = π/2 y z² en la bola = 4π/15.
+- **Grado de exactitud** por variable: 5 con 3 puntos (x⁵y⁵ exacta, x⁶ ya no) y 9 con 5 puntos. Con e^(x+y), cada duplicación divide la diferencia por más de 30 (≈ 2⁶) y el error real queda por debajo de 3 × el estimado. √(xy), una singularidad integrable, converge despacio pero converge. Escala 1e-8 y 1e8 (también el radio en polares).
+- **Límite de celdas**: cada malla reserva sus (k·m)^d nodos frente a `maxCeldas`; pasarse es `MemoriaInsuficiente` con la mejor aproximación hasta entonces. Un integrando o un límite no definido es `FuncionNoDefinida` con el punto.
+- **Módulo «Integrales múltiples»** (nivel Intermedio, ahora disponible en el catálogo):
+  - doble o triple y el sistema de coordenadas, solo los que admite la dimensión, con su jacobiano explicado;
+  - integrando y límites de cada variable, de la exterior a la interior (las interiores pueden usar las exteriores);
+  - 3 o 5 puntos y tolerancia;
+  - cinco ejemplos (los del plan);
+  - resultado con error estimado y comprobación, y tabla de mallas.
+
+**Decisiones y desviaciones de 12A**
+1. **El error estimado es la diferencia entre mallas, sin extrapolar** (no se divide por 2^(2m) − 1): con una singularidad (√x) el orden real es mucho menor y la extrapolación daría una cota falsa (R1). Con integrandos suaves se paga, como mucho, una malla de más.
+2. **Orden de las variables** (de la exterior a la interior): x, y, z; θ, r en polares; θ, r, z en cilíndricas; θ, φ, ρ en esféricas (φ medido desde el eje z). En el lenguaje se escriben theta, phi y rho.
+3. **El «límite de celdas» cuenta los nodos de cada malla** (5·10⁶ por omisión): no se guardan, pero es lo que acota el tiempo. Una triple de 5 puntos llega así hasta k = 32 (unos 4·10⁶ nodos).
+4. Sin `LimitesVariables.kt` aparte: `Limite` está en `CambioCoordenadas.kt` con los sistemas de coordenadas.
+5. Con una sola malla pedida (`maxNiveles = 1`) se da el valor sin error estimado y con un aviso; agotar las mallas sin cumplir la tolerancia es `NoConverge` con la mejor aproximación.
+6. Aviso de lint nuevo: «Gauss %d puntos», que lint querría como plural.
 
 ### [ ] 12B · Gráficos 3D (1-2)
 - **Archivos:** `core/…/plot/{Proyeccion3D,MallaSuperficie,Curva3D,OrdenPintor}.kt`, `ui/graficos3d/*`.

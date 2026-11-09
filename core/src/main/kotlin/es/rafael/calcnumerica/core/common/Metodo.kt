@@ -175,6 +175,18 @@ enum class ParametroId {
     /** La estimación inicial del parámetro libre del disparo. */
     ESTIMACION_PARAMETRO,
 
+    /** El integrando f de una integral múltiple (en x, y, z y las variables del sistema de coordenadas). */
+    INTEGRANDO_MULTIPLE,
+
+    /** Los límites de cada variable (los interiores pueden depender de los exteriores). */
+    LIMITES_VARIABLES,
+
+    /** El sistema de coordenadas: cartesianas, polares, cilíndricas o esféricas. */
+    SISTEMA_COORDENADAS,
+
+    /** Los puntos de Gauss-Legendre por variable (3 o 5). */
+    PUNTOS_GAUSS,
+
     /** Los valores iniciales de los estados en t₀, en el orden en que aparecen (y, y′, …). */
     CONDICIONES_INICIALES,
 }
@@ -210,6 +222,9 @@ private val EDO_FIJO = EDO_BASE + setOf(ParametroId.PASO_H, ParametroId.EVENTO_E
 
 /** Los adaptativos, tolerancias y puntos de salida (y el evento opcional). */
 private val EDO_ADAPTATIVO = EDO_BASE + setOf(ParametroId.TOLERANCIA_RELATIVA, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.NUM_PUNTOS_SALIDA, ParametroId.EVENTO_EDO)
+
+/** Lo que piden las integrales múltiples. */
+private val MULTIPLE = setOf(ParametroId.INTEGRANDO_MULTIPLE, ParametroId.LIMITES_VARIABLES, ParametroId.SISTEMA_COORDENADAS, ParametroId.PUNTOS_GAUSS, ParametroId.TOLERANCIA_RELATIVA, ParametroId.TOLERANCIA_ABSOLUTA)
 
 private operator fun Set<ParametroId>.plus(p: ParametroId): Set<ParametroId> = this + setOf(p)
 
@@ -636,6 +651,13 @@ enum class MetodoId(
         Area.BVP, Nivel.INTERMEDIO,
         setOf(ParametroId.COEFICIENTES_LINEALES, ParametroId.CONDICIONES_CONTORNO, ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTO_EVALUACION),
     ),
+
+    // ---------- integrales múltiples (fase 12A) ----------
+    /** Integral doble por Gauss-Legendre en producto tensorial con duplicación de subdivisiones. */
+    MULTI_DOBLE(Area.MULTI, Nivel.INTERMEDIO, MULTIPLE),
+
+    /** Integral triple por Gauss-Legendre en producto tensorial con duplicación de subdivisiones. */
+    MULTI_TRIPLE(Area.MULTI, Nivel.INTERMEDIO, MULTIPLE),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */
