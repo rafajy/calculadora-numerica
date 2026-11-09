@@ -457,4 +457,20 @@ class CoreEnDispositivoTest {
         assertEquals(kotlin.math.ln(2.0), ev.eventos.single().t, 1e-8)
         assertTrue(ev.eventos.single().residuo < 1e-9)
     }
+
+    @Test
+    fun losProblemasDeContornoDanEnARTLasReferenciasDelPlan() {
+        val c = es.rafael.calcnumerica.core.bvp.Condicion
+        val pr = es.rafael.calcnumerica.core.bvp.ProblemaContorno(0.0, Math.PI / 2, c.dirichlet(0.0), c.dirichlet(1.0))
+        val df = (es.rafael.calcnumerica.core.bvp.DiferenciasFinitas.resolver(es.rafael.calcnumerica.core.bvp.EcuacionLineal({ 0.0 }, { -1.0 }, { 0.0 }), pr, 1000, doubleArrayOf(Math.PI / 4)) as Resultado.Exito).valor
+        assertCercano(0.7071067812, df.valores[0], tolRel = 1e-6)
+        val sis = es.rafael.calcnumerica.core.ode.SistemaEdo(listOf("y", "y′")) { _, v, d -> d[0] = v[1]; d[1] = -v[0] }
+        val dp = (es.rafael.calcnumerica.core.bvp.Disparo.resolver(sis, pr, 100, doubleArrayOf(Math.PI / 4)) as Resultado.Exito).valor
+        assertCercano(0.7071067812, dp.valores[0], tolRel = 1e-8)
+        val nn = es.rafael.calcnumerica.core.bvp.ProblemaContorno(0.0, 1.0, c.neumann(0.0), c.neumann(0.0))
+        val inc = es.rafael.calcnumerica.core.bvp.DiferenciasFinitas.resolver(es.rafael.calcnumerica.core.bvp.EcuacionLineal({ 0.0 }, { 0.0 }, { 1.0 }), nn, 100) as Resultado.Fallo
+        assertTrue(inc.error is es.rafael.calcnumerica.core.common.ErrorNumerico.ProblemaIncompatible)
+        val nu = es.rafael.calcnumerica.core.bvp.DiferenciasFinitas.resolver(es.rafael.calcnumerica.core.bvp.EcuacionLineal({ 0.0 }, { 0.0 }, { 0.0 }), nn, 100) as Resultado.Fallo
+        assertTrue(nu.error is es.rafael.calcnumerica.core.common.ErrorNumerico.SinUnicidad)
+    }
 }

@@ -163,6 +163,18 @@ enum class ParametroId {
     /** El número de niveles (h, h/2, h/4…) de un refinamiento de malla. */
     NIVELES_REFINAMIENTO,
 
+    /** Las condiciones de contorno de cada extremo: Dirichlet, Neumann o Robin. */
+    CONDICIONES_CONTORNO,
+
+    /** La ecuación y″ = g(t, y, y′) del disparo. */
+    ECUACION_SEGUNDO_ORDEN,
+
+    /** Los coeficientes p(t), q(t) y r(t) de y″ = p·y′ + q·y + r (diferencias finitas). */
+    COEFICIENTES_LINEALES,
+
+    /** La estimación inicial del parámetro libre del disparo. */
+    ESTIMACION_PARAMETRO,
+
     /** Los valores iniciales de los estados en t₀, en el orden en que aparecen (y, y′, …). */
     CONDICIONES_INICIALES,
 }
@@ -611,6 +623,19 @@ enum class MetodoId(
 
     /** Comparativa de 2 a 4 esquemas sobre el mismo problema. */
     EDO_COMPARATIVA(Area.ODE, Nivel.INTERMEDIO, EDO_BASE + setOf(ParametroId.PASO_H, ParametroId.TOLERANCIA_RELATIVA, ParametroId.ESQUEMAS_EDO)),
+
+    // ---------- problemas de contorno (fase 11) ----------
+    /** Disparo: el parámetro libre en a se ajusta con la secante sobre un PVI integrado con Dormand-Prince. */
+    BVP_DISPARO(
+        Area.BVP, Nivel.INTERMEDIO,
+        setOf(ParametroId.ECUACION_SEGUNDO_ORDEN, ParametroId.CONDICIONES_CONTORNO, ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.TOLERANCIA_RELATIVA, ParametroId.ESTIMACION_PARAMETRO, ParametroId.PUNTO_EVALUACION),
+    ),
+
+    /** Diferencias finitas de orden 2 con puntos fantasma y algoritmo de Thomas (ecuación lineal). */
+    BVP_DIFERENCIAS(
+        Area.BVP, Nivel.INTERMEDIO,
+        setOf(ParametroId.COEFICIENTES_LINEALES, ParametroId.CONDICIONES_CONTORNO, ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTO_EVALUACION),
+    ),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

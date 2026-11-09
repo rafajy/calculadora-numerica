@@ -758,11 +758,37 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 5. Sin `DetectorRigidez.kt`, `NewtonInterno.kt` ni `ComparativaEsquemas`/`DiagramaFases` aparte: el detector está en `DormandPrince.kt`, el Newton y los adaptativos en `Implicitos.kt`, el refinamiento y la comparativa en `Refinamiento.kt`, y la comparativa y el diagrama de fases son parte de `EdoScreen`.
 6. La comparativa usa como referencia el esquema de **menor error estimado** (el comparador común elige por el residuo: en una EDO se le pasa el error estimado del estado final).
 
-### [ ] 11 · Problemas de contorno (1-2)
+### [x] 11 · Problemas de contorno (1-2) — hecha el 2026-11-09
 - **Archivos:** `core/…/bvp/{Condicion,Disparo,DiferenciasFinitas,Compatibilidad}.kt`, `ui/contorno/*`.
 - **Pruebas:** 9 combinaciones de condiciones en ambos métodos con solución fabricada; orden 2 (error/4 al duplicar N); memoria lineal; parámetros propios, sin compartir con EDO.
 - **Referencia:** `y''=-y, y(0)=0, y(π/2)=1` en π/4 = 0.7071067812; `y''=2, y'(0)=0, y(1)=1` en 0.5 = 0.25; `y''=0, y(0)=0, y(1)+y'(1)=2` en 0.5 = 0.5; `y''=1, y'(0)=y'(1)=0` incompatible; `y''=0, y'(0)=y'(1)=0` sin unicidad.
 - **APK:** página propia con tabla y gráfica.
+
+**Resultado de la fase 11**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1878 pruebas en `:core` y 313 en `:app`; lint sin errores (ningún aviso nuevo); en dispositivo 232 de 232 en API 24 y en API 37 (`ContornoUiTest` 2, `ContornoDisenoTest` 1 en tres tamaños × 2 métodos × 3 tipos de condición, y una prueba nueva en `CoreEnDispositivoTest`: las referencias y Neumann-Neumann en ART).
+- **Condiciones independientes en cada extremo** (`Condicion`): siempre Robin cy·y + cd·y′ = γ, con Dirichlet (1, 0, valor) y Neumann (0, 1, valor) como casos particulares.
+- **Diferencias finitas** (`DiferenciasFinitas`) para y″ = p(t)·y′ + q(t)·y + r(t): centradas de orden 2; Neumann y Robin con **puntos fantasma**, de orden 2 también; sistema tridiagonal resuelto con **Thomas** (O(N), memoria lineal: 2·10⁵ subintervalos en milisegundos). Error estimado repitiendo con 2N (Richardson con orden 2). y′ en la tabla y y″ = p·y′ + q·y + r para guardar y(t) como spline.
+- **Disparo** (`Disparo`) para y″ = g(t, y, y′), no lineal: el parámetro libre es y′(a) si en a hay Dirichlet e y(a) si hay Neumann o Robin. Se ajusta con la **secante** sobre el problema de valor inicial integrado con Dormand-Prince, y se muestra el valor ajustado. Si el PVI explota con un s, se retrocede hacia el anterior. El no lineal y″ = 1,5·y², y(0) = 4, y(1) = 1 da y′(0) = −8 (y = 4/(1 + t)²) desde −9.
+- **Referencias del plan**, con los dos métodos:
+  - `y'' = -y` → 0,7071067812 en π/4 (disparo a 1e-8, con y′(0) = 1);
+  - `y'' = 2` → 0,25 (las diferencias son exactas en una parábola);
+  - `y'' = 0` con Robin → 0,5;
+  - `y'' = 1` con Neumann-Neumann → **incompatible**;
+  - `y'' = 0` con Neumann-Neumann → **sin unicidad**. También el caso compatible pero sin unicidad (y′(b) − y′(a) = ∫ r).
+- **Las 9 combinaciones** (D, N, R)² con solución fabricada e^(t/2)·cos t + t en [0,2; 1,7] y p = t, q = 2: diferencias finitas de **orden 2** (error/4 al duplicar N) y disparo a 1e-7. Escala 1e-8 y 1e8.
+- **Compatibilidad** (`Compatibilidad`): con Neumann en los dos extremos y q ≡ 0 se comprueba W(b)·y′(b) − y′(a) = ∫ W·r (W = e^(−∫p)); si se cumple, «sin unicidad» (y + C también es solución); si no, «incompatible». Un **valor propio** en general (y″ = −π²y con y(0) = y(1) = 0) se detecta estimando el menor autovalor del sistema por iteración inversa. En el disparo, la misma situación aparece como una F(s) que no depende de s.
+- **Página «Problemas de contorno»** (nivel Intermedio, ahora disponible en el catálogo), separada de las EDO de valor inicial y con **sus propios parámetros** (intervalo, N, tolerancia y estimación, que no se comparten con las EDO: hay una prueba). Incluye:
+  - método (diferencias o disparo), con g(t, y, y′) o p, q y r según el método;
+  - en cada extremo, Dirichlet, Neumann o Robin (cy, cd, γ);
+  - seis ejemplos (los cinco del plan y el no lineal);
+  - tabla (t, y, y′), gráfica de y y de y′ y, en la tarjeta, el parámetro ajustado e y(t) como función tabulada.
+
+**Decisiones y desviaciones de 11**
+1. **Nuevo error tipado `SinUnicidad`** (antes solo existía `ProblemaIncompatible`, cuyo mensaje empieza por «El problema es incompatible»): «El problema no tiene solución única (sin unicidad): …».
+2. **El disparo resuelve una ecuación de segundo orden** escrita como g(t, y, y′) (se lee con el analizador de EDO de la 10A, así que valen y′ o y' y las variables de la sesión); para sistemas mayores no hay disparo múltiple.
+3. **Diferencias finitas solo lineales**, como pide SPEC; para una no lineal está el disparo. Con N muy grande el redondeo crece como ε·N² (con 2·10⁵, 1e-9 relativo): por eso N por omisión es 100, y la estimación con 2N lo muestra.
+4. **El valor propio se declara** si el menor autovalor del operador discreto es menor que h²·(máx|q| + (π/(b − a))²)²/4, un margen de 3 sobre el error de discretización de un autovalor verdadero. Un problema cercano a la resonancia, pero con solución única, puede dar valores enormes: la comprobación con 2N lo delata.
+5. Sin `ui/contorno/*` aparte de `ContornoViewModel` y `ContornoScreen`; la gráfica está en `plot/GraficosContorno.kt`.
 
 ### [ ] 12A · Integrales múltiples (1)
 - **Archivos:** `core/…/multi/{GaussTensorial,LimitesVariables,CambioCoordenadas}.kt`, `ui/multiples/*`.

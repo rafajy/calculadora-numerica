@@ -82,6 +82,11 @@ sealed class ErrorNumerico {
         override val mensaje: String get() = "El problema es incompatible: $detalle."
     }
 
+    /** El problema tiene infinitas soluciones (p. ej. un problema de contorno con Neumann en los dos extremos y q ≡ 0, o un valor propio). */
+    data class SinUnicidad(val detalle: String) : ErrorNumerico() {
+        override val mensaje: String get() = "El problema no tiene solución única (sin unicidad): $detalle."
+    }
+
     data class ParametroInvalido(val parametro: String, val motivo: String) : ErrorNumerico() {
         override val mensaje: String get() = "Parámetro «$parametro» no válido: $motivo."
     }

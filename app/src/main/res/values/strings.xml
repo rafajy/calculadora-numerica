@@ -1062,4 +1062,61 @@
     <string name="ed_fases">Diagrama de fases</string>
     <string name="ed_fases_x">Eje horizontal</string>
     <string name="ed_fases_y">Eje vertical</string>
+    <!-- Problemas de contorno (fase 11) -->
+    <string name="metodo_bvp_disparo">Disparo</string>
+    <string name="metodo_bvp_diferencias">Diferencias finitas</string>
+    <string name="ct_titulo">Problemas de contorno</string>
+    <string name="ct_metodo">Método</string>
+    <string name="ct_ejemplos">Ejemplos</string>
+    <string name="ct_ej_seno">y″ = −y, y(0) = 0, y(π/2) = 1</string>
+    <string name="ct_ej_parabola">y″ = 2, y′(0) = 0, y(1) = 1</string>
+    <string name="ct_ej_robin">y″ = 0, y(0) = 0, y(1) + y′(1) = 2</string>
+    <string name="ct_ej_incompatible">Neumann incompatible</string>
+    <string name="ct_ej_sin_unicidad">Neumann sin unicidad</string>
+    <string name="ct_ej_no_lineal">No lineal: y″ = 1,5y²</string>
+    <string name="ct_ayuda_disparo">Disparo: integra el problema de valor inicial desde a y ajusta el dato que falta (y′(a) o y(a)) con la secante hasta cumplir la condición en b. Sirve para ecuaciones no lineales.</string>
+    <string name="ct_ayuda_diferencias">Diferencias finitas de orden 2 para la ecuación lineal y″ = p·y′ + q·y + r; Neumann y Robin con puntos fantasma; sistema tridiagonal (Thomas, memoria lineal).</string>
+    <string name="ct_campo_g">g(t, y, y′)</string>
+    <string name="ct_campo_p">p(t)</string>
+    <string name="ct_campo_q">q(t)</string>
+    <string name="ct_campo_r">r(t)</string>
+    <string name="ct_campo_a">a</string>
+    <string name="ct_campo_b">b</string>
+    <string name="ct_campo_izquierda">Condición en a</string>
+    <string name="ct_campo_derecha">Condición en b</string>
+    <string name="ct_campo_n">Subintervalos</string>
+    <string name="ct_campo_rtol">Tolerancia</string>
+    <string name="ct_campo_estimacion">Estimación inicial</string>
+    <string name="ct_campo_evaluar">Evaluar en</string>
+    <string name="ct_g">y″ = g(t, y, y′)</string>
+    <string name="ct_g_ayuda">Una expresión en t, y e y\' (por ejemplo -y, o 1.5*y^2).</string>
+    <string name="ct_forma_lineal">y″ = p(t)·y′ + q(t)·y + r(t)</string>
+    <string name="ct_p">p(t)</string>
+    <string name="ct_q">q(t)</string>
+    <string name="ct_r">r(t)</string>
+    <string name="ct_a">a</string>
+    <string name="ct_b">b</string>
+    <string name="ct_en_a">Condición en t = a</string>
+    <string name="ct_en_b">Condición en t = b</string>
+    <string name="ct_dirichlet">Dirichlet (y)</string>
+    <string name="ct_neumann">Neumann (y′)</string>
+    <string name="ct_robin">Robin</string>
+    <string name="ct_valor_y">Valor de y</string>
+    <string name="ct_valor_dy">Valor de y′</string>
+    <string name="ct_robin_forma">cy·y + cd·y′ = γ</string>
+    <string name="ct_cy">cy</string>
+    <string name="ct_cd">cd</string>
+    <string name="ct_gamma">γ</string>
+    <string name="ct_n">Subintervalos N</string>
+    <string name="ct_n_ayuda">Se repite con 2N para estimar el error (orden 2).</string>
+    <string name="ct_n_ayuda_disparo">Instantes de la tabla y la gráfica (el paso lo ajusta Dormand-Prince).</string>
+    <string name="ct_rtol">Tolerancia</string>
+    <string name="ct_estimacion">Estimación del parámetro</string>
+    <string name="ct_estimacion_ayuda">El dato que falta en a: y′(a) si allí es Dirichlet; y(a) si es Neumann o Robin. Vacío: 0.</string>
+    <string name="ct_evaluar">Evaluar en (opcional)</string>
+    <string name="ct_calcular">Resolver</string>
+    <string name="ct_grafica">Solución</string>
+    <string name="ct_leyenda_y">— y(t)</string>
+    <string name="ct_leyenda_dy">- - y′(t)</string>
+    <string name="ct_tabla">Tabla de la solución</string>
 </resources>
