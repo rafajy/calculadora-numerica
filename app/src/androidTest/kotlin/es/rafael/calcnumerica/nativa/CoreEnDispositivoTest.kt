@@ -427,4 +427,19 @@ class CoreEnDispositivoTest {
             assertCercano(ref.MISRA1A_SE[k], misra.erroresEstandar!![k], tolRel = 1e-6)
         }
     }
+
+    @Test
+    fun lasEdoDanEnARTLasReferenciasYElOrdenDeRk4() {
+        val c = es.rafael.calcnumerica.core.expr.Contexto()
+        val exp1 = (es.rafael.calcnumerica.core.ode.ParserSistema.analizar("y' = y", c) as Analizado.Ok).valor
+        val r = (es.rafael.calcnumerica.core.ode.Integrador.resolver(MetodoId.EDO_RK45, exp1, 0.0, 1.0, doubleArrayOf(1.0)) as Resultado.Exito).valor
+        assertTrue(kotlin.math.abs(r.final()[0] - Math.E) < 1e-8)
+        val osc = (es.rafael.calcnumerica.core.ode.ParserSistema.analizar("y'' = -y", c) as Analizado.Ok).valor
+        for (m in es.rafael.calcnumerica.core.ode.Integrador.METODOS) {
+            val o = es.rafael.calcnumerica.core.ode.OpcionesEdo(paso = Math.PI / 4000)
+            val s = (es.rafael.calcnumerica.core.ode.Integrador.resolver(m, osc, 0.0, Math.PI, doubleArrayOf(1.0, 0.0), o) as Resultado.Exito).valor
+            val tol = when (es.rafael.calcnumerica.core.ode.Integrador.orden(m)) { 1 -> 2e-3; 2 -> 1e-6; else -> 1e-9 }
+            assertCercano(-1.0, s.final()[0], tolRel = tol, mensaje = "$m")
+        }
+    }
 }

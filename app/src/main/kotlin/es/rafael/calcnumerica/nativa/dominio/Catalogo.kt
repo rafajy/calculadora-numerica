@@ -27,7 +27,7 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     EXPLORADOR(Nivel.SIMPLE, R.string.mod_explorador),
     CONVERSOR(Nivel.SIMPLE, R.string.mod_conversor),
     OPTIMIZACION(Nivel.INTERMEDIO, R.string.mod_optimizacion, RUTA_OPTIMIZACION),
-    EDO(Nivel.INTERMEDIO, R.string.mod_edo),
+    EDO(Nivel.INTERMEDIO, R.string.mod_edo, RUTA_EDO),
     CONTORNO(Nivel.INTERMEDIO, R.string.mod_contorno),
     INTEGRALES_MULTIPLES(Nivel.INTERMEDIO, R.string.mod_integrales_multiples),
     GRAFICOS_AVANZADOS(Nivel.INTERMEDIO, R.string.mod_graficos_avanzados),
@@ -63,3 +63,4 @@ const val RUTA_ALGEBRA_DISPERSA = "algebra_dispersa"
 const val RUTA_NO_LINEALES = "no_lineales"
 const val RUTA_OPTIMIZACION = "optimizacion"
 const val RUTA_INTERPOLACION = "interpolacion"
+const val RUTA_EDO = "edo"

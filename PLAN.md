@@ -709,11 +709,31 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 7. Grado máximo 30; con 0 grados de libertad (tantos coeficientes como puntos) no hay errores estándar ni IC y se avisa.
 8. Se añade `expr/Sustitucion` (cambiar nombres por valores sobre el árbol, con paréntesis solo donde hacen falta: `2a` → `2(1.5)`).
 
-### [ ] 10A · EDO: explícitos y multipaso (2)
+### [x] 10A · EDO: explícitos y multipaso (2) — hecha el 2026-11-09
 - **Archivos:** `core/…/ode/{SistemaEdo,ParserSistema,Integrador,Euler,Ralston,Heun,PuntoMedio,Rk4,DormandPrince,SalidaDensa,AdamsBashforth,PredictorCorrector}.kt`, `ui/edo/*`.
 - **Pruebas:** orden observado = teórico en cada método (error / 2^p); RK45 con condición inicial nula.
 - **Referencia:** `y'=y, y(0)=1` en t=1 = e (error < 1e-8); `y''+y=0, y(0)=1, y'(0)=0` en π = -1; escala 1e-8 y 1e8 en y.
 - **APK:** sistemas, tabla y gráfica.
+
+**Resultado de la fase 10A**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1854 pruebas en `:core` y 307 en `:app`; lint sin errores (18 avisos: los 16 de la base y los dos de «%d pasos»); en dispositivo 225 de 225 en API 24 y en API 37 (`EdoUiTest` 3, `EdoDisenoTest` 1 en tres tamaños × 10 métodos, y una prueba nueva en `CoreEnDispositivoTest`: las referencias y los diez métodos con el oscilador en ART).
+- **Sistemas y orden superior** (`ParserSistema`, SPEC §13): una ecuación por línea (o con «;»): `y' = -2*t*y`, `y1' = y2` con `y2' = -y1`, `x'' = -x - 0.1*x'`. La prima vale como `'`, `′` o `″`. Una ecuación de orden k crea los estados y, y′, …, y⁽ᵏ⁻¹⁾ y se reduce a primer orden; en el lado derecho valen t, los estados con sus primas y las variables y funciones de la sesión. Errores con la línea: una ecuación sin prima, dos para el mismo estado, `y''` dentro de su propia ecuación de orden 2, `t` como estado, un nombre no definido.
+- **Diez métodos** (`Integrador`):
+  - de paso fijo: Euler, Ralston, Heun, punto medio y RK4 (tableros de Butcher), AB2 y AB4 (Adams-Bashforth, arranque con RK4) y los predictor-corrector PECE AB2-AM2 y AB4-AM4 (AM2 = trapecio; AM4 = Adams-Moulton de 3 pasos);
+  - **Dormand-Prince 5(4)** adaptativo como el DOPRI5 de Hairer: FSAL, control de paso con el error embebido en norma cuadrática media, paso inicial de Hairer y **salida densa** de orden 4 en una rejilla equiespaciada.
+- **Referencias del plan**: `y' = y` → e en t = 1 con error < 1e-8 (RK45 y RK4 con h = 0,01); `y'' = -y` → −1 en π con RK45, RK4 y AB4-AM4 (y′(π) ≈ 0). **Orden observado = teórico** en los nueve de paso fijo (1, 2, 2, 2, 4, 2, 4, 2, 4 a ±0,25) con y′ = y·cos t; RK45 llega a la tolerancia pedida (1e-4, 1e-7, 1e-10) y con menos tolerancia da menos pasos; **condición inicial nula** (`y' = cos t` desde 0, y `y' = -y` desde 0, que queda en 0 exacto en pocos pasos); **escala 1e-8 y 1e8 en y**: RK45 da los mismos pasos (la tolerancia absoluta automática es rtol × la escala del problema) y los de paso fijo, el mismo resultado escalado a 1e-12; Lotka-Volterra conserva su invariante a 1e-8; integrar hacia atrás.
+- **Error estimado y comprobación**: los de paso fijo repiten con h/2 y estiman el error con Richardson, (yₕ − y_{h/2})·2ᵖ/(2ᵖ − 1), dentro de un factor 3 del real; RK45 repite con tolerancias 10 veces menores. Una función no definida (`sqrt(1 - t)` pasado t = 1) es `FuncionNoDefinida` con su instante; una solución que explota (`y' = y^2` desde 1) es un fallo «la solución parece tener una singularidad cerca de t ≈ 1», nunca un NaN.
+- **Módulo «EDO de valor inicial»** (nivel Intermedio, ahora disponible en el catálogo): método, cuatro ejemplos (crecimiento, oscilador, Lotka-Volterra, Van der Pol), ecuaciones con la lista de estados que salen de ellas («un valor por estado, en este orden: x, x′, y»), condiciones iniciales, t₀ y t₁ (admiten expresiones), h solo en los de paso fijo, tolerancias y puntos de salida solo en RK45, pasos aceptados y rechazados, gráfica de cada estado con su leyenda de colores y tabla; el estado final y la tabla se pueden guardar en una variable.
+
+**Decisiones y desviaciones de 10A**
+1. **Archivos agrupados**: `SistemaEdo.kt` (sistema, opciones, solución y evaluador), `Explicitos.kt` (los tableros de Runge-Kutta y los coeficientes de Adams), `DormandPrince.kt` (con la salida densa) e `Integrador.kt` (validación, paso fijo, multipaso, error estimado).
+2. **La salida densa de DOPRI5 es de orden 4**: en los instantes intermedios es menos precisa que la solución de orden 5 en los pasos (hasta ~20·rtol relativo frente a < rtol en los pasos; comprobado contra mpmath que su error local baja como h⁵). El estado final es siempre un punto de paso.
+3. **h se ajusta** a (t₁ − t₀)/n con n entero (aviso si cambia) para que los multipaso trabajen con paso uniforme y el último instante sea exactamente t₁. Con más de 10⁶ pasos se rechaza antes de empezar.
+4. **Tolerancia absoluta automática** = rtol × máx(‖y₀‖∞, ‖f(t₀, y₀)‖∞·|t₁ − t₀|) (1 si las dos son 0): es lo que hace que y·1e-8 y y·1e8 den los mismos pasos. Se puede escribir otra.
+5. **Las tablas de los de paso fijo** guardan como mucho unos 2000 instantes (una muestra uniforme de los pasos); RK45, los puntos de salida pedidos (201 por omisión, hasta 20 000).
+6. Ya se avisa de **posible rigidez** cuando RK45 rechaza más pasos de los que acepta; el detector propiamente dicho, los implícitos, los eventos, la comparativa, el diagrama de fases y «guardar la solución como función tabulada» son de la 10B.
+7. Los nombres de los estados no pueden coincidir con variables o funciones de la sesión (se diría cuál se usa); el estado interno de y′ se llama `y__d1`, y los mensajes de error lo muestran como y′.
+8. Avisos de lint nuevos: «%d pasos» en los dos textos del número de pasos, que lint querría como plurales (como en fases anteriores).
 
 ### [ ] 10B · EDO: implícitos, eventos, rigidez (2)
 - **Archivos:** `ode/{EulerImplicito,TrapecioImplicito,Bdf2,NewtonInterno,AdaptativoImplicito,Eventos,DetectorRigidez,Refinamiento}.kt`, `ui/edo/{ComparativaEsquemas,DiagramaFases}.kt`.

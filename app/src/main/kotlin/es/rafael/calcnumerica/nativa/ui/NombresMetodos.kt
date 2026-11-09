@@ -132,4 +132,14 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.AJUSTE_POLINOMICO -> R.string.metodo_ajuste_polinomico
     MetodoId.AJUSTE_ROBUSTO -> R.string.metodo_ajuste_robusto
     MetodoId.AJUSTE_NO_LINEAL -> R.string.metodo_ajuste_no_lineal
+    MetodoId.EDO_EULER -> R.string.metodo_edo_euler
+    MetodoId.EDO_RALSTON -> R.string.metodo_edo_ralston
+    MetodoId.EDO_HEUN -> R.string.metodo_edo_heun
+    MetodoId.EDO_PUNTO_MEDIO -> R.string.metodo_edo_punto_medio
+    MetodoId.EDO_RK4 -> R.string.metodo_edo_rk4
+    MetodoId.EDO_RK45 -> R.string.metodo_edo_rk45
+    MetodoId.EDO_AB2 -> R.string.metodo_edo_ab2
+    MetodoId.EDO_AB4 -> R.string.metodo_edo_ab4
+    MetodoId.EDO_AB2_AM2 -> R.string.metodo_edo_ab2_am2
+    MetodoId.EDO_AB4_AM4 -> R.string.metodo_edo_ab4_am4
 }

@@ -982,4 +982,54 @@
     <string name="ip_tabla_residuos">Residuos</string>
     <string name="ip_grafica_ajuste">Datos y ajuste</string>
     <string name="ip_grafica_residuos">Residuos</string>
+    <!-- EDO de valor inicial (fase 10A) -->
+    <string name="metodo_edo_euler">Euler explícito</string>
+    <string name="metodo_edo_ralston">Ralston (RK2)</string>
+    <string name="metodo_edo_heun">Heun (RK2)</string>
+    <string name="metodo_edo_punto_medio">Punto medio (RK2)</string>
+    <string name="metodo_edo_rk4">Runge-Kutta 4</string>
+    <string name="metodo_edo_rk45">Dormand-Prince RK45 adaptativo</string>
+    <string name="metodo_edo_ab2">Adams-Bashforth 2</string>
+    <string name="metodo_edo_ab4">Adams-Bashforth 4</string>
+    <string name="metodo_edo_ab2_am2">Predictor-corrector AB2-AM2</string>
+    <string name="metodo_edo_ab4_am4">Predictor-corrector AB4-AM4</string>
+    <string name="ed_titulo">EDO de valor inicial</string>
+    <string name="ed_metodo">Método</string>
+    <string name="ed_ejemplos">Ejemplos</string>
+    <string name="ed_ej_exponencial">Crecimiento y′ = y</string>
+    <string name="ed_ej_oscilador">Oscilador y″ = −y</string>
+    <string name="ed_ej_lotka">Lotka-Volterra</string>
+    <string name="ed_ej_van_der_pol">Van der Pol</string>
+    <string name="ed_campo_ecuaciones">Ecuaciones</string>
+    <string name="ed_campo_iniciales">Condiciones iniciales</string>
+    <string name="ed_campo_t0">t₀</string>
+    <string name="ed_campo_t1">t₁</string>
+    <string name="ed_campo_paso">Paso h</string>
+    <string name="ed_campo_rtol">Tolerancia relativa</string>
+    <string name="ed_campo_atol">Tolerancia absoluta</string>
+    <string name="ed_campo_puntos">Puntos de salida</string>
+    <string name="ed_ecuaciones">Ecuaciones, una por línea</string>
+    <string name="ed_ecuaciones_ayuda">y\' = -2*t*y, o un sistema (y1\' = y2 y en otra línea y2\' = -y1), u orden superior: y\'\' = -y. Variable independiente: t.</string>
+    <string name="ed_iniciales">Condiciones iniciales en t₀</string>
+    <string name="ed_iniciales_ayuda">Un valor por estado, separados por comas, en el orden en que aparecen.</string>
+    <string name="ed_iniciales_estados">Un valor por estado, en este orden: %1$s</string>
+    <string name="ed_t0">t₀</string>
+    <string name="ed_t1">t₁</string>
+    <string name="ed_paso">Paso h</string>
+    <string name="ed_paso_ayuda">Se ajusta para que un número entero de pasos llegue exactamente a t₁. Se repite con h/2 para estimar el error.</string>
+    <string name="ed_rtol">Tolerancia relativa</string>
+    <string name="ed_atol">Tolerancia absoluta</string>
+    <string name="ed_atol_ayuda">Vacía: rtol por la escala del problema (sirve igual con datos de 1e-8 y de 1e8).</string>
+    <string name="ed_puntos">Puntos de salida</string>
+    <string name="ed_puntos_ayuda">Instantes equiespaciados de la tabla y la gráfica (salida densa).</string>
+    <string name="ed_calcular">Resolver</string>
+    <string name="ed_ayuda_rk">Runge-Kutta explícito de paso fijo: barato y simple; el error baja como hᵖ (p = orden del método).</string>
+    <string name="ed_ayuda_rk45">Dormand-Prince 5(4): ajusta el paso para cumplir las tolerancias y da la solución en cualquier instante (salida densa).</string>
+    <string name="ed_ayuda_adams">Adams-Bashforth: usa los valores de pasos anteriores (una evaluación por paso). Arranca con RK4.</string>
+    <string name="ed_ayuda_pc">Predictor-corrector: predice con Adams-Bashforth y corrige con Adams-Moulton del mismo orden (más estable que AB solo).</string>
+    <string name="ed_pasos_fijo">%1$d pasos</string>
+    <string name="ed_pasos_adaptativo">%1$d pasos aceptados y %2$d rechazados</string>
+    <string name="ed_grafica">Solución</string>
+    <string name="ed_leyenda_estado">■ %1$s</string>
+    <string name="ed_tabla">Tabla de la solución</string>
 </resources>

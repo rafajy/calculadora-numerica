@@ -150,6 +150,12 @@ enum class ParametroId {
 
     /** Los nombres de los parámetros del modelo y sus valores iniciales. */
     PARAMETROS_MODELO,
+
+    /** Las ecuaciones de un sistema de EDO, una por línea: y' = f(t, y), y'' = … (orden superior). */
+    ECUACIONES_EDO,
+
+    /** Los valores iniciales de los estados en t₀, en el orden en que aparecen (y, y′, …). */
+    CONDICIONES_INICIALES,
 }
 
 private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTOS_ESPECIALES)
@@ -174,6 +180,12 @@ private val OPT_ND = setOf(ParametroId.FUNCION_OBJETIVO, ParametroId.VARIABLES_S
 
 /** Lo que piden los métodos con restricciones generales: lo de n variables más las restricciones y las cotas. */
 private val OPT_RESTRINGIDO = OPT_ND + setOf(ParametroId.RESTRICCIONES, ParametroId.COTAS)
+
+/** Lo que piden todos los integradores de EDO: las ecuaciones, las condiciones iniciales y el intervalo [t₀, t₁]. */
+private val EDO_BASE = setOf(ParametroId.ECUACIONES_EDO, ParametroId.CONDICIONES_INICIALES, ParametroId.INTERVALO)
+
+/** Los de paso fijo, además, h. */
+private val EDO_FIJO = EDO_BASE + setOf(ParametroId.PASO_H)
 
 private operator fun Set<ParametroId>.plus(p: ParametroId): Set<ParametroId> = this + setOf(p)
 
@@ -534,6 +546,37 @@ enum class MetodoId(
         Area.INTERP, Nivel.INTERMEDIO,
         setOf(ParametroId.PUNTOS_DATOS, ParametroId.PESOS_DATOS, ParametroId.MODELO_AJUSTE, ParametroId.PARAMETROS_MODELO, ParametroId.PUNTO_EVALUACION, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_ITERACIONES),
     ),
+
+    // ---------- EDO de valor inicial: explícitos y multipaso (fase 10A) ----------
+    /** Euler explícito (orden 1). */
+    EDO_EULER(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
+
+    /** Ralston: Runge-Kutta de orden 2 con α = 2/3 (el de menor error de truncamiento). */
+    EDO_RALSTON(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
+
+    /** Heun: trapecio explícito, Runge-Kutta de orden 2. */
+    EDO_HEUN(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
+
+    /** Punto medio explícito, Runge-Kutta de orden 2. */
+    EDO_PUNTO_MEDIO(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
+
+    /** Runge-Kutta clásico de orden 4. */
+    EDO_RK4(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
+
+    /** Dormand-Prince 5(4) adaptativo con salida densa. */
+    EDO_RK45(Area.ODE, Nivel.INTERMEDIO, EDO_BASE + setOf(ParametroId.TOLERANCIA_RELATIVA, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.NUM_PUNTOS_SALIDA)),
+
+    /** Adams-Bashforth de 2 pasos (orden 2). */
+    EDO_AB2(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
+
+    /** Adams-Bashforth de 4 pasos (orden 4). */
+    EDO_AB4(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
+
+    /** Predictor-corrector PECE: AB2 y Adams-Moulton de orden 2 (trapecio). */
+    EDO_AB2_AM2(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
+
+    /** Predictor-corrector PECE: AB4 y Adams-Moulton de orden 4 (3 pasos). */
+    EDO_AB4_AM4(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */
