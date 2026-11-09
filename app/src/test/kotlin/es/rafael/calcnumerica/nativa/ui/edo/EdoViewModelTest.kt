@@ -67,7 +67,7 @@ class EdoViewModelTest {
         assertNull(vm.estado.value.estados)
         for (m in METODOS_EDO.filter { it.esPasoFijo() }) {
             val r = solucion(vm.resolver(EntradaEdo(metodo = m, ecuaciones = "y' = y", iniciales = "1", t0 = "0", t1 = "1", paso = "0.001")))
-            assertEquals(Math.E, r.final()[0], if (m == MetodoId.EDO_EULER) 2e-3 else 1e-5, "$m")
+            assertEquals(Math.E, r.final()[0], if (es.rafael.calcnumerica.core.ode.Integrador.orden(m) == 1) 2e-3 else 1e-5, "$m")
         }
     }
 
@@ -89,5 +89,44 @@ class EdoViewModelTest {
         val f = assertIs<SalidaEdo.Terminada>(vm.resolver(EntradaEdo(ecuaciones = "y' = y^2", iniciales = "1", t0 = "0", t1 = "2")))
         assertIs<ErrorNumerico.ResultadoNoFinito>(assertIs<Resultado.Fallo>(f.resultado).error)
         assertNull(f.presentacion)
+    }
+
+    @Test
+    fun `el evento del ejemplo exponencial esta en ln 2 y la rigida con BDF2 llega a 2,2635`() = runBlocking<Unit> {
+        val vm = EdoViewModel(SesionCalculo())
+        vm.ejemplo(EjemploEdo.EXPONENCIAL)
+        val s = vm.resolver(vm.estado.value.entrada)
+        val r = solucion(s)
+        assertEquals(Math.log(2.0), r.eventos.single().t, 1e-8)
+        assertNotNull(assertIs<SalidaEdo.Terminada>(s).presentacion?.eventos)
+        vm.ejemplo(EjemploEdo.RIGIDA)
+        assertEquals(MetodoId.EDO_BDF2_ADAPTATIVO, vm.estado.value.entrada.metodo)
+        assertEquals(2.26350, solucion(vm.resolver(vm.estado.value.entrada.copy(rtol = "1e-8"))).final()[0], 1e-5)
+        // terminal
+        vm.ejemplo(EjemploEdo.EXPONENCIAL)
+        val t = solucion(vm.resolver(vm.estado.value.entrada.copy(metodo = MetodoId.EDO_RK45, eventoTerminal = true)))
+        assertEquals(Math.log(2.0), t.t.last(), 1e-8)
+        // un evento que no se lee apunta a su campo
+        assertEquals(CampoEdo.EVENTO, assertIs<SalidaEdo.ErrorEntrada>(vm.resolver(vm.estado.value.entrada.copy(evento = "z + 1"))).campo)
+        assertEquals(CampoEdo.EVENTO, assertIs<SalidaEdo.ErrorEntrada>(vm.resolver(vm.estado.value.entrada.copy(evento = "y'' - 1"))).campo)
+    }
+
+    @Test
+    fun `el refinamiento y la comparativa desde el formulario`() = runBlocking<Unit> {
+        val vm = EdoViewModel(SesionCalculo())
+        vm.ejemplo(EjemploEdo.OSCILADOR)
+        val base = vm.estado.value.entrada
+        val ref = assertIs<SalidaEdo.Terminada>(vm.resolver(base.copy(metodo = MetodoId.EDO_REFINAMIENTO, base = MetodoId.EDO_HEUN, paso = "0.1", niveles = "4")))
+        val tabla = assertNotNull(ref.presentacion).tabla
+        assertEquals(4, tabla.numFilas)
+        assertEquals(2.0, tabla[3, 3], 0.2) // orden observado de Heun
+        vm.cambiar(base.copy(metodo = MetodoId.EDO_COMPARATIVA, paso = "0.01"))
+        vm.alternarEsquema(MetodoId.EDO_RK45) // lo quita: quedan Euler y RK4
+        vm.alternarEsquema(MetodoId.EDO_BDF2)
+        val comp = assertIs<SalidaEdo.Terminada>(vm.resolver(vm.estado.value.entrada))
+        assertEquals(listOf(MetodoId.EDO_EULER, MetodoId.EDO_RK4, MetodoId.EDO_BDF2), assertNotNull(assertNotNull(comp.presentacion).comparativa).comparacion.filas.map { it.metodo })
+        vm.alternarEsquema(MetodoId.EDO_EULER)
+        vm.alternarEsquema(MetodoId.EDO_RK4)
+        assertEquals(CampoEdo.ESQUEMAS, assertIs<SalidaEdo.ErrorEntrada>(vm.resolver(vm.estado.value.entrada)).campo)
     }
 }

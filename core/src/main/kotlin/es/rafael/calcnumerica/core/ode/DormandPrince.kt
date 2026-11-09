@@ -36,9 +36,19 @@ internal object DormandPrince {
     class Singularidad(val t: Double) : RuntimeException(null, null, false, false)
     class DemasiadosPasos(val t: Double) : RuntimeException(null, null, false, false)
 
-    class Salida(val t: DoubleArray, val y: List<DoubleArray>, val aceptados: Long, val rechazados: Long)
+    /**
+     * Umbral de h·ρ del detector de rigidez. Hairer usa 3,25 (la frontera de estabilidad de DOPRI5 en el eje real es ≈ 3,3), pero con este
+     * control de paso (sin PI) los pasos limitados por la estabilidad se quedan en h·ρ ≈ 2,9 de media (medido en la rígida del plan): 2,5.
+     */
+    const val UMBRAL_RIGIDEZ = 2.5
 
-    fun integrar(ev: EvaluadorEdo, t0: Double, t1: Double, y0: DoubleArray, rtol: Double, atol: Double, puntos: Int, maxPasos: Long, ctx: ContextoCalculo): Salida {
+    /** [rigidoDesde]: el instante en que el detector de Hairer vio rigidez (15 pasos con h·ρ > [UMBRAL_RIGIDEZ]), o `null`. */
+    class Salida(val t: DoubleArray, val y: List<DoubleArray>, val aceptados: Long, val rechazados: Long, val rigidoDesde: Double?)
+
+    fun integrar(
+        ev: EvaluadorEdo, t0: Double, t1: Double, y0: DoubleArray, rtol: Double, atol: ToleranciaAbsoluta, puntos: Int, maxPasos: Long, ctx: ContextoCalculo,
+        eventos: DetectorEventos? = null,
+    ): Salida {
         val n = y0.size
         val dir = sign(t1 - t0)
         val total = t1 - t0
@@ -53,10 +63,16 @@ internal object DormandPrince {
         var y = y0.copyOf()
         var t = t0
         ev.ev(t, y, k[0])
-        var h = dir * pasoInicial(ev, t, y, k[0], rtol, atol, abs(total))
+        var h = dir * pasoInicial(ev, t, y, k[0], rtol, atol.valor(), abs(total), 0.2)
         var aceptados = 0L
         var rechazados = 0L
         var trasRechazo = false
+        eventos?.inicio(t, y)
+        // detector de rigidez de DOPRI5: h·ρ con ρ ≈ ‖k₇ − k₆‖/‖y₇ − y₆‖ (dos etapas en t + h); 15 pasos cerca del borde de estabilidad
+        val y6 = DoubleArray(n)
+        var rigidos = 0
+        var noRigidos = 0
+        var rigidoDesde: Double? = null
         while (siguiente < puntos) {
             if (aceptados + rechazados >= maxPasos) throw DemasiadosPasos(t)
             if (abs(h) < 16 * EPS * max(abs(t), abs(total) * 1e-3)) throw Singularidad(t)
@@ -67,30 +83,56 @@ internal object DormandPrince {
                     for (j in 0 until s) suma += A[s][j] * k[j][i]
                     aux[i] = y[i] + h * suma
                 }
+                if (s == 5) System.arraycopy(aux, 0, y6, 0, n)
                 ev.ev(t + C[s] * h, aux, k[s])
             }
             for (i in 0 until n) ynuevo[i] = aux[i] // la última etapa se evaluó en y + h·Σ bⱼkⱼ = yₙ₊₁: k[6] = f(t + h, yₙ₊₁) (FSAL)
             var err = 0.0
+            val atolPaso = atol.valor()
             for (i in 0 until n) {
                 var e = 0.0
                 for (s in 0..6) e += E[s] * k[s][i]
-                val sc = atol + rtol * max(abs(y[i]), abs(ynuevo[i]))
+                val sc = atolPaso + rtol * max(abs(y[i]), abs(ynuevo[i]))
                 val r = h * e / sc
                 err += r * r
             }
             err = sqrt(err / n)
             if (!err.isFinite()) err = 1e10
             if (err <= 1.0) {
-                // salida densa en los puntos de la rejilla de (t, t + h]
                 val tn = t + h
-                while (siguiente < puntos && dir * (rejilla[siguiente] - tn) <= 0) {
+                for (i in 0 until n) if (!ynuevo[i].isFinite() || abs(ynuevo[i]) > 1e150) throw Singularidad(tn)
+                if (rigidoDesde == null) {
+                    var num = 0.0
+                    var den = 0.0
+                    for (i in 0 until n) {
+                        num += (k[6][i] - k[5][i]) * (k[6][i] - k[5][i])
+                        den += (ynuevo[i] - y6[i]) * (ynuevo[i] - y6[i])
+                    }
+                    if (den > 0 && abs(h) * sqrt(num / den) > UMBRAL_RIGIDEZ) {
+                        noRigidos = 0
+                        if (++rigidos == 15) rigidoDesde = tn
+                    } else if (++noRigidos == 6) rigidos = 0
+                }
+                // salida densa en los puntos de la rejilla de (t, t + h], y eventos
+                val yAntes = y
+                val kc = Array(7) { k[it].copyOf() }
+                val hc = h
+                val tAntes = t
+                val dens = { tt: Double -> denso(yAntes, ynuevo, kc, hc, (tt - tAntes) / hc) }
+                val terminal = eventos?.paso(t, tn, ynuevo.copyOf(), dens)
+                val limite = terminal?.t ?: tn
+                while (siguiente < puntos && dir * (rejilla[siguiente] - limite) <= 0) {
                     val tt = rejilla[siguiente]
-                    ys.add(if (tt == tn) ynuevo.copyOf() else denso(y, ynuevo, k, h, (tt - t) / h))
+                    ys.add(if (tt == tn) ynuevo.copyOf() else dens(tt))
                     ts.add(tt)
                     siguiente++
                 }
-                for (i in 0 until n) if (!ynuevo[i].isFinite() || abs(ynuevo[i]) > 1e150) throw Singularidad(tn)
+                if (terminal != null) {
+                    if (ts.last() != terminal.t) { ts.add(terminal.t); ys.add(terminal.y) }
+                    return Salida(ts.toDoubleArray(), ys, aceptados + 1, rechazados, rigidoDesde)
+                }
                 y = ynuevo.copyOf()
+                atol.ver(y)
                 t = tn
                 k[0] = k[6].copyOf()
                 aceptados++
@@ -104,7 +146,7 @@ internal object DormandPrince {
                 trasRechazo = true
             }
         }
-        return Salida(ts.toDoubleArray(), ys, aceptados, rechazados)
+        return Salida(ts.toDoubleArray(), ys, aceptados, rechazados, rigidoDesde)
     }
 
     /** y(t + θh) = r₁ + θ(r₂ + (1 − θ)(r₃ + θ(r₄ + (1 − θ)r₅))) con los r de DOPRI5. */
@@ -122,8 +164,8 @@ internal object DormandPrince {
         }
     }
 
-    /** El paso inicial de Hairer, Nørsett y Wanner (§II.4): h₀ = 0,01·‖y₀‖/‖f₀‖, afinado con una evaluación en y₀ + h₀f₀. */
-    private fun pasoInicial(ev: EvaluadorEdo, t: Double, y: DoubleArray, f0: DoubleArray, rtol: Double, atol: Double, longitud: Double): Double {
+    /** El paso inicial de Hairer, Nørsett y Wanner (§II.4): h₀ = 0,01·‖y₀‖/‖f₀‖, afinado con una evaluación en y₀ + h₀f₀ ([exponente] = 1/(p + 1)… 1/p). */
+    internal fun pasoInicial(ev: EvaluadorEdo, t: Double, y: DoubleArray, f0: DoubleArray, rtol: Double, atol: Double, longitud: Double, exponente: Double): Double {
         val n = y.size
         var d0 = 0.0
         var d1 = 0.0
@@ -144,7 +186,7 @@ internal object DormandPrince {
             d2 += ((f1[i] - f0[i]) / sc).let { it * it }
         }
         d2 = sqrt(d2 / n) / h0
-        val h1 = if (max(d1, d2) <= 1e-15) max(1e-6 * longitud, h0 * 1e-3) else (0.01 / max(d1, d2)).pow(0.2)
+        val h1 = if (max(d1, d2) <= 1e-15) max(1e-6 * longitud, h0 * 1e-3) else (0.01 / max(d1, d2)).pow(exponente)
         return min(min(100 * h0, h1), longitud)
     }
 }

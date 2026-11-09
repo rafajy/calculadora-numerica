@@ -83,4 +83,34 @@ class EdoUiTest {
         resolver("texto_error_ed")
         regla.onNodeWithTag("texto_error_ed", useUnmergedTree = true).performScrollTo().assertTextContains("singularidad", substring = true)
     }
+
+    @Test
+    fun elEventoDelEjemploYLaRigidaConBdf2YElDiagramaDeFases() {
+        abrir()
+        regla.onNodeWithTag("ed_ej_exponencial").performScrollTo().performClick()
+        resolver()
+        regla.onNodeWithTag("ed_eventos").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("ed_ej_rigida").performScrollTo().performClick()
+        resolver()
+        assertTrue(textoDe("texto_valor_ed"), textoDe("texto_valor_ed").contains("2,2635"))
+        regla.onNodeWithTag("ed_ej_lotka_volterra").performScrollTo().performClick()
+        elegir(MetodoId.EDO_RK45)
+        resolver()
+        regla.onNodeWithTag("ed_fases").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("ed_fases_x_1").performScrollTo().performClick()
+        regla.onNodeWithTag("ed_fases").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun laComparativaYElRefinamientoMuestranSusTablas() {
+        abrir()
+        regla.onNodeWithTag("ed_ej_oscilador").performScrollTo().performClick()
+        elegir(MetodoId.EDO_COMPARATIVA)
+        resolver("ed_comparativa")
+        regla.onNodeWithTag("ed_comparativa").performScrollTo().assertIsDisplayed()
+        elegir(MetodoId.EDO_REFINAMIENTO)
+        regla.onNodeWithTag("ed_niveles").performScrollTo().performTextReplacement("4")
+        resolver("ed_refinamiento")
+        regla.onNodeWithTag("ed_refinamiento").performScrollTo().assertIsDisplayed()
+    }
 }

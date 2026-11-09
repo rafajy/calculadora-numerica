@@ -1032,4 +1032,34 @@
     <string name="ed_grafica">Solución</string>
     <string name="ed_leyenda_estado">■ %1$s</string>
     <string name="ed_tabla">Tabla de la solución</string>
+    <!-- EDO: implícitos, eventos y rigidez (fase 10B) -->
+    <string name="metodo_edo_euler_implicito">Euler implícito</string>
+    <string name="metodo_edo_trapecio_implicito">Trapecio implícito</string>
+    <string name="metodo_edo_bdf2">BDF2</string>
+    <string name="metodo_edo_trapecio_adaptativo">Trapecio adaptativo</string>
+    <string name="metodo_edo_bdf2_adaptativo">BDF2 adaptativo</string>
+    <string name="metodo_edo_refinamiento">Refinamiento de malla</string>
+    <string name="metodo_edo_comparativa">Comparativa de esquemas</string>
+    <string name="ed_ej_rigida">Rígida (y′ = −1000y + …)</string>
+    <string name="ed_campo_evento">Evento</string>
+    <string name="ed_campo_niveles">Niveles</string>
+    <string name="ed_campo_esquemas">Esquemas</string>
+    <string name="ed_evento">Evento g(t, y) = 0 (opcional)</string>
+    <string name="ed_evento_ayuda">Una expresión en t y los estados, como y - 2: se dan el instante de cada cero de g y su residuo |g|.</string>
+    <string name="ed_evento_terminal">Detener en el primer evento</string>
+    <string name="ed_base">Método de paso fijo</string>
+    <string name="ed_niveles">Niveles (h, h/2, h/4…)</string>
+    <string name="ed_niveles_ayuda">Se repite con el paso a la mitad cada vez y se calcula el orden observado.</string>
+    <string name="ed_esquemas">Esquemas a comparar (de 2 a 4)</string>
+    <string name="ed_paso_ayuda_comparativa">El h de los esquemas de paso fijo; los adaptativos usan las tolerancias.</string>
+    <string name="ed_ayuda_implicito">Implícito de paso fijo con Newton interno: estable con pasos grandes en problemas rígidos (Euler implícito orden 1; trapecio y BDF2, orden 2).</string>
+    <string name="ed_ayuda_implicito_adaptativo">Implícito de paso variable (orden 2): ajusta el paso a las tolerancias; ideal para problemas rígidos.</string>
+    <string name="ed_ayuda_refinamiento">Repite un método de paso fijo con h, h/2, h/4… y muestra cuánto cambia la solución y el orden observado.</string>
+    <string name="ed_ayuda_comparativa">Resuelve el mismo problema con 2 a 4 esquemas y los pone lado a lado (pasos, evaluaciones, tiempo y discrepancia).</string>
+    <string name="ed_tabla_eventos">Eventos (t, estados, |g|)</string>
+    <string name="ed_tabla_refinamiento">Refinamiento de malla</string>
+    <string name="ed_tabla_comparativa">Comparativa</string>
+    <string name="ed_fases">Diagrama de fases</string>
+    <string name="ed_fases_x">Eje horizontal</string>
+    <string name="ed_fases_y">Eje vertical</string>
 </resources>

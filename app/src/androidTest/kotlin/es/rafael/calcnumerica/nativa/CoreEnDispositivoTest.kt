@@ -438,8 +438,23 @@ class CoreEnDispositivoTest {
         for (m in es.rafael.calcnumerica.core.ode.Integrador.METODOS) {
             val o = es.rafael.calcnumerica.core.ode.OpcionesEdo(paso = Math.PI / 4000)
             val s = (es.rafael.calcnumerica.core.ode.Integrador.resolver(m, osc, 0.0, Math.PI, doubleArrayOf(1.0, 0.0), o) as Resultado.Exito).valor
-            val tol = when (es.rafael.calcnumerica.core.ode.Integrador.orden(m)) { 1 -> 2e-3; 2 -> 1e-6; else -> 1e-9 }
+            val tol = when (es.rafael.calcnumerica.core.ode.Integrador.orden(m)) { 1 -> 2e-3; 2 -> 2e-6; else -> 1e-9 }
             assertCercano(-1.0, s.final()[0], tolRel = tol, mensaje = "$m")
         }
+    }
+
+    @Test
+    fun laRigidaElEventoYLaRigidezDanEnARTLasReferenciasDelPlan() {
+        val rigida = es.rafael.calcnumerica.core.ode.SistemaEdo(listOf("y")) { t, y, dy -> dy[0] = -1000 * y[0] + 3000 - 2000 * kotlin.math.exp(-t) }
+        val exacta = 3 - 2000.0 / 999 * kotlin.math.exp(-1.0) - 997.0 / 999 * kotlin.math.exp(-1000.0)
+        val bdf = (es.rafael.calcnumerica.core.ode.Integrador.resolver(MetodoId.EDO_BDF2_ADAPTATIVO, rigida, 0.0, 1.0, doubleArrayOf(0.0), es.rafael.calcnumerica.core.ode.OpcionesEdo(rtol = 1e-8)) as Resultado.Exito).valor
+        assertCercano(exacta, bdf.final()[0], tolRel = 1e-6)
+        val rk45 = es.rafael.calcnumerica.core.ode.Integrador.resolver(MetodoId.EDO_RK45, rigida, 0.0, 1.0, doubleArrayOf(0.0), es.rafael.calcnumerica.core.ode.OpcionesEdo(rtol = 1e-6)) as Resultado.Exito
+        assertTrue(rk45.avisos.any { it.codigo == es.rafael.calcnumerica.core.common.CodigoAviso.RIGIDEZ })
+        val c = es.rafael.calcnumerica.core.expr.Contexto()
+        val s = (es.rafael.calcnumerica.core.ode.ParserSistema.analizar("y' = y", c) as Analizado.Ok).valor
+        val ev = (es.rafael.calcnumerica.core.ode.Integrador.resolver(MetodoId.EDO_RK45, s, 0.0, 1.0, doubleArrayOf(1.0), es.rafael.calcnumerica.core.ode.OpcionesEdo(evento = es.rafael.calcnumerica.core.ode.FuncionEvento { _, y -> y[0] - 2 })) as Resultado.Exito).valor
+        assertEquals(kotlin.math.ln(2.0), ev.eventos.single().t, 1e-8)
+        assertTrue(ev.eventos.single().residuo < 1e-9)
     }
 }

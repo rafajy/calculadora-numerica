@@ -1,5 +1,15 @@
 package es.rafael.calcnumerica.nativa.ui.edo
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import es.rafael.calcnumerica.core.ode.Integrador
+import es.rafael.calcnumerica.core.ode.SolucionEdo
+import es.rafael.calcnumerica.nativa.ui.componentes.TablaComparacion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -60,6 +70,7 @@ fun EdoScreen(onVolver: () -> Unit, viewModel: EdoViewModel = viewModelConSesion
         onEjemplo = viewModel::ejemplo,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onVolver = onVolver,
+        onAlternarEsquema = viewModel::alternarEsquema,
     )
 }
 
@@ -74,6 +85,7 @@ fun EdoContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    onAlternarEsquema: (MetodoId) -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaEdo.ErrorEntrada
@@ -114,15 +126,38 @@ fun EdoContenido(
                 campo(R.string.ed_t0, e.t0, "ed_t0", CampoEdo.T0, Modifier.weight(1f)) { onEntrada(e.copy(t0 = it)) }
                 campo(R.string.ed_t1, e.t1, "ed_t1", CampoEdo.T1, Modifier.weight(1f)) { onEntrada(e.copy(t1 = it)) }
             }
-            if (e.metodo.esPasoFijo()) {
-                campo(R.string.ed_paso, e.paso, "ed_paso", CampoEdo.PASO, ayuda = stringResource(R.string.ed_paso_ayuda)) { onEntrada(e.copy(paso = it)) }
-            } else {
+            if (e.metodo == MetodoId.EDO_REFINAMIENTO) {
+                SelectorBase(e.base) { onEntrada(e.copy(base = it)) }
+                campo(R.string.ed_niveles, e.niveles, "ed_niveles", CampoEdo.NIVELES, ayuda = stringResource(R.string.ed_niveles_ayuda)) { onEntrada(e.copy(niveles = it)) }
+            }
+            if (e.metodo == MetodoId.EDO_COMPARATIVA) {
+                Text(stringResource(R.string.ed_esquemas), style = MaterialTheme.typography.labelMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("ed_esquemas")) {
+                    for (m in Integrador.METODOS) {
+                        FilterChip(selected = m in e.esquemas, onClick = { onAlternarEsquema(m) }, label = { Text(stringResource(m.nombreRes()), fontSize = 11.sp, maxLines = 1) }, modifier = Modifier.testTag("ed_esquema_${m.name.lowercase()}"))
+                    }
+                }
+                error?.takeIf { it.campo == CampoEdo.ESQUEMAS }?.let { Text(textoDelError(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ed_error_entrada")) }
+            }
+            if (e.metodo.pideH()) {
+                campo(R.string.ed_paso, e.paso, "ed_paso", CampoEdo.PASO, ayuda = stringResource(if (e.metodo == MetodoId.EDO_COMPARATIVA) R.string.ed_paso_ayuda_comparativa else R.string.ed_paso_ayuda)) { onEntrada(e.copy(paso = it)) }
+            }
+            if (e.metodo.pideTolerancia()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     campo(R.string.ed_rtol, e.rtol, "ed_rtol", CampoEdo.RTOL, Modifier.weight(1f)) { onEntrada(e.copy(rtol = it)) }
                     campo(R.string.ed_atol, e.atol, "ed_atol", CampoEdo.ATOL, Modifier.weight(1f)) { onEntrada(e.copy(atol = it)) }
                 }
                 Text(stringResource(R.string.ed_atol_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (Integrador.esAdaptativo(e.metodo)) {
                 campo(R.string.ed_puntos, e.puntos, "ed_puntos", CampoEdo.PUNTOS, ayuda = stringResource(R.string.ed_puntos_ayuda)) { onEntrada(e.copy(puntos = it)) }
+            }
+            if (e.metodo.esIntegrador()) {
+                campo(R.string.ed_evento, e.evento, "ed_evento", CampoEdo.EVENTO, ayuda = stringResource(R.string.ed_evento_ayuda)) { onEntrada(e.copy(evento = it)) }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().toggleable(value = e.eventoTerminal, role = Role.Checkbox, onValueChange = { onEntrada(e.copy(eventoTerminal = it)) }).testTag("ed_evento_terminal")) {
+                    Checkbox(checked = e.eventoTerminal, onCheckedChange = null)
+                    Text(stringResource(R.string.ed_evento_terminal), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 6.dp))
+                }
             }
             Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("ed_calcular")) { Text(stringResource(R.string.ed_calcular), maxLines = 1) }
             if (estado.enCurso) {
@@ -136,6 +171,10 @@ fun EdoContenido(
 
 private fun ayudaDe(m: MetodoId): Int = when (m) {
     MetodoId.EDO_RK45 -> R.string.ed_ayuda_rk45
+    MetodoId.EDO_EULER_IMPLICITO, MetodoId.EDO_TRAPECIO_IMPLICITO, MetodoId.EDO_BDF2 -> R.string.ed_ayuda_implicito
+    MetodoId.EDO_TRAPECIO_ADAPTATIVO, MetodoId.EDO_BDF2_ADAPTATIVO -> R.string.ed_ayuda_implicito_adaptativo
+    MetodoId.EDO_REFINAMIENTO -> R.string.ed_ayuda_refinamiento
+    MetodoId.EDO_COMPARATIVA -> R.string.ed_ayuda_comparativa
     MetodoId.EDO_AB2, MetodoId.EDO_AB4 -> R.string.ed_ayuda_adams
     MetodoId.EDO_AB2_AM2, MetodoId.EDO_AB4_AM4 -> R.string.ed_ayuda_pc
     else -> R.string.ed_ayuda_rk
@@ -157,10 +196,24 @@ private fun textoDelError(e: SalidaEdo.ErrorEntrada): String {
 private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?) {
     ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ed", guardar = guardar, resumirVectores = true)
     val p = s.presentacion ?: return
+    p.comparativa?.let {
+        Text(stringResource(R.string.ed_tabla_comparativa), style = MaterialTheme.typography.titleSmall)
+        TablaComparacion(it.comparacion, Modifier.testTag("ed_comparativa"))
+        return
+    }
+    if (s.metodo == MetodoId.EDO_REFINAMIENTO) {
+        Text(stringResource(R.string.ed_tabla_refinamiento), style = MaterialTheme.typography.titleSmall)
+        TablaTraza(Traza(p.tabla.columnas, List(p.tabla.numFilas) { p.tabla.fila(it) }), Modifier.testTag("ed_refinamiento"), primeraEntera = false, maxFilas = 60)
+        return
+    }
     Text(
-        if (s.metodo == MetodoId.EDO_RK45) stringResource(R.string.ed_pasos_adaptativo, p.pasos, p.rechazados) else stringResource(R.string.ed_pasos_fijo, p.pasos),
+        if (Integrador.esAdaptativo(s.metodo)) stringResource(R.string.ed_pasos_adaptativo, p.pasos, p.rechazados) else stringResource(R.string.ed_pasos_fijo, p.pasos),
         style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ed_pasos"),
     )
+    p.eventos?.let { t ->
+        Text(stringResource(R.string.ed_tabla_eventos), style = MaterialTheme.typography.titleSmall)
+        TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), Modifier.testTag("ed_eventos"), primeraEntera = false, maxFilas = 60)
+    }
     p.escena?.let {
         Text(stringResource(R.string.ed_grafica), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("ed_leyenda")) {
@@ -168,8 +221,43 @@ private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?) {
         }
         LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_grafica)), Modifier.testTag("ed_grafica"))
     }
+    val sol = p.solucion
+    if (sol != null && sol.nombres.size >= 2) DiagramaFases(sol)
     Text(stringResource(R.string.ed_tabla), style = MaterialTheme.typography.titleSmall)
     TablaTraza(Traza(p.tabla.columnas, List(p.tabla.numFilas) { p.tabla.fila(it) }), Modifier.testTag("ed_tabla"), primeraEntera = false, maxFilas = 60)
+}
+
+/** El diagrama de fases: un estado frente a otro, con los ejes elegibles. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DiagramaFases(s: SolucionEdo) {
+    var ejeX by remember(s) { mutableIntStateOf(0) }
+    var ejeY by remember(s) { mutableIntStateOf(1) }
+    Text(stringResource(R.string.ed_fases), style = MaterialTheme.typography.titleSmall)
+    for ((etiqueta, actual, cambiar) in listOf(Triple(R.string.ed_fases_x, ejeX) { v: Int -> ejeX = v }, Triple(R.string.ed_fases_y, ejeY) { v: Int -> ejeY = v })) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(etiqueta), style = MaterialTheme.typography.labelMedium)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for ((i, n) in s.nombres.withIndex()) FilterChip(selected = actual == i, onClick = { cambiar(i) }, label = { Text(n, fontSize = 12.sp) }, modifier = Modifier.testTag("ed_fases_${if (etiqueta == R.string.ed_fases_x) "x" else "y"}_$i"))
+            }
+        }
+    }
+    val escena = remember(s, ejeX, ejeY) { GraficosEdo.fases(s, ejeX, ejeY) }
+    escena?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_fases)), Modifier.testTag("ed_fases")) }
+}
+
+@Composable
+private fun SelectorBase(metodo: MetodoId, onElegir: (MetodoId) -> Unit) {
+    var abierto by remember { mutableStateOf(false) }
+    Column {
+        Text(stringResource(R.string.ed_base), style = MaterialTheme.typography.labelMedium)
+        OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("ed_base")) { Text(stringResource(metodo.nombreRes()) + "  ▾", maxLines = 1) }
+        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            for (m in METODOS_PASO_FIJO) {
+                DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; onElegir(m) }, modifier = Modifier.testTag("ed_base_${m.name.lowercase()}"))
+            }
+        }
+    }
 }
 
 @Composable

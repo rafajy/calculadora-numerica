@@ -27,7 +27,12 @@ import es.rafael.calcnumerica.core.common.Limites
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.ode.OpcionesEdo
 import es.rafael.calcnumerica.core.ode.SistemaEdo
-import es.rafael.calcnumerica.core.ode.SolucionEdo
+import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.core.ode.FuncionEvento
+import es.rafael.calcnumerica.core.ode.Integrador
+import es.rafael.calcnumerica.nativa.ui.edo.esIntegrador
+import es.rafael.calcnumerica.nativa.ui.edo.pideH
+import es.rafael.calcnumerica.nativa.ui.edo.pideTolerancia
 import es.rafael.calcnumerica.nativa.ui.edo.EdoContenido
 import es.rafael.calcnumerica.nativa.ui.edo.EjemploEdo
 import es.rafael.calcnumerica.nativa.ui.edo.EntradaEdo
@@ -35,14 +40,13 @@ import es.rafael.calcnumerica.nativa.ui.edo.EstadoEdo
 import es.rafael.calcnumerica.nativa.ui.edo.METODOS_EDO
 import es.rafael.calcnumerica.nativa.ui.edo.PlanEdo
 import es.rafael.calcnumerica.nativa.ui.edo.SalidaEdo
-import es.rafael.calcnumerica.nativa.ui.edo.esPasoFijo
 import es.rafael.calcnumerica.nativa.ui.theme.CalculadoraTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Diseño de «EDO de valor inicial»: cada método cabe en 320×640, 360×780 y horizontal con sus campos, la leyenda, la gráfica y la tabla. */
+/** Diseño de «EDO de valor inicial»: cada método (y el refinamiento y la comparativa) cabe en 320×640, 360×780 y horizontal con sus campos, eventos, gráficas y tablas. */
 @RunWith(AndroidJUnit4::class)
 class EdoDisenoTest {
     @get:Rule
@@ -68,23 +72,31 @@ class EdoDisenoTest {
         val sistema = SistemaEdo(listOf("x", "x′", "y")) { t, y, dy -> dy[0] = y[1]; dy[1] = -y[0]; dy[2] = y[0] - y[2] + 0 * t }
         val ctx = ContextoLimitado(Limites.Predeterminados)
         val salidas = METODOS_EDO.associateWith { m ->
-            val plan = PlanEdo(m, sistema, 0.0, 10.0, doubleArrayOf(1.0, 0.0, 0.0), if (m.esPasoFijo()) OpcionesEdo(paso = 0.01) else OpcionesEdo())
-            @Suppress("UNCHECKED_CAST")
-            val r = plan.ejecutar(ctx) as Resultado.Exito<SolucionEdo>
-            SalidaEdo.Terminada(m, r as Resultado<ConSalidas>, 3, plan.presentar(r.valor))
+            val plan = PlanEdo(
+                m, sistema, 0.0, 10.0, doubleArrayOf(1.0, 0.0, 0.0), OpcionesEdo(paso = 0.01, evento = if (m.esIntegrador()) FuncionEvento { _, y -> y[0] } else null),
+                base = MetodoId.EDO_RK4, niveles = 3, esquemas = listOf(MetodoId.EDO_EULER, MetodoId.EDO_RK4, MetodoId.EDO_RK45),
+            )
+            val r = plan.ejecutar(ctx) as Resultado.Exito<ConSalidas>
+            SalidaEdo.Terminada(m, r, 3, plan.presentar(r.valor))
         }
         for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
             for (m in METODOS_EDO) {
                 ancho = w
                 alto = h
-                estado = EstadoEdo(EntradaEdo(metodo = m, ecuaciones = "x'' = -x\ny' = x - y"), checkNotNull(salidas[m]), estados = listOf("x", "x′", "y"))
+                estado = EstadoEdo(EntradaEdo(metodo = m, ecuaciones = "x'' = -x\ny' = x - y", evento = "x"), checkNotNull(salidas[m]), estados = listOf("x", "x′", "y"))
                 regla.waitForIdle()
                 val donde = "${w}x$h, $m"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
-                val etiquetas = mutableListOf("ed_metodo", "ed_ayuda", "ed_ej_exponencial", "ed_ej_van_der_pol", "ed_ecuaciones", "ed_iniciales", "ed_t0", "ed_t1", "ed_calcular")
-                etiquetas += if (m.esPasoFijo()) listOf("ed_paso") else listOf("ed_rtol", "ed_atol", "ed_puntos")
-                etiquetas += listOf("tarjeta_resultado_ed", "ed_pasos", "ed_leyenda", "ed_grafica", "ed_tabla")
+                val etiquetas = mutableListOf("ed_metodo", "ed_ayuda", "ed_ej_exponencial", "ed_ej_rigida", "ed_ecuaciones", "ed_iniciales", "ed_t0", "ed_t1", "ed_calcular", "tarjeta_resultado_ed")
+                if (m.pideH()) etiquetas += "ed_paso"
+                if (m.pideTolerancia()) etiquetas += listOf("ed_rtol", "ed_atol")
+                if (Integrador.esAdaptativo(m)) etiquetas += "ed_puntos"
+                when {
+                    m.esIntegrador() -> etiquetas += listOf("ed_evento", "ed_evento_terminal", "ed_pasos", "ed_eventos", "ed_leyenda", "ed_grafica", "ed_fases_x_1", "ed_fases_y_2", "ed_fases", "ed_tabla")
+                    m == MetodoId.EDO_REFINAMIENTO -> etiquetas += listOf("ed_base", "ed_niveles", "ed_refinamiento")
+                    else -> etiquetas += listOf("ed_esquemas", "ed_esquema_edo_bdf2", "ed_comparativa")
+                }
                 for (tag in etiquetas) {
                     val nodo = regla.onNodeWithTag(tag)
                     nodo.performScrollTo()

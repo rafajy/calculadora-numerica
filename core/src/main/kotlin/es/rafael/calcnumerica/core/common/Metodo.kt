@@ -154,6 +154,15 @@ enum class ParametroId {
     /** Las ecuaciones de un sistema de EDO, una por línea: y' = f(t, y), y'' = … (orden superior). */
     ECUACIONES_EDO,
 
+    /** La función de un evento g(t, y) = 0 de una EDO (opcional) y si detiene la integración. */
+    EVENTO_EDO,
+
+    /** Los esquemas (2 a 4) de una comparativa de EDO, o el método base de un refinamiento de malla. */
+    ESQUEMAS_EDO,
+
+    /** El número de niveles (h, h/2, h/4…) de un refinamiento de malla. */
+    NIVELES_REFINAMIENTO,
+
     /** Los valores iniciales de los estados en t₀, en el orden en que aparecen (y, y′, …). */
     CONDICIONES_INICIALES,
 }
@@ -184,8 +193,11 @@ private val OPT_RESTRINGIDO = OPT_ND + setOf(ParametroId.RESTRICCIONES, Parametr
 /** Lo que piden todos los integradores de EDO: las ecuaciones, las condiciones iniciales y el intervalo [t₀, t₁]. */
 private val EDO_BASE = setOf(ParametroId.ECUACIONES_EDO, ParametroId.CONDICIONES_INICIALES, ParametroId.INTERVALO)
 
-/** Los de paso fijo, además, h. */
-private val EDO_FIJO = EDO_BASE + setOf(ParametroId.PASO_H)
+/** Los de paso fijo, además, h (y el evento opcional). */
+private val EDO_FIJO = EDO_BASE + setOf(ParametroId.PASO_H, ParametroId.EVENTO_EDO)
+
+/** Los adaptativos, tolerancias y puntos de salida (y el evento opcional). */
+private val EDO_ADAPTATIVO = EDO_BASE + setOf(ParametroId.TOLERANCIA_RELATIVA, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.NUM_PUNTOS_SALIDA, ParametroId.EVENTO_EDO)
 
 private operator fun Set<ParametroId>.plus(p: ParametroId): Set<ParametroId> = this + setOf(p)
 
@@ -564,7 +576,7 @@ enum class MetodoId(
     EDO_RK4(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
 
     /** Dormand-Prince 5(4) adaptativo con salida densa. */
-    EDO_RK45(Area.ODE, Nivel.INTERMEDIO, EDO_BASE + setOf(ParametroId.TOLERANCIA_RELATIVA, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.NUM_PUNTOS_SALIDA)),
+    EDO_RK45(Area.ODE, Nivel.INTERMEDIO, EDO_ADAPTATIVO),
 
     /** Adams-Bashforth de 2 pasos (orden 2). */
     EDO_AB2(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
@@ -577,6 +589,28 @@ enum class MetodoId(
 
     /** Predictor-corrector PECE: AB4 y Adams-Moulton de orden 4 (3 pasos). */
     EDO_AB4_AM4(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
+
+    // ---------- EDO: implícitos, eventos, rigidez (fase 10B) ----------
+    /** Euler implícito (orden 1, L-estable), con Newton interno. */
+    EDO_EULER_IMPLICITO(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
+
+    /** Trapecio implícito (orden 2, A-estable), con Newton interno. */
+    EDO_TRAPECIO_IMPLICITO(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
+
+    /** BDF2 (orden 2, L-estable), con Newton interno. */
+    EDO_BDF2(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
+
+    /** Trapecio implícito de paso variable con estimación embebida. */
+    EDO_TRAPECIO_ADAPTATIVO(Area.ODE, Nivel.INTERMEDIO, EDO_ADAPTATIVO),
+
+    /** BDF2 de paso variable con estimación embebida. */
+    EDO_BDF2_ADAPTATIVO(Area.ODE, Nivel.INTERMEDIO, EDO_ADAPTATIVO),
+
+    /** Refinamiento de malla: un método de paso fijo con h, h/2, h/4… y su orden observado. */
+    EDO_REFINAMIENTO(Area.ODE, Nivel.INTERMEDIO, EDO_BASE + setOf(ParametroId.PASO_H, ParametroId.ESQUEMAS_EDO, ParametroId.NIVELES_REFINAMIENTO)),
+
+    /** Comparativa de 2 a 4 esquemas sobre el mismo problema. */
+    EDO_COMPARATIVA(Area.ODE, Nivel.INTERMEDIO, EDO_BASE + setOf(ParametroId.PASO_H, ParametroId.TOLERANCIA_RELATIVA, ParametroId.ESQUEMAS_EDO)),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

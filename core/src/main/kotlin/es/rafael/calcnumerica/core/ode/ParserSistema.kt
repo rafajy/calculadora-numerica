@@ -78,6 +78,46 @@ object ParserSistema {
         return Analizado.Ok(SistemaEdo(visibles, campo))
     }
 
+    /**
+     * La función del evento g(t, y) escrita en t y los estados de [ecuaciones] (con sus primas: `x' - 1`); se admite «= 0» al final o
+     * «lado = lado» (g = lado − lado).
+     */
+    fun analizarEvento(evento: String, ecuaciones: String, contexto: Contexto): Analizado<FuncionEvento> {
+        val sistema = when (val a = analizar(ecuaciones, contexto)) {
+            is Analizado.Ok -> a.valor
+            is Analizado.Error -> return a
+        }
+        val visibles = sistema.nombres
+        val ordenes = LinkedHashMap<String, Int>()
+        for (v in visibles) {
+            val base = v.trimEnd('′', '″', '‴').substringBefore('⁽')
+            ordenes[base] = (ordenes[base] ?: 0) + 1
+        }
+        val internos = ordenes.flatMap { (n, k) -> (0 until k).map { interno(n, it) } }
+        var texto = evento.replace('′', '\'').replace("″", "''").replace("‴", "'''").trim()
+        if (texto.isEmpty()) return Analizado.Error(ErrorNumerico.ParametroInvalido("evento", "escribe g(t, y), por ejemplo y - 2"))
+        val igual = texto.indexOf('=')
+        if (igual >= 0) {
+            val derecha = texto.substring(igual + 1).trim()
+            texto = if (derecha == "0") texto.substring(0, igual).trim() else "(${texto.substring(0, igual)}) - ($derecha)"
+        }
+        var fallo: String? = null
+        val sustituido = DERIVADA.replace(texto) { r ->
+            val n = r.groupValues[1]
+            val k = r.groupValues[2].length
+            val orden = ordenes[n]
+            if (orden == null || k >= orden) { fallo = fallo ?: "«$n${primas(k)}» no es un estado (${visibles.joinToString(", ")})"; r.value } else interno(n, k)
+        }
+        fallo?.let { return Analizado.Error(ErrorNumerico.ParametroInvalido("evento", it)) }
+        return when (val c = CompiladorReal.compilar(sustituido, listOf("t") + internos, contexto)) {
+            is Analizado.Ok -> {
+                val f = c.valor
+                Analizado.Ok(FuncionEvento { t, y -> f.evaluar(doubleArrayOf(t) + y) })
+            }
+            is Analizado.Error -> Analizado.Error(ErrorNumerico.ParametroInvalido("evento", c.error.mensaje.replace(Regex("__d(\\d)")) { primas(it.groupValues[1].toInt()) }))
+        }
+    }
+
     private fun interno(nombre: String, k: Int) = if (k == 0) nombre else "${nombre}__d$k"
 
     internal fun primas(k: Int): String = when (k) {

@@ -142,4 +142,11 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.EDO_AB4 -> R.string.metodo_edo_ab4
     MetodoId.EDO_AB2_AM2 -> R.string.metodo_edo_ab2_am2
     MetodoId.EDO_AB4_AM4 -> R.string.metodo_edo_ab4_am4
+    MetodoId.EDO_EULER_IMPLICITO -> R.string.metodo_edo_euler_implicito
+    MetodoId.EDO_TRAPECIO_IMPLICITO -> R.string.metodo_edo_trapecio_implicito
+    MetodoId.EDO_BDF2 -> R.string.metodo_edo_bdf2
+    MetodoId.EDO_TRAPECIO_ADAPTATIVO -> R.string.metodo_edo_trapecio_adaptativo
+    MetodoId.EDO_BDF2_ADAPTATIVO -> R.string.metodo_edo_bdf2_adaptativo
+    MetodoId.EDO_REFINAMIENTO -> R.string.metodo_edo_refinamiento
+    MetodoId.EDO_COMPARATIVA -> R.string.metodo_edo_comparativa
 }
