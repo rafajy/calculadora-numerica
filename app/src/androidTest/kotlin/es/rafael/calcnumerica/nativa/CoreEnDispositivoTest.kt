@@ -485,4 +485,14 @@ class CoreEnDispositivoTest {
         val disco = (es.rafael.calcnumerica.core.multi.IntegralMultiple.integrar(uno, listOf(lim(0.0, 2 * Math.PI), lim(0.0, 1.0)), es.rafael.calcnumerica.core.multi.Coordenadas.POLARES) as Resultado.Exito).valor.valor
         assertEquals(Math.PI, disco, 1e-13)
     }
+
+    @Test
+    fun laProyeccion3DYElOrdenDelPintorDanEnARTLoMismoQueEnLaJvm() {
+        val frente = es.rafael.calcnumerica.core.plot.Camara(0.0, 0.0, perspectiva = 0.0)
+        val p = frente.proyectar(1.0, 0.0, 1.0)
+        assertEquals(1.0, p[0], 1e-15); assertEquals(1.0, p[1], 1e-15); assertEquals(0.0, p[2], 1e-15)
+        assertEquals(listOf(2, 0, 3, 1), es.rafael.calcnumerica.core.plot.OrdenPintor.orden(doubleArrayOf(-0.5, 0.9, -1.2, 0.1)).toList())
+        val s = (es.rafael.calcnumerica.core.plot.MallaSuperficie.muestrear(es.rafael.calcnumerica.core.deriv.FuncionMultivariable { kotlin.math.sin(it[0]) * kotlin.math.cos(it[1]) }, -Math.PI, Math.PI, -Math.PI, Math.PI, 60) as Resultado.Exito).valor
+        assertEquals(3600, s.fotograma(es.rafael.calcnumerica.core.plot.Camara.Inicial).ordenCeldas.size)
+    }
 }

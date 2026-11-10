@@ -824,11 +824,36 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 5. Con una sola malla pedida (`maxNiveles = 1`) se da el valor sin error estimado y con un aviso; agotar las mallas sin cumplir la tolerancia es `NoConverge` con la mejor aproximación.
 6. Aviso de lint nuevo: «Gauss %d puntos», que lint querría como plural.
 
-### [ ] 12B · Gráficos 3D (1-2)
+### [x] 12B · Gráficos 3D (1-2) — hecha el 2026-11-10
 - **Archivos:** `core/…/plot/{Proyeccion3D,MallaSuperficie,Curva3D,OrdenPintor}.kt`, `ui/graficos3d/*`.
 - **Pruebas:** proyección de puntos conocidos; orden de pintor; muestreo cancelable; marco < 32 ms con malla de 60×60 en emulador.
 - **Casos:** `z=sin(x)cos(y)`, `z=x^2-y^2`, hélice `(cos t, sin t, t)`.
 - **APK:** superficies y curvas con giro y zoom.
+
+**Resultado de la fase 12B**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1899 pruebas en `:core` y 319 en `:app`; lint sin errores (20 avisos: los 19 de la base y un «UseKtx»); en dispositivo 241 de 241 en API 24 y en API 37 (`TresDUiTest` 2, `TresDDisenoTest` 1 en tres tamaños × 2 tipos, `TresDRendimientoTest` 1 y una prueba nueva en `CoreEnDispositivoTest`: proyección y orden del pintor en ART). La primera pasada en API 24 encontró un fallo real (ver la decisión 6); tras corregirlo se repitió la verificación entera.
+- **Cámara y proyección** (`Camara`): el cubo normalizado [−1, 1]³ se gira un azimut alrededor de z y se inclina una elevación (0 de frente, π/2 desde arriba), con proyección ortográfica o con una perspectiva suave (1/(1 − p·profundidad)), y zoom. **Proyección de puntos conocidos**: los ejes de frente, desde arriba y girados 90°; la rotación conserva las normas; con perspectiva, lo cercano se ve más grande.
+- **Orden del pintor** (`OrdenPintor`): las celdas se pintan de la más lejana a la más cercana por su profundidad media, ordenadas con claves Long sin cajas. Un plano inclinado visto desde arriba se pinta de abajo arriba, y desde abajo al revés.
+- **Superficies** (`MallaSuperficie`, `Superficie3D`):
+  - z = f(x, y) en una malla de hasta 200×200 celdas, muestreada fila a fila (**cancelable**);
+  - un nodo no definido deja un **hueco** (la semiesfera √(1 − x² − y²) solo se dibuja sobre el disco);
+  - un polo no aplasta el dibujo (ventana robusta en z con aviso);
+  - el fotograma son dos triángulos por celda, en orden del pintor, con el color de viridis según la altura por 0,35 + 0,65·|n·L| (luz fija en la vista), más la caja con los nombres y los extremos de cada eje.
+- **Curvas** (`Curva3D`): (x(t), y(t), z(t)) en N puntos (cancelable), segmentos coloreados por t, cortes donde no está definida. La **hélice** cumple x² + y² = 1 en sus 400 puntos.
+- **Rendimiento**: en la JVM un fotograma de 60×60 se calcula en < 10 ms. En el emulador API 37, proyectar, ordenar, sombrear y dibujar en un Bitmap de 1000×1000 da una **mediana de 7,8 ms** (máximo 15,6 ms), frente a los 32 ms del plan (11 ms en API 24).
+- **Módulo «Gráficos 3D»** (nivel Avanzado, ahora disponible en el catálogo):
+  - superficie o curva, con los tres casos del plan como ejemplos (sin x·cos y, x² − y², la hélice);
+  - **arrastrar gira, pellizcar acerca, doble toque vuelve a la vista inicial**, más los botones «Vista inicial», «+» y «−»;
+  - el giro no vuelve a muestrear: solo recalcula el fotograma;
+  - la tarjeta permite guardar la malla (x, y, z) o la curva (t, x, y, z) como tabla.
+
+**Decisiones y desviaciones de 12B**
+1. **Renderizador propio en la app** (`RenderizadorTresD`) en vez de primitivas de `PlotScene`: `:core` entrega los triángulos ya proyectados y ordenados (probados en la JVM) y la app los pinta en un `Canvas` de Android, igual que el renderizador 2D (sirve para la pantalla, un Bitmap y un PDF). Los triángulos van con `drawVertices` y colores por vértice; en un lienzo **acelerado por hardware de Android < 10**, que no admite esos colores, cada celda se dibuja con un `Path`, más lento pero igual.
+2. **Caja cúbica**: x, y, z (y en las curvas cada eje) se normalizan a [−1, 1] por separado; la escala real se lee en las etiquetas. La hélice de altura 4π se ve como un cubo, no como un tubo largo.
+3. **Orden del pintor por la profundidad media**: es exacto para superficies z = f(x, y) con celdas pequeñas; con pliegues muy bruscos dentro de una celda podría verse algún solape (no hay z-buffer).
+4. Sin `OrdenPintor.kt`/`Proyeccion3D.kt` separados del todo: la cámara, el orden, la caja y el mapa de color están en `Proyeccion3D.kt`; la superficie, en `MallaSuperficie.kt`, y la curva, en `Curva3D.kt`.
+5. Aviso de lint nuevo: «UseKtx» (`Canvas.withClip`) en el renderizador 3D, como los que ya tenía el 2D.
+6. **Fallo real hallado por la prueba de rendimiento en API 24**: `Canvas.drawVertices` abortaba la app (SIGABRT en `nativeDrawVertices`) porque Android 7-9 exige en la parte nativa un array de colores tan largo como el de coordenadas, aunque solo use la mitad. Se rellena el array; en API 24 la mediana es de 11 ms por fotograma.
 
 ### [ ] 13A · Conversor y cuaderno (1-2)
 - **Archivos:** `core/…/units/*`, `core/…/notebook/{Cuaderno,GrafoDependencias}.kt`, `ui/conversor/*`, `ui/cuaderno/*`, migración Room.

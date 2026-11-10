@@ -187,6 +187,12 @@ enum class ParametroId {
     /** Los puntos de Gauss-Legendre por variable (3 o 5). */
     PUNTOS_GAUSS,
 
+    /** La función z = f(x, y) o las tres coordenadas x(t), y(t), z(t) de un gráfico 3D. */
+    FUNCION_3D,
+
+    /** Los nodos por lado de la malla (superficie) o los puntos (curva) de un gráfico 3D. */
+    RESOLUCION_3D,
+
     /** Los valores iniciales de los estados en t₀, en el orden en que aparecen (y, y′, …). */
     CONDICIONES_INICIALES,
 }
@@ -658,6 +664,13 @@ enum class MetodoId(
 
     /** Integral triple por Gauss-Legendre en producto tensorial con duplicación de subdivisiones. */
     MULTI_TRIPLE(Area.MULTI, Nivel.INTERMEDIO, MULTIPLE),
+
+    // ---------- gráficos 3D (fase 12B) ----------
+    /** Superficie z = f(x, y) en una malla, con orden del pintor y sombreado. */
+    GRAF3D_SUPERFICIE(Area.COMUN, Nivel.AVANZADO, setOf(ParametroId.FUNCION_3D, ParametroId.INTERVALO, ParametroId.RESOLUCION_3D)),
+
+    /** Curva (x(t), y(t), z(t)). */
+    GRAF3D_CURVA(Area.COMUN, Nivel.AVANZADO, setOf(ParametroId.FUNCION_3D, ParametroId.INTERVALO, ParametroId.RESOLUCION_3D)),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

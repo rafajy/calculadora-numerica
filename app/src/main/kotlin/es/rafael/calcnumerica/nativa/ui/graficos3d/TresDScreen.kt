@@ -1,0 +1,210 @@
+package es.rafael.calcnumerica.nativa.ui.graficos3d
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.plot.Camara
+import es.rafael.calcnumerica.core.plot.Curva3D
+import es.rafael.calcnumerica.core.plot.Superficie3D
+import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.core.interp.FormulaLegible
+import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
+import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
+import es.rafael.calcnumerica.nativa.ui.graficos.TemaGrafico
+import es.rafael.calcnumerica.nativa.ui.raices.Motivo
+import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
+import java.util.Locale
+import kotlin.math.PI
+
+/** Módulo Gráficos 3D (SPEC §8): superficies z = f(x, y) y curvas (x(t), y(t), z(t)) con giro y zoom táctil. */
+@Composable
+fun TresDScreen(onVolver: () -> Unit, viewModel: TresDViewModel = viewModelConSesion { TresDViewModel(it) }) {
+    val estado by viewModel.estado.collectAsState()
+    TresDContenido(
+        estado = estado,
+        onEntrada = viewModel::cambiar,
+        onCalcular = viewModel::calcular,
+        onCancelar = viewModel::cancelar,
+        onEjemplo = viewModel::ejemplo,
+        onGirar = viewModel::girar,
+        onAcercar = viewModel::acercar,
+        onVistaInicial = viewModel::vistaInicial,
+        guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
+        onVolver = onVolver,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun TresDContenido(
+    estado: EstadoTresD,
+    onEntrada: (EntradaTresD) -> Unit,
+    onCalcular: () -> Unit,
+    onCancelar: () -> Unit,
+    onEjemplo: (EjemploTresD) -> Unit,
+    onGirar: (Double, Double) -> Unit,
+    onAcercar: (Double) -> Unit,
+    onVistaInicial: () -> Unit,
+    guardar: AccionGuardar?,
+    onVolver: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val e = estado.entrada
+    val error = estado.salida as? SalidaTresD.ErrorEntrada
+    @Composable
+    fun campo(etiqueta: Int, valor: String, tag: String, culpable: CampoTresD, mod: Modifier = Modifier, alCambiar: (String) -> Unit) {
+        CampoTexto(
+            etiqueta = stringResource(etiqueta), valor = valor, etiquetaTest = tag, modifier = mod,
+            mensajeError = error?.takeIf { it.campo == culpable }?.let { textoDelError(it) }, etiquetaError = "td_error_entrada", alCambiar = alCambiar,
+        )
+    }
+    Scaffold(
+        modifier = modifier.testTag("pantalla_3d"),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.td_titulo)) },
+                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
+            )
+        },
+    ) { relleno ->
+        Column(
+            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (t in TipoTresD.entries) FilterChip(
+                    selected = e.tipo == t, onClick = { onEntrada(e.copy(tipo = t)) },
+                    label = { Text(stringResource(if (t == TipoTresD.SUPERFICIE) R.string.td_superficie else R.string.td_curva), fontSize = 12.sp) },
+                    modifier = Modifier.testTag("td_tipo_${t.name.lowercase()}"),
+                )
+            }
+            Text(stringResource(R.string.td_ejemplos), style = MaterialTheme.typography.labelMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (ej in EjemploTresD.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("td_ej_${ej.name.lowercase()}"))
+            }
+            if (e.tipo == TipoTresD.SUPERFICIE) {
+                campo(R.string.td_funcion, e.funcion, "td_funcion", CampoTresD.FUNCION) { onEntrada(e.copy(funcion = it)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    campo(R.string.td_x_min, e.xMin, "td_x_min", CampoTresD.X_MIN, Modifier.weight(1f)) { onEntrada(e.copy(xMin = it)) }
+                    campo(R.string.td_x_max, e.xMax, "td_x_max", CampoTresD.X_MAX, Modifier.weight(1f)) { onEntrada(e.copy(xMax = it)) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    campo(R.string.td_y_min, e.yMin, "td_y_min", CampoTresD.Y_MIN, Modifier.weight(1f)) { onEntrada(e.copy(yMin = it)) }
+                    campo(R.string.td_y_max, e.yMax, "td_y_max", CampoTresD.Y_MAX, Modifier.weight(1f)) { onEntrada(e.copy(yMax = it)) }
+                }
+                campo(R.string.td_malla, e.malla, "td_malla", CampoTresD.MALLA) { onEntrada(e.copy(malla = it)) }
+            } else {
+                campo(R.string.td_fx, e.fx, "td_fx", CampoTresD.FX) { onEntrada(e.copy(fx = it)) }
+                campo(R.string.td_fy, e.fy, "td_fy", CampoTresD.FY) { onEntrada(e.copy(fy = it)) }
+                campo(R.string.td_fz, e.fz, "td_fz", CampoTresD.FZ) { onEntrada(e.copy(fz = it)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    campo(R.string.td_t0, e.t0, "td_t0", CampoTresD.T0, Modifier.weight(1f)) { onEntrada(e.copy(t0 = it)) }
+                    campo(R.string.td_t1, e.t1, "td_t1", CampoTresD.T1, Modifier.weight(1f)) { onEntrada(e.copy(t1 = it)) }
+                }
+                campo(R.string.td_puntos, e.puntos, "td_puntos", CampoTresD.PUNTOS) { onEntrada(e.copy(puntos = it)) }
+            }
+            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("td_dibujar")) { Text(stringResource(R.string.td_dibujar), maxLines = 1) }
+            if (estado.enCurso) {
+                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("td_progreso"))
+                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("td_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
+            }
+            (estado.salida as? SalidaTresD.Terminada)?.let { s ->
+                val valor = (s.resultado as? Resultado.Exito)?.valor
+                if (valor is Superficie3D || valor is Curva3D) {
+                    Lienzo3D(valor, estado.camara, onGirar, onAcercar, onVistaInicial)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = onVistaInicial, modifier = Modifier.testTag("td_vista_inicial")) { Text(stringResource(R.string.td_vista_inicial), maxLines = 1) }
+                        OutlinedButton(onClick = { onAcercar(1.25) }, modifier = Modifier.testTag("td_acercar")) { Text(stringResource(R.string.td_mas)) }
+                        OutlinedButton(onClick = { onAcercar(0.8) }, modifier = Modifier.testTag("td_alejar")) { Text(stringResource(R.string.td_menos)) }
+                    }
+                    Text(stringResource(R.string.td_gestos), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                ResultadoCard(s.resultado, s.duracionMs, sufijo = "_td", guardar = guardar)
+            }
+        }
+    }
+}
+
+/** El lienzo: arrastrar gira (azimut y elevación), pellizcar acerca, doble toque vuelve a la vista inicial. */
+@Composable
+private fun Lienzo3D(valor: Any, camara: Camara, onGirar: (Double, Double) -> Unit, onAcercar: (Double) -> Unit, onVistaInicial: () -> Unit) {
+    val oscuro = isSystemInDarkTheme()
+    val girar by rememberUpdatedState(onGirar)
+    val acercar by rememberUpdatedState(onAcercar)
+    val inicial by rememberUpdatedState(onVistaInicial)
+    val formato = remember { { v: Double -> FormulaLegible.corto(v).replace('.', ',').replace('-', '−') } }
+    val descripcion = stringResource(R.string.td_descripcion)
+    val vista = String.format(Locale.ROOT, "azimut %.0f°, elevación %.0f°, zoom %.2f", Math.toDegrees(camara.azimut), Math.toDegrees(camara.elevacion), camara.zoom)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val lado = min(maxWidth, 420.dp)
+        Canvas(
+            Modifier.fillMaxWidth().height(lado).testTag("td_lienzo")
+                .semantics { contentDescription = descripcion; stateDescription = vista }
+                .pointerInput(Unit) {
+                    detectTransformGestures { _, pan, zoom, _ ->
+                        girar(-pan.x / size.width * PI, pan.y / size.height * PI)
+                        if (zoom != 1f) acercar(zoom.toDouble())
+                    }
+                }
+                .pointerInput(Unit) { detectTapGestures(onDoubleTap = { inicial() }) },
+        ) {
+            val sup = (valor as? Superficie3D)?.fotograma(camara)
+            val cur = (valor as? Curva3D)?.fotograma(camara)
+            drawIntoCanvas { RenderizadorTresD.dibujar(it.nativeCanvas, sup, cur, size.width, size.height, density, if (oscuro) TemaGrafico.Oscuro else TemaGrafico.Claro, formato) }
+        }
+    }
+}
+
+@Composable
+private fun textoDelError(e: SalidaTresD.ErrorEntrada): String {
+    val motivo = when (val m = e.motivo) {
+        Motivo.Falta -> stringResource(R.string.rz_falta)
+        Motivo.NoEsNumero -> stringResource(R.string.rz_no_numero)
+        Motivo.NoEsEntero -> stringResource(R.string.rz_no_entero)
+        is Motivo.Texto -> m.mensaje
+    }
+    return stringResource(R.string.rz_error_campo, stringResource(e.campo.nombre), motivo)
+}

@@ -1150,4 +1150,44 @@
     <string name="mu_tolerancia">Tolerancia relativa</string>
     <string name="mu_calcular">Integrar</string>
     <string name="mu_tabla_mallas">Mallas (subdivisiones por variable, nodos, integral, diferencia)</string>
+    <!-- Gráficos 3D (fase 12B) -->
+    <string name="metodo_graf3d_superficie">Superficie z = f(x, y)</string>
+    <string name="metodo_graf3d_curva">Curva (x(t), y(t), z(t))</string>
+    <string name="td_titulo">Gráficos 3D</string>
+    <string name="td_superficie">Superficie z = f(x, y)</string>
+    <string name="td_curva">Curva en el espacio</string>
+    <string name="td_ejemplos">Ejemplos</string>
+    <string name="td_ej_ondas">sin(x)·cos(y)</string>
+    <string name="td_ej_silla">x² − y²</string>
+    <string name="td_ej_helice">Hélice (cos t, sin t, t)</string>
+    <string name="td_campo_funcion">z = f(x, y)</string>
+    <string name="td_campo_x_min">x mín</string>
+    <string name="td_campo_x_max">x máx</string>
+    <string name="td_campo_y_min">y mín</string>
+    <string name="td_campo_y_max">y máx</string>
+    <string name="td_campo_malla">Malla</string>
+    <string name="td_campo_fx">x(t)</string>
+    <string name="td_campo_fy">y(t)</string>
+    <string name="td_campo_fz">z(t)</string>
+    <string name="td_campo_t0">t₀</string>
+    <string name="td_campo_t1">t₁</string>
+    <string name="td_campo_puntos">Puntos</string>
+    <string name="td_funcion">z = f(x, y)</string>
+    <string name="td_x_min">x mín</string>
+    <string name="td_x_max">x máx</string>
+    <string name="td_y_min">y mín</string>
+    <string name="td_y_max">y máx</string>
+    <string name="td_malla">Nodos por lado de la malla (2 a 200)</string>
+    <string name="td_fx">x(t)</string>
+    <string name="td_fy">y(t)</string>
+    <string name="td_fz">z(t)</string>
+    <string name="td_t0">t₀</string>
+    <string name="td_t1">t₁</string>
+    <string name="td_puntos">Puntos de la curva</string>
+    <string name="td_dibujar">Dibujar</string>
+    <string name="td_vista_inicial">Vista inicial</string>
+    <string name="td_mas">+</string>
+    <string name="td_menos">−</string>
+    <string name="td_gestos">Arrastra para girar, pellizca para acercar o alejar; doble toque: vista inicial.</string>
+    <string name="td_descripcion">Gráfico 3D</string>
 </resources>
