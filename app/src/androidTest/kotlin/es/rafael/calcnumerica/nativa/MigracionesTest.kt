@@ -6,7 +6,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import es.rafael.calcnumerica.core.expr.DefinicionGuardada
+import es.rafael.calcnumerica.core.notebook.TipoCelda
 import es.rafael.calcnumerica.nativa.datos.AlmacenRoom
+import es.rafael.calcnumerica.nativa.datos.CeldaGuardada
 import es.rafael.calcnumerica.nativa.datos.AppDatabase
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -20,7 +22,7 @@ import org.junit.runner.RunWith
  * `app/schemas/` (Room lo genera al compilar) y aquí se usa para crear la base de datos TAL COMO ESTABA en esa versión,
  * meterle datos y comprobar que la versión actual los lee. Con la versión 1 no hay migraciones todavía: se comprueba
  * que el esquema exportado es el que Room espera y que sus datos se leen. Al subir de versión: añadir aquí la prueba
- * de la migración N → N+1.
+ * de la migración N → N+1 (hay la 1 → 2 y la 2 → 3).
  */
 @RunWith(AndroidJUnit4::class)
 class MigracionesTest {
@@ -79,5 +81,29 @@ class MigracionesTest {
         ayudante.createDatabase(nombre, 2).close()
         ayudante.runMigrationsAndValidate(nombre, 2, true).close()
         ApplicationProvider.getApplicationContext<android.content.Context>().deleteDatabase(nombre)
+    }
+
+    @Test
+    fun laVersion2MigraALaVersion3ConSusDatosYUnCuadernoVacio() = runBlocking {
+        ayudante.createDatabase(nombre, 2).apply {
+            execSQL("INSERT INTO proyectos (id, nombre, modoAngulo, creado, modificado) VALUES (1, 'Proyecto 1', 'GRADOS', 0, 0)")
+            execSQL("INSERT INTO ajustes (clave, valor) VALUES ('proyecto_activo', '1')")
+            execSQL("INSERT INTO variables (proyectoId, nombre, tipo, fuente, valorJson, orden) VALUES (1, 'a', 'VIVA', '3+4', NULL, 0)")
+            close()
+        }
+        // 2 → 3: contra el esquema exportado 3.json (la tabla del cuaderno)
+        ayudante.runMigrationsAndValidate(nombre, 3, true, *AppDatabase.MIGRACIONES).close()
+        val db = AppDatabase.constructor(ApplicationProvider.getApplicationContext(), nombre).build()
+        try {
+            val almacen = AlmacenRoom(db)
+            assertEquals(listOf<DefinicionGuardada>(DefinicionGuardada.VariableViva("a", "3+4")), almacen.cargarDefiniciones(1L))
+            assertTrue(almacen.cargarCuaderno(1L).isEmpty())
+            val celdas = listOf(CeldaGuardada(TipoCelda.NOTA, "título ñ"), CeldaGuardada(TipoCelda.EXPRESION, "b = a*2"))
+            almacen.guardarCuaderno(1L, celdas)
+            assertEquals(celdas, almacen.cargarCuaderno(1L))
+        } finally {
+            db.close()
+            ApplicationProvider.getApplicationContext<android.content.Context>().deleteDatabase(nombre)
+        }
     }
 }

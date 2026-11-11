@@ -3,6 +3,7 @@ package es.rafael.calcnumerica.nativa.datos
 import androidx.room.withTransaction
 import es.rafael.calcnumerica.core.expr.DefinicionGuardada
 import es.rafael.calcnumerica.core.expr.ModoAngulo
+import es.rafael.calcnumerica.core.notebook.TipoCelda
 
 /** [AlmacenSesion] sobre Room. Un dato ilegible (texto corrupto) se omite en vez de tumbar la carga. */
 class AlmacenRoom(private val db: AppDatabase, private val reloj: () -> Long = System::currentTimeMillis) : AlmacenSesion {
@@ -32,6 +33,7 @@ class AlmacenRoom(private val db: AppDatabase, private val reloj: () -> Long = S
             db.variables().borrarTodas(id)
             db.funciones().borrarTodas(id)
             db.recientes().borrarTodos(id)
+            db.cuaderno().borrarTodas(id)
             db.proyectos().borrar(id)
         }
     }
@@ -89,8 +91,21 @@ class AlmacenRoom(private val db: AppDatabase, private val reloj: () -> Long = S
         }
     }
 
+    override suspend fun cargarCuaderno(proyecto: Long): List<CeldaGuardada> = db.cuaderno().todas(proyecto).map {
+        CeldaGuardada(if (it.tipo == TipoCelda.NOTA.name) TipoCelda.NOTA else TipoCelda.EXPRESION, it.texto)
+    }
+
+    override suspend fun guardarCuaderno(proyecto: Long, celdas: List<CeldaGuardada>) {
+        val filas = celdas.mapIndexed { orden, c -> CeldaCuadernoEntidad(proyecto, orden, c.tipo.name, c.texto) }
+        db.withTransaction {
+            db.cuaderno().borrarTodas(proyecto)
+            db.cuaderno().insertar(filas)
+        }
+    }
+
     override suspend fun borrarTodo() {
         db.withTransaction {
+            db.cuaderno().borrarTodasLasDeTodos()
             db.variables().borrarTodasLasDeTodos()
             db.funciones().borrarTodasLasDeTodos()
             db.recientes().borrarTodosLosDeTodos()

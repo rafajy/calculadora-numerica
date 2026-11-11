@@ -51,6 +51,21 @@ interface RecientesDao {
 }
 
 @Dao
+interface CuadernoDao {
+    @Query("SELECT * FROM cuaderno WHERE proyectoId = :proyecto ORDER BY orden")
+    suspend fun todas(proyecto: Long): List<CeldaCuadernoEntidad>
+
+    @Query("DELETE FROM cuaderno WHERE proyectoId = :proyecto")
+    suspend fun borrarTodas(proyecto: Long)
+
+    @Query("DELETE FROM cuaderno")
+    suspend fun borrarTodasLasDeTodos()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertar(celdas: List<CeldaCuadernoEntidad>)
+}
+
+@Dao
 interface ProyectosDao {
     @Query("SELECT * FROM proyectos ORDER BY id")
     suspend fun todos(): List<ProyectoEntidad>

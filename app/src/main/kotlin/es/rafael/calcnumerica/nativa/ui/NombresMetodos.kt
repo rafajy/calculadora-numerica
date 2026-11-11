@@ -155,4 +155,6 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.MULTI_TRIPLE -> R.string.metodo_multi_triple
     MetodoId.GRAF3D_SUPERFICIE -> R.string.metodo_graf3d_superficie
     MetodoId.GRAF3D_CURVA -> R.string.metodo_graf3d_curva
+    MetodoId.CONVERSOR_UNIDADES -> R.string.metodo_conversor_unidades
+    MetodoId.CUADERNO -> R.string.metodo_cuaderno
 }

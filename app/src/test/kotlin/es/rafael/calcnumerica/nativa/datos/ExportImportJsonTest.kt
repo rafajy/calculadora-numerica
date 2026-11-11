@@ -4,6 +4,7 @@ import es.rafael.calcnumerica.core.common.Exacto
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.expr.DefinicionGuardada
 import es.rafael.calcnumerica.core.expr.ModoAngulo
+import es.rafael.calcnumerica.core.notebook.TipoCelda
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -32,7 +33,7 @@ class ExportImportJsonTest {
     @Test
     fun `ida y vuelta conserva todo, con la version de formato`() {
         val texto = ExportImportJson.codificar(proyecto)
-        assertTrue("\"version\": 1" in texto && ExportImportJson.FORMATO in texto)
+        assertTrue("\"version\": 2" in texto && ExportImportJson.FORMATO in texto)
         val leido = ExportImportJson.decodificar(texto)
         assertEquals(proyecto.nombre, leido.nombre)
         assertEquals(ModoAngulo.GRADOS, leido.modoAngulo)
@@ -53,8 +54,8 @@ class ExportImportJsonTest {
 
     @Test
     fun `rechaza una version de formato futura con un mensaje claro`() {
-        val m = invalido(json(version = 2))
-        assertTrue(m, "más nueva" in m && "2" in m)
+        val m = invalido(json(version = 3))
+        assertTrue(m, "más nueva" in m && "3" in m)
         assertTrue("versión" in invalido(json(version = 0)))
         assertTrue("versión" in invalido("""{"formato":"${ExportImportJson.FORMATO}","nombre":"P"}"""))
     }
@@ -103,5 +104,35 @@ class ExportImportJsonTest {
         val texto = ExportImportJson.codificar(ProyectoExportado("grande", ModoAngulo.RADIANES, listOf(DefinicionGuardada.VariableFija("g", m))))
         assertTrue(texto.length < ExportImportJson.MAX_CARACTERES)
         assertEquals(m, ((ExportImportJson.decodificar(texto).definiciones[0]) as DefinicionGuardada.VariableFija).valor)
+    }
+
+    // ---------- cuaderno (versión 2 del formato, fase 13A) ----------
+
+    @Test
+    fun `el cuaderno va y vuelve en el archivo, con sus notas`() {
+        val cuaderno = listOf(
+            CeldaGuardada(TipoCelda.NOTA, "Datos: «ñ», acentos y\nvarias líneas"),
+            CeldaGuardada(TipoCelda.EXPRESION, "a = 2"),
+            CeldaGuardada(TipoCelda.EXPRESION, ""),
+            CeldaGuardada(TipoCelda.EXPRESION, "f(x) = x^2 + a"),
+        )
+        val leido = ExportImportJson.decodificar(ExportImportJson.codificar(ProyectoExportado("C", ModoAngulo.RADIANES, emptyList(), cuaderno = cuaderno)))
+        assertEquals(cuaderno, leido.cuaderno)
+    }
+
+    @Test
+    fun `un archivo de la version 1 se sigue leyendo, sin cuaderno`() {
+        val leido = ExportImportJson.decodificar(json(version = 1))
+        assertTrue(leido.cuaderno.isEmpty())
+    }
+
+    @Test
+    fun `rechaza un cuaderno demasiado grande o con celdas desconocidas`() {
+        fun conCuaderno(celdas: String) = """{"formato":"${ExportImportJson.FORMATO}","version":2,"nombre":"P","modoAngulo":"RADIANES","variables":[],"funciones":[],"recientes":[],"cuaderno":$celdas}"""
+        val muchas = (1..ExportImportJson.MAX_CELDAS + 1).joinToString(",", "[", "]") { """{"tipo":"expresion","texto":"$it"}""" }
+        assertTrue("250" in invalido(conCuaderno(muchas)))
+        assertTrue("tipo" in invalido(conCuaderno("""[{"tipo":"grafico","texto":"x"}]""")))
+        assertTrue("texto" in invalido(conCuaderno("""[{"tipo":"nota"}]""")))
+        assertEquals(1, ExportImportJson.decodificar(conCuaderno("""[{"tipo":"nota","texto":"hola"}]""")).cuaderno.size)
     }
 }

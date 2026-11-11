@@ -4,6 +4,8 @@ import es.rafael.calcnumerica.core.expr.Contexto
 import es.rafael.calcnumerica.core.expr.DefinicionGuardada
 import es.rafael.calcnumerica.core.expr.Interprete
 import es.rafael.calcnumerica.core.expr.ModoAngulo
+import es.rafael.calcnumerica.core.notebook.Cuaderno
+import es.rafael.calcnumerica.core.notebook.TipoCelda
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -23,6 +25,7 @@ class ProyectoExportado(
     val modoAngulo: ModoAngulo,
     val definiciones: List<DefinicionGuardada>,
     val recientes: List<Reciente> = emptyList(),
+    val cuaderno: List<CeldaGuardada> = emptyList(),
 )
 
 /** Un archivo de proyecto no válido; [message] está en español y se muestra tal cual. */
@@ -38,12 +41,14 @@ class ImportacionInvalida(mensaje: String) : Exception(mensaje)
  */
 object ExportImportJson {
     const val FORMATO = "calculadora-numerica-proyecto"
-    const val VERSION = 1
+    /** 1: fases 2C a 12B; 2: añade el cuaderno (fase 13A). Un archivo de la versión 1 se sigue leyendo (sin cuaderno). */
+    const val VERSION = 2
 
     /** Más grande que esto no es un proyecto razonable (los valores grandes, p. ej. matrices de 500×500, caben de sobra). */
     const val MAX_CARACTERES = 5_000_000
     const val MAX_DEFINICIONES = 10_000
     const val MAX_RECIENTES = 50
+    const val MAX_CELDAS = Cuaderno.MAX_CELDAS
     private const val MAX_TEXTO = 20_000
 
     private val formateador = Json { prettyPrint = true }
@@ -87,6 +92,17 @@ object ExportImportJson {
             put("variables", JsonArray(variables))
             put("funciones", JsonArray(funciones))
             put("recientes", JsonArray(recientes))
+            put(
+                "cuaderno",
+                JsonArray(
+                    p.cuaderno.map { c ->
+                        buildJsonObject {
+                            put("tipo", if (c.tipo == TipoCelda.NOTA) "nota" else "expresion")
+                            put("texto", c.texto)
+                        }
+                    },
+                ),
+            )
         }
         return formateador.encodeToString(JsonElement.serializer(), raiz)
     }
@@ -166,10 +182,24 @@ object ExportImportJson {
             )
         }
 
+        val celdas = raiz["cuaderno"]?.jsonArray ?: JsonArray(emptyList())
+        if (celdas.size > MAX_CELDAS) throw ImportacionInvalida("el cuaderno tiene más de $MAX_CELDAS celdas")
+        val cuaderno = celdas.map { e ->
+            val o = e.jsonObject
+            val tipo = when (val t = o["tipo"]?.jsonPrimitive?.contentOrNull) {
+                "nota" -> TipoCelda.NOTA
+                "expresion" -> TipoCelda.EXPRESION
+                else -> throw ImportacionInvalida("una celda del cuaderno tiene un tipo desconocido («$t»)")
+            }
+            val t = o["texto"]?.jsonPrimitive?.contentOrNull ?: throw ImportacionInvalida("una celda del cuaderno no tiene texto")
+            if (t.length > MAX_TEXTO) throw ImportacionInvalida("una celda del cuaderno es demasiado larga")
+            CeldaGuardada(tipo, t)
+        }
+
         // las expresiones se leen de verdad y los ciclos se detectan: lo que no se pueda restaurar se rechaza
         val omitidas = Interprete().restaurar(definiciones)
         if (omitidas.isNotEmpty()) throw ImportacionInvalida("no se pueden leer o forman un ciclo: ${omitidas.joinToString(", ")}")
-        return ProyectoExportado(nombre, modo, definiciones, recientes)
+        return ProyectoExportado(nombre, modo, definiciones, recientes, cuaderno)
     }
 
     private fun nombreValido(o: JsonObject): String {

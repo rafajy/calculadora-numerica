@@ -6,7 +6,8 @@ import androidx.room.PrimaryKey
 
 /**
  * Tablas de la base de datos. Variables, funciones y recientes llevan `proyectoId` desde la versión 1 (todo era del
- * proyecto [PROYECTO_PREDETERMINADO]); la versión 2 (fase 2C) añade la tabla de proyectos y los ajustes.
+ * proyecto [PROYECTO_PREDETERMINADO]); la versión 2 (fase 2C) añade la tabla de proyectos y los ajustes,
+ * y la 3 (fase 13A) la del cuaderno.
  */
 const val PROYECTO_PREDETERMINADO = 1L
 
@@ -59,6 +60,15 @@ data class RecienteEntidad(
     val expresion: String?,
     val fijado: Boolean,
     @ColumnInfo(defaultValue = "0") val orden: Int,
+)
+
+/** Una celda del cuaderno (fase 13A, base de datos v3): [tipo] `EXPRESION` o `NOTA`, en su [orden] de pantalla. */
+@Entity(tableName = "cuaderno", primaryKeys = ["proyectoId", "orden"])
+data class CeldaCuadernoEntidad(
+    val proyectoId: Long,
+    val orden: Int,
+    val tipo: String,
+    val texto: String,
 )
 
 object TipoVariable {

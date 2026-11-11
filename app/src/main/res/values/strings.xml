@@ -1153,6 +1153,8 @@
     <!-- Gráficos 3D (fase 12B) -->
     <string name="metodo_graf3d_superficie">Superficie z = f(x, y)</string>
     <string name="metodo_graf3d_curva">Curva (x(t), y(t), z(t))</string>
+    <string name="metodo_conversor_unidades">Conversión de unidades</string>
+    <string name="metodo_cuaderno">Cuaderno</string>
     <string name="td_titulo">Gráficos 3D</string>
     <string name="td_superficie">Superficie z = f(x, y)</string>
     <string name="td_curva">Curva en el espacio</string>
@@ -1190,4 +1192,68 @@
     <string name="td_menos">−</string>
     <string name="td_gestos">Arrastra para girar, pellizca para acercar o alejar; doble toque: vista inicial.</string>
     <string name="td_descripcion">Gráfico 3D</string>
+    <!-- Conversor de unidades (fase 13A) -->
+    <string name="cv_titulo">Conversor de unidades</string>
+    <string name="cv_magnitud">Magnitud</string>
+    <string name="cv_valor">Valor</string>
+    <string name="cv_ayuda_valor">Admite expresiones y variables: 5/9, 2*pi, sqrt(2), r…</string>
+    <string name="cv_de">De</string>
+    <string name="cv_a">A</string>
+    <string name="cv_intercambiar">⇄</string>
+    <string name="cv_convertir">Convertir</string>
+    <string name="cv_igualdad">%1$s %2$s = %3$s %4$s</string>
+    <string name="cv_unidad_item">%1$s — %2$s</string>
+    <string name="cv_todas">En todas las unidades</string>
+    <string name="mag_longitud">Longitud</string>
+    <string name="mag_superficie">Superficie</string>
+    <string name="mag_volumen">Volumen</string>
+    <string name="mag_masa">Masa</string>
+    <string name="mag_temperatura">Temperatura</string>
+    <string name="mag_diferencia_temperatura">Diferencia de temperatura</string>
+    <string name="mag_tiempo">Tiempo</string>
+    <string name="mag_velocidad">Velocidad</string>
+    <string name="mag_aceleracion">Aceleración</string>
+    <string name="mag_fuerza">Fuerza</string>
+    <string name="mag_presion">Presión</string>
+    <string name="mag_energia">Energía</string>
+    <string name="mag_potencia">Potencia</string>
+    <string name="mag_angulo">Ángulo</string>
+    <string name="mag_frecuencia">Frecuencia</string>
+    <string name="mag_informacion">Información digital (decimal y binaria)</string>
+    <string name="mag_densidad">Densidad</string>
+    <string name="mag_caudal">Caudal</string>
+    <string name="mag_concentracion_molar">Concentración molar</string>
+    <string name="mag_corriente">Corriente eléctrica</string>
+    <string name="mag_tension">Tensión eléctrica</string>
+    <string name="mag_resistencia">Resistencia eléctrica</string>
+    <string name="mag_carga">Carga eléctrica</string>
+
+    <!-- Cuaderno (fase 13A) -->
+    <string name="cu_titulo">Cuaderno</string>
+    <string name="cu_explicacion">Cada celda es una expresión (2*a), una variable (a = 3) o una función (f(x) = x^2). Al cambiar una celda se recalculan solo las que dependen de ella, estén donde estén. Toca una celda para escribir.</string>
+    <string name="cu_cuenta">Celdas: %1$d/%2$d</string>
+    <string name="cu_cuenta_recalculo">Celdas: %1$d/%2$d · último recálculo: %3$d</string>
+    <string name="cu_numero">[%1$d]</string>
+    <string name="cu_numero_nota">[%1$d] nota</string>
+    <string name="cu_editor_expresion">Expresión o definición</string>
+    <string name="cu_editor_nota">Nota</string>
+    <string name="cu_ayuda_editor">Una sola por celda; puede usar las variables y funciones del proyecto.</string>
+    <string name="cu_aplicar">Aplicar</string>
+    <string name="cu_vacia">(vacía: toca para escribir)</string>
+    <string name="cu_resultado">= %1$s</string>
+    <string name="cu_resultado_nombre">%1$s = %2$s</string>
+    <string name="cu_funcion">Función %1$s definida</string>
+    <string name="cu_pendiente">Pendiente de calcular…</string>
+    <string name="cu_guardar">Guardar</string>
+    <string name="cu_menu">⋮</string>
+    <string name="cu_insertar_debajo">Insertar una celda debajo</string>
+    <string name="cu_subir">Subir</string>
+    <string name="cu_bajar">Bajar</string>
+    <string name="cu_a_nota">Convertir en nota</string>
+    <string name="cu_a_expresion">Convertir en expresión</string>
+    <string name="cu_eliminar">Eliminar</string>
+    <string name="cu_anadir_expresion">+ Expresión</string>
+    <string name="cu_anadir_nota">+ Nota</string>
+    <string name="cu_recalcular_todo">Recalcular todo</string>
+    <string name="cu_limite">El cuaderno ya tiene 250 celdas, el máximo.</string>
 </resources>

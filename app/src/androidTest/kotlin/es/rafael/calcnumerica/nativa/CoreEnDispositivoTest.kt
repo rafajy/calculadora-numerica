@@ -17,6 +17,7 @@ import es.rafael.calcnumerica.core.expr.CompiladorReal
 import es.rafael.calcnumerica.core.expr.Interprete
 import es.rafael.calcnumerica.core.expr.ModoAngulo
 import es.rafael.calcnumerica.core.testutil.ReferenciasFunciones
+import es.rafael.calcnumerica.core.units.Magnitud as M
 import es.rafael.calcnumerica.core.testutil.assertCercano
 import es.rafael.calcnumerica.core.testutil.assertEnUlps
 import kotlin.test.assertEquals
@@ -494,5 +495,39 @@ class CoreEnDispositivoTest {
         assertEquals(listOf(2, 0, 3, 1), es.rafael.calcnumerica.core.plot.OrdenPintor.orden(doubleArrayOf(-0.5, 0.9, -1.2, 0.1)).toList())
         val s = (es.rafael.calcnumerica.core.plot.MallaSuperficie.muestrear(es.rafael.calcnumerica.core.deriv.FuncionMultivariable { kotlin.math.sin(it[0]) * kotlin.math.cos(it[1]) }, -Math.PI, Math.PI, -Math.PI, Math.PI, 60) as Resultado.Exito).valor
         assertEquals(3600, s.fotograma(es.rafael.calcnumerica.core.plot.Camara.Inicial).ordenCeldas.size)
+    }
+
+    @Test
+    fun elConversorYElCuadernoDanEnARTLoMismoQueEnLaJvm() {
+        // el conversor depende de Double.toString y de leer decimales: en ART deben dar el redondeo correcto
+        fun conv(v: Double, m: M, de: String, a: String) =
+            (es.rafael.calcnumerica.core.units.Conversor.convertir(v, m.unidad(de)!!, m.unidad(a)!!) as Resultado.Exito).valor.valor
+        assertEquals(77.0, conv(25.0, M.TEMPERATURA, "C", "F"))
+        assertEquals(3.6e6, conv(1.0, M.ENERGIA, "kWh", "J"))
+        assertEquals(10.0, conv(18.0, M.DIFERENCIA_TEMPERATURA, "dF", "dC"))
+        assertEquals(1024.0, conv(1.0, M.INFORMACION, "KiB", "B"))
+        assertEquals(1000.0, conv(1.0, M.INFORMACION, "kB", "B"))
+        assertEquals(1609.344, conv(1.0, M.LONGITUD, "mi", "m"))
+        assertEquals(101325.0, conv(1.0, M.PRESION, "atm", "Pa"))
+        assertEquals(100.0, conv(0.1, M.LONGITUD, "km", "m"))
+        assertEquals(Math.PI, conv(180.0, M.ANGULO, "deg", "rad"))
+        assertIs<Resultado.Fallo>(es.rafael.calcnumerica.core.units.Conversor.convertir(-300.0, M.TEMPERATURA.unidad("C")!!, M.TEMPERATURA.unidad("K")!!))
+        val rng = es.rafael.calcnumerica.core.common.Rng(7)
+        for (m in M.entries) for (de in m.unidades) for (a in m.unidades) {
+            val v = if (m == M.TEMPERATURA) conv(1.0 + 999.0 * rng.siguienteDouble(), m, "K", de.id) else 1e-6 + 1e6 * rng.siguienteDouble()
+            val vuelta = conv(conv(v, m, de.id, a.id), m, a.id, de.id)
+            assertTrue(Math.abs(vuelta - v) <= 8 * Math.ulp(if (m == M.TEMPERATURA) maxOf(Math.abs(v), 500.0) else v), "$m ${de.id} ${a.id}")
+        }
+        // el cuaderno: una cadena de 250 celdas y el recálculo de solo lo afectado
+        val c = es.rafael.calcnumerica.core.notebook.Cuaderno()
+        val T = es.rafael.calcnumerica.core.notebook.TipoCelda.EXPRESION
+        var celdas = (1..250).map { k -> es.rafael.calcnumerica.core.notebook.CeldaFuente(k.toLong(), T, if (k == 1) "c1 = 1" else "c$k = c${k - 1} + 1") }
+        c.sincronizar(celdas)
+        assertEquals(250, c.recalcular().size)
+        celdas = celdas.toMutableList().also { it[199] = it[199].copy(texto = "c200 = 0") }
+        c.sincronizar(celdas)
+        assertEquals(51, c.recalcular().size)
+        val ultima = c.estados[250L] as es.rafael.calcnumerica.core.notebook.EstadoCelda.Calculada
+        assertEquals(50.0, (ultima.valor as Valor.Escalar).valor)
     }
 }

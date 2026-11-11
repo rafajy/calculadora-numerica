@@ -25,12 +25,13 @@ class ProyectoRepositorio(private val almacen: AlmacenSesion) {
         return almacen.crearProyecto(nombreLibre(nombre), modoAngulo)
     }
 
-    /** Copia el proyecto [id] (variables, funciones, recientes y unidad de ángulo) con otro nombre. */
+    /** Copia el proyecto [id] (variables, funciones, recientes, cuaderno y unidad de ángulo) con otro nombre. */
     suspend fun duplicar(id: Long): Proyecto {
         val origen = almacen.proyectos().first { it.id == id }
         val copia = almacen.crearProyecto(nombreLibre("${origen.nombre} (copia)"), origen.modoAngulo)
         almacen.guardarDefiniciones(copia.id, almacen.cargarDefiniciones(id))
         almacen.guardarRecientes(copia.id, almacen.cargarRecientes(id))
+        almacen.guardarCuaderno(copia.id, almacen.cargarCuaderno(id))
         return copia
     }
 
@@ -54,7 +55,7 @@ class ProyectoRepositorio(private val almacen: AlmacenSesion) {
     /** El proyecto [id], tal como está guardado, como texto JSON. */
     suspend fun exportar(id: Long): String {
         val p = almacen.proyectos().first { it.id == id }
-        return ExportImportJson.codificar(ProyectoExportado(p.nombre, p.modoAngulo, almacen.cargarDefiniciones(id), almacen.cargarRecientes(id)))
+        return ExportImportJson.codificar(ProyectoExportado(p.nombre, p.modoAngulo, almacen.cargarDefiniciones(id), almacen.cargarRecientes(id), almacen.cargarCuaderno(id)))
     }
 
     /** Crea un proyecto NUEVO con el contenido de [texto]. Lanza [ImportacionInvalida] (sin cambiar nada) si no es válido. */
@@ -63,18 +64,28 @@ class ProyectoRepositorio(private val almacen: AlmacenSesion) {
         val nuevo = almacen.crearProyecto(nombreLibre(p.nombre), p.modoAngulo)
         almacen.guardarDefiniciones(nuevo.id, p.definiciones)
         almacen.guardarRecientes(nuevo.id, p.recientes)
+        almacen.guardarCuaderno(nuevo.id, p.cuaderno)
         return nuevo
     }
 
     /**
      * Fusiona el archivo [texto] en el proyecto [id] SIN sobrescribir nada: lo que choca de nombre se renombra (`a` → `a_2`, y
-     * sus referencias). Lanza [ImportacionInvalida] (sin cambiar nada) si el archivo no es válido.
+     * sus referencias). Las celdas del cuaderno importado se añaden al final del cuaderno del proyecto, con las referencias
+     * renombradas igual. Lanza [ImportacionInvalida] (sin cambiar nada) si el archivo no es válido o si el cuaderno juntado
+     * pasaría de [ExportImportJson.MAX_CELDAS] celdas.
      */
     suspend fun fusionar(id: Long, texto: String): ResultadoFusion {
         val importado = ExportImportJson.decodificar(texto)
         val actuales = almacen.cargarDefiniciones(id)
+        val cuaderno = almacen.cargarCuaderno(id)
+        if (cuaderno.size + importado.cuaderno.size > ExportImportJson.MAX_CELDAS) {
+            throw ImportacionInvalida("el cuaderno juntado tendría más de ${ExportImportJson.MAX_CELDAS} celdas (hay ${cuaderno.size} y se importan ${importado.cuaderno.size})")
+        }
         val fusion = Fusion.fusionar(actuales.map { it.nombre }.toSet(), importado.definiciones)
         almacen.guardarDefiniciones(id, actuales + fusion.definiciones)
+        if (importado.cuaderno.isNotEmpty()) {
+            almacen.guardarCuaderno(id, cuaderno + importado.cuaderno.map { it.copy(texto = Fusion.renombrarCelda(it.texto, fusion.renombradas)) })
+        }
         return ResultadoFusion(fusion.definiciones, fusion.renombradas)
     }
 }

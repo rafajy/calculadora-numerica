@@ -25,14 +25,14 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     SISTEMAS(Nivel.SIMPLE, R.string.mod_sistemas, RUTA_SISTEMAS),
     INTERPOLACION(Nivel.SIMPLE, R.string.mod_interpolacion, RUTA_INTERPOLACION),
     EXPLORADOR(Nivel.SIMPLE, R.string.mod_explorador),
-    CONVERSOR(Nivel.SIMPLE, R.string.mod_conversor),
+    CONVERSOR(Nivel.SIMPLE, R.string.mod_conversor, RUTA_CONVERSOR),
     OPTIMIZACION(Nivel.INTERMEDIO, R.string.mod_optimizacion, RUTA_OPTIMIZACION),
     EDO(Nivel.INTERMEDIO, R.string.mod_edo, RUTA_EDO),
     CONTORNO(Nivel.INTERMEDIO, R.string.mod_contorno, RUTA_CONTORNO),
     INTEGRALES_MULTIPLES(Nivel.INTERMEDIO, R.string.mod_integrales_multiples, RUTA_MULTIPLES),
     GRAFICOS_AVANZADOS(Nivel.INTERMEDIO, R.string.mod_graficos_avanzados),
     PROYECTOS(Nivel.INTERMEDIO, R.string.mod_proyectos, RUTA_PROYECTOS),
-    CUADERNO(Nivel.INTERMEDIO, R.string.mod_cuaderno),
+    CUADERNO(Nivel.INTERMEDIO, R.string.mod_cuaderno, RUTA_CUADERNO),
     PARAMETROS(Nivel.INTERMEDIO, R.string.mod_parametros),
     COMPARACIONES(Nivel.INTERMEDIO, R.string.mod_comparaciones),
     LABORATORIOS(Nivel.AVANZADO, R.string.mod_laboratorios, RUTA_LABORATORIO),
@@ -67,3 +67,5 @@ const val RUTA_EDO = "edo"
 const val RUTA_CONTORNO = "contorno"
 const val RUTA_MULTIPLES = "integrales_multiples"
 const val RUTA_GRAFICOS_3D = "graficos_3d"
+const val RUTA_CONVERSOR = "conversor"
+const val RUTA_CUADERNO = "cuaderno"

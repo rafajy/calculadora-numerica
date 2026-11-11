@@ -855,11 +855,50 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 5. Aviso de lint nuevo: «UseKtx» (`Canvas.withClip`) en el renderizador 3D, como los que ya tenía el 2D.
 6. **Fallo real hallado por la prueba de rendimiento en API 24**: `Canvas.drawVertices` abortaba la app (SIGABRT en `nativeDrawVertices`) porque Android 7-9 exige en la parte nativa un array de colores tan largo como el de coordenadas, aunque solo use la mitad. Se rellena el array; en API 24 la mediana es de 11 ms por fotograma.
 
-### [ ] 13A · Conversor y cuaderno (1-2)
+### [x] 13A · Conversor y cuaderno (1-2) — hecha el 2026-11-11
 - **Archivos:** `core/…/units/*`, `core/…/notebook/{Cuaderno,GrafoDependencias}.kt`, `ui/conversor/*`, `ui/cuaderno/*`, migración Room.
 - **Pruebas:** las 23 magnitudes con ida y vuelta; cero absoluto; 250 celdas; recálculo solo de lo afectado; ciclos rechazados.
 - **Referencia:** 25 °C = 77 °F; 1 kWh = 3.6e6 J; Δ18 °F = Δ10 °C; 1 KiB = 1024 B; 1 kB = 1000 B; 1 mi = 1609.344 m; 1 atm = 101325 Pa; -300 °C da error.
 - **APK:** conversor (admite expresiones) y cuaderno.
+
+**Resultado de la fase 13A**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1925 pruebas en `:core` y 334 en `:app`; lint sin errores (20 avisos, ninguno nuevo); en dispositivo 249 de 249 en API 37. En API 24 pasaron 248 de 249 a la primera: falló `ConversorUiTest`, porque buscaba una opción del menú de unidades antes de que su ventana se abriera (en Android 7 tarda un fotograma más). Corregida la espera, las cuatro clases nuevas (`ConversorUiTest` 2, `CuadernoUiTest` 2, `ConversorDisenoTest` y `CuadernoDisenoTest` en tres tamaños) pasan en los dos emuladores. Son nuevas también la migración 2 → 3 en `MigracionesTest` y la prueba del conversor y el cuaderno en `CoreEnDispositivoTest`.
+- **Conversor** (`core/units`): 23 magnitudes (las de SPEC §15) con 4 a 12 unidades cada una, definidas en DECIMAL EXACTO como relación afín con la unidad base, `base = (v + d)·m/q` (pie = 0,3048 m, libra = 0,45359237 kg, °F = K·9/5 − 459,67, grado = π/180 rad con π a 60 cifras…; BIPM 2019 y NIST SP 811). El valor se toma como el decimal que se escribe, la conversión se hace con 50 cifras y el resultado se redondea UNA sola vez al doble más cercano. Por eso las referencias del plan salen exactas: 25 °C = 77 °F, 1 kWh = 3,6·10⁶ J, Δ18 °F = Δ10 °C, 1 KiB = 1024 B, 1 kB = 1000 B, 1 mi = 1609,344 m, 1 atm = 101 325 Pa, y también 0,1 km = 100 m y 180° = π.
+- **Cero absoluto**: −300 °C es un error tipado que dice dónde está el cero en esa escala («(−273,15 °C)») y remite a «Diferencia de temperatura». El cero exacto se admite en las cuatro escalas, y una diferencia de temperatura sí puede ser negativa. Un resultado que no cabe en un doble también es un error, y uno que se queda por debajo de 2,2·10⁻³⁰⁸ lleva un aviso.
+- **Ida y vuelta** en todas las magnitudes y en TODOS los pares de unidades (12 valores con semilla en cada par, de 10⁻⁶ a 10⁶): el valor vuelve a menos de 8 ulp, y la conversión compuesta (de → base → a) coincide con la directa. Cada conversión lleva su comprobación de ida y vuelta en la tarjeta. Lo mismo se comprueba en ART (`CoreEnDispositivoTest`), porque depende de cómo se escribe y se lee un doble como decimal.
+- **Cuaderno** (`core/notebook`): hasta 250 celdas de expresiones y notas. Cada celda de expresión es una sentencia: una expresión, una variable (`a = 2`) o una función (`f(x) = x^2 + k`).
+  - **Recálculo reactivo por dependencias** (`GrafoDependencias`): Tarjan iterativo para los ciclos, Kahn con desempate por posición para el orden y cierre transitivo de los afectados. Al cambiar una celda se recalculan solo ella y las que usan, directa o indirectamente, un nombre que define o deja de definir. Con 250 celdas encadenadas: cambiar la primera recalcula 250, la 125 recalcula 126 y la última solo 1. Mover celdas no recalcula nada.
+  - El orden es el de las DEPENDENCIAS, no el de la pantalla: `total = precio * cantidad` puede ir encima de `precio = 2,5`.
+  - Las variables del cuaderno se guardan con su VALOR, así que recalcular una celda cuesta lo mismo esté donde esté en la cadena.
+  - **Errores de celda** (que no tumban al resto):
+    - ciclos (`a = b`, `b = a`, o `d = d + 1`) con su ruta, en todas las celdas del ciclo;
+    - un nombre definido en dos celdas: error en las dos;
+    - `Ans`/`e1…`, porque dependen del orden de la sesión;
+    - varias sentencias en una celda, nombres reservados y errores de sintaxis con su posición.
+    Quien use un nombre con error lo dice («usa «a», cuya celda tiene un error»).
+  - Ve las variables y funciones del PROYECTO, pero no las puede redefinir. Si cambian (o cambia la unidad de ángulo), se recalcula todo.
+  - Cada celda tiene sus propios límites (30 s, 10⁷ evaluaciones), así que una celda pesada no bloquea a las demás. Cancelar deja «pendiente» lo no calculado, y el siguiente recálculo lo completa.
+- **Persistencia**:
+  - **Base de datos v3**: tabla `cuaderno` por proyecto, con la migración 2 → 3 probada contra los esquemas exportados.
+  - El cuaderno se guarda en cada cambio y va con el proyecto al duplicar, exportar, importar, borrar y en las copias de recuperación.
+  - **JSON versión 2**: los archivos de la versión 1 se siguen leyendo, sin cuaderno.
+  - **Fusionar** añade las celdas al final con las referencias renombradas sobre el árbol (`a` → `a_2`), sin pasar de 250.
+- **Interfaz**:
+  - **Conversor de unidades** (Simple): magnitud, valor (admite expresiones y variables: `20 + 5`, `2*pi`, `r`), unidades de partida y de llegada con «⇄», el resultado («25 °C = 77 °F»), la tarjeta con «Guardar en variable» y la tabla «En todas las unidades».
+  - **Cuaderno** (Intermedio):
+    - toca una celda para escribirla y pulsa «Aplicar»;
+    - menú ⋮: insertar debajo, subir, bajar, nota ↔ expresión, eliminar;
+    - «Guardar» en cada valor; «+ Expresión», «+ Nota» y «Recalcular todo»;
+    - recuento «Celdas: N/250 · último recálculo: k».
+
+**Decisiones y desviaciones de 13A**
+1. **Una sentencia por celda y sin `Ans`**: así cada celda define como mucho un nombre y el grafo es exacto. El orden de evaluación sale de las dependencias, y un nombre repetido es un error en las DOS celdas, de modo que el resultado no depende del orden en pantalla.
+2. **El cuaderno es un espacio de nombres propio**: usa las definiciones del proyecto, pero lo que define no pasa a «Variables y funciones». Para llevar un valor al proyecto está el botón «Guardar» de cada celda.
+3. **Definiciones elegidas**: pulgada, pie, yarda, milla y libra internacionales; caloría termoquímica (4,184 J); BTU internacional; hp mecánico (550 ft·lbf/s); CV métrico; año juliano (365,25 d); mmHg convencional (133,322387415 Pa); la milla náutica se escribe «M». «Información digital» es UNA magnitud con unidades decimales (kB = 1000 B) y binarias (KiB = 1024 B).
+4. **Nombres de las unidades en `:core`** (en español, como los mensajes de error, decisión 11), porque son datos del catálogo de unidades. Los nombres de las 23 magnitudes sí están en `strings.xml`, con un `when` exhaustivo.
+5. **Recalcular todo** es un cálculo largo (antes se hace la copia de recuperación). El recálculo normal tras cada cambio no lo es: solo toca lo afectado.
+6. **Fallo hallado por una prueba**: el ViewModel del cuaderno publicaba el recuento de recalculadas y los valores nuevos en dos pasos, y durante un instante se veía el recuento nuevo con los valores viejos. Ahora se publica todo junto, y el eco del propio guardado ya no lanza un segundo recálculo.
+7. **Archivos**: `units/{Unidades,Conversor}.kt` y `notebook/{Cuaderno,GrafoDependencias}.kt`. La migración está en `AppDatabase`, como la 1 → 2. Se añade `Fusion.renombrarCelda`.
 
 ### [ ] 13B · Comparación, sensibilidad y laboratorio (1)
 - **Archivos:** `ui/comparacion/*`, `ui/laboratorio/*`, `core/…/common/{Sensibilidad,LaboratorioConvergencia}.kt`; exportar CSV desde toda tabla.

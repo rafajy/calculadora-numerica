@@ -3,6 +3,7 @@ package es.rafael.calcnumerica.nativa.datos
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.expr.DefinicionGuardada
 import es.rafael.calcnumerica.core.expr.ModoAngulo
+import es.rafael.calcnumerica.core.notebook.TipoCelda
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -100,5 +101,51 @@ class ProyectoRepositorioTest {
         assertEquals("la referencia sigue a su «a»", DefinicionGuardada.VariableViva("b", "a_2+1"), resultado[2])
         assertThrows(ImportacionInvalida::class.java) { runBlocking { repo.fusionar(p1.id, "no json") } }
         assertEquals(4, almacen.cargarDefiniciones(p1.id).size)
+    }
+
+    // ---------- cuaderno (fase 13A) ----------
+
+    private val celdas = listOf(CeldaGuardada(TipoCelda.NOTA, "título"), CeldaGuardada(TipoCelda.EXPRESION, "c = a * 2"), CeldaGuardada(TipoCelda.EXPRESION, "a + c"))
+
+    @Test
+    fun `duplicar, exportar e importar llevan el cuaderno y borrar lo borra`() = runBlocking<Unit> {
+        val p1 = repo.listar().single()
+        almacen.guardarDefiniciones(p1.id, listOf(a))
+        almacen.guardarCuaderno(p1.id, celdas)
+        val copia = repo.duplicar(p1.id)
+        assertEquals(celdas, almacen.cargarCuaderno(copia.id))
+        val importado = repo.importarComoNuevo(repo.exportar(p1.id))
+        assertEquals(celdas, almacen.cargarCuaderno(importado.id))
+        assertTrue(repo.borrar(copia.id))
+        assertTrue(almacen.cargarCuaderno(copia.id).isEmpty())
+        assertEquals(celdas, almacen.cargarCuaderno(p1.id))
+    }
+
+    @Test
+    fun `fusionar anade las celdas al final con las referencias renombradas`() = runBlocking<Unit> {
+        val p1 = repo.listar().single()
+        val p2 = repo.crear("Otro")
+        almacen.guardarDefiniciones(p1.id, listOf(a))
+        almacen.guardarCuaderno(p1.id, listOf(CeldaGuardada(TipoCelda.EXPRESION, "a")))
+        // el otro proyecto también tiene «a»: al fusionarlo pasa a ser «a_2», y sus celdas la siguen usando
+        almacen.guardarDefiniciones(p2.id, listOf(DefinicionGuardada.VariableFija("a", Valor.Escalar(7.0))))
+        almacen.guardarCuaderno(p2.id, celdas)
+        val r = repo.fusionar(p1.id, repo.exportar(p2.id))
+        assertEquals(mapOf("a" to "a_2"), r.renombradas)
+        assertEquals(
+            listOf("a", "título", "c = a_2 * 2", "a_2 + c"),
+            almacen.cargarCuaderno(p1.id).map { it.texto },
+        )
+    }
+
+    @Test
+    fun `fusionar no deja pasar de 250 celdas`() = runBlocking<Unit> {
+        val p1 = repo.listar().single()
+        val p2 = repo.crear("Otro")
+        almacen.guardarCuaderno(p1.id, List(240) { CeldaGuardada(TipoCelda.EXPRESION, "$it") })
+        almacen.guardarCuaderno(p2.id, List(11) { CeldaGuardada(TipoCelda.EXPRESION, "$it") })
+        val e = assertThrows(ImportacionInvalida::class.java) { runBlocking { repo.fusionar(p1.id, repo.exportar(p2.id)) } }
+        assertTrue(e.message!!, "250" in e.message!!)
+        assertEquals(240, almacen.cargarCuaderno(p1.id).size)
     }
 }

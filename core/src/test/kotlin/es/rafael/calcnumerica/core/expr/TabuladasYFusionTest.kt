@@ -143,4 +143,15 @@ class TabuladasYFusionTest {
         assertEquals(2.0 * 100.0 + 5.0, i.escalar("h(2)"))
         assertEquals(4.0, i.escalar("g(4)"), "la g existente sigue siendo la suya")
     }
+
+    @Test
+    fun `renombrar una celda del cuaderno cambia las referencias y no lo que define ni los parametros`() {
+        val m = mapOf("a" to "a_2", "g" to "g_2")
+        assertEquals("a_2 + g_2(a_2)", Fusion.renombrarCelda("a + g(a)", m))
+        assertEquals("b = 2*a_2", Fusion.renombrarCelda("b = 2*a", m))
+        assertEquals("a = a_2 + 1", Fusion.renombrarCelda("a = a + 1", m))
+        assertEquals("f(a) = a + g_2(1)", Fusion.renombrarCelda("f(a) = a + g(1)", m))
+        assertEquals("2 +", Fusion.renombrarCelda("2 +", m)) // ilegible: sin cambios
+        assertEquals("ab + a2", Fusion.renombrarCelda("ab + a2", m))
+    }
 }

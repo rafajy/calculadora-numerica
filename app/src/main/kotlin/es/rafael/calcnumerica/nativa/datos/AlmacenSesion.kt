@@ -3,12 +3,16 @@ package es.rafael.calcnumerica.nativa.datos
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.expr.DefinicionGuardada
 import es.rafael.calcnumerica.core.expr.ModoAngulo
+import es.rafael.calcnumerica.core.notebook.TipoCelda
 
 /**
  * Un resultado de los «recientes/fijados» (SPEC §3): [expresion] es lo que se escribió para obtenerlo (`null` si no se
  * conoce) y [fijado] lo protege de salir cuando entran resultados nuevos. [id] es único y creciente.
  */
 data class Reciente(val id: Long, val valor: Valor, val expresion: String?, val fijado: Boolean)
+
+/** Una celda del cuaderno tal como se guarda (su posición es la de la lista). */
+data class CeldaGuardada(val tipo: TipoCelda, val texto: String)
 
 /**
  * Dónde se guardan los proyectos y, de cada uno, sus variables, funciones y resultados recientes. La app usa Room
@@ -32,6 +36,8 @@ interface AlmacenSesion {
     suspend fun guardarDefiniciones(proyecto: Long, definiciones: List<DefinicionGuardada>)
     suspend fun cargarRecientes(proyecto: Long): List<Reciente>
     suspend fun guardarRecientes(proyecto: Long, recientes: List<Reciente>)
+    suspend fun cargarCuaderno(proyecto: Long): List<CeldaGuardada>
+    suspend fun guardarCuaderno(proyecto: Long, celdas: List<CeldaGuardada>)
 
     /** Lo deja como una instalación nueva: un solo proyecto vacío, «Proyecto 1», activo. */
     suspend fun borrarTodo()
@@ -40,6 +46,7 @@ interface AlmacenSesion {
 class AlmacenEnMemoria : AlmacenSesion {
     private val definiciones = HashMap<Long, List<DefinicionGuardada>>()
     private val recientes = HashMap<Long, List<Reciente>>()
+    private val cuadernos = HashMap<Long, List<CeldaGuardada>>()
     private val listaProyectos = ArrayList<Proyecto>()
     private var activo: Long? = null
     private var siguienteId = 1L
@@ -55,6 +62,7 @@ class AlmacenEnMemoria : AlmacenSesion {
     private fun reiniciar() {
         definiciones.clear()
         recientes.clear()
+        cuadernos.clear()
         listaProyectos.clear()
         siguienteId = 1L
         listaProyectos.add(Proyecto(siguienteId++, AppDatabase.NOMBRE_PROYECTO_INICIAL))
@@ -82,6 +90,7 @@ class AlmacenEnMemoria : AlmacenSesion {
         listaProyectos.removeAll { it.id == id }
         definiciones.remove(id)
         recientes.remove(id)
+        cuadernos.remove(id)
     }
 
     override suspend fun cargarDefiniciones(proyecto: Long) = definiciones[proyecto].orEmpty()
@@ -93,6 +102,11 @@ class AlmacenEnMemoria : AlmacenSesion {
     override suspend fun cargarRecientes(proyecto: Long) = recientes[proyecto].orEmpty()
     override suspend fun guardarRecientes(proyecto: Long, recientes: List<Reciente>) {
         this.recientes[proyecto] = recientes
+    }
+
+    override suspend fun cargarCuaderno(proyecto: Long) = cuadernos[proyecto].orEmpty()
+    override suspend fun guardarCuaderno(proyecto: Long, celdas: List<CeldaGuardada>) {
+        cuadernos[proyecto] = celdas
     }
 
     override suspend fun borrarTodo() = reiniciar()

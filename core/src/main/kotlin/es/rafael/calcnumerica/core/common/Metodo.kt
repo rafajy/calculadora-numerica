@@ -671,6 +671,13 @@ enum class MetodoId(
 
     /** Curva (x(t), y(t), z(t)). */
     GRAF3D_CURVA(Area.COMUN, Nivel.AVANZADO, setOf(ParametroId.FUNCION_3D, ParametroId.INTERVALO, ParametroId.RESOLUCION_3D)),
+
+    // ---------- conversor y cuaderno (fase 13A) ----------
+    /** Conversión afín entre unidades de una de las 23 magnitudes, en decimal exacto con un solo redondeo final. */
+    CONVERSOR_UNIDADES(Area.UNITS, Nivel.SIMPLE),
+
+    /** Evaluación de una celda del cuaderno (recálculo reactivo por dependencias). */
+    CUADERNO(Area.COMUN, Nivel.INTERMEDIO),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

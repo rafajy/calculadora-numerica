@@ -92,7 +92,7 @@ class ProyectosViewModelTest {
         val vm = ProyectosViewModel(s)
         var json = ""
         vm.exportar(vm.activo.value.id) { _, j -> json = j }
-        assertTrue("\"version\": 1" in json && "\"a\"" in json)
+        assertTrue("\"version\": 2" in json && "\"a\"" in json)
         vm.importarComoNuevo("esto no es un proyecto", abrir = true)
         val e = assertIs<Aviso.Error>(vm.aviso.value)
         assertTrue(e.mensaje, "JSON" in e.mensaje)

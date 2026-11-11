@@ -59,4 +59,34 @@ object Fusion {
         }
         return sb.toString()
     }
+
+    /**
+     * Como [renombrar], pero para una celda del cuaderno: una expresión, `nombre = expresión` o `f(x) = expresión`. Se
+     * renombran las REFERENCIAS (no el nombre que la celda define, que es del cuaderno) y se respetan los parámetros de
+     * una función. Devuelve [texto] sin cambios si no se puede leer.
+     */
+    fun renombrarCelda(texto: String, mapa: Map<String, String>): String {
+        if (mapa.isEmpty()) return texto
+        val s = (Parser.parsear(texto) as? Parseo.Ok)?.sentencias?.singleOrNull() ?: return texto
+        val (nodo, locales) = when (s) {
+            is SentenciaExpresion -> s.nodo to emptySet()
+            is SentenciaAsignacion -> s.nodo to emptySet()
+            is SentenciaFuncion -> s.cuerpo to s.parametros.toSet()
+        }
+        val cambios = ArrayList<Pair<Int, String>>()
+        nodo.recorrer { n ->
+            val nombre = when (n) {
+                is Identificador -> n.nombre
+                is Llamada -> n.nombre
+                else -> return@recorrer
+            }
+            if (nombre !in locales) mapa[nombre]?.let { cambios.add(n.pos to nombre) }
+        }
+        val sb = StringBuilder(texto)
+        for ((pos, viejo) in cambios.sortedByDescending { it.first }) {
+            if (!texto.regionMatches(pos, viejo, 0, viejo.length)) return texto
+            sb.replace(pos, pos + viejo.length, mapa.getValue(viejo))
+        }
+        return sb.toString()
+    }
 }

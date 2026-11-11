@@ -13,10 +13,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  *
  * - **v1** (fase 2B): variables, funciones y recientes, todas con `proyectoId` (siempre 1).
  * - **v2** (fase 2C): proyectos y ajustes. La migración crea «Proyecto 1» (id 1: lo que ya había) y lo deja activo.
+ * - **v3** (fase 13A): las celdas del cuaderno de cada proyecto (tabla nueva, vacía al migrar).
  */
 @Database(
-    entities = [VariableEntidad::class, FuncionEntidad::class, RecienteEntidad::class, ProyectoEntidad::class, AjusteEntidad::class],
-    version = 2,
+    entities = [VariableEntidad::class, FuncionEntidad::class, RecienteEntidad::class, ProyectoEntidad::class, AjusteEntidad::class, CeldaCuadernoEntidad::class],
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -25,6 +26,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun recientes(): RecientesDao
     abstract fun proyectos(): ProyectosDao
     abstract fun ajustes(): AjustesDao
+    abstract fun cuaderno(): CuadernoDao
 
     companion object {
         const val NOMBRE = "calculadora.db"
@@ -38,7 +40,13 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRACIONES: Array<Migration> = arrayOf(MIGRACION_1_2)
+        val MIGRACION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `cuaderno` (`proyectoId` INTEGER NOT NULL, `orden` INTEGER NOT NULL, `tipo` TEXT NOT NULL, `texto` TEXT NOT NULL, PRIMARY KEY(`proyectoId`, `orden`))")
+            }
+        }
+
+        val MIGRACIONES: Array<Migration> = arrayOf(MIGRACION_1_2, MIGRACION_2_3)
 
         /** El proyecto 1 («Proyecto 1», radianes) y su marca de activo: lo que ya hay tras migrar y lo que hay en una instalación nueva. */
         internal fun crearProyectoInicial(db: SupportSQLiteDatabase) {

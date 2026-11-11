@@ -8,6 +8,7 @@ import es.rafael.calcnumerica.core.expr.Interprete
 import es.rafael.calcnumerica.core.expr.ModoAngulo
 import es.rafael.calcnumerica.nativa.datos.AlmacenEnMemoria
 import es.rafael.calcnumerica.nativa.datos.AlmacenSesion
+import es.rafael.calcnumerica.nativa.datos.CeldaGuardada
 import es.rafael.calcnumerica.nativa.datos.CopiaRecuperacion
 import es.rafael.calcnumerica.nativa.datos.ExportImportJson
 import es.rafael.calcnumerica.nativa.datos.ImportacionInvalida
@@ -93,6 +94,11 @@ class SesionCalculo(
     private val _proyectos = MutableStateFlow<List<Proyecto>>(emptyList())
     val proyectos: StateFlow<List<Proyecto>> = _proyectos
 
+    private val _cuaderno = MutableStateFlow<List<CeldaGuardada>>(emptyList())
+
+    /** El cuaderno del proyecto abierto (lo guardado). */
+    val cuaderno: StateFlow<List<CeldaGuardada>> = _cuaderno
+
     private val _insercion = MutableStateFlow<String?>(null)
 
     /** Texto que otra pantalla (variables, recientes…) pide insertar en el editor de la calculadora. */
@@ -129,6 +135,7 @@ class SesionCalculo(
         interprete.contexto.modoAngulo = p.modoAngulo
         interprete.restaurar(almacen.cargarDefiniciones(p.id))
         recientesBase = almacen.cargarRecientes(p.id)
+        _cuaderno.value = almacen.cargarCuaderno(p.id)
         siguienteId = (recientesBase.maxOfOrNull { it.id } ?: 0L) + 1
         ultimoGuardado = interprete.contexto.exportarDefiniciones()
         idActivo = p.id
@@ -340,15 +347,31 @@ class SesionCalculo(
 
     /**
      * Fusiona el proyecto de [texto] en el ABIERTO sin sobrescribir nada: lo que choca de nombre se renombra (`a` → `a_2`) y
-     * sus referencias con él. Lanza [ImportacionInvalida] (sin cambiar nada) si no es válido.
+     * sus referencias con él; las celdas de su cuaderno se añaden al final del abierto. Lanza [ImportacionInvalida] (sin
+     * cambiar nada) si no es válido.
      */
     suspend fun fusionarEnActivo(texto: String): ResultadoFusion {
         sincronizar()
         val importado = ExportImportJson.decodificar(texto)
+        val cuaderno = _cuaderno.value
+        if (cuaderno.size + importado.cuaderno.size > ExportImportJson.MAX_CELDAS) {
+            throw ImportacionInvalida("el cuaderno juntado tendría más de ${ExportImportJson.MAX_CELDAS} celdas (hay ${cuaderno.size} y se importan ${importado.cuaderno.size})")
+        }
         val fusion = Fusion.fusionar(interprete.contexto.exportarDefiniciones().map { it.nombre }.toSet(), importado.definiciones)
         interprete.restaurar(fusion.definiciones)
         sincronizar()
+        if (importado.cuaderno.isNotEmpty()) {
+            guardarCuaderno(cuaderno + importado.cuaderno.map { it.copy(texto = Fusion.renombrarCelda(it.texto, fusion.renombradas)) })
+        }
         return ResultadoFusion(fusion.definiciones, fusion.renombradas)
+    }
+
+    // ---------- cuaderno ----------
+
+    /** Guarda el cuaderno del proyecto abierto (todas sus celdas, en orden). */
+    suspend fun guardarCuaderno(celdas: List<CeldaGuardada>) {
+        cerrojo.withLock { almacen.guardarCuaderno(idActivo, celdas) }
+        _cuaderno.value = celdas
     }
 
     // ---------- copia de recuperación ----------
