@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.matrices
 
+import es.rafael.calcnumerica.nativa.ui.conIndices
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -150,7 +151,7 @@ fun TablaDescomposiciones(c: es.rafael.calcnumerica.core.linalg.ComparacionDesco
             Column(Modifier.padding(top = 4.dp).testTag("cmp_fila_${fila.metodo.name.lowercase()}")) {
                 androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) {
                     Text(
-                        "■ " + stringResource(fila.metodo.nombreRes()) + if (fila === comparacion.referencia) " ◆" else "",
+                        ("■ " + stringResource(fila.metodo.nombreRes()) + if (fila === comparacion.referencia) " ◆" else "").conIndices(),
                         color = color, fontSize = 12.sp, modifier = Modifier.weight(1f),
                     )
                     Text(if (fila.exito) (fila.residuo ?: 0.0).let { "%.2e".format(java.util.Locale.ROOT, it).replace('.', ',') } else "—", style = es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico.copy(fontSize = 12.sp), modifier = Modifier.weight(0.8f))
@@ -164,7 +165,7 @@ fun TablaDescomposiciones(c: es.rafael.calcnumerica.core.linalg.ComparacionDesco
                 }
             }
         }
-        Text(stringResource(R.string.dc_leyenda), style = MaterialTheme.typography.bodySmall, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+        Text(stringResource(R.string.dc_leyenda).conIndices(), style = MaterialTheme.typography.bodySmall, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
     }
 }
 

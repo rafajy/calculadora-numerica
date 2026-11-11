@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.interpolacion
 
+import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.paraInforme
 import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
 import es.rafael.calcnumerica.nativa.informes.DatosInforme
@@ -250,13 +251,13 @@ private fun Resultados(s: SalidaInterp.Terminada, guardar: AccionGuardar?, accio
     if (p.parametros.isNotEmpty()) {
         Text(stringResource(R.string.ip_parametros_ajustados), style = MaterialTheme.typography.titleSmall)
         Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("ip_parametros_ajustados")) {
-            for (linea in p.parametros) Text(linea, style = EstiloNumerico.copy(fontSize = 13.sp))
+            for (linea in p.parametros) Text(linea.conIndices(), style = EstiloNumerico.copy(fontSize = 13.sp))
         }
-        p.estadisticos?.let { Text(it, style = EstiloNumerico.copy(fontSize = 13.sp), modifier = Modifier.testTag("ip_estadisticos")) }
+        p.estadisticos?.let { Text(it.conIndices(), style = EstiloNumerico.copy(fontSize = 13.sp), modifier = Modifier.testTag("ip_estadisticos")) }
     }
     Text(stringResource(if (p.esSpline) R.string.ip_formula_tramos else R.string.ip_formula), style = MaterialTheme.typography.titleSmall)
     Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("ip_formula")) {
-        for (linea in p.formula) Text(linea, style = EstiloNumerico.copy(fontSize = 13.sp))
+        for (linea in p.formula) Text(linea.conIndices(), style = EstiloNumerico.copy(fontSize = 13.sp))
     }
     if (acciones != null) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

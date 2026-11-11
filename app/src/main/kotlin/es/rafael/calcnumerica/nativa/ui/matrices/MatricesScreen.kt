@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.matrices
 
+import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.paraInforme
 import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
 import es.rafael.calcnumerica.nativa.informes.DatosInforme
@@ -275,10 +276,10 @@ private fun SelectorOperacion(operacion: MetodoId, operaciones: List<MetodoId>, 
     var abierto by remember { mutableStateOf(false) }
     Column {
         Text(stringResource(R.string.mt_operacion), style = MaterialTheme.typography.labelMedium)
-        OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("mt_operacion")) { Text(stringResource(operacion.nombreRes()) + "  ▾", maxLines = 1) }
+        OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("mt_operacion")) { Text((stringResource(operacion.nombreRes()) + "  ▾").conIndices(), maxLines = 1) }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
             for (m in operaciones) {
-                DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; onElegir(m) }, modifier = Modifier.testTag("mt_op_${m.name.lowercase()}"))
+                DropdownMenuItem(text = { Text(stringResource(m.nombreRes()).conIndices()) }, onClick = { abierto = false; onElegir(m) }, modifier = Modifier.testTag("mt_op_${m.name.lowercase()}"))
             }
         }
     }

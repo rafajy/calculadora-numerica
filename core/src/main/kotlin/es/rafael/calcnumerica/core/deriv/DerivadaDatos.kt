@@ -52,7 +52,7 @@ object DerivadaDatos {
                 discrepancia = max(discrepancia, dif)
             }
         }
-        val nombre = when (orden) { 1 -> "f′(x)"; 2 -> "f″(x)"; 3 -> "f‴(x)"; else -> "f⁗(x)" }
+        val nombre = when (orden) { 1 -> "f′(x)"; 2 -> "f″(x)"; 3 -> "f‴(x)"; else -> "f⁽⁴⁾(x)" }
         val tabla = Valor.Tabla(listOf("x", nombre), List(n) { doubleArrayOf(x[it], principal.derivada[it]) })
         val avisos = ArrayList<Aviso>()
         avisos.add(Aviso(CodigoAviso.GENERAL, "Ajuste local de grado $grado en ventanas de $ventana puntos (en los bordes, ventanas unilaterales: son menos fiables)."))

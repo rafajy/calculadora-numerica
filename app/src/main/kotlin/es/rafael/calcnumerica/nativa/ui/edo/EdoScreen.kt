@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.edo
 
+import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.paraInforme
 import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
 import es.rafael.calcnumerica.nativa.informes.DatosInforme
@@ -114,7 +115,7 @@ fun EdoContenido(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
-            Text(stringResource(ayudaDe(e.metodo)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ed_ayuda"))
+            Text(stringResource(ayudaDe(e.metodo)).conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ed_ayuda"))
             Text(stringResource(R.string.ed_ejemplos), style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (ej in EjemploEdo.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ed_ej_${ej.name.lowercase()}"))
@@ -222,7 +223,7 @@ private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?) {
     p.escena?.let {
         Text(stringResource(R.string.ed_grafica), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("ed_leyenda")) {
-            for ((i, n) in p.nombres.take(GraficosEdo.MAX_ESTADOS).withIndex()) Text(stringResource(R.string.ed_leyenda_estado, n), color = Color(Graficos2D.color(i)), fontSize = 13.sp)
+            for ((i, n) in p.nombres.take(GraficosEdo.MAX_ESTADOS).withIndex()) Text(stringResource(R.string.ed_leyenda_estado, n).conIndices(), color = Color(Graficos2D.color(i)), fontSize = 13.sp)
         }
         LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_grafica)), Modifier.testTag("ed_grafica"))
     }
@@ -243,7 +244,7 @@ private fun DiagramaFases(s: SolucionEdo) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(etiqueta), style = MaterialTheme.typography.labelMedium)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for ((i, n) in s.nombres.withIndex()) FilterChip(selected = actual == i, onClick = { cambiar(i) }, label = { Text(n, fontSize = 12.sp) }, modifier = Modifier.testTag("ed_fases_${if (etiqueta == R.string.ed_fases_x) "x" else "y"}_$i"))
+                for ((i, n) in s.nombres.withIndex()) FilterChip(selected = actual == i, onClick = { cambiar(i) }, label = { Text(n.conIndices(), fontSize = 12.sp) }, modifier = Modifier.testTag("ed_fases_${if (etiqueta == R.string.ed_fases_x) "x" else "y"}_$i"))
             }
         }
     }

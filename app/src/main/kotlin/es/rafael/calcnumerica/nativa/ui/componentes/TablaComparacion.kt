@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.ui.conIndices
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
@@ -67,12 +68,12 @@ fun <V : ConSalidas> TablaComparacion(comparacion: Comparacion<V>, modifier: Mod
                     Celda(fila.tiempoMs.toString() + " ms", ANCHO)
                 }
                 if (!fila.exito && fila.mensaje != null) {
-                    Text(fila.mensaje!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp).width(ANCHO_METODO + ANCHO * 4).testTag("cmp_mensaje_${fila.metodo.name.lowercase()}"))
+                    Text(fila.mensaje!!.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp).width(ANCHO_METODO + ANCHO * 4).testTag("cmp_mensaje_${fila.metodo.name.lowercase()}"))
                 }
             }
         }
     }
-    Text(stringResource(leyenda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("cmp_leyenda"))
+    Text(stringResource(leyenda).conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("cmp_leyenda"))
     val cabecera = columnas.map { stringResource(it) } + stringResource(R.string.cmp_mensaje)
     val nombres = comparacion.filas.map { stringResource(it.metodo.nombreRes()) }
     BotonExportarCsv("comparacion.csv", "boton_csv_comparacion") { op, bom ->
@@ -95,7 +96,7 @@ private val ANCHO = 104.dp
 @Composable
 private fun Celda(texto: String, ancho: Dp, negrita: Boolean = false, color: Color = Color.Unspecified) {
     Text(
-        texto,
+        texto.conIndices(),
         style = EstiloNumerico.copy(fontSize = 11.sp, fontWeight = if (negrita) FontWeight.Bold else FontWeight.Normal),
         color = color,
         maxLines = 1,

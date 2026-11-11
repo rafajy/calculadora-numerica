@@ -86,7 +86,8 @@ class InterpolacionUiTest {
         regla.onNodeWithTag("ip_ejemplo").performScrollTo().performClick()
         interpolar()
         regla.onNodeWithTag("ip_formula").performScrollTo()
-        regla.onNodeWithText("S₁(x)", substring = true, useUnmergedTree = true).assertExists()
+        // los índices se dibujan como letras pequeñas desplazadas (TextoMatematico): «S₁(x)» se lee «S1(x)»
+        regla.onNodeWithText("S1(x)", substring = true, useUnmergedTree = true).assertExists()
         regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
         guardarComoFuncion("s")
         assertTrue((sesion.interprete.valorDe("s") as Valor.FuncionTabulada).esSpline)
@@ -128,7 +129,7 @@ class InterpolacionUiTest {
         regla.onNodeWithTag("ip_ejemplo").performScrollTo().performClick()
         interpolar()
         regla.onNodeWithText("a1 = 1,99394 ±", substring = true, useUnmergedTree = true).assertExists()
-        regla.onNodeWithTag("ip_estadisticos", useUnmergedTree = true).performScrollTo().assertTextContains("R²", substring = true)
+        regla.onNodeWithTag("ip_estadisticos", useUnmergedTree = true).performScrollTo().assertTextContains("R2 = ", substring = true) // «R²», con el 2 dibujado como superíndice
         regla.onNodeWithTag("ip_tabla_coeficientes").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("ip_grafica_residuos").performScrollTo().assertIsDisplayed()
         guardarComoFuncion("recta")

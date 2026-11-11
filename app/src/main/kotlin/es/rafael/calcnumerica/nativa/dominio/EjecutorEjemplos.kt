@@ -1,0 +1,261 @@
+package es.rafael.calcnumerica.nativa.dominio
+
+import es.rafael.calcnumerica.core.common.ConSalidas
+import es.rafael.calcnumerica.core.common.ContextoCalculo
+import es.rafael.calcnumerica.core.common.CriterioParada
+import es.rafael.calcnumerica.core.common.ErrorNumerico
+import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.common.SumaCompensada
+import es.rafael.calcnumerica.core.deriv.Esquema
+import es.rafael.calcnumerica.core.expr.Contexto
+import es.rafael.calcnumerica.core.expr.Interprete
+import es.rafael.calcnumerica.core.interp.Perdida
+import es.rafael.calcnumerica.core.linalg.Thomas
+import es.rafael.calcnumerica.core.linalg.TipoNorma
+import es.rafael.calcnumerica.core.multi.Coordenadas
+import es.rafael.calcnumerica.core.notebook.CeldaFuente
+import es.rafael.calcnumerica.core.notebook.Cuaderno
+import es.rafael.calcnumerica.core.notebook.EstadoCelda
+import es.rafael.calcnumerica.core.notebook.TipoCelda
+import es.rafael.calcnumerica.core.plot.Explorador
+import es.rafael.calcnumerica.core.roots.ParametrosRaiz
+import es.rafael.calcnumerica.core.sparse.TipoPrecondicionador
+import es.rafael.calcnumerica.core.units.Conversor
+import es.rafael.calcnumerica.core.units.Magnitud
+import es.rafael.calcnumerica.nativa.ui.comparaciones.AreaCmp
+import es.rafael.calcnumerica.nativa.ui.comparaciones.EntradaCmp
+import es.rafael.calcnumerica.nativa.ui.comparaciones.Herramienta
+import es.rafael.calcnumerica.nativa.ui.comparaciones.InterpreteCmp
+import es.rafael.calcnumerica.nativa.ui.contorno.EntradaCondicion
+import es.rafael.calcnumerica.nativa.ui.contorno.EntradaContorno
+import es.rafael.calcnumerica.nativa.ui.contorno.InterpreteContorno
+import es.rafael.calcnumerica.nativa.ui.contorno.TipoCondicion
+import es.rafael.calcnumerica.nativa.ui.conversor.InterpreteConversor
+import es.rafael.calcnumerica.nativa.ui.derivadas.EntradaDeriv
+import es.rafael.calcnumerica.nativa.ui.derivadas.InterpreteDeriv
+import es.rafael.calcnumerica.nativa.ui.dispersos.EntradaDispersa
+import es.rafael.calcnumerica.nativa.ui.dispersos.InterpreteDispersos
+import es.rafael.calcnumerica.nativa.ui.dispersos.OrigenB
+import es.rafael.calcnumerica.nativa.ui.dispersos.TipoEntradaDispersa
+import es.rafael.calcnumerica.nativa.ui.dispersos.TipoGeneradorDisperso
+import es.rafael.calcnumerica.nativa.ui.edo.EntradaEdo
+import es.rafael.calcnumerica.nativa.ui.edo.InterpreteEdo
+import es.rafael.calcnumerica.nativa.ui.graficos3d.EntradaTresD
+import es.rafael.calcnumerica.nativa.ui.graficos3d.InterpreteTresD
+import es.rafael.calcnumerica.nativa.ui.graficos3d.TipoTresD
+import es.rafael.calcnumerica.nativa.ui.integrales.EntradaInteg
+import es.rafael.calcnumerica.nativa.ui.integrales.InterpreteInteg
+import es.rafael.calcnumerica.nativa.ui.interpolacion.EntradaInterp
+import es.rafael.calcnumerica.nativa.ui.interpolacion.FuenteDatos
+import es.rafael.calcnumerica.nativa.ui.interpolacion.InterpreteInterp
+import es.rafael.calcnumerica.nativa.ui.matrices.EntradaMatrices
+import es.rafael.calcnumerica.nativa.ui.matrices.GrillaMatriz
+import es.rafael.calcnumerica.nativa.ui.matrices.InterpreteMatrices
+import es.rafael.calcnumerica.nativa.ui.multiples.EntradaMultiple
+import es.rafael.calcnumerica.nativa.ui.multiples.InterpreteMultiple
+import es.rafael.calcnumerica.nativa.ui.nolineales.EntradaNoLineal
+import es.rafael.calcnumerica.nativa.ui.nolineales.InterpreteNoLineales
+import es.rafael.calcnumerica.nativa.ui.optimizacion.EntradaOptimizacion
+import es.rafael.calcnumerica.nativa.ui.optimizacion.InterpreteOptimizacion
+import es.rafael.calcnumerica.nativa.ui.raices.EntradaLab
+import es.rafael.calcnumerica.nativa.ui.raices.EntradaRaices
+import es.rafael.calcnumerica.nativa.ui.raices.InterpreteLab
+import es.rafael.calcnumerica.nativa.ui.raices.InterpreteRaices
+import es.rafael.calcnumerica.nativa.ui.raices.ModoLab
+
+/** Un ejemplo que no se pudo ni plantear (un campo mal escrito en la ficha): es un fallo de la ficha, no del método. */
+class EjemploInvalido(mensaje: String) : IllegalArgumentException(mensaje)
+
+/**
+ * Calcula el ejemplo de una ficha con el MISMO intérprete que su módulo: los campos de la ficha se vuelcan en la `Entrada…` del módulo (lo
+ * que no se da conserva su valor por omisión), se planea con las variables y funciones de [contexto] y se ejecuta. Así el ejemplo de la ficha
+ * da exactamente lo que daría el módulo con esos datos, y las pruebas lo comprueban para todas las fichas.
+ */
+object EjecutorEjemplos {
+    private class Campos(private val m: Map<String, String>, private val ficha: MetodoId) {
+        operator fun invoke(clave: String, porOmision: String): String = m[clave] ?: porOmision
+        fun metodo(clave: String, porOmision: MetodoId): MetodoId = m[clave]?.let { n -> MetodoId.entries.firstOrNull { it.name == n } ?: invalido("método «$n»") } ?: porOmision
+        inline fun <reified E : Enum<E>> enum(clave: String, porOmision: E): E =
+            m[clave]?.let { n -> enumValues<E>().firstOrNull { it.name == n } ?: invalido("valor «$n» de $clave") } ?: porOmision
+        fun invalido(que: String): Nothing = throw EjemploInvalido("ficha $ficha: $que no válido")
+    }
+
+    /** Una matriz escrita por filas: «1, 2; 3, 4». */
+    private fun grilla(texto: String): GrillaMatriz {
+        val filas = texto.split(';').map { f -> f.split(',').map { it.trim() } }
+        require(filas.all { it.size == filas[0].size }) { "filas de distinta longitud en «$texto»" }
+        return GrillaMatriz(filas.size, filas[0].size, filas.flatten())
+    }
+
+    private fun <P> plan(par: Pair<P?, Any?>, ficha: MetodoId): P = par.first ?: throw EjemploInvalido("ficha $ficha: el ejemplo no se puede plantear (${par.second})")
+
+    fun ejecutar(metodo: MetodoId, ejemplo: EjemploFicha, contexto: Contexto, ctx: ContextoCalculo): Resultado<ConSalidas> {
+        val c = Campos(ejemplo.campos, metodo)
+        val interprete = Interprete(contexto)
+        // definiciones previas del ejemplo (una tabla de datos, una variable): en un contexto propio, nunca en el del usuario
+        ejemplo.campos["definir"]?.let { d -> interprete.definir(d)?.let { throw EjemploInvalido("ficha $metodo: no se puede definir «$d»: ${it.mensaje}") } }
+        return when (ejemplo.modulo) {
+            "raices" -> EntradaRaices().let { d ->
+                val e = EntradaRaices(
+                    funcion = c("funcion", d.funcion), metodo = metodo, a = c("a", d.a), b = c("b", d.b), x0 = c("x0", d.x0), x1 = c("x1", d.x1),
+                    derivada = c("derivada", d.derivada), segunda = c("segunda", d.segunda), multiplicidad = c("multiplicidad", d.multiplicidad),
+                    tolAbs = c("tolAbs", d.tolAbs), tolRel = c("tolRel", d.tolRel), maxIter = c("maxIter", d.maxIter),
+                )
+                plan(InterpreteRaices.planear(e, contexto), metodo).resolver(ctx)
+            }
+            "laboratorio" -> EntradaLab().let { d ->
+                val modo = when (metodo) { MetodoId.REGIONES_ATRACCION -> ModoLab.REGIONES; MetodoId.SENSIBILIDAD_RAIZ -> ModoLab.SENSIBILIDAD; else -> ModoLab.COMPARAR }
+                val e = EntradaLab(
+                    modo = modo, funcion = c("funcion", d.funcion), a = c("a", d.a), b = c("b", d.b), x0 = c("x0", d.x0), metodo = c.metodo("metodo", d.metodo),
+                    derivada = c("derivada", d.derivada), puntos = c("puntos", d.puntos), parametro = c("parametro", d.parametro), desde = c("desde", d.desde),
+                    hasta = c("hasta", d.hasta), pasos = c("pasos", d.pasos), tolAbs = c("tolAbs", d.tolAbs), tolRel = c("tolRel", d.tolRel), maxIter = c("maxIter", d.maxIter),
+                )
+                plan(InterpreteLab.planear(e, contexto), metodo).ejecutar(ctx)
+            }
+            "derivadas" -> EntradaDeriv().let { d ->
+                val e = EntradaDeriv(
+                    metodo = metodo, funcion = c("funcion", d.funcion), variables = c("variables", d.variables), punto = c("punto", d.punto),
+                    respecto = c("respecto", d.respecto), orden = c("orden", d.orden), esquema = c.enum("esquema", Esquema.CENTRADA), precision = c("precision", d.precision),
+                    h = c("h", d.h), niveles = c("niveles", d.niveles), tabla = c("tabla", d.tabla), grado = c("grado", d.grado), ventana = c("ventana", d.ventana),
+                )
+                plan(InterpreteDeriv.planear(e, contexto, interprete::valorDe), metodo).ejecutar(ctx)
+            }
+            "integrales" -> EntradaInteg().let { d ->
+                val e = EntradaInteg(
+                    metodo = metodo, funcion = c("funcion", d.funcion), a = c("a", d.a), b = c("b", d.b), n = c("n", d.n), tolAbs = c("tolAbs", d.tolAbs),
+                    tolRel = c("tolRel", d.tolRel), maxSubdivisiones = c("maxSubdivisiones", d.maxSubdivisiones), niveles = c("niveles", d.niveles),
+                    omega = c("omega", d.omega), seno = c("seno", "${d.seno}") == "true", singular = c("singular", d.singular),
+                    puntosEspeciales = c("puntosEspeciales", d.puntosEspeciales), puntosSalida = c("puntosSalida", d.puntosSalida),
+                )
+                plan(InterpreteInteg.planear(e, contexto), metodo).ejecutar(ctx)
+            }
+            "edo" -> EntradaEdo().let { d ->
+                val e = EntradaEdo(
+                    metodo = metodo, ecuaciones = c("ecuaciones", d.ecuaciones), iniciales = c("iniciales", d.iniciales), t0 = c("t0", d.t0), t1 = c("t1", d.t1),
+                    paso = c("paso", d.paso), rtol = c("rtol", d.rtol), atol = c("atol", d.atol), puntos = c("puntos", d.puntos), evento = c("evento", d.evento),
+                    eventoTerminal = c("eventoTerminal", "${d.eventoTerminal}") == "true", base = c.metodo("base", d.base), niveles = c("niveles", d.niveles),
+                    esquemas = ejemplo.campos["esquemas"]?.split(',')?.map { n -> MetodoId.valueOf(n.trim()) } ?: d.esquemas,
+                )
+                plan(InterpreteEdo.planear(e, contexto), metodo).ejecutar(ctx)
+            }
+            "contorno" -> EntradaContorno().let { d ->
+                fun cond(lado: String, def: EntradaCondicion) = EntradaCondicion(
+                    c.enum("${lado}_tipo", def.tipo), c("${lado}_valor", def.valor), c("${lado}_cy", def.cy), c("${lado}_cd", def.cd), c("${lado}_gamma", def.gamma),
+                )
+                val e = EntradaContorno(
+                    metodo = metodo, g = c("g", d.g), p = c("p", d.p), q = c("q", d.q), r = c("r", d.r), a = c("a", d.a), b = c("b", d.b),
+                    izquierda = cond("izq", EntradaCondicion(TipoCondicion.DIRICHLET)), derecha = cond("der", EntradaCondicion(TipoCondicion.DIRICHLET)),
+                    n = c("n", d.n), rtol = c("rtol", d.rtol), estimacion = c("estimacion", d.estimacion), evaluar = c("evaluar", d.evaluar),
+                )
+                plan(InterpreteContorno.planear(e, contexto), metodo).ejecutar(ctx)
+            }
+            "multiples" -> EntradaMultiple().let { d ->
+                val dim = if (metodo == MetodoId.MULTI_TRIPLE) 3 else 2
+                val e = EntradaMultiple(
+                    dimension = dim, coordenadas = c.enum("coordenadas", Coordenadas.CARTESIANAS), integrando = c("integrando", d.integrando),
+                    limites = List(3) { i -> c("inf${i + 1}", "") to c("sup${i + 1}", "") }, puntos = c("puntos", "${d.puntos}").toInt(), tolRel = c("tolRel", d.tolRel),
+                )
+                plan(InterpreteMultiple.planear(e, contexto), metodo).ejecutar(ctx)
+            }
+            "interpolacion" -> EntradaInterp().let { d ->
+                val e = EntradaInterp(
+                    metodo = metodo, fuente = FuenteDatos.MANUAL, puntos = c("puntos", d.puntos), evaluar = c("evaluar", d.evaluar),
+                    conPesos = c("conPesos", "${d.conPesos}") == "true", grado = c("grado", d.grado), perdida = c.enum("perdida", Perdida.HUBER),
+                    modelo = c("modelo", d.modelo), parametros = c("parametros", d.parametros), tolerancia = c("tolerancia", d.tolerancia), maxIteraciones = c("maxIteraciones", d.maxIteraciones),
+                )
+                plan(InterpreteInterp.planear(e, contexto, interprete::valorDe), metodo).ejecutar(ctx)
+            }
+            "optimizacion" -> EntradaOptimizacion().let { d ->
+                val e = EntradaOptimizacion(
+                    operacion = metodo, funcion = c("funcion", d.funcion), variables = c("variables", d.variables), punto = c("punto", d.punto), a = c("a", d.a), b = c("b", d.b),
+                    tolerancia = c("tolerancia", d.tolerancia), maxIteraciones = c("maxIteraciones", d.maxIteraciones), restricciones = c("restricciones", d.restricciones),
+                    inferiores = c("inferiores", d.inferiores), superiores = c("superiores", d.superiores), segundaFuncion = c("segundaFuncion", d.segundaFuncion),
+                    arranques = c("arranques", d.arranques), semilla = c("semilla", d.semilla), puntos = c("puntos", d.puntos), parametro = c("parametro", d.parametro),
+                    p0 = c("p0", d.p0), p1 = c("p1", d.p1),
+                )
+                plan(InterpreteOptimizacion.planear(e, contexto), metodo).ejecutar(ctx)
+            }
+            "nolineales" -> EntradaNoLineal().let { d ->
+                val e = EntradaNoLineal(
+                    operacion = metodo, ecuaciones = c("ecuaciones", d.ecuaciones), variables = c("variables", d.variables), punto = c("punto", d.punto),
+                    tolerancia = c("tolerancia", d.tolerancia), maxIteraciones = c("maxIteraciones", d.maxIteraciones), parametro = c("parametro", d.parametro),
+                    lambda0 = c("lambda0", d.lambda0), lambda1 = c("lambda1", d.lambda1), pasos = c("pasos", d.pasos),
+                )
+                plan(InterpreteNoLineales.planear(e, contexto), metodo).ejecutar(ctx)
+            }
+            "dispersos" -> EntradaDispersa().let { d ->
+                val e = EntradaDispersa(
+                    operacion = metodo, metodoBase = c.metodo("metodoBase", d.metodoBase), tipoEntrada = c.enum("tipoEntrada", d.tipoEntrada),
+                    generador = c.enum("generador", d.generador), tamano = c("tamano", d.tamano), peclet = c("peclet", d.peclet), n = c("n", d.n),
+                    inferior = c("inferior", d.inferior), diagonal = c("diagonal", d.diagonal), superior = c("superior", d.superior),
+                    coo = c("coo", d.coo).replace(";", "\n"), cooFilas = c("cooFilas", d.cooFilas), cooColumnas = c("cooColumnas", d.cooColumnas),
+                    origenB = c.enum("origenB", d.origenB), listaB = c("listaB", d.listaB), precondicionador = c.enum("precondicionador", d.precondicionador),
+                    tolerancia = c("tolerancia", d.tolerancia), maxIteraciones = c("maxIteraciones", d.maxIteraciones), reinicio = c("reinicio", d.reinicio),
+                )
+                plan(InterpreteDispersos.planear(e, contexto), metodo).ejecutar(ctx) {}
+            }
+            "matrices" -> EntradaMatrices().let { d ->
+                val e = EntradaMatrices(
+                    operacion = metodo, a = ejemplo.campos["a"]?.let(::grilla) ?: d.a, b = ejemplo.campos["b"]?.let(::grilla) ?: d.b,
+                    exponente = c("exponente", d.exponente), norma = c.enum("norma", TipoNorma.UNO), epsilon = c("epsilon", d.epsilon), semilla = c("semilla", d.semilla),
+                    c = ejemplo.campos["x"]?.let(::grilla) ?: d.c, omega = c("omega", d.omega), tolerancia = c("tolerancia", d.tolerancia), maxIteraciones = c("maxIteraciones", d.maxIteraciones),
+                )
+                plan(InterpreteMatrices.planear(e, contexto, interprete::valorDe), metodo).ejecutar(ctx)
+            }
+            "comparaciones" -> EntradaCmp().let { d ->
+                val herramienta = when (metodo) { MetodoId.ANALISIS_SENSIBILIDAD -> Herramienta.SENSIBILIDAD; MetodoId.LABORATORIO_CONVERGENCIA -> Herramienta.CONVERGENCIA; else -> Herramienta.COMPARAR }
+                val e = EntradaCmp(
+                    herramienta = herramienta, area = c.enum("area", AreaCmp.RAICES), funcion = c("funcion", d.funcion), a = c("a", d.a), b = c("b", d.b),
+                    punto = c("punto", d.punto), ecuacion = c("ecuacion", d.ecuacion), y0 = c("y0", d.y0), t0 = c("t0", d.t0), t1 = c("t1", d.t1), h = c("h", d.h),
+                    parametro = c("parametro", d.parametro), desde = c("desde", d.desde), hasta = c("hasta", d.hasta), puntos = c("puntos", d.puntos),
+                    metodo = c.metodo("metodo", d.metodo), precision = c("precision", d.precision), niveles = c("niveles", d.niveles), inicial = c("inicial", d.inicial),
+                    exacto = c("exacto", d.exacto),
+                )
+                plan(InterpreteCmp.planear(e, contexto), metodo).ejecutar(ctx)
+            }
+            "tresd" -> EntradaTresD().let { d ->
+                val e = EntradaTresD(
+                    tipo = if (metodo == MetodoId.GRAF3D_CURVA) TipoTresD.CURVA else TipoTresD.SUPERFICIE, funcion = c("funcion", d.funcion),
+                    xMin = c("xMin", d.xMin), xMax = c("xMax", d.xMax), yMin = c("yMin", d.yMin), yMax = c("yMax", d.yMax), malla = c("malla", d.malla),
+                    fx = c("fx", d.fx), fy = c("fy", d.fy), fz = c("fz", d.fz), t0 = c("t0", d.t0), t1 = c("t1", d.t1), puntos = c("puntos", d.puntos),
+                )
+                plan(InterpreteTresD.planear(e, contexto), metodo).second.ejecutar(ctx)
+            }
+            "conversor" -> {
+                val magnitud = c.enum("magnitud", Magnitud.LONGITUD)
+                val v = InterpreteConversor.valor(c("valor", "1"), contexto).first ?: c.invalido("valor")
+                Conversor.convertir(v, magnitud.unidad(c("de", "")) ?: c.invalido("unidad de origen"), magnitud.unidad(c("a", "")) ?: c.invalido("unidad de destino"))
+            }
+            "calculadora" -> interprete.ejecutar(c("expresion", ""), ctx, enSesion = false)
+            "explorador" -> {
+                val f = InterpreteRaices.compilar(c("funcion", ""), contexto) ?: c.invalido("función")
+                val a = c("a", "").toDouble()
+                val b = c("b", "").toDouble()
+                when (metodo) {
+                    MetodoId.EXPLORADOR_EXTREMOS -> Explorador.extremos(f, a, b, ParametrosRaiz(), ctx)
+                    MetodoId.EXPLORADOR_INTERSECCIONES -> Explorador.intersecciones(f, InterpreteRaices.compilar(c("funcion2", ""), contexto) ?: c.invalido("función 2"), a, b, ParametrosRaiz(), ctx)
+                    else -> Explorador.raices(f, a, b, ParametrosRaiz(), ctx)
+                }
+            }
+            "thomas" -> {
+                fun lista(clave: String) = c(clave, "").split(',').map { it.trim().toDoubleOrNull() ?: c.invalido("número en «$clave»") }.toDoubleArray()
+                Thomas.resolver(lista("inferior"), lista("diagonal"), lista("superior"), lista("d"), ctx)
+            }
+            "suma" -> SumaCompensada.trabajoBasilea(c("terminos", "1000").toLong()).ejecutar(ctx)
+            "cuaderno" -> {
+                val cuaderno = Cuaderno()
+                val celdas = c("celdas", "").split('\n').mapIndexed { i, t -> CeldaFuente(i + 1L, TipoCelda.EXPRESION, t) }
+                cuaderno.sincronizar(celdas)
+                cuaderno.recalcular(ctx)
+                when (val ultimo = cuaderno.estados[celdas.last().id]) {
+                    is EstadoCelda.Calculada -> Resultado.exito(ultimo.valor, CriterioParada.MetodoDirecto, MetodoId.CUADERNO)
+                    is EstadoCelda.Fallida -> Resultado.fallo(ultimo.error)
+                    else -> Resultado.fallo(ErrorNumerico.ProblemaIncompatible("la última celda no tiene valor ($ultimo)"))
+                }
+            }
+            else -> throw EjemploInvalido("ficha $metodo: módulo «${ejemplo.modulo}» desconocido")
+        }
+    }
+
+}

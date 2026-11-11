@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.ui.conIndices
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
@@ -67,7 +68,7 @@ private val ANCHO = 112.dp
 @Composable
 private fun Celda(texto: String, ancho: androidx.compose.ui.unit.Dp, negrita: Boolean) {
     Text(
-        texto,
+        texto.conIndices(),
         style = EstiloNumerico.copy(fontSize = 11.sp, fontWeight = if (negrita) FontWeight.Bold else FontWeight.Normal),
         maxLines = 1,
         modifier = Modifier.width(ancho).padding(horizontal = 4.dp, vertical = 2.dp),

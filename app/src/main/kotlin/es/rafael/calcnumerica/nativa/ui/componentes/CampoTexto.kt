@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.ui.conIndices
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -37,7 +38,7 @@ fun CampoTexto(
         OutlinedTextField(
             value = campo,
             onValueChange = alEscribir,
-            label = { Text(etiqueta, maxLines = 1) },
+            label = { Text(etiqueta.conIndices(), maxLines = 1) },
             enabled = habilitado,
             isError = mensajeError != null,
             singleLine = lineas <= 1,
@@ -47,9 +48,9 @@ fun CampoTexto(
             modifier = Modifier.fillMaxWidth().testTag(etiquetaTest),
         )
         when {
-            mensajeError != null -> Text(mensajeError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag(etiquetaError))
-            !habilitado && motivoNo != null -> Text(motivoNo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("${etiquetaTest}_motivo"))
-            ayuda != null -> Text(ayuda, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            mensajeError != null -> Text(mensajeError.conIndices(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag(etiquetaError))
+            !habilitado && motivoNo != null -> Text(motivoNo.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("${etiquetaTest}_motivo"))
+            ayuda != null -> Text(ayuda.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

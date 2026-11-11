@@ -24,6 +24,8 @@ import es.rafael.calcnumerica.nativa.dominio.RUTA_GRAFICOS_3D
 import es.rafael.calcnumerica.nativa.dominio.RUTA_CONVERSOR
 import es.rafael.calcnumerica.nativa.dominio.RUTA_CUADERNO
 import es.rafael.calcnumerica.nativa.dominio.RUTA_COMPARACIONES
+import es.rafael.calcnumerica.nativa.dominio.RUTA_DOCENTE
+import es.rafael.calcnumerica.nativa.ui.docente.DocenteScreen
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ALGEBRA_DISPERSA
 import es.rafael.calcnumerica.nativa.dominio.RUTA_MATRICES
 import es.rafael.calcnumerica.nativa.dominio.RUTA_INTEGRALES
@@ -80,6 +82,7 @@ object Rutas {
     const val CONVERSOR = RUTA_CONVERSOR
     const val CUADERNO = RUTA_CUADERNO
     const val COMPARACIONES = RUTA_COMPARACIONES
+    const val DOCENTE = RUTA_DOCENTE
     const val ALGEBRA_DISPERSA = RUTA_ALGEBRA_DISPERSA
     const val ENTORNO = "entorno"
 }
@@ -141,6 +144,9 @@ fun AppNav(navController: NavHostController = rememberNavController()) {
         }
         composable(Rutas.CUADERNO) {
             CuadernoScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.DOCENTE) {
+            DocenteScreen(onVolver = { navController.popBackStack() })
         }
         composable(Rutas.COMPARACIONES) {
             ComparacionesScreen(onVolver = { navController.popBackStack() })

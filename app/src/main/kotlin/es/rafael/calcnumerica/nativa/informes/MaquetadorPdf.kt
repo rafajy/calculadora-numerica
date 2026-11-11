@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa.informes
 
 import es.rafael.calcnumerica.core.plot.PlotScene
+import es.rafael.calcnumerica.nativa.ui.IndicesTexto
 import kotlin.math.max
 import kotlin.math.min
 
@@ -59,7 +60,8 @@ object MaquetadorPdf {
     private const val TAM_PIE = 8f
     private const val INTERLINEA = 1.35f
 
-    fun maquetar(modelo: ModeloInforme, medidor: Medidor, formato: FormatoPagina = FormatoPagina.A4): List<PaginaMaquetada> {
+    fun maquetar(original: ModeloInforme, medidor: Medidor, formato: FormatoPagina = FormatoPagina.A4): List<PaginaMaquetada> {
+        val modelo = sinIndicesDelicados(original)
         val c = Cursor(formato, medidor)
         c.lineas(modelo.titulo, TAM_TITULO, Fuente.NEGRITA, NEGRO)
         modelo.subtitulo?.let { c.lineas(it, TAM_SUBTITULO, Fuente.NORMAL, GRIS) }
@@ -93,6 +95,26 @@ object MaquetadorPdf {
         }
         c.cerrarPagina()
         return pie(c.paginas, modelo, formato, medidor)
+    }
+
+    /**
+     * El modelo con los subíndices y superíndices escritos como `x_k`, `A^T`, `x^(k+1)` ([IndicesTexto.indicesPlanos]): el PDF incrusta las
+     * fuentes del móvil, y en los que no los tienen saldrían rectángulos (en la letra normal, las letras índice; en la monoespaciada, todos).
+     */
+    internal fun sinIndicesDelicados(m: ModeloInforme): ModeloInforme {
+        // el texto normal (sans) solo pierde los índices delicados; el monoespaciado (valores, celdas, párrafos numéricos), todos
+        val p = { t: String -> IndicesTexto.indicesPlanos(t, todos = false) }
+        val mono = { t: String -> IndicesTexto.indicesPlanos(t, todos = true) }
+        val bloques = m.bloques.map { b ->
+            when (b) {
+                is BloqueInforme.Seccion -> BloqueInforme.Seccion(p(b.titulo))
+                is BloqueInforme.Parrafo -> BloqueInforme.Parrafo(if (b.estilo == EstiloTexto.NUMERICO) mono(b.texto) else p(b.texto), b.estilo)
+                is BloqueInforme.Datos -> BloqueInforme.Datos(b.filas.map { p(it.first) to mono(it.second) })
+                is BloqueInforme.Tabla -> BloqueInforme.Tabla(b.columnas.map(p), b.filas.map { f -> f.map(mono) }, b.titulo?.let(p))
+                is BloqueInforme.Grafico -> BloqueInforme.Grafico(b.escena, b.titulo?.let(p))
+            }
+        }
+        return ModeloInforme(p(m.titulo), m.subtitulo?.let(p), p(m.pie), bloques, m.paginaDe, m.continua, m.columnasDe)
     }
 
     /** Las filas «nombre: valor»: el nombre en negrita en su columna (como mucho el 35 % del ancho) y el valor, monoespaciado, al lado. */

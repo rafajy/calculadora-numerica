@@ -1,0 +1,4541 @@
+{
+ "version": 1,
+ "fichas": [
+  {
+   "metodo": "BISECCION",
+   "idea": "Parte por la mitad un intervalo [a, b] en el que f cambia de signo y se queda con la mitad donde sigue el cambio. No puede fallar si hay encierro, pero es lento.",
+   "formula": "c = (a + b)/2;  si f(a)·f(c) < 0 → b = c, si no → a = c.\nTras k pasos el intervalo mide (b − a)/2ᵏ.",
+   "hipotesis": [
+    "f continua en [a, b]",
+    "f(a) y f(b) de signo contrario (teorema de Bolzano)"
+   ],
+   "convergencia": "Lineal con razón ½: cada paso gana un bit; unas 50 iteraciones para precisión de máquina con |b − a| ≈ 1.",
+   "cuando": [
+    "Cuando se necesita una garantía de convergencia y se tiene un encierro.",
+    "No sirve para raíces de multiplicidad par (sin cambio de signo).",
+    "Para rapidez, Brent o TOMS 748 conservan la garantía y van mucho más deprisa."
+   ],
+   "referencia": "Burden y Faires, Análisis numérico, §2.1.",
+   "ejemplo": {
+    "modulo": "raices",
+    "descripcion": "Raíz de x³ − 2x − 5 en [2, 3] (el ejemplo clásico de Wallis).",
+    "campos": {
+     "funcion": "x^3-2*x-5",
+     "a": "2",
+     "b": "3"
+    },
+    "esperado": [
+     2.0945514815423265
+    ],
+    "tolerancia": 1e-11
+   },
+   "paso": "Paso {k}: el encierro va de a = {a} a b = {b} (f(a) = {f(a)}, f(b) = {f(b)}); el nuevo punto es x = {x}, con f(x) = {f(x)}."
+  },
+  {
+   "metodo": "ILLINOIS",
+   "idea": "Regula falsi (corta la cuerda entre los extremos con el eje) con la corrección de Illinois: si un extremo se repite, su valor se divide por 2 para que no se quede atascado.",
+   "formula": "c = b − f(b)·(b − a)/(f(b) − f(a));  se conserva el encierro;  si el mismo extremo se mantiene dos veces, su f se divide por 2.",
+   "hipotesis": [
+    "f continua en [a, b]",
+    "f(a)·f(b) < 0"
+   ],
+   "convergencia": "Superlineal, orden ≈ 1,442 (Dowell y Jarratt, 1971).",
+   "cuando": [
+    "Más rápida que la bisección conservando el encierro.",
+    "Lenta con raíces múltiples (avisa)."
+   ],
+   "referencia": "Dowell y Jarratt, BIT 11 (1971) 168–174; Burden y Faires, §2.3.",
+   "ejemplo": {
+    "modulo": "raices",
+    "descripcion": "Raíz de cos x − x en [0, 1] (número de Dottie).",
+    "campos": {
+     "funcion": "cos(x)-x",
+     "a": "0",
+     "b": "1"
+    },
+    "esperado": [
+     0.7390851332151607
+    ],
+    "tolerancia": 1e-11
+   },
+   "paso": "Paso {k}: el encierro va de a = {a} a b = {b}; la cuerda corta el eje en x = {x}, con f(x) = {f(x)}."
+  },
+  {
+   "metodo": "SECANTE",
+   "idea": "Como Newton, pero la derivada se sustituye por la pendiente de la recta que pasa por los dos últimos iterados.",
+   "formula": "xₖ₊₁ = xₖ − f(xₖ)·(xₖ − xₖ₋₁)/(f(xₖ) − f(xₖ₋₁))",
+   "hipotesis": [
+    "f derivable cerca de la raíz y f′(x*) ≠ 0",
+    "x₀ y x₁ suficientemente cerca de la raíz"
+   ],
+   "convergencia": "Superlineal de orden φ = (1 + √5)/2 ≈ 1,618, con una evaluación de f por paso.",
+   "cuando": [
+    "Cuando no se tiene la derivada y se parte cerca de la raíz.",
+    "Sin encierro puede diverger: el método automático la protege."
+   ],
+   "referencia": "Burden y Faires, §2.3.",
+   "ejemplo": {
+    "modulo": "raices",
+    "descripcion": "√2 como raíz de x² − 2 partiendo de x₀ = 1 y x₁ = 2.",
+    "campos": {
+     "funcion": "x^2-2",
+     "x0": "1",
+     "x1": "2"
+    },
+    "esperado": [
+     1.4142135623730951
+    ],
+    "tolerancia": 1e-12
+   },
+   "paso": "Iterado {k}: x = {x}, f(x) = {f(x)}; el último paso movió x en |Δx| = {|Δx|}."
+  },
+  {
+   "metodo": "NEWTON",
+   "idea": "Sustituye f por su recta tangente en el iterado actual y toma como siguiente iterado el corte de la tangente con el eje.",
+   "formula": "xₖ₊₁ = xₖ − f(xₖ)/f′(xₖ)",
+   "hipotesis": [
+    "f derivable con f′ continua cerca de la raíz",
+    "f′(x*) ≠ 0 (raíz simple)",
+    "x₀ suficientemente cerca de x*"
+   ],
+   "convergencia": "Cuadrática: el número de cifras correctas se duplica en cada paso cerca de una raíz simple. Lineal en raíces múltiples.",
+   "cuando": [
+    "El método de referencia cuando se conoce f′ y se parte cerca.",
+    "Si la derivada no se escribe, se calcula numéricamente.",
+    "En raíces múltiples, Newton modificado recupera el orden 2."
+   ],
+   "referencia": "Burden y Faires, §2.3; Kelley, Solving Nonlinear Equations with Newton's Method (SIAM, 2003).",
+   "ejemplo": {
+    "modulo": "raices",
+    "descripcion": "Raíz de x³ − 2x − 5 desde x₀ = 2 con f′(x) = 3x² − 2.",
+    "campos": {
+     "funcion": "x^3-2*x-5",
+     "x0": "2",
+     "derivada": "3*x^2-2"
+    },
+    "esperado": [
+     2.0945514815423265
+    ],
+    "tolerancia": 1e-12
+   },
+   "paso": "Iterado {k}: x = {x}, f(x) = {f(x)}; el último paso movió x en |Δx| = {|Δx|}."
+  },
+  {
+   "metodo": "NEWTON_NUMERICO",
+   "idea": "Newton con la derivada aproximada por diferencias centradas con paso h ≈ ε^(1/3)·máx(|x|, 1).",
+   "formula": "f′(x) ≈ (f(x + h) − f(x − h))/(2h);  xₖ₊₁ = xₖ − f(xₖ)/f′(xₖ)",
+   "hipotesis": [
+    "Las de Newton",
+    "f evaluable en x ± h"
+   ],
+   "convergencia": "Prácticamente cuadrática (el error de la derivada, ≈ ε^(2/3), solo afecta a los últimos dígitos); 3 evaluaciones por paso.",
+   "cuando": [
+    "Cuando no se quiere escribir la derivada.",
+    "Si f tiene ruido, el paso de la derivada lo amplifica."
+   ],
+   "referencia": "Dennis y Schnabel, Numerical Methods for Unconstrained Optimization and Nonlinear Equations (SIAM, 1996), §5.4.",
+   "ejemplo": {
+    "modulo": "raices",
+    "descripcion": "ln 3 como raíz de eˣ − 3 desde x₀ = 1.",
+    "campos": {
+     "funcion": "exp(x)-3",
+     "x0": "1"
+    },
+    "esperado": [
+     1.0986122886681098
+    ],
+    "tolerancia": 1e-12
+   },
+   "paso": "Iterado {k}: x = {x}, f(x) = {f(x)}; el último paso movió x en |Δx| = {|Δx|}."
+  },
+  {
+   "metodo": "PUNTO_FIJO",
+   "idea": "Reescribe la ecuación como x = g(x) e itera xₖ₊₁ = g(xₖ). Converge si g es contractiva cerca del punto fijo.",
+   "formula": "xₖ₊₁ = g(xₖ);  converge si |g′(x*)| < 1, con error eₖ₊₁ ≈ g′(x*)·eₖ",
+   "hipotesis": [
+    "g continua y contractiva (|g′| ≤ L < 1) en un entorno del punto fijo",
+    "x₀ en ese entorno"
+   ],
+   "convergencia": "Lineal con razón |g′(x*)|; cuadrática si g′(x*) = 0.",
+   "cuando": [
+    "Para entender la convergencia de los métodos iterativos (todos son puntos fijos).",
+    "En la práctica, peor que Newton o Brent salvo que g esté bien construida."
+   ],
+   "referencia": "Burden y Faires, §2.2 (teorema del punto fijo).",
+   "ejemplo": {
+    "modulo": "raices",
+    "descripcion": "Punto fijo de g(x) = cos x desde x₀ = 1 (el mismo número de Dottie).",
+    "campos": {
+     "funcion": "cos(x)",
+     "x0": "1"
+    },
+    "esperado": [
+     0.7390851332151607
+    ],
+    "tolerancia": 1e-10
+   },
+   "paso": "Iterado {k}: x = {x}; g(x) − x = {f(x)}; el último paso movió x en |Δx| = {|Δx|}."
+  },
+  {
+   "metodo": "BRENT",
+   "idea": "Combina bisección (segura) con secante e interpolación cuadrática inversa (rápidas): da un paso rápido solo si cae dentro del encierro y lo reduce lo bastante.",
+   "formula": "Paso de interpolación cuadrática inversa con (a, f(a)), (b, f(b)), (c, f(c)); si no es aceptable, bisección.",
+   "hipotesis": [
+    "f continua en [a, b]",
+    "f(a)·f(b) < 0"
+   ],
+   "convergencia": "Superlineal (≈ 1,84) cerca de la raíz, y nunca peor que unas pocas veces la bisección.",
+   "cuando": [
+    "El método por omisión cuando hay encierro: robusto y rápido.",
+    "Lento en raíces múltiples (avisa)."
+   ],
+   "referencia": "Brent, Algorithms for Minimization without Derivatives (1973), cap. 4.",
+   "ejemplo": {
+    "modulo": "raices",
+    "descripcion": "El número plástico: raíz de x³ − x − 1 en [1, 2].",
+    "campos": {
+     "funcion": "x^3-x-1",
+     "a": "1",
+     "b": "2"
+    },
+    "esperado": [
+     1.324717957244746
+    ],
+    "tolerancia": 1e-12
+   },
+   "paso": "Paso {k}: la mejor aproximación es x = {x}, con f(x) = {f(x)}; los otros dos puntos del método son a = {a} y c = {c}."
+  },
+  {
+   "metodo": "TOMS748",
+   "idea": "Algoritmo 748 de Alefeld, Potra y Shi: interpolación cúbica inversa y pasos de «doble secante» con encierro, diseñado para reducir el intervalo en cada iteración.",
+   "formula": "Cada iteración combina interpolación (cuadrática o cúbica inversa), un paso de Newton-cuadrático y, si el intervalo no baja a la mitad, bisección.",
+   "hipotesis": [
+    "f continua en [a, b]",
+    "f(a)·f(b) < 0"
+   ],
+   "convergencia": "Orden asintótico ≈ 1,65 por evaluación, con encierro garantizado.",
+   "cuando": [
+    "Alternativa a Brent con garantía de reducción del intervalo.",
+    "En la batería de prueba gasta lo mismo que Brent (±10 %)."
+   ],
+   "referencia": "Alefeld, Potra y Shi, ACM TOMS 21 (1995) 327–344.",
+   "ejemplo": {
+    "modulo": "raices",
+    "descripcion": "Raíz de x⁵ − x − 1 en [1, 2].",
+    "campos": {
+     "funcion": "x^5-x-1",
+     "a": "1",
+     "b": "2"
+    },
+    "esperado": [
+     1.1673039782614187
+    ],
+    "tolerancia": 1e-12
+   },
+   "paso": "Paso {k}: el encierro va de a = {a} a b = {b} (f(a) = {f(a)}, f(b) = {f(b)}); el nuevo punto es x = {x}, con f(x) = {f(x)}."
+  },
+  {
+   "metodo": "HALLEY",
+   "idea": "Usa la primera y la segunda derivada: equivale a aplicar Newton a f/√|f′|. Es el método de Newton «con curvatura».",
+   "formula": "xₖ₊₁ = xₖ − 2f·f′/(2f′² − f·f″)",
+   "hipotesis": [
+    "f dos veces derivable cerca de la raíz",
+    "raíz simple",
+    "x₀ cerca de la raíz"
+   ],
+   "convergencia": "Cúbica: el número de cifras correctas se triplica en cada paso.",
+   "cuando": [
+    "Cuando f″ es barata (polinomios).",
+    "Más caro por paso que Newton; en general no compensa salvo derivadas baratas."
+   ],
+   "referencia": "Scavo y Thoo, Amer. Math. Monthly 102 (1995) 417–426; Burden y Faires, ej. 2.4.",
+   "ejemplo": {
+    "modulo": "raices",
+    "descripcion": "∛2 como raíz de x³ − 2 desde x₀ = 1.",
+    "campos": {
+     "funcion": "x^3-2",
+     "x0": "1",
+     "derivada": "3*x^2",
+     "segunda": "6*x"
+    },
+    "esperado": [
+     1.2599210498948732
+    ],
+    "tolerancia": 1e-12
+   },
+   "paso": "Iterado {k}: x = {x}, f(x) = {f(x)}; el último paso movió x en |Δx| = {|Δx|}."
+  },
+  {
+   "metodo": "NEWTON_MODIFICADO",
+   "idea": "Newton para raíces múltiples: con multiplicidad m conocida multiplica el paso por m; sin ella, aplica Newton a u = f/f′, que tiene raíces simples.",
+   "formula": "Con m conocida: xₖ₊₁ = xₖ − m·f/f′.\nSin m: xₖ₊₁ = xₖ − f·f′/(f′² − f·f″).",
+   "hipotesis": [
+    "f suficientemente derivable",
+    "raíz de multiplicidad m ≥ 1"
+   ],
+   "convergencia": "Cuadrática también en raíces múltiples (Newton ordinario sería lineal).",
+   "cuando": [
+    "Raíces múltiples o casi múltiples (tangenciales).",
+    "La precisión alcanzable en una raíz de multiplicidad m es ≈ ε^(1/m) por el redondeo de f."
+   ],
+   "referencia": "Burden y Faires, §2.4.",
+   "ejemplo": {
+    "modulo": "raices",
+    "descripcion": "(x − 1)³·eˣ tiene una raíz triple en 1; desde x₀ = 2 con multiplicidad 3.",
+    "campos": {
+     "funcion": "(x-1)^3*exp(x)",
+     "x0": "2",
+     "multiplicidad": "3",
+     "tolAbs": "1e-8",
+     "tolRel": "1e-8"
+    },
+    "esperado": [
+     1.0
+    ],
+    "tolerancia": 1e-06
+   }
+  },
+  {
+   "metodo": "RAICES_AUTOMATICO",
+   "idea": "Elige por el usuario: si hay encierro [a, b] usa TOMS 748; si solo hay un punto inicial, Newton y secante amortiguados (el paso se acorta si |f| no baja).",
+   "formula": "Con encierro: TOMS 748.  Sin encierro: xₖ₊₁ = xₖ − λ·f/f′ con λ = 1, ½, ¼… hasta que |f| baje.",
+   "hipotesis": [
+    "f continua",
+    "un encierro o un punto inicial razonable"
+   ],
+   "convergencia": "La del método que elige (≈ 1,65 con encierro, cuadrática sin él).",
+   "cuando": [
+    "La opción por omisión del módulo cuando no se sabe qué método usar."
+   ],
+   "referencia": "Alefeld, Potra y Shi (1995); Dennis y Schnabel (1996), §6.3 (búsqueda lineal).",
+   "ejemplo": {
+    "modulo": "raices",
+    "descripcion": "cos x − x en [0, 1].",
+    "campos": {
+     "funcion": "cos(x)-x",
+     "a": "0",
+     "b": "1"
+    },
+    "esperado": [
+     0.7390851332151607
+    ],
+    "tolerancia": 1e-11
+   },
+   "paso": "Paso {k}: el encierro va de a = {a} a b = {b} (f(a) = {f(a)}, f(b) = {f(b)}); el nuevo punto es x = {x}, con f(x) = {f(x)}."
+  },
+  {
+   "metodo": "TODAS_LAS_RAICES",
+   "idea": "Busca todas las raíces de un intervalo: evalúa f en una malla, refina cada cambio de signo con Brent, detecta mínimos de |f| (raíces tangenciales) y descarta polos y saltos.",
+   "formula": "Malla de 2001 puntos → para cada [xᵢ, xᵢ₊₁] con cambio de signo, Brent; para cada mínimo local de |f| ≈ 0, sección áurea; cada candidata se valida con su residuo.",
+   "hipotesis": [
+    "f continua salvo en puntos aislados",
+    "raíces separadas al menos por el paso de la malla"
+   ],
+   "convergencia": "La de Brent en cada raíz; el coste lo fija la malla.",
+   "cuando": [
+    "Para ver todas las raíces de un intervalo de una vez.",
+    "Dos raíces más cercanas que el paso de la malla pueden escaparse (avisa)."
+   ],
+   "referencia": "Burden y Faires, §2.1; Brent (1973).",
+   "ejemplo": {
+    "modulo": "raices",
+    "descripcion": "Las raíces de sin x en [0, 10]: 0, π, 2π y 3π.",
+    "campos": {
+     "funcion": "sin(x)",
+     "a": "0",
+     "b": "10"
+    },
+    "esperado": [
+     0.0,
+     3.141592653589793,
+     6.283185307179586,
+     9.42477796076938
+    ],
+    "tolerancia": 1e-10
+   },
+   "paso": "Raíz {k}: x = {x}, con f(x) = {f(x)}."
+  },
+  {
+   "metodo": "COMPARACION_RAICES",
+   "idea": "Resuelve la misma ecuación con todos los métodos de raíces y los pone en una tabla: iteraciones, evaluaciones, residuo, orden observado y discrepancia con el más fiable.",
+   "formula": "Para cada método M: x_M, |f(x_M)|, iteraciones, evaluaciones;  discrepancia |x_M − x_ref| con x_ref = el de menor residuo.",
+   "hipotesis": [
+    "Los de cada método (los que no se pueden aplicar salen con su motivo)"
+   ],
+   "convergencia": "La de cada método; el orden observado se estima de la propia tabla de iteraciones.",
+   "cuando": [
+    "Para ver en un mismo problema la diferencia entre métodos lineales, superlineales y cuadráticos."
+   ],
+   "referencia": "Burden y Faires, cap. 2.",
+   "ejemplo": {
+    "modulo": "laboratorio",
+    "descripcion": "x³ − 2x − 5 en [2, 3] con x₀ = 2,5.",
+    "campos": {
+     "funcion": "x^3-2*x-5",
+     "a": "2",
+     "b": "3",
+     "x0": "2.5"
+    },
+    "esperado": [
+     2.0945514815423265
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "REGIONES_ATRACCION",
+   "idea": "Lanza un método desde muchos puntos iniciales de un intervalo y colorea cada x₀ según la raíz a la que llega: muestra lo sensible que es Newton al punto de partida.",
+   "formula": "Para x₀ en una malla de [a, b]: x* = M(x₀);  se agrupan los x* iguales (|Δ| < 10⁻⁶·(1 + |x|)).",
+   "hipotesis": [
+    "Las del método elegido"
+   ],
+   "convergencia": "Una ejecución del método por punto de la malla.",
+   "cuando": [
+    "Para entender por qué Newton puede ir a una raíz lejana.",
+    "x³ − x con Newton muestra cuencas entrelazadas cerca de ±1/√3."
+   ],
+   "referencia": "Kincaid y Cheney, Numerical Analysis (2002), §3.2; Peitgen y Richter, The Beauty of Fractals (1986).",
+   "ejemplo": {
+    "modulo": "laboratorio",
+    "descripcion": "Newton sobre x³ − x en [−2, 2]: tres raíces (−1, 0, 1).",
+    "campos": {
+     "funcion": "x^3-x",
+     "a": "-2",
+     "b": "2",
+     "metodo": "NEWTON_NUMERICO",
+     "puntos": "200"
+    },
+    "esperado": [
+     -1.0,
+     0.0,
+     1.0
+    ],
+    "tolerancia": 1e-09
+   },
+   "paso": "Desde x₀ = {x₀} el método llega a {raíz} en {iteraciones} iteraciones."
+  },
+  {
+   "metodo": "SENSIBILIDAD_RAIZ",
+   "idea": "Sigue la raíz x*(λ) de g(x, λ) = 0 al variar un parámetro y calcula su derivada y su condición: cuánto cambia la raíz si el dato cambia un poco.",
+   "formula": "x*′(λ) = −g_λ/g_x;   κ = |λ·x*′(λ)/x*(λ)|",
+   "hipotesis": [
+    "g derivable",
+    "g_x(x*, λ) ≠ 0 (raíz simple) a lo largo del barrido"
+   ],
+   "convergencia": "Una resolución por punto del barrido, empezando en la raíz anterior.",
+   "cuando": [
+    "Para saber si un problema está bien condicionado respecto a un dato.",
+    "√λ tiene κ = ½ en todo λ > 0."
+   ],
+   "referencia": "Higham, Accuracy and Stability of Numerical Algorithms (2002), §1.6.",
+   "ejemplo": {
+    "modulo": "laboratorio",
+    "descripcion": "x² − a = 0 con a de 1 a 4 (la raíz es √a, κ = ½).",
+    "campos": {
+     "funcion": "x^2-a",
+     "x0": "1",
+     "parametro": "a",
+     "desde": "1",
+     "hasta": "4",
+     "pasos": "6"
+    },
+    "esperado": [
+     1.0,
+     1.224744871391589,
+     1.4142135623730951,
+     1.5811388300841898,
+     1.7320508075688772,
+     1.8708286933869707,
+     2.0
+    ],
+    "tolerancia": 1e-09
+   },
+   "paso": "λ = {λ}: la raíz es x* = {x*}, su derivada dx*/dλ = {dx*/dλ} y la condición κ = {κ}."
+  },
+  {
+   "metodo": "DERIV_DIFERENCIAS",
+   "idea": "Aproxima la derivada con una combinación de valores de f en puntos equiespaciados; los pesos salen del algoritmo de Fornberg para el orden y la precisión pedidos.",
+   "formula": "Centrada de orden 1 y precisión 2: f′(x) ≈ (f(x + h) − f(x − h))/(2h) + O(h²).\nEn general f⁽ᵈ⁾(x) ≈ h⁻ᵈ·Σ wⱼ·f(x + jh), con error O(hᵖ).",
+   "hipotesis": [
+    "f suficientemente derivable cerca de x (d + p veces)",
+    "h ni muy grande (truncamiento) ni muy pequeño (redondeo)"
+   ],
+   "convergencia": "Error de truncamiento O(hᵖ) y de redondeo ≈ ε·|f|/hᵈ: el mejor h equilibra los dos.",
+   "cuando": [
+    "Para derivar funciones dadas por una fórmula o un programa.",
+    "Progresivas o regresivas en un borde del dominio."
+   ],
+   "referencia": "Fornberg, Math. Comp. 51 (1988) 699–706; Burden y Faires, §4.1.",
+   "ejemplo": {
+    "modulo": "derivadas",
+    "descripcion": "sin′(0) = 1 con diferencias centradas de precisión 4.",
+    "campos": {
+     "funcion": "sin(x)",
+     "punto": "0",
+     "orden": "1",
+     "precision": "4"
+    },
+    "esperado": [
+     1.0
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "DERIV_RICHARDSON",
+   "idea": "Calcula la diferencia centrada con pasos h, h/2, h/4… y extrapola al límite h → 0 eliminando un término del error en cada columna (tablero de Neville-Richardson).",
+   "formula": "D(h) = (f(x + h) − f(x − h))/(2h) = f′ + c₂h² + c₄h⁴ + …\nTₖ,ⱼ = Tₖ,ⱼ₋₁ + (Tₖ,ⱼ₋₁ − Tₖ₋₁,ⱼ₋₁)/(4ʲ − 1)",
+   "hipotesis": [
+    "f suave cerca de x",
+    "el desarrollo del error en potencias pares de h"
+   ],
+   "convergencia": "Cada columna gana dos órdenes; se para cuando el error estimado deja de bajar (criterio de Ridders).",
+   "cuando": [
+    "Cuando se necesita una derivada muy precisa sin paso complejo.",
+    "Gana unos 5 órdenes sobre la diferencia centrada con el mismo h₀."
+   ],
+   "referencia": "Richardson (1911); Ridders, Adv. Eng. Software 4 (1982) 75–76; Burden y Faires, §4.2.",
+   "ejemplo": {
+    "modulo": "derivadas",
+    "descripcion": "(eˣ)′ en x = 1 es e.",
+    "campos": {
+     "funcion": "exp(x)",
+     "punto": "1"
+    },
+    "esperado": [
+     2.718281828459045
+    ],
+    "tolerancia": 1e-11
+   },
+   "paso": "Fila {k}: con h = {h} la diferencia centrada da {T(k,0)}; la primera extrapolación, {T(k,1)}."
+  },
+  {
+   "metodo": "DERIV_PASO_COMPLEJO",
+   "idea": "Evalúa f en x + ih con h diminuto: la parte imaginaria es h·f′(x) sin ninguna resta, así que no hay cancelación y se alcanza la precisión de máquina.",
+   "formula": "f′(x) ≈ Im f(x + ih)/h,   con h = 10⁻²⁰·máx(|x|, 1);  error O(h²) sin redondeo por resta.",
+   "hipotesis": [
+    "f analítica (holomorfa) cerca de x y real en el eje real",
+    "la expresión no usa abs, floor, max, mod… (se rechazan)"
+   ],
+   "convergencia": "Precisión de máquina con una sola evaluación compleja.",
+   "cuando": [
+    "La derivada más precisa posible de una fórmula analítica.",
+    "No vale para funciones no analíticas (|x|, partes enteras, máximos)."
+   ],
+   "referencia": "Squire y Trapp, SIAM Review 40 (1998) 110–112; Martins, Sturdza y Alonso, ACM TOMS 29 (2003) 245–262.",
+   "ejemplo": {
+    "modulo": "derivadas",
+    "descripcion": "La función de prueba de Squire y Trapp, eˣ/√(sin³x + cos³x), en x = 1,5.",
+    "campos": {
+     "funcion": "exp(x)/sqrt(sin(x)^3+cos(x)^3)",
+     "punto": "1.5"
+    },
+    "esperado": [
+     4.053427893898621
+    ],
+    "tolerancia": 1e-13
+   }
+  },
+  {
+   "metodo": "DERIV_BARRIDO_H",
+   "idea": "Calcula la diferencia centrada con 40 pasos h, del grande al pequeño, y muestra la «V» del error: baja con h² (truncamiento) hasta que manda el redondeo (ε/h).",
+   "formula": "Para h = h₀/2ᵏ: D(h), discrepancia |D(h) − D(2h)|, redondeo ≈ ε·|f|/h;  el mejor h está en el fondo de la V.",
+   "hipotesis": [
+    "f suave cerca de x"
+   ],
+   "convergencia": "40 evaluaciones dobles; el fondo de la V está en h ≈ ε^(1/3) para la centrada de orden 2.",
+   "cuando": [
+    "Para ver con números el compromiso truncamiento-redondeo.",
+    "Para elegir un h manual razonable."
+   ],
+   "referencia": "Burden y Faires, §4.1 (error de redondeo en la derivación numérica).",
+   "ejemplo": {
+    "modulo": "derivadas",
+    "descripcion": "(1/x)′ en x = 1 es −1.",
+    "campos": {
+     "funcion": "1/x",
+     "punto": "1"
+    },
+    "esperado": [
+     -1.0
+    ],
+    "tolerancia": 1e-08
+   },
+   "paso": "h = {h}: D(h) = {D(h)}; difiere de D(2h) en {discrepancia} y el redondeo es ≈ {redondeo}."
+  },
+  {
+   "metodo": "DERIV_ESQUINAS",
+   "idea": "Comprueba si f es derivable en x comparando las derivadas laterales y el comportamiento de los cocientes al reducir h: detecta esquinas, saltos, tangentes verticales y bordes del dominio.",
+   "formula": "D₊(h) = (f(x + h) − f(x))/h,  D₋(h) = (f(x) − f(x − h))/h;  esquina si D₊ y D₋ convergen a valores distintos.",
+   "hipotesis": [
+    "f definida a ambos lados de x (si no, se dice que es un borde del dominio)"
+   ],
+   "convergencia": "Unas decenas de evaluaciones con h decrecientes.",
+   "cuando": [
+    "Cuando una derivada numérica da algo raro (|x|, √|x|, partes enteras).",
+    "abs(x) en 0: derivadas laterales −1 y 1."
+   ],
+   "referencia": "Burden y Faires, §4.1; Spivak, Calculus, cap. 9.",
+   "ejemplo": {
+    "modulo": "derivadas",
+    "descripcion": "|x| en 0 tiene una esquina.",
+    "campos": {
+     "funcion": "abs(x)",
+     "punto": "0"
+    },
+    "esperado": [
+     1.0
+    ],
+    "tolerancia": 1e-08,
+    "salida": 1
+   }
+  },
+  {
+   "metodo": "DERIV_DATOS",
+   "idea": "Deriva datos tabulados (por ejemplo, de un CSV): ajusta por mínimos cuadrados un polinomio local a los puntos de una ventana y deriva el polinomio.",
+   "formula": "En la ventana de m puntos alrededor de xᵢ: p(t) = Σ cⱼ(t − xᵢ)ʲ por QR;  f′(xᵢ) ≈ c₁,  f″(xᵢ) ≈ 2c₂.",
+   "hipotesis": [
+    "datos de una función suave",
+    "ventana con más puntos que el grado",
+    "abscisas distintas"
+   ],
+   "convergencia": "Error O(hᵍʳᵃᵈᵒ) con datos exactos; con ruido, el ajuste lo suaviza (error estándar incluido).",
+   "cuando": [
+    "Para derivar mediciones o tablas.",
+    "Más grado y menos ventana: menos sesgo, más ruido."
+   ],
+   "referencia": "Savitzky y Golay, Anal. Chem. 36 (1964) 1627–1639; Burden y Faires, §8.1.",
+   "ejemplo": {
+    "modulo": "derivadas",
+    "descripcion": "La derivada de los datos de y = x² en x = 1 es 2.",
+    "campos": {
+     "tabla": "d",
+     "punto": "1",
+     "grado": "2",
+     "ventana": "5",
+     "definir": "d = [0, 0; 0.5, 0.25; 1, 1; 1.5, 2.25; 2, 4]"
+    },
+    "esperado": [
+     0.0,
+     0.0,
+     0.5,
+     1.0,
+     1.0,
+     2.0,
+     1.5,
+     3.0,
+     2.0,
+     4.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "DERIV_JACOBIANO",
+   "idea": "La matriz de las derivadas parciales de un sistema F: ℝⁿ → ℝᵐ, columna a columna con diferencias centradas y un paso por variable.",
+   "formula": "Jᵢⱼ = ∂Fᵢ/∂xⱼ ≈ (Fᵢ(x + hⱼeⱼ) − Fᵢ(x − hⱼeⱼ))/(2hⱼ),   hⱼ = ε^(1/3)·máx(|xⱼ|, 1)",
+   "hipotesis": [
+    "F derivable cerca de x"
+   ],
+   "convergencia": "Error O(h²) ≈ ε^(2/3) relativo; 2n evaluaciones de F. Se da κ₂(J) por la SVD.",
+   "cuando": [
+    "Para Newton en sistemas, sensibilidad y condición de un problema."
+   ],
+   "referencia": "Dennis y Schnabel (1996), §5.4.",
+   "ejemplo": {
+    "modulo": "derivadas",
+    "descripcion": "F(x, y) = (x²y, 5x + sin y) en (1, 0): J = [[0, 1], [5, 1]].",
+    "campos": {
+     "funcion": "x^2*y; 5*x+sin(y)",
+     "variables": "x, y",
+     "punto": "1, 0"
+    },
+    "esperado": [
+     0.0,
+     1.0,
+     5.0,
+     1.0
+    ],
+    "tolerancia": 1e-08
+   }
+  },
+  {
+   "metodo": "DERIV_HESSIANA",
+   "idea": "La matriz de las segundas derivadas de f: ℝⁿ → ℝ por diferencias centradas, simétrica por construcción.",
+   "formula": "Hᵢⱼ ≈ (f(x + hᵢeᵢ + hⱼeⱼ) − f(x + hᵢeᵢ − hⱼeⱼ) − f(x − hᵢeᵢ + hⱼeⱼ) + f(x − hᵢeᵢ − hⱼeⱼ))/(4hᵢhⱼ),   hᵢ = ε^(1/4)·máx(|xᵢ|, 1)",
+   "hipotesis": [
+    "f dos veces derivable cerca de x"
+   ],
+   "convergencia": "Error ≈ ε^(1/2) relativo; O(n²) evaluaciones.",
+   "cuando": [
+    "Para clasificar puntos estacionarios (mínimo, máximo, silla) y para Newton en optimización."
+   ],
+   "referencia": "Dennis y Schnabel (1996), §5.6; Nocedal y Wright, Numerical Optimization (2006), §8.1.",
+   "ejemplo": {
+    "modulo": "derivadas",
+    "descripcion": "f = x²y + y³ en (1, 2): H = [[4, 2], [2, 12]].",
+    "campos": {
+     "funcion": "x^2*y + y^3",
+     "variables": "x, y",
+     "punto": "1, 2"
+    },
+    "esperado": [
+     4.0,
+     2.0,
+     2.0,
+     12.0
+    ],
+    "tolerancia": 1e-05
+   }
+  },
+  {
+   "metodo": "INTEG_RECT_IZQUIERDO",
+   "idea": "Aproxima el área por rectángulos cuya altura es el valor de f en el extremo izquierdo de cada subintervalo.",
+   "formula": "I ≈ h·Σᵢ₌₀ⁿ⁻¹ f(a + ih),   h = (b − a)/n",
+   "hipotesis": [
+    "f integrable en [a, b]"
+   ],
+   "convergencia": "Orden 1: el error es O(h) y se reduce a la mitad al duplicar n.",
+   "cuando": [
+    "Para enseñar la definición de integral de Riemann.",
+    "En la práctica, mucho peor que el punto medio o el trapecio."
+   ],
+   "referencia": "Burden y Faires, §4.3.",
+   "ejemplo": {
+    "modulo": "integrales",
+    "descripcion": "∫₀¹ 2x dx con n = 4: 0,75 (la integral exacta es 1).",
+    "campos": {
+     "funcion": "2*x",
+     "a": "0",
+     "b": "1",
+     "n": "4"
+    },
+    "esperado": [
+     0.75
+    ],
+    "tolerancia": 1e-14
+   },
+   "paso": "Con n = {n} subintervalos, I(n) = {I(n)}; respecto a la malla anterior cambia {diferencia}, orden observado {orden}."
+  },
+  {
+   "metodo": "INTEG_RECT_DERECHO",
+   "idea": "Como el rectángulo izquierdo, pero con la altura en el extremo derecho de cada subintervalo.",
+   "formula": "I ≈ h·Σᵢ₌₁ⁿ f(a + ih)",
+   "hipotesis": [
+    "f integrable en [a, b]"
+   ],
+   "convergencia": "Orden 1.",
+   "cuando": [
+    "Para comparar con el izquierdo: su media es el trapecio."
+   ],
+   "referencia": "Burden y Faires, §4.3.",
+   "ejemplo": {
+    "modulo": "integrales",
+    "descripcion": "∫₀¹ 2x dx con n = 4: 1,25.",
+    "campos": {
+     "funcion": "2*x",
+     "a": "0",
+     "b": "1",
+     "n": "4"
+    },
+    "esperado": [
+     1.25
+    ],
+    "tolerancia": 1e-14
+   },
+   "paso": "Con n = {n} subintervalos, I(n) = {I(n)}; respecto a la malla anterior cambia {diferencia}, orden observado {orden}."
+  },
+  {
+   "metodo": "INTEG_PUNTO_MEDIO",
+   "idea": "Rectángulos con la altura en el punto medio de cada subintervalo: los errores de cada mitad se compensan y gana un orden.",
+   "formula": "I ≈ h·Σᵢ f(a + (i + ½)h);   error = (b − a)h²f″(ξ)/24",
+   "hipotesis": [
+    "f dos veces derivable para el orden 2"
+   ],
+   "convergencia": "Orden 2 (exacta en rectas); la mitad de error que el trapecio y de signo contrario.",
+   "cuando": [
+    "Una regla abierta: no evalúa en los extremos (sirve con singularidades suaves allí)."
+   ],
+   "referencia": "Burden y Faires, §4.4.",
+   "ejemplo": {
+    "modulo": "integrales",
+    "descripcion": "∫₀¹ x² dx con n = 2: 0,3125.",
+    "campos": {
+     "funcion": "x^2",
+     "a": "0",
+     "b": "1",
+     "n": "2"
+    },
+    "esperado": [
+     0.3125
+    ],
+    "tolerancia": 1e-14
+   },
+   "paso": "Con n = {n} subintervalos, I(n) = {I(n)}; respecto a la malla anterior cambia {diferencia}, orden observado {orden}."
+  },
+  {
+   "metodo": "INTEG_TRAPECIO",
+   "idea": "Une los puntos (xᵢ, f(xᵢ)) con rectas y suma las áreas de los trapecios.",
+   "formula": "I ≈ h·[f(a)/2 + Σᵢ₌₁ⁿ⁻¹ f(xᵢ) + f(b)/2];   error = −(b − a)h²f″(ξ)/12",
+   "hipotesis": [
+    "f dos veces derivable en [a, b] para el orden 2"
+   ],
+   "convergencia": "Orden 2. Para funciones periódicas integradas en un periodo completo converge exponencialmente.",
+   "cuando": [
+    "Base de Romberg.",
+    "Excelente con integrandos periódicos en un periodo."
+   ],
+   "referencia": "Burden y Faires, §4.4; Trefethen y Weideman, SIAM Review 56 (2014) 385–458.",
+   "ejemplo": {
+    "modulo": "integrales",
+    "descripcion": "∫₀¹ x² dx con n = 2: 0,375.",
+    "campos": {
+     "funcion": "x^2",
+     "a": "0",
+     "b": "1",
+     "n": "2"
+    },
+    "esperado": [
+     0.375
+    ],
+    "tolerancia": 1e-14
+   },
+   "paso": "Con n = {n} subintervalos, I(n) = {I(n)}; respecto a la malla anterior cambia {diferencia}, orden observado {orden}."
+  },
+  {
+   "metodo": "INTEG_SIMPSON_13",
+   "idea": "Sustituye f por una parábola en cada par de subintervalos (n par).",
+   "formula": "I ≈ (h/3)·[f₀ + 4f₁ + 2f₂ + 4f₃ + … + 4fₙ₋₁ + fₙ];   error = −(b − a)h⁴f⁽⁴⁾(ξ)/180",
+   "hipotesis": [
+    "n par",
+    "f cuatro veces derivable para el orden 4"
+   ],
+   "convergencia": "Orden 4: exacta en polinomios de grado 3.",
+   "cuando": [
+    "Una regla compuesta precisa y sencilla para integrandos suaves."
+   ],
+   "referencia": "Burden y Faires, §4.3–4.4.",
+   "ejemplo": {
+    "modulo": "integrales",
+    "descripcion": "∫₀¹ x⁴ dx con n = 2: 5/24.",
+    "campos": {
+     "funcion": "x^4",
+     "a": "0",
+     "b": "1",
+     "n": "2"
+    },
+    "esperado": [
+     0.20833333333333334
+    ],
+    "tolerancia": 1e-14
+   },
+   "paso": "Con n = {n} subintervalos, I(n) = {I(n)}; respecto a la malla anterior cambia {diferencia}, orden observado {orden}."
+  },
+  {
+   "metodo": "INTEG_SIMPSON_38",
+   "idea": "Sustituye f por una cúbica en cada grupo de tres subintervalos (n múltiplo de 3).",
+   "formula": "En cada tramo: (3h/8)·[f₀ + 3f₁ + 3f₂ + f₃];   error = −(b − a)h⁴f⁽⁴⁾(ξ)/80",
+   "hipotesis": [
+    "n múltiplo de 3",
+    "f cuatro veces derivable"
+   ],
+   "convergencia": "Orden 4, con una constante algo mayor que Simpson 1/3.",
+   "cuando": [
+    "Cuando el número de subintervalos es múltiplo de 3 (combinada con Simpson 1/3 cubre cualquier n)."
+   ],
+   "referencia": "Burden y Faires, §4.3.",
+   "ejemplo": {
+    "modulo": "integrales",
+    "descripcion": "∫₀¹ x⁴ dx con n = 3: 11/54.",
+    "campos": {
+     "funcion": "x^4",
+     "a": "0",
+     "b": "1",
+     "n": "3"
+    },
+    "esperado": [
+     0.2037037037037037
+    ],
+    "tolerancia": 1e-14
+   },
+   "paso": "Con n = {n} subintervalos, I(n) = {I(n)}; respecto a la malla anterior cambia {diferencia}, orden observado {orden}."
+  },
+  {
+   "metodo": "INTEG_GAUSS_LEGENDRE5",
+   "idea": "Cuadratura de Gauss con 5 nodos (las raíces del polinomio de Legendre P₅) en cada subintervalo: elige los nodos además de los pesos.",
+   "formula": "∫₋₁¹ f ≈ Σᵢ₌₁⁵ wᵢ f(tᵢ),   exacta para polinomios de grado ≤ 9;  en [xᵢ, xᵢ₊₁] con el cambio x = punto medio + (h/2)t",
+   "hipotesis": [
+    "f suave (diez veces derivable para el orden 10)"
+   ],
+   "convergencia": "Orden 10 compuesta: exacta en grado 9.",
+   "cuando": [
+    "Integrandos muy suaves: pocos nodos y mucha precisión.",
+    "Regla abierta: no evalúa en los extremos."
+   ],
+   "referencia": "Abramowitz y Stegun, Handbook (1964), 25.4.29; Burden y Faires, §4.7.",
+   "ejemplo": {
+    "modulo": "integrales",
+    "descripcion": "∫₀¹ x⁸ dx = 1/9, exacta con un solo tramo.",
+    "campos": {
+     "funcion": "x^8",
+     "a": "0",
+     "b": "1",
+     "n": "1"
+    },
+    "esperado": [
+     0.1111111111111111
+    ],
+    "tolerancia": 1e-14
+   },
+   "paso": "Con n = {n} subintervalos, I(n) = {I(n)}; respecto a la malla anterior cambia {diferencia}, orden observado {orden}."
+  },
+  {
+   "metodo": "INTEG_SIMPSON_ADAPTATIVO",
+   "idea": "Simpson en un intervalo y en sus dos mitades; si difieren más de lo permitido, repite en cada mitad con la mitad de tolerancia.",
+   "formula": "S(a, b) frente a S(a, m) + S(m, b);  si |S₂ − S₁| ≤ 15·tol se acepta S₂ + (S₂ − S₁)/15 (Richardson)",
+   "hipotesis": [
+    "f continua (suave a trozos)"
+   ],
+   "convergencia": "Coloca los nodos donde f cambia deprisa; orden 6 local con la corrección de Richardson.",
+   "cuando": [
+    "Integrandos con zonas de cambio rápido.",
+    "Con singularidades débiles en los extremos el global de Gauss-Kronrod es mejor."
+   ],
+   "referencia": "Lyness, J. ACM 16 (1969) 483–495; Burden y Faires, §4.6.",
+   "ejemplo": {
+    "modulo": "integrales",
+    "descripcion": "∫₀¹ e^(−x²) dx.",
+    "campos": {
+     "funcion": "exp(-x^2)",
+     "a": "0",
+     "b": "1"
+    },
+    "esperado": [
+     0.746824132812427
+    ],
+    "tolerancia": 1e-09
+   },
+   "paso": "Tramo aceptado [{a}, {b}]: aporta {integral} con un error estimado de {error}."
+  },
+  {
+   "metodo": "INTEG_ROMBERG",
+   "idea": "Trapecio con 1, 2, 4, 8… subintervalos y extrapolación de Richardson sobre el desarrollo de Euler-Maclaurin; se contrasta con otra regla para no aceptar un falso «convergido» por aliasing.",
+   "formula": "R(k, 0) = trapecio con 2ᵏ tramos;  R(k, j) = R(k, j−1) + (R(k, j−1) − R(k−1, j−1))/(4ʲ − 1)",
+   "hipotesis": [
+    "f suave en [a, b] (el desarrollo de Euler-Maclaurin)"
+   ],
+   "convergencia": "Cada columna gana dos órdenes; con f analítica, convergencia muy rápida.",
+   "cuando": [
+    "Integrandos suaves en intervalos finitos.",
+    "Periódicos en un periodo: el trapecio ya basta."
+   ],
+   "referencia": "Romberg (1955); Burden y Faires, §4.5.",
+   "ejemplo": {
+    "modulo": "integrales",
+    "descripcion": "∫₀^π sin x dx = 2.",
+    "campos": {
+     "funcion": "sin(x)",
+     "a": "0",
+     "b": "pi"
+    },
+    "esperado": [
+     2.0
+    ],
+    "tolerancia": 1e-10
+   },
+   "paso": "Nivel {k}: el trapecio con n = {n} tramos da R(k,0) = {R(k,0)}; la primera extrapolación, R(k,1) = {R(k,1)}."
+  },
+  {
+   "metodo": "INTEG_GK_ADAPTATIVO",
+   "idea": "Gauss-Kronrod 15/7 en cada subintervalo: la regla de Gauss de 7 nodos y la de Kronrod de 15 (que la contiene) dan el valor y una estimación del error; se subdivide lo que no cumple su cuota.",
+   "formula": "K₁₅ = Σ wᵢ f(xᵢ) (15 nodos, exacta en grado 22);  error ≈ 200·|K₁₅ − G₇|^1.5 (estimador de QUADPACK)",
+   "hipotesis": [
+    "f continua a trozos"
+   ],
+   "convergencia": "Muy eficiente con integrandos suaves; el error se controla localmente por longitud.",
+   "cuando": [
+    "El método por omisión del módulo.",
+    "Singularidades débiles: mejor el global."
+   ],
+   "referencia": "Piessens et al., QUADPACK (1983); Kronrod (1965).",
+   "ejemplo": {
+    "modulo": "integrales",
+    "descripcion": "∫₀¹ 1/(1 + x²) dx = π/4.",
+    "campos": {
+     "funcion": "1/(1+x^2)",
+     "a": "0",
+     "b": "1"
+    },
+    "esperado": [
+     0.7853981633974483
+    ],
+    "tolerancia": 1e-12
+   },
+   "paso": "Tramo aceptado [{a}, {b}]: aporta {integral} con un error estimado de {error}."
+  },
+  {
+   "metodo": "INTEG_GK_GLOBAL",
+   "idea": "Gauss-Kronrod 15/7 con una cola de prioridad: siempre se parte el subintervalo de MAYOR error hasta que la suma de errores cumple la tolerancia (QAG de QUADPACK).",
+   "formula": "Mientras Σ errores > tol: tomar el tramo de mayor error, partirlo en dos y recalcular.",
+   "hipotesis": [
+    "f integrable (admite singularidades integrables en puntos aislados)"
+   ],
+   "convergencia": "Concentra el esfuerzo donde hace falta; resuelve singularidades como x^(−0,4) que el control local no puede.",
+   "cuando": [
+    "Singularidades integrables, picos estrechos.",
+    "Comprobación posterior de los demás métodos."
+   ],
+   "referencia": "Piessens et al., QUADPACK (1983), rutina QAG.",
+   "ejemplo": {
+    "modulo": "integrales",
+    "descripcion": "∫₀¹ √x dx = 2/3.",
+    "campos": {
+     "funcion": "sqrt(x)",
+     "a": "0",
+     "b": "1"
+    },
+    "esperado": [
+     0.6666666666666666
+    ],
+    "tolerancia": 1e-10
+   },
+   "paso": "Tras la subdivisión {subdivisión}: integral {integral}, error estimado {error estimado} ({evaluaciones} evaluaciones)."
+  },
+  {
+   "metodo": "INTEG_TANH_SINH",
+   "idea": "Cambio de variable doble exponencial x = tanh(π/2·sinh t): los nodos se agolpan en los extremos y las singularidades algebraicas o logarítmicas allí dejan de molestar.",
+   "formula": "∫₋₁¹ f(x) dx = ∫₋∞^∞ f(φ(t))φ′(t) dt ≈ h·Σₖ f(φ(kh))φ′(kh),   φ(t) = tanh(π/2·sinh t)",
+   "hipotesis": [
+    "f analítica en el interior de (a, b)",
+    "singularidades solo en los extremos"
+   ],
+   "convergencia": "Convergencia casi exponencial: el error baja como e^(−c·N/ln N) con N nodos.",
+   "cuando": [
+    "Singularidades en los extremos: 1/√x, ln x en 0.",
+    "Con la singularidad en un extremo no nulo se pierde precisión (≈ √ε): avisa."
+   ],
+   "referencia": "Takahasi y Mori, Publ. RIMS 9 (1974) 721–741; Bailey, Jeyabalan y Li, Exp. Math. 14 (2005) 317–329.",
+   "ejemplo": {
+    "modulo": "integrales",
+    "descripcion": "∫₀¹ 1/√x dx = 2.",
+    "campos": {
+     "funcion": "1/sqrt(x)",
+     "a": "0",
+     "b": "1"
+    },
+    "esperado": [
+     2.0
+    ],
+    "tolerancia": 1e-12
+   },
+   "paso": "Nivel {nivel} ({nodos} nodos): integral {integral}; cambia {diferencia} respecto al nivel anterior."
+  },
+  {
+   "metodo": "INTEG_INFINITOS",
+   "idea": "Integrales con un límite infinito: un cambio de variable lleva el intervalo infinito a uno finito y se integra con Gauss-Kronrod global.",
+   "formula": "∫ₐ^∞ f(x) dx = ∫₀¹ f(a + t/(1 − t))/(1 − t)² dt;   ∫₋∞^∞ con x = t/(1 − t²)",
+   "hipotesis": [
+    "la integral converge (f decrece lo bastante)"
+   ],
+   "convergencia": "La del Gauss-Kronrod global sobre el integrando transformado.",
+   "cuando": [
+    "Integrales impropias por un extremo infinito.",
+    "Si la integral diverge, lo detecta y no da un número."
+   ],
+   "referencia": "Piessens et al., QUADPACK (1983), rutina QAGI.",
+   "ejemplo": {
+    "modulo": "integrales",
+    "descripcion": "∫ de e^(−x²) en toda la recta = √π.",
+    "campos": {
+     "funcion": "exp(-x^2)",
+     "a": "-inf",
+     "b": "inf"
+    },
+    "esperado": [
+     1.7724538509055159
+    ],
+    "tolerancia": 1e-10
+   },
+   "paso": "Tras la subdivisión {subdivisión}: integral {integral}, error estimado {error estimado} ({evaluaciones} evaluaciones)."
+  },
+  {
+   "metodo": "INTEG_FILON",
+   "idea": "Integrales oscilatorias ∫ f(x)·cos(ωx) o sin(ωx): aproxima f (no el producto) por parábolas e integra la oscilación exactamente, así que la precisión no depende de ω.",
+   "formula": "∫ₐᵇ f(x)cos(ωx) dx ≈ h·[α(f(b)sin ωb − f(a)sin ωa) + βC₂ₙ + γC₂ₙ₋₁],  θ = ωh",
+   "hipotesis": [
+    "f suave",
+    "ω conocida"
+   ],
+   "convergencia": "Orden 3 en h para f, independiente de ω.",
+   "cuando": [
+    "Integrandos muy oscilantes (ω(b − a) grande) donde las reglas normales necesitan miles de nodos."
+   ],
+   "referencia": "Filon (1928); Abramowitz y Stegun, 25.4.47.",
+   "ejemplo": {
+    "modulo": "integrales",
+    "descripcion": "∫₀¹ cos(100x) dx = sin(100)/100 (con f = 1).",
+    "campos": {
+     "funcion": "1",
+     "a": "0",
+     "b": "1",
+     "omega": "100",
+     "seno": "false"
+    },
+    "esperado": [
+     -0.005063656411097588
+    ],
+    "tolerancia": 1e-10
+   },
+   "paso": "Con {subintervalos} subintervalos: integral {integral}; cambia {diferencia} al duplicarlos."
+  },
+  {
+   "metodo": "INTEG_VALOR_PRINCIPAL",
+   "idea": "Valor principal de Cauchy de ∫ g(x)/(x − c) con c dentro del intervalo: los trozos simétricos alrededor de c se combinan para que la singularidad se cancele.",
+   "formula": "VP ∫ₐᵇ g/(x − c) = ∫₀ᵐ [g(c + t) − g(c − t)]/t dt + (los restos ordinarios),  m = mín(c − a, b − c)",
+   "hipotesis": [
+    "g suave cerca de c",
+    "a < c < b"
+   ],
+   "convergencia": "La del Gauss-Kronrod sobre los tramos regulares.",
+   "cuando": [
+    "Transformadas de Hilbert, problemas con polos simples sobre el camino de integración."
+   ],
+   "referencia": "Davis y Rabinowitz, Methods of Numerical Integration (1984), §2.12.",
+   "ejemplo": {
+    "modulo": "integrales",
+    "descripcion": "VP ∫₋₁² dx/x = ln 2 (g = 1, c = 0).",
+    "campos": {
+     "funcion": "1",
+     "a": "-1",
+     "b": "2",
+     "singular": "0"
+    },
+    "esperado": [
+     0.6931471805599453
+    ],
+    "tolerancia": 1e-10
+   },
+   "paso": "Tramo {tramo}, de {a} a {b}: aporta {integral} con un error estimado de {error}."
+  },
+  {
+   "metodo": "INTEG_ACUMULADA",
+   "idea": "La función F(x) = ∫ₐˣ f en una rejilla de puntos, tramo a tramo con Gauss-Kronrod y suma compensada; sale como función tabulada que se puede llamar en la calculadora.",
+   "formula": "F(xᵢ) = F(xᵢ₋₁) + ∫ₓᵢ₋₁^ₓᵢ f,   F(a) = 0",
+   "hipotesis": [
+    "f integrable en [a, b]"
+   ],
+   "convergencia": "Cada tramo a la tolerancia pedida; error total ≈ suma de los de los tramos.",
+   "cuando": [
+    "Primitivas numéricas, funciones de distribución, curvas de llenado."
+   ],
+   "referencia": "Burden y Faires, §4.6; Neumaier, ZAMM 54 (1974) 39–51 (suma compensada).",
+   "ejemplo": {
+    "modulo": "integrales",
+    "descripcion": "F(x) = ∫₀ˣ cos t dt = sin x en [0, π/2].",
+    "campos": {
+     "funcion": "cos(x)",
+     "a": "0",
+     "b": "pi/2",
+     "puntosSalida": "11"
+    },
+    "esperado": [
+     0.0,
+     0.0,
+     0.15707963267948966,
+     0.15643446504023087,
+     0.3141592653589793,
+     0.3090169943749474,
+     0.47123889803846897,
+     0.45399049973954675,
+     0.6283185307179586,
+     0.5877852522924731,
+     0.7853981633974483,
+     0.7071067811865475,
+     0.9424777960769379,
+     0.8090169943749475,
+     1.0995574287564276,
+     0.8910065241883678,
+     1.2566370614359172,
+     0.9510565162951535,
+     1.413716694115407,
+     0.9876883405951378,
+     1.5707963267948966,
+     1.0
+    ],
+    "tolerancia": 1e-12,
+    "salida": 1
+   },
+   "paso": "F({x}) = {F(x)}, con un error acumulado de {error acumulado}."
+  },
+  {
+   "metodo": "EDO_EULER",
+   "idea": "Avanza con la pendiente del principio del paso: la recta tangente a la solución.",
+   "formula": "yₙ₊₁ = yₙ + h·f(tₙ, yₙ)",
+   "hipotesis": [
+    "f continua y lipschitziana en y",
+    "h pequeño (estabilidad: |1 + hλ| ≤ 1)"
+   ],
+   "convergencia": "Orden 1: el error global es O(h).",
+   "cuando": [
+    "Para entender los métodos de paso; en la práctica necesita pasos muy pequeños.",
+    "Inestable en problemas rígidos salvo con h minúsculo."
+   ],
+   "referencia": "Burden y Faires, §5.2; Hairer, Nørsett y Wanner, Solving ODE I (1993), §I.7.",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "y′ = y, y(0) = 1 hasta t = 1 con h = 0,01: (1,01)¹⁰⁰ (la solución exacta es e).",
+    "campos": {
+     "ecuaciones": "y' = y",
+     "iniciales": "1",
+     "t0": "0",
+     "t1": "1",
+     "paso": "0.01"
+    },
+    "esperado": [
+     2.7048138294215285
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "EDO_RALSTON",
+   "idea": "Runge-Kutta de 2 etapas con la segunda evaluación en t + 2h/3: entre los de orden 2, el de menor constante de error.",
+   "formula": "k₁ = f(tₙ, yₙ),  k₂ = f(tₙ + 2h/3, yₙ + 2h/3·k₁),  yₙ₊₁ = yₙ + h(k₁ + 3k₂)/4",
+   "hipotesis": [
+    "f suave"
+   ],
+   "convergencia": "Orden 2.",
+   "cuando": [
+    "Un orden 2 explícito con el mínimo error de truncamiento de su familia."
+   ],
+   "referencia": "Ralston, Math. Comp. 16 (1962) 431–437.",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "y′ = y con h = 0,1: (1 + h + h²/2)¹⁰.",
+    "campos": {
+     "ecuaciones": "y' = y",
+     "iniciales": "1",
+     "t0": "0",
+     "t1": "1",
+     "paso": "0.1"
+    },
+    "esperado": [
+     2.714080846608224
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "EDO_HEUN",
+   "idea": "Euler mejorado: predice con Euler y corrige con la media de las pendientes al principio y al final del paso (la regla del trapecio explícita).",
+   "formula": "k₁ = f(tₙ, yₙ),  k₂ = f(tₙ + h, yₙ + h·k₁),  yₙ₊₁ = yₙ + h(k₁ + k₂)/2",
+   "hipotesis": [
+    "f suave"
+   ],
+   "convergencia": "Orden 2.",
+   "cuando": [
+    "El orden 2 más intuitivo (predictor-corrector de un paso)."
+   ],
+   "referencia": "Burden y Faires, §5.4.",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "y′ = y con h = 0,1: (1 + h + h²/2)¹⁰.",
+    "campos": {
+     "ecuaciones": "y' = y",
+     "iniciales": "1",
+     "t0": "0",
+     "t1": "1",
+     "paso": "0.1"
+    },
+    "esperado": [
+     2.714080846608224
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "EDO_PUNTO_MEDIO",
+   "idea": "Runge-Kutta de 2 etapas que usa la pendiente en el punto medio del paso.",
+   "formula": "k₁ = f(tₙ, yₙ),  k₂ = f(tₙ + h/2, yₙ + h/2·k₁),  yₙ₊₁ = yₙ + h·k₂",
+   "hipotesis": [
+    "f suave"
+   ],
+   "convergencia": "Orden 2.",
+   "cuando": [
+    "Alternativa a Heun con la misma precisión."
+   ],
+   "referencia": "Burden y Faires, §5.4.",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "y′ = y con h = 0,1: (1 + h + h²/2)¹⁰.",
+    "campos": {
+     "ecuaciones": "y' = y",
+     "iniciales": "1",
+     "t0": "0",
+     "t1": "1",
+     "paso": "0.1"
+    },
+    "esperado": [
+     2.714080846608224
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "EDO_RK4",
+   "idea": "El Runge-Kutta clásico: cuatro pendientes por paso combinadas como en la regla de Simpson.",
+   "formula": "k₁ = f(tₙ, yₙ),  k₂ = f(tₙ + h/2, yₙ + h/2·k₁),  k₃ = f(tₙ + h/2, yₙ + h/2·k₂),  k₄ = f(tₙ + h, yₙ + h·k₃)\nyₙ₊₁ = yₙ + h(k₁ + 2k₂ + 2k₃ + k₄)/6",
+   "hipotesis": [
+    "f suave (cuatro veces derivable)"
+   ],
+   "convergencia": "Orden 4: dividir h por 2 divide el error por 16.",
+   "cuando": [
+    "El método de paso fijo de referencia para problemas no rígidos."
+   ],
+   "referencia": "Kutta (1901); Burden y Faires, §5.4.",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "y′ = y con h = 0,1: (1 + h + h²/2 + h³/6 + h⁴/24)¹⁰.",
+    "campos": {
+     "ecuaciones": "y' = y",
+     "iniciales": "1",
+     "t0": "0",
+     "t1": "1",
+     "paso": "0.1"
+    },
+    "esperado": [
+     2.7182797441351627
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "EDO_RK45",
+   "idea": "Dormand-Prince 5(4): dos soluciones de órdenes 5 y 4 con las mismas 7 etapas; su diferencia estima el error y controla el tamaño del paso. Incluye salida densa y detector de rigidez.",
+   "formula": "yₙ₊₁ = yₙ + h·Σ bᵢkᵢ (orden 5);  err = h·Σ (bᵢ − b̂ᵢ)kᵢ;  h_nuevo = h·0,9·(1/‖err‖)^(1/5)",
+   "hipotesis": [
+    "f suave",
+    "problema no rígido (si es rígido avisa y conviene un implícito)"
+   ],
+   "convergencia": "Orden 5 con paso adaptativo: alcanza la tolerancia pedida con pocos pasos.",
+   "cuando": [
+    "El método por omisión para EDO no rígidas.",
+    "Si rechaza muchos pasos, el problema es rígido: BDF2 o el trapecio implícito."
+   ],
+   "referencia": "Dormand y Prince, J. Comput. Appl. Math. 6 (1980) 19–26; Hairer, Nørsett y Wanner (1993), §II.5.",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "y′ = y, y(0) = 1: y(1) = e.",
+    "campos": {
+     "ecuaciones": "y' = y",
+     "iniciales": "1",
+     "t0": "0",
+     "t1": "1",
+     "rtol": "1e-10"
+    },
+    "esperado": [
+     2.718281828459045
+    ],
+    "tolerancia": 1e-08
+   }
+  },
+  {
+   "metodo": "EDO_AB2",
+   "idea": "Adams-Bashforth de 2 pasos: extrapola la pendiente con un polinomio por las dos últimas; una evaluación de f por paso.",
+   "formula": "yₙ₊₁ = yₙ + h(3fₙ − fₙ₋₁)/2   (arranque con RK4)",
+   "hipotesis": [
+    "f suave",
+    "paso uniforme"
+   ],
+   "convergencia": "Orden 2 con una sola evaluación por paso.",
+   "cuando": [
+    "Cuando f es cara y el problema es suave y no rígido."
+   ],
+   "referencia": "Hairer, Nørsett y Wanner (1993), §III.1; Burden y Faires, §5.6.",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "y′ = y hasta t = 1 con h = 0,001.",
+    "campos": {
+     "ecuaciones": "y' = y",
+     "iniciales": "1",
+     "t0": "0",
+     "t1": "1",
+     "paso": "0.001"
+    },
+    "esperado": [
+     2.718281828459045
+    ],
+    "tolerancia": 1e-05
+   }
+  },
+  {
+   "metodo": "EDO_AB4",
+   "idea": "Adams-Bashforth de 4 pasos: extrapola la pendiente con las cuatro últimas.",
+   "formula": "yₙ₊₁ = yₙ + h(55fₙ − 59fₙ₋₁ + 37fₙ₋₂ − 9fₙ₋₃)/24",
+   "hipotesis": [
+    "f suave",
+    "paso uniforme"
+   ],
+   "convergencia": "Orden 4 con una evaluación por paso; región de estabilidad pequeña.",
+   "cuando": [
+    "Problemas suaves con f cara."
+   ],
+   "referencia": "Hairer, Nørsett y Wanner (1993), §III.1.",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "y′ = y hasta t = 1 con h = 0,01.",
+    "campos": {
+     "ecuaciones": "y' = y",
+     "iniciales": "1",
+     "t0": "0",
+     "t1": "1",
+     "paso": "0.01"
+    },
+    "esperado": [
+     2.718281828459045
+    ],
+    "tolerancia": 1e-08
+   }
+  },
+  {
+   "metodo": "EDO_AB2_AM2",
+   "idea": "Predictor-corrector: predice con Adams-Bashforth 2 y corrige una vez con Adams-Moulton 2 (el trapecio), en modo PECE.",
+   "formula": "P: y* = yₙ + h(3fₙ − fₙ₋₁)/2;  E: f* = f(tₙ₊₁, y*);  C: yₙ₊₁ = yₙ + h(f* + fₙ)/2;  E",
+   "hipotesis": [
+    "f suave",
+    "paso uniforme"
+   ],
+   "convergencia": "Orden 2, con mejor estabilidad y menor constante que AB2.",
+   "cuando": [
+    "Una mejora barata sobre Adams-Bashforth."
+   ],
+   "referencia": "Hairer, Nørsett y Wanner (1993), §III.1; Burden y Faires, §5.6.",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "y′ = y hasta t = 1 con h = 0,001.",
+    "campos": {
+     "ecuaciones": "y' = y",
+     "iniciales": "1",
+     "t0": "0",
+     "t1": "1",
+     "paso": "0.001"
+    },
+    "esperado": [
+     2.718281828459045
+    ],
+    "tolerancia": 1e-06
+   }
+  },
+  {
+   "metodo": "EDO_AB4_AM4",
+   "idea": "Predictor Adams-Bashforth 4 y corrector Adams-Moulton de 3 pasos (orden 4), en modo PECE.",
+   "formula": "C: yₙ₊₁ = yₙ + h(9f* + 19fₙ − 5fₙ₋₁ + fₙ₋₂)/24",
+   "hipotesis": [
+    "f suave",
+    "paso uniforme"
+   ],
+   "convergencia": "Orden 4 con dos evaluaciones por paso.",
+   "cuando": [
+    "El multipaso de orden 4 de uso general."
+   ],
+   "referencia": "Hairer, Nørsett y Wanner (1993), §III.1.",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "y′ = y hasta t = 1 con h = 0,01.",
+    "campos": {
+     "ecuaciones": "y' = y",
+     "iniciales": "1",
+     "t0": "0",
+     "t1": "1",
+     "paso": "0.01"
+    },
+    "esperado": [
+     2.718281828459045
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "EDO_EULER_IMPLICITO",
+   "idea": "Euler con la pendiente del FINAL del paso: hay que resolver una ecuación (con Newton) en cada paso, pero es estable para cualquier h en problemas rígidos.",
+   "formula": "yₙ₊₁ = yₙ + h·f(tₙ₊₁, yₙ₊₁)   (Newton con I − hJ)",
+   "hipotesis": [
+    "f suave",
+    "el Newton interno converge (h no enorme en problemas no lineales)"
+   ],
+   "convergencia": "Orden 1, A-estable y L-estable: amortigua las componentes rígidas.",
+   "cuando": [
+    "Problemas rígidos cuando basta poca precisión."
+   ],
+   "referencia": "Hairer y Wanner, Solving ODE II (1996), §IV.3.",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "y′ = y con h = 0,01: (1/(1 − h))¹⁰⁰.",
+    "campos": {
+     "ecuaciones": "y' = y",
+     "iniciales": "1",
+     "t0": "0",
+     "t1": "1",
+     "paso": "0.01"
+    },
+    "esperado": [
+     2.7319990264290435
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "EDO_TRAPECIO_IMPLICITO",
+   "idea": "La regla del trapecio: la media de las pendientes al principio y al final, resolviendo la ecuación implícita con Newton.",
+   "formula": "yₙ₊₁ = yₙ + h(f(tₙ, yₙ) + f(tₙ₊₁, yₙ₊₁))/2",
+   "hipotesis": [
+    "f suave",
+    "el Newton interno converge"
+   ],
+   "convergencia": "Orden 2, A-estable (no L-estable: las componentes muy rígidas oscilan).",
+   "cuando": [
+    "Problemas rígidos con algo más de precisión que Euler implícito."
+   ],
+   "referencia": "Hairer y Wanner (1996), §IV.3.",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "y′ = y con h = 0,01: ((1 + h/2)/(1 − h/2))¹⁰⁰.",
+    "campos": {
+     "ecuaciones": "y' = y",
+     "iniciales": "1",
+     "t0": "0",
+     "t1": "1",
+     "paso": "0.01"
+    },
+    "esperado": [
+     2.7183044812417467
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "EDO_BDF2",
+   "idea": "Fórmula de diferencias regresivas de orden 2: deriva el polinomio que pasa por los dos últimos puntos y el nuevo, e impone la EDO en el nuevo.",
+   "formula": "(3yₙ₊₁ − 4yₙ + yₙ₋₁)/(2h) = f(tₙ₊₁, yₙ₊₁)   (arranque con un trapecio)",
+   "hipotesis": [
+    "f suave",
+    "el Newton interno converge"
+   ],
+   "convergencia": "Orden 2, A-estable y L-estable.",
+   "cuando": [
+    "El caballo de batalla para problemas rígidos de precisión moderada."
+   ],
+   "referencia": "Curtiss y Hirschfelder (1952); Hairer y Wanner (1996), §V.1.",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "y′ = y hasta t = 1 con h = 0,001.",
+    "campos": {
+     "ecuaciones": "y' = y",
+     "iniciales": "1",
+     "t0": "0",
+     "t1": "1",
+     "paso": "0.001"
+    },
+    "esperado": [
+     2.718281828459045
+    ],
+    "tolerancia": 1e-05
+   }
+  },
+  {
+   "metodo": "EDO_TRAPECIO_ADAPTATIVO",
+   "idea": "El trapecio implícito con paso variable: el error local se estima comparando con un predictor explícito (artificio de Milne) y el paso se ajusta a la tolerancia.",
+   "formula": "err ≈ C·(yₙ₊₁ − y*ₙ₊₁);  h_nuevo = h·0,9·(1/‖err‖)^(1/3)",
+   "hipotesis": [
+    "f suave"
+   ],
+   "convergencia": "Orden 2 con paso adaptativo; el error global va como tol^(2/3).",
+   "cuando": [
+    "Problemas rígidos en los que la escala cambia mucho a lo largo del intervalo."
+   ],
+   "referencia": "Hairer y Wanner (1996), §IV.8; Gear, Numerical Initial Value Problems in ODE (1971).",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "y′ = y con tolerancia relativa 1e-8.",
+    "campos": {
+     "ecuaciones": "y' = y",
+     "iniciales": "1",
+     "t0": "0",
+     "t1": "1",
+     "rtol": "1e-8"
+    },
+    "esperado": [
+     2.718281828459045
+    ],
+    "tolerancia": 0.0001
+   }
+  },
+  {
+   "metodo": "EDO_BDF2_ADAPTATIVO",
+   "idea": "BDF2 de paso variable (fórmula de Grigorieff), con el error estimado por un predictor y el paso creciendo como mucho ×2 por estabilidad.",
+   "formula": "Coeficientes que dependen de ω = hₙ/hₙ₋₁;  error por el artificio de Milne",
+   "hipotesis": [
+    "f suave"
+   ],
+   "convergencia": "Orden 2, L-estable, con paso adaptativo.",
+   "cuando": [
+    "El implícito adaptativo para problemas rígidos: en la rígida de prueba da 3 veces menos pasos que RK45."
+   ],
+   "referencia": "Grigorieff, Numer. Math. 42 (1983) 359–366; Hairer y Wanner (1996), §III.5.",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "y′ = y con tolerancia relativa 1e-8.",
+    "campos": {
+     "ecuaciones": "y' = y",
+     "iniciales": "1",
+     "t0": "0",
+     "t1": "1",
+     "rtol": "1e-8"
+    },
+    "esperado": [
+     2.718281828459045
+    ],
+    "tolerancia": 0.0001
+   }
+  },
+  {
+   "metodo": "EDO_REFINAMIENTO",
+   "idea": "Repite un método de paso fijo con h, h/2, h/4… y mide cuánto cambia el estado final: da el orden observado y el error del más fino por Richardson.",
+   "formula": "Δₖ = ‖y(h/2ᵏ) − y(h/2ᵏ⁻¹)‖;  orden ≈ log₂(Δₖ₋₁/Δₖ);  error ≈ Δ/(2ᵖ − 1)",
+   "hipotesis": [
+    "el método y el problema suaves (régimen asintótico)"
+   ],
+   "convergencia": "El del método elegido; cada nivel duplica el coste.",
+   "cuando": [
+    "Para comprobar el orden teórico de un método y estimar el error sin la solución exacta."
+   ],
+   "referencia": "Hairer, Nørsett y Wanner (1993), §II.4; Richardson (1911).",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "RK4 sobre y′ = y desde h = 0,1 con 4 niveles.",
+    "campos": {
+     "ecuaciones": "y' = y",
+     "iniciales": "1",
+     "t0": "0",
+     "t1": "1",
+     "paso": "0.1",
+     "base": "EDO_RK4",
+     "niveles": "4"
+    },
+    "esperado": [
+     2.718281828459045
+    ],
+    "tolerancia": 1e-08
+   },
+   "paso": "h = {h} ({pasos} pasos): el estado final cambia {cambio} respecto a la malla anterior; orden observado {orden}."
+  },
+  {
+   "metodo": "EDO_COMPARATIVA",
+   "idea": "Resuelve el mismo problema con 2 a 4 esquemas y los pone lado a lado: pasos, evaluaciones, tiempo y discrepancia con el de menor error estimado.",
+   "formula": "Para cada esquema: y_M(t₁), pasos, evaluaciones;  discrepancia ‖y_M − y_ref‖",
+   "hipotesis": [
+    "los de cada esquema"
+   ],
+   "convergencia": "La de cada esquema.",
+   "cuando": [
+    "Para ver la diferencia entre órdenes 1, 2, 4 y 5 en el mismo problema."
+   ],
+   "referencia": "Hairer, Nørsett y Wanner (1993), §II.10.",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "Euler, RK4 y RK45 sobre y′ = y.",
+    "campos": {
+     "ecuaciones": "y' = y",
+     "iniciales": "1",
+     "t0": "0",
+     "t1": "1",
+     "paso": "0.01",
+     "esquemas": "EDO_EULER, EDO_RK4, EDO_RK45"
+    },
+    "esperado": [
+     2.7048138294215285
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "BVP_DIFERENCIAS",
+   "idea": "Problema de contorno lineal y″ = p(t)y′ + q(t)y + r(t): sustituye las derivadas por diferencias centradas en N subintervalos y resuelve el sistema tridiagonal con Thomas.",
+   "formula": "(yᵢ₊₁ − 2yᵢ + yᵢ₋₁)/h² = pᵢ(yᵢ₊₁ − yᵢ₋₁)/(2h) + qᵢyᵢ + rᵢ;  Neumann y Robin con puntos fantasma",
+   "hipotesis": [
+    "p, q, r continuas",
+    "el problema tiene solución única (no es un valor propio)"
+   ],
+   "convergencia": "Orden 2: duplicar N divide el error por 4. Memoria O(N).",
+   "cuando": [
+    "Problemas lineales de contorno; Dirichlet, Neumann o Robin independientes en cada extremo."
+   ],
+   "referencia": "Burden y Faires, §11.3; Ascher, Mattheij y Russell, Numerical Solution of BVPs for ODEs (1995).",
+   "ejemplo": {
+    "modulo": "contorno",
+    "descripcion": "y″ = 2 con y′(0) = 0 e y(1) = 1: y = t², y(0,5) = 0,25.",
+    "campos": {
+     "r": "2",
+     "a": "0",
+     "b": "1",
+     "izq_tipo": "NEUMANN",
+     "izq_valor": "0",
+     "der_tipo": "DIRICHLET",
+     "der_valor": "1",
+     "evaluar": "0.5"
+    },
+    "esperado": [
+     0.25
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "BVP_DISPARO",
+   "idea": "Convierte el problema de contorno en uno de valor inicial con un parámetro libre (la pendiente o el valor inicial) y lo ajusta con la secante hasta cumplir la condición del otro extremo.",
+   "formula": "y″ = g(t, y, y′),  y(a) = α,  y′(a) = s;  F(s) = (condición en b con y(b; s)) = 0 por secante",
+   "hipotesis": [
+    "g suave",
+    "el problema de valor inicial no explota para los s que se prueban"
+   ],
+   "convergencia": "La del integrador (Dormand-Prince) más unas pocas iteraciones de secante.",
+   "cuando": [
+    "Problemas no lineales de segundo orden.",
+    "Sensible si la solución crece mucho (disparo inestable)."
+   ],
+   "referencia": "Burden y Faires, §11.1–11.2.",
+   "ejemplo": {
+    "modulo": "contorno",
+    "descripcion": "y″ = −y con y(0) = 0 e y(π/2) = 1: y = sin t, y′(0) = 1.",
+    "campos": {
+     "g": "-y",
+     "a": "0",
+     "b": "pi/2",
+     "izq_tipo": "DIRICHLET",
+     "izq_valor": "0",
+     "der_tipo": "DIRICHLET",
+     "der_valor": "1",
+     "evaluar": "pi/4"
+    },
+    "esperado": [
+     0.7071067811865476
+    ],
+    "tolerancia": 1e-08
+   }
+  },
+  {
+   "metodo": "MULTI_DOBLE",
+   "idea": "Integral doble iterada con Gauss-Legendre (3 o 5 puntos) en producto tensorial; los límites interiores pueden depender de la variable exterior, y se admiten polares. La malla se duplica hasta que dos seguidas coinciden.",
+   "formula": "∫ₐᵇ ∫_{c(x)}^{d(x)} f(x, y) dy dx ≈ Σᵢ Σⱼ wᵢwⱼ f(xᵢ, yⱼ(xᵢ))·(jacobiano)",
+   "hipotesis": [
+    "f continua en la región",
+    "límites continuos"
+   ],
+   "convergencia": "Grado 5 (3 puntos) o 9 (5 puntos) por variable; el error estimado es la diferencia entre mallas.",
+   "cuando": [
+    "Áreas, volúmenes, masas y momentos en regiones planas."
+   ],
+   "referencia": "Davis y Rabinowitz (1984), cap. 5; Burden y Faires, §4.8.",
+   "ejemplo": {
+    "modulo": "multiples",
+    "descripcion": "∫₀¹∫₀¹ xy dy dx = 1/4.",
+    "campos": {
+     "integrando": "x*y",
+     "inf1": "0",
+     "sup1": "1",
+     "inf2": "0",
+     "sup2": "1"
+    },
+    "esperado": [
+     0.25
+    ],
+    "tolerancia": 1e-12
+   },
+   "paso": "Malla de {subdivisiones} subdivisiones ({nodos} nodos): integral {integral}; cambia {diferencia} respecto a la anterior."
+  },
+  {
+   "metodo": "MULTI_TRIPLE",
+   "idea": "Integral triple iterada con Gauss-Legendre en producto tensorial, con límites variables y coordenadas cilíndricas o esféricas (con su jacobiano).",
+   "formula": "Esféricas: x = ρ sin φ cos θ, y = ρ sin φ sin θ, z = ρ cos φ;  dV = ρ² sin φ dρ dφ dθ",
+   "hipotesis": [
+    "f continua en la región",
+    "límites continuos"
+   ],
+   "convergencia": "Grado 5 o 9 por variable; coste (k·m)³ nodos con k subintervalos.",
+   "cuando": [
+    "Volúmenes y masas de sólidos; en esféricas, bolas y conos."
+   ],
+   "referencia": "Davis y Rabinowitz (1984), cap. 5.",
+   "ejemplo": {
+    "modulo": "multiples",
+    "descripcion": "Volumen de la bola unidad en esféricas: 4π/3.",
+    "campos": {
+     "coordenadas": "ESFERICAS",
+     "integrando": "1",
+     "inf1": "0",
+     "sup1": "2*pi",
+     "inf2": "0",
+     "sup2": "pi",
+     "inf3": "0",
+     "sup3": "1"
+    },
+    "esperado": [
+     4.1887902047863905
+    ],
+    "tolerancia": 1e-10
+   },
+   "paso": "Malla de {subdivisiones} subdivisiones ({nodos} nodos): integral {integral}; cambia {diferencia} respecto a la anterior."
+  },
+  {
+   "metodo": "INTERP_NEWTON",
+   "idea": "El polinomio que pasa por n + 1 puntos, escrito con las diferencias divididas: añadir un punto solo añade un término.",
+   "formula": "p(x) = f[x₀] + f[x₀, x₁](x − x₀) + f[x₀, x₁, x₂](x − x₀)(x − x₁) + …",
+   "hipotesis": [
+    "abscisas distintas"
+   ],
+   "convergencia": "O(n²) para los coeficientes y O(n) por evaluación (Horner).",
+   "cuando": [
+    "Pocos puntos; para muchos equiespaciados aparece el fenómeno de Runge (avisa)."
+   ],
+   "referencia": "Burden y Faires, §3.3.",
+   "ejemplo": {
+    "modulo": "interpolacion",
+    "descripcion": "Por (0, 1), (1, 3), (2, 7): p(x) = 1 + x + x², p(1,5) = 4,75.",
+    "campos": {
+     "puntos": "0, 1\n1, 3\n2, 7",
+     "evaluar": "1.5"
+    },
+    "esperado": [
+     4.75
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "INTERP_LAGRANGE",
+   "idea": "El mismo polinomio de interpolación evaluado con la fórmula baricéntrica de segunda especie: estable y O(n) por evaluación.",
+   "formula": "p(x) = Σ (wⱼ/(x − xⱼ))·yⱼ / Σ (wⱼ/(x − xⱼ)),   wⱼ = 1/Πₖ≠ⱼ (xⱼ − xₖ)",
+   "hipotesis": [
+    "abscisas distintas"
+   ],
+   "convergencia": "O(n²) para los pesos, O(n) por evaluación; exacta en los nodos.",
+   "cuando": [
+    "Muchos nodos (por ejemplo de Chebyshev): estable y rápida."
+   ],
+   "referencia": "Berrut y Trefethen, SIAM Review 46 (2004) 501–517.",
+   "ejemplo": {
+    "modulo": "interpolacion",
+    "descripcion": "Por (0, 1), (1, 3), (2, 7): p(1,5) = 4,75.",
+    "campos": {
+     "puntos": "0, 1\n1, 3\n2, 7",
+     "evaluar": "1.5"
+    },
+    "esperado": [
+     4.75
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "INTERP_HERMITE",
+   "idea": "Interpola valores Y derivadas en cada nodo, con diferencias divididas sobre nodos repetidos.",
+   "formula": "f[xᵢ, xᵢ] = f′(xᵢ);  p de grado 2n + 1 con p(xᵢ) = yᵢ, p′(xᵢ) = y′ᵢ",
+   "hipotesis": [
+    "abscisas distintas",
+    "derivadas conocidas en los nodos"
+   ],
+   "convergencia": "Grado 2n + 1 con n + 1 nodos.",
+   "cuando": [
+    "Cuando se conocen las pendientes (trayectorias, datos de una EDO)."
+   ],
+   "referencia": "Burden y Faires, §3.4.",
+   "ejemplo": {
+    "modulo": "interpolacion",
+    "descripcion": "x³ con sus derivadas en 0 y 1 se reproduce exactamente: p(0,5) = 0,125.",
+    "campos": {
+     "puntos": "0, 0, 0\n1, 1, 3",
+     "evaluar": "0.5"
+    },
+    "esperado": [
+     0.125
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "INTERP_SPLINE",
+   "idea": "Un polinomio cúbico por tramo, unidos con la misma pendiente y la misma curvatura; natural: curvatura nula en los extremos. Las curvaturas salen de un sistema tridiagonal.",
+   "formula": "Sᵢ(x) cúbica en [xᵢ, xᵢ₊₁];  S, S′, S″ continuas;  S″(x₀) = S″(xₙ) = 0;  Mᵢ por Thomas en O(n)",
+   "hipotesis": [
+    "abscisas crecientes"
+   ],
+   "convergencia": "Error O(h⁴) lejos de los extremos; O(n) para construirlo.",
+   "cuando": [
+    "Muchos puntos: no tiene el fenómeno de Runge.",
+    "No extrapola: fuera de los datos no hay valor."
+   ],
+   "referencia": "Burden y Faires, §3.5; de Boor, A Practical Guide to Splines (1978).",
+   "ejemplo": {
+    "modulo": "interpolacion",
+    "descripcion": "Spline natural por (0, 1), (1, 3), (2, 7) en 1,5: 4,8125.",
+    "campos": {
+     "puntos": "0, 1\n1, 3\n2, 7",
+     "evaluar": "1.5"
+    },
+    "esperado": [
+     4.8125
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "AJUSTE_POLINOMICO",
+   "idea": "Regresión polinómica por mínimos cuadrados (con pesos opcionales) resuelta por QR sobre la matriz de Vandermonde en una variable reescalada; da errores estándar e intervalos de confianza con la t de Student.",
+   "formula": "min Σ wᵢ(yᵢ − p(xᵢ))²;  t = (x − c)/s;  QR de V(t);  ES(c) = σ·√diag((AᵀWA)⁻¹)",
+   "hipotesis": [
+    "más puntos que coeficientes",
+    "errores independientes (para los intervalos de confianza)"
+   ],
+   "convergencia": "O(np²) con QR; nunca las ecuaciones normales.",
+   "cuando": [
+    "Ajustar tendencias, calibraciones; probado con Wampler 1 y 2 del NIST."
+   ],
+   "referencia": "Björck, Numerical Methods for Least Squares Problems (1996); NIST StRD.",
+   "ejemplo": {
+    "modulo": "interpolacion",
+    "descripcion": "Recta por (0, 2), (1, 5), (2, 8), (3, 11): y = 2 + 3x.",
+    "campos": {
+     "puntos": "0, 2\n1, 5\n2, 8\n3, 11",
+     "grado": "1"
+    },
+    "esperado": [
+     2.0,
+     3.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "AJUSTE_ROBUSTO",
+   "idea": "Regresión polinómica robusta por mínimos cuadrados iterativamente reponderados (IRLS): los puntos con residuo grande pierden peso (Huber o Soft-L1).",
+   "formula": "wᵢ = ψ(rᵢ/σ̂)/(rᵢ/σ̂),  σ̂ = 1,4826·mediana|r|;  se repite el ajuste ponderado hasta que los pesos no cambian",
+   "hipotesis": [
+    "la mayoría de los puntos sin valores atípicos"
+   ],
+   "convergencia": "Unas decenas de ajustes por QR.",
+   "cuando": [
+    "Datos con valores atípicos: queda más cerca de la tendencia que los mínimos cuadrados."
+   ],
+   "referencia": "Holland y Welsch, Comm. Statist. 6 (1977) 813–827; Huber, Robust Statistics (1981).",
+   "ejemplo": {
+    "modulo": "interpolacion",
+    "descripcion": "y = 2 + 3x con un valor atípico en x = 4.",
+    "campos": {
+     "puntos": "0, 2\n1, 5\n2, 8\n3, 11\n4, 40\n5, 17\n6, 20",
+     "grado": "1"
+    },
+    "esperado": [
+     2.0,
+     3.0
+    ],
+    "tolerancia": 1e-06
+   }
+  },
+  {
+   "metodo": "AJUSTE_NO_LINEAL",
+   "idea": "Ajuste de un modelo y = m(x; p) no lineal en los parámetros por Levenberg-Marquardt: entre Gauss-Newton (rápido) y el descenso por gradiente (seguro).",
+   "formula": "(JᵀJ + λD)δ = −Jᵀr;  λ baja si el paso mejora y sube si no",
+   "hipotesis": [
+    "el modelo derivable en los parámetros",
+    "un arranque razonable"
+   ],
+   "convergencia": "Cuadrática cerca de un ajuste con residuo pequeño.",
+   "cuando": [
+    "Exponenciales, logísticas, cinéticas; probado con Misra1a del NIST."
+   ],
+   "referencia": "Moré, Lecture Notes in Math. 630 (1978) 105–116; NIST StRD.",
+   "ejemplo": {
+    "modulo": "interpolacion",
+    "descripcion": "y = a·e^(bx) por datos exactos de 2e^(0,5x): a = 2, b = 0,5.",
+    "campos": {
+     "puntos": "0, 2.0\n1, 3.2974425414002564\n2, 5.43656365691809\n3, 8.963378140676129\n4, 14.7781121978613\n5, 24.364987921406946",
+     "modelo": "a*exp(b*x)",
+     "parametros": "a = 1, b = 0.1"
+    },
+    "esperado": [
+     2.0,
+     0.5
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "MATRICES_SUMA",
+   "idea": "Suma elemento a elemento de dos matrices del mismo tamaño.",
+   "formula": "(A + B)ᵢⱼ = aᵢⱼ + bᵢⱼ",
+   "hipotesis": [
+    "A y B del mismo tamaño"
+   ],
+   "convergencia": "Exacta salvo el redondeo de cada suma; O(mn).",
+   "cuando": [
+    "Operación básica del álgebra lineal."
+   ],
+   "referencia": "Golub y Van Loan, Matrix Computations (2013), §1.1.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "[[1, 2], [3, 4]] + [[5, 6], [7, 8]].",
+    "campos": {
+     "a": "1, 2; 3, 4",
+     "b": "5, 6; 7, 8"
+    },
+    "esperado": [
+     6.0,
+     8.0,
+     10.0,
+     12.0
+    ],
+    "tolerancia": 0
+   }
+  },
+  {
+   "metodo": "MATRICES_RESTA",
+   "idea": "Resta elemento a elemento.",
+   "formula": "(A − B)ᵢⱼ = aᵢⱼ − bᵢⱼ",
+   "hipotesis": [
+    "A y B del mismo tamaño"
+   ],
+   "convergencia": "O(mn).",
+   "cuando": [
+    "Operación básica; restar matrices casi iguales pierde cifras (cancelación)."
+   ],
+   "referencia": "Golub y Van Loan (2013), §1.1.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "[[1, 2], [3, 4]] − [[5, 6], [7, 8]].",
+    "campos": {
+     "a": "1, 2; 3, 4",
+     "b": "5, 6; 7, 8"
+    },
+    "esperado": [
+     -4.0,
+     -4.0,
+     -4.0,
+     -4.0
+    ],
+    "tolerancia": 0
+   }
+  },
+  {
+   "metodo": "MATRICES_PRODUCTO",
+   "idea": "Producto de matrices: cada elemento es el producto escalar de una fila de A por una columna de B.",
+   "formula": "(AB)ᵢⱼ = Σₖ aᵢₖ bₖⱼ",
+   "hipotesis": [
+    "columnas de A = filas de B"
+   ],
+   "convergencia": "O(mnp) operaciones; error ≤ n·ε·|A||B| elemento a elemento.",
+   "cuando": [
+    "Composición de transformaciones lineales."
+   ],
+   "referencia": "Golub y Van Loan (2013), §1.1 y §2.7.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "[[1, 2], [3, 4]]·[[5, 6], [7, 8]].",
+    "campos": {
+     "a": "1, 2; 3, 4",
+     "b": "5, 6; 7, 8"
+    },
+    "esperado": [
+     19.0,
+     22.0,
+     43.0,
+     50.0
+    ],
+    "tolerancia": 0
+   }
+  },
+  {
+   "metodo": "MATRICES_TRANSPUESTA",
+   "idea": "Intercambia filas y columnas.",
+   "formula": "(Aᵀ)ᵢⱼ = aⱼᵢ",
+   "hipotesis": [
+    "ninguna"
+   ],
+   "convergencia": "Exacta.",
+   "cuando": [
+    "Simetría, mínimos cuadrados (AᵀA), productos escalares."
+   ],
+   "referencia": "Golub y Van Loan (2013), §1.1.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "La traspuesta de [[1, 2], [3, 4]].",
+    "campos": {
+     "a": "1, 2; 3, 4"
+    },
+    "esperado": [
+     1.0,
+     3.0,
+     2.0,
+     4.0
+    ],
+    "tolerancia": 0
+   }
+  },
+  {
+   "metodo": "MATRICES_POTENCIA",
+   "idea": "Aᵏ por cuadrados sucesivos (con k negativo, potencias de la inversa).",
+   "formula": "A⁸ = ((A²)²)²;  en general log₂ k productos",
+   "hipotesis": [
+    "A cuadrada",
+    "invertible si k < 0"
+   ],
+   "convergencia": "O(n³ log k).",
+   "cuando": [
+    "Cadenas de Markov, recurrencias lineales."
+   ],
+   "referencia": "Knuth, The Art of Computer Programming 2, §4.6.3.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "[[1, 2], [3, 4]]².",
+    "campos": {
+     "a": "1, 2; 3, 4",
+     "exponente": "2"
+    },
+    "esperado": [
+     7.0,
+     10.0,
+     15.0,
+     22.0
+    ],
+    "tolerancia": 0
+   }
+  },
+  {
+   "metodo": "MATRICES_TRAZA",
+   "idea": "La suma de la diagonal; es también la suma de los valores propios.",
+   "formula": "tr(A) = Σᵢ aᵢᵢ = Σᵢ λᵢ",
+   "hipotesis": [
+    "A cuadrada"
+   ],
+   "convergencia": "O(n).",
+   "cuando": [
+    "Invariante: comprobación de valores propios."
+   ],
+   "referencia": "Golub y Van Loan (2013), §7.1.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "tr [[1, 2], [3, 4]] = 5.",
+    "campos": {
+     "a": "1, 2; 3, 4"
+    },
+    "esperado": [
+     5.0
+    ],
+    "tolerancia": 0
+   }
+  },
+  {
+   "metodo": "MATRICES_NORMA",
+   "idea": "Una medida del tamaño de la matriz: la norma 1 (máxima suma de columnas), ∞ (de filas), 2 (mayor valor singular) o de Frobenius.",
+   "formula": "‖A‖₁ = máxⱼ Σᵢ|aᵢⱼ|;  ‖A‖∞ = máxᵢ Σⱼ|aᵢⱼ|;  ‖A‖₂ = σ₁;  ‖A‖_F = √(Σ aᵢⱼ²)",
+   "hipotesis": [
+    "ninguna"
+   ],
+   "convergencia": "O(mn); la norma 2 necesita la SVD.",
+   "cuando": [
+    "Cotas de error y condición."
+   ],
+   "referencia": "Golub y Van Loan (2013), §2.3.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "‖[[1, 2], [3, 4]]‖₁ = 6.",
+    "campos": {
+     "a": "1, 2; 3, 4",
+     "norma": "UNO"
+    },
+    "esperado": [
+     6.0
+    ],
+    "tolerancia": 0
+   }
+  },
+  {
+   "metodo": "MATRICES_DET",
+   "idea": "El determinante: con enteros, exacto por Bareiss; si no, el producto de los pivotes de LU.",
+   "formula": "det A = (−1)^(intercambios)·Πᵢ uᵢᵢ",
+   "hipotesis": [
+    "A cuadrada"
+   ],
+   "convergencia": "O(n³).",
+   "cuando": [
+    "Teoría (invertibilidad); NO mide lo cerca que está A de ser singular (para eso, la condición)."
+   ],
+   "referencia": "Bareiss, Math. Comp. 22 (1968) 565–578; Golub y Van Loan (2013), §3.2.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "det [[1, 2], [3, 4]] = −2 exacto.",
+    "campos": {
+     "a": "1, 2; 3, 4"
+    },
+    "esperado": [
+     -2.0
+    ],
+    "tolerancia": 0
+   }
+  },
+  {
+   "metodo": "MATRICES_INV",
+   "idea": "La inversa por LU con pivoteo: se resuelven n sistemas con las columnas de la identidad.",
+   "formula": "A·X = I;  P·A = L·U",
+   "hipotesis": [
+    "A cuadrada no singular"
+   ],
+   "convergencia": "O(n³); avisa si κ₁ es grande (se pierden cifras).",
+   "cuando": [
+    "Casi nunca hace falta: para resolver Ax = b es mejor LU directamente."
+   ],
+   "referencia": "Golub y Van Loan (2013), §3.2; Higham (2002), cap. 14.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "La inversa de [[1, 2], [3, 4]].",
+    "campos": {
+     "a": "1, 2; 3, 4"
+    },
+    "esperado": [
+     -2.0,
+     1.0,
+     1.5,
+     -0.5
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "MATRICES_LU",
+   "idea": "Factorización P·A = L·U por eliminación gaussiana con pivoteo parcial (el mayor de la columna como pivote).",
+   "formula": "PA = LU,  L triangular inferior con 1 en la diagonal y |lᵢⱼ| ≤ 1,  U triangular superior",
+   "hipotesis": [
+    "A cuadrada"
+   ],
+   "convergencia": "2n³/3 operaciones; estable en la práctica.",
+   "cuando": [
+    "Resolver varios sistemas con la misma matriz, determinantes."
+   ],
+   "referencia": "Golub y Van Loan (2013), §3.4.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "LU de [[1, 2], [3, 4]].",
+    "campos": {
+     "a": "1, 2; 3, 4"
+    },
+    "esperado": [
+     1.0,
+     0.0,
+     0.3333333333333333,
+     1.0
+    ],
+    "tolerancia": 1e-15
+   }
+  },
+  {
+   "metodo": "MATRICES_QR",
+   "idea": "Factorización A = Q·R con reflexiones de Householder: Q ortogonal, R triangular superior.",
+   "formula": "Hₖ = I − 2vvᵀ/vᵀv anula la columna k bajo la diagonal;  Q = H₁H₂…Hₙ",
+   "hipotesis": [
+    "ninguna (cualquier m × n)"
+   ],
+   "convergencia": "2mn² − 2n³/3 operaciones; incondicionalmente estable.",
+   "cuando": [
+    "Mínimos cuadrados, bases ortonormales."
+   ],
+   "referencia": "Golub y Van Loan (2013), §5.2.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "QR de [[1, 2], [3, 4]].",
+    "campos": {
+     "a": "1, 2; 3, 4"
+    },
+    "esperado": [
+     -3.1622776601683795,
+     -4.427188724235731,
+     0.0,
+     -0.6324555320336759
+    ],
+    "tolerancia": 1e-14,
+    "salida": 1
+   }
+  },
+  {
+   "metodo": "MATRICES_QR_PIVOTEO",
+   "idea": "QR con pivoteo de columnas: en cada paso se lleva al frente la columna de mayor norma restante; los |rₖₖ| salen decrecientes y revelan el rango.",
+   "formula": "A·P = Q·R,  |r₁₁| ≥ |r₂₂| ≥ …",
+   "hipotesis": [
+    "ninguna"
+   ],
+   "convergencia": "Como QR más la selección de columnas.",
+   "cuando": [
+    "Rango numérico, problemas deficientes en rango."
+   ],
+   "referencia": "Businger y Golub, Numer. Math. 7 (1965) 269–276.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "QR con pivoteo de [[1, 2], [3, 4]].",
+    "campos": {
+     "a": "1, 2; 3, 4"
+    },
+    "esperado": [
+     2.0
+    ],
+    "tolerancia": 0,
+    "salida": 3
+   }
+  },
+  {
+   "metodo": "MATRICES_CHOLESKY",
+   "idea": "Para matrices simétricas definidas positivas: A = L·Lᵀ con L triangular inferior; la mitad de trabajo que LU y sin pivoteo.",
+   "formula": "lⱼⱼ = √(aⱼⱼ − Σₖ<ⱼ lⱼₖ²);  lᵢⱼ = (aᵢⱼ − Σₖ<ⱼ lᵢₖlⱼₖ)/lⱼⱼ",
+   "hipotesis": [
+    "A simétrica definida positiva (si no, da error NoSPD)"
+   ],
+   "convergencia": "n³/3 operaciones; estable.",
+   "cuando": [
+    "Sistemas SPD, comprobar si una matriz es definida positiva."
+   ],
+   "referencia": "Golub y Van Loan (2013), §4.2.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "[[25, 15, −5], [15, 18, 0], [−5, 0, 11]] = L·Lᵀ con L = [[5, 0, 0], [3, 3, 0], [−1, 1, 3]].",
+    "campos": {
+     "a": "25, 15, -5; 15, 18, 0; -5, 0, 11"
+    },
+    "esperado": [
+     5.0,
+     0.0,
+     0.0,
+     3.0,
+     3.0,
+     0.0,
+     -1.0,
+     1.0,
+     3.0
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "MATRICES_LDLT",
+   "idea": "Para simétricas: A = L·D·Lᵀ con D diagonal; sin raíces cuadradas y válida también para algunas indefinidas.",
+   "formula": "dⱼ = aⱼⱼ − Σₖ<ⱼ lⱼₖ²dₖ;  lᵢⱼ = (aᵢⱼ − Σₖ<ⱼ lᵢₖlⱼₖdₖ)/dⱼ",
+   "hipotesis": [
+    "A simétrica con todos los pivotes no nulos (sin pivoteo)"
+   ],
+   "convergencia": "n³/3 operaciones; puede ser inestable en indefinidas (avisa).",
+   "cuando": [
+    "Simétricas, inercia (signos de D)."
+   ],
+   "referencia": "Golub y Van Loan (2013), §4.1.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "LDLᵀ de la matriz SPD de Cholesky.",
+    "campos": {
+     "a": "25, 15, -5; 15, 18, 0; -5, 0, 11"
+    },
+    "esperado": [
+     25.0,
+     9.0,
+     9.0
+    ],
+    "tolerancia": 1e-14,
+    "salida": 1
+   }
+  },
+  {
+   "metodo": "MATRICES_THOMAS",
+   "idea": "Eliminación gaussiana especializada para matrices tridiagonales: solo toca las tres diagonales.",
+   "formula": "c′ᵢ = cᵢ/(bᵢ − aᵢc′ᵢ₋₁);  d′ᵢ = (dᵢ − aᵢd′ᵢ₋₁)/(bᵢ − aᵢc′ᵢ₋₁);  xᵢ = d′ᵢ − c′ᵢxᵢ₊₁",
+   "hipotesis": [
+    "A tridiagonal",
+    "diagonalmente dominante o SPD (sin pivoteo)"
+   ],
+   "convergencia": "O(n) operaciones y memoria.",
+   "cuando": [
+    "Splines, problemas de contorno, ecuaciones del calor."
+   ],
+   "referencia": "Thomas (1949); Burden y Faires, alg. 6.7.",
+   "ejemplo": {
+    "modulo": "thomas",
+    "descripcion": "Tridiagonal [[2, −1, 0], [−1, 2, −1], [0, −1, 2]]·x = (1, 0, 1): x = (1, 1, 1).",
+    "campos": {
+     "inferior": "-1, -1",
+     "diagonal": "2, 2, 2",
+     "superior": "-1, -1",
+     "d": "1, 0, 1"
+    },
+    "esperado": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "MATRICES_SVD",
+   "idea": "Descomposición en valores singulares A = U·Σ·Vᵀ por Jacobi unilateral (tras un QR con pivoteo): nunca vía AᵀA.",
+   "formula": "A = UΣVᵀ,  σ₁ ≥ σ₂ ≥ … ≥ 0;  rotaciones de Jacobi que ortogonalizan las columnas",
+   "hipotesis": [
+    "ninguna (cualquier m × n)"
+   ],
+   "convergencia": "O(mn²) por barrido; precisión relativa alta en los σ pequeños.",
+   "cuando": [
+    "Rango, condición, pseudoinversa, mínimos cuadrados, compresión."
+   ],
+   "referencia": "Drmač y Veselić, SIAM J. Matrix Anal. Appl. 29 (2008) 1322–1362; Golub y Van Loan (2013), §8.6.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "Los valores singulares de [[3, 0], [0, 4]]: 4 y 3.",
+    "campos": {
+     "a": "3, 0; 0, 4"
+    },
+    "esperado": [
+     4.0,
+     3.0
+    ],
+    "tolerancia": 1e-14,
+    "salida": 1
+   }
+  },
+  {
+   "metodo": "MATRICES_RANGO",
+   "idea": "El rango numérico: cuántos valores singulares superan la tolerancia máx(m, n)·ε·σ₁.",
+   "formula": "rango = #{σᵢ > máx(m, n)·ε·σ₁}",
+   "hipotesis": [
+    "ninguna"
+   ],
+   "convergencia": "Una SVD.",
+   "cuando": [
+    "El rango exacto no tiene sentido en coma flotante: este es invariante a la escala de A."
+   ],
+   "referencia": "Golub y Van Loan (2013), §5.4.1.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "[[1, 2], [2, 4]] tiene rango 1.",
+    "campos": {
+     "a": "1, 2; 2, 4"
+    },
+    "esperado": [
+     1.0
+    ],
+    "tolerancia": 0
+   }
+  },
+  {
+   "metodo": "MATRICES_PINV",
+   "idea": "Pseudoinversa de Moore-Penrose por la SVD: invierte los valores singulares no nulos.",
+   "formula": "A⁺ = V·Σ⁺·Uᵀ,  σ⁺ = 1/σ si σ > tol, 0 si no",
+   "hipotesis": [
+    "ninguna"
+   ],
+   "convergencia": "Una SVD; cumple las cuatro condiciones de Moore-Penrose.",
+   "cuando": [
+    "Mínimos cuadrados de norma mínima, sistemas singulares."
+   ],
+   "referencia": "Golub y Van Loan (2013), §5.5.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "La pseudoinversa de [[1, 2], [2, 4]] es A/25.",
+    "campos": {
+     "a": "1, 2; 2, 4"
+    },
+    "esperado": [
+     0.04,
+     0.08,
+     0.08,
+     0.16
+    ],
+    "tolerancia": 1e-13
+   }
+  },
+  {
+   "metodo": "MATRICES_COND",
+   "idea": "El número de condición κ(A) = ‖A‖·‖A⁻¹‖: cuánto puede amplificar A un error relativo en los datos.",
+   "formula": "κ₂(A) = σ₁/σₙ;  κ₁ y κ∞ con la inversa por LU",
+   "hipotesis": [
+    "A cuadrada (κ₂ admite rectangulares)"
+   ],
+   "convergencia": "Una SVD o una LU.",
+   "cuando": [
+    "Saber cuántas cifras se pueden perder al resolver Ax = b (≈ log₁₀ κ)."
+   ],
+   "referencia": "Higham (2002), §7.1; Golub y Van Loan (2013), §2.6.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "κ₂(diag(1, 100)) = 100.",
+    "campos": {
+     "a": "1, 0; 0, 100",
+     "norma": "DOS"
+    },
+    "esperado": [
+     100.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "MATRICES_KRON",
+   "idea": "Producto de Kronecker: cada elemento de A multiplica a una copia entera de B.",
+   "formula": "A ⊗ B = [aᵢⱼB]",
+   "hipotesis": [
+    "ninguna"
+   ],
+   "convergencia": "O(mnpq).",
+   "cuando": [
+    "Ecuaciones matriciales, mallas tensoriales, mecánica cuántica."
+   ],
+   "referencia": "Van Loan, J. Comput. Appl. Math. 123 (2000) 85–100.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "[[1, 2], [3, 4]] ⊗ [[0, 1], [1, 0]].",
+    "campos": {
+     "a": "1, 2; 3, 4",
+     "b": "0, 1; 1, 0"
+    },
+    "esperado": [
+     0.0,
+     1.0,
+     0.0,
+     2.0,
+     1.0,
+     0.0,
+     2.0,
+     0.0,
+     0.0,
+     3.0,
+     0.0,
+     4.0,
+     3.0,
+     0.0,
+     4.0,
+     0.0
+    ],
+    "tolerancia": 0
+   }
+  },
+  {
+   "metodo": "MATRICES_EXPM",
+   "idea": "Exponencial de una matriz por escalado y cuadrado con aproximantes de Padé (algoritmo de Higham).",
+   "formula": "e^A = (r_m(A/2ˢ))^(2ˢ),  r_m = aproximante de Padé de grado m ∈ {3, 5, 7, 9, 13}",
+   "hipotesis": [
+    "A cuadrada",
+    "‖A‖ ≲ 700 (si no, desborda: error tipado)"
+   ],
+   "convergencia": "O(n³ log ‖A‖).",
+   "cuando": [
+    "Sistemas lineales de EDO: y(t) = e^(At)y₀."
+   ],
+   "referencia": "Higham, SIAM J. Matrix Anal. Appl. 26 (2005) 1179–1193.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "e^[[0, 1], [0, 0]] = [[1, 1], [0, 1]].",
+    "campos": {
+     "a": "0, 1; 0, 0"
+    },
+    "esperado": [
+     1.0,
+     1.0,
+     0.0,
+     1.0
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "MATRICES_EIG_SIMETRICA",
+   "idea": "Valores y vectores propios de una matriz simétrica por el método de Jacobi cíclico: rotaciones que anulan los elementos fuera de la diagonal.",
+   "formula": "A ← JᵀAJ con J una rotación en el plano (p, q) que anula a_pq;  al final A ≈ diag(λᵢ)",
+   "hipotesis": [
+    "A simétrica"
+   ],
+   "convergencia": "Convergencia cuadrática al final; vectores propios ortonormales; muy precisa.",
+   "cuando": [
+    "Matrices simétricas pequeñas o medianas: inercia, formas cuadráticas."
+   ],
+   "referencia": "Golub y Van Loan (2013), §8.5; Demmel y Veselić, SIAM J. Matrix Anal. Appl. 13 (1992) 1204–1245.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "Los valores propios de [[2, 1], [1, 2]]: 1 y 3.",
+    "campos": {
+     "a": "2, 1; 1, 2"
+    },
+    "esperado": [
+     1.0,
+     3.0
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "MATRICES_EIG_GENERAL",
+   "idea": "Valores propios de una matriz general: Hessenberg + QR de Francis con doble desplazamiento (forma de Schur real); los vectores, por iteración inversa.",
+   "formula": "A → H (Hessenberg) → T = QᵀAQ casi triangular;  λ de los bloques 1 × 1 y 2 × 2 de T",
+   "hipotesis": [
+    "A cuadrada real"
+   ],
+   "convergencia": "O(n³); los valores complejos salen por pares conjugados.",
+   "cuando": [
+    "Estabilidad de sistemas, frecuencias, cadenas de Markov."
+   ],
+   "referencia": "Golub y Van Loan (2013), §7.5; Wilkinson y Reinsch, Handbook (1971), hqr2.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "Los valores propios de [[4, 1], [2, 3]]: 2 y 5.",
+    "campos": {
+     "a": "4, 1; 2, 3"
+    },
+    "esperado": [
+     5.0,
+     0.0,
+     2.0,
+     0.0
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "MATRICES_SCHUR",
+   "idea": "La forma de Schur real A = Q·T·Qᵀ: T casi triangular con bloques 2 × 2 para los pares complejos.",
+   "formula": "A = QTQᵀ,  Q ortogonal",
+   "hipotesis": [
+    "A cuadrada real"
+   ],
+   "convergencia": "O(n³), estable.",
+   "cuando": [
+    "Funciones de matrices, base estable de un espacio invariante."
+   ],
+   "referencia": "Golub y Van Loan (2013), §7.4.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "Schur de [[0, −1], [1, 0]] (valores propios ±i).",
+    "campos": {
+     "a": "0, -1; 1, 0"
+    },
+    "esperado": [
+     0.0,
+     1.0,
+     0.0,
+     -1.0
+    ],
+    "tolerancia": 1e-14,
+    "salida": 2
+   }
+  },
+  {
+   "metodo": "MATRICES_ESPACIOS",
+   "idea": "Los cuatro espacios fundamentales (columnas, filas, núcleo y núcleo izquierdo) con bases ortonormales salidas de la SVD.",
+   "formula": "Col(A) = span(U₁…ᵣ),  Fil(A) = span(V₁…ᵣ),  Nuc(A) = span(Vᵣ₊₁…ₙ),  Nuc(Aᵀ) = span(Uᵣ₊₁…ₘ)",
+   "hipotesis": [
+    "ninguna"
+   ],
+   "convergencia": "Una SVD.",
+   "cuando": [
+    "El teorema fundamental del álgebra lineal (Strang)."
+   ],
+   "referencia": "Strang, Amer. Math. Monthly 100 (1993) 848–855.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "Los espacios de [[1, 2], [2, 4]] (rango 1).",
+    "campos": {
+     "a": "1, 2; 2, 4"
+    },
+    "esperado": [
+     1.0
+    ],
+    "tolerancia": 0
+   }
+  },
+  {
+   "metodo": "MATRICES_PROYECCION",
+   "idea": "La proyección ortogonal de b sobre el espacio de columnas de A, con la base ortonormal de la SVD.",
+   "formula": "p = U₁…ᵣ·U₁…ᵣᵀ·b;  b − p ⟂ Col(A)",
+   "hipotesis": [
+    "ninguna"
+   ],
+   "convergencia": "Una SVD y dos productos.",
+   "cuando": [
+    "Mínimos cuadrados (p = Ax̂), descomposición ortogonal."
+   ],
+   "referencia": "Golub y Van Loan (2013), §2.5.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "Proyección de (1, 2, 3) sobre el plano z = 0.",
+    "campos": {
+     "a": "1, 0; 0, 1; 0, 0",
+     "b": "1; 2; 3"
+    },
+    "esperado": [
+     1.0,
+     2.0,
+     0.0
+    ],
+    "tolerancia": 1e-14,
+    "salida": 1
+   }
+  },
+  {
+   "metodo": "MATRICES_MINIMA_NORMA",
+   "idea": "La solución de mínimos cuadrados de norma mínima, x = A⁺b, válida también si A es deficiente en rango.",
+   "formula": "x = V·Σ⁺·Uᵀb",
+   "hipotesis": [
+    "ninguna"
+   ],
+   "convergencia": "Una SVD.",
+   "cuando": [
+    "Sistemas indeterminados o deficientes en rango."
+   ],
+   "referencia": "Golub y Van Loan (2013), §5.5.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "x + y = 2 (una ecuación): la de norma mínima es (1, 1).",
+    "campos": {
+     "a": "1, 1",
+     "b": "2"
+    },
+    "esperado": [
+     1.0,
+     1.0
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "MATRICES_PERTURBACION",
+   "idea": "Resuelve Ax = b, perturba A y b con un error relativo ε en una dirección aleatoria y compara el cambio real de x con la cota 2κε/(1 − κε).",
+   "formula": "‖Δx‖/‖x‖ ≤ 2κε/(1 − κε)",
+   "hipotesis": [
+    "A cuadrada no singular",
+    "κε < 1"
+   ],
+   "convergencia": "Dos resoluciones y una SVD.",
+   "cuando": [
+    "Ver la condición en acción: Hilbert pierde cifras, una ortogonal no."
+   ],
+   "referencia": "Higham (2002), §7.1.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "Sensibilidad de [[1, 2], [3, 4]]·x = (5, 6) con ε = 1e-8.",
+    "campos": {
+     "a": "1, 2; 3, 4",
+     "b": "5; 6"
+    },
+    "esperado": [
+     -4.0,
+     4.5
+    ],
+    "tolerancia": 1e-13,
+    "salida": 4
+   }
+  },
+  {
+   "metodo": "MATRICES_COMPARAR",
+   "idea": "Factoriza la misma matriz con LU, QR, QR con pivoteo, Cholesky y SVD y compara residuo, tiempo y comprobación.",
+   "formula": "Residuo de cada factorización: ‖A − (producto de factores)‖∞",
+   "hipotesis": [
+    "las de cada factorización (las que no se aplican salen con su motivo)"
+   ],
+   "convergencia": "La suma de las cinco.",
+   "cuando": [
+    "Ver qué factorización conviene a cada tipo de matriz."
+   ],
+   "referencia": "Golub y Van Loan (2013), caps. 3–5 y 8.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "La matriz SPD de Cholesky con las cinco factorizaciones.",
+    "campos": {
+     "a": "25, 15, -5; 15, 18, 0; -5, 0, 11"
+    }
+   }
+  },
+  {
+   "metodo": "MATRICES_MAPA_CALOR",
+   "idea": "Dibuja la matriz como una imagen de colores según el valor de cada elemento (promediando bloques si es grande).",
+   "formula": "color(i, j) = escala(aᵢⱼ)",
+   "hipotesis": [
+    "ninguna"
+   ],
+   "convergencia": "O(mn).",
+   "cuando": [
+    "Ver estructura: bandas, bloques, simetrías."
+   ],
+   "referencia": "Tufte, The Visual Display of Quantitative Information (2001).",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "El mapa de calor de la matriz SPD de Cholesky.",
+    "campos": {
+     "a": "25, 15, -5; 15, 18, 0; -5, 0, 11"
+    },
+    "esperado": [
+     7.0
+    ],
+    "tolerancia": 0,
+    "salida": 2
+   }
+  },
+  {
+   "metodo": "MATRICES_PATRON",
+   "idea": "Marca qué elementos son no nulos (|aᵢⱼ| > 10⁻¹⁴·máx|a|): el patrón de dispersión.",
+   "formula": "patrón(i, j) = (|aᵢⱼ| > umbral)",
+   "hipotesis": [
+    "ninguna"
+   ],
+   "convergencia": "O(mn).",
+   "cuando": [
+    "Elegir métodos dispersos, ver el relleno de una factorización."
+   ],
+   "referencia": "Davis, Direct Methods for Sparse Linear Systems (2006), cap. 1.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "El patrón de una tridiagonal.",
+    "campos": {
+     "a": "2, -1, 0; -1, 2, -1; 0, -1, 2"
+    },
+    "esperado": [
+     7.0
+    ],
+    "tolerancia": 0,
+    "salida": 2
+   }
+  },
+  {
+   "metodo": "SISTEMAS_LU",
+   "idea": "Resuelve Ax = b con LU con pivoteo parcial e informa del error hacia atrás, de κ₂(A) y de una cota del error de x.",
+   "formula": "PA = LU;  Ly = Pb;  Ux = y;  η = ‖b − Ax‖∞/(‖A‖∞‖x‖∞ + ‖b‖∞)",
+   "hipotesis": [
+    "A cuadrada no singular"
+   ],
+   "convergencia": "2n³/3; estable en la práctica (η ≈ ε).",
+   "cuando": [
+    "El método directo por omisión para sistemas densos."
+   ],
+   "referencia": "Golub y Van Loan (2013), §3.4; Higham (2002), cap. 9.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "El sistema [[2, 1, −1], [−3, −1, 2], [−2, 1, 2]]·x = (8, −11, −3): x = (2, 3, −1).",
+    "campos": {
+     "a": "2, 1, -1; -3, -1, 2; -2, 1, 2",
+     "b": "8; -11; -3"
+    },
+    "esperado": [
+     2.0,
+     3.0,
+     -1.0
+    ],
+    "tolerancia": 1e-13
+   }
+  },
+  {
+   "metodo": "SISTEMAS_QR",
+   "idea": "Resuelve Ax = b (o min ‖Ax − b‖ si hay más ecuaciones) con QR de Householder con pivoteo de columnas.",
+   "formula": "AP = QR;  x = P·R⁻¹·(Qᵀb)₁…ₙ",
+   "hipotesis": [
+    "A de rango completo por columnas"
+   ],
+   "convergencia": "2mn² − 2n³/3; incondicionalmente estable.",
+   "cuando": [
+    "Mínimos cuadrados y sistemas mal condicionados."
+   ],
+   "referencia": "Golub y Van Loan (2013), §5.3.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "El mismo sistema de 3 × 3: x = (2, 3, −1).",
+    "campos": {
+     "a": "2, 1, -1; -3, -1, 2; -2, 1, 2",
+     "b": "8; -11; -3"
+    },
+    "esperado": [
+     2.0,
+     3.0,
+     -1.0
+    ],
+    "tolerancia": 1e-13
+   }
+  },
+  {
+   "metodo": "SISTEMAS_JACOBI",
+   "idea": "Método iterativo: cada incógnita se despeja de su ecuación usando los valores del paso anterior.",
+   "formula": "xᵢ⁽ᵏ⁺¹⁾ = (bᵢ − Σⱼ≠ᵢ aᵢⱼxⱼ⁽ᵏ⁾)/aᵢᵢ;  converge si ρ(D⁻¹(L + U)) < 1",
+   "hipotesis": [
+    "aᵢᵢ ≠ 0",
+    "convergencia garantizada si A es diagonalmente dominante"
+   ],
+   "convergencia": "Lineal con razón ρ(T_J).",
+   "cuando": [
+    "Didáctico; base de precondicionadores y métodos paralelos."
+   ],
+   "referencia": "Burden y Faires, §7.3; Saad, Iterative Methods for Sparse Linear Systems (2003), §4.1.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "[[4, 1], [2, 5]]·x = (1, 2): x = (1/6, 1/3).",
+    "campos": {
+     "a": "4, 1; 2, 5",
+     "b": "1; 2"
+    },
+    "esperado": [
+     0.16666666666666666,
+     0.3333333333333333
+    ],
+    "tolerancia": 1e-09
+   },
+   "paso": "Iteración {iteración}: residuo ‖r‖∞ = {‖r‖∞}, cambio ‖Δx‖∞ = {‖Δx‖∞} y error hacia atrás η = {error hacia atrás η}."
+  },
+  {
+   "metodo": "SISTEMAS_GAUSS_SEIDEL",
+   "idea": "Como Jacobi, pero usa en cuanto los tiene los valores ya actualizados del mismo paso.",
+   "formula": "xᵢ⁽ᵏ⁺¹⁾ = (bᵢ − Σⱼ<ᵢ aᵢⱼxⱼ⁽ᵏ⁺¹⁾ − Σⱼ>ᵢ aᵢⱼxⱼ⁽ᵏ⁾)/aᵢᵢ",
+   "hipotesis": [
+    "aᵢᵢ ≠ 0",
+    "converge si A es diagonalmente dominante o SPD"
+   ],
+   "convergencia": "Lineal; para matrices consistentemente ordenadas, ρ(T_GS) = ρ(T_J)².",
+   "cuando": [
+    "Suele ir el doble de rápido que Jacobi."
+   ],
+   "referencia": "Burden y Faires, §7.3.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "[[4, 1], [2, 5]]·x = (1, 2).",
+    "campos": {
+     "a": "4, 1; 2, 5",
+     "b": "1; 2"
+    },
+    "esperado": [
+     0.16666666666666666,
+     0.3333333333333333
+    ],
+    "tolerancia": 1e-09
+   },
+   "paso": "Iteración {iteración}: residuo ‖r‖∞ = {‖r‖∞}, cambio ‖Δx‖∞ = {‖Δx‖∞} y error hacia atrás η = {error hacia atrás η}."
+  },
+  {
+   "metodo": "SISTEMAS_SOR",
+   "idea": "Gauss-Seidel sobrerrelajado: mezcla el nuevo valor con el anterior con un factor ω.",
+   "formula": "xᵢ⁽ᵏ⁺¹⁾ = (1 − ω)xᵢ⁽ᵏ⁾ + ω·(paso de Gauss-Seidel);  0 < ω < 2",
+   "hipotesis": [
+    "0 < ω < 2",
+    "SPD: converge para todo ω en (0, 2)"
+   ],
+   "convergencia": "Con el ω óptimo (Young) puede ser mucho más rápido que Gauss-Seidel.",
+   "cuando": [
+    "Problemas de Poisson y similares con el ω adecuado."
+   ],
+   "referencia": "Young, Iterative Solution of Large Linear Systems (1971); Burden y Faires, §7.4.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "[[4, 1], [2, 5]]·x = (1, 2) con ω = 1,1.",
+    "campos": {
+     "a": "4, 1; 2, 5",
+     "b": "1; 2",
+     "omega": "1.1"
+    },
+    "esperado": [
+     0.16666666666666666,
+     0.3333333333333333
+    ],
+    "tolerancia": 1e-09
+   },
+   "paso": "Iteración {iteración}: residuo ‖r‖∞ = {‖r‖∞}, cambio ‖Δx‖∞ = {‖Δx‖∞} y error hacia atrás η = {error hacia atrás η}."
+  },
+  {
+   "metodo": "SISTEMAS_SOR_BARRIDO",
+   "idea": "Prueba SOR con ω de 0,05 a 1,95 (y el ω de Young) y muestra cuántas iteraciones necesita cada uno.",
+   "formula": "ω_opt = 2/(1 + √(1 − ρ(T_J)²))",
+   "hipotesis": [
+    "las de SOR"
+   ],
+   "convergencia": "Una resolución por cada ω.",
+   "cuando": [
+    "Para ver la curva de iteraciones frente a ω y el óptimo."
+   ],
+   "referencia": "Young (1971).",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "Barrido de ω para [[4, 1], [2, 5]].",
+    "campos": {
+     "a": "4, 1; 2, 5",
+     "b": "1; 2"
+    },
+    "esperado": [
+     1.026334038989724
+    ],
+    "tolerancia": 1e-12,
+    "salida": 2
+   }
+  },
+  {
+   "metodo": "SISTEMAS_GRADIENTE_CONJUGADO",
+   "idea": "Para matrices SPD: minimiza la energía ½xᵀAx − bᵀx en direcciones A-conjugadas; en aritmética exacta termina en n pasos.",
+   "formula": "αₖ = rₖᵀrₖ/pₖᵀApₖ;  xₖ₊₁ = xₖ + αₖpₖ;  rₖ₊₁ = rₖ − αₖApₖ;  pₖ₊₁ = rₖ₊₁ + (rₖ₊₁ᵀrₖ₊₁/rₖᵀrₖ)pₖ",
+   "hipotesis": [
+    "A simétrica definida positiva (se comprueba)"
+   ],
+   "convergencia": "Error en norma A reducido por 2((√κ − 1)/(√κ + 1))ᵏ.",
+   "cuando": [
+    "Sistemas SPD grandes; con precondicionador, el estándar."
+   ],
+   "referencia": "Hestenes y Stiefel, J. Res. NBS 49 (1952) 409–436; Shewchuk, An Introduction to the CG Method (1994).",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "[[4, 1], [1, 3]]·x = (1, 2): x = (1/11, 7/11).",
+    "campos": {
+     "a": "4, 1; 1, 3",
+     "b": "1; 2"
+    },
+    "esperado": [
+     0.09090909090909091,
+     0.6363636363636364
+    ],
+    "tolerancia": 1e-10
+   },
+   "paso": "Iteración {iteración}: residuo ‖r‖∞ = {‖r‖∞}, cambio ‖Δx‖∞ = {‖Δx‖∞} y error hacia atrás η = {error hacia atrás η}."
+  },
+  {
+   "metodo": "SISTEMAS_RECOMENDADOR",
+   "idea": "Analiza la matriz (forma, rango, simetría, SPD, dominancia, κ y radios espectrales de Jacobi y Gauss-Seidel) y recomienda un método con sus motivos.",
+   "formula": "Directo (LU/QR) si n es pequeño; CG si es SPD grande; Gauss-Seidel si es dominante grande; QR o norma mínima si es rectangular o singular",
+   "hipotesis": [
+    "ninguna"
+   ],
+   "convergencia": "Una SVD y unas comprobaciones.",
+   "cuando": [
+    "Cuando no se sabe qué método usar."
+   ],
+   "referencia": "Saad (2003), cap. 4; Golub y Van Loan (2013), cap. 11.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "Recomendación para la SPD [[4, 1], [1, 3]].",
+    "campos": {
+     "a": "4, 1; 1, 3",
+     "b": "1; 2"
+    },
+    "esperado": [
+     2.0
+    ],
+    "tolerancia": 0
+   }
+  },
+  {
+   "metodo": "SISTEMAS_COMPARAR",
+   "idea": "Resuelve el mismo sistema con LU, QR, Jacobi, Gauss-Seidel, SOR y gradiente conjugado y compara residuo, iteraciones y tiempo.",
+   "formula": "Para cada método: x_M, ‖b − Ax_M‖, iteraciones;  discrepancia con el de menor residuo",
+   "hipotesis": [
+    "las de cada método"
+   ],
+   "convergencia": "La suma de todos.",
+   "cuando": [
+    "Ver que los directos son mejores en sistemas pequeños y los iterativos dependen de ρ(T)."
+   ],
+   "referencia": "Saad (2003), cap. 4.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "Comparación en [[4, 1], [2, 5]]·x = (1, 2).",
+    "campos": {
+     "a": "4, 1; 2, 5",
+     "b": "1; 2"
+    }
+   }
+  },
+  {
+   "metodo": "SISTEMAS_DIAGNOSTICO",
+   "idea": "Evalúa una solución x dada: residuo, error hacia atrás, κ y la cota del error relativo de x; si A es invertible, el error real frente a la solución por LU.",
+   "formula": "r = b − Ax;  η = ‖r‖/(‖A‖‖x‖ + ‖b‖);  ‖x − x*‖/‖x‖ ≤ ‖A⁻¹‖‖r‖/‖x‖",
+   "hipotesis": [
+    "las dimensiones de A, x y b coinciden"
+   ],
+   "convergencia": "Un producto y una SVD.",
+   "cuando": [
+    "Comprobar una solución obtenida por otro medio."
+   ],
+   "referencia": "Higham (2002), §7.1.",
+   "ejemplo": {
+    "modulo": "matrices",
+    "descripcion": "¿Es x = (2, 3, −1) solución del sistema de 3 × 3?",
+    "campos": {
+     "a": "2, 1, -1; -3, -1, 2; -2, 1, 2",
+     "b": "8; -11; -3",
+     "x": "2; 3; -1"
+    },
+    "esperado": [
+     2.0,
+     3.0,
+     -1.0
+    ],
+    "tolerancia": 1e-13,
+    "salida": 7
+   }
+  },
+  {
+   "metodo": "SPARSE_PCG",
+   "idea": "Gradiente conjugado precondicionado para matrices dispersas SPD en formato CSR: solo necesita productos A·v.",
+   "formula": "Como CG con zₖ = M⁻¹rₖ: αₖ = rₖᵀzₖ/pₖᵀApₖ, βₖ = rₖ₊₁ᵀzₖ₊₁/rₖᵀzₖ",
+   "hipotesis": [
+    "A simétrica definida positiva",
+    "M SPD (Jacobi o IC(0))"
+   ],
+   "convergencia": "Iteraciones ≈ √κ(M⁻¹A); memoria O(nnz).",
+   "cuando": [
+    "Poisson y difusión con millones de incógnitas."
+   ],
+   "referencia": "Saad (2003), §9.2.",
+   "ejemplo": {
+    "modulo": "dispersos",
+    "descripcion": "Poisson 1D con 50 incógnitas y b = A·(1, …, 1): x = (1, …, 1).",
+    "campos": {
+     "generador": "POISSON_1D",
+     "tamano": "50"
+    },
+    "esperado": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "tolerancia": 1e-08
+   },
+   "paso": "Iteración {iteración}: residuo estimado {‖r‖₂ (estimado)}, error hacia atrás η ≈ {error hacia atrás η (estimado)}."
+  },
+  {
+   "metodo": "SPARSE_MINRES",
+   "idea": "Para matrices simétricas (también indefinidas): minimiza ‖b − Ax‖ en el espacio de Krylov con la recurrencia de Lanczos.",
+   "formula": "xₖ = argmin ‖b − Ax‖ en x₀ + Kₖ(A, r₀);  Lanczos + rotaciones de Givens",
+   "hipotesis": [
+    "A simétrica"
+   ],
+   "convergencia": "Monótona en el residuo; ≤ n pasos en aritmética exacta.",
+   "cuando": [
+    "Simétricas indefinidas (problemas de punto de silla)."
+   ],
+   "referencia": "Paige y Saunders, SIAM J. Numer. Anal. 12 (1975) 617–629.",
+   "ejemplo": {
+    "modulo": "dispersos",
+    "descripcion": "Poisson 1D con 50 incógnitas: x = (1, …, 1).",
+    "campos": {
+     "generador": "POISSON_1D",
+     "tamano": "50"
+    },
+    "esperado": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "tolerancia": 1e-08
+   },
+   "paso": "Iteración {iteración}: residuo estimado {‖r‖₂ (estimado)}, error hacia atrás η ≈ {error hacia atrás η (estimado)}."
+  },
+  {
+   "metodo": "SPARSE_GMRES",
+   "idea": "Para matrices no simétricas: minimiza el residuo en el espacio de Krylov con una base ortonormal de Arnoldi; se reinicia cada m pasos.",
+   "formula": "xₖ = x₀ + Vₖyₖ,  yₖ = argmin ‖βe₁ − H̄ₖy‖  (Arnoldi + Givens)",
+   "hipotesis": [
+    "A no singular"
+   ],
+   "convergencia": "Residuo monótono; memoria (m + 1)·n.",
+   "cuando": [
+    "El método general para sistemas dispersos no simétricos."
+   ],
+   "referencia": "Saad y Schultz, SIAM J. Sci. Stat. Comput. 7 (1986) 856–869.",
+   "ejemplo": {
+    "modulo": "dispersos",
+    "descripcion": "Convección-difusión 1D (no simétrica) con b = A·(1, …, 1).",
+    "campos": {
+     "generador": "CONV_DIFUSION",
+     "tamano": "50"
+    },
+    "esperado": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "tolerancia": 1e-08
+   },
+   "paso": "Iteración {iteración}: residuo estimado {‖r‖₂ (estimado)}, error hacia atrás η ≈ {error hacia atrás η (estimado)}."
+  },
+  {
+   "metodo": "SPARSE_BICGSTAB",
+   "idea": "Gradiente biconjugado estabilizado: recurrencias cortas (memoria fija) para matrices no simétricas, con un paso de residuo mínimo que suaviza la convergencia.",
+   "formula": "Dos productos A·v por iteración;  ωₖ = (Asₖ)ᵀsₖ/‖Asₖ‖²",
+   "hipotesis": [
+    "A no singular"
+   ],
+   "convergencia": "Irregular pero normalmente rápida; puede romperse (error tipado).",
+   "cuando": [
+    "No simétricas grandes cuando GMRES necesitaría demasiada memoria."
+   ],
+   "referencia": "van der Vorst, SIAM J. Sci. Stat. Comput. 13 (1992) 631–644.",
+   "ejemplo": {
+    "modulo": "dispersos",
+    "descripcion": "Convección-difusión 1D con b = A·(1, …, 1).",
+    "campos": {
+     "generador": "CONV_DIFUSION",
+     "tamano": "50"
+    },
+    "esperado": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "tolerancia": 1e-08
+   },
+   "paso": "Iteración {iteración}: residuo estimado {‖r‖₂ (estimado)}, error hacia atrás η ≈ {error hacia atrás η (estimado)}."
+  },
+  {
+   "metodo": "SPARSE_COMPARAR",
+   "idea": "Resuelve el mismo sistema disperso con PCG, MINRES, GMRES y BiCGSTAB (con el precondicionador elegido) y compara residuo, iteraciones y productos A·v.",
+   "formula": "Para cada método: residuo verdadero, iteraciones, productos A·v, tiempo",
+   "hipotesis": [
+    "las de cada método"
+   ],
+   "convergencia": "La suma de todos.",
+   "cuando": [
+    "Elegir el método de Krylov para un tipo de matriz."
+   ],
+   "referencia": "Saad (2003), caps. 6–7.",
+   "ejemplo": {
+    "modulo": "dispersos",
+    "descripcion": "Poisson 1D de 50 con los cuatro métodos.",
+    "campos": {
+     "generador": "POISSON_1D",
+     "tamano": "50"
+    }
+   }
+  },
+  {
+   "metodo": "SPARSE_COMPARAR_PREC",
+   "idea": "Resuelve con un método fijo y cada precondicionador (ninguno, Jacobi, ILU(0), IC(0)) para ver cuánto acelera cada uno.",
+   "formula": "M ≈ A barata de invertir: Jacobi = diag(A); ILU(0)/IC(0) = factorización incompleta sin relleno",
+   "hipotesis": [
+    "las del método y el precondicionador (IC(0) exige SPD)"
+   ],
+   "convergencia": "Una resolución por precondicionador.",
+   "cuando": [
+    "Ver que IC(0) reduce mucho las iteraciones de CG en Poisson."
+   ],
+   "referencia": "Saad (2003), cap. 10.",
+   "ejemplo": {
+    "modulo": "dispersos",
+    "descripcion": "Poisson 2D de 20 × 20 con PCG y cada precondicionador.",
+    "campos": {
+     "generador": "POISSON_2D",
+     "tamano": "20",
+     "metodoBase": "SPARSE_PCG"
+    }
+   }
+  },
+  {
+   "metodo": "NOLINEAL_NEWTON",
+   "idea": "Newton para sistemas F(x) = 0 con el jacobiano por diferencias centradas y amortiguación: el paso se acorta si ‖F‖ no baja.",
+   "formula": "J(xₖ)·δ = −F(xₖ);  xₖ₊₁ = xₖ + λδ con λ = 1, ½, ¼… hasta que ‖F‖ baje",
+   "hipotesis": [
+    "F derivable",
+    "J no singular en la solución",
+    "x₀ razonable"
+   ],
+   "convergencia": "Cuadrática cerca de una raíz regular.",
+   "cuando": [
+    "El método de referencia para sistemas no lineales pequeños.",
+    "Un jacobiano singular con residuo pequeño NO certifica raíz (avisa)."
+   ],
+   "referencia": "Dennis y Schnabel (1996), cap. 6; Kelley (2003).",
+   "ejemplo": {
+    "modulo": "nolineales",
+    "descripcion": "x² + y² = 4, x = y desde (1; 0,5): (√2, √2).",
+    "campos": {
+     "ecuaciones": "x^2 + y^2 = 4; x = y",
+     "variables": "x, y",
+     "punto": "1, 0.5"
+    },
+    "esperado": [
+     1.4142135623730951,
+     1.4142135623730951
+    ],
+    "tolerancia": 1e-10
+   },
+   "paso": "Iteración {iteración}: ‖F‖∞ = {‖F‖∞}, paso ‖δ‖∞ = {‖paso‖∞} y amortiguación α = {α (amortiguación)}."
+  },
+  {
+   "metodo": "NOLINEAL_BROYDEN",
+   "idea": "Cuasi-Newton: calcula el jacobiano una vez y luego lo actualiza con una corrección de rango 1 que cumple la ecuación secante.",
+   "formula": "Bₖ₊₁ = Bₖ + (Δf − BₖΔx)Δxᵀ/(ΔxᵀΔx)",
+   "hipotesis": [
+    "las de Newton"
+   ],
+   "convergencia": "Superlineal; muchas menos evaluaciones de F que Newton en sistemas grandes.",
+   "cuando": [
+    "F cara y n moderado."
+   ],
+   "referencia": "Broyden, Math. Comp. 19 (1965) 577–593.",
+   "ejemplo": {
+    "modulo": "nolineales",
+    "descripcion": "El mismo sistema: (√2, √2).",
+    "campos": {
+     "ecuaciones": "x^2 + y^2 = 4; x = y",
+     "variables": "x, y",
+     "punto": "1, 0.5"
+    },
+    "esperado": [
+     1.4142135623730951,
+     1.4142135623730951
+    ],
+    "tolerancia": 1e-09
+   },
+   "paso": "Iteración {iteración}: ‖F‖∞ = {‖F‖∞}, paso ‖δ‖∞ = {‖paso‖∞} y amortiguación α = {α (amortiguación)}."
+  },
+  {
+   "metodo": "NOLINEAL_LM",
+   "idea": "Levenberg-Marquardt: entre Newton y el descenso por gradiente con un parámetro λ que se adapta; sirve también para sistemas sobredeterminados.",
+   "formula": "(JᵀJ + λI)δ = −JᵀF;  λ baja si el paso mejora y sube si no",
+   "hipotesis": [
+    "F derivable"
+   ],
+   "convergencia": "Cuadrática cerca de una raíz regular, robusta lejos.",
+   "cuando": [
+    "Sistemas difíciles o con más ecuaciones que incógnitas."
+   ],
+   "referencia": "Levenberg (1944); Marquardt, SIAM J. Appl. Math. 11 (1963) 431–441.",
+   "ejemplo": {
+    "modulo": "nolineales",
+    "descripcion": "El mismo sistema: (√2, √2).",
+    "campos": {
+     "ecuaciones": "x^2 + y^2 = 4; x = y",
+     "variables": "x, y",
+     "punto": "1, 0.5"
+    },
+    "esperado": [
+     1.4142135623730951,
+     1.4142135623730951
+    ],
+    "tolerancia": 1e-09
+   },
+   "paso": "Iteración {iteración}: ‖F‖∞ = {‖F‖∞}, paso ‖δ‖∞ = {‖paso‖∞} y parámetro μ = {μ (amortiguación)}."
+  },
+  {
+   "metodo": "NOLINEAL_DOGLEG",
+   "idea": "Región de confianza con el camino dogleg de Powell: combina el paso de Cauchy (gradiente) y el de Newton dentro de un radio que se adapta.",
+   "formula": "Paso = Newton si cabe en el radio Δ; si no, el punto del camino Cauchy → Newton a distancia Δ",
+   "hipotesis": [
+    "F derivable"
+   ],
+   "convergencia": "Cuadrática cerca de la raíz; globalmente convergente.",
+   "cuando": [
+    "Alternativa robusta a Newton amortiguado."
+   ],
+   "referencia": "Powell (1970); Nocedal y Wright (2006), §11.2.",
+   "ejemplo": {
+    "modulo": "nolineales",
+    "descripcion": "El mismo sistema: (√2, √2).",
+    "campos": {
+     "ecuaciones": "x^2 + y^2 = 4; x = y",
+     "variables": "x, y",
+     "punto": "1, 0.5"
+    },
+    "esperado": [
+     1.4142135623730951,
+     1.4142135623730951
+    ],
+    "tolerancia": 1e-09
+   },
+   "paso": "Iteración {iteración}: ‖F‖∞ = {‖F‖∞}, paso ‖δ‖∞ = {‖paso‖∞} y radio de confianza Δ = {Δ (radio de confianza)}."
+  },
+  {
+   "metodo": "NOLINEAL_COMPARAR",
+   "idea": "Resuelve el mismo sistema con Newton, Broyden, Levenberg-Marquardt y dogleg y compara residuo, iteraciones y evaluaciones de F.",
+   "formula": "Para cada método: ‖F(x_M)‖, iteraciones, evaluaciones;  discrepancia con el de menor residuo",
+   "hipotesis": [
+    "las de cada método"
+   ],
+   "convergencia": "La suma de todos.",
+   "cuando": [
+    "Ver el coste de cada estrategia en el mismo problema."
+   ],
+   "referencia": "Dennis y Schnabel (1996).",
+   "ejemplo": {
+    "modulo": "nolineales",
+    "descripcion": "Los cuatro métodos sobre el círculo y la recta.",
+    "campos": {
+     "ecuaciones": "x^2 + y^2 = 4; x = y",
+     "variables": "x, y",
+     "punto": "1, 0.5"
+    }
+   }
+  },
+  {
+   "metodo": "NOLINEAL_CONTINUACION",
+   "idea": "Sigue la solución x(λ) de F(x, λ) = 0 al variar un parámetro: predice por secante y corrige con Newton, con paso adaptativo.",
+   "formula": "Predictor: x̃ = x(λₖ) + (λₖ₊₁ − λₖ)·(x(λₖ) − x(λₖ₋₁))/(λₖ − λₖ₋₁);  corrector: Newton en F(·, λₖ₊₁) = 0",
+   "hipotesis": [
+    "la rama no tiene puntos de retorno (si los hay, se detiene y avisa)"
+   ],
+   "convergencia": "Un Newton corto por punto.",
+   "cuando": [
+    "Problemas difíciles: se parte de uno fácil y se deforma."
+   ],
+   "referencia": "Allgower y Georg, Introduction to Numerical Continuation Methods (2003).",
+   "ejemplo": {
+    "modulo": "nolineales",
+    "descripcion": "x² − l = 0 con l de 1 a 4 desde x = 1: llega a x = 2.",
+    "campos": {
+     "ecuaciones": "x^2 - l",
+     "variables": "x",
+     "punto": "1",
+     "parametro": "l",
+     "lambda0": "1",
+     "lambda1": "4",
+     "pasos": "10"
+    },
+    "esperado": [
+     2.0
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "OPT_SECCION_AUREA",
+   "idea": "Minimiza una función unimodal en [a, b] reduciendo el intervalo por la razón áurea: cada paso reutiliza una evaluación.",
+   "formula": "c = b − (b − a)/φ,  d = a + (b − a)/φ,  φ = (1 + √5)/2;  se descarta [a, c] o [d, b]",
+   "hipotesis": [
+    "f unimodal en [a, b]"
+   ],
+   "convergencia": "Lineal con razón 1/φ ≈ 0,618; precisión ≈ √ε en x.",
+   "cuando": [
+    "Sin derivadas y con garantía; lenta."
+   ],
+   "referencia": "Kiefer, Proc. AMS 4 (1953) 502–506.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "(x − 2)² + 1 en [0, 5]: mínimo en x = 2.",
+    "campos": {
+     "funcion": "(x-2)^2 + 1",
+     "variables": "x",
+     "a": "0",
+     "b": "5"
+    },
+    "esperado": [
+     2.0
+    ],
+    "tolerancia": 1e-06
+   }
+  },
+  {
+   "metodo": "OPT_BRENT_1D",
+   "idea": "Combina la sección áurea con interpolación parabólica: rápida cerca del mínimo, segura lejos (localmin de Brent).",
+   "formula": "Paso parabólico por los tres mejores puntos si cae dentro y reduce; si no, sección áurea",
+   "hipotesis": [
+    "f unimodal en [a, b]"
+   ],
+   "convergencia": "Superlineal cerca de un mínimo suave.",
+   "cuando": [
+    "El método 1D por omisión."
+   ],
+   "referencia": "Brent (1973), cap. 5.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "(x − 2)² + 1 en [0, 5].",
+    "campos": {
+     "funcion": "(x-2)^2 + 1",
+     "variables": "x",
+     "a": "0",
+     "b": "5"
+    },
+    "esperado": [
+     2.0
+    ],
+    "tolerancia": 1e-06
+   }
+  },
+  {
+   "metodo": "OPT_GRADIENTE",
+   "idea": "Descenso por el gradiente con el paso de Barzilai-Borwein y búsqueda lineal no monótona.",
+   "formula": "xₖ₊₁ = xₖ − αₖ∇f(xₖ);  αₖ = sₖᵀsₖ/sₖᵀyₖ (BB)",
+   "hipotesis": [
+    "f derivable"
+   ],
+   "convergencia": "Lineal; muy dependiente de la condición del problema.",
+   "cuando": [
+    "Problemas grandes y sencillos; didáctico."
+   ],
+   "referencia": "Barzilai y Borwein, IMA J. Numer. Anal. 8 (1988) 141–148; Raydan, SIAM J. Optim. 7 (1997) 26–33.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "Rosenbrock desde (−1,2; 1): mínimo (1, 1).",
+    "campos": {
+     "funcion": "100*(y - x^2)^2 + (1 - x)^2",
+     "variables": "x, y",
+     "punto": "-1.2, 1"
+    },
+    "esperado": [
+     1.0,
+     1.0
+    ],
+    "tolerancia": 0.0001
+   },
+   "paso": "Iteración {iteración}: f(x) = {f(x)}, ‖∇f‖∞ = {‖∇f‖∞}, paso {‖paso‖∞} con α = {α}."
+  },
+  {
+   "metodo": "OPT_NEWTON",
+   "idea": "Newton con la hessiana numérica modificada (H + τI) si no es definida positiva, y búsqueda lineal de Armijo.",
+   "formula": "(H + τI)·p = −∇f;  xₖ₊₁ = xₖ + αp",
+   "hipotesis": [
+    "f dos veces derivable"
+   ],
+   "convergencia": "Cuadrática cerca de un mínimo con hessiana definida positiva.",
+   "cuando": [
+    "Pocos parámetros y hessiana asequible."
+   ],
+   "referencia": "Nocedal y Wright (2006), alg. 3.3.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "Rosenbrock desde (−1,2; 1).",
+    "campos": {
+     "funcion": "100*(y - x^2)^2 + (1 - x)^2",
+     "variables": "x, y",
+     "punto": "-1.2, 1"
+    },
+    "esperado": [
+     1.0,
+     1.0
+    ],
+    "tolerancia": 1e-06
+   },
+   "paso": "Iteración {iteración}: f(x) = {f(x)}, ‖∇f‖∞ = {‖∇f‖∞}, paso {‖paso‖∞}; modificación de la hessiana τ = {τ (modificación de H)}."
+  },
+  {
+   "metodo": "OPT_BFGS",
+   "idea": "Cuasi-Newton: construye una aproximación de la inversa de la hessiana con actualizaciones de rango 2 y búsqueda lineal de Wolfe.",
+   "formula": "Hₖ₊₁ = (I − ρsyᵀ)Hₖ(I − ρysᵀ) + ρssᵀ,  ρ = 1/yᵀs",
+   "hipotesis": [
+    "f derivable"
+   ],
+   "convergencia": "Superlineal.",
+   "cuando": [
+    "El método general por omisión sin restricciones."
+   ],
+   "referencia": "Nocedal y Wright (2006), §6.1.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "Rosenbrock desde (−1,2; 1).",
+    "campos": {
+     "funcion": "100*(y - x^2)^2 + (1 - x)^2",
+     "variables": "x, y",
+     "punto": "-1.2, 1"
+    },
+    "esperado": [
+     1.0,
+     1.0
+    ],
+    "tolerancia": 1e-05
+   },
+   "paso": "Iteración {iteración}: f(x) = {f(x)}, ‖∇f‖∞ = {‖∇f‖∞}, paso {‖paso‖∞} con α = {α (Wolfe)}."
+  },
+  {
+   "metodo": "OPT_NELDER_MEAD",
+   "idea": "Método del símplice sin derivadas: refleja, expande, contrae o encoge un símplice de n + 1 puntos.",
+   "formula": "x_r = x̄ + α(x̄ − x_peor);  expansión, contracción y encogimiento según f(x_r)",
+   "hipotesis": [
+    "ninguna (f solo evaluable)"
+   ],
+   "convergencia": "Sin garantía general de convergencia; robusto en la práctica con pocas variables.",
+   "cuando": [
+    "f con ruido o no derivable."
+   ],
+   "referencia": "Nelder y Mead, Computer J. 7 (1965) 308–313; Lagarias et al., SIAM J. Optim. 9 (1998) 112–147.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "Rosenbrock desde (−1,2; 1).",
+    "campos": {
+     "funcion": "100*(y - x^2)^2 + (1 - x)^2",
+     "variables": "x, y",
+     "punto": "-1.2, 1"
+    },
+    "esperado": [
+     1.0,
+     1.0
+    ],
+    "tolerancia": 0.0001
+   },
+   "paso": "Iteración {iteración}: mejor vértice f = {f(mejor vértice)}, tamaño del símplice {tamaño del símplice} ({evaluaciones de f} evaluaciones)."
+  },
+  {
+   "metodo": "OPT_COORDENADAS",
+   "idea": "Minimiza por turnos a lo largo de cada eje y después a lo largo del desplazamiento del ciclo (aceleración de Powell). Sin derivadas.",
+   "formula": "Para i = 1…n: xᵢ ← argmin f(…, xᵢ, …);  luego búsqueda en la dirección x_nuevo − x_viejo",
+   "hipotesis": [
+    "f continua"
+   ],
+   "convergencia": "Lineal; lenta en valles estrechos sin la aceleración.",
+   "cuando": [
+    "Didáctico; problemas casi separables."
+   ],
+   "referencia": "Powell, Computer J. 7 (1964) 155–162.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "Rosenbrock desde (−1,2; 1).",
+    "campos": {
+     "funcion": "100*(y - x^2)^2 + (1 - x)^2",
+     "variables": "x, y",
+     "punto": "-1.2, 1"
+    },
+    "esperado": [
+     1.0,
+     1.0
+    ],
+    "tolerancia": 0.0001
+   },
+   "paso": "Ciclo {iteración}: f(x) = {f(x)}, desplazamiento del ciclo {‖desplazamiento del ciclo‖∞} ({evaluaciones de f} evaluaciones)."
+  },
+  {
+   "metodo": "OPT_COMPARAR",
+   "idea": "Minimiza con los cinco métodos sin restricciones y compara f(x), gradiente final, iteraciones y evaluaciones.",
+   "formula": "Para cada método: f(x_M), ‖∇f(x_M)‖, iteraciones, evaluaciones",
+   "hipotesis": [
+    "las de cada método"
+   ],
+   "convergencia": "La suma de todos.",
+   "cuando": [
+    "Ver el coste de cada estrategia en el mismo problema."
+   ],
+   "referencia": "Nocedal y Wright (2006).",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "Los cinco métodos sobre Rosenbrock.",
+    "campos": {
+     "funcion": "100*(y - x^2)^2 + (1 - x)^2",
+     "variables": "x, y",
+     "punto": "-1.2, 1"
+    }
+   }
+  },
+  {
+   "metodo": "OPT_PENALIZACION",
+   "idea": "Sustituye las restricciones por un término de penalización cuadrática con μ creciente.",
+   "formula": "min f(x) + μ/2·(Σ hᵢ² + Σ máx(0, gⱼ)²),  μ = 10, 100, …",
+   "hipotesis": [
+    "f, h, g derivables"
+   ],
+   "convergencia": "La violación baja como 1/μ: la menos precisa.",
+   "cuando": [
+    "Didáctico; arranque de otros métodos."
+   ],
+   "referencia": "Nocedal y Wright (2006), §17.1.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "min x² + y² con x + y = 1: (0,5; 0,5).",
+    "campos": {
+     "funcion": "x^2 + y^2",
+     "variables": "x, y",
+     "punto": "0, 0",
+     "restricciones": "x + y = 1"
+    },
+    "esperado": [
+     0.5,
+     0.5
+    ],
+    "tolerancia": 0.0001
+   },
+   "paso": "Iteración externa {iteración externa} con μ = {μ}: f(x) = {f(x)}, violación {violación} ({iteraciones internas} iteraciones internas)."
+  },
+  {
+   "metodo": "OPT_LAGRANGIANO",
+   "idea": "Lagrangiano aumentado: penalización más multiplicadores que se actualizan, así que no hace falta μ → ∞.",
+   "formula": "L_A = f + λᵀh + μ/2‖h‖² (y lo análogo para desigualdades);  λ ← λ + μh",
+   "hipotesis": [
+    "f, h, g derivables"
+   ],
+   "convergencia": "Converge con μ acotado; mucho más precisa que la penalización.",
+   "cuando": [
+    "Problemas con restricciones generales."
+   ],
+   "referencia": "Nocedal y Wright (2006), §17.3–17.4.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "min x² + y² con x + y = 1.",
+    "campos": {
+     "funcion": "x^2 + y^2",
+     "variables": "x, y",
+     "punto": "0, 0",
+     "restricciones": "x + y = 1"
+    },
+    "esperado": [
+     0.5,
+     0.5
+    ],
+    "tolerancia": 1e-06
+   },
+   "paso": "Iteración externa {iteración externa} con μ = {μ}: f(x) = {f(x)}, violación {violación} ({iteraciones internas} iteraciones internas)."
+  },
+  {
+   "metodo": "OPT_LBFGSB",
+   "idea": "BFGS de memoria limitada con cotas l ≤ x ≤ u: cuasi-Newton en las variables libres y proyección sobre la caja.",
+   "formula": "x ← P_[l,u](x − αHg);  H por los dos lazos de L-BFGS",
+   "hipotesis": [
+    "f derivable",
+    "solo cotas"
+   ],
+   "convergencia": "Superlineal en las libres.",
+   "cuando": [
+    "Problemas con cotas y muchas variables."
+   ],
+   "referencia": "Byrd, Lu, Nocedal y Zhu, SIAM J. Sci. Comput. 16 (1995) 1190–1208.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "(x − 3)² + (y + 1)² en [0, 2]²: (2, 0).",
+    "campos": {
+     "funcion": "(x-3)^2 + (y+1)^2",
+     "variables": "x, y",
+     "punto": "1, 1",
+     "inferiores": "0, 0",
+     "superiores": "2, 2"
+    },
+    "esperado": [
+     2.0,
+     0.0
+    ],
+    "tolerancia": 1e-06
+   },
+   "paso": "Iteración {iteración}: f normalizada {f (normalizada)}, gradiente proyectado {‖gradiente proyectado‖∞}, paso {‖paso‖∞} con α = {α}."
+  },
+  {
+   "metodo": "OPT_SQP",
+   "idea": "Programación cuadrática secuencial: en cada paso resuelve un QP con la hessiana del lagrangiano (BFGS) y las restricciones linealizadas.",
+   "formula": "min ½pᵀBp + ∇fᵀp  s.a.  hᵢ + ∇hᵢᵀp = 0,  gⱼ + ∇gⱼᵀp ≤ 0;  mérito ℓ₁",
+   "hipotesis": [
+    "f, h, g derivables"
+   ],
+   "convergencia": "Superlineal cerca de la solución.",
+   "cuando": [
+    "El método general para restricciones no lineales."
+   ],
+   "referencia": "Nocedal y Wright (2006), cap. 18.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "min x² + y² con x + y = 1.",
+    "campos": {
+     "funcion": "x^2 + y^2",
+     "variables": "x, y",
+     "punto": "0, 0",
+     "restricciones": "x + y = 1"
+    },
+    "esperado": [
+     0.5,
+     0.5
+    ],
+    "tolerancia": 1e-06
+   },
+   "paso": "Iteración {iteración}: f(x) = {f(x)}, violación {violación}, dirección ‖d‖∞ = {‖d‖∞} con α = {α}."
+  },
+  {
+   "metodo": "OPT_REGION_CONFIANZA",
+   "idea": "En cada paso minimiza un modelo cuadrático en una caja ‖p‖∞ ≤ Δ (con las cotas) y ajusta Δ según lo que acierte el modelo.",
+   "formula": "ρ = (f(x) − f(x + p))/(m(0) − m(p));  Δ crece si ρ > ¾ y baja si ρ < ¼",
+   "hipotesis": [
+    "f dos veces derivable",
+    "solo cotas"
+   ],
+   "convergencia": "Cuadrática cerca del mínimo; globalmente convergente.",
+   "cuando": [
+    "Problemas con cotas y hessiana asequible."
+   ],
+   "referencia": "Conn, Gould y Toint, Trust-Region Methods (2000).",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "(x − 3)² + (y + 1)² en [0, 2]².",
+    "campos": {
+     "funcion": "(x-3)^2 + (y+1)^2",
+     "variables": "x, y",
+     "punto": "1, 1",
+     "inferiores": "0, 0",
+     "superiores": "2, 2"
+    },
+    "esperado": [
+     2.0,
+     0.0
+    ],
+    "tolerancia": 1e-06
+   },
+   "paso": "Iteración {iteración}: f normalizada {f (normalizada)}, gradiente proyectado {‖gradiente proyectado‖∞}, paso {‖paso‖∞}, radio Δ = {Δ}."
+  },
+  {
+   "metodo": "OPT_COMPARAR_RESTRINGIDO",
+   "idea": "Resuelve el mismo problema con restricciones con los métodos que se aplican y compara f, violación, residuo KKT e iteraciones.",
+   "formula": "Para cada método: f(x_M), violación de las restricciones, residuo KKT",
+   "hipotesis": [
+    "las de cada método"
+   ],
+   "convergencia": "La suma de todos.",
+   "cuando": [
+    "Ver la precisión de la penalización frente al lagrangiano o SQP."
+   ],
+   "referencia": "Nocedal y Wright (2006), caps. 17–18.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "min x² + y² con x + y = 1.",
+    "campos": {
+     "funcion": "x^2 + y^2",
+     "variables": "x, y",
+     "punto": "0, 0",
+     "restricciones": "x + y = 1"
+    }
+   }
+  },
+  {
+   "metodo": "OPT_MULTINICIO",
+   "idea": "Lanza BFGS desde muchos puntos de una caja (hipercubo latino con semilla), agrupa los mínimos que coinciden y conserva solo los que la hessiana confirma.",
+   "formula": "x₀⁽ⁱ⁾ por hipercubo latino en [l, u];  x*⁽ⁱ⁾ = BFGS(x₀⁽ⁱ⁾);  se agrupan los x* a distancia < tol",
+   "hipotesis": [
+    "f derivable",
+    "los mínimos interesantes están dentro de la caja (el método puede salir de ella)"
+   ],
+   "convergencia": "Un BFGS por arranque; reproducible con la misma semilla.",
+   "cuando": [
+    "Funciones con varios mínimos locales: el mejor encontrado NO está garantizado como global (avisa)."
+   ],
+   "referencia": "Rinnooy Kan y Timmer, Math. Programming 39 (1987) 27–56; McKay, Beckman y Conover, Technometrics 21 (1979) 239–245.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "Himmelblau en [−5, 5]²: cuatro mínimos con f = 0.",
+    "campos": {
+     "funcion": "(x^2 + y - 11)^2 + (x + y^2 - 7)^2",
+     "variables": "x, y",
+     "inferiores": "-5, -5",
+     "superiores": "5, 5",
+     "arranques": "40",
+     "semilla": "1"
+    },
+    "esperado": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "tolerancia": 1e-10,
+    "salida": 2,
+    "columnas": [
+     2
+    ]
+   },
+   "paso": "Arranque {arranque}: termina con f = {f final} y ‖∇f‖∞ = {‖∇f‖∞} tras {iteraciones} iteraciones (mínimo nº {mínimo nº (0 = ninguno)})."
+  },
+  {
+   "metodo": "OPT_PARETO_PONDERADA",
+   "idea": "Frente de Pareto de dos objetivos minimizando la suma ponderada w·f₁ + (1 − w)·f₂ normalizada, con w de 0 a 1.",
+   "formula": "min w·(f₁ − f₁*)/(f₁ᴺ − f₁*) + (1 − w)·(f₂ − f₂*)/(f₂ᴺ − f₂*)",
+   "hipotesis": [
+    "f₁, f₂ derivables"
+   ],
+   "convergencia": "Un problema de optimización por punto del frente.",
+   "cuando": [
+    "Compromisos entre dos objetivos; solo alcanza la parte convexa del frente (avisa)."
+   ],
+   "referencia": "Miettinen, Nonlinear Multiobjective Optimization (1999), §3.1.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "f₁ = x², f₂ = (x − 2)².",
+    "campos": {
+     "funcion": "x^2",
+     "segundaFuncion": "(x-2)^2",
+     "variables": "x",
+     "punto": "1",
+     "puntos": "11"
+    },
+    "esperado": [
+     1.0,
+     0.0,
+     0.9,
+     0.2,
+     0.8,
+     0.4,
+     0.7,
+     0.6,
+     0.6,
+     0.8,
+     0.5,
+     1.0,
+     0.4,
+     1.2,
+     0.30000000000000004,
+     1.4,
+     0.19999999999999996,
+     1.6,
+     0.09999999999999998,
+     1.8,
+     0.0,
+     2.0
+    ],
+    "tolerancia": 1e-08,
+    "columnas": [
+     0,
+     3
+    ]
+   }
+  },
+  {
+   "metodo": "OPT_PARETO_EPSILON",
+   "idea": "Frente de Pareto por ε-restricción: minimiza f₁ con f₂ ≤ ε para una serie de valores de ε (con SQP).",
+   "formula": "min f₁  s.a.  f₂ ≤ εₖ",
+   "hipotesis": [
+    "f₁, f₂ derivables"
+   ],
+   "convergencia": "Un problema con restricción por punto.",
+   "cuando": [
+    "Alcanza también las partes no convexas del frente."
+   ],
+   "referencia": "Haimes, Lasdon y Wismer (1971); Miettinen (1999), §3.2.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "f₁ = x², f₂ = (x − 2)².",
+    "campos": {
+     "funcion": "x^2",
+     "segundaFuncion": "(x-2)^2",
+     "variables": "x",
+     "punto": "1",
+     "puntos": "11"
+    },
+    "esperado": [
+     4.0,
+     0.0,
+     3.6,
+     0.10263340389897246,
+     3.2,
+     0.2111456180001683,
+     2.8,
+     0.3266799469318489,
+     2.4,
+     0.4508066615170332,
+     2.0,
+     0.5857864376269049,
+     1.5999999999999996,
+     0.7350889359326485,
+     1.1999999999999997,
+     0.9045548849896679,
+     0.7999999999999998,
+     1.1055728090000843,
+     0.3999999999999999,
+     1.3675444679663242,
+     0.0,
+     2.0
+    ],
+    "tolerancia": 1e-06,
+    "columnas": [
+     0,
+     3
+    ]
+   }
+  },
+  {
+   "metodo": "OPT_CLASIFICAR",
+   "idea": "Clasifica un punto estacionario por los valores propios de la hessiana (o de la hessiana reducida al espacio tangente si hay restricciones).",
+   "formula": "∇f = 0;  λᵢ(H) > 0 → mínimo, < 0 → máximo, de signos mixtos → silla",
+   "hipotesis": [
+    "f dos veces derivable",
+    "el punto es estacionario (si no, se dice)"
+   ],
+   "convergencia": "Una hessiana y sus valores propios.",
+   "cuando": [
+    "Comprobar qué es lo que ha encontrado un método."
+   ],
+   "referencia": "Nocedal y Wright (2006), §2.1 y §12.4.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "x² − y² en (0, 0) es una silla.",
+    "campos": {
+     "funcion": "x^2 - y^2",
+     "variables": "x, y",
+     "punto": "0, 0"
+    },
+    "esperado": [
+     -2.0,
+     2.0
+    ],
+    "tolerancia": 1e-06
+   }
+  },
+  {
+   "metodo": "OPT_SENSIBILIDAD",
+   "idea": "Cómo cambia el mínimo x*(p) y el valor f*(p) al variar un parámetro; df*/dp por el teorema de la envolvente.",
+   "formula": "df*/dp = ∂f/∂p (x*(p), p)",
+   "hipotesis": [
+    "el mínimo seguido no desaparece a lo largo del barrido (si salta a otro pozo, avisa)"
+   ],
+   "convergencia": "Una minimización por punto, desde el anterior.",
+   "cuando": [
+    "Análisis de sensibilidad de un diseño."
+   ],
+   "referencia": "Fiacco, Introduction to Sensitivity and Stability Analysis in Nonlinear Programming (1983).",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "(x − p)² + p² con p de −1 a 1: x* = p, f* = p².",
+    "campos": {
+     "funcion": "(x-p)^2 + p^2",
+     "variables": "x",
+     "punto": "0",
+     "parametro": "p",
+     "p0": "-1",
+     "p1": "1",
+     "puntos": "5"
+    },
+    "esperado": [
+     -1.0,
+     1.0,
+     -2.0,
+     -1.0,
+     -0.5,
+     0.25,
+     -1.0,
+     -0.5,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.5,
+     0.25,
+     1.0,
+     0.5,
+     1.0,
+     1.0,
+     2.0,
+     1.0
+    ],
+    "tolerancia": 1e-06
+   }
+  },
+  {
+   "metodo": "EXPLORADOR_EXTREMOS",
+   "idea": "Busca los máximos y mínimos locales de una curva en un intervalo: malla, encierros de cambio de pendiente y Brent en cada uno, con comprobación (se descartan polos y mesetas).",
+   "formula": "Malla de 2001 puntos → encierro de cada extremo → Brent;  residuo |f′|·(b − a)/escala",
+   "hipotesis": [
+    "f continua en el intervalo"
+   ],
+   "convergencia": "Brent en cada extremo.",
+   "cuando": [
+    "Ver todos los extremos de una gráfica; los del borde no se buscan (avisa)."
+   ],
+   "referencia": "Brent (1973), cap. 5.",
+   "ejemplo": {
+    "modulo": "explorador",
+    "descripcion": "sin x en [0, 2π]: máximo en π/2 y mínimo en 3π/2.",
+    "campos": {
+     "funcion": "sin(x)",
+     "a": "0",
+     "b": "6.283185307179586"
+    },
+    "esperado": [
+     1.5707963267948966,
+     1.0,
+     4.71238898038469,
+     -1.0
+    ],
+    "tolerancia": 1e-08,
+    "columnas": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "metodo": "SUMA_COMPENSADA",
+   "idea": "Suma de Neumaier (Kahan mejorado): lleva aparte el error de redondeo de cada suma y lo añade al final.",
+   "formula": "t = s + x;  c += (|s| ≥ |x|) ? (s − t) + x : (x − t) + s;  s = t;  resultado s + c",
+   "hipotesis": [
+    "ninguna"
+   ],
+   "convergencia": "Error ≈ 2ε·Σ|xᵢ|, independiente del número de términos (la suma ingenua crece con n).",
+   "cuando": [
+    "Series largas, productos escalares, integrales con muchos paneles."
+   ],
+   "referencia": "Neumaier, ZAMM 54 (1974) 39–51; Higham (2002), §4.3.",
+   "ejemplo": {
+    "modulo": "suma",
+    "descripcion": "Σ 1/k² para k = 1…1000.",
+    "campos": {
+     "terminos": "1000"
+    },
+    "esperado": [
+     1.6439345666815597
+    ],
+    "tolerancia": 1e-15
+   }
+  },
+  {
+   "metodo": "EXPLORADOR_RAICES",
+   "idea": "Busca todas las raíces de una curva del gráfico en el intervalo visible con el método de «todas las raíces», y las marca sobre la gráfica.",
+   "formula": "Malla → cambios de signo → Brent;  residuo |f| de cada una",
+   "hipotesis": [
+    "f continua salvo en puntos aislados"
+   ],
+   "convergencia": "La de Brent en cada raíz.",
+   "cuando": [
+    "Ver dónde corta una curva al eje."
+   ],
+   "referencia": "Brent (1973), cap. 4.",
+   "ejemplo": {
+    "modulo": "explorador",
+    "descripcion": "sin x en [0, 7]: 0, π y 2π.",
+    "campos": {
+     "funcion": "sin(x)",
+     "a": "0",
+     "b": "7"
+    },
+    "esperado": [
+     0.0,
+     3.141592653589793,
+     6.283185307179586
+    ],
+    "tolerancia": 1e-10,
+    "columnas": [
+     1
+    ]
+   }
+  },
+  {
+   "metodo": "EXPLORADOR_INTERSECCIONES",
+   "idea": "Busca los puntos de corte de dos curvas como raíces de f − g, descartando polos.",
+   "formula": "f(x) − g(x) = 0 por malla y Brent;  residuo |f − g|",
+   "hipotesis": [
+    "f y g continuas"
+   ],
+   "convergencia": "La de Brent en cada corte.",
+   "cuando": [
+    "Puntos de corte entre curvas."
+   ],
+   "referencia": "Brent (1973), cap. 4.",
+   "ejemplo": {
+    "modulo": "explorador",
+    "descripcion": "x² y x + 2 se cortan en x = −1 y x = 2.",
+    "campos": {
+     "funcion": "x^2",
+     "funcion2": "x+2",
+     "a": "-3",
+     "b": "3"
+    },
+    "esperado": [
+     -1.0,
+     1.0,
+     2.0,
+     4.0
+    ],
+    "tolerancia": 1e-09,
+    "columnas": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "metodo": "GRAF3D_SUPERFICIE",
+   "idea": "Superficie z = f(x, y) en una malla de hasta 200 × 200, proyectada (ortográfica o con perspectiva) y dibujada con el orden del pintor y sombreado por la normal.",
+   "formula": "Cámara: giro por azimut y elevación;  celdas ordenadas por profundidad media;  color por altura × (0,35 + 0,65|n·L|)",
+   "hipotesis": [
+    "f definida en la mayor parte de la malla (los nodos no definidos dejan huecos)"
+   ],
+   "convergencia": "O(N²) evaluaciones; el giro solo recalcula el fotograma.",
+   "cuando": [
+    "Ver la forma de una función de dos variables."
+   ],
+   "referencia": "Foley et al., Computer Graphics: Principles and Practice (1995), cap. 15.",
+   "ejemplo": {
+    "modulo": "tresd",
+    "descripcion": "z = sin x·cos y en [−3, 3]².",
+    "campos": {
+     "funcion": "sin(x)*cos(y)",
+     "malla": "30"
+    }
+   }
+  },
+  {
+   "metodo": "GRAF3D_CURVA",
+   "idea": "Curva paramétrica (x(t), y(t), z(t)) en N puntos, proyectada y coloreada por t.",
+   "formula": "P(t) = (x(t), y(t), z(t)),  t ∈ [t₀, t₁]",
+   "hipotesis": [
+    "x, y, z continuas (los puntos no definidos cortan la curva)"
+   ],
+   "convergencia": "O(N) evaluaciones.",
+   "cuando": [
+    "Hélices, trayectorias, soluciones de EDO en 3D."
+   ],
+   "referencia": "Foley et al. (1995), cap. 11.",
+   "ejemplo": {
+    "modulo": "tresd",
+    "descripcion": "La hélice (cos t, sin t, t) con t de 0 a 4π.",
+    "campos": {
+     "fx": "cos(t)",
+     "fy": "sin(t)",
+     "fz": "t",
+     "t0": "0",
+     "t1": "4*pi",
+     "puntos": "200"
+    }
+   }
+  },
+  {
+   "metodo": "CUADERNO",
+   "idea": "Un cuaderno de celdas de expresiones y notas con recálculo reactivo: al cambiar una celda se recalculan solo las que dependen de ella (orden topológico del grafo de dependencias).",
+   "formula": "Grafo nombre → celdas que lo usan;  ciclos por Tarjan (se rechazan);  orden de cálculo por Kahn",
+   "hipotesis": [
+    "sin dependencias circulares"
+   ],
+   "convergencia": "Recalcula solo lo afectado.",
+   "cuando": [
+    "Cálculos encadenados que se quieren ver y cambiar a la vez."
+   ],
+   "referencia": "Tarjan, SIAM J. Comput. 1 (1972) 146–160; Kahn, Comm. ACM 5 (1962) 558–562.",
+   "ejemplo": {
+    "modulo": "cuaderno",
+    "descripcion": "a = 2, b = a² + 1, 3b = 15.",
+    "campos": {
+     "celdas": "a = 2\nb = a^2 + 1\n3*b"
+    },
+    "esperado": [
+     15.0
+    ],
+    "tolerancia": 0
+   }
+  },
+  {
+   "metodo": "COMPARACION_METODOS",
+   "idea": "Compara los métodos de un área (raíces, derivadas, integrales, EDO) con los mismos datos y elige la referencia por el error estimado.",
+   "formula": "Para cada método: valor, error estimado, evaluaciones, tiempo;  discrepancia con el de menor error",
+   "hipotesis": [
+    "las de cada método"
+   ],
+   "convergencia": "La suma de todos.",
+   "cuando": [
+    "Elegir método para un tipo de problema."
+   ],
+   "referencia": "Burden y Faires, caps. 2, 4 y 5.",
+   "ejemplo": {
+    "modulo": "comparaciones",
+    "descripcion": "Las reglas de integración sobre ∫₀¹ eˣ dx.",
+    "campos": {
+     "area": "INTEGRALES",
+     "funcion": "exp(x)",
+     "a": "0",
+     "b": "1"
+    },
+    "esperado": [
+     1.718281828459045
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "ANALISIS_SENSIBILIDAD",
+   "idea": "Barre un parámetro del problema y calcula el resultado R(p), su derivada (diferencias centradas con Richardson) y la condición κ = |p·R′/R|.",
+   "formula": "R′(p) ≈ D(h) + (D(h) − D(2h))/3;  κ = |p·R′(p)/R(p)|",
+   "hipotesis": [
+    "R derivable en p"
+   ],
+   "convergencia": "Cinco resoluciones por punto.",
+   "cuando": [
+    "Saber qué datos hay que medir con más cuidado."
+   ],
+   "referencia": "Higham (2002), §1.6.",
+   "ejemplo": {
+    "modulo": "comparaciones",
+    "descripcion": "La raíz de x² − a con a de 1 a 2 (κ = ½).",
+    "campos": {
+     "area": "RAICES",
+     "funcion": "x^2 - a",
+     "a": "0",
+     "b": "3",
+     "parametro": "a",
+     "desde": "1",
+     "hasta": "2",
+     "puntos": "5"
+    },
+    "esperado": [
+     1.0,
+     1.0,
+     0.5,
+     1.25,
+     1.118033988749895,
+     0.4472135954999579,
+     1.5,
+     1.224744871391589,
+     0.4082482904638631,
+     1.75,
+     1.3228756555322954,
+     0.3779644730092272,
+     2.0,
+     1.4142135623730951,
+     0.35355339059327373
+    ],
+    "tolerancia": 1e-07
+   },
+   "paso": "a = {a}: resultado {valor}, derivada {d valor/da}, condición κ = {condición κ}."
+  },
+  {
+   "metodo": "LABORATORIO_CONVERGENCIA",
+   "idea": "Repite un método con la malla cada vez más fina y mide el error y el orden observado; detecta cuándo el redondeo deja de permitir mejorar.",
+   "formula": "pₖ = ln(eₖ₋₁/eₖ)/ln 2;  sin valor exacto, eₖ ≈ |Iₖ − Iₖ₋₁|/(2ᵖ − 1) (Richardson)",
+   "hipotesis": [
+    "el método en su régimen asintótico"
+   ],
+   "convergencia": "Un cálculo por nivel, cada uno el doble de caro.",
+   "cuando": [
+    "Ver el orden teórico de un método, o que un problema no es lo bastante suave."
+   ],
+   "referencia": "Richardson (1911); Burden y Faires, §4.5; Higham (2002), §1.14.",
+   "ejemplo": {
+    "modulo": "comparaciones",
+    "descripcion": "El trapecio sobre ∫₀¹ eˣ dx: orden 2.",
+    "campos": {
+     "area": "INTEGRALES",
+     "funcion": "exp(x)",
+     "a": "0",
+     "b": "1",
+     "metodo": "INTEG_TRAPECIO",
+     "exacto": "e - 1"
+    },
+    "esperado": [
+     2.0
+    ],
+    "tolerancia": 0.0001
+   },
+   "paso": "Nivel {k}: h = {h}, valor {valor}, error {error real}, orden observado {orden}."
+  },
+  {
+   "metodo": "CONVERSOR_UNIDADES",
+   "idea": "Convierte entre unidades de 23 magnitudes pasando por la unidad base del SI con aritmética decimal de 50 cifras; admite expresiones.",
+   "formula": "base = (v + desplazamiento)·multiplicador/divisor;  destino = base·divisor/multiplicador − desplazamiento",
+   "hipotesis": [
+    "por debajo del cero absoluto no hay temperatura (error)"
+   ],
+   "convergencia": "Exacta salvo el redondeo final a double.",
+   "cuando": [
+    "Conversiones con factores exactos (1 mi = 1609,344 m)."
+   ],
+   "referencia": "BIPM, El Sistema Internacional de Unidades (2019); NIST SP 811.",
+   "ejemplo": {
+    "modulo": "conversor",
+    "descripcion": "25 °C son 77 °F.",
+    "campos": {
+     "magnitud": "TEMPERATURA",
+     "valor": "25",
+     "de": "C",
+     "a": "F"
+    },
+    "esperado": [
+     77.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "EVALUAR_EXPRESION",
+   "idea": "Evalúa una expresión con el analizador propio (árbol sintáctico, sin eval): reales, complejos, matrices y valores exactos que se propagan.",
+   "formula": "Texto → análisis léxico → árbol (precedencia, asociatividad, multiplicación implícita) → evaluación",
+   "hipotesis": [
+    "la expresión es válida (los errores dicen en qué carácter)"
+   ],
+   "convergencia": "Lineal en el tamaño de la expresión.",
+   "cuando": [
+    "Cualquier cálculo directo: es la calculadora."
+   ],
+   "referencia": "Aho, Lam, Sethi y Ullman, Compilers (2006), cap. 4.",
+   "ejemplo": {
+    "modulo": "calculadora",
+    "descripcion": "2^3^2 = 512 (la potencia asocia por la derecha).",
+    "campos": {
+     "expresion": "2^3^2"
+    },
+    "esperado": [
+     512.0
+    ],
+    "tolerancia": 0
+   }
+  }
+ ]
+}

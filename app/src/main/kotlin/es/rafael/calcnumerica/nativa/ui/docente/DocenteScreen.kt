@@ -1,0 +1,222 @@
+package es.rafael.calcnumerica.nativa.ui.docente
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import es.rafael.calcnumerica.core.common.Area
+import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.dominio.Ficha
+import es.rafael.calcnumerica.nativa.dominio.Fichas
+import es.rafael.calcnumerica.nativa.dominio.PasoAPaso
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
+import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
+import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
+import es.rafael.calcnumerica.nativa.ui.componentes.TablaTraza
+import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
+import es.rafael.calcnumerica.nativa.ui.conIndices
+import es.rafael.calcnumerica.nativa.ui.nombreRes
+import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
+import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
+
+/** Modo docente (SPEC §15): las fichas de todos los métodos, con su ejemplo ejecutable y el paso a paso. */
+@Composable
+fun DocenteScreen(onVolver: () -> Unit) {
+    val app = LocalContext.current.applicationContext
+    val viewModel: DocenteViewModel = viewModelConSesion { DocenteViewModel(it) { Fichas.cargar(app.resources) } }
+    val estado by viewModel.estado.collectAsState()
+    DocenteContenido(
+        estado = estado,
+        onBuscar = viewModel::buscar,
+        onAbrir = viewModel::abrir,
+        onCerrar = viewModel::cerrar,
+        onEjecutar = viewModel::ejecutarEjemplo,
+        onCancelar = viewModel::cancelar,
+        onPaso = viewModel::irAPaso,
+        guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
+        onVolver = onVolver,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DocenteContenido(
+    estado: EstadoDocente,
+    onBuscar: (String) -> Unit,
+    onAbrir: (MetodoId) -> Unit,
+    onCerrar: () -> Unit,
+    onEjecutar: () -> Unit,
+    onCancelar: () -> Unit,
+    onPaso: (Int) -> Unit,
+    guardar: AccionGuardar?,
+    onVolver: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val abierta = estado.abierta?.let { estado.fichas[it] }
+    BackHandler(enabled = abierta != null) { onCerrar() }
+    Scaffold(
+        modifier = modifier.testTag("pantalla_docente"),
+        topBar = {
+            TopAppBar(
+                title = { Text((if (abierta != null) stringResource(abierta.metodo.nombreRes()) else stringResource(R.string.doc_titulo)).conIndices(), maxLines = 2) },
+                navigationIcon = {
+                    TextButton(onClick = { if (abierta != null) onCerrar() else onVolver() }, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) }
+                },
+            )
+        },
+    ) { relleno ->
+        val base = Modifier.fillMaxSize().padding(relleno)
+        when {
+            estado.cargando -> Column(base.padding(12.dp)) { LinearProgressIndicator(Modifier.fillMaxWidth().testTag("doc_cargando")) }
+            estado.errorCarga != null -> Text(stringResource(R.string.doc_error_carga, estado.errorCarga), base.padding(12.dp))
+            abierta != null -> DetalleFicha(abierta, estado, onEjecutar, onCancelar, onPaso, guardar, base)
+            else -> ListaFichas(estado, onBuscar, onAbrir, base)
+        }
+    }
+}
+
+private fun Area.nombre(): Int = when (this) {
+    Area.EXPR -> R.string.doc_area_expr
+    Area.ROOTS -> R.string.doc_area_roots
+    Area.DERIV -> R.string.doc_area_deriv
+    Area.QUAD -> R.string.doc_area_quad
+    Area.MULTI -> R.string.doc_area_multi
+    Area.LINALG -> R.string.doc_area_linalg
+    Area.SPARSE -> R.string.doc_area_sparse
+    Area.NONLINEAR -> R.string.doc_area_nonlinear
+    Area.OPT -> R.string.doc_area_opt
+    Area.INTERP -> R.string.doc_area_interp
+    Area.ODE -> R.string.doc_area_ode
+    Area.BVP -> R.string.doc_area_bvp
+    Area.UNITS -> R.string.doc_area_units
+    Area.COMUN -> R.string.doc_area_comun
+}
+
+@Composable
+private fun ListaFichas(estado: EstadoDocente, onBuscar: (String) -> Unit, onAbrir: (MetodoId) -> Unit, modifier: Modifier) {
+    val t = textosRecursos()
+    val grupos = remember(estado.fichas, estado.busqueda) { fichasFiltradas(estado.fichas, estado.busqueda) { t(it.nombreRes()) } }
+    Column(modifier.padding(horizontal = 12.dp)) {
+        CampoTexto(etiqueta = stringResource(R.string.doc_buscar), valor = estado.busqueda, etiquetaTest = "doc_buscar", ayuda = stringResource(R.string.doc_ayuda)) { onBuscar(it) }
+        if (grupos.isEmpty()) Text(stringResource(R.string.doc_sin_resultados), Modifier.padding(top = 12.dp).testTag("doc_sin_resultados"))
+        LazyColumn(Modifier.fillMaxSize().testTag("doc_lista")) {
+            for ((area, ids) in grupos) {
+                item(key = "area_$area") {
+                    Text(stringResource(area.nombre()), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
+                }
+                items(ids, key = { it.name }) { id ->
+                    Text(
+                        stringResource(id.nombreRes()).conIndices(),
+                        Modifier.fillMaxWidth().clickable { onAbrir(id) }.padding(vertical = 10.dp, horizontal = 4.dp).testTag("doc_ficha_${id.name.lowercase()}"),
+                    )
+                    HorizontalDivider()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Apartado(titulo: Int, contenido: @Composable () -> Unit) {
+    Text(stringResource(titulo), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
+    contenido()
+}
+
+@Composable
+private fun Vinetas(lineas: List<String>, etiqueta: String) {
+    Column(Modifier.testTag(etiqueta)) { for (l in lineas) Text(stringResource(R.string.doc_vineta, l).conIndices(), style = MaterialTheme.typography.bodyMedium) }
+}
+
+@Composable
+private fun DetalleFicha(
+    f: Ficha,
+    estado: EstadoDocente,
+    onEjecutar: () -> Unit,
+    onCancelar: () -> Unit,
+    onPaso: (Int) -> Unit,
+    guardar: AccionGuardar?,
+    modifier: Modifier,
+) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(12.dp).testTag("doc_detalle"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(f.idea.conIndices(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("doc_idea"))
+        Apartado(R.string.doc_formula) {
+            Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
+                Text(f.formula.conIndices(), style = EstiloNumerico, modifier = Modifier.padding(10.dp).testTag("doc_formula"))
+            }
+        }
+        Apartado(R.string.doc_hipotesis) { Vinetas(f.hipotesis, "doc_hipotesis") }
+        Apartado(R.string.doc_convergencia) { Text(f.convergencia.conIndices(), modifier = Modifier.testTag("doc_convergencia")) }
+        Apartado(R.string.doc_cuando) { Vinetas(f.cuando, "doc_cuando") }
+        Apartado(R.string.doc_referencia) { Text(f.referencia.conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("doc_referencia")) }
+        val ejemplo = f.ejemplo ?: return@Column
+        Apartado(R.string.doc_ejemplo) { Text(ejemplo.descripcion.conIndices(), modifier = Modifier.testTag("doc_ejemplo")) }
+        when (val ej = estado.ejecucion) {
+            EjecucionEjemplo.EnCurso -> {
+                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("doc_progreso"))
+                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("doc_cancelar")) { Text(stringResource(R.string.doc_cancelar)) }
+            }
+            else -> Button(onClick = onEjecutar, modifier = Modifier.fillMaxWidth().testTag("doc_ejecutar")) { Text(stringResource(R.string.doc_ejecutar)) }
+        }
+        val terminado = estado.ejecucion as? EjecucionEjemplo.Terminado ?: return@Column
+        ResultadoCard(
+            terminado.resultado, terminado.duracionMs, sufijo = "_doc", guardar = guardar, resumirVectores = true,
+            informe = DatosInforme(R.string.mod_modo_docente, notas = listOf(ejemplo.descripcion)),
+        )
+        terminado.pasos?.let { PasoAPasoPanel(it, estado.paso, onPaso) }
+    }
+}
+
+@Composable
+private fun PasoAPasoPanel(pasos: PasoAPaso, indice: Int, onPaso: (Int) -> Unit) {
+    val p = pasos.paso(indice.coerceIn(0, pasos.total - 1))
+    Text(stringResource(R.string.doc_paso_a_paso), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 10.dp))
+    Text(stringResource(R.string.doc_paso, p.numero, pasos.total), fontWeight = FontWeight.Bold, modifier = Modifier.testTag("doc_paso_numero"))
+    p.explicacion?.let { Text(it.conIndices(), modifier = Modifier.testTag("doc_paso_texto")) }
+    Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(10.dp).testTag("doc_paso_valores")) {
+            for ((c, v) in p.valores) Text(stringResource(R.string.doc_valor_paso, c, v).conIndices(), style = EstiloNumerico)
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { onPaso(0) }, enabled = p.numero > 1, modifier = Modifier.weight(1f).testTag("doc_paso_primero")) { Text(stringResource(R.string.doc_primero), maxLines = 1) }
+        OutlinedButton(onClick = { onPaso(p.numero - 2) }, enabled = p.numero > 1, modifier = Modifier.weight(1f).testTag("doc_paso_anterior")) { Text(stringResource(R.string.doc_anterior), maxLines = 1) }
+        OutlinedButton(onClick = { onPaso(p.numero) }, enabled = p.numero < pasos.total, modifier = Modifier.weight(1f).testTag("doc_paso_siguiente")) { Text(stringResource(R.string.doc_siguiente), maxLines = 1) }
+        OutlinedButton(onClick = { onPaso(pasos.total - 1) }, enabled = p.numero < pasos.total, modifier = Modifier.weight(1f).testTag("doc_paso_ultimo")) { Text(stringResource(R.string.doc_ultimo), maxLines = 1) }
+    }
+    var tabla by remember(pasos) { mutableStateOf(false) }
+    TextButton(onClick = { tabla = !tabla }, modifier = Modifier.testTag("doc_ver_tabla")) { Text(stringResource(if (tabla) R.string.doc_ocultar_tabla else R.string.doc_ver_tabla)) }
+    if (tabla) TablaTraza(pasos.traza, primeraEntera = false, exportar = "pasos.csv")
+}

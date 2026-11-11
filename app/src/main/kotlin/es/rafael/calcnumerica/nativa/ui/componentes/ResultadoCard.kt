@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.ui.conIndices
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -84,7 +85,7 @@ fun ResultadoCard(
                         val varias = salidas.size > 1
                         val textoValor = if (resumirMatrices && v is Valor.Matriz) stringResource(R.string.res_matriz_resumen, v.filas, v.columnas) else if (resumirVectores) v.comoTextoResumido() else v.comoTexto()
                         Text(
-                            if (varias) stringResource(R.string.res_salida, salida.nombre, textoValor) else stringResource(R.string.res_valor, textoValor),
+                            (if (varias) stringResource(R.string.res_salida, salida.nombre, textoValor) else stringResource(R.string.res_valor, textoValor)).conIndices(),
                             style = EstiloNumerico,
                             modifier = Modifier.testTag(if (k == 0) "texto_valor$sufijo" else "texto_valor${sufijo}_$k"),
                         )
@@ -93,7 +94,7 @@ fun ResultadoCard(
                         }
                         if (guardar != null && v !is Valor.FuncionDefinida) {
                             TextButton(onClick = { guardando = v }, modifier = Modifier.testTag("boton_guardar${sufijo}_$k")) {
-                                Text(if (varias) stringResource(R.string.guardar_boton_nombre, salida.nombre) else stringResource(R.string.guardar_boton))
+                                Text((if (varias) stringResource(R.string.guardar_boton_nombre, salida.nombre) else stringResource(R.string.guardar_boton)).conIndices())
                             }
                         }
                         // toda tabla de un resultado se puede exportar (SPEC §15)
@@ -113,31 +114,31 @@ fun ResultadoCard(
                                 e.absoluto?.aTexto() ?: sinDato,
                                 e.relativo?.aTexto() ?: sinDato,
                                 stringResource(e.origen.textoRes()),
-                            ),
+                            ).conIndices(),
                         )
                     }
                     resultado.residuo?.let { r ->
-                        Text(stringResource(R.string.res_residuo, "${r.norma.aTexto()} (${r.definicion})"))
+                        Text(stringResource(R.string.res_residuo, "${r.norma.aTexto()} (${r.definicion})").conIndices())
                     }
                     Text(stringResource(R.string.res_iteraciones, resultado.iteraciones))
                     Text(stringResource(R.string.res_evaluaciones, resultado.evaluaciones))
-                    Text(stringResource(R.string.res_criterio, resultado.criterioParada.descripcion))
-                    Text(stringResource(R.string.res_metodo, stringResource(resultado.metodo.nombreRes())))
+                    Text(stringResource(R.string.res_criterio, resultado.criterioParada.descripcion).conIndices())
+                    Text(stringResource(R.string.res_metodo, stringResource(resultado.metodo.nombreRes())).conIndices())
                     resultado.comprobacion?.let { c ->
                         val estado = stringResource(if (c.superada) R.string.res_comprobacion_ok else R.string.res_comprobacion_mal)
-                        Text(stringResource(R.string.res_comprobacion, c.metodo, estado))
+                        Text(stringResource(R.string.res_comprobacion, c.metodo, estado).conIndices())
                     }
                 }
                 is Resultado.Fallo -> {
                     Text(stringResource(R.string.res_titulo_fallo), style = MaterialTheme.typography.titleMedium)
-                    Text(resultado.error.mensaje, modifier = Modifier.testTag("texto_error$sufijo"))
-                    resultado.mejorParcial?.let { Text(stringResource(R.string.res_parcial, if (resumirVectores) it.comoTextoResumido() else it.comoTexto()), style = EstiloNumerico) }
+                    Text(resultado.error.mensaje.conIndices(), modifier = Modifier.testTag("texto_error$sufijo"))
+                    resultado.mejorParcial?.let { Text(stringResource(R.string.res_parcial, if (resumirVectores) it.comoTextoResumido() else it.comoTexto()).conIndices(), style = EstiloNumerico) }
                     Text(stringResource(R.string.res_evaluaciones, resultado.evaluaciones))
                 }
             }
             if (resultado.avisos.isNotEmpty()) {
                 Text(stringResource(R.string.res_avisos), style = MaterialTheme.typography.titleSmall)
-                for (aviso in resultado.avisos) Text(aviso.mensaje)
+                for (aviso in resultado.avisos) Text(aviso.mensaje.conIndices())
             }
             duracionMs?.let { Text(stringResource(R.string.res_tiempo, (it / 1000.0).conDecimales(2))) }
             // todo resultado, de cualquier módulo, se puede guardar como informe (SPEC §15)

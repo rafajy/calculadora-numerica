@@ -1337,4 +1337,42 @@
     <string name="inf_metodo">Método</string>
     <string name="inf_valor">Valor</string>
     <string name="inf_unidad_destino">Convertir a</string>
+    <!-- Modo docente (fase 14A) -->
+    <string name="doc_titulo">Modo docente</string>
+    <string name="doc_buscar">Buscar un método</string>
+    <string name="doc_ayuda">Cada ficha tiene la idea, la fórmula, las hipótesis, la convergencia, cuándo usarlo, la referencia y un ejemplo que se ejecuta con el paso a paso.</string>
+    <string name="doc_sin_resultados">Ningún método coincide con la búsqueda</string>
+    <string name="doc_error_carga">No se pudieron leer las fichas: %1$s</string>
+    <string name="doc_area_expr">Expresiones</string>
+    <string name="doc_area_roots">Raíces de ecuaciones</string>
+    <string name="doc_area_deriv">Derivación numérica</string>
+    <string name="doc_area_quad">Integración 1D</string>
+    <string name="doc_area_multi">Integrales múltiples</string>
+    <string name="doc_area_linalg">Matrices y sistemas lineales</string>
+    <string name="doc_area_sparse">Álgebra dispersa</string>
+    <string name="doc_area_nonlinear">Sistemas no lineales</string>
+    <string name="doc_area_opt">Optimización</string>
+    <string name="doc_area_interp">Interpolación y ajuste</string>
+    <string name="doc_area_ode">EDO de valor inicial</string>
+    <string name="doc_area_bvp">Problemas de contorno</string>
+    <string name="doc_area_units">Unidades</string>
+    <string name="doc_area_comun">Herramientas comunes</string>
+    <string name="doc_formula">Fórmula</string>
+    <string name="doc_hipotesis">Hipótesis</string>
+    <string name="doc_convergencia">Convergencia y coste</string>
+    <string name="doc_cuando">Cuándo usarlo</string>
+    <string name="doc_referencia">Referencia</string>
+    <string name="doc_ejemplo">Ejemplo</string>
+    <string name="doc_ejecutar">Ejecutar el ejemplo</string>
+    <string name="doc_cancelar">Cancelar</string>
+    <string name="doc_vineta">• %1$s</string>
+    <string name="doc_paso_a_paso">Paso a paso</string>
+    <string name="doc_paso">Paso %1$d de %2$d</string>
+    <string name="doc_valor_paso">%1$s = %2$s</string>
+    <string name="doc_primero">|◀</string>
+    <string name="doc_anterior">◀</string>
+    <string name="doc_siguiente">▶</string>
+    <string name="doc_ultimo">▶|</string>
+    <string name="doc_ver_tabla">Ver la tabla completa</string>
+    <string name="doc_ocultar_tabla">Ocultar la tabla</string>
 </resources>

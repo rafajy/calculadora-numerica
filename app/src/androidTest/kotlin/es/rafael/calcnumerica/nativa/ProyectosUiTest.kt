@@ -127,10 +127,14 @@ class ProyectosUiTest {
             sesion.definir("importante=42")
             sesion.hacerCopiaDeRecuperacion()
         }
+        val original = sesion.proyectoActivo.value.id
         irAProyectos()
         regla.onNodeWithTag("copia_restaurar_0").performScrollTo().assertIsDisplayed().performClick()
-        // la lista de proyectos se publica antes de terminar de abrir el restaurado: se espera también a sus definiciones
-        regla.waitUntil(10_000) { sesion.proyectos.value.size == 2 && sesion.interprete.valorDe("importante") != null }
+        // la lista de proyectos se publica antes de terminar de abrir el restaurado, y el ORIGINAL también tiene «importante»: se espera a
+        // que el activo sea el nuevo y a que tenga ya sus definiciones (si no, la espera podía cumplirse con el original justo antes del cambio)
+        regla.waitUntil(10_000) {
+            sesion.proyectos.value.size == 2 && sesion.proyectoActivo.value.id != original && sesion.interprete.valorDe("importante") != null
+        }
         assertEquals(42.0, ((sesion.interprete.valorDe("importante")) as Valor.Escalar).valor, 0.0)
         assertTrue(sesion.proyectoActivo.value.nombre.startsWith("Proyecto 1"))
     }

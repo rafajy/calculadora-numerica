@@ -58,7 +58,7 @@ class MaquetadorPdfTest {
         assertEquals(List(500) { "fila-$it" }, apariciones)
         // la cabecera se repite en toda página que lleva filas
         for (p in paginas) {
-            if (textos(p).any { it.texto.startsWith("fila-") }) assertTrue(textos(p).any { it.texto == "xₖ" && it.fuente == Fuente.NEGRITA }, "página ${p.numero} sin cabecera")
+            if (textos(p).any { it.texto.startsWith("fila-") }) assertTrue(textos(p).any { it.texto == "x_k" && it.fuente == Fuente.NEGRITA }, "página ${p.numero} sin cabecera")
         }
         // en las páginas de continuación, el título dice que continúa
         assertTrue(textos(paginas[1]).any { it.texto.contains("continúa") })
@@ -143,6 +143,16 @@ class MaquetadorPdfTest {
         assertTrue(t.count { it.fuente == Fuente.MONO } > 2, "el valor largo se parte en varias líneas")
         assertTrue(t.any { it.texto == "Señal" } && t.any { it.texto == "ñ" })
         dentroDeLaPagina(paginas)
+    }
+
+    @Test
+    fun losIndicesQueNoEstanEnTodasLasFuentesSeEscribenConGuionBajoYCircunflejo() {
+        val paginas = MaquetadorPdf.maquetar(modelo(BloqueInforme.Parrafo("xᵢ⁽ᵏ⁺¹⁾ y x²"), BloqueInforme.Tabla(listOf("k", "Aᵀ"), listOf(listOf("x₀", "2")))), medidor)
+        val t = paginas.flatMap { textos(it) }.map { it.texto }
+        assertTrue(t.contains("x_i^(k+1) y x²"))
+        assertTrue(t.contains("A^T"))
+        assertTrue(t.contains("x_0"), "en las celdas (monoespaciadas) también las cifras")
+        assertTrue(t.none { s -> s.any { it == 'ᵢ' || it == 'ᵀ' || it == 'ᵏ' } })
     }
 
     @Test

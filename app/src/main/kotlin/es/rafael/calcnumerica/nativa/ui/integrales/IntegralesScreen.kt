@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.integrales
 
+import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.paraInforme
 import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
 import es.rafael.calcnumerica.nativa.informes.DatosInforme
@@ -144,7 +145,7 @@ fun IntegralesContenido(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
-            Text(stringResource(ayudaDe(e.metodo)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ig_ayuda"))
+            Text(stringResource(ayudaDe(e.metodo)).conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ig_ayuda"))
             campo(if (e.metodo == MetodoId.INTEG_VALOR_PRINCIPAL) R.string.ig_funcion_g else R.string.ig_funcion, e.funcion, "ig_funcion", CampoInteg.FUNCION, ayuda = R.string.ig_funcion_ayuda) { onEntrada(e.copy(funcion = it)) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 campo(R.string.ig_a, e.a, "ig_a", CampoInteg.A, Modifier.weight(1f)) { onEntrada(e.copy(a = it)) }

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.matrices
 
+import es.rafael.calcnumerica.nativa.ui.conIndices
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -75,12 +76,12 @@ fun PanelRecomendacion(r: Recomendacion, modifier: Modifier = Modifier) {
         Column(Modifier.testTag("rc_razones")) { for (razon in r.razones) Text(stringResource(R.string.rc_punto, razon), style = MaterialTheme.typography.bodySmall) }
         if (r.aplicables.isNotEmpty()) {
             Text(stringResource(R.string.rc_aplicables), style = MaterialTheme.typography.labelMedium)
-            Text(r.aplicables.map { stringResource(it.nombreRes()) }.joinToString(", "), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("rc_aplicables"))
+            Text(r.aplicables.map { stringResource(it.nombreRes()) }.joinToString(", ").conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("rc_aplicables"))
         }
         if (r.noAplicables.isNotEmpty()) {
             Text(stringResource(R.string.rc_no_aplicables), style = MaterialTheme.typography.labelMedium)
             Column(Modifier.testTag("rc_no_aplicables")) {
-                for ((id, motivo) in r.noAplicables) Text(stringResource(R.string.rc_punto, stringResource(R.string.rc_no_aplica_item, stringResource(id.nombreRes()), motivo)), style = MaterialTheme.typography.bodySmall)
+                for ((id, motivo) in r.noAplicables) Text(stringResource(R.string.rc_punto, stringResource(R.string.rc_no_aplica_item, stringResource(id.nombreRes()), motivo)).conIndices(), style = MaterialTheme.typography.bodySmall)
             }
         }
     }

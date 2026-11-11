@@ -988,10 +988,57 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 6. **Letras**: sans y sans negrita del sistema y monoespaciada para expresiones y números; `PdfDocument` las incrusta en subconjunto (Roboto como Type 3, la monoespaciada como TrueType; el informe de prueba de 10 páginas ocupa 124 KB) y `pdftotext` recupera el texto con ñ y acentos.
 7. **El selector de documentos real** no se puede manejar en las pruebas en emulador (como en 2C y 5B): se prueba el PDF por separado y que el botón esté; el recorrido completo hay que probarlo en el móvil.
 
-### [ ] 14A · Fichas docentes (1-2)
+### [x] 14A · Fichas docentes (1-2) — hecha el 2026-11-11
 - **Archivos:** `res/raw/fichas.json`, `ui/docente/*`, `dominio/PasoAPaso.kt` (sobre `Traza`).
 - **Pruebas:** todo `MetodoId` tiene ficha; todo ejemplo se ejecuta y coincide con el resultado que declara la ficha.
 - **APK:** fichas y paso a paso.
+
+**Resultado de la fase 14A**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`):
+  - JVM: 1937 pruebas en `:core` y 378 en `:app` (16 nuevas: `FichasTest` 7, `DocenteViewModelTest` 4, `TextoMatematicoTest` 4 y una de `MaquetadorPdfTest`);
+  - lint: sin errores (20 avisos, ninguno nuevo);
+  - en dispositivo: 261 de 261 en API 24 (4 omitidas, las de píxeles de API ≥ 26 de siempre) y en API 37. Las nuevas son `DocenteUiTest` 2, `DocenteDisenoTest` 1 en tres tamaños × 4 estados y `FichasEnDispositivoTest` 1.
+  - Tras la segunda vuelta de los subíndices (decisión 8): JVM 1937 y 379, lint igual, y en dispositivo 259 de 261 en API 37 y 258 de 261 en API 24.
+    - Las 2 de `InterpolacionUiTest` buscaban «S₁(x)» y «R²», que ahora se dibujan convertidos. Actualizadas, pasan 6 de 6 en los dos.
+    - En API 24 también falló `IntegralesUiTest.unLimiteInfinito…`, por la espera de 60 s tras el arranque en frío (la intermitente anotada en la 6C). Al repetir la clase: 17 de 17 en los dos.
+  - En una pasada anterior falló una vez en API 37 `ProyectosUiTest.laCopiaDeRecuperacion…` (fase 2C, intermitente; ver la decisión 7), y está corregida.
+- **151 fichas, una por `MetodoId`** (`res/raw/fichas.json`, en español). Cada ficha tiene:
+  - la idea en dos frases y la fórmula en notación matemática Unicode;
+  - las hipótesis, la convergencia y el coste, y cuándo usar el método y cuándo no;
+  - una referencia bibliográfica;
+  - un ejemplo ejecutable.
+- **Todo ejemplo se ejecuta con el MISMO intérprete que su módulo** (`EjecutorEjemplos`): los campos de la ficha se vuelcan en la `Entrada…` del módulo y se planea y calcula igual que al pulsar «Calcular». Así el ejemplo da exactamente lo que daría el módulo con esos datos.
+- **142 de los 151 ejemplos declaran su resultado** y `FichasTest` exige que coincida, con tolerancia por ficha.
+  - Los valores esperados salen de fórmulas exactas o de mpmath, nunca del motor: e, √2, ln 3, (1,01)¹⁰⁰ de Euler, (1 + h + h²/2 + h³/6 + h⁴/24)¹⁰ de RK4, 4π/3, el ω óptimo de Young, x = 2(1 − w) del frente de Pareto…
+  - Los 9 restantes son tablas de comparación con tiempos y las dos gráficas 3D: solo se exige que terminen con éxito.
+  - En las tablas de marcadores (explorador, multinicio, Pareto) se comparan solo las columnas con significado, no el residuo.
+  - **`FichasEnDispositivoTest` repite los 151 ejemplos en ART** (riesgo R4) leyendo las fichas del APK.
+- **Paso a paso** (`PasoAPaso`) sobre la tabla de iteraciones: cada fila es un paso con sus valores (10 cifras, como la tabla). En 59 métodos iterativos la ficha trae además una plantilla con `{columna}` que se rellena con la fila, por ejemplo «Paso 1: el encierro va de a = 2 a b = 3 (…); el nuevo punto es x = 2,5…». Una prueba exige que toda `{columna}` de una plantilla exista en la tabla del ejemplo.
+- **Módulo «Modo docente»** (nivel Avanzado, ahora disponible en el catálogo):
+  - la lista de fichas por áreas, con búsqueda por nombre sin tildes ni mayúsculas;
+  - cada ficha con «Ejecutar el ejemplo»: tarjeta de resultado con «Guardar en variable» e «Informe PDF»;
+  - el paso a paso con |◀ ◀ ▶ ▶| y la tabla completa;
+  - «Volver» y Atrás cierran la ficha antes de salir del módulo.
+- **El ejemplo corre en un contexto propio**: no ve las variables ni las funciones del usuario y no deja nada en la sesión (prueba: con una variable `d = 5` del usuario, el ejemplo que define su tabla `d` funciona y la `d` del usuario sigue valiendo 5).
+- `tools/fichas/` tiene el generador del JSON (texto por áreas, valores esperados y plantillas): `python3 tools/fichas/generar.py app/src/main/res/raw/fichas.json`.
+
+**Decisiones y desviaciones de 14A**
+1. **Una ficha por `MetodoId`**, también para las herramientas (comparadores, explorador, cuaderno, conversor, gráficos 3D, suma compensada), porque la prueba lo exige para todos. Las de herramientas explican qué comparan o cómo funcionan.
+2. **La fórmula es texto Unicode**, no LaTeX: sin bibliotecas de fórmulas (la norma de no añadir bibliotecas) y legible también en el informe PDF.
+3. **El ejemplo usa un contexto propio**, no la sesión del usuario: una ficha debe dar siempre lo mismo. Si un ejemplo necesita una tabla o una variable, la ficha la define (`definir`).
+4. **Thomas** no es una operación del módulo Matrices (lo usan el spline y los problemas de contorno), así que su ejemplo llama al motor directamente.
+5. **Las plantillas del paso a paso** describen lo que guarda cada tabla, comprobado en el código: por ejemplo, en la bisección cada fila guarda el encierro de ANTES de elegir x. En Illinois no se muestran f(a) ni f(b), porque la corrección del método los divide por 2.
+6. Sin enlace «Ficha del método» desde cada módulo: el modo docente es un módulo propio. Se puede añadir más adelante si lo echas en falta.
+8. **Subíndices que salían como rectángulos en el móvil (hallado al probar la 14A; ya pasaba en otros textos)**:
+   - **Causa:** las letras índice de Unicode (ᵢ ⱼ ₖ ₙ ₘ ₚ ₐ ₑ ₓ ᵣ ᵀ ᴺ ⁽ ⁾ ₊ ₋ ₌) solo están en Roboto y DroidSans. Este Xiaomi (MIUI/HyperOS, Android 16) usa MiSans como fuente del sistema y su respaldo no llega a Roboto. Lo comprobé leyendo con fontTools las 227 fuentes de `/system/fonts` del móvil. Las cifras índice (₁, ²), ⁿ, ⁱ, ⁺ y ⁻ sí están, y los símbolos (⌫, ▾, ◀, ∇, ⇒…) están en la fuente de símbolos de respaldo.
+   - **En pantalla** (`ui/TextoMatematico.kt`): cada tramo de índices que contiene uno de esos caracteres se dibuja con letras normales, más pequeñas y desplazadas (`conIndices()`). Se aplica en fichas, `ResultadoCard`, `CampoTexto`, tablas, nombres de métodos de matrices, ayudas y leyendas de EDO. Los textos de origen no cambian.
+   - **En el PDF**: el PDF incrusta las fuentes del móvil, así que se escriben `x_(k+1)`, `A^T`.
+   - **Guarda** (`TextoMatematicoTest`): todo carácter de `strings.xml`, de las fichas y de los literales de `:core` y `:app` debe verse con las DOS cadenas de fuentes del móvil o ser uno de los que se convierten. Las listas son `src/test/resources/fuentes/caracteres_movil_xiaomi.txt` (normal) y `…_mono.txt` (monoespaciada). Ya encontró uno más: f⁗ (cuarta derivada en la derivación de datos), que ahora es f⁽⁴⁾.
+   - **Segunda vuelta** (el ₁ de k₁ en RK4 seguía sin verse):
+     - La letra MONOESPACIADA (`EstiloNumerico`, la de fórmulas, tablas y valores) es DroidSansMono. No tiene ninguna cifra índice, y su respaldo en ese móvil no pasa por MiSans sino por las Noto. Una de ellas, la tamil, tiene ₂ ₃ ₄ pero no ₁; por eso k₂, k₃ y k₄ se veían y k₁ no.
+     - En la letra monoespaciada faltan además ₀ ₁ ₅–₉, ⁰ ⁵–⁹, ⁺ ⁻ ⁱ, ʲ, ˢ y ‴.
+     - Ahora en pantalla se convierten TODOS los índices, también las cifras, y ‴/⁗ se escriben como ′′′/′′′′. En el PDF se convierten todos en el texto monoespaciado (valores, celdas) y solo los delicados en el normal.
+7. **Prueba intermitente corregida (de la 2C, ya vista en la 9A)**: `ProyectosUiTest.laCopiaDeRecuperacionSeListaYSeRestauraComoProyectoNuevo` esperaba a que hubiera dos proyectos y a que existiera «importante». Pero el proyecto ORIGINAL también la tiene, así que la espera podía cumplirse justo antes de abrir el restaurado; al abrirlo se vacían las definiciones y la lectura siguiente daba `null`. Ahora espera además a que el proyecto activo sea el nuevo. La sesión publica el proyecto activo después de cargar sus definiciones, así que la espera ya no tiene carrera.
 
 ### [ ] 14B · Prácticas (1-2)
 - **Archivos:** `core/…/teaching/{GeneradorPracticas,Corrector,Rng}.kt`, `ui/practicas/*`, migración Room.
