@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import es.rafael.calcnumerica.core.common.Traza
+import es.rafael.calcnumerica.core.csv.CsvEscritor
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 import java.math.BigDecimal
@@ -25,7 +26,7 @@ import java.math.MathContext
 
 /** [x] con 10 cifras significativas y coma decimal (una tabla de iteraciones no necesita los 17 dígitos; «Guardar» y «Copiar» sí los llevan completos). */
 internal fun Double.cifras(): String = when {
-    isNaN() -> "NaN"
+    isNaN() -> "—"
     isInfinite() -> if (this > 0) "∞" else "−∞"
     this == 0.0 -> "0"
     else -> BigDecimal(this).round(MathContext(10)).stripTrailingZeros().let { b ->
@@ -40,7 +41,7 @@ internal fun Double.cifras(): String = when {
  * se muestran las primeras y las últimas (las del medio no aportan: la convergencia se lee al principio y al final).
  */
 @Composable
-fun TablaTraza(traza: Traza, modifier: Modifier = Modifier, maxFilas: Int = 200, primeraEntera: Boolean = true) {
+fun TablaTraza(traza: Traza, modifier: Modifier = Modifier, maxFilas: Int = 200, primeraEntera: Boolean = true, exportar: String? = "tabla.csv") {
     val filas = traza.filas
     val mostrar: List<DoubleArray?> = if (filas.size <= maxFilas) filas else filas.take(maxFilas / 2) + listOf(null) + filas.takeLast(maxFilas / 2)
     Column(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("rz_tabla_traza")) {
@@ -57,6 +58,8 @@ fun TablaTraza(traza: Traza, modifier: Modifier = Modifier, maxFilas: Int = 200,
             }
         }
     }
+    // la tabla entera (también las filas que no se muestran), con toda la precisión
+    if (exportar != null) BotonExportarCsv(exportar, "boton_csv_traza") { op, bom -> CsvEscritor.deTraza(traza, op, bom) }
 }
 
 private val ANCHO = 112.dp

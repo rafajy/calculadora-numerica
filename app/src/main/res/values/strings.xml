@@ -282,6 +282,8 @@
     <string name="csv_variable">Nombre de la variable</string>
     <string name="csv_funcion_ayuda">Interpolación lineal por tramos. Fuera del dominio [primera x, última x] da error. Las x deben ser estrictamente crecientes.</string>
     <string name="csv_exportar_titulo">Exportar CSV</string>
+    <string name="csv_exportar_tabla">Exportar CSV</string>
+    <string name="csv_guardado">Tabla guardada.</string>
 
     <!-- Raíces de f(x) = 0 (fase 3A) -->
     <string name="rz_titulo">Raíces de ecuaciones</string>
@@ -386,6 +388,7 @@
     <string name="cmp_discrepancia">Discrepancia</string>
     <string name="cmp_orden">Orden p</string>
     <string name="cmp_tiempo">Tiempo</string>
+    <string name="cmp_mensaje">Mensaje</string>
     <string name="cmp_leyenda">★ menos evaluaciones de f · ◆ referencia (menor residuo; la discrepancia es la distancia a ella) · el cuadrado tiene el color de su curva en la gráfica.</string>
     <string name="dv_titulo">Derivadas</string>
     <string name="dv_metodo">Método</string>
@@ -1155,6 +1158,9 @@
     <string name="metodo_graf3d_curva">Curva (x(t), y(t), z(t))</string>
     <string name="metodo_conversor_unidades">Conversión de unidades</string>
     <string name="metodo_cuaderno">Cuaderno</string>
+    <string name="metodo_comparacion_metodos">Comparación de métodos</string>
+    <string name="metodo_analisis_sensibilidad">Sensibilidad a un parámetro</string>
+    <string name="metodo_laboratorio_convergencia">Laboratorio de convergencia</string>
     <string name="td_titulo">Gráficos 3D</string>
     <string name="td_superficie">Superficie z = f(x, y)</string>
     <string name="td_curva">Curva en el espacio</string>
@@ -1256,4 +1262,48 @@
     <string name="cu_anadir_nota">+ Nota</string>
     <string name="cu_recalcular_todo">Recalcular todo</string>
     <string name="cu_limite">El cuaderno ya tiene 250 celdas, el máximo.</string>
+    <!-- Comparaciones, sensibilidad y laboratorio (fase 13B) -->
+    <string name="cp_titulo">Comparaciones y laboratorio</string>
+    <string name="cp_comparar">Comparar métodos</string>
+    <string name="cp_sensibilidad">Sensibilidad</string>
+    <string name="cp_convergencia">Convergencia</string>
+    <string name="cp_area_raices">Raíces</string>
+    <string name="cp_area_derivadas">Derivadas</string>
+    <string name="cp_area_integrales">Integrales</string>
+    <string name="cp_area_edo">EDO</string>
+    <string name="cp_explica_comparar">Los mismos datos con varios métodos de su módulo, lado a lado: valor, iteraciones, evaluaciones, error, residuo, discrepancia con la referencia y tiempo.</string>
+    <string name="cp_explica_sensibilidad">Cómo cambia el resultado al mover un parámetro del problema: el valor, su derivada respecto al parámetro y la condición κ = |p·R′/R| (κ grande: problema mal condicionado).</string>
+    <string name="cp_explica_convergencia">La misma aproximación con una malla cada vez más fina (n×2 o h/2): diferencia entre niveles, error (real si das el valor exacto; si no, estimado por Richardson) y orden observado.</string>
+    <string name="cp_ejemplo">Ejemplo</string>
+    <string name="cp_funcion">f(x)</string>
+    <string name="cp_a">a</string>
+    <string name="cp_b">b</string>
+    <string name="cp_punto">Punto x</string>
+    <string name="cp_x0">x₀ (opcional, para los métodos abiertos)</string>
+    <string name="cp_ecuacion">Ecuación (y\' = …)</string>
+    <string name="cp_ayuda_ecuacion">Una o varias ecuaciones; se estudia el primer estado en t₁.</string>
+    <string name="cp_y0">Valores iniciales</string>
+    <string name="cp_t0">t₀</string>
+    <string name="cp_t1">t₁</string>
+    <string name="cp_h">Paso h (esquemas de paso fijo)</string>
+    <string name="cp_ayuda_h">RK45 elige su paso; los demás usan este.</string>
+    <string name="cp_parametro">Parámetro</string>
+    <string name="cp_ayuda_parametro">Escribe el parámetro %1$s en la expresión; se barre entre el inicio y el final.</string>
+    <string name="cp_desde">Desde</string>
+    <string name="cp_hasta">Hasta</string>
+    <string name="cp_puntos">Puntos (1 = solo en «desde»)</string>
+    <string name="cp_precision">Precisión p (diferencia centrada)</string>
+    <string name="cp_niveles">Niveles</string>
+    <string name="cp_inicial">Malla inicial</string>
+    <string name="cp_n_inicial">n inicial</string>
+    <string name="cp_h_inicial">h inicial</string>
+    <string name="cp_exacto">Valor exacto (opcional)</string>
+    <string name="cp_ayuda_exacto">Admite expresiones (e - 1, cos(1), pi/4). Sin él, el error se estima.</string>
+    <string name="cp_calcular">Calcular</string>
+    <string name="cp_leyenda_error">★ menos evaluaciones de f · ◆ referencia (menor error estimado; la discrepancia es la distancia a ella).</string>
+    <string name="cp_leyenda_edo">★ menos evaluaciones de f · ◆ referencia (menor error estimado del estado final; la discrepancia es la distancia a ella).</string>
+    <string name="cp_grafica_sensibilidad">Resultado frente al parámetro</string>
+    <string name="cp_grafica_convergencia">Error frente a h en escala logarítmica, con la pendiente teórica discontinua</string>
+    <string name="cp_tabla_sensibilidad">Tabla de sensibilidad</string>
+    <string name="cp_tabla_convergencia">Tabla de convergencia · %1$s</string>
 </resources>

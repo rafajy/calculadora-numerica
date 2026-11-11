@@ -170,6 +170,6 @@ fun DialogoExportarCsv(onExportar: (OpcionesCsv, Boolean) -> Unit, onCerrar: () 
             }
         },
         confirmButton = { TextButton(onClick = { onExportar(opciones, bom); onCerrar() }, modifier = Modifier.testTag("csvx_exportar")) { Text(stringResource(R.string.guardar_confirmar)) } },
-        dismissButton = { TextButton(onClick = onCerrar) { Text(stringResource(R.string.accion_cancelar)) } },
+        dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.testTag("csvx_cancelar")) { Text(stringResource(R.string.accion_cancelar)) } },
     )
 }

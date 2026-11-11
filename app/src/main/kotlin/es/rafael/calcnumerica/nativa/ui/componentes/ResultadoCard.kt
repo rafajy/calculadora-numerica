@@ -22,6 +22,7 @@ import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.OrigenError
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.csv.CsvEscritor
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ui.aTexto
 import es.rafael.calcnumerica.nativa.ui.comoTexto
@@ -88,6 +89,10 @@ fun ResultadoCard(
                             TextButton(onClick = { guardando = v }, modifier = Modifier.testTag("boton_guardar${sufijo}_$k")) {
                                 Text(if (varias) stringResource(R.string.guardar_boton_nombre, salida.nombre) else stringResource(R.string.guardar_boton))
                             }
+                        }
+                        // toda tabla de un resultado se puede exportar (SPEC §15)
+                        if (v is Valor.Tabla || v is Valor.Matriz || v is Valor.FuncionTabulada || (v is Valor.Vector && v.tamano > 1)) {
+                            BotonExportarCsv(nombreArchivoCsv(salida.nombre), "boton_csv${sufijo}_$k") { op, bom -> CsvEscritor.deValor(v, op, bom) }
                         }
                         if (referencia != null && v is Valor.Escalar) {
                             Text(stringResource(R.string.diag_referencia, referencia.aTexto()), style = EstiloNumerico)

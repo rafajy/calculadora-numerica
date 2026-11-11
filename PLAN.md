@@ -900,10 +900,51 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 6. **Fallo hallado por una prueba**: el ViewModel del cuaderno publicaba el recuento de recalculadas y los valores nuevos en dos pasos, y durante un instante se veía el recuento nuevo con los valores viejos. Ahora se publica todo junto, y el eco del propio guardado ya no lanza un segundo recálculo.
 7. **Archivos**: `units/{Unidades,Conversor}.kt` y `notebook/{Cuaderno,GrafoDependencias}.kt`. La migración está en `AppDatabase`, como la 1 → 2. Se añade `Fusion.renombrarCelda`.
 
-### [ ] 13B · Comparación, sensibilidad y laboratorio (1)
+### [x] 13B · Comparación, sensibilidad y laboratorio (1) — hecha el 2026-11-11
 - **Archivos:** `ui/comparacion/*`, `ui/laboratorio/*`, `core/…/common/{Sensibilidad,LaboratorioConvergencia}.kt`; exportar CSV desde toda tabla.
 - **Pruebas:** comparación global con mismos datos que por módulo; tabla exportable con coma decimal.
 - **APK:** comparaciones y laboratorio unificados.
+
+**Resultado de la fase 13B**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1937 pruebas en `:core` y 341 en `:app`; lint sin errores (20 avisos, ninguno nuevo); en dispositivo 253 de 253 en API 24 y en API 37 (`ComparacionesUiTest` 2, `ComparacionesDisenoTest` 1 en tres tamaños × 3 herramientas, y una prueba nueva en `CoreEnDispositivoTest`: el laboratorio y la sensibilidad en ART). En API 24 hay 4 pruebas omitidas, las de píxeles de API ≥ 26 de siempre.
+- **Laboratorio de convergencia** (`common/LaboratorioConvergencia`):
+  - Repite una aproximación con la malla cada vez más fina (n·2 o h/2, de 2 a 30 niveles). Para cada nivel da el valor, la diferencia con el anterior, el error y el orden observado ln(eₖ₋₁/eₖ)/ln 2.
+  - El error es el real si se da el valor exacto. Si no, se estima por Richardson, |Δ|/(2ᵖ − 1), y en el trapecio queda a menos de un 25 % del real.
+  - El orden final es la mediana de la ventana de tres órdenes seguidos más estable, antes de que mande el redondeo.
+  - **Detecta la meseta del redondeo**: el error deja de bajar o llega a 64 ulp. Los niveles de después no cuentan para el orden y se avisa. Avisa también si el orden observado se separa del teórico en más de 0,5. Un nivel que falla es una fila con su motivo.
+  - Probado: trapecio 2 y Simpson 4, con y sin valor exacto. Simpson con √x da 1,5 y lo avisa. La diferencia centrada de sin en 1 da 2 con h desde 0,1 y 26 niveles, con la meseta del redondeo detectada. Euler da 1 y RK4 da 4.
+- **Sensibilidad a un parámetro** (`common/Sensibilidad`): barre p en 1 a 201 puntos (con 1 punto es sensibilidad local). En cada punto calcula:
+  - el resultado R(p);
+  - R′(p) por diferencias centradas con h y 2h, con extrapolación de Richardson (h = 10⁻⁴·máx(|p|, ancho del barrido)) y su error estimado;
+  - la condición κ = |p·R′/R|, con aviso si pasa de 10⁴.
+  Probado: la raíz de x² − λ (κ = ½ exacto), ∫₀¹ e^(a·x) dx con su derivada analítica, puntos sin resultado avisados y fallo si no hay ninguno.
+- **Comparador**: la referencia se puede elegir por error estimado además de por residuo (derivadas e integrales no tienen residuo). Con `ComparacionMetodos` sirve para cualquier módulo.
+- **Módulo «Comparaciones y laboratorio»** (Intermedio, antes «Próximamente»):
+  - tres herramientas: comparar métodos, sensibilidad y convergencia;
+  - cuatro áreas: raíces, derivadas, integrales y EDO (el laboratorio no tiene raíces, porque su orden ya sale en la comparación);
+  - un ejemplo por herramienta y área;
+  - gráfica del resultado frente al parámetro, o del error frente a h en log-log con la pendiente teórica discontinua.
+  Cada área compara con LOS MISMOS métodos y datos que su módulo:
+  - **raíces**: el comparador de la 3B;
+  - **derivadas**: diferencias con h automático, Richardson y paso complejo;
+  - **integrales**: Simpson con n = 100, GL5 con 10 paneles, Simpson adaptativo, Romberg, GK adaptativo, GK global y tanh-sinh;
+  - **EDO**: Euler, RK4, AB4-AM4 y RK45 con la comparativa de la 10B.
+- **Comparación global = comparación por módulo** (`ComparacionesViewModelTest`):
+  - las raíces de bisección, Brent, TOMS 748 e Illinois, con sus iteraciones, coinciden BIT A BIT con las del módulo Raíces;
+  - las integrales de GK global, Simpson adaptativo, Romberg y tanh-sinh, con las del módulo Integrales;
+  - el estado final de Euler, RK4 y AB4-AM4, con el del módulo EDO.
+- **Exportar CSV desde toda tabla** (SPEC §15), con un único botón común (`BotonExportarCsv`): separador, coma decimal por omisión, cabecera, BOM y el selector de documentos del sistema. Está en:
+  - toda tabla de iteraciones, convergencia o sensibilidad (`TablaTraza`), con todas las filas a precisión completa aunque en pantalla se resuman;
+  - toda tabla de comparación (`TablaComparacion`), con el nombre del método, sus cifras y el mensaje de los que fallan;
+  - toda salida tabular de cualquier resultado (tabla, matriz, vector o función tabulada) en `ResultadoCard`.
+  Los huecos (NaN) quedan como campo vacío. Probado: la traza del laboratorio con coma decimal (`0;2;0,5;1,75…`) y una tabla con texto entrecomillado donde hace falta.
+
+**Decisiones y desviaciones de 13B**
+1. **Un solo módulo con las tres herramientas** (`ui/comparaciones/*`) en vez de `ui/comparacion` y `ui/laboratorio` separados: comparten el formulario del problema. Las comparaciones propias de cada módulo (sistemas, no lineales, optimización, dispersos, descomposiciones) siguen en su módulo, porque su entrada son matrices y sistemas; el comparador y la exportación son los mismos.
+2. **El laboratorio no cubre raíces**: con un método iterativo no hay malla que afinar. El orden observado de cada método de raíces sale en la columna «orden» de la comparación (3B).
+3. **Métodos fijos en cada estudio de sensibilidad**: Brent para raíces, diferencias con h automático para derivadas, GK global para integrales y RK45 para EDO, sobre el primer estado en t₁. El paso de la derivada (10⁻⁴ relativo) está pensado para tolerancias del método de unos 10⁻¹⁰.
+4. **En las tablas, un dato ausente se muestra como «—»** (antes «NaN»).
+5. **Comparar y barrer son cálculos largos** (copia de recuperación antes), con el límite por omisión de 30 s y 10⁷ evaluaciones para todo el estudio.
 
 ### [ ] 13C · Informes PDF (1-2)
 - **Archivos:** `informes/{ModeloInforme,MaquetadorPdf,TablaPaginada,EscenaEnPdf}.kt`, botón en `ResultadoCard`.

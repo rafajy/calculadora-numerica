@@ -19,7 +19,7 @@ class TablaTrazaTest {
         assertEquals("1e-12", 1e-12.cifras())
         assertEquals("1,234567891e-8", 1.234567891234e-8.cifras())
         assertEquals("1e20", 1e20.cifras())
-        assertEquals("NaN", Double.NaN.cifras())
+        assertEquals("—", Double.NaN.cifras())
         assertEquals("∞", Double.POSITIVE_INFINITY.cifras())
         assertEquals("−∞", Double.NEGATIVE_INFINITY.cifras())
     }

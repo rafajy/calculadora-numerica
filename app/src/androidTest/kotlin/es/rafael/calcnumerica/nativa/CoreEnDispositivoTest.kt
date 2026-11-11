@@ -530,4 +530,21 @@ class CoreEnDispositivoTest {
         val ultima = c.estados[250L] as es.rafael.calcnumerica.core.notebook.EstadoCelda.Calculada
         assertEquals(50.0, (ultima.valor as Valor.Escalar).valor)
     }
+
+    @Test
+    fun elLaboratorioDeConvergenciaYLaSensibilidadDanEnARTLoMismoQueEnLaJvm() {
+        val trapecio = es.rafael.calcnumerica.core.common.LaboratorioConvergencia.estudiar(
+            MetodoId.INTEG_TRAPECIO, 2, 8,
+            paso = { k -> val n = 2L shl k; 1.0 / n to n },
+            aproximar = { _, n -> Trabajo { c -> es.rafael.calcnumerica.core.quad.Compuestas.integrar(MetodoId.INTEG_TRAPECIO, es.rafael.calcnumerica.core.roots.FuncionEscalar { Math.exp(it) }, 0.0, 1.0, n!!.toInt(), c) } },
+            referencia = Math.E - 1, ctx = ContextoLimitado(Limites.Predeterminados),
+        ) as Resultado.Exito
+        assertEquals(2.0, trapecio.valor.ordenFinal!!, 0.02)
+        val raiz = es.rafael.calcnumerica.core.common.AnalisisSensibilidad.barrer(
+            "λ", 1.0, 9.0, 5, MetodoId.BRENT,
+            problema = { l -> Trabajo { c -> es.rafael.calcnumerica.core.roots.Brent.resolver(es.rafael.calcnumerica.core.roots.FuncionEscalar { it * it - l }, 0.0, 10.0, es.rafael.calcnumerica.core.roots.ParametrosRaiz(), c) } },
+            ctx = ContextoLimitado(Limites.Predeterminados),
+        ) as Resultado.Exito
+        for (p in raiz.valor.puntos) assertEquals(0.5, p.condicion!!, 1e-6)
+    }
 }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import es.rafael.calcnumerica.core.csv.CsvEscritor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -36,7 +37,7 @@ import java.util.Locale
  * gráfica de convergencia (posición de la fila).
  */
 @Composable
-fun <V : ConSalidas> TablaComparacion(comparacion: Comparacion<V>, modifier: Modifier = Modifier, ordenes: Map<MetodoId, OrdenObservado> = emptyMap()) {
+fun <V : ConSalidas> TablaComparacion(comparacion: Comparacion<V>, modifier: Modifier = Modifier, ordenes: Map<MetodoId, OrdenObservado> = emptyMap(), leyenda: Int = R.string.cmp_leyenda) {
     val masRapido = comparacion.masRapido(porEvaluaciones = true)
     val columnas = listOf(R.string.cmp_metodo, R.string.cmp_valor, R.string.cmp_iter, R.string.cmp_eval, R.string.cmp_error, R.string.cmp_residuo, R.string.cmp_discrepancia, R.string.cmp_orden, R.string.cmp_tiempo)
     Column(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("cmp_tabla")) {
@@ -71,7 +72,21 @@ fun <V : ConSalidas> TablaComparacion(comparacion: Comparacion<V>, modifier: Mod
             }
         }
     }
-    Text(stringResource(R.string.cmp_leyenda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("cmp_leyenda"))
+    Text(stringResource(leyenda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("cmp_leyenda"))
+    val cabecera = columnas.map { stringResource(it) } + stringResource(R.string.cmp_mensaje)
+    val nombres = comparacion.filas.map { stringResource(it.metodo.nombreRes()) }
+    BotonExportarCsv("comparacion.csv", "boton_csv_comparacion") { op, bom ->
+        CsvEscritor.escribirCeldas(
+            cabecera,
+            comparacion.filas.mapIndexed { i, f ->
+                listOf(
+                    nombres[i], f.valorPrincipal, f.iteraciones, f.evaluaciones, f.errorAbsoluto, f.residuo, f.discrepancia,
+                    ordenes[f.metodo]?.orden, f.tiempoMs, f.mensaje,
+                )
+            },
+            op, bom,
+        )
+    }
 }
 
 private val ANCHO_METODO = 190.dp

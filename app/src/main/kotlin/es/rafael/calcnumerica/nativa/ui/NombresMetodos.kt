@@ -157,4 +157,7 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.GRAF3D_CURVA -> R.string.metodo_graf3d_curva
     MetodoId.CONVERSOR_UNIDADES -> R.string.metodo_conversor_unidades
     MetodoId.CUADERNO -> R.string.metodo_cuaderno
+    MetodoId.COMPARACION_METODOS -> R.string.metodo_comparacion_metodos
+    MetodoId.ANALISIS_SENSIBILIDAD -> R.string.metodo_analisis_sensibilidad
+    MetodoId.LABORATORIO_CONVERGENCIA -> R.string.metodo_laboratorio_convergencia
 }

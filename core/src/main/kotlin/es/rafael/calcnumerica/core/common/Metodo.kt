@@ -678,6 +678,16 @@ enum class MetodoId(
 
     /** Evaluación de una celda del cuaderno (recálculo reactivo por dependencias). */
     CUADERNO(Area.COMUN, Nivel.INTERMEDIO),
+
+    // ---------- comparación, sensibilidad y laboratorio (fase 13B) ----------
+    /** Varios métodos con los mismos datos, lado a lado (comparador genérico). */
+    COMPARACION_METODOS(Area.COMUN, Nivel.INTERMEDIO),
+
+    /** Barrido de un parámetro del problema: el resultado, su derivada respecto al parámetro y el número de condición. */
+    ANALISIS_SENSIBILIDAD(Area.COMUN, Nivel.INTERMEDIO),
+
+    /** Laboratorio de convergencia: la misma aproximación con mallas cada vez más finas, el error y el orden observado. */
+    LABORATORIO_CONVERGENCIA(Area.COMUN, Nivel.AVANZADO),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

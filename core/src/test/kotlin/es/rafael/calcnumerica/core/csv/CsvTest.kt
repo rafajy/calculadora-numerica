@@ -141,4 +141,29 @@ class ImportadorCsvTest {
         assertTrue("columnas" in error("x;y\n0;0\n1;1\n", ModoImportacion.FuncionTabulada(1, 5)).mensaje)
         assertTrue("fila 2" in error("x;y\nabc;1\n", ModoImportacion.Tabla).mensaje, "los errores de lectura se propagan")
     }
+
+    // ---------- tablas exportables (fase 13B) ----------
+
+    @Test
+    fun `una traza se exporta con coma decimal y los huecos quedan vacios`() {
+        val t = es.rafael.calcnumerica.core.common.Traza(listOf("k", "h", "orden"), listOf(doubleArrayOf(0.0, 0.5, Double.NaN), doubleArrayOf(1.0, 0.25, 2.0000000000000004)))
+        val csv = CsvEscritor.deTraza(t, OpcionesCsv(';', ',', true))
+        assertEquals("k;h;orden\r\n0;0,5;\r\n1;0,25;2,0000000000000004\r\n", csv)
+        // sin huecos, se vuelve a leer a precisión completa
+        val lleno = CsvEscritor.deTraza(es.rafael.calcnumerica.core.common.Traza(listOf("h", "orden"), listOf(doubleArrayOf(0.25, 2.0000000000000004))), OpcionesCsv(';', ',', true))
+        val tabla = (CsvLector.leer(lleno, OpcionesCsv(';', ',', true)) as ResultadoCsv.Ok).valor
+        assertEquals(2.0000000000000004, tabla.fila(0)[1])
+    }
+
+    @Test
+    fun `una tabla de comparacion con texto se exporta con comillas donde hace falta`() {
+        val csv = CsvEscritor.escribirCeldas(
+            listOf("método", "valor", "mensaje"),
+            listOf(listOf("Brent", 2.0945514815423265, null), listOf("Newton; numérico", Double.NaN, "no converge \"x\"")),
+            OpcionesCsv(';', ',', true),
+            bom = true,
+        )
+        assertEquals("\uFEFFmétodo;valor;mensaje\r\nBrent;2,0945514815423265;\r\n\"Newton; numérico\";;\"no converge \"\"x\"\"\"\r\n", csv)
+        assertEquals("a,b\r\n1.5,\r\n", CsvEscritor.escribirCeldas(listOf("a", "b"), listOf(listOf(1.5, null)), OpcionesCsv(',', '.', true)))
+    }
 }

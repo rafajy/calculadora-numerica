@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.csv
 
+import es.rafael.calcnumerica.core.common.Traza
 import es.rafael.calcnumerica.core.common.Valor
 
 /** El BOM de UTF-8 (U+FEFF) que Excel pone al principio de un CSV. */
@@ -208,6 +209,35 @@ object CsvEscritor {
         for (f in filas) sb.append(f.joinToString(opciones.separador.toString()) { numero(it, opciones.decimal) }).append("\r\n")
         return sb.toString()
     }
+
+    /**
+     * Una tabla con celdas de texto y números (las de comparación: el nombre del método y sus cifras). Un `Double` se escribe a precisión
+     * completa con el [OpcionesCsv.decimal] elegido; un número no finito o `null`, como campo vacío; lo demás, como texto entrecomillado
+     * si hace falta.
+     */
+    fun escribirCeldas(columnas: List<String>?, filas: List<List<Any?>>, opciones: OpcionesCsv = OpcionesCsv(), bom: Boolean = false): String {
+        val sb = StringBuilder()
+        if (bom) sb.append(MARCA_BOM)
+        val sep = opciones.separador.toString()
+        if (opciones.cabecera && columnas != null) sb.append(columnas.joinToString(sep) { campo(it, opciones.separador) }).append("\r\n")
+        for (f in filas) {
+            sb.append(
+                f.joinToString(sep) { c ->
+                    when (c) {
+                        null -> ""
+                        is Double -> if (c.isFinite()) numero(c, opciones.decimal) else ""
+                        is Int, is Long -> c.toString()
+                        else -> campo(c.toString(), opciones.separador)
+                    }
+                },
+            ).append("\r\n")
+        }
+        return sb.toString()
+    }
+
+    /** Una [Traza] (tabla de iteraciones, de convergencia, de sensibilidad…) como CSV; los NaN (sin dato) quedan vacíos. */
+    fun deTraza(t: Traza, opciones: OpcionesCsv = OpcionesCsv(), bom: Boolean = false): String =
+        escribirCeldas(t.columnas, t.filas.map { f -> f.map { it } }, opciones, bom)
 
     /** Un [Valor] tabular como CSV (tabla, vector, matriz o función tabulada); `null` si no es tabular. */
     fun deValor(v: Valor, opciones: OpcionesCsv = OpcionesCsv(), bom: Boolean = false): String? = when (v) {

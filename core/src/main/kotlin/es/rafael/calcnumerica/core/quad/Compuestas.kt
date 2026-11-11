@@ -29,6 +29,18 @@ import kotlin.math.pow
 object Compuestas {
     const val N_MAXIMO = 5_000_000
 
+    /** Las reglas compuestas, en el orden del menú. */
+    val METODOS: List<MetodoId> = listOf(
+        MetodoId.INTEG_RECT_IZQUIERDO, MetodoId.INTEG_RECT_DERECHO, MetodoId.INTEG_PUNTO_MEDIO, MetodoId.INTEG_TRAPECIO,
+        MetodoId.INTEG_SIMPSON_13, MetodoId.INTEG_SIMPSON_38, MetodoId.INTEG_GAUSS_LEGENDRE5,
+    )
+
+    /** El orden p de la regla (error del compuesto O(hᵖ)). */
+    fun orden(metodo: MetodoId): Int = ReglaCompuesta.de(metodo).orden
+
+    /** De qué número ha de ser múltiplo n (Simpson 1/3: 2; Simpson 3/8: 3; las demás: 1). */
+    fun multiplo(metodo: MetodoId): Int = ReglaCompuesta.de(metodo).multiplo
+
     fun integrar(metodo: MetodoId, f: FuncionEscalar, a: Double, b: Double, n: Int, ctx: ContextoCalculo): Resultado<Integral> {
         val regla = ReglaCompuesta.de(metodo)
         if (n < 1) return Resultado.fallo(ErrorNumerico.ParametroInvalido("n", "debe ser un entero positivo"))
