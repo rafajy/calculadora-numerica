@@ -1,0 +1,249 @@
+package es.rafael.calcnumerica.nativa.ui
+
+import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.core.common.ParametroId
+import es.rafael.calcnumerica.core.deriv.Esquema
+import es.rafael.calcnumerica.core.interp.Perdida
+import es.rafael.calcnumerica.core.linalg.TipoNorma
+import es.rafael.calcnumerica.core.sparse.TipoPrecondicionador
+import es.rafael.calcnumerica.core.ode.Integrador
+import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ui.comparaciones.AreaCmp
+import es.rafael.calcnumerica.nativa.ui.comparaciones.CampoCmp
+import es.rafael.calcnumerica.nativa.ui.comparaciones.EntradaCmp
+import es.rafael.calcnumerica.nativa.ui.comparaciones.Herramienta
+import es.rafael.calcnumerica.nativa.ui.contorno.CampoContorno
+import es.rafael.calcnumerica.nativa.ui.contorno.EntradaCondicion
+import es.rafael.calcnumerica.nativa.ui.contorno.EntradaContorno
+import es.rafael.calcnumerica.nativa.ui.contorno.TipoCondicion
+import es.rafael.calcnumerica.nativa.ui.derivadas.CampoDeriv
+import es.rafael.calcnumerica.nativa.ui.derivadas.EntradaDeriv
+import es.rafael.calcnumerica.nativa.ui.dispersos.CampoDisperso
+import es.rafael.calcnumerica.nativa.ui.dispersos.EntradaDispersa
+import es.rafael.calcnumerica.nativa.ui.dispersos.OrigenB
+import es.rafael.calcnumerica.nativa.ui.dispersos.TipoEntradaDispersa
+import es.rafael.calcnumerica.nativa.ui.dispersos.TipoGeneradorDisperso
+import es.rafael.calcnumerica.nativa.ui.edo.CampoEdo
+import es.rafael.calcnumerica.nativa.ui.edo.EntradaEdo
+import es.rafael.calcnumerica.nativa.ui.edo.esIntegrador
+import es.rafael.calcnumerica.nativa.ui.edo.pideH
+import es.rafael.calcnumerica.nativa.ui.edo.pideTolerancia
+import es.rafael.calcnumerica.nativa.ui.graficos3d.CampoTresD
+import es.rafael.calcnumerica.nativa.ui.graficos3d.EntradaTresD
+import es.rafael.calcnumerica.nativa.ui.graficos3d.TipoTresD
+import es.rafael.calcnumerica.nativa.ui.integrales.CampoInteg
+import es.rafael.calcnumerica.nativa.ui.integrales.EntradaInteg
+import es.rafael.calcnumerica.nativa.ui.interpolacion.CampoInterp
+import es.rafael.calcnumerica.nativa.ui.interpolacion.EntradaInterp
+import es.rafael.calcnumerica.nativa.ui.interpolacion.FuenteDatos
+import es.rafael.calcnumerica.nativa.ui.matrices.EntradaMatrices
+import es.rafael.calcnumerica.nativa.ui.matrices.GrillaMatriz
+import es.rafael.calcnumerica.nativa.ui.multiples.EntradaMultiple
+import es.rafael.calcnumerica.nativa.ui.nolineales.CampoNoLineal
+import es.rafael.calcnumerica.nativa.ui.nolineales.EntradaNoLineal
+import es.rafael.calcnumerica.nativa.ui.optimizacion.CampoOptimizacion
+import es.rafael.calcnumerica.nativa.ui.optimizacion.EntradaOptimizacion
+import es.rafael.calcnumerica.nativa.ui.optimizacion.conCotas
+import es.rafael.calcnumerica.nativa.ui.optimizacion.conRestricciones
+import es.rafael.calcnumerica.nativa.ui.optimizacion.esPareto
+import es.rafael.calcnumerica.nativa.ui.optimizacion.esUnaVariable
+import es.rafael.calcnumerica.nativa.ui.raices.CampoLab
+import es.rafael.calcnumerica.nativa.ui.raices.CampoRaices
+import es.rafael.calcnumerica.nativa.ui.raices.EntradaLab
+import es.rafael.calcnumerica.nativa.ui.raices.EntradaRaices
+import es.rafael.calcnumerica.nativa.ui.raices.ModoLab
+
+/*
+ * Los datos de cada formulario que van al informe PDF («Datos del problema»): el nombre del campo (el mismo que usan los mensajes de error)
+ * y lo escrito ([t] da los textos de las opciones: métodos, esquemas…), SOLO de los campos que usa el método elegido (los deshabilitados en pantalla no salen). Los vacíos los quita el constructor.
+ */
+
+private fun si(condicion: Boolean, etiqueta: Int, valor: String): Pair<Int, String>? = if (condicion) etiqueta to valor else null
+
+internal fun EntradaRaices.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val usa = metodo.parametros
+    return listOfNotNull(
+        CampoRaices.FUNCION.nombre to funcion,
+        si(ParametroId.INTERVALO in usa, CampoRaices.A.nombre, a), si(ParametroId.INTERVALO in usa, CampoRaices.B.nombre, b),
+        si(ParametroId.PUNTO_INICIAL in usa, CampoRaices.X0.nombre, x0), si(ParametroId.SEGUNDO_PUNTO in usa, CampoRaices.X1.nombre, x1),
+        si(ParametroId.DERIVADA in usa, CampoRaices.DERIVADA.nombre, derivada), si(ParametroId.SEGUNDA_DERIVADA in usa, CampoRaices.SEGUNDA.nombre, segunda),
+        si(ParametroId.MULTIPLICIDAD in usa, CampoRaices.MULTIPLICIDAD.nombre, multiplicidad),
+        CampoRaices.TOL_ABS.nombre to tolAbs, CampoRaices.TOL_REL.nombre to tolRel, CampoRaices.MAX_ITER.nombre to maxIter,
+    )
+}
+
+internal fun EntradaLab.paraInforme(t: (Int) -> String): List<Pair<Int, String>> = listOfNotNull(
+    CampoLab.FUNCION.nombre to funcion,
+    CampoLab.A.nombre to a, CampoLab.B.nombre to b,
+    si(modo != ModoLab.SENSIBILIDAD, CampoLab.X0.nombre, x0),
+    si(modo == ModoLab.REGIONES, CampoLab.DERIVADA.nombre, derivada), si(modo == ModoLab.REGIONES, CampoLab.PUNTOS.nombre, puntos),
+    si(modo == ModoLab.SENSIBILIDAD, CampoLab.PARAMETRO.nombre, parametro), si(modo == ModoLab.SENSIBILIDAD, CampoLab.DESDE.nombre, desde),
+    si(modo == ModoLab.SENSIBILIDAD, CampoLab.HASTA.nombre, hasta), si(modo == ModoLab.SENSIBILIDAD, CampoLab.PASOS.nombre, pasos),
+    CampoLab.TOL_ABS.nombre to tolAbs, CampoLab.TOL_REL.nombre to tolRel, CampoLab.MAX_ITER.nombre to maxIter,
+)
+
+internal fun EntradaDeriv.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val usa = metodo.parametros
+    val datos = metodo == MetodoId.DERIV_DATOS
+    return listOfNotNull(
+        si(!datos, CampoDeriv.FUNCION.nombre, funcion), si(!datos, CampoDeriv.VARIABLES.nombre, variables), CampoDeriv.PUNTO.nombre to punto,
+        si(ParametroId.VARIABLE_PARCIAL in usa, CampoDeriv.RESPECTO.nombre, respecto), si(ParametroId.ORDEN_DERIVADA in usa, CampoDeriv.ORDEN.nombre, orden),
+        si(ParametroId.ESQUEMA_DIFERENCIAS in usa, R.string.inf_esquema, t(when (esquema) { Esquema.PROGRESIVA -> R.string.dv_esquema_progresiva; Esquema.REGRESIVA -> R.string.dv_esquema_regresiva; Esquema.CENTRADA -> R.string.dv_esquema_centrada })),
+        si(ParametroId.ORDEN_PRECISION in usa, CampoDeriv.PRECISION.nombre, precision), si(ParametroId.PASO_H in usa, CampoDeriv.H.nombre, h),
+        si(ParametroId.NIVELES_RICHARDSON in usa, CampoDeriv.NIVELES.nombre, niveles),
+        si(datos, CampoDeriv.TABLA.nombre, tabla), si(datos, CampoDeriv.GRADO.nombre, grado), si(datos, CampoDeriv.VENTANA.nombre, ventana),
+    )
+}
+
+internal fun EntradaInteg.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val usa = metodo.parametros
+    return listOfNotNull(
+        CampoInteg.FUNCION.nombre to funcion, CampoInteg.A.nombre to a, CampoInteg.B.nombre to b,
+        si(ParametroId.NUM_SUBINTERVALOS in usa, CampoInteg.N.nombre, n),
+        si(ParametroId.FRECUENCIA in usa, CampoInteg.OMEGA.nombre, omega),
+        si(ParametroId.TIPO_OSCILACION in usa, R.string.inf_oscilacion, if (seno) "sin(ωx)" else "cos(ωx)"),
+        si(ParametroId.PUNTO_SINGULAR in usa, CampoInteg.SINGULAR.nombre, singular),
+        si(ParametroId.PUNTOS_ESPECIALES in usa, CampoInteg.PUNTOS_ESPECIALES.nombre, puntosEspeciales),
+        si(ParametroId.NUM_PUNTOS_SALIDA in usa, CampoInteg.PUNTOS_SALIDA.nombre, puntosSalida),
+        si(ParametroId.TOLERANCIA_RELATIVA in usa, CampoInteg.TOL_ABS.nombre, tolAbs), si(ParametroId.TOLERANCIA_RELATIVA in usa, CampoInteg.TOL_REL.nombre, tolRel),
+        si(ParametroId.MAX_SUBDIVISIONES in usa, CampoInteg.MAX_SUB.nombre, maxSubdivisiones),
+        si(ParametroId.NIVELES_RICHARDSON in usa, CampoInteg.NIVELES.nombre, niveles),
+    )
+}
+
+internal fun EntradaEdo.paraInforme(t: (Int) -> String): List<Pair<Int, String>> = listOfNotNull(
+    CampoEdo.ECUACIONES.nombre to ecuaciones, CampoEdo.INICIALES.nombre to iniciales, CampoEdo.T0.nombre to t0, CampoEdo.T1.nombre to t1,
+    si(metodo.pideH(), CampoEdo.PASO.nombre, paso),
+    si(metodo.pideTolerancia(), CampoEdo.RTOL.nombre, rtol), si(metodo.pideTolerancia(), CampoEdo.ATOL.nombre, atol),
+    si(Integrador.esAdaptativo(metodo), CampoEdo.PUNTOS.nombre, puntos),
+    si(metodo.esIntegrador(), CampoEdo.EVENTO.nombre, evento),
+    si(metodo == MetodoId.EDO_REFINAMIENTO, R.string.inf_metodo_base, t(base.nombreRes())), si(metodo == MetodoId.EDO_REFINAMIENTO, CampoEdo.NIVELES.nombre, niveles),
+    si(metodo == MetodoId.EDO_COMPARATIVA, CampoEdo.ESQUEMAS.nombre, esquemas.joinToString(", ") { t(it.nombreRes()) }),
+)
+
+/** Una condición de contorno en notación matemática: y(a) = 0, y′(b) = 1 o 1·y(a) + 2·y′(a) = 3. */
+private fun EntradaCondicion.texto(extremo: String): String = when (tipo) {
+    TipoCondicion.DIRICHLET -> "y($extremo) = $valor"
+    TipoCondicion.NEUMANN -> "y′($extremo) = $valor"
+    TipoCondicion.ROBIN -> "$cy·y($extremo) + $cd·y′($extremo) = $gamma"
+}
+
+internal fun EntradaContorno.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val disparo = metodo == MetodoId.BVP_DISPARO
+    return listOfNotNull(
+        si(disparo, CampoContorno.G.nombre, g), si(!disparo, CampoContorno.P.nombre, p), si(!disparo, CampoContorno.Q.nombre, q), si(!disparo, CampoContorno.R_.nombre, r),
+        CampoContorno.A.nombre to a, CampoContorno.B.nombre to b,
+        CampoContorno.IZQUIERDA.nombre to izquierda.texto("a"), CampoContorno.DERECHA.nombre to derecha.texto("b"),
+        CampoContorno.N.nombre to n, si(disparo, CampoContorno.RTOL.nombre, rtol), si(disparo, CampoContorno.ESTIMACION.nombre, estimacion),
+        CampoContorno.EVALUAR.nombre to evaluar,
+    )
+}
+
+internal fun EntradaMultiple.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val nombres = coordenadas.variables(dimension)
+    val limitesTexto = nombres.indices.joinToString("; ") { i -> "${nombres[i]} de ${limites[i].first} a ${limites[i].second}" }
+    return listOf(R.string.mu_integrando to integrando, R.string.mu_limites to limitesTexto, R.string.inf_puntos_gauss to "$puntos", R.string.inf_tolerancia_relativa to tolRel)
+}
+
+internal fun EntradaInterp.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val ajuste = metodo == MetodoId.AJUSTE_POLINOMICO || metodo == MetodoId.AJUSTE_ROBUSTO || metodo == MetodoId.AJUSTE_NO_LINEAL
+    return listOfNotNull(
+        si(fuente == FuenteDatos.MANUAL, CampoInterp.PUNTOS.nombre, puntos), si(fuente != FuenteDatos.MANUAL, CampoInterp.VARIABLE.nombre, variable),
+        si(metodo == MetodoId.AJUSTE_POLINOMICO || metodo == MetodoId.AJUSTE_ROBUSTO, CampoInterp.GRADO.nombre, grado),
+        si(metodo == MetodoId.AJUSTE_ROBUSTO, R.string.inf_perdida, t(if (perdida == Perdida.HUBER) R.string.ip_perdida_huber else R.string.ip_perdida_soft_l1)),
+        si(metodo == MetodoId.AJUSTE_NO_LINEAL, CampoInterp.MODELO.nombre, modelo), si(metodo == MetodoId.AJUSTE_NO_LINEAL, CampoInterp.PARAMETROS.nombre, parametros),
+        si(ajuste && metodo != MetodoId.AJUSTE_POLINOMICO, CampoInterp.TOLERANCIA.nombre, tolerancia),
+        si(ajuste && metodo != MetodoId.AJUSTE_POLINOMICO, CampoInterp.ITERACIONES.nombre, maxIteraciones),
+        CampoInterp.EVALUAR.nombre to evaluar,
+    )
+}
+
+internal fun EntradaOptimizacion.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val op = operacion
+    val una = esUnaVariable(op)
+    return listOfNotNull(
+        CampoOptimizacion.FUNCION.nombre to funcion, si(esPareto(op), CampoOptimizacion.FUNCION2.nombre, segundaFuncion),
+        si(una, CampoOptimizacion.A.nombre, a), si(una, CampoOptimizacion.B.nombre, b),
+        si(!una, CampoOptimizacion.VARIABLES.nombre, variables), si(!una && op != MetodoId.OPT_MULTINICIO, CampoOptimizacion.PUNTO.nombre, punto),
+        si(op == MetodoId.OPT_SENSIBILIDAD, CampoOptimizacion.PARAMETRO.nombre, parametro),
+        si(op == MetodoId.OPT_SENSIBILIDAD, CampoOptimizacion.P0.nombre, p0), si(op == MetodoId.OPT_SENSIBILIDAD, CampoOptimizacion.P1.nombre, p1),
+        si(conRestricciones(op), CampoOptimizacion.RESTRICCIONES.nombre, restricciones),
+        si(conCotas(op), CampoOptimizacion.INFERIORES.nombre, inferiores), si(conCotas(op), CampoOptimizacion.SUPERIORES.nombre, superiores),
+        si(op == MetodoId.OPT_MULTINICIO, CampoOptimizacion.ARRANQUES.nombre, arranques), si(op == MetodoId.OPT_MULTINICIO, CampoOptimizacion.SEMILLA.nombre, semilla),
+        si(esPareto(op) || op == MetodoId.OPT_SENSIBILIDAD, CampoOptimizacion.PUNTOS.nombre, puntos),
+        si(op != MetodoId.OPT_CLASIFICAR, CampoOptimizacion.TOLERANCIA.nombre, tolerancia), si(op != MetodoId.OPT_CLASIFICAR, CampoOptimizacion.MAX_ITER.nombre, maxIteraciones),
+    )
+}
+
+internal fun EntradaNoLineal.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val continuacion = operacion == MetodoId.NOLINEAL_CONTINUACION
+    return listOfNotNull(
+        CampoNoLineal.ECUACIONES.nombre to ecuaciones, CampoNoLineal.VARIABLES.nombre to variables, CampoNoLineal.PUNTO.nombre to punto,
+        si(continuacion, CampoNoLineal.PARAMETRO.nombre, parametro), si(continuacion, CampoNoLineal.LAMBDA0.nombre, lambda0),
+        si(continuacion, CampoNoLineal.LAMBDA1.nombre, lambda1), si(continuacion, CampoNoLineal.PASOS.nombre, pasos),
+        CampoNoLineal.TOLERANCIA.nombre to tolerancia, si(!continuacion, CampoNoLineal.MAX_ITER.nombre, maxIteraciones),
+    )
+}
+
+internal fun EntradaDispersa.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val comparaPrec = operacion == MetodoId.SPARSE_COMPARAR_PREC
+    val efectivo = if (comparaPrec) metodoBase else operacion
+    val gen = tipoEntrada == TipoEntradaDispersa.GENERADOR
+    val tri = tipoEntrada == TipoEntradaDispersa.TRIDIAGONAL
+    val coo = tipoEntrada == TipoEntradaDispersa.COO
+    return listOfNotNull(
+        si(gen, R.string.inf_matriz, t(when (generador) { TipoGeneradorDisperso.POISSON_1D -> R.string.dp_gen_poisson1d; TipoGeneradorDisperso.POISSON_2D -> R.string.dp_gen_poisson2d; TipoGeneradorDisperso.CONV_DIFUSION -> R.string.dp_gen_conv })), si(gen, CampoDisperso.TAMANO.nombre, tamano),
+        si(gen && generador == TipoGeneradorDisperso.CONV_DIFUSION, CampoDisperso.PECLET.nombre, peclet),
+        si(tri, CampoDisperso.N.nombre, n), si(tri, CampoDisperso.INFERIOR.nombre, inferior), si(tri, CampoDisperso.DIAGONAL.nombre, diagonal), si(tri, CampoDisperso.SUPERIOR.nombre, superior),
+        si(coo, CampoDisperso.COO.nombre, this.coo.lines().filter { it.isNotBlank() }.joinToString("; ")),
+        si(coo, CampoDisperso.COO_FILAS.nombre, cooFilas), si(coo, CampoDisperso.COO_COLUMNAS.nombre, cooColumnas),
+        R.string.inf_vector_b to t(when (origenB) { OrigenB.SOLUCION_UNOS -> R.string.dp_b_solucion; OrigenB.UNOS -> R.string.dp_b_unos; OrigenB.LISTA -> R.string.dp_b_lista }), si(origenB == OrigenB.LISTA, CampoDisperso.LISTA_B.nombre, listaB),
+        si(!comparaPrec, R.string.inf_precondicionador, t(when (precondicionador) { TipoPrecondicionador.NINGUNO -> R.string.dp_prec_ninguno; TipoPrecondicionador.JACOBI -> R.string.dp_prec_jacobi; TipoPrecondicionador.ILU0 -> R.string.dp_prec_ilu0; TipoPrecondicionador.IC0 -> R.string.dp_prec_ic0 })), si(comparaPrec, R.string.inf_metodo_base, t(metodoBase.nombreRes())),
+        CampoDisperso.TOLERANCIA.nombre to tolerancia, CampoDisperso.MAX_ITER.nombre to maxIteraciones,
+        si(efectivo == MetodoId.SPARSE_GMRES || operacion == MetodoId.SPARSE_COMPARAR, CampoDisperso.REINICIO.nombre, reinicio),
+    )
+}
+
+internal fun EntradaCmp.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val edo = area == AreaCmp.EDO
+    val deriv = area == AreaCmp.DERIVADAS
+    val sens = herramienta == Herramienta.SENSIBILIDAD
+    val conv = herramienta == Herramienta.CONVERGENCIA
+    return listOfNotNull(
+        si(edo, CampoCmp.ECUACION.nombre, ecuacion), si(edo, CampoCmp.Y0.nombre, y0), si(edo, CampoCmp.T0.nombre, t0), si(edo, CampoCmp.T1.nombre, t1),
+        si(edo && herramienta == Herramienta.COMPARAR, CampoCmp.H.nombre, h),
+        si(!edo, CampoCmp.FUNCION.nombre, funcion),
+        si(!edo && !deriv, CampoCmp.A.nombre, a), si(!edo && !deriv, CampoCmp.B.nombre, b),
+        si(deriv || (area == AreaCmp.RAICES && herramienta == Herramienta.COMPARAR), CampoCmp.PUNTO.nombre, punto),
+        si(sens, CampoCmp.PARAMETRO.nombre, parametro), si(sens, CampoCmp.DESDE.nombre, desde), si(sens, CampoCmp.HASTA.nombre, hasta), si(sens, CampoCmp.PUNTOS.nombre, puntos),
+        si(conv, R.string.inf_metodo, t(metodo.nombreRes())), si(conv && deriv, CampoCmp.PRECISION.nombre, precision),
+        si(conv, CampoCmp.NIVELES.nombre, niveles), si(conv, CampoCmp.INICIAL.nombre, inicial), si(conv, CampoCmp.EXACTO.nombre, exacto),
+    )
+}
+
+internal fun EntradaTresD.paraInforme(t: (Int) -> String): List<Pair<Int, String>> = if (tipo == TipoTresD.SUPERFICIE) listOf(
+    CampoTresD.FUNCION.nombre to funcion, CampoTresD.X_MIN.nombre to xMin, CampoTresD.X_MAX.nombre to xMax,
+    CampoTresD.Y_MIN.nombre to yMin, CampoTresD.Y_MAX.nombre to yMax, CampoTresD.MALLA.nombre to malla,
+) else listOf(
+    CampoTresD.FX.nombre to fx, CampoTresD.FY.nombre to fy, CampoTresD.FZ.nombre to fz,
+    CampoTresD.T0.nombre to t0, CampoTresD.T1.nombre to t1, CampoTresD.PUNTOS.nombre to puntos,
+)
+
+/** Una matriz del editor tal como se escribió: [[1, 2], [3, 4]]. */
+private fun GrillaMatriz.texto(): String = (0 until filas).joinToString(", ", "[", "]") { i ->
+    (0 until columnas).joinToString(", ", "[", "]") { j -> celdas[i * columnas + j].ifBlank { "0" } }
+}
+
+internal fun EntradaMatrices.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val usa = operacion.parametros
+    val fuente = ParametroId.VARIABLE_FUENTE in usa && variableFuente.isNotBlank()
+    return listOfNotNull(
+        if (fuente) R.string.mt_variable_fuente to variableFuente else R.string.mt_matriz_a to a.texto(),
+        si(ParametroId.MATRIZ_B in usa, R.string.mt_matriz_b, b.texto()), si(ParametroId.VECTOR_B in usa, R.string.mt_vector_b, b.texto()),
+        si(ParametroId.VECTOR_X in usa, if (operacion == MetodoId.SISTEMAS_DIAGNOSTICO) R.string.mt_x_diagnostico else R.string.mt_x0, c.texto()),
+        si(ParametroId.OMEGA in usa, R.string.mt_omega, omega), si(ParametroId.TOLERANCIA_RELATIVA in usa, R.string.mt_tolerancia, tolerancia),
+        si(ParametroId.MAX_ITERACIONES in usa, R.string.mt_max_iter, maxIteraciones), si(ParametroId.PERTURBACION in usa, R.string.mt_epsilon, epsilon),
+        si(ParametroId.SEMILLA in usa, R.string.mt_semilla, semilla), si(ParametroId.EXPONENTE_MATRIZ in usa, R.string.mt_exponente, exponente),
+        si(ParametroId.TIPO_NORMA in usa, R.string.mt_norma, t(when (norma) { TipoNorma.UNO -> R.string.mt_norma_1; TipoNorma.DOS -> R.string.mt_norma_2; TipoNorma.INFINITO -> R.string.mt_norma_inf; TipoNorma.FROBENIUS -> R.string.mt_norma_fro })),
+    )
+}

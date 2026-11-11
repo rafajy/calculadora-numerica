@@ -107,7 +107,7 @@ class PresentacionInterp(
 sealed interface SalidaInterp {
     data object Nada : SalidaInterp
     data class ErrorEntrada(val campo: CampoInterp, val motivo: Motivo) : SalidaInterp
-    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val presentacion: PresentacionInterp?) : SalidaInterp
+    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val presentacion: PresentacionInterp?, val entrada: EntradaInterp? = null) : SalidaInterp
 }
 
 data class EstadoInterp(val entrada: EntradaInterp = EntradaInterp(), val salida: SalidaInterp = SalidaInterp.Nada, val enCurso: Boolean = false)
@@ -362,7 +362,8 @@ class InterpolacionViewModel(private val sesion: SesionCalculo = SesionCalculo()
     fun cancelar() = ejecutor.cancelar()
 
     fun calcular() {
-        val (plan, fallo) = InterpreteInterp.planear(_estado.value.entrada, sesion.interprete.contexto, sesion.interprete::valorDe)
+        val entradaCalculo = _estado.value.entrada
+        val (plan, fallo) = InterpreteInterp.planear(entradaCalculo, sesion.interprete.contexto, sesion.interprete::valorDe)
         if (plan == null) {
             val f = checkNotNull(fallo)
             _estado.update { it.copy(salida = SalidaInterp.ErrorEntrada(f.campo, f.motivo), enCurso = false) }
@@ -383,7 +384,7 @@ class InterpolacionViewModel(private val sesion: SesionCalculo = SesionCalculo()
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
             _estado.update {
-                it.copy(salida = SalidaInterp.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, presentacion.get().takeIf { fin.resultado is Resultado.Exito }), enCurso = false)
+                it.copy(salida = SalidaInterp.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, presentacion.get().takeIf { fin.resultado is Resultado.Exito }, entrada = entradaCalculo), enCurso = false)
             }
         }
     }

@@ -68,7 +68,7 @@ sealed interface CampoMultiple {
 sealed interface SalidaMultiple {
     data object Nada : SalidaMultiple
     data class ErrorEntrada(val campo: CampoMultiple, val motivo: Motivo) : SalidaMultiple
-    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long) : SalidaMultiple
+    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val entrada: EntradaMultiple? = null) : SalidaMultiple
 }
 
 data class EstadoMultiple(val entrada: EntradaMultiple = EntradaMultiple(), val salida: SalidaMultiple = SalidaMultiple.Nada, val enCurso: Boolean = false)
@@ -149,7 +149,8 @@ class MultiplesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
     fun cancelar() = ejecutor.cancelar()
 
     fun calcular() {
-        val (plan, fallo) = InterpreteMultiple.planear(_estado.value.entrada, sesion.interprete.contexto)
+        val entradaCalculo = _estado.value.entrada
+        val (plan, fallo) = InterpreteMultiple.planear(entradaCalculo, sesion.interprete.contexto)
         if (plan == null) {
             val f = checkNotNull(fallo)
             _estado.update { it.copy(salida = SalidaMultiple.ErrorEntrada(f.campo, f.motivo), enCurso = false) }
@@ -161,7 +162,7 @@ class MultiplesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
         observador?.cancel()
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
-            _estado.update { it.copy(salida = SalidaMultiple.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L), enCurso = false) }
+            _estado.update { it.copy(salida = SalidaMultiple.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, entrada = entradaCalculo), enCurso = false) }
         }
     }
 }

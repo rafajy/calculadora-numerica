@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.dispersos
 
+import es.rafael.calcnumerica.nativa.ui.paraInforme
+import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -199,7 +202,7 @@ private fun Selector(titulo: String, actual: MetodoId, opciones: List<MetodoId>,
 
 @Composable
 private fun Resultados(s: SalidaDispersa.Terminada, guardar: AccionGuardar?) {
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_dp", guardar = guardar, resumirVectores = true)
+    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_dp", guardar = guardar, resumirVectores = true, informe = DatosInforme(R.string.mod_algebra_dispersa, s.entrada?.paraInforme(textosRecursos()).orEmpty()))
     s.info?.let { i ->
         val densidad = i.nnz.toDouble() / (i.filas.toDouble() * i.columnas)
         Text(

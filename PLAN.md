@@ -946,10 +946,47 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 4. **En las tablas, un dato ausente se muestra como «—»** (antes «NaN»).
 5. **Comparar y barrer son cálculos largos** (copia de recuperación antes), con el límite por omisión de 30 s y 10⁷ evaluaciones para todo el estudio.
 
-### [ ] 13C · Informes PDF (1-2)
+### [x] 13C · Informes PDF (1-2) — hecha el 2026-11-11
 - **Archivos:** `informes/{ModeloInforme,MaquetadorPdf,TablaPaginada,EscenaEnPdf}.kt`, botón en `ResultadoCard`.
 - **Pruebas:** paginación de tablas de 500 filas (instrumentada); PDF sin mapas de bits en gráficas (vectorial); tamaño A4; texto con ñ y acentos.
 - **APK:** informe de cualquier módulo.
+
+**Resultado de la fase 13C**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1937 pruebas en `:core` y 362 en `:app` (21 nuevas: maquetación, constructor del informe y datos de cada módulo); lint sin errores (20 avisos, ninguno nuevo); en dispositivo 257 de 257 en API 24 y en API 37 (`InformePdfTest` 4 y el botón en `RaicesUiTest`). En API 24 hay 4 pruebas omitidas, las de píxeles de API ≥ 26 de siempre.
+- **Botón «Informe PDF» en toda tarjeta de resultado** (`ResultadoCard`), en todos los módulos (y en el diagnóstico). Al pulsarlo:
+  - se arma el informe con el resultado que se ve;
+  - el selector de documentos del sistema pregunta dónde guardarlo (nombre propuesto: el del módulo, `raices_de_ecuaciones.pdf`);
+  - el PDF se escribe en segundo plano, página a página, sin permisos de almacenamiento ni de red;
+  - debajo del botón aparece «Generando el informe…» y, al terminar, «Informe guardado» o el motivo del error.
+- **Contenido** (`ConstructorInforme`):
+  - título (el módulo) y subtítulo (el método);
+  - **datos del problema**: los campos que usa el método elegido, tal como se escribieron;
+  - **resultado**: los escalares con toda la precisión y las tablas, matrices y vectores largos como tablas a 10 cifras, como en pantalla; si falló, el motivo y la mejor aproximación marcada como no convergida, nunca como resultado;
+  - **fiabilidad**: error estimado, residuo, iteraciones, evaluaciones, criterio de parada, método, comprobación posterior y tiempo;
+  - avisos, la tabla de iteraciones completa y las gráficas del módulo;
+  - notas propias: el orden observado en Raíces, la fórmula término a término en Interpolación;
+  - en cada página, al pie, «Calculadora Numérica · fecha» y «Página i de n».
+- **Los datos del problema son los del CÁLCULO**: cada módulo guarda en su resultado la entrada con que calculó (`Terminada.entrada`); si después se cambia el formulario, el informe no se descuadra (prueba en JVM).
+- **Maquetación** (`MaquetadorPdf`, `TablaPaginada`): geometría pura, probada en la JVM con un medidor de texto falso. En A4 (595 × 842 pt):
+  - párrafos ajustados por palabras (una palabra más larga que la línea se corta);
+  - los títulos de sección no se quedan solos al pie de una página, y una gráfica que no cabe pasa a la siguiente con su título;
+  - tablas con el ancho de columna de su texto más largo; si no caben, la letra baja de 8,5 a 6,5 pt y, si aún no caben, se parten en grupos de columnas que repiten la primera («columnas 2 a 5 de 20»);
+  - a lo alto, cada página repite la cabecera y el título con «(continúa)»;
+  - nada se sale de los márgenes (comprobado en cada operación de cada página).
+- **El PDF real** (`EscritorPdf` con `android.graphics.pdf.PdfDocument`, `InformePdfTest` en el dispositivo, leído de vuelta con `PdfRenderer`):
+  - un informe con una tabla de 500 filas sale en 10 páginas A4 de 595 × 842 pt, todas leíbles, y la primera tiene texto dibujado;
+  - **las gráficas son vectoriales**: el mismo `RenderizadorEscena` de la pantalla y el PNG dibuja sobre el lienzo de la página (`EscenaEnPdf`), el archivo no contiene ninguna imagen y la curva de 400 puntos está como cientos de trazos «lineto»;
+  - **ñ y acentos**: «ñÑáéíóúÁÉÍÓÚüÜ¿¡» y el título están en las tablas ToUnicode de las fuentes incrustadas, así que el texto del PDF se busca y se copia bien;
+  - revisado a ojo con `pdftoppm`.
+
+**Decisiones y desviaciones de 13C**
+1. **Un solo botón en la tarjeta de resultado**, no uno por pantalla: así cualquier resultado de cualquier módulo tiene informe. Cada pantalla le pasa sus datos y gráficas (`DatosInforme`); sin ellos (diagnóstico), el informe lleva solo el resultado.
+2. **Precisión**: los escalares van con los 17 dígitos; las tablas, con 10 cifras como en pantalla (la tabla con toda la precisión se exporta en CSV).
+3. **Tablas de más de 1000 filas** (un vector de 100 000 componentes de Álgebra dispersa) se recortan a las 500 primeras y las 500 últimas, con una línea que dice cuántas se omiten: el informe no tiene cientos de páginas.
+4. **Gráficas que entran**: las que el módulo dibuja con `PlotScene`; la 3D (su propio renderizador) no entra, el diagrama de fases sale con los dos primeros estados y la tabla de comparación de Comparaciones va como la tabla del resultado.
+5. **Datos del problema**: la etiqueta de cada campo es la de los mensajes de error («El extremo a», «La tolerancia absoluta»), y solo salen los campos que usa el método elegido. Las condiciones de contorno se escriben en notación matemática (y(a) = 0, y′(b) = 1).
+6. **Letras**: sans y sans negrita del sistema y monoespaciada para expresiones y números; `PdfDocument` las incrusta en subconjunto (Roboto como Type 3, la monoespaciada como TrueType; el informe de prueba de 10 páginas ocupa 124 KB) y `pdftotext` recupera el texto con ñ y acentos.
+7. **El selector de documentos real** no se puede manejar en las pruebas en emulador (como en 2C y 5B): se prueba el PDF por separado y que el botón esté; el recorrido completo hay que probarlo en el móvil.
 
 ### [ ] 14A · Fichas docentes (1-2)
 - **Archivos:** `res/raw/fichas.json`, `ui/docente/*`, `dominio/PasoAPaso.kt` (sobre `Traza`).

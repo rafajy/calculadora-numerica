@@ -91,6 +91,8 @@ sealed interface SalidaRaices {
         val graficoFuncion: PlotScene?,
         /** El orden de convergencia observado (solo métodos iterativos de una raíz con suficientes iterados). */
         val orden: OrdenObservado? = null,
+        /** La entrada con que se calculó (para el informe PDF: el formulario puede haber cambiado después). */
+        val entrada: EntradaRaices? = null,
     ) : SalidaRaices
 }
 
@@ -232,7 +234,7 @@ class RaicesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vie
             val extras = withContext(Dispatchers.Default) { graficos(plan, fin.resultado) }
             _estado.update {
                 it.copy(
-                    salida = SalidaRaices.Terminada(fin.resultado, plan.metodo, (System.nanoTime() - inicioNs) / 1_000_000L, extras.residuo, extras.funcion, extras.orden),
+                    salida = SalidaRaices.Terminada(fin.resultado, plan.metodo, (System.nanoTime() - inicioNs) / 1_000_000L, extras.residuo, extras.funcion, extras.orden, entrada = entrada),
                     enCurso = false,
                 )
             }

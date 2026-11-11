@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.comparaciones
 
+import es.rafael.calcnumerica.nativa.ui.paraInforme
+import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -196,7 +199,13 @@ private fun Resultados(s: SalidaCmp.Terminada, guardar: AccionGuardar?) {
         }
         else -> Unit
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_cp", guardar = guardar)
+    val grafico = when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+        is Sensibilidad -> GraficosLaboratorio.sensibilidad(v)?.let { R.string.cp_grafica_sensibilidad to it }
+        is EstudioConvergencia -> GraficosLaboratorio.convergencia(v)?.let { R.string.cp_grafica_convergencia to it }
+        else -> null
+    }
+    val informe = DatosInforme(R.string.mod_comparaciones, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(grafico))
+    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_cp", guardar = guardar, informe = informe)
 }
 
 @Composable

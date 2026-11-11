@@ -88,7 +88,7 @@ class PresentacionContorno(val escena: PlotScene?, val tabla: Valor.Tabla)
 sealed interface SalidaContorno {
     data object Nada : SalidaContorno
     data class ErrorEntrada(val campo: CampoContorno, val motivo: Motivo) : SalidaContorno
-    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val presentacion: PresentacionContorno?) : SalidaContorno
+    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val presentacion: PresentacionContorno?, val entrada: EntradaContorno? = null) : SalidaContorno
 }
 
 data class EstadoContorno(val entrada: EntradaContorno = EntradaContorno(), val salida: SalidaContorno = SalidaContorno.Nada, val enCurso: Boolean = false)
@@ -193,7 +193,8 @@ class ContornoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : V
     fun cancelar() = ejecutor.cancelar()
 
     fun calcular() {
-        val (plan, fallo) = InterpreteContorno.planear(_estado.value.entrada, sesion.interprete.contexto)
+        val entradaCalculo = _estado.value.entrada
+        val (plan, fallo) = InterpreteContorno.planear(entradaCalculo, sesion.interprete.contexto)
         if (plan == null) {
             val f = checkNotNull(fallo)
             _estado.update { it.copy(salida = SalidaContorno.ErrorEntrada(f.campo, f.motivo), enCurso = false) }
@@ -214,7 +215,7 @@ class ContornoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : V
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
             _estado.update {
-                it.copy(salida = SalidaContorno.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, presentacion.get().takeIf { fin.resultado is Resultado.Exito }), enCurso = false)
+                it.copy(salida = SalidaContorno.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, presentacion.get().takeIf { fin.resultado is Resultado.Exito }, entrada = entradaCalculo), enCurso = false)
             }
         }
     }

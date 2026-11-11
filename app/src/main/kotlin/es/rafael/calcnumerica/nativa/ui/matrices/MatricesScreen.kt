@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.matrices
 
+import es.rafael.calcnumerica.nativa.ui.paraInforme
+import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -284,7 +287,8 @@ private fun SelectorOperacion(operacion: MetodoId, operaciones: List<MetodoId>, 
 /** El resultado: la tarjeta de siempre y, de cada salida que es una matriz, su rejilla con «Usar como A». */
 @Composable
 private fun Resultados(s: SalidaMatrices.Terminada, guardar: AccionGuardar?, onUsarComoA: (Valor.Matriz) -> Unit, onUsarComoX: (Valor.Vector) -> Unit) {
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_mt", guardar = guardar, resumirMatrices = true)
+    val modulo = if (s.metodo in METODOS_SISTEMAS_PUBLICOS) R.string.mod_sistemas else R.string.mod_matrices
+    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_mt", guardar = guardar, resumirMatrices = true, informe = DatosInforme(modulo, s.entrada?.paraInforme(textosRecursos()).orEmpty()))
     val exito = s.resultado as? Resultado.Exito<ConSalidas> ?: return
     val valor = exito.valor
     if (valor is ComparacionDescomposiciones) TablaDescomposiciones(valor, Modifier.padding(top = 4.dp))

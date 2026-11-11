@@ -92,7 +92,7 @@ data class InfoDispersa(val filas: Int, val columnas: Int, val nnz: Int, val cel
 sealed interface SalidaDispersa {
     data object Nada : SalidaDispersa
     data class ErrorEntrada(val error: ErrorEntradaDispersa) : SalidaDispersa
-    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val info: InfoDispersa?, val errorConocido: Double?) : SalidaDispersa
+    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val info: InfoDispersa?, val errorConocido: Double?, val entrada: EntradaDispersa? = null) : SalidaDispersa
 }
 
 data class EstadoDispersos(val entrada: EntradaDispersa = EntradaDispersa(), val salida: SalidaDispersa = SalidaDispersa.Nada, val enCurso: Boolean = false)
@@ -262,7 +262,7 @@ class DispersosViewModel(private val sesion: SesionCalculo = SesionCalculo(), op
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
             val conocido = if (plan.origenB == OrigenB.SOLUCION_UNOS) errorFrenteAUnos(fin.resultado) else null
-            _estado.update { it.copy(salida = SalidaDispersa.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, info.get(), conocido), enCurso = false) }
+            _estado.update { it.copy(salida = SalidaDispersa.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, info.get(), conocido, entrada = entrada), enCurso = false) }
         }
     }
 

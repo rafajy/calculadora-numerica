@@ -56,6 +56,20 @@ object Documentos {
         }
     }
 
+    /** Escribe en el documento elegido lo que [escribir] mande al flujo (un PDF, que se genera página a página), sustituyendo lo que hubiera. */
+    fun escribirCon(resolver: ContentResolver, uri: Uri, escribir: (java.io.OutputStream) -> Unit) {
+        try {
+            val salida = resolver.openOutputStream(uri, "wt") ?: throw ArchivoNoLegible("no se pudo abrir el archivo para escribir")
+            salida.use { escribir(it) }
+        } catch (e: ArchivoNoLegible) {
+            throw e
+        } catch (e: IOException) {
+            throw ArchivoNoLegible("no se pudo guardar el archivo (${e.message ?: "error de escritura"})", e)
+        } catch (e: SecurityException) {
+            throw ArchivoNoLegible("no se tiene permiso para escribir el archivo", e)
+        }
+    }
+
     /** Lee como mucho [maxBytes]; un byte más es «demasiado grande» (se corta sin cargar el resto en memoria). */
     internal fun leerLimitado(entrada: java.io.InputStream, maxBytes: Int): ByteArray {
         val salida = ByteArrayOutputStream()

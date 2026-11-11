@@ -153,7 +153,7 @@ data class ErrorEntradaMatriz(val destino: Destino?, val fila: Int, val columna:
 sealed interface SalidaMatrices {
     data object Nada : SalidaMatrices
     data class ErrorEntrada(val error: ErrorEntradaMatriz) : SalidaMatrices
-    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val matriz: Valor.Matriz? = null) : SalidaMatrices
+    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val matriz: Valor.Matriz? = null, val entrada: EntradaMatrices? = null) : SalidaMatrices
 }
 
 data class EstadoMatrices(val entrada: EntradaMatrices = EntradaMatrices(), val salida: SalidaMatrices = SalidaMatrices.Nada, val enCurso: Boolean = false, val mensaje: String? = null)
@@ -410,7 +410,7 @@ class MatricesViewModel(
         observador?.cancel()
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
-            _estado.update { it.copy(salida = SalidaMatrices.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, plan.a), enCurso = false) }
+            _estado.update { it.copy(salida = SalidaMatrices.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, plan.a, entrada = entrada), enCurso = false) }
         }
     }
 }

@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.contorno
 
+import es.rafael.calcnumerica.nativa.ui.paraInforme
+import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -177,7 +180,8 @@ private fun textoDelError(e: SalidaContorno.ErrorEntrada): String {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Resultados(s: SalidaContorno.Terminada, guardar: AccionGuardar?) {
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ct", guardar = guardar)
+    val informe = DatosInforme(R.string.mod_contorno, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(s.presentacion?.escena?.let { R.string.ct_grafica to it }))
+    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ct", guardar = guardar, informe = informe)
     val p = s.presentacion ?: return
     p.escena?.let {
         Text(stringResource(R.string.ct_grafica), style = MaterialTheme.typography.titleSmall)

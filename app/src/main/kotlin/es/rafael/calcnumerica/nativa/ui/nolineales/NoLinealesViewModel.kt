@@ -75,7 +75,7 @@ data class ErrorEntradaNoLineal(val campo: CampoNoLineal, val motivo: Motivo)
 sealed interface SalidaNoLineal {
     data object Nada : SalidaNoLineal
     data class ErrorEntrada(val error: ErrorEntradaNoLineal) : SalidaNoLineal
-    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long) : SalidaNoLineal
+    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val entrada: EntradaNoLineal? = null) : SalidaNoLineal
 }
 
 data class EstadoNoLineales(val entrada: EntradaNoLineal = EntradaNoLineal(), val salida: SalidaNoLineal = SalidaNoLineal.Nada, val enCurso: Boolean = false)
@@ -193,7 +193,8 @@ class NoLinealesViewModel(private val sesion: SesionCalculo = SesionCalculo(), o
     }
 
     fun calcular() {
-        val (plan, fallo) = InterpreteNoLineales.planear(_estado.value.entrada, sesion.interprete.contexto)
+        val entradaCalculo = _estado.value.entrada
+        val (plan, fallo) = InterpreteNoLineales.planear(entradaCalculo, sesion.interprete.contexto)
         if (plan == null) {
             _estado.update { it.copy(salida = SalidaNoLineal.ErrorEntrada(checkNotNull(fallo)), enCurso = false) }
             return
@@ -204,7 +205,7 @@ class NoLinealesViewModel(private val sesion: SesionCalculo = SesionCalculo(), o
         observador?.cancel()
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
-            _estado.update { it.copy(salida = SalidaNoLineal.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L), enCurso = false) }
+            _estado.update { it.copy(salida = SalidaNoLineal.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, entrada = entradaCalculo), enCurso = false) }
         }
     }
 }

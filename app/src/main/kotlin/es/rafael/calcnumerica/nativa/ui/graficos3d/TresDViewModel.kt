@@ -60,7 +60,7 @@ enum class CampoTresD(@StringRes val nombre: Int) {
 sealed interface SalidaTresD {
     data object Nada : SalidaTresD
     data class ErrorEntrada(val campo: CampoTresD, val motivo: Motivo) : SalidaTresD
-    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long) : SalidaTresD
+    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val entrada: EntradaTresD? = null) : SalidaTresD
 }
 
 /** [camara]: la vista actual (se gira y se acerca con los dedos sin volver a muestrear). */
@@ -149,7 +149,8 @@ class TresDViewModel(private val sesion: SesionCalculo = SesionCalculo()) : View
     fun cancelar() = ejecutor.cancelar()
 
     fun calcular() {
-        val (plan, fallo) = InterpreteTresD.planear(_estado.value.entrada, sesion.interprete.contexto)
+        val entradaCalculo = _estado.value.entrada
+        val (plan, fallo) = InterpreteTresD.planear(entradaCalculo, sesion.interprete.contexto)
         if (plan == null) {
             val f = checkNotNull(fallo)
             _estado.update { it.copy(salida = SalidaTresD.ErrorEntrada(f.campo, f.motivo), enCurso = false) }
@@ -162,7 +163,7 @@ class TresDViewModel(private val sesion: SesionCalculo = SesionCalculo()) : View
         observador?.cancel()
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
-            _estado.update { it.copy(salida = SalidaTresD.Terminada(metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L), enCurso = false) }
+            _estado.update { it.copy(salida = SalidaTresD.Terminada(metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, entrada = entradaCalculo), enCurso = false) }
         }
     }
 }

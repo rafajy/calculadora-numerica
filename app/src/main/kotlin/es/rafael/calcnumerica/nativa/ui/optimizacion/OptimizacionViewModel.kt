@@ -136,7 +136,7 @@ sealed interface SalidaOptimizacion {
     data object Nada : SalidaOptimizacion
     data class ErrorEntrada(val error: ErrorEntradaOptimizacion) : SalidaOptimizacion
     /** [escena]: la gráfica del resultado (curvas de nivel con la trayectoria si hay dos variables, el frente de Pareto, f*(p)…), o `null`. */
-    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val escena: PlotScene? = null) : SalidaOptimizacion
+    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val escena: PlotScene? = null, val entrada: EntradaOptimizacion? = null) : SalidaOptimizacion
 }
 
 data class EstadoOptimizacion(val entrada: EntradaOptimizacion = EntradaOptimizacion(), val salida: SalidaOptimizacion = SalidaOptimizacion.Nada, val enCurso: Boolean = false)
@@ -364,7 +364,8 @@ class OptimizacionViewModel(private val sesion: SesionCalculo = SesionCalculo(),
     }
 
     fun calcular() {
-        val (plan, fallo) = InterpreteOptimizacion.planear(_estado.value.entrada, sesion.interprete.contexto)
+        val entradaCalculo = _estado.value.entrada
+        val (plan, fallo) = InterpreteOptimizacion.planear(entradaCalculo, sesion.interprete.contexto)
         if (plan == null) {
             _estado.update { it.copy(salida = SalidaOptimizacion.ErrorEntrada(checkNotNull(fallo)), enCurso = false) }
             return
@@ -377,7 +378,7 @@ class OptimizacionViewModel(private val sesion: SesionCalculo = SesionCalculo(),
         observador?.cancel()
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
-            _estado.update { it.copy(salida = SalidaOptimizacion.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, escena.get()), enCurso = false) }
+            _estado.update { it.copy(salida = SalidaOptimizacion.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, escena.get(), entrada = entradaCalculo), enCurso = false) }
         }
     }
 }

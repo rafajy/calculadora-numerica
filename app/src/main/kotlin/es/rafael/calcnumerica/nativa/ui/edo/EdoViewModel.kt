@@ -109,7 +109,7 @@ class PresentacionEdo(
 sealed interface SalidaEdo {
     data object Nada : SalidaEdo
     data class ErrorEntrada(val campo: CampoEdo, val motivo: Motivo) : SalidaEdo
-    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val presentacion: PresentacionEdo?) : SalidaEdo
+    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val presentacion: PresentacionEdo?, val entrada: EntradaEdo? = null) : SalidaEdo
 }
 
 /** [estados]: los estados que salen de las ecuaciones escritas (para saber en qué orden van las condiciones iniciales), o `null`. */
@@ -241,7 +241,8 @@ class EdoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewMo
     fun cancelar() = ejecutor.cancelar()
 
     fun calcular() {
-        val (plan, fallo) = InterpreteEdo.planear(_estado.value.entrada, sesion.interprete.contexto)
+        val entradaCalculo = _estado.value.entrada
+        val (plan, fallo) = InterpreteEdo.planear(entradaCalculo, sesion.interprete.contexto)
         if (plan == null) {
             val f = checkNotNull(fallo)
             _estado.update { it.copy(salida = SalidaEdo.ErrorEntrada(f.campo, f.motivo), enCurso = false) }
@@ -263,7 +264,7 @@ class EdoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewMo
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
             _estado.update {
-                it.copy(salida = SalidaEdo.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, presentacion.get().takeIf { fin.resultado is Resultado.Exito }), enCurso = false)
+                it.copy(salida = SalidaEdo.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, presentacion.get().takeIf { fin.resultado is Resultado.Exito }, entrada = entradaCalculo), enCurso = false)
             }
         }
     }

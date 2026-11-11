@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.nolineales
 
+import es.rafael.calcnumerica.nativa.ui.paraInforme
+import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -148,7 +151,7 @@ private fun Selector(titulo: String, actual: MetodoId, opciones: List<MetodoId>,
 
 @Composable
 private fun Resultados(s: SalidaNoLineal.Terminada, guardar: AccionGuardar?) {
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_nl", guardar = guardar)
+    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_nl", guardar = guardar, informe = DatosInforme(R.string.mod_sistemas, s.entrada?.paraInforme(textosRecursos()).orEmpty()))
     val exito = s.resultado as? Resultado.Exito<ConSalidas> ?: return
     (exito.valor as? ComparacionNoLineales)?.let { TablaNoLineales(it, Modifier.padding(top = 4.dp)) }
     val tabla = exito.valor.salidas().firstNotNullOfOrNull { it.valor as? Valor.Tabla }

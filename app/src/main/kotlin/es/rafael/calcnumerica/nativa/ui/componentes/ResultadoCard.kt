@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -24,6 +25,9 @@ import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.csv.CsvEscritor
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.informes.ConstructorInforme
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
+import es.rafael.calcnumerica.nativa.informes.TextosInforme
 import es.rafael.calcnumerica.nativa.ui.aTexto
 import es.rafael.calcnumerica.nativa.ui.comoTexto
 import es.rafael.calcnumerica.nativa.ui.comoTextoResumido
@@ -58,6 +62,8 @@ fun ResultadoCard(
     resumirMatrices: Boolean = false,
     /** Los vectores largos se resumen con sus primeros y últimos elementos (sistemas dispersos: cientos de miles de componentes). */
     resumirVectores: Boolean = false,
+    /** Lo que el módulo añade al informe PDF (su nombre, los datos usados y sus gráficas); sin él, el informe lleva solo el resultado. */
+    informe: DatosInforme? = null,
 ) {
     var guardando by remember { mutableStateOf<Valor?>(null) }
     val exito = resultado is Resultado.Exito
@@ -134,6 +140,11 @@ fun ResultadoCard(
                 for (aviso in resultado.avisos) Text(aviso.mensaje)
             }
             duracionMs?.let { Text(stringResource(R.string.res_tiempo, (it / 1000.0).conDecimales(2))) }
+            // todo resultado, de cualquier módulo, se puede guardar como informe (SPEC §15)
+            val recursos = LocalResources.current
+            BotonInformePdf("boton_pdf$sufijo") {
+                ConstructorInforme.construir(resultado, duracionMs, informe, TextosInforme.deRecursos(recursos), fechaInforme())
+            }
         }
     }
     val valorAGuardar = guardando
@@ -146,7 +157,7 @@ fun ResultadoCard(
     }
 }
 
-private fun OrigenError.textoRes(): Int = when (this) {
+internal fun OrigenError.textoRes(): Int = when (this) {
     OrigenError.DIFERENCIA_ENTRE_MALLAS -> R.string.origen_diferencia_entre_mallas
     OrigenError.DIFERENCIA_ENTRE_METODOS -> R.string.origen_diferencia_entre_metodos
     OrigenError.EMBEBIDO -> R.string.origen_embebido

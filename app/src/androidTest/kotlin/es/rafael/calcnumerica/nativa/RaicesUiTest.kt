@@ -64,6 +64,8 @@ class RaicesUiTest {
         regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("rz_grafica_residuo").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("rz_grafica_funcion").performScrollTo().assertIsDisplayed()
+        // todo resultado tiene su informe PDF (el selector de documentos del sistema no se puede manejar aquí)
+        regla.onNodeWithTag("boton_pdf_rz").performScrollTo().assertIsDisplayed()
     }
 
     @Test

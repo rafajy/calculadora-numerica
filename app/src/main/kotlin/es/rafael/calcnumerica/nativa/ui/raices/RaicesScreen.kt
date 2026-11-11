@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.raices
 
+import es.rafael.calcnumerica.nativa.ui.paraInforme
+import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -147,8 +150,7 @@ fun RaicesContenido(
 @Composable
 private fun Resultados(s: SalidaRaices.Terminada, guardar: AccionGuardar?) {
     val todas = s.metodo == MetodoId.TODAS_LAS_RAICES
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_rz", guardar = guardar)
-    s.orden?.let { o ->
+    val ordenTexto = s.orden?.let { o ->
         val tipo = when (o.tipo) {
             TipoConvergencia.LINEAL -> R.string.rz_orden_lineal
             TipoConvergencia.SUPERLINEAL -> R.string.rz_orden_superlineal
@@ -156,8 +158,12 @@ private fun Resultados(s: SalidaRaices.Terminada, guardar: AccionGuardar?) {
             TipoConvergencia.CUBICA_O_MAS -> R.string.rz_orden_cubica
             else -> R.string.rz_orden_no_converge
         }
-        Text(stringResource(R.string.rz_orden, o.orden.formatoOrden(), stringResource(tipo)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("rz_orden"))
+        stringResource(R.string.rz_orden, o.orden.formatoOrden(), stringResource(tipo))
     }
+    val graficos = listOfNotNull(s.graficoResiduo?.let { R.string.rz_grafica_residuo to it }, s.graficoFuncion?.let { (if (todas) R.string.rz_grafica_todas else R.string.rz_grafica_funcion) to it })
+    val informe = DatosInforme(R.string.mod_raices, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficos, listOfNotNull(ordenTexto))
+    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_rz", guardar = guardar, informe = informe)
+    ordenTexto?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("rz_orden")) }
     s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
         TituloTraza(traza.filas.size, raices = todas)
         TablaTraza(traza)

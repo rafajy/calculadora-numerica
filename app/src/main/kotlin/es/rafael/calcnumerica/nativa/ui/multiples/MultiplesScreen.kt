@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.multiples
 
+import es.rafael.calcnumerica.nativa.ui.paraInforme
+import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -142,7 +145,7 @@ fun MultiplesContenido(
                 OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("mu_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
             }
             (estado.salida as? SalidaMultiple.Terminada)?.let { s ->
-                ResultadoCard(s.resultado, s.duracionMs, sufijo = "_mu", guardar = guardar)
+                ResultadoCard(s.resultado, s.duracionMs, sufijo = "_mu", guardar = guardar, informe = DatosInforme(R.string.mod_integrales_multiples, s.entrada?.paraInforme(textosRecursos()).orEmpty()))
                 s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let {
                     Text(stringResource(R.string.mu_tabla_mallas), style = MaterialTheme.typography.titleSmall)
                     TablaTraza(it, Modifier.testTag("mu_mallas"), primeraEntera = true, maxFilas = 30)

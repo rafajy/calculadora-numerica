@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.interpolacion
 
+import es.rafael.calcnumerica.nativa.ui.paraInforme
+import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.foundation.horizontalScroll
@@ -237,7 +240,10 @@ private fun textoDelError(e: SalidaInterp.ErrorEntrada): String {
 
 @Composable
 private fun Resultados(s: SalidaInterp.Terminada, guardar: AccionGuardar?, acciones: AccionesInterp?) {
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ip", guardar = guardar, resumirVectores = true)
+    val pr = s.presentacion
+    val graficos = listOfNotNull(pr?.escena?.let { (if (pr.parametros.isEmpty()) R.string.ip_grafica else R.string.ip_grafica_ajuste) to it }, pr?.escenaResiduos?.let { R.string.ip_grafica_residuos to it })
+    val informe = DatosInforme(R.string.mod_interpolacion, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficos, pr?.formula.orEmpty())
+    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ip", guardar = guardar, resumirVectores = true, informe = informe)
     val p = s.presentacion ?: return
     var guardandoFuncion by remember { mutableStateOf(false) }
     var copiado by remember(s) { mutableStateOf(false) }

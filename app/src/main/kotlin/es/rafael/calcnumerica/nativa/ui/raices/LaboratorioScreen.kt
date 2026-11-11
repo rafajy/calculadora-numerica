@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.raices
 
+import es.rafael.calcnumerica.nativa.ui.paraInforme
+import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -164,7 +167,8 @@ private fun textoDelErrorLab(e: SalidaLab.ErrorEntrada): String {
 
 @Composable
 private fun Resultados(s: SalidaLab.Terminada, guardar: AccionGuardar?) {
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_lab", guardar = guardar)
+    val informe = DatosInforme(R.string.mod_laboratorios, s.entrada?.paraInforme(textosRecursos()).orEmpty(), s.graficos.map { it.titulo to it.escena })
+    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_lab", guardar = guardar, informe = informe)
     val valor = (s.resultado as? es.rafael.calcnumerica.core.common.Resultado.Exito<*>)?.valor
     when (valor) {
         is ComparacionRaices -> {

@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.edo
 
+import es.rafael.calcnumerica.nativa.ui.paraInforme
+import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
@@ -194,7 +197,9 @@ private fun textoDelError(e: SalidaEdo.ErrorEntrada): String {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?) {
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ed", guardar = guardar, resumirVectores = true)
+    val graficos = listOfNotNull(s.presentacion?.escena?.let { R.string.ed_grafica to it }, s.presentacion?.solucion?.takeIf { it.nombres.size >= 2 }?.let { sol -> GraficosEdo.fases(sol, 0, 1)?.let { R.string.ed_fases to it } })
+    val informe = DatosInforme(R.string.mod_edo, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficos)
+    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ed", guardar = guardar, resumirVectores = true, informe = informe)
     val p = s.presentacion ?: return
     p.comparativa?.let {
         Text(stringResource(R.string.ed_tabla_comparativa), style = MaterialTheme.typography.titleSmall)

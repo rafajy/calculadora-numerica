@@ -71,8 +71,11 @@ fun BotonExportarCsv(nombreArchivo: String, etiquetaTest: String = "boton_export
 }
 
 /** Un nombre de archivo razonable a partir de un título («raíz de referencia» → «raiz_de_referencia.csv»). */
-fun nombreArchivoCsv(titulo: String): String {
+fun nombreArchivoCsv(titulo: String): String = nombreArchivo(titulo, "csv", "tabla")
+
+/** «Raíces de ecuaciones» → «raices_de_ecuaciones.[extension]» (sin acentos ni símbolos, como mucho 40 caracteres). */
+fun nombreArchivo(titulo: String, extension: String, porOmision: String): String {
     val base = java.text.Normalizer.normalize(titulo, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
         .lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').take(40)
-    return (base.ifEmpty { "tabla" }) + ".csv"
+    return (base.ifEmpty { porOmision }) + "." + extension
 }

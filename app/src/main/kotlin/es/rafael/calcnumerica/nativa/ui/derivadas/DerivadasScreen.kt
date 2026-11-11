@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.derivadas
 
+import es.rafael.calcnumerica.nativa.ui.paraInforme
+import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -156,7 +159,8 @@ private fun textoDelError(e: SalidaDeriv.ErrorEntrada): String {
 
 @Composable
 private fun Resultados(s: SalidaDeriv.Terminada, guardar: AccionGuardar?) {
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_dv", guardar = guardar)
+    val informe = DatosInforme(R.string.mod_derivadas, s.entrada?.paraInforme(textosRecursos()).orEmpty(), s.graficos.map { it.titulo to it.escena })
+    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_dv", guardar = guardar, informe = informe)
     val exito = s.resultado as? Resultado.Exito<*>
     val valor = exito?.valor
     when {

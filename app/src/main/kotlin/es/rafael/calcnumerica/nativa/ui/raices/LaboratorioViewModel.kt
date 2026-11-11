@@ -87,7 +87,7 @@ class GraficoLab(@StringRes val titulo: Int, val escena: PlotScene, val etiqueta
 sealed interface SalidaLab {
     data object Nada : SalidaLab
     data class ErrorEntrada(val campo: CampoLab, val motivo: Motivo) : SalidaLab
-    data class Terminada(val modo: ModoLab, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val graficos: List<GraficoLab>) : SalidaLab
+    data class Terminada(val modo: ModoLab, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val graficos: List<GraficoLab>, val entrada: EntradaLab? = null) : SalidaLab
 }
 
 data class EstadoLab(val entrada: EntradaLab = EntradaLab(), val salida: SalidaLab = SalidaLab.Nada, val enCurso: Boolean = false)
@@ -242,7 +242,7 @@ class LaboratorioViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
             val graficos = withContext(Dispatchers.Default) { graficos(fin.resultado) }
-            _estado.update { it.copy(salida = SalidaLab.Terminada(entrada.modo, fin.resultado, (System.nanoTime() - inicioNs) / 1_000_000L, graficos), enCurso = false) }
+            _estado.update { it.copy(salida = SalidaLab.Terminada(entrada.modo, fin.resultado, (System.nanoTime() - inicioNs) / 1_000_000L, graficos, entrada = entrada), enCurso = false) }
         }
     }
 

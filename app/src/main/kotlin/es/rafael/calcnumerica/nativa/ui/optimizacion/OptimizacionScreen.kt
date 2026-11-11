@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.optimizacion
 
+import es.rafael.calcnumerica.nativa.ui.paraInforme
+import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -177,7 +180,14 @@ private fun Selector(titulo: String, actual: MetodoId, opciones: List<MetodoId>,
 
 @Composable
 private fun Resultados(s: SalidaOptimizacion.Terminada, guardar: AccionGuardar?) {
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ot", guardar = guardar)
+    val tituloGrafica = when {
+        esPareto(s.metodo) -> R.string.ot_grafica_pareto
+        s.metodo == MetodoId.OPT_SENSIBILIDAD -> R.string.ot_grafica_sensibilidad
+        s.metodo == MetodoId.OPT_MULTINICIO -> R.string.ot_grafica_multinicio
+        else -> R.string.ot_grafica_curvas
+    }
+    val informe = DatosInforme(R.string.mod_optimizacion, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(s.escena?.let { tituloGrafica to it }))
+    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ot", guardar = guardar, informe = informe)
     val exito = s.resultado as? Resultado.Exito<ConSalidas> ?: return
     (exito.valor as? ResultadoOptimizacion)?.clasificacion?.let { tipo ->
         val nombre = when (tipo) {
@@ -210,12 +220,7 @@ private fun Resultados(s: SalidaOptimizacion.Terminada, guardar: AccionGuardar?)
         }
     }
     s.escena?.let { escena ->
-        val descripcion = when {
-            esPareto(s.metodo) -> R.string.ot_grafica_pareto
-            s.metodo == MetodoId.OPT_SENSIBILIDAD -> R.string.ot_grafica_sensibilidad
-            s.metodo == MetodoId.OPT_MULTINICIO -> R.string.ot_grafica_multinicio
-            else -> R.string.ot_grafica_curvas
-        }
+        val descripcion = tituloGrafica
         Text(stringResource(descripcion), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
         LinePlot(escena, stringResource(descripcion), Modifier.fillMaxWidth().testTag("ot_grafica"), alto = 280.dp)
     }

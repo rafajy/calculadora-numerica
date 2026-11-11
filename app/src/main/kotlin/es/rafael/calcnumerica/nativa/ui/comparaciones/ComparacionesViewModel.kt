@@ -121,7 +121,7 @@ enum class CampoCmp(@StringRes val nombre: Int) {
 sealed interface SalidaCmp {
     data object Nada : SalidaCmp
     data class ErrorEntrada(val campo: CampoCmp, val motivo: Motivo) : SalidaCmp
-    data class Terminada(val herramienta: Herramienta, val area: AreaCmp, val resultado: Resultado<ConSalidas>, val duracionMs: Long) : SalidaCmp
+    data class Terminada(val herramienta: Herramienta, val area: AreaCmp, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val entrada: EntradaCmp? = null) : SalidaCmp
 }
 
 data class EstadoCmp(val entrada: EntradaCmp = EntradaCmp(), val salida: SalidaCmp = SalidaCmp.Nada, val enCurso: Boolean = false)
@@ -450,7 +450,7 @@ class ComparacionesViewModel(private val sesion: SesionCalculo = SesionCalculo()
         observador?.cancel()
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
-            _estado.update { it.copy(salida = SalidaCmp.Terminada(e.herramienta, e.area, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L), enCurso = false) }
+            _estado.update { it.copy(salida = SalidaCmp.Terminada(e.herramienta, e.area, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, entrada = e), enCurso = false) }
         }
     }
 }

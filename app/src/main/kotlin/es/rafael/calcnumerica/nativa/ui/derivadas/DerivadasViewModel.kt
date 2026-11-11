@@ -94,6 +94,8 @@ sealed interface SalidaDeriv {
         val graficos: List<GraficoDeriv>,
         /** Nombres de las columnas (variables) para mostrar un jacobiano o una hessiana. */
         val variables: List<String> = emptyList(),
+        /** La entrada con que se calculó (para el informe PDF: el formulario puede haber cambiado después). */
+        val entrada: EntradaDeriv? = null,
     ) : SalidaDeriv
 }
 
@@ -276,7 +278,7 @@ class DerivadasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
             val graficos = withContext(Dispatchers.Default) { graficos(plan, fin.resultado) }
             _estado.update {
-                it.copy(salida = SalidaDeriv.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicioNs) / 1_000_000L, graficos, plan.variables), enCurso = false)
+                it.copy(salida = SalidaDeriv.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicioNs) / 1_000_000L, graficos, plan.variables, entrada = entrada), enCurso = false)
             }
         }
     }

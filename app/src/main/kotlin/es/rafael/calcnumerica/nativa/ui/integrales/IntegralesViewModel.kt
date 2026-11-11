@@ -87,7 +87,7 @@ class GraficoInteg(@StringRes val titulo: Int, val escena: PlotScene, val etique
 sealed interface SalidaInteg {
     data object Nada : SalidaInteg
     data class ErrorEntrada(val campo: CampoInteg, val motivo: Motivo) : SalidaInteg
-    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val graficos: List<GraficoInteg>) : SalidaInteg
+    data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val graficos: List<GraficoInteg>, val entrada: EntradaInteg? = null) : SalidaInteg
 }
 
 data class EstadoInteg(val entrada: EntradaInteg = EntradaInteg(), val salida: SalidaInteg = SalidaInteg.Nada, val enCurso: Boolean = false)
@@ -260,7 +260,7 @@ class IntegralesViewModel(private val sesion: SesionCalculo = SesionCalculo()) :
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
             val graficos = withContext(Dispatchers.Default) { graficos(plan, fin.resultado) }
-            _estado.update { it.copy(salida = SalidaInteg.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicioNs) / 1_000_000L, graficos), enCurso = false) }
+            _estado.update { it.copy(salida = SalidaInteg.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicioNs) / 1_000_000L, graficos, entrada = entrada), enCurso = false) }
         }
     }
 

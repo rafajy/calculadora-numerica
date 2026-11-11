@@ -1306,4 +1306,35 @@
     <string name="cp_grafica_convergencia">Error frente a h en escala logarítmica, con la pendiente teórica discontinua</string>
     <string name="cp_tabla_sensibilidad">Tabla de sensibilidad</string>
     <string name="cp_tabla_convergencia">Tabla de convergencia · %1$s</string>
+    <!-- Informes PDF (fase 13C) -->
+    <string name="inf_boton">Informe PDF</string>
+    <string name="inf_generando">Generando el informe…</string>
+    <string name="inf_guardado">Informe guardado</string>
+    <string name="inf_error">No se pudo generar el informe: %1$s</string>
+    <string name="inf_titulo">Informe de cálculo</string>
+    <string name="inf_datos">Datos del problema</string>
+    <string name="inf_resultado">Resultado</string>
+    <string name="inf_sin_resultado">Sin resultado: el cálculo no terminó con éxito</string>
+    <string name="inf_fiabilidad">Fiabilidad del resultado</string>
+    <string name="inf_traza">Tabla de iteraciones</string>
+    <string name="inf_graficas">Gráficas</string>
+    <string name="inf_exacto">exacto</string>
+    <string name="inf_pie">Calculadora Numérica · %1$s</string>
+    <string name="inf_pagina">Página %1$d de %2$d</string>
+    <string name="inf_continua">%1$s (continúa)</string>
+    <string name="inf_continua_sin_titulo">(continúa)</string>
+    <string name="inf_columnas">columnas %1$d a %2$d de %3$d</string>
+    <string name="inf_filas_omitidas">Filas omitidas en el medio: %1$d (la tabla completa se puede exportar en CSV).</string>
+    <string name="inf_esquema">Esquema</string>
+    <string name="inf_oscilacion">Factor oscilante</string>
+    <string name="inf_metodo_base">Método base</string>
+    <string name="inf_puntos_gauss">Puntos de Gauss por variable</string>
+    <string name="inf_tolerancia_relativa">Tolerancia relativa</string>
+    <string name="inf_perdida">Pérdida robusta</string>
+    <string name="inf_matriz">Matriz</string>
+    <string name="inf_vector_b">Vector b</string>
+    <string name="inf_precondicionador">Precondicionador</string>
+    <string name="inf_metodo">Método</string>
+    <string name="inf_valor">Valor</string>
+    <string name="inf_unidad_destino">Convertir a</string>
 </resources>

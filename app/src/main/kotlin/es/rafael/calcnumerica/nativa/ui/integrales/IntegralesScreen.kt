@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.integrales
 
+import es.rafael.calcnumerica.nativa.ui.paraInforme
+import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -212,7 +215,8 @@ private fun textoDelError(e: SalidaInteg.ErrorEntrada): String {
 
 @Composable
 private fun Resultados(s: SalidaInteg.Terminada, guardar: AccionGuardar?, onExportarCsv: (() -> Unit)?) {
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ig", guardar = guardar)
+    val informe = DatosInforme(R.string.mod_integrales, s.entrada?.paraInforme(textosRecursos()).orEmpty(), s.graficos.map { it.titulo to it.escena })
+    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ig", guardar = guardar, informe = informe)
     if (onExportarCsv != null && s.metodo == MetodoId.INTEG_ACUMULADA && s.resultado is Resultado.Exito) {
         OutlinedButton(onClick = onExportarCsv, modifier = Modifier.fillMaxWidth().testTag("ig_exportar_csv")) { Text(stringResource(R.string.ig_exportar_csv)) }
     }

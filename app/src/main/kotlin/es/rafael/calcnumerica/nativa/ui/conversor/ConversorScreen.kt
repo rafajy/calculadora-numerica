@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.conversor
 
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -110,7 +111,7 @@ fun ConversorContenido(
                         )
                     }
                 }
-                ResultadoCard(r, s.duracionMs, sufijo = "_cv", guardar = guardar)
+                ResultadoCard(r, s.duracionMs, sufijo = "_cv", guardar = guardar, informe = DatosInforme(R.string.mod_conversor, listOf(R.string.inf_valor to "${s.valor.aTexto()} ${s.de.simbolo}", R.string.inf_unidad_destino to s.a.simbolo)))
                 if (s.todas.isNotEmpty()) {
                     Text(stringResource(R.string.cv_todas), style = MaterialTheme.typography.titleSmall)
                     for (f in s.todas) {

@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.graficos3d
 
+import es.rafael.calcnumerica.nativa.ui.paraInforme
+import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -162,7 +165,7 @@ fun TresDContenido(
                     }
                     Text(stringResource(R.string.td_gestos), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                ResultadoCard(s.resultado, s.duracionMs, sufijo = "_td", guardar = guardar)
+                ResultadoCard(s.resultado, s.duracionMs, sufijo = "_td", guardar = guardar, informe = DatosInforme(R.string.mod_graficos_3d, s.entrada?.paraInforme(textosRecursos()).orEmpty()))
             }
         }
     }
