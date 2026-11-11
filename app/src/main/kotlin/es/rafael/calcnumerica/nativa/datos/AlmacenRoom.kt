@@ -34,6 +34,7 @@ class AlmacenRoom(private val db: AppDatabase, private val reloj: () -> Long = S
             db.funciones().borrarTodas(id)
             db.recientes().borrarTodos(id)
             db.cuaderno().borrarTodas(id)
+            db.practicas().borrarDelProyecto(id)
             db.proyectos().borrar(id)
         }
     }
@@ -103,9 +104,23 @@ class AlmacenRoom(private val db: AppDatabase, private val reloj: () -> Long = S
         }
     }
 
+    private fun ProgresoPracticaEntidad.fila() = FilaProgreso(ejercicio, pregunta, respuesta, correcta, intentos, pistas, solucionVista, momento)
+
+    override suspend fun cargarProgreso(proyecto: Long, clave: String): List<FilaProgreso> = db.practicas().de(proyecto, clave).map { it.fila() }
+
+    override suspend fun guardarProgreso(proyecto: Long, clave: String, fila: FilaProgreso) = db.practicas().poner(
+        ProgresoPracticaEntidad(proyecto, clave, fila.ejercicio, fila.pregunta, fila.respuesta, fila.correcta, fila.intentos, fila.pistas, fila.solucionVista, fila.momento),
+    )
+
+    override suspend fun borrarProgreso(proyecto: Long, clave: String) = db.practicas().borrar(proyecto, clave)
+
+    override suspend fun progresoDelProyecto(proyecto: Long): Map<String, List<FilaProgreso>> =
+        db.practicas().todas(proyecto).groupBy({ it.clave }, { it.fila() })
+
     override suspend fun borrarTodo() {
         db.withTransaction {
             db.cuaderno().borrarTodasLasDeTodos()
+            db.practicas().borrarTodas()
             db.variables().borrarTodasLasDeTodos()
             db.funciones().borrarTodasLasDeTodos()
             db.recientes().borrarTodosLosDeTodos()

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.sesion
 
+import es.rafael.calcnumerica.nativa.datos.FilaProgreso
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.expr.DefinicionGuardada
@@ -373,6 +374,18 @@ class SesionCalculo(
         cerrojo.withLock { almacen.guardarCuaderno(idActivo, celdas) }
         _cuaderno.value = celdas
     }
+
+    // ---------- prácticas ----------
+
+    /** El progreso de la práctica [clave] en el proyecto abierto. */
+    suspend fun progresoPractica(clave: String): List<FilaProgreso> = cerrojo.withLock { almacen.cargarProgreso(idActivo, clave) }
+
+    suspend fun guardarProgresoPractica(clave: String, fila: FilaProgreso) = cerrojo.withLock { almacen.guardarProgreso(idActivo, clave, fila) }
+
+    suspend fun borrarProgresoPractica(clave: String) = cerrojo.withLock { almacen.borrarProgreso(idActivo, clave) }
+
+    /** Todo el progreso de prácticas del proyecto abierto, por práctica. */
+    suspend fun progresoPracticas(): Map<String, List<FilaProgreso>> = cerrojo.withLock { almacen.progresoDelProyecto(idActivo) }
 
     // ---------- copia de recuperación ----------
 

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa
 
+import es.rafael.calcnumerica.nativa.datos.FilaProgreso
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
@@ -22,7 +23,7 @@ import org.junit.runner.RunWith
  * `app/schemas/` (Room lo genera al compilar) y aquí se usa para crear la base de datos TAL COMO ESTABA en esa versión,
  * meterle datos y comprobar que la versión actual los lee. Con la versión 1 no hay migraciones todavía: se comprueba
  * que el esquema exportado es el que Room espera y que sus datos se leen. Al subir de versión: añadir aquí la prueba
- * de la migración N → N+1 (hay la 1 → 2 y la 2 → 3).
+ * de la migración N → N+1 (hay la 1 → 2, la 2 → 3 y la 3 → 4).
  */
 @RunWith(AndroidJUnit4::class)
 class MigracionesTest {
@@ -101,6 +102,35 @@ class MigracionesTest {
             val celdas = listOf(CeldaGuardada(TipoCelda.NOTA, "título ñ"), CeldaGuardada(TipoCelda.EXPRESION, "b = a*2"))
             almacen.guardarCuaderno(1L, celdas)
             assertEquals(celdas, almacen.cargarCuaderno(1L))
+        } finally {
+            db.close()
+            ApplicationProvider.getApplicationContext<android.content.Context>().deleteDatabase(nombre)
+        }
+    }
+
+    @Test
+    fun laVersion3MigraALaVersion4ConSusDatosYSinProgresoDePracticas() = runBlocking {
+        ayudante.createDatabase(nombre, 3).apply {
+            execSQL("INSERT INTO proyectos (id, nombre, modoAngulo, creado, modificado) VALUES (1, 'Proyecto 1', 'RADIANES', 0, 0)")
+            execSQL("INSERT INTO ajustes (clave, valor) VALUES ('proyecto_activo', '1')")
+            execSQL("INSERT INTO cuaderno (proyectoId, orden, tipo, texto) VALUES (1, 0, 'NOTA', 'hola')")
+            close()
+        }
+        // 3 → 4: contra el esquema exportado 4.json (la tabla del progreso de las prácticas)
+        ayudante.runMigrationsAndValidate(nombre, 4, true, *AppDatabase.MIGRACIONES).close()
+        val db = AppDatabase.constructor(ApplicationProvider.getApplicationContext(), nombre).build()
+        try {
+            val almacen = AlmacenRoom(db)
+            assertEquals(listOf(CeldaGuardada(TipoCelda.NOTA, "hola")), almacen.cargarCuaderno(1L))
+            assertTrue(almacen.cargarProgreso(1L, "v1|1").isEmpty())
+            val fila = FilaProgreso(0, 1, "1,5", correcta = true, intentos = 2, momento = 7)
+            almacen.guardarProgreso(1L, "v1|1", fila)
+            almacen.guardarProgreso(1L, "v1|1", FilaProgreso(0, -1, pistas = 2))
+            assertEquals(listOf(FilaProgreso(0, -1, pistas = 2), fila), almacen.cargarProgreso(1L, "v1|1"))
+            assertEquals(setOf("v1|1"), almacen.progresoDelProyecto(1L).keys)
+            // borrar el proyecto borra su progreso
+            almacen.borrarProyecto(1L)
+            assertTrue(almacen.cargarProgreso(1L, "v1|1").isEmpty())
         } finally {
             db.close()
             ApplicationProvider.getApplicationContext<android.content.Context>().deleteDatabase(nombre)

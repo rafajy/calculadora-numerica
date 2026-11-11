@@ -66,6 +66,27 @@ interface CuadernoDao {
 }
 
 @Dao
+interface PracticasDao {
+    @Query("SELECT * FROM practicas WHERE proyectoId = :proyecto AND clave = :clave ORDER BY ejercicio, pregunta")
+    suspend fun de(proyecto: Long, clave: String): List<ProgresoPracticaEntidad>
+
+    @Query("SELECT * FROM practicas WHERE proyectoId = :proyecto")
+    suspend fun todas(proyecto: Long): List<ProgresoPracticaEntidad>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun poner(fila: ProgresoPracticaEntidad)
+
+    @Query("DELETE FROM practicas WHERE proyectoId = :proyecto AND clave = :clave")
+    suspend fun borrar(proyecto: Long, clave: String)
+
+    @Query("DELETE FROM practicas WHERE proyectoId = :proyecto")
+    suspend fun borrarDelProyecto(proyecto: Long)
+
+    @Query("DELETE FROM practicas")
+    suspend fun borrarTodas()
+}
+
+@Dao
 interface ProyectosDao {
     @Query("SELECT * FROM proyectos ORDER BY id")
     suspend fun todos(): List<ProyectoEntidad>

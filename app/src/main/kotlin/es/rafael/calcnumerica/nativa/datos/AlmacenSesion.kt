@@ -11,6 +11,21 @@ import es.rafael.calcnumerica.core.notebook.TipoCelda
  */
 data class Reciente(val id: Long, val valor: Valor, val expresion: String?, val fijado: Boolean)
 
+/**
+ * Una fila del progreso de una práctica: la última [respuesta] a la pregunta [pregunta] del ejercicio [ejercicio], si era [correcta], los
+ * [intentos] y si se vio la solución. Con `pregunta = −1` es la fila del ejercicio y guarda las [pistas] vistas. [momento] en ms.
+ */
+data class FilaProgreso(
+    val ejercicio: Int,
+    val pregunta: Int,
+    val respuesta: String = "",
+    val correcta: Boolean = false,
+    val intentos: Int = 0,
+    val pistas: Int = 0,
+    val solucionVista: Boolean = false,
+    val momento: Long = 0,
+)
+
 /** Una celda del cuaderno tal como se guarda (su posición es la de la lista). */
 data class CeldaGuardada(val tipo: TipoCelda, val texto: String)
 
@@ -39,6 +54,17 @@ interface AlmacenSesion {
     suspend fun cargarCuaderno(proyecto: Long): List<CeldaGuardada>
     suspend fun guardarCuaderno(proyecto: Long, celdas: List<CeldaGuardada>)
 
+    /** El progreso guardado de la práctica [clave] en el proyecto. */
+    suspend fun cargarProgreso(proyecto: Long, clave: String): List<FilaProgreso>
+
+    /** Guarda (reemplaza) una fila del progreso. */
+    suspend fun guardarProgreso(proyecto: Long, clave: String, fila: FilaProgreso)
+
+    suspend fun borrarProgreso(proyecto: Long, clave: String)
+
+    /** Todo el progreso del proyecto, por práctica (para el resumen). */
+    suspend fun progresoDelProyecto(proyecto: Long): Map<String, List<FilaProgreso>>
+
     /** Lo deja como una instalación nueva: un solo proyecto vacío, «Proyecto 1», activo. */
     suspend fun borrarTodo()
 }
@@ -47,6 +73,7 @@ class AlmacenEnMemoria : AlmacenSesion {
     private val definiciones = HashMap<Long, List<DefinicionGuardada>>()
     private val recientes = HashMap<Long, List<Reciente>>()
     private val cuadernos = HashMap<Long, List<CeldaGuardada>>()
+    private val progreso = HashMap<Pair<Long, String>, MutableMap<Pair<Int, Int>, FilaProgreso>>()
     private val listaProyectos = ArrayList<Proyecto>()
     private var activo: Long? = null
     private var siguienteId = 1L
@@ -63,6 +90,7 @@ class AlmacenEnMemoria : AlmacenSesion {
         definiciones.clear()
         recientes.clear()
         cuadernos.clear()
+        progreso.clear()
         listaProyectos.clear()
         siguienteId = 1L
         listaProyectos.add(Proyecto(siguienteId++, AppDatabase.NOMBRE_PROYECTO_INICIAL))
@@ -91,6 +119,7 @@ class AlmacenEnMemoria : AlmacenSesion {
         definiciones.remove(id)
         recientes.remove(id)
         cuadernos.remove(id)
+        progreso.keys.removeAll { it.first == id }
     }
 
     override suspend fun cargarDefiniciones(proyecto: Long) = definiciones[proyecto].orEmpty()
@@ -108,6 +137,20 @@ class AlmacenEnMemoria : AlmacenSesion {
     override suspend fun guardarCuaderno(proyecto: Long, celdas: List<CeldaGuardada>) {
         cuadernos[proyecto] = celdas
     }
+
+    override suspend fun cargarProgreso(proyecto: Long, clave: String) =
+        progreso[proyecto to clave]?.values?.sortedWith(compareBy({ it.ejercicio }, { it.pregunta })).orEmpty()
+
+    override suspend fun guardarProgreso(proyecto: Long, clave: String, fila: FilaProgreso) {
+        progreso.getOrPut(proyecto to clave) { HashMap() }[fila.ejercicio to fila.pregunta] = fila
+    }
+
+    override suspend fun borrarProgreso(proyecto: Long, clave: String) {
+        progreso.remove(proyecto to clave)
+    }
+
+    override suspend fun progresoDelProyecto(proyecto: Long): Map<String, List<FilaProgreso>> =
+        progreso.filterKeys { it.first == proyecto }.map { (k, v) -> k.second to v.values.toList() }.toMap()
 
     override suspend fun borrarTodo() = reiniciar()
 }

@@ -547,4 +547,10 @@ class CoreEnDispositivoTest {
         ) as Resultado.Exito
         for (p in raiz.valor.puntos) assertEquals(0.5, p.condicion!!, 1e-6)
     }
+
+    /** Prácticas (fase 14B): la misma semilla da en ART exactamente la misma práctica que en la JVM (la huella guardada desde la JVM). */
+    @Test
+    fun lasPracticasConSemillaSonLasMismasQueEnLaJvm() {
+        assertEquals(es.rafael.calcnumerica.core.testutil.HuellaPractica.guardada(), es.rafael.calcnumerica.core.testutil.HuellaPractica.de(es.rafael.calcnumerica.core.testutil.HuellaPractica.referencia()))
+    }
 }

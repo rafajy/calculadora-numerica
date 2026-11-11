@@ -1,0 +1,188 @@
+## v1|2026|FACIL|RAICES,DERIVADAS,INTEGRALES,SISTEMAS,EDO,INTERPOLACION,OPTIMIZACION,MATRICES|8
+# DERIVADAS DERIV_DIFERENCIAS Diferencia progresiva
+Aproxima f′(2) para f(x) = x^3 − 2*x^2 con la diferencia progresiva de paso h = 0,2.
+? La aproximación D(h) = 4.84000000
+? El error |D(h) − f′(2)| = 0.840000000
+· D(h) = (f(x₀ + h) − f(x₀))/h.
+· f′(x) = 3x² − 4x, así que f′(2) = 4.
+· f(2,2) = 0,968 y f(2) = 0.
+# INTEGRALES INTEG_TRAPECIO Regla del trapecio
+Aproxima ∫₀^2 x² + 1 dx con la regla compuesta del trapecio y n = 4 subintervalos (h = 0,5).
+? La aproximación = 4.75000000
+? El error |aproximación − valor exacto| = 0.0833333333
+· T = h·[f(x₀)/2 + f(x₁) + … + f(xₙ₋₁) + f(xₙ)/2].
+· Los nodos son xᵢ = i·0,5, de 0 a 2.
+· El valor exacto de la integral es 4,66667.
+# SISTEMAS SISTEMAS_LU Eliminación gaussiana
+Resuelve el sistema
+3*x + y = 7
+x + 4*y = 17
+(eliminación gaussiana con pivoteo parcial o LU).
+? x = 1.00000000
+? y = 4.00000000
+· Elimina la primera incógnita de las ecuaciones de abajo restando múltiplos de la primera fila.
+· La solución tiene componentes enteras.
+· Comprueba tu resultado sustituyendo en las 2 ecuaciones.
+# EDO EDO_EULER Método de Euler
+Resuelve y′ = y con y(0) = 1 por el método de Euler con paso h = 0,1, hasta t = 0,3.
+? y(0,1) = 1.10000000
+? y(0,2) = 1.21000000
+? y(0,3) = 1.33100000
+· yₙ₊₁ = yₙ + h·f(tₙ, yₙ).
+· f(t, y) es el lado derecho de la ecuación: f(0, 1) = 1.
+· El primer paso da y(0,1) ≈ 1,1.
+# INTERPOLACION INTERP_NEWTON Polinomio de interpolación
+Halla el polinomio de interpolación que pasa por (0, 3), (1, 6), (2, 3) (diferencias divididas de Newton) y evalúalo.
+? p(0,5) = 5.25000000
+? p(1,5) = 5.25000000
+· p(x) = f[x₀] + f[x₀, x₁](x − x₀) + f[x₀, x₁, x₂](x − x₀)(x − x₁) + …
+· f[x₀, x₁] = (y₁ − y₀)/(x₁ − x₀) = 3.
+· p(0,5) ≈ 5,25.
+# OPTIMIZACION OPT_SECCION_AUREA Mínimo en un intervalo
+Halla el mínimo de f(x) = (x − 1)² + 2 en [0, 5] (sección áurea, Brent o derivando).
+? x del mínimo = 1.00000001
+? f en el mínimo = 2.00000000
+· En un mínimo interior f′(x) = 0.
+· f′(x) = 2(x − 1).
+· x* ≈ 1.
+# MATRICES MATRICES_DET Determinante
+Sea A = [1, 4, −3; 3, −1, −3; 2, −2, −3] (las filas separadas por «;»).
+? det A = 21.0000000
+? tr A = -3.00000000
+· Con eliminación gaussiana, det A es el producto de los pivotes (con el signo de los intercambios de filas).
+· El determinante de una matriz de enteros es entero.
+· La traza es la suma de la diagonal.
+# RAICES BISECCION Bisección
+La función f(x) = x^3 + 5*x + 32 cambia de signo en [−3, −2]. Aplica tres pasos del método de bisección empezando en ese intervalo.
+? Primer punto medio x₁ = -2.50000000
+? Segundo punto medio x₂ = -2.75000000
+? Tercer punto medio x₃ = -2.62500000
+· Cada paso toma c = (a + b)/2 y se queda con la mitad en la que f cambia de signo.
+· f(−3) = −10 y f(−2) = 14.
+· Tras el primer paso el intervalo es el de la mitad donde f(x₁) tiene el signo contrario al de un extremo; x₁ = −2,5.
+## v1|2026|MEDIA|RAICES,DERIVADAS,INTEGRALES,SISTEMAS,EDO,INTERPOLACION,OPTIMIZACION,MATRICES|8
+# DERIVADAS DERIV_RICHARDSON Diferencias centradas y Richardson
+Para f(x) = eˣ en x₀ = 0,5: calcula la diferencia centrada con h = 0,2 y con h/2, y extrapola con Richardson.
+? D(h) = 1.65973475
+? D(h/2) = 1.65147051
+? Richardson: (4·D(h/2) − D(h))/3 = 1.64871577
+· D(h) = (f(x₀ + h) − f(x₀ − h))/(2h); su error es O(h²).
+· Richardson elimina el término en h²: R = (4·D(h/2) − D(h))/3.
+· D(h) ≈ 1,65973; el valor exacto es e^0,5 ≈ 1,64872.
+# INTEGRALES INTEG_SIMPSON_13 Regla de Simpson 1/3
+Aproxima ∫₀^2 e^(−x) dx con la regla compuesta de Simpson 1/3 y n = 4 subintervalos (h = 0,5).
+? La aproximación = 0.864956241
+? El error |aproximación − valor exacto| = 0.000291524074
+· S = (h/3)·[f₀ + 4f₁ + 2f₂ + 4f₃ + f₄].
+· Los nodos son xᵢ = i·0,5, de 0 a 2.
+· El valor exacto de la integral es 0,864665.
+# SISTEMAS SISTEMAS_LU Eliminación gaussiana
+Resuelve el sistema
+4*x − y − z = 8
+3*y + z = 8
+−2*x − y + 4*z = −24
+(eliminación gaussiana con pivoteo parcial o LU).
+? x = 2.00000000
+? y = 4.00000000
+? z = -4.00000000
+· Elimina la primera incógnita de las ecuaciones de abajo restando múltiplos de la primera fila.
+· La solución tiene componentes enteras.
+· Comprueba tu resultado sustituyendo en las 3 ecuaciones.
+# EDO EDO_HEUN Método de Heun
+Resuelve y′ = t − y con y(0) = 1 por el método de Heun con paso h = 0,2, hasta t = 0,4.
+? y(0,2) = 0.840000000
+? y(0,4) = 0.744800000
+· k₁ = f(tₙ, yₙ), k₂ = f(tₙ + h, yₙ + h·k₁), yₙ₊₁ = yₙ + h(k₁ + k₂)/2.
+· f(t, y) es el lado derecho de la ecuación: f(0, 1) = −1.
+· El primer paso da y(0,2) ≈ 0,84.
+# INTERPOLACION INTERP_NEWTON Polinomio de interpolación
+Halla el polinomio de interpolación que pasa por (0, 3), (1, 6), (2, 3), (3, 6) (diferencias divididas de Newton) y evalúalo.
+? p(0,5) = 6.00000000
+? p(2,5) = 3.00000000
+· p(x) = f[x₀] + f[x₀, x₁](x − x₀) + f[x₀, x₁, x₂](x − x₀)(x − x₁) + …
+· f[x₀, x₁] = (y₁ − y₀)/(x₁ − x₀) = 3.
+· p(0,5) ≈ 6.
+# OPTIMIZACION OPT_BRENT_1D Mínimo en un intervalo
+Halla el mínimo de f(x) = x⁴/4 − 6x en [0, 3] (sección áurea, Brent o derivando).
+? x del mínimo = 1.81712059
+? f en el mínimo = -8.17704267
+· En un mínimo interior f′(x) = 0.
+· f′(x) = x³ − 6: el mínimo está en la raíz cúbica de 6.
+· x* ≈ 1,81712.
+# MATRICES MATRICES_EIG_SIMETRICA Valores propios
+Halla los valores propios de la matriz simétrica A = [3, −2; −2, 1].
+? El menor valor propio = -0.236067977
+? El mayor valor propio = 4.23606798
+· Son las raíces de det(A − λI) = λ² − tr(A)·λ + det A = 0.
+· tr A = 4 y det A = −1.
+· La suma de los valores propios es la traza y su producto, el determinante.
+# RAICES NEWTON Newton-Raphson
+Aplica el método de Newton-Raphson a f(x) = x^3 + 6*x + 3 desde x₀ = 0 (f′(x) = 3x² + 6).
+? x₁ = -0.500000000
+? x₂ = -0.481481481
+? La raíz, con 8 cifras correctas = -0.481405600
+· xₖ₊₁ = xₖ − f(xₖ)/f′(xₖ).
+· f(0) = 3 y f′(0) = 6.
+· La convergencia es cuadrática: con 5 o 6 iteraciones ya se tienen todas las cifras (x₃ ≈ −0,481406).
+## v1|2026|DIFICIL|RAICES,DERIVADAS,INTEGRALES,SISTEMAS,EDO,INTERPOLACION,OPTIMIZACION,MATRICES|8
+# DERIVADAS DERIV_DIFERENCIAS Segunda derivada
+Aproxima f″(1) para f(x) = ln(1 + x²) con la diferencia centrada de segundo orden y h = 0,1.
+? La aproximación de f″(1) = 0.00249996875
+· f″(x₀) ≈ (f(x₀ + h) − 2f(x₀) + f(x₀ − h))/h².
+· f(x₀) = ln(2) ≈ 0,693147.
+· El error de esta fórmula es O(h²): al dividir h por 2 se divide por 4 (aproximadamente).
+# INTEGRALES INTEG_SIMPSON_38 Regla de Simpson 3/8
+Aproxima ∫₀^3 1/(1 + 3x) dx con la regla compuesta de Simpson 3/8 y n = 6 subintervalos (h = 0,5).
+? La aproximación = 0.786590432
+? El error |aproximación − valor exacto| = 0.0190620673
+· En cada grupo de tres subintervalos: (3h/8)·[f₀ + 3f₁ + 3f₂ + f₃].
+· Los nodos son xᵢ = i·0,5, de 0 a 3.
+· El valor exacto de la integral es 0,767528.
+# SISTEMAS SISTEMAS_JACOBI Método de Jacobi
+Aplica dos iteraciones del método de Jacobi al sistema
+4*x − y − z = 8
+3*y + z = 8
+−2*x − y + 4*z = −24
+partiendo de x⁽⁰⁾ = (0, 0, 0).
+? x tras dos iteraciones = 1.16666667
+? y tras dos iteraciones = 4.66666667
+? z tras dos iteraciones = -4.33333333
+· Cada incógnita se despeja de su ecuación con los valores de la iteración anterior: x⁽ᵏ⁺¹⁾ = (b₁ − a₁₂y⁽ᵏ⁾ − a₁₃z⁽ᵏ⁾)/a₁₁.
+· La matriz es diagonalmente dominante: Jacobi converge.
+· Tras la primera iteración: (2, 2,66667, −6).
+# EDO EDO_RK4 Método de Runge-Kutta 4
+Resuelve y′ = t − y con y(0) = 1 por el método de Runge-Kutta 4 con paso h = 0,1, hasta t = 0,2.
+? y(0,1) = 0.909675000
+? y(0,2) = 0.837461803
+· k₁…k₄ y yₙ₊₁ = yₙ + h(k₁ + 2k₂ + 2k₃ + k₄)/6.
+· f(t, y) es el lado derecho de la ecuación: f(0, 1) = −1.
+· El primer paso da y(0,1) ≈ 0,909675.
+# INTERPOLACION INTERP_SPLINE Spline cúbico natural
+Construye el spline cúbico natural que pasa por (0, 3), (1, 6), (2, 3), (3, 6) y evalúalo.
+? S(0,5) = 5.25000000
+? S(2,5) = 3.75000000
+· Natural: S″(x₀) = S″(x₃) = 0. Las segundas derivadas Mᵢ de los nodos interiores salen de un sistema tridiagonal.
+· Con h = 1: Mᵢ₋₁ + 4Mᵢ + Mᵢ₊₁ = 6(yᵢ₊₁ − 2yᵢ + yᵢ₋₁).
+· S(0,5) ≈ 5,25.
+# OPTIMIZACION OPT_BRENT_1D Mínimo en un intervalo
+Halla el mínimo de f(x) = eˣ − 5x en [0, 3] (sección áurea, Brent o derivando).
+? x del mínimo = 1.60943791
+? f en el mínimo = -3.04718956
+· En un mínimo interior f′(x) = 0.
+· f′(x) = eˣ − 5: el mínimo está en x = ln 5.
+· x* ≈ 1,60944.
+# MATRICES MATRICES_INV Determinante e inversa
+Sea A = [1, 4, −3, 3; −1, −3, 2, −2; −3, −1, 4, 1; −2, 0, −3, −1] (las filas separadas por «;»).
+? det A = -19.0000000
+? El elemento (1, 1) de A⁻¹ = 0.263157895
+· Con eliminación gaussiana, det A es el producto de los pivotes (con el signo de los intercambios de filas).
+· El determinante de una matriz de enteros es entero.
+· (A⁻¹)₁₁ = C₁₁/det A, con C₁₁ el adjunto del elemento (1, 1).
+# RAICES NEWTON Raíz de una ecuación trascendente
+La ecuación cos x = 0,5x tiene una sola raíz en (0, π/2). Usa Newton-Raphson desde x₀ = 1 (en radianes).
+? x₁ = 1.03004337
+? x₂ = 1.02986654
+? La raíz, con 10 cifras correctas = 1.02986653
+· f(x) = cos x − 0,5x y f′(x) = −sin x − 0,5.
+· f(0) = 1 > 0 y f(π/2) = −0,5·π/2 < 0: hay cambio de signo.
+· x₁ = 1 − f(1)/f′(1) ≈ 1,03004.

@@ -31,7 +31,7 @@ import kotlinx.coroutines.withContext
  * sistema pide dónde guardarlo y el PDF se escribe en segundo plano, página a página, sin permisos de almacenamiento ni de red.
  */
 @Composable
-fun BotonInformePdf(etiquetaTest: String, generar: () -> ModeloInforme) {
+fun BotonInformePdf(etiquetaTest: String, @androidx.annotation.StringRes etiqueta: Int = R.string.inf_boton, generar: () -> ModeloInforme) {
     val resolver = LocalContext.current.contentResolver
     val recursos = LocalResources.current
     val ambito = rememberCoroutineScope()
@@ -71,7 +71,7 @@ fun BotonInformePdf(etiquetaTest: String, generar: () -> ModeloInforme) {
             enabled = !trabajando,
             modifier = Modifier.testTag(etiquetaTest),
         ) {
-            Text(stringResource(R.string.inf_boton), maxLines = 1, fontSize = 13.sp)
+            Text(stringResource(etiqueta), maxLines = 1, fontSize = 13.sp)
         }
         mensaje?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("${etiquetaTest}_mensaje")) }
     }

@@ -1040,10 +1040,41 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
      - Ahora en pantalla se convierten TODOS los índices, también las cifras, y ‴/⁗ se escriben como ′′′/′′′′. En el PDF se convierten todos en el texto monoespaciado (valores, celdas) y solo los delicados en el normal.
 7. **Prueba intermitente corregida (de la 2C, ya vista en la 9A)**: `ProyectosUiTest.laCopiaDeRecuperacionSeListaYSeRestauraComoProyectoNuevo` esperaba a que hubiera dos proyectos y a que existiera «importante». Pero el proyecto ORIGINAL también la tiene, así que la espera podía cumplirse justo antes de abrir el restaurado; al abrirlo se vacían las definiciones y la lectura siguiente daba `null`. Ahora espera además a que el proyecto activo sea el nuevo. La sesión publica el proyecto activo después de cargar sus definiciones, así que la espera ya no tiene carrera.
 
-### [ ] 14B · Prácticas (1-2)
+### [x] 14B · Prácticas (1-2) — hecha el 2026-11-11
 - **Archivos:** `core/…/teaching/{GeneradorPracticas,Corrector,Rng}.kt`, `ui/practicas/*`, migración Room.
 - **Pruebas:** misma semilla da el mismo enunciado (también en dispositivo: prueba en `CoreEnDispositivoTest`); solución del propio motor; tolerancias abs/rel; progreso por proyecto.
 - **APK:** prácticas y PDF con/sin soluciones.
+
+**Resultado de la fase 14B**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`):
+  - JVM: 1946 pruebas en `:core` (9 nuevas, `PracticasTest`) y 384 en `:app` (5 nuevas, `PracticasViewModelTest`);
+  - lint: sin errores (20 avisos, ninguno nuevo);
+  - en dispositivo: 266 de 266 en API 24 (4 omitidas, las de píxeles de API ≥ 26 de siempre) y en API 37. Las nuevas son `PracticasUiTest` 2, `PracticasDisenoTest` 1 en tres tamaños, la migración 3 → 4 en `MigracionesTest` y la huella en `CoreEnDispositivoTest`.
+- **Generador** (`core/teaching/GeneradorPracticas`):
+  - 8 temas (raíces, derivadas, integrales, sistemas, EDO, interpolación, optimización y matrices) × 3 dificultades. Por ejemplo, raíces es bisección (3 pasos), Newton (x₁, x₂ y la raíz) o una ecuación trascendente; sistemas, eliminación 2×2, 3×3 o dos iteraciones de Jacobi; matrices, det y traza, valores propios 2×2 o det y (A⁻¹)₁₁ de una 4×4.
+  - Los datos son enteros o racionales sencillos elegidos con la semilla (`common.Rng`, SplitMix64) para que el problema esté bien planteado: cambio de signo en [a, a + 1], matrices diagonalmente dominantes con solución entera, determinante no nulo…
+  - **Las soluciones y las pistas las calcula el propio motor** (los mismos métodos que los módulos).
+  - Los temas se reparten por turno; cada ejercicio tiene su propio generador, así que añadir ejercicios no cambia los primeros.
+- **La misma semilla da la misma práctica, también en el móvil**: `HuellaPractica` (todo el texto y las soluciones a 9 cifras de las tres dificultades con la semilla 2026) se compara con la guardada (`testFixtures/resources/practicas/huella_2026.txt`) en la JVM y en ART (`CoreEnDispositivoTest`).
+- **Soluciones comprobadas de forma independiente**: en `PracticasTest`, con 40 semillas por tipo, a partir de los datos LEÍDOS del enunciado, se recalculan aparte bisección, Newton, la diferencia progresiva, el trapecio, Euler, Lagrange, Cramer, el determinante por cofactores, los valores propios 2×2 por la fórmula y el mínimo exacto. Además, cada tema y dificultad se genera bien con 60 semillas.
+- **Corrector** (`core/teaching/Corrector`):
+  - lee «1,5», «1.5», «−2», «1e-3» o una expresión («sqrt(2)», «3/2») en un contexto vacío, así que las variables del usuario no cuentan;
+  - la respuesta vale si |r − s| ≤ máx(tolAbs, tolRel·|s|);
+  - lo que no se puede leer se explica y no cuenta como intento;
+  - nunca dice la solución.
+  - Tolerancias: 6 cifras significativas en lo que se calcula a mano; las raíces y mínimos, las cifras que pide la pregunta (8 o 10).
+- **Progreso por proyecto** (Room v4, tabla `practicas`, migración 3 → 4 probada contra el esquema exportado 4.json): la última respuesta de cada pregunta, si era correcta, los intentos, las pistas vistas y si se vio la solución. Volver a generar la misma práctica (misma semilla, dificultad, temas y número) recupera lo hecho. Cada proyecto tiene el suyo y borrar el proyecto lo borra.
+- **Módulo «Prácticas»** (nivel Avanzado, ahora disponible en el catálogo):
+  - semilla con «Otra semilla», dificultad, temas y número de ejercicios;
+  - cada ejercicio con su enunciado, sus preguntas con «Comprobar», «Ver la solución» y las pistas de una en una;
+  - «Correctas: x de y», «Empezar de nuevo» y **PDF de la práctica sin soluciones (con huecos) o con soluciones** (valor, tolerancia admitida y pistas), con la semilla en el subtítulo para regenerarla.
+
+**Decisiones y desviaciones de 14B**
+1. **Sin `teaching/Rng.kt`**: se usa `common.Rng` (SplitMix64, de la 6A), que ya da la misma secuencia en la JVM y en ART.
+2. **Una práctica se identifica por su semilla, dificultad, temas y número de ejercicios** (`clave`): es lo que hay que anotar para repetirla (el PDF lo lleva en el subtítulo).
+3. **Textos de los ejercicios en `:core`**, en español, como los mensajes del motor (decisión 11 del plan). Las expresiones se escriben como en la calculadora (`x^3 + 3*x − 7`), para poder copiarlas a un módulo.
+4. **El progreso no viaja en el JSON del proyecto** (ni al duplicar o fusionar): es el estado de estudio de quien usa el móvil, no un dato del proyecto.
+5. **El corrector no revela la solución** ni cuánto se aparta la respuesta (eso la delataría); para eso están «Ver la solución», que queda anotado, y las pistas.
 
 ### [ ] 15A · Niveles, Ayuda y Ajustes (1-2)
 - **Archivos:** `ui/ajustes/*`, `ui/ayuda/*`, `dominio/Niveles.kt`, filtro de catálogo y formularios.

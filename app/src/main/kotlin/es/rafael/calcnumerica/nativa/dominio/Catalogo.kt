@@ -40,7 +40,7 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     ALGEBRA_DISPERSA(Nivel.AVANZADO, R.string.mod_algebra_dispersa, RUTA_ALGEBRA_DISPERSA),
     GRAFICOS_3D(Nivel.AVANZADO, R.string.mod_graficos_3d, RUTA_GRAFICOS_3D),
     ESPECIALIZADOS(Nivel.AVANZADO, R.string.mod_especializados),
-    PRACTICAS(Nivel.AVANZADO, R.string.mod_practicas),
+    PRACTICAS(Nivel.AVANZADO, R.string.mod_practicas, RUTA_PRACTICAS),
     MODO_DOCENTE(Nivel.AVANZADO, R.string.mod_modo_docente, RUTA_DOCENTE),
     DIAGNOSTICO(Nivel.AVANZADO, R.string.mod_diagnostico, RUTA_DIAGNOSTICO);
 
@@ -71,3 +71,4 @@ const val RUTA_CONVERSOR = "conversor"
 const val RUTA_CUADERNO = "cuaderno"
 const val RUTA_COMPARACIONES = "comparaciones"
 const val RUTA_DOCENTE = "docente"
+const val RUTA_PRACTICAS = "practicas"

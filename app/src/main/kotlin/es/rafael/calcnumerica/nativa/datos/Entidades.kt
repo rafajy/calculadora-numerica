@@ -71,6 +71,25 @@ data class CeldaCuadernoEntidad(
     val texto: String,
 )
 
+/**
+ * Una fila del progreso de una práctica (fase 14B), por proyecto y práctica ([clave]): la última respuesta a la pregunta [pregunta] del ejercicio
+ * [ejercicio], si es [correcta], cuántos [intentos] lleva y si se vio la solución. La fila con `pregunta = −1` es la del ejercicio: guarda las
+ * [pistas] vistas.
+ */
+@Entity(tableName = "practicas", primaryKeys = ["proyectoId", "clave", "ejercicio", "pregunta"])
+data class ProgresoPracticaEntidad(
+    val proyectoId: Long,
+    val clave: String,
+    val ejercicio: Int,
+    val pregunta: Int,
+    val respuesta: String,
+    val correcta: Boolean,
+    val intentos: Int,
+    val pistas: Int,
+    val solucionVista: Boolean,
+    val momento: Long,
+)
+
 object TipoVariable {
     const val FIJA = "FIJA"
     const val VIVA = "VIVA"

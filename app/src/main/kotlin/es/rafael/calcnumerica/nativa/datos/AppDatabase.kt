@@ -14,10 +14,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * - **v1** (fase 2B): variables, funciones y recientes, todas con `proyectoId` (siempre 1).
  * - **v2** (fase 2C): proyectos y ajustes. La migración crea «Proyecto 1» (id 1: lo que ya había) y lo deja activo.
  * - **v3** (fase 13A): las celdas del cuaderno de cada proyecto (tabla nueva, vacía al migrar).
+ * - **v4** (fase 14B): el progreso de las prácticas de cada proyecto (tabla nueva, vacía al migrar).
  */
 @Database(
-    entities = [VariableEntidad::class, FuncionEntidad::class, RecienteEntidad::class, ProyectoEntidad::class, AjusteEntidad::class, CeldaCuadernoEntidad::class],
-    version = 3,
+    entities = [VariableEntidad::class, FuncionEntidad::class, RecienteEntidad::class, ProyectoEntidad::class, AjusteEntidad::class, CeldaCuadernoEntidad::class, ProgresoPracticaEntidad::class],
+    version = 4,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -27,6 +28,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun proyectos(): ProyectosDao
     abstract fun ajustes(): AjustesDao
     abstract fun cuaderno(): CuadernoDao
+    abstract fun practicas(): PracticasDao
 
     companion object {
         const val NOMBRE = "calculadora.db"
@@ -46,7 +48,13 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRACIONES: Array<Migration> = arrayOf(MIGRACION_1_2, MIGRACION_2_3)
+        val MIGRACION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `practicas` (`proyectoId` INTEGER NOT NULL, `clave` TEXT NOT NULL, `ejercicio` INTEGER NOT NULL, `pregunta` INTEGER NOT NULL, `respuesta` TEXT NOT NULL, `correcta` INTEGER NOT NULL, `intentos` INTEGER NOT NULL, `pistas` INTEGER NOT NULL, `solucionVista` INTEGER NOT NULL, `momento` INTEGER NOT NULL, PRIMARY KEY(`proyectoId`, `clave`, `ejercicio`, `pregunta`))")
+            }
+        }
+
+        val MIGRACIONES: Array<Migration> = arrayOf(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
 
         /** El proyecto 1 («Proyecto 1», radianes) y su marca de activo: lo que ya hay tras migrar y lo que hay en una instalación nueva. */
         internal fun crearProyectoInicial(db: SupportSQLiteDatabase) {
