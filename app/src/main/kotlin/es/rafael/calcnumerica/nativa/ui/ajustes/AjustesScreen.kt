@@ -1,0 +1,169 @@
+package es.rafael.calcnumerica.nativa.ui.ajustes
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import es.rafael.calcnumerica.core.common.Nivel
+import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.datos.AjustesApp
+import es.rafael.calcnumerica.nativa.datos.Tema
+import es.rafael.calcnumerica.nativa.dominio.Niveles
+import es.rafael.calcnumerica.nativa.dominio.nombreRes
+import es.rafael.calcnumerica.nativa.ui.LocalEscalaAplicada
+import es.rafael.calcnumerica.nativa.ui.SelectorNivel
+import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
+import kotlin.math.roundToInt
+
+@Composable
+fun AjustesScreen(onVolver: () -> Unit, viewModel: AjustesViewModel = viewModelConSesion { AjustesViewModel(it) }) {
+    val estado by viewModel.estado.collectAsState()
+    AjustesContenido(
+        estado = estado,
+        acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer),
+        onVolver = onVolver,
+    )
+}
+
+class AccionesAjustes(
+    val onNivel: (Nivel) -> Unit = {},
+    val onTema: (Tema) -> Unit = {},
+    val onEscala: (Float) -> Unit = {},
+    val onTiempo: (Int) -> Unit = {},
+    val onEvaluaciones: (Long) -> Unit = {},
+    val onRestablecer: () -> Unit = {},
+)
+
+/** Ajustes (SPEC §2): nivel de uso del proyecto, tema, escala de la interfaz y límites de cada cálculo. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver: () -> Unit, modifier: Modifier = Modifier) {
+    val a = estado.ajustes
+    Scaffold(
+        modifier = modifier.testTag("pantalla_ajustes"),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.aj_titulo)) },
+                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
+            )
+        },
+    ) { relleno ->
+        Column(
+            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            // nivel de uso (del proyecto abierto)
+            Titulo(stringResource(R.string.aj_nivel_de, estado.proyecto.nombre))
+            SelectorNivel(estado.proyecto.nivel, acciones.onNivel, Modifier.fillMaxWidth())
+            val siguientes = Niveles.anade(estado.proyecto.nivel)
+            Nota(
+                stringResource(R.string.aj_nivel_explicacion) + " " +
+                    if (siguientes.isEmpty()) stringResource(R.string.aj_nivel_todo)
+                    else stringResource(R.string.cat_mas_en, stringResource(Nivel.entries[estado.proyecto.nivel.ordinal + 1].nombreRes()), siguientes.map { stringResource(it.nombre) }.joinToString(", ")),
+                "aj_nivel_nota",
+            )
+            HorizontalDivider()
+
+            // tema
+            Titulo(stringResource(R.string.aj_tema))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_tema")) {
+                for ((i, t) in Tema.entries.withIndex()) {
+                    SegmentedButton(
+                        selected = a.tema == t,
+                        onClick = { acciones.onTema(t) },
+                        shape = SegmentedButtonDefaults.itemShape(i, Tema.entries.size),
+                        icon = {},
+                        modifier = Modifier.testTag("aj_tema_${t.name.lowercase()}"),
+                    ) {
+                        Text(stringResource(when (t) { Tema.SISTEMA -> R.string.aj_tema_sistema; Tema.CLARO -> R.string.aj_tema_claro; Tema.OSCURO -> R.string.aj_tema_oscuro }), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            HorizontalDivider()
+
+            // escala de la interfaz
+            Titulo(stringResource(R.string.aj_escala))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_escala")) {
+                for ((i, e) in AjustesApp.ESCALAS.withIndex()) {
+                    SegmentedButton(
+                        selected = a.escala == e,
+                        onClick = { acciones.onEscala(e) },
+                        shape = SegmentedButtonDefaults.itemShape(i, AjustesApp.ESCALAS.size),
+                        icon = {},
+                        modifier = Modifier.testTag("aj_escala_${(e * 100).roundToInt()}"),
+                    ) { Text(stringResource(R.string.aj_porcentaje, (e * 100).roundToInt()), maxLines = 1) }
+                }
+            }
+            val aplicada = LocalEscalaAplicada.current
+            if (aplicada < a.escala) Nota(stringResource(R.string.aj_escala_limitada, (aplicada * 100).roundToInt()), "aj_escala_nota")
+            HorizontalDivider()
+
+            // límites
+            Titulo(stringResource(R.string.aj_limites))
+            Nota(stringResource(R.string.aj_limites_explicacion), "aj_limites_nota")
+            Text(stringResource(R.string.aj_tiempo), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (s in AjustesApp.TIEMPOS) {
+                    FilterChip(
+                        selected = a.tiempoMaximoS == s,
+                        onClick = { acciones.onTiempo(s) },
+                        label = { Text(if (s < 60) stringResource(R.string.aj_segundos, s.toString()) else stringResource(R.string.aj_minutos, (s / 60).toString())) },
+                        modifier = Modifier.testTag("aj_tiempo_$s"),
+                    )
+                }
+            }
+            Text(stringResource(R.string.aj_evaluaciones), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (n in AjustesApp.EVALUACIONES) {
+                    FilterChip(
+                        selected = a.evaluacionesMaximas == n,
+                        onClick = { acciones.onEvaluaciones(n) },
+                        label = { Text(textoEvaluaciones(n)) },
+                        modifier = Modifier.testTag("aj_evaluaciones_$n"),
+                    )
+                }
+            }
+            HorizontalDivider()
+            OutlinedButton(onClick = acciones.onRestablecer, modifier = Modifier.fillMaxWidth().testTag("aj_restablecer")) { Text(stringResource(R.string.aj_restablecer)) }
+            Nota(stringResource(R.string.aj_restablecer_nota), "aj_restablecer_nota")
+        }
+    }
+}
+
+@Composable
+private fun textoEvaluaciones(n: Long): String = when (n) {
+    1_000_000L -> stringResource(R.string.aj_un_millon)
+    else -> stringResource(R.string.aj_millones, (n / 1_000_000L).toString())
+}
+
+@Composable
+private fun Titulo(texto: String) = Text(texto, style = MaterialTheme.typography.titleMedium)
+
+@Composable
+private fun Nota(texto: String, etiqueta: String) =
+    Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag(etiqueta))

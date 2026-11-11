@@ -4,7 +4,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 
-/** Tema claro/oscuro. De momento sigue al sistema; la elección manual llega con Ajustes (fase 15A). */
+/** Tema claro/oscuro: [oscuro] lo decide Ajustes (sistema, claro u oscuro). */
 @Composable
 fun CalculadoraTheme(oscuro: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     MaterialTheme(

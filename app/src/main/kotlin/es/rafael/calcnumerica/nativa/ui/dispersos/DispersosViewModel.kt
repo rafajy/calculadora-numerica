@@ -257,7 +257,7 @@ class DispersosViewModel(private val sesion: SesionCalculo = SesionCalculo(), op
         val inicio = System.nanoTime()
         val info = AtomicReference<InfoDispersa?>(null)
         _estado.update { it.copy(salida = SalidaDispersa.Nada, enCurso = true) }
-        val flujo = ejecutor.lanzar(Trabajo<ConSalidas> { ctx -> plan.ejecutar(ctx) { info.set(it) } }, Limites.Predeterminados, largo = false)
+        val flujo = ejecutor.lanzar(Trabajo<ConSalidas> { ctx -> plan.ejecutar(ctx) { info.set(it) } }, sesion.limites, largo = false)
         observador?.cancel()
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>

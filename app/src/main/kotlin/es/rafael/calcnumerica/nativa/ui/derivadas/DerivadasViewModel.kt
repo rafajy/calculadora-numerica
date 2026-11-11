@@ -272,7 +272,7 @@ class DerivadasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
         }
         val inicioNs = System.nanoTime()
         _estado.update { it.copy(salida = SalidaDeriv.Nada, enCurso = true) }
-        val flujo = ejecutor.lanzar(Trabajo<ConSalidas> { ctx -> plan.ejecutar(ctx) }, Limites.Predeterminados, largo = false)
+        val flujo = ejecutor.lanzar(Trabajo<ConSalidas> { ctx -> plan.ejecutar(ctx) }, sesion.limites, largo = false)
         observador?.cancel()
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>

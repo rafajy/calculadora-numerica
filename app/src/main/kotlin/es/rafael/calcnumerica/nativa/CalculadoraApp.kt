@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa
 
 import android.app.Application
+import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.nativa.datos.AlmacenRoom
 import es.rafael.calcnumerica.nativa.datos.AppDatabase
 import es.rafael.calcnumerica.nativa.datos.CopiaRecuperacion
@@ -31,10 +32,12 @@ class CalculadoraApp : Application() {
 
     private fun nuevaSesion(): SesionCalculo = SesionCalculo(almacen = AlmacenRoom(base), esperaCarga = true, copias = CopiaRecuperacion(File(filesDir, "recuperacion"))).also { s -> ambito.launch { s.cargar() } }
 
-    /** Lo usan las pruebas en dispositivo: borra lo guardado y empieza una sesión vacía (como una instalación nueva). */
-    fun reiniciarSesionParaPruebas() {
+    /** Lo usan las pruebas en dispositivo: borra lo guardado y empieza una sesión vacía (como una instalación nueva), con el proyecto en el [nivel] pedido. */
+    fun reiniciarSesionParaPruebas(nivel: Nivel = Nivel.SIMPLE) {
         runBlocking(Dispatchers.IO) {
-            AlmacenRoom(base).borrarTodo()
+            val almacen = AlmacenRoom(base)
+            almacen.borrarTodo()
+            for (p in almacen.proyectos()) almacen.guardarNivel(p.id, nivel)
             File(filesDir, "recuperacion").deleteRecursively()
         }
         sesion = nuevaSesion()

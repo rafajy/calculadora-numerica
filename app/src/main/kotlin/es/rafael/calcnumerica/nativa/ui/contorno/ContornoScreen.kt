@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.contorno
 
+import es.rafael.calcnumerica.nativa.dominio.Niveles
+import es.rafael.calcnumerica.nativa.ui.LocalNivel
+import es.rafael.calcnumerica.nativa.ui.delNivel
 import es.rafael.calcnumerica.nativa.ui.paraInforme
 import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
 import es.rafael.calcnumerica.nativa.informes.DatosInforme
@@ -124,12 +127,12 @@ fun ContornoContenido(
         ) {
             Text(stringResource(R.string.ct_metodo), style = MaterialTheme.typography.labelMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (m in METODOS_CONTORNO) FilterChip(selected = e.metodo == m, onClick = { onEntrada(e.copy(metodo = m)) }, label = { Text(stringResource(m.nombreRes()), fontSize = 12.sp, maxLines = 1) }, modifier = Modifier.testTag("ct_metodo_${m.name.lowercase()}"))
+                for (m in METODOS_CONTORNO.delNivel()) FilterChip(selected = e.metodo == m, onClick = { onEntrada(e.copy(metodo = m)) }, label = { Text(stringResource(m.nombreRes()), fontSize = 12.sp, maxLines = 1) }, modifier = Modifier.testTag("ct_metodo_${m.name.lowercase()}"))
             }
             Text(stringResource(if (disparo) R.string.ct_ayuda_disparo else R.string.ct_ayuda_diferencias), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ct_ayuda"))
             Text(stringResource(R.string.ct_ejemplos), style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (ej in EjemploContorno.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ct_ej_${ej.name.lowercase()}"))
+                for (ej in EjemploContorno.entries.filter { ej -> ej.metodo == null || Niveles.ve(LocalNivel.current, ej.metodo) }) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ct_ej_${ej.name.lowercase()}"))
             }
             if (disparo) {
                 campo(R.string.ct_g, e.g, "ct_g", CampoContorno.G, ayuda = R.string.ct_g_ayuda) { onEntrada(e.copy(g = it)) }

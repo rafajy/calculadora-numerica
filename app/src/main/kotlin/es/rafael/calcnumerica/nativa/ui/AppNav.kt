@@ -1,6 +1,18 @@
 package es.rafael.calcnumerica.nativa.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberCoroutineScope
+import es.rafael.calcnumerica.core.common.Nivel
+import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalContext
+import es.rafael.calcnumerica.nativa.CalculadoraApp
+import es.rafael.calcnumerica.nativa.dominio.RUTA_AJUSTES
+import es.rafael.calcnumerica.nativa.dominio.RUTA_AYUDA
+import es.rafael.calcnumerica.nativa.dominio.RUTA_ESPECIALIZADOS
+import es.rafael.calcnumerica.nativa.ui.ajustes.AjustesScreen
+import es.rafael.calcnumerica.nativa.ui.ayuda.AyudaScreen
+import es.rafael.calcnumerica.nativa.ui.modulos.EspecializadosScreen
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.navigation.NavHostController
@@ -88,29 +100,66 @@ object Rutas {
     const val PRACTICAS = RUTA_PRACTICAS
     const val ALGEBRA_DISPERSA = RUTA_ALGEBRA_DISPERSA
     const val ENTORNO = "entorno"
+    const val AJUSTES = RUTA_AJUSTES
+    const val AYUDA = RUTA_AYUDA
+    const val ESPECIALIZADOS = RUTA_ESPECIALIZADOS
 }
 
 /**
  * Navegación de la aplicación. El botón Atrás del sistema lo gestiona NavHost: en una pantalla interior
- * vuelve a la anterior, y en la raíz cierra la aplicación.
+ * vuelve a la anterior, y en la raíz cierra la aplicación. Todas las pantallas reciben el nivel de uso del
+ * proyecto abierto ([LocalNivel]).
  */
 @Composable
 fun AppNav(navController: NavHostController = rememberNavController()) {
+    val app = LocalContext.current.applicationContext as CalculadoraApp
+    val activo by app.sesion.proyectoActivo.collectAsState()
+    val abrir: (String) -> Unit = { ruta -> if (ruta == Rutas.CALCULADORA) navController.popBackStack(Rutas.CALCULADORA, false) else navController.navigate(ruta) }
+    CompositionLocalProvider(LocalNivel provides activo.nivel) {
+        Destinos(navController, app, activo.nombre.ifEmpty { null }, abrir)
+    }
+}
+
+@Composable
+private fun Destinos(navController: NavHostController, app: CalculadoraApp, proyecto: String?, abrir: (String) -> Unit) {
+    val alcance = rememberCoroutineScope()
     NavHost(navController = navController, startDestination = Rutas.CALCULADORA) {
         composable(Rutas.CALCULADORA) {
-            CalculadoraScreen(onModulos = { navController.navigate(Rutas.CATALOGO) })
-        }
-        composable(Rutas.CATALOGO) {
-            val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as es.rafael.calcnumerica.nativa.CalculadoraApp
-            val activo by app.sesion.proyectoActivo.collectAsState()
-            CatalogoScreen(
-                proyectoActivo = activo.nombre.ifEmpty { null },
-                onVolver = { navController.popBackStack() },
-                onAbrir = { ruta -> if (ruta == Rutas.CALCULADORA) navController.popBackStack(Rutas.CALCULADORA, false) else navController.navigate(ruta) },
+            CalculadoraScreen(
+                onModulos = { navController.navigate(Rutas.CATALOGO) },
+                onAjustes = { navController.navigate(Rutas.AJUSTES) },
+                onAyuda = { navController.navigate(Rutas.AYUDA) },
             )
         }
+        composable(Rutas.CATALOGO) {
+            CatalogoScreen(
+                proyectoActivo = proyecto,
+                nivel = LocalNivel.current,
+                onNivel = { n -> alcance.launch { app.sesion.cambiarNivel(n) } },
+                onVolver = { navController.popBackStack() },
+                onAbrir = abrir,
+                onAyuda = { navController.navigate(Rutas.AYUDA) },
+                onAjustes = { navController.navigate(Rutas.AJUSTES) },
+            )
+        }
+        composable(Rutas.AJUSTES) {
+            AjustesScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.AYUDA) {
+            AyudaScreen(
+                onVolver = { navController.popBackStack() },
+                onProbar = { texto ->
+                    app.sesion.pedirInsercion(texto)
+                    navController.popBackStack(Rutas.CALCULADORA, false)
+                },
+                onAbrir = abrir,
+            )
+        }
+        composable(Rutas.ESPECIALIZADOS) {
+            EspecializadosScreen(onVolver = { navController.popBackStack() }, onAbrir = abrir)
+        }
         composable(Rutas.RAICES) {
-            RaicesScreen(onVolver = { navController.popBackStack() }, onLaboratorio = { navController.navigate(Rutas.LABORATORIO) })
+            RaicesScreen(onVolver = { navController.popBackStack() }, onLaboratorio = { navController.navigate(Rutas.LABORATORIO) }.takeIf { conNivel(Nivel.AVANZADO) })
         }
         composable(Rutas.INTEGRALES) {
             IntegralesScreen(onVolver = { navController.popBackStack() })

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.interpolacion
 
+import es.rafael.calcnumerica.nativa.ui.delNivel
 import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.paraInforme
 import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
@@ -311,7 +312,7 @@ private fun SelectorMetodo(metodo: MetodoId, onElegir: (MetodoId) -> Unit) {
         Text(stringResource(R.string.ip_metodo), style = MaterialTheme.typography.labelMedium)
         OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("ip_metodo")) { Text(stringResource(metodo.nombreRes()) + "  ▾", maxLines = 1) }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            for (m in METODOS_INTERPOLACION) {
+            for (m in METODOS_INTERPOLACION.delNivel()) {
                 DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; onElegir(m) }, modifier = Modifier.testTag("ip_metodo_${m.name.lowercase()}"))
             }
         }

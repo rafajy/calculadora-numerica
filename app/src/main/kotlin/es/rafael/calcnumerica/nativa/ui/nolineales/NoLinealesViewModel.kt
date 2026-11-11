@@ -201,7 +201,7 @@ class NoLinealesViewModel(private val sesion: SesionCalculo = SesionCalculo(), o
         }
         val inicio = System.nanoTime()
         _estado.update { it.copy(salida = SalidaNoLineal.Nada, enCurso = true) }
-        val flujo = ejecutor.lanzar(Trabajo<ConSalidas> { ctx -> plan.ejecutar(ctx) }, Limites.Predeterminados, largo = false)
+        val flujo = ejecutor.lanzar(Trabajo<ConSalidas> { ctx -> plan.ejecutar(ctx) }, sesion.limites, largo = false)
         observador?.cancel()
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>

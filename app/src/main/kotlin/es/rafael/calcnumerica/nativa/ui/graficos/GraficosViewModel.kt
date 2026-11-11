@@ -519,7 +519,7 @@ class GraficosViewModel(
             val inicio = System.nanoTime()
             val resultado: Resultado<Hallazgos> = try {
                 withContext(despachador) {
-                    val ctx = ContextoLimitado(Limites.Predeterminados, cancelado = { job?.isActive == false })
+                    val ctx = ContextoLimitado(sesion.limites, cancelado = { job?.isActive == false })
                     when (accion) {
                         AccionExplorador.RAICES -> Explorador.raices(funcion(ka), a, b, ParametrosRaiz(), ctx)
                         AccionExplorador.EXTREMOS -> Explorador.extremos(funcion(ka), a, b, ParametrosRaiz(), ctx)
@@ -548,7 +548,7 @@ class GraficosViewModel(
             val job = coroutineContext[Job]
             val muestra = try {
                 withContext(despachador) {
-                    val ctx = ContextoLimitado(Limites.Predeterminados, cancelado = { job?.isActive == false })
+                    val ctx = ContextoLimitado(sesion.limites, cancelado = { job?.isActive == false })
                     val vista = if (ajustar) Muestreo.vistaAjustada(p, params, prop) else vistaActual
                     Muestreo.muestrear(p, params, vista, ancho, alto, ctx)
                 }

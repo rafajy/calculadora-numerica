@@ -7,11 +7,11 @@ import androidx.room.PrimaryKey
 /**
  * Tablas de la base de datos. Variables, funciones y recientes llevan `proyectoId` desde la versión 1 (todo era del
  * proyecto [PROYECTO_PREDETERMINADO]); la versión 2 (fase 2C) añade la tabla de proyectos y los ajustes,
- * y la 3 (fase 13A) la del cuaderno.
+ * la 3 (fase 13A) la del cuaderno, la 4 (fase 14B) la de las prácticas y la 5 (fase 15A) el nivel de uso de cada proyecto.
  */
 const val PROYECTO_PREDETERMINADO = 1L
 
-/** Un proyecto (SPEC §3): su propio conjunto de variables, funciones y recientes, y su unidad de ángulo. */
+/** Un proyecto (SPEC §3): su propio conjunto de variables, funciones y recientes, su unidad de ángulo y su nivel de uso. */
 @Entity(tableName = "proyectos")
 data class ProyectoEntidad(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -20,9 +20,14 @@ data class ProyectoEntidad(
     val modoAngulo: String,
     val creado: Long,
     val modificado: Long,
+    /**
+     * `SIMPLE`, `INTERMEDIO` o `AVANZADO` (v5). Los proyectos de antes de los niveles quedan en `AVANZADO` (con todo a la vista, como estaban);
+     * los nuevos llevan el que se les dé.
+     */
+    @ColumnInfo(defaultValue = "AVANZADO") val nivel: String = "SIMPLE",
 )
 
-/** Ajustes de la app en forma clave/valor (de momento, el proyecto activo). */
+/** Ajustes de la app en forma clave/valor: el proyecto activo y los de [AjustesApp]. */
 @Entity(tableName = "ajustes")
 data class AjusteEntidad(@PrimaryKey val clave: String, val valor: String)
 

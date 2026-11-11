@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.raices
 
+import es.rafael.calcnumerica.nativa.ui.delNivel
 import es.rafael.calcnumerica.nativa.ui.paraInforme
 import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
 import es.rafael.calcnumerica.nativa.informes.DatosInforme
@@ -59,7 +60,7 @@ internal val METODOS_RAICES: List<MetodoId> =
 
 /** Módulo Raíces de f(x) = 0 (SPEC §4). */
 @Composable
-fun RaicesScreen(onVolver: () -> Unit, onLaboratorio: () -> Unit = {}, viewModel: RaicesViewModel = viewModelConSesion { RaicesViewModel(it) }) {
+fun RaicesScreen(onVolver: () -> Unit, onLaboratorio: (() -> Unit)? = {}, viewModel: RaicesViewModel = viewModelConSesion { RaicesViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RaicesContenido(
         estado = estado,
@@ -84,7 +85,8 @@ fun RaicesContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
-    onLaboratorio: () -> Unit = {},
+    /** `null`: el nivel del proyecto no llega al laboratorio (Avanzado) y su botón no se muestra. */
+    onLaboratorio: (() -> Unit)? = {},
 ) {
     val e = estado.entrada
     val usa = e.metodo.parametros
@@ -134,7 +136,7 @@ fun RaicesContenido(
                 Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("rz_calcular")) { Text(stringResource(R.string.rz_calcular), maxLines = 1) }
                 OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("rz_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
             }
-            OutlinedButton(onClick = onLaboratorio, modifier = Modifier.fillMaxWidth().testTag("rz_laboratorio")) { Text(stringResource(R.string.rz_laboratorio), maxLines = 2) }
+            if (onLaboratorio != null) OutlinedButton(onClick = onLaboratorio, modifier = Modifier.fillMaxWidth().testTag("rz_laboratorio")) { Text(stringResource(R.string.rz_laboratorio), maxLines = 2) }
             if (estado.enCurso) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().testTag("rz_progreso"))
                 OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("rz_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
@@ -191,7 +193,7 @@ private fun SelectorMetodo(metodo: MetodoId, onElegir: (MetodoId) -> Unit) {
         Text(stringResource(R.string.rz_metodo), style = MaterialTheme.typography.labelMedium)
         OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("rz_metodo")) { Text(stringResource(metodo.nombreRes()) + "  ▾", maxLines = 1) }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            for (m in METODOS_RAICES) {
+            for (m in METODOS_RAICES.delNivel()) {
                 DropdownMenuItem(
                     text = { Text(stringResource(m.nombreRes())) },
                     onClick = {

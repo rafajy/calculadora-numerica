@@ -1,0 +1,118 @@
+package es.rafael.calcnumerica.nativa.dominio
+
+import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.core.common.Nivel
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * La tabla de niveles de PLAN («Decisiones») y SPEC §2, escrita aquí ENTERA: cada módulo y cada método con su nivel. Si alguien cambia un nivel en
+ * el código sin cambiar la decisión, esta prueba lo dice.
+ */
+class NivelesTest {
+    private val modulosSimple = setOf(
+        Modulo.CALCULADORA, Modulo.VARIABLES_FUNCIONES, Modulo.RAICES, Modulo.DERIVADAS, Modulo.INTEGRALES, Modulo.GRAFICOS, Modulo.MATRICES,
+        Modulo.SISTEMAS, Modulo.INTERPOLACION, Modulo.EXPLORADOR, Modulo.CONVERSOR,
+    )
+    private val modulosIntermedio = setOf(
+        Modulo.OPTIMIZACION, Modulo.EDO, Modulo.CONTORNO, Modulo.INTEGRALES_MULTIPLES, Modulo.GRAFICOS_AVANZADOS, Modulo.PROYECTOS, Modulo.CUADERNO,
+        Modulo.PARAMETROS, Modulo.COMPARACIONES,
+    )
+    private val modulosAvanzado = setOf(
+        Modulo.LABORATORIOS, Modulo.ALGEBRA_MAS, Modulo.ALGEBRA_DISPERSA, Modulo.GRAFICOS_3D, Modulo.ESPECIALIZADOS, Modulo.PRACTICAS,
+        Modulo.MODO_DOCENTE, Modulo.DIAGNOSTICO,
+    )
+
+    private val metodosIntermedio = setOf(
+        "HALLEY", "NEWTON_MODIFICADO", "COMPARACION_RAICES", "DERIV_RICHARDSON", "DERIV_ESQUINAS", "DERIV_JACOBIANO", "DERIV_HESSIANA",
+        "OPT_SECCION_AUREA", "OPT_BRENT_1D", "MATRICES_QR_PIVOTEO", "MATRICES_LDLT", "MATRICES_SVD", "MATRICES_PINV", "MATRICES_KRON", "MATRICES_EXPM",
+        "MATRICES_EIG_GENERAL", "MATRICES_SCHUR", "SISTEMAS_JACOBI", "SISTEMAS_GAUSS_SEIDEL", "SISTEMAS_SOR", "SISTEMAS_GRADIENTE_CONJUGADO",
+        "SISTEMAS_COMPARAR", "NOLINEAL_BROYDEN", "NOLINEAL_LM", "NOLINEAL_DOGLEG", "NOLINEAL_COMPARAR", "OPT_GRADIENTE", "OPT_NEWTON", "OPT_BFGS",
+        "OPT_NELDER_MEAD", "OPT_COORDENADAS", "OPT_COMPARAR", "OPT_PENALIZACION", "OPT_LAGRANGIANO", "OPT_REGION_CONFIANZA",
+        "OPT_COMPARAR_RESTRINGIDO", "OPT_MULTINICIO", "OPT_CLASIFICAR", "OPT_SENSIBILIDAD", "AJUSTE_ROBUSTO", "AJUSTE_NO_LINEAL", "EDO_EULER",
+        "EDO_RALSTON", "EDO_HEUN", "EDO_PUNTO_MEDIO", "EDO_RK4", "EDO_RK45", "EDO_AB2", "EDO_AB4", "EDO_AB2_AM2", "EDO_AB4_AM4",
+        "EDO_EULER_IMPLICITO", "EDO_TRAPECIO_IMPLICITO", "EDO_BDF2", "EDO_TRAPECIO_ADAPTATIVO", "EDO_BDF2_ADAPTATIVO", "EDO_REFINAMIENTO",
+        "EDO_COMPARATIVA", "BVP_DISPARO", "BVP_DIFERENCIAS", "MULTI_DOBLE", "MULTI_TRIPLE", "CUADERNO", "COMPARACION_METODOS", "ANALISIS_SENSIBILIDAD",
+    )
+    private val metodosAvanzado = setOf(
+        "SUMA_COMPENSADA", "TOMS748", "REGIONES_ATRACCION", "SENSIBILIDAD_RAIZ", "DERIV_PASO_COMPLEJO", "DERIV_BARRIDO_H", "INTEG_GK_GLOBAL",
+        "INTEG_TANH_SINH", "INTEG_FILON", "INTEG_VALOR_PRINCIPAL", "MATRICES_ESPACIOS", "MATRICES_PROYECCION", "MATRICES_MINIMA_NORMA",
+        "MATRICES_PERTURBACION", "MATRICES_COMPARAR", "MATRICES_MAPA_CALOR", "MATRICES_PATRON", "SISTEMAS_SOR_BARRIDO", "SPARSE_PCG", "SPARSE_MINRES",
+        "SPARSE_GMRES", "SPARSE_BICGSTAB", "SPARSE_COMPARAR", "SPARSE_COMPARAR_PREC", "NOLINEAL_CONTINUACION", "OPT_LBFGSB", "OPT_SQP",
+        "OPT_PARETO_PONDERADA", "OPT_PARETO_EPSILON", "GRAF3D_SUPERFICIE", "GRAF3D_CURVA", "LABORATORIO_CONVERGENCIA",
+    )
+
+    @Test
+    fun `cada modulo tiene el nivel de SPEC 2`() {
+        assertEquals(Modulo.entries.size, modulosSimple.size + modulosIntermedio.size + modulosAvanzado.size)
+        for (m in Modulo.entries) {
+            val esperado = when (m) {
+                in modulosSimple -> Nivel.SIMPLE
+                in modulosIntermedio -> Nivel.INTERMEDIO
+                else -> Nivel.AVANZADO
+            }
+            assertEquals("nivel de $m", esperado, m.nivel)
+        }
+    }
+
+    @Test
+    fun `cada metodo tiene el nivel de la tabla de decisiones`() {
+        val nombres = MetodoId.entries.map { it.name }.toSet()
+        assertTrue("la tabla nombra métodos que no existen: ${(metodosIntermedio + metodosAvanzado) - nombres}", nombres.containsAll(metodosIntermedio + metodosAvanzado))
+        for (m in MetodoId.entries) {
+            val esperado = when (m.name) {
+                in metodosIntermedio -> Nivel.INTERMEDIO
+                in metodosAvanzado -> Nivel.AVANZADO
+                else -> Nivel.SIMPLE
+            }
+            assertEquals("nivel de $m", esperado, m.nivelMinimo)
+        }
+    }
+
+    @Test
+    fun `especializados, laboratorios, algebra mas, dispersos y 3D son de nivel avanzado`() {
+        val avanzados = Niveles.ESPECIALIZADOS + Niveles.LABORATORIOS_1D + Niveles.MENUS.getValue(Modulo.ALGEBRA_MAS) +
+            Niveles.MENUS.getValue(Modulo.ALGEBRA_DISPERSA) + Niveles.MENUS.getValue(Modulo.GRAFICOS_3D)
+        for (m in avanzados) assertEquals("$m", Nivel.AVANZADO, Niveles.efectivo(m))
+        assertEquals(11, Niveles.ESPECIALIZADOS.size)
+    }
+
+    @Test
+    fun `cada metodo vive en un modulo y no se ve antes que su modulo`() {
+        for (m in MetodoId.entries) {
+            val modulo = Niveles.moduloDe(m)
+            assertTrue("$m en $modulo", Niveles.efectivo(m) >= modulo.nivel)
+            assertTrue("$m en $modulo", Niveles.efectivo(m) >= m.nivelMinimo)
+        }
+        // los menús de las pantallas solo tienen métodos de su módulo o de un módulo que se ve a la vez (Sistemas aloja los no lineales)
+        for ((modulo, menu) in Niveles.MENUS) for (m in menu) assertEquals("$m", modulo, Niveles.moduloDe(m))
+        assertEquals(Modulo.SISTEMAS, Niveles.moduloDe(MetodoId.NOLINEAL_NEWTON))
+        assertEquals(Modulo.ALGEBRA_MAS, Niveles.moduloDe(MetodoId.MATRICES_PERTURBACION))
+        assertEquals(Modulo.EXPLORADOR, Niveles.moduloDe(MetodoId.EXPLORADOR_EXTREMOS))
+    }
+
+    @Test
+    fun `con nivel simple los menus solo ofrecen lo simple`() {
+        assertEquals(
+            listOf(
+                MetodoId.RAICES_AUTOMATICO, MetodoId.TODAS_LAS_RAICES, MetodoId.BISECCION, MetodoId.ILLINOIS, MetodoId.SECANTE, MetodoId.NEWTON,
+                MetodoId.NEWTON_NUMERICO, MetodoId.PUNTO_FIJO, MetodoId.BRENT,
+            ),
+            Niveles.visibles(Niveles.MENUS.getValue(Modulo.RAICES), Nivel.SIMPLE),
+        )
+        assertEquals(Niveles.MENUS.getValue(Modulo.RAICES).size - 1, Niveles.visibles(Niveles.MENUS.getValue(Modulo.RAICES), Nivel.INTERMEDIO).size) // sin TOMS 748
+        assertEquals(Niveles.MENUS.getValue(Modulo.RAICES), Niveles.visibles(Niveles.MENUS.getValue(Modulo.RAICES), Nivel.AVANZADO))
+        for (menu in Niveles.MENUS.values) for (m in Niveles.visibles(menu, Nivel.SIMPLE)) assertEquals(Nivel.SIMPLE, m.nivelMinimo)
+    }
+
+    @Test
+    fun `cada nivel ve sus modulos y los de los anteriores`() {
+        assertEquals(modulosSimple, Niveles.modulos(Nivel.SIMPLE).toSet())
+        assertEquals(modulosSimple + modulosIntermedio, Niveles.modulos(Nivel.INTERMEDIO).toSet())
+        assertEquals(Modulo.entries.toSet(), Niveles.modulos(Nivel.AVANZADO).toSet())
+        assertEquals(modulosIntermedio, Niveles.anade(Nivel.SIMPLE).toSet())
+        assertEquals(modulosAvanzado, Niveles.anade(Nivel.INTERMEDIO).toSet())
+        assertTrue(Niveles.anade(Nivel.AVANZADO).isEmpty())
+    }
+}

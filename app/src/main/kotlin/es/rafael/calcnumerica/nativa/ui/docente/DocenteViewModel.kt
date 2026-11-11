@@ -109,7 +109,7 @@ class DocenteViewModel(private val sesion: SesionCalculo, private val cargar: ()
                     Resultado.fallo(ErrorNumerico.ParametroInvalido("ejemplo", e.message ?: ""))
                 }
             },
-            Limites.Predeterminados, largo = false,
+            sesion.limites, largo = false,
         )
         observador?.cancel()
         observador = viewModelScope.launch {

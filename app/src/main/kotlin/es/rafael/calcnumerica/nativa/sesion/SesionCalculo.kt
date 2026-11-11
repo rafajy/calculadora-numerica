@@ -1,7 +1,10 @@
 package es.rafael.calcnumerica.nativa.sesion
 
 import es.rafael.calcnumerica.nativa.datos.FilaProgreso
+import es.rafael.calcnumerica.nativa.datos.AjustesApp
 import es.rafael.calcnumerica.core.common.ErrorNumerico
+import es.rafael.calcnumerica.core.common.Limites
+import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.expr.DefinicionGuardada
 import es.rafael.calcnumerica.core.expr.Fusion
@@ -100,6 +103,14 @@ class SesionCalculo(
     /** El cuaderno del proyecto abierto (lo guardado). */
     val cuaderno: StateFlow<List<CeldaGuardada>> = _cuaderno
 
+    private val _ajustes = MutableStateFlow(AjustesApp())
+
+    /** Los ajustes de la aplicación (tema, escala, límites, teclado): son de la app, no de un proyecto. */
+    val ajustes: StateFlow<AjustesApp> = _ajustes
+
+    /** Los límites que aplica cada cálculo de los módulos (Ajustes; PLAN, decisión 5). */
+    val limites: Limites get() = _ajustes.value.limites
+
     private val _insercion = MutableStateFlow<String?>(null)
 
     /** Texto que otra pantalla (variables, recientes…) pide insertar en el editor de la calculadora. */
@@ -123,6 +134,7 @@ class SesionCalculo(
                 val activo = lista.firstOrNull { it.id == almacen.proyectoActivo() } ?: lista.first()
                 almacen.establecerProyectoActivo(activo.id)
                 abrir(activo, lista)
+                _ajustes.value = AjustesApp.desde(almacen.leerAjustes())
             }
             publicar()
         } finally {
@@ -279,6 +291,26 @@ class SesionCalculo(
         _proyectos.update { lista -> lista.map { if (it.id == idActivo) it.copy(modoAngulo = modo) else it } }
     }
 
+    // ---------- nivel de uso (por proyecto) y ajustes de la app ----------
+
+    /** Cambia el nivel de uso del proyecto abierto (SPEC §2: reversible). Solo cambia lo que se ofrece: no borra nada. */
+    suspend fun cambiarNivel(nivel: Nivel) {
+        cerrojo.withLock { almacen.guardarNivel(idActivo, nivel) }
+        _proyectoActivo.update { it.copy(nivel = nivel) }
+        _proyectos.update { lista -> lista.map { if (it.id == idActivo) it.copy(nivel = nivel) else it } }
+    }
+
+    /** Cambia los ajustes de la aplicación con [cambio] y los guarda. */
+    suspend fun cambiarAjustes(cambio: (AjustesApp) -> AjustesApp) {
+        cerrojo.withLock {
+            val nuevos = cambio(_ajustes.value)
+            if (nuevos != _ajustes.value) {
+                almacen.guardarAjustes(nuevos.aClaves())
+                _ajustes.value = nuevos
+            }
+        }
+    }
+
     // ---------- proyectos ----------
 
     private suspend fun refrescarProyectos() {
@@ -300,9 +332,12 @@ class SesionCalculo(
         publicar()
     }
 
-    /** Crea un proyecto vacío; con [activar] se abre. Un nombre no válido lanza [IllegalArgumentException] con el motivo. */
+    /**
+     * Crea un proyecto vacío, con el nivel de uso del proyecto abierto; con [activar] se abre. Un nombre no válido lanza [IllegalArgumentException]
+     * con el motivo.
+     */
     suspend fun crearProyecto(nombre: String, activar: Boolean = true): Proyecto {
-        val p = repositorio.crear(nombre)
+        val p = repositorio.crear(nombre, nivel = _proyectoActivo.value.nivel)
         refrescarProyectos()
         if (activar) cambiarProyecto(p.id)
         return p
@@ -340,7 +375,7 @@ class SesionCalculo(
     /** Crea un proyecto nuevo con el contenido de [texto]. Lanza [ImportacionInvalida] (sin cambiar nada) si no es válido. */
     suspend fun importarComoNuevo(texto: String, activar: Boolean = false): Proyecto {
         sincronizar()
-        val p = repositorio.importarComoNuevo(texto)
+        val p = repositorio.importarComoNuevo(texto, _proyectoActivo.value.nivel)
         refrescarProyectos()
         if (activar) cambiarProyecto(p.id)
         return p
@@ -415,6 +450,7 @@ class SesionCalculo(
             almacen.borrarTodo()
             val lista = almacen.proyectos()
             abrir(lista.first(), lista)
+            _ajustes.value = AjustesApp.desde(almacen.leerAjustes())
         }
         publicar()
     }

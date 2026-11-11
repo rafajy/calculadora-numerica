@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.edo
 
+import es.rafael.calcnumerica.nativa.dominio.Niveles
+import es.rafael.calcnumerica.nativa.ui.LocalNivel
+import es.rafael.calcnumerica.nativa.ui.delNivel
 import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.paraInforme
 import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
@@ -118,7 +121,7 @@ fun EdoContenido(
             Text(stringResource(ayudaDe(e.metodo)).conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ed_ayuda"))
             Text(stringResource(R.string.ed_ejemplos), style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (ej in EjemploEdo.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ed_ej_${ej.name.lowercase()}"))
+                for (ej in EjemploEdo.entries.filter { ej -> ej.metodo == null || Niveles.ve(LocalNivel.current, ej.metodo) }) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ed_ej_${ej.name.lowercase()}"))
             }
             campo(R.string.ed_ecuaciones, e.ecuaciones, "ed_ecuaciones", CampoEdo.ECUACIONES, ayuda = stringResource(R.string.ed_ecuaciones_ayuda), lineas = 3) { onEntrada(e.copy(ecuaciones = it)) }
             val estados = estado.estados
@@ -137,7 +140,7 @@ fun EdoContenido(
             if (e.metodo == MetodoId.EDO_COMPARATIVA) {
                 Text(stringResource(R.string.ed_esquemas), style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("ed_esquemas")) {
-                    for (m in Integrador.METODOS) {
+                    for (m in Integrador.METODOS.delNivel()) {
                         FilterChip(selected = m in e.esquemas, onClick = { onAlternarEsquema(m) }, label = { Text(stringResource(m.nombreRes()), fontSize = 11.sp, maxLines = 1) }, modifier = Modifier.testTag("ed_esquema_${m.name.lowercase()}"))
                     }
                 }
@@ -259,7 +262,7 @@ private fun SelectorBase(metodo: MetodoId, onElegir: (MetodoId) -> Unit) {
         Text(stringResource(R.string.ed_base), style = MaterialTheme.typography.labelMedium)
         OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("ed_base")) { Text(stringResource(metodo.nombreRes()) + "  ▾", maxLines = 1) }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            for (m in METODOS_PASO_FIJO) {
+            for (m in METODOS_PASO_FIJO.delNivel()) {
                 DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; onElegir(m) }, modifier = Modifier.testTag("ed_base_${m.name.lowercase()}"))
             }
         }
@@ -273,7 +276,7 @@ private fun SelectorMetodo(metodo: MetodoId, onElegir: (MetodoId) -> Unit) {
         Text(stringResource(R.string.ed_metodo), style = MaterialTheme.typography.labelMedium)
         OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("ed_metodo")) { Text(stringResource(metodo.nombreRes()) + "  ▾", maxLines = 1) }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            for (m in METODOS_EDO) {
+            for (m in METODOS_EDO.delNivel()) {
                 DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; onElegir(m) }, modifier = Modifier.testTag("ed_metodo_${m.name.lowercase()}"))
             }
         }

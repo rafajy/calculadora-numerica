@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.graficos
 
+import es.rafael.calcnumerica.core.common.Nivel
+import es.rafael.calcnumerica.nativa.ui.conNivel
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -319,7 +321,8 @@ private fun Controles(
     }
     Column(modifier.testTag("grafico_controles"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (m in ModoGrafico.entries) {
+            // nivel Simple: solo cartesianas (las demás son «Gráficos avanzados», Intermedio)
+            for (m in ModoGrafico.entries.filter { it == ModoGrafico.CARTESIANAS || conNivel(Nivel.INTERMEDIO) }) {
                 FilterChip(
                     selected = e.modo == m,
                     onClick = { onEntrada(e.copy(modo = m)) },

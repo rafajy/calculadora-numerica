@@ -209,7 +209,7 @@ class ContornoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : V
                 if (r is Resultado.Exito) presentacion.set(plan.presentar(r.valor))
                 r
             },
-            Limites.Predeterminados, largo = false,
+            sesion.limites, largo = false,
         )
         observador?.cancel()
         observador = viewModelScope.launch {

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.datos
 
+import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.core.expr.DefinicionGuardada
 import es.rafael.calcnumerica.core.expr.Fusion
 import es.rafael.calcnumerica.core.expr.ModoAngulo
@@ -20,15 +21,15 @@ class ProyectoRepositorio(private val almacen: AlmacenSesion) {
     private suspend fun nombreLibre(base: String) = NombresProyecto.libre(base, almacen.proyectos().map { it.nombre })
 
     /** Crea un proyecto vacío. Un nombre no válido lanza [IllegalArgumentException] con el motivo. */
-    suspend fun crear(nombre: String, modoAngulo: ModoAngulo = ModoAngulo.RADIANES): Proyecto {
+    suspend fun crear(nombre: String, modoAngulo: ModoAngulo = ModoAngulo.RADIANES, nivel: Nivel = Nivel.SIMPLE): Proyecto {
         NombresProyecto.motivoInvalido(nombre)?.let { throw IllegalArgumentException(it) }
-        return almacen.crearProyecto(nombreLibre(nombre), modoAngulo)
+        return almacen.crearProyecto(nombreLibre(nombre), modoAngulo, nivel)
     }
 
-    /** Copia el proyecto [id] (variables, funciones, recientes, cuaderno y unidad de ángulo) con otro nombre. */
+    /** Copia el proyecto [id] (variables, funciones, recientes, cuaderno, unidad de ángulo y nivel) con otro nombre. */
     suspend fun duplicar(id: Long): Proyecto {
         val origen = almacen.proyectos().first { it.id == id }
-        val copia = almacen.crearProyecto(nombreLibre("${origen.nombre} (copia)"), origen.modoAngulo)
+        val copia = almacen.crearProyecto(nombreLibre("${origen.nombre} (copia)"), origen.modoAngulo, origen.nivel)
         almacen.guardarDefiniciones(copia.id, almacen.cargarDefiniciones(id))
         almacen.guardarRecientes(copia.id, almacen.cargarRecientes(id))
         almacen.guardarCuaderno(copia.id, almacen.cargarCuaderno(id))
@@ -55,13 +56,16 @@ class ProyectoRepositorio(private val almacen: AlmacenSesion) {
     /** El proyecto [id], tal como está guardado, como texto JSON. */
     suspend fun exportar(id: Long): String {
         val p = almacen.proyectos().first { it.id == id }
-        return ExportImportJson.codificar(ProyectoExportado(p.nombre, p.modoAngulo, almacen.cargarDefiniciones(id), almacen.cargarRecientes(id), almacen.cargarCuaderno(id)))
+        return ExportImportJson.codificar(ProyectoExportado(p.nombre, p.modoAngulo, almacen.cargarDefiniciones(id), almacen.cargarRecientes(id), almacen.cargarCuaderno(id), p.nivel))
     }
 
-    /** Crea un proyecto NUEVO con el contenido de [texto]. Lanza [ImportacionInvalida] (sin cambiar nada) si no es válido. */
-    suspend fun importarComoNuevo(texto: String): Proyecto {
+    /**
+     * Crea un proyecto NUEVO con el contenido de [texto] (con su nivel; si el archivo no lo trae, [nivelPorOmision]). Lanza [ImportacionInvalida]
+     * (sin cambiar nada) si no es válido.
+     */
+    suspend fun importarComoNuevo(texto: String, nivelPorOmision: Nivel = Nivel.SIMPLE): Proyecto {
         val p = ExportImportJson.decodificar(texto)
-        val nuevo = almacen.crearProyecto(nombreLibre(p.nombre), p.modoAngulo)
+        val nuevo = almacen.crearProyecto(nombreLibre(p.nombre), p.modoAngulo, p.nivel ?: nivelPorOmision)
         almacen.guardarDefiniciones(nuevo.id, p.definiciones)
         almacen.guardarRecientes(nuevo.id, p.recientes)
         almacen.guardarCuaderno(nuevo.id, p.cuaderno)

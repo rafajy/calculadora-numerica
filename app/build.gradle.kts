@@ -108,3 +108,8 @@ dependencies {
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
+
+// Las pruebas JVM de fichas y Ayuda leen `res/raw` directamente: si cambia un JSON, deben repetirse aunque no cambie el código.
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/main/res/raw").withPropertyName("textosRaw").withPathSensitivity(PathSensitivity.RELATIVE)
+}

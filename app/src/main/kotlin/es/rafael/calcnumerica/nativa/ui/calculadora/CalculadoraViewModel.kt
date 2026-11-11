@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -81,6 +82,13 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
             sesion.definiciones.collect { d -> _estado.update { it.copy(funcionesUsuario = d.funciones.map { f -> f.nombre }) } }
         }
         viewModelScope.launch { sesion.recientes.collect { r -> _estado.update { it.copy(recientes = r) } } }
+        // perfil de teclado y favoritas: son ajustes de la app (se guardan y vuelven al abrirla)
+        viewModelScope.launch {
+            sesion.ajustes.collect { a ->
+                val perfil = PerfilTeclado.entries.firstOrNull { it.name == a.perfilTeclado } ?: PerfilTeclado.GENERAL
+                _estado.update { e -> if (e.perfil != perfil) e.copy(perfil = perfil, familia = perfil.inicial, favoritas = a.favoritas) else e.copy(favoritas = a.favoritas) }
+            }
+        }
         // al abrir otro proyecto la pantalla empieza limpia (Ans, e1… y el historial son de la sesión, no del proyecto) y toma su unidad de ángulo
         viewModelScope.launch {
             var visto: Long? = null
@@ -185,7 +193,10 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
     }
 
     fun cambiarFamilia(f: FamiliaTeclas) = _estado.update { it.copy(familia = f) }
-    fun cambiarPerfil(p: PerfilTeclado) = _estado.update { it.copy(perfil = p, familia = p.inicial) }
+    fun cambiarPerfil(p: PerfilTeclado) {
+        _estado.update { it.copy(perfil = p, familia = p.inicial) }
+        viewModelScope.launch { sesion.cambiarAjustes { it.copy(perfilTeclado = p.name) } }
+    }
     fun alternarTecladoSistema() = _estado.update { it.copy(tecladoSistema = !it.tecladoSistema) }
 
     /** Radianes o grados; se guarda con el proyecto. */
@@ -193,8 +204,11 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
         viewModelScope.launch { sesion.cambiarModoAngulo(modo) }
     }
 
-    fun alternarFavorita(funcion: String) =
-        _estado.update { it.copy(favoritas = if (funcion in it.favoritas) it.favoritas - funcion else it.favoritas + funcion) }
+    /** Marca o desmarca [funcion] como favorita; las favoritas se guardan con los ajustes de la app. */
+    fun alternarFavorita(funcion: String) {
+        val nuevas = _estado.updateAndGet { it.copy(favoritas = if (funcion in it.favoritas) it.favoritas - funcion else it.favoritas + funcion) }.favoritas
+        viewModelScope.launch { sesion.cambiarAjustes { it.copy(favoritas = nuevas) } }
+    }
 
     /** Cambia entre el modo simple y el del historial (ver [ModoCalculadora]). */
     fun cambiarModo(nuevo: ModoCalculadora) {
@@ -233,7 +247,7 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
             val antes = interprete.contexto.numeroResultados
             val flujo = ejecutor.lanzar(
                 Trabajo { ctx -> interprete.ejecutar(texto, ctx, enSesion = modo == ModoCalculadora.HISTORIAL) },
-                Limites.Predeterminados,
+                sesion.limites,
                 largo = false,
             )
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<Valor>

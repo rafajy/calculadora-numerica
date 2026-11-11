@@ -59,7 +59,7 @@ class DiagnosticoViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
         observadorExpresion?.cancel()
         observadorExpresion = viewModelScope.launch {
             sesion.esperarCarga()
-            val flujo = ejecutorExpresiones.lanzar(Trabajo { ctx -> interprete.ejecutar(texto, ctx) }, Limites.Predeterminados, largo = false)
+            val flujo = ejecutorExpresiones.lanzar(Trabajo { ctx -> interprete.ejecutar(texto, ctx) }, sesion.limites, largo = false)
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<Valor>
             sesion.sincronizar()
             val vista = withContext(Dispatchers.Default) { vistaSesion() }

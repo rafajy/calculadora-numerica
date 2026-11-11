@@ -258,7 +258,7 @@ class EdoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewMo
                 if (r is Resultado.Exito) presentacion.set(plan.presentar(r.valor))
                 r
             },
-            Limites.Predeterminados, largo = largo,
+            sesion.limites, largo = largo,
         )
         observador?.cancel()
         observador = viewModelScope.launch {

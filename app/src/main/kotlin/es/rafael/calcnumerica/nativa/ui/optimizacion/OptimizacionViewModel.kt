@@ -374,7 +374,7 @@ class OptimizacionViewModel(private val sesion: SesionCalculo = SesionCalculo(),
         _estado.update { it.copy(salida = SalidaOptimizacion.Nada, enCurso = true) }
         val escena = java.util.concurrent.atomic.AtomicReference<PlotScene?>(null)
         val largo = plan.metodo == MetodoId.OPT_MULTINICIO
-        val flujo = ejecutor.lanzar(Trabajo<ConSalidas> { ctx -> plan.ejecutarConEscena(ctx) { escena.set(it) } }, Limites.Predeterminados, largo = largo)
+        val flujo = ejecutor.lanzar(Trabajo<ConSalidas> { ctx -> plan.ejecutarConEscena(ctx) { escena.set(it) } }, sesion.limites, largo = largo)
         observador?.cancel()
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>

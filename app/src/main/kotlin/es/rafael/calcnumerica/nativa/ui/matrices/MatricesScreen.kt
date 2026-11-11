@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.matrices
 
+import es.rafael.calcnumerica.nativa.ui.delNivel
 import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.paraInforme
 import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
@@ -278,7 +279,7 @@ private fun SelectorOperacion(operacion: MetodoId, operaciones: List<MetodoId>, 
         Text(stringResource(R.string.mt_operacion), style = MaterialTheme.typography.labelMedium)
         OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("mt_operacion")) { Text((stringResource(operacion.nombreRes()) + "  ▾").conIndices(), maxLines = 1) }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            for (m in operaciones) {
+            for (m in operaciones.delNivel()) {
                 DropdownMenuItem(text = { Text(stringResource(m.nombreRes()).conIndices()) }, onClick = { abierto = false; onElegir(m) }, modifier = Modifier.testTag("mt_op_${m.name.lowercase()}"))
             }
         }

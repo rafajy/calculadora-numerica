@@ -100,6 +100,9 @@ interface ProyectosDao {
     @Query("UPDATE proyectos SET modoAngulo = :modo, modificado = :ahora WHERE id = :id")
     suspend fun cambiarModoAngulo(id: Long, modo: String, ahora: Long)
 
+    @Query("UPDATE proyectos SET nivel = :nivel, modificado = :ahora WHERE id = :id")
+    suspend fun cambiarNivel(id: Long, nivel: String, ahora: Long)
+
     @Query("DELETE FROM proyectos WHERE id = :id")
     suspend fun borrar(id: Long)
 
@@ -111,6 +114,9 @@ interface ProyectosDao {
 interface AjustesDao {
     @Query("SELECT valor FROM ajustes WHERE clave = :clave")
     suspend fun obtener(clave: String): String?
+
+    @Query("SELECT * FROM ajustes")
+    suspend fun todos(): List<AjusteEntidad>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun poner(ajuste: AjusteEntidad)

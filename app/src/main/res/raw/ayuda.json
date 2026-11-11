@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "secciones": [
+    {
+      "id": "primeros",
+      "titulo": "Primeros pasos",
+      "parrafos": [
+        "La pantalla principal es la calculadora. Escribe con su teclado y pulsa «= Calcular» (está arriba y debajo del teclado). El teclado del móvil solo aparece si pulsas «⌨ Sistema».",
+        "Las dos filas de arriba del teclado cambian con las pestañas (Trig, Hiperb., Pot/Log, Complejos, Enteros, Combin., Mis f/x y Símbolos). Una pulsación larga sobre una función la marca como favorita.",
+        "«Simple» muestra solo el último resultado; «Historial» guarda cada cálculo con su nombre e1, e2… para reutilizarlo. En el menú ⋮ están los resultados recientes, los perfiles de teclado, Ajustes y esta Ayuda.",
+        "«Módulos» abre el catálogo: raíces, derivadas, integrales, gráficos, matrices, sistemas, interpolación y el resto, según el nivel de uso del proyecto.",
+        "En cada ejemplo de esta ayuda, «Probar» lo escribe en la calculadora; pulsa «= Calcular» para ver el resultado."
+      ],
+      "ejemplos": [
+        { "entrada": "2 + 3*4", "esperado": "14", "nota": "la multiplicación va antes que la suma" },
+        { "entrada": "(2 + 3)*4", "esperado": "20" }
+      ]
+    },
+    {
+      "id": "operadores",
+      "titulo": "Operadores y precedencia",
+      "parrafos": [
+        "Operadores: + − * / ^ ! %. La potencia va antes que el signo y se agrupa por la derecha: 2^3^2 es 2^9 y −2^2 es −(2^2).",
+        "Multiplicación implícita: 2x, 2pi, 3sin(x) y (x+1)(x−1) multiplican. Pesa lo mismo que *, así que 1/2x es (1/2)·x.",
+        "x% es x/100. El separador decimal al escribir es el punto (1.5); los resultados se muestran con coma (1,5). 1e3 es 1000 y 1e−3 es 0,001.",
+        "Varias órdenes en una línea se separan con «;»: el resultado es el de la última."
+      ],
+      "ejemplos": [
+        { "entrada": "2^3^2", "esperado": "512" },
+        { "entrada": "-2^2", "esperado": "-4" },
+        { "entrada": "5!", "esperado": "120" },
+        { "entrada": "200*10%", "esperado": "20" },
+        { "entrada": "x = 4; 1/2x", "esperado": "2", "nota": "es (1/2)·x, no 1/(2x)" },
+        { "entrada": "1.5e3 + 2", "esperado": "1502" }
+      ]
+    },
+    {
+      "id": "funciones",
+      "titulo": "Funciones",
+      "parrafos": [
+        "Trigonométricas: sin cos tan asin acos atan atan2. Hiperbólicas: sinh cosh tanh asinh acosh atanh.",
+        "Potencias y logaritmos: sqrt cbrt root(x, n) pow exp ln log log2. log(x) es en base 10 y log(x, b) en base b.",
+        "Enteros y redondeo: abs sign floor ceil trunc round mod rem fact nCr nPr max min hypot. mod lleva el signo del divisor y rem el del dividendo; round aleja del cero los empates.",
+        "Complejos: re im arg conj abs. Matrices: det trace rank cond matnorm. Ángulos: deg rad. Constantes: pi, e, i."
+      ],
+      "ejemplos": [
+        { "entrada": "log(100)", "esperado": "2" },
+        { "entrada": "log(8, 2)", "esperado": "3" },
+        { "entrada": "root(27, 3)", "esperado": "3" },
+        { "entrada": "cbrt(-8)", "esperado": "-2" },
+        { "entrada": "mod(-7, 3)", "esperado": "2" },
+        { "entrada": "rem(-7, 3)", "esperado": "-1" },
+        { "entrada": "nCr(5, 2)", "esperado": "10" },
+        { "entrada": "hypot(3, 4)", "esperado": "5" },
+        { "entrada": "round(2.5)", "esperado": "3" }
+      ]
+    },
+    {
+      "id": "exactos",
+      "titulo": "Valores exactos",
+      "parrafos": [
+        "Los números se guardan en doble precisión (IEEE-754): 0.1 + 0.2 no es exactamente 0,3, y la calculadora no lo esconde.",
+        "Cuando un valor es exacto y se puede demostrar (un racional o un múltiplo racional de π), la calculadora lo sigue por variables, funciones y Ans: por eso sin(pi) da 0 y no 1,2e−16. Si el exacto dice algo más que el decimal, aparece debajo («Exacto: π/4»).",
+        "Nunca se redondea a 0 un número «porque es pequeño»: cos(1.5707963267948966) da 6,123e−17, porque ese número no es exactamente π/2."
+      ],
+      "ejemplos": [
+        { "entrada": "0.1 + 0.2", "esperado": "0,30000000000000004" },
+        { "entrada": "sin(pi)", "esperado": "0" },
+        { "entrada": "cos(pi/2)", "esperado": "0" },
+        { "entrada": "atan(1)", "esperado": "0,7853981633974483", "exacto": "π/4" },
+        { "entrada": "a = pi/2; cos(a)", "esperado": "0", "nota": "el exacto viaja con la variable" }
+      ]
+    },
+    {
+      "id": "angulos",
+      "titulo": "Radianes y grados",
+      "parrafos": [
+        "El botón «Rad/Grad» de la calculadora cambia la unidad de ángulo del proyecto. Afecta a sin, cos, tan, sus inversas, atan2 y arg.",
+        "deg y rad convierten siempre, sea cual sea la unidad elegida. Los múltiplos de 15° también son exactos."
+      ],
+      "ejemplos": [
+        { "entrada": "sin(30)", "esperado": "0,5", "grados": true, "nota": "con la unidad en grados" },
+        { "entrada": "deg(pi)", "esperado": "180" },
+        { "entrada": "tan(45)", "esperado": "1", "grados": true, "nota": "con la unidad en grados" }
+      ]
+    },
+    {
+      "id": "variables",
+      "titulo": "Variables y funciones",
+      "parrafos": [
+        "«nombre = expresión» crea una variable viva: si cambia lo que usa, cambia ella. «Guardar en variable», en cualquier resultado de cualquier módulo, guarda el valor con todas sus cifras.",
+        "«f(x) = …» define una función, con los parámetros que quieras: g(x, y, a) = … Pueden usar otras funciones ya definidas. Las dependencias circulares (a = b y b = a) se rechazan.",
+        "Ans es el último resultado; en el modo Historial, e1, e2… son los de la sesión (no se guardan al cerrar). Variables y funciones se guardan con el proyecto y se gestionan en «Variables y funciones»: insertar, editar, duplicar, gráfica, eliminar e importar CSV como tabla o como función tabulada.",
+        "Nombres reservados: pi, e, i, Ans y e1, e2… Escribir xy sin definirla da un error que sugiere x*y."
+      ],
+      "ejemplos": [
+        { "entrada": "a = 3; b = a^2 + 1", "esperado": "10" },
+        { "entrada": "f(x) = x^2 + 1; f(3)", "esperado": "10" },
+        { "entrada": "g(x, y) = x*y + 1; g(2, 3)", "esperado": "7" }
+      ]
+    },
+    {
+      "id": "complejos",
+      "titulo": "Números complejos",
+      "parrafos": [
+        "i es la unidad imaginaria. La raíz de un negativo, el logaritmo de un negativo o asin(2) dan un complejo, no un error. Las ramas son las principales (C99).",
+        "Funciones que solo tienen sentido con reales (floor, mod, max, !…) dan un error con un complejo."
+      ],
+      "ejemplos": [
+        { "entrada": "sqrt(-4)", "esperado": "0 + 2i" },
+        { "entrada": "(1 + 2i)*(3 - i)", "esperado": "5 + 5i" },
+        { "entrada": "abs(3 + 4i)", "esperado": "5" },
+        { "entrada": "conj(2 + 3i)", "esperado": "2 − 3i" }
+      ]
+    },
+    {
+      "id": "matrices",
+      "titulo": "Vectores y matrices",
+      "parrafos": [
+        "Una matriz se escribe [[1, 2], [3, 4]] o [1, 2; 3, 4], y un vector [1, 2, 3]. Los índices empiezan en 1: v[2], A[1, 2].",
+        "En la calculadora valen + − * entre matrices, el producto por un número, matriz por vector y A^k (también k negativo: A^−1 es la inversa). El módulo Matrices tiene un editor por celdas y todas las descomposiciones."
+      ],
+      "ejemplos": [
+        { "entrada": "det([[1, 2], [3, 4]])", "esperado": "-2" },
+        { "entrada": "trace([1, 2; 3, 4])", "esperado": "5" },
+        { "entrada": "[[1, 2], [3, 4]] * [[0, 1], [1, 0]]", "esperado": "[[2, 1], [4, 3]]" },
+        { "entrada": "[[2, 0], [0, 4]]^-1", "esperado": "[[0,5, 0], [0, 0,25]]" },
+        { "entrada": "rank([[1, 2], [2, 4]])", "esperado": "1" },
+        { "entrada": "v = [1, 2, 3]; v[2]", "esperado": "2" }
+      ]
+    },
+    {
+      "id": "resultados",
+      "titulo": "Cómo leer un resultado",
+      "parrafos": [
+        "Cada módulo muestra el valor y, cuando lo hay, el error estimado (absoluto y relativo), el residuo, las iteraciones, el criterio de parada y la comprobación posterior con otro método.",
+        "Un método que no converge NUNCA da su última aproximación como resultado: la muestra como «no convergido» con el motivo.",
+        "Un cálculo largo enseña su progreso y se puede cancelar. Se detiene solo si pasa del tiempo máximo o del número máximo de evaluaciones, que se eligen en Ajustes.",
+        "«Guardar en variable» está en cada resultado; las tablas se exportan a CSV y los resultados a un informe PDF."
+      ],
+      "ejemplos": []
+    },
+    {
+      "id": "proyectos",
+      "titulo": "Proyectos y archivos",
+      "parrafos": [
+        "Cada proyecto tiene sus variables, funciones, resultados recientes, cuaderno, progreso de prácticas, unidad de ángulo y nivel de uso. Desde el nivel Intermedio, el módulo Proyectos permite crear, cambiar, renombrar, duplicar, borrar, exportar e importar en JSON y fusionar sin sobrescribir.",
+        "Antes de cada cálculo largo se guarda una copia de recuperación del proyecto (se conservan las tres últimas).",
+        "Los archivos (JSON, CSV, PNG y PDF) se leen y se guardan con el selector de documentos del sistema: la aplicación no tiene acceso a Internet ni pide permisos."
+      ],
+      "ejemplos": []
+    },
+    {
+      "id": "niveles",
+      "titulo": "Niveles de uso",
+      "parrafos": [
+        "Simple, Intermedio y Avanzado deciden qué módulos aparecen en el catálogo, qué métodos ofrecen sus menús y qué tipos de gráfico hay. Cada proyecto tiene su nivel, y se cambia en el catálogo o en Ajustes.",
+        "Cambiar de nivel no borra nada: solo cambia lo que se ofrece. Si un ejemplo usa un método de un nivel mayor, se sigue viendo en su botón."
+      ],
+      "ejemplos": []
+    }
+  ]
+}

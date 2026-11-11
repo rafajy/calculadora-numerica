@@ -21,6 +21,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -84,6 +85,8 @@ class AccionesCalculadora(
     val onInsertarReciente: (Reciente) -> Unit = {},
     val onFijarReciente: (Long, Boolean) -> Unit = { _, _ -> },
     val onQuitarReciente: (Long) -> Unit = {},
+    val onAjustes: () -> Unit = {},
+    val onAyuda: () -> Unit = {},
 ) {
     companion object {
         val Vacias = AccionesCalculadora()
@@ -92,7 +95,12 @@ class AccionesCalculadora(
 
 /** Pantalla principal (SPEC §2): la calculadora, con estado propio (ViewModel). */
 @Composable
-fun CalculadoraScreen(onModulos: () -> Unit, viewModel: CalculadoraViewModel = viewModelConSesion { CalculadoraViewModel(it) }) {
+fun CalculadoraScreen(
+    onModulos: () -> Unit,
+    onAjustes: () -> Unit = {},
+    onAyuda: () -> Unit = {},
+    viewModel: CalculadoraViewModel = viewModelConSesion { CalculadoraViewModel(it) },
+) {
     val estado by viewModel.estado.collectAsState()
     CalculadoraContenido(
         estado = estado,
@@ -116,6 +124,8 @@ fun CalculadoraScreen(onModulos: () -> Unit, viewModel: CalculadoraViewModel = v
             onInsertarReciente = viewModel::insertarReciente,
             onFijarReciente = viewModel::fijarReciente,
             onQuitarReciente = viewModel::quitarReciente,
+            onAjustes = onAjustes,
+            onAyuda = onAyuda,
         ),
     )
 }
@@ -205,7 +215,7 @@ private fun BotonCalcular(etiqueta: String, onCalcular: () -> Unit, modifier: Mo
     }
 }
 
-/** Modo de cálculo, unidad de ángulo, perfil de teclado y acceso al catálogo. */
+/** Modo de cálculo, unidad de ángulo, menú (recientes, Ajustes, Ayuda y perfiles de teclado) y acceso al catálogo. */
 @Composable
 private fun Cabecera(estado: EstadoCalculadora, acciones: AccionesCalculadora, onRecientes: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
@@ -236,6 +246,23 @@ private fun Cabecera(estado: EstadoCalculadora, acciones: AccionesCalculadora, o
                     },
                     modifier = Modifier.testTag("menu_recientes"),
                 )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.cat_ajustes)) },
+                    onClick = {
+                        menu = false
+                        acciones.onAjustes()
+                    },
+                    modifier = Modifier.testTag("menu_ajustes"),
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.cat_ayuda)) },
+                    onClick = {
+                        menu = false
+                        acciones.onAyuda()
+                    },
+                    modifier = Modifier.testTag("menu_ayuda"),
+                )
+                HorizontalDivider()
                 for (p in PerfilTeclado.entries) {
                     DropdownMenuItem(
                         text = { Text(stringResource(p.nombre)) },

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.datos
 
+import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.expr.DefinicionGuardada
 import es.rafael.calcnumerica.core.expr.ModoAngulo
@@ -40,9 +41,16 @@ interface AlmacenSesion {
     suspend fun proyectos(): List<Proyecto>
     suspend fun proyectoActivo(): Long?
     suspend fun establecerProyectoActivo(id: Long)
-    suspend fun crearProyecto(nombre: String, modoAngulo: ModoAngulo): Proyecto
+    suspend fun crearProyecto(nombre: String, modoAngulo: ModoAngulo, nivel: Nivel = Nivel.SIMPLE): Proyecto
     suspend fun renombrarProyecto(id: Long, nombre: String)
     suspend fun guardarModoAngulo(id: Long, modo: ModoAngulo)
+    suspend fun guardarNivel(id: Long, nivel: Nivel)
+
+    /** Los ajustes de la aplicación guardados ([AjustesApp.CLAVES]). */
+    suspend fun leerAjustes(): Map<String, String>
+
+    /** Guarda (reemplaza) estos ajustes de la aplicación. */
+    suspend fun guardarAjustes(ajustes: Map<String, String>)
 
     /** Borra el proyecto y todo lo suyo. */
     suspend fun borrarProyecto(id: Long)
@@ -65,7 +73,7 @@ interface AlmacenSesion {
     /** Todo el progreso del proyecto, por práctica (para el resumen). */
     suspend fun progresoDelProyecto(proyecto: Long): Map<String, List<FilaProgreso>>
 
-    /** Lo deja como una instalación nueva: un solo proyecto vacío, «Proyecto 1», activo. */
+    /** Lo deja como una instalación nueva: un solo proyecto vacío, «Proyecto 1», activo y en el nivel Simple, y los ajustes por omisión. */
     suspend fun borrarTodo()
 }
 
@@ -75,6 +83,7 @@ class AlmacenEnMemoria : AlmacenSesion {
     private val cuadernos = HashMap<Long, List<CeldaGuardada>>()
     private val progreso = HashMap<Pair<Long, String>, MutableMap<Pair<Int, Int>, FilaProgreso>>()
     private val listaProyectos = ArrayList<Proyecto>()
+    private val ajustes = HashMap<String, String>()
     private var activo: Long? = null
     private var siguienteId = 1L
 
@@ -91,6 +100,7 @@ class AlmacenEnMemoria : AlmacenSesion {
         recientes.clear()
         cuadernos.clear()
         progreso.clear()
+        ajustes.clear()
         listaProyectos.clear()
         siguienteId = 1L
         listaProyectos.add(Proyecto(siguienteId++, AppDatabase.NOMBRE_PROYECTO_INICIAL))
@@ -103,8 +113,8 @@ class AlmacenEnMemoria : AlmacenSesion {
         activo = id
     }
 
-    override suspend fun crearProyecto(nombre: String, modoAngulo: ModoAngulo): Proyecto =
-        Proyecto(siguienteId++, nombre, modoAngulo).also { listaProyectos.add(it) }
+    override suspend fun crearProyecto(nombre: String, modoAngulo: ModoAngulo, nivel: Nivel): Proyecto =
+        Proyecto(siguienteId++, nombre, modoAngulo, nivel).also { listaProyectos.add(it) }
 
     override suspend fun renombrarProyecto(id: Long, nombre: String) {
         listaProyectos.replaceAll { if (it.id == id) it.copy(nombre = nombre) else it }
@@ -112,6 +122,16 @@ class AlmacenEnMemoria : AlmacenSesion {
 
     override suspend fun guardarModoAngulo(id: Long, modo: ModoAngulo) {
         listaProyectos.replaceAll { if (it.id == id) it.copy(modoAngulo = modo) else it }
+    }
+
+    override suspend fun guardarNivel(id: Long, nivel: Nivel) {
+        listaProyectos.replaceAll { if (it.id == id) it.copy(nivel = nivel) else it }
+    }
+
+    override suspend fun leerAjustes(): Map<String, String> = ajustes.toMap()
+
+    override suspend fun guardarAjustes(ajustes: Map<String, String>) {
+        this.ajustes.putAll(ajustes)
     }
 
     override suspend fun borrarProyecto(id: Long) {

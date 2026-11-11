@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.datos
 
+import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.core.expr.Contexto
 import es.rafael.calcnumerica.core.expr.DefinicionGuardada
 import es.rafael.calcnumerica.core.expr.Interprete
@@ -26,6 +27,8 @@ class ProyectoExportado(
     val definiciones: List<DefinicionGuardada>,
     val recientes: List<Reciente> = emptyList(),
     val cuaderno: List<CeldaGuardada> = emptyList(),
+    /** El nivel de uso; `null` si el archivo no lo trae (es de antes de la fase 15A). */
+    val nivel: Nivel? = null,
 )
 
 /** Un archivo de proyecto no válido; [message] está en español y se muestra tal cual. */
@@ -41,7 +44,10 @@ class ImportacionInvalida(mensaje: String) : Exception(mensaje)
  */
 object ExportImportJson {
     const val FORMATO = "calculadora-numerica-proyecto"
-    /** 1: fases 2C a 12B; 2: añade el cuaderno (fase 13A). Un archivo de la versión 1 se sigue leyendo (sin cuaderno). */
+    /**
+     * 1: fases 2C a 12B; 2: añade el cuaderno (fase 13A). Un archivo de la versión 1 se sigue leyendo (sin cuaderno). El nivel de uso (fase 15A) es
+     * un campo opcional de la versión 2: un archivo sin él se lee igual.
+     */
     const val VERSION = 2
 
     /** Más grande que esto no es un proyecto razonable (los valores grandes, p. ej. matrices de 500×500, caben de sobra). */
@@ -89,6 +95,7 @@ object ExportImportJson {
             put("version", VERSION)
             put("nombre", p.nombre)
             put("modoAngulo", p.modoAngulo.name)
+            p.nivel?.let { put("nivel", it.name) }
             put("variables", JsonArray(variables))
             put("funciones", JsonArray(funciones))
             put("recientes", JsonArray(recientes))
@@ -134,6 +141,7 @@ object ExportImportJson {
         val nombre = raiz["nombre"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty().ifEmpty { "Proyecto importado" }
         NombresProyecto.motivoInvalido(nombre)?.let { throw ImportacionInvalida(it) }
         val modo = if (raiz["modoAngulo"]?.jsonPrimitive?.contentOrNull == ModoAngulo.GRADOS.name) ModoAngulo.GRADOS else ModoAngulo.RADIANES
+        val nivel = raiz["nivel"]?.jsonPrimitive?.contentOrNull?.let { n -> Nivel.entries.firstOrNull { it.name == n } }
 
         val variables = raiz["variables"]?.jsonArray ?: JsonArray(emptyList())
         val funciones = raiz["funciones"]?.jsonArray ?: JsonArray(emptyList())
@@ -199,7 +207,7 @@ object ExportImportJson {
         // las expresiones se leen de verdad y los ciclos se detectan: lo que no se pueda restaurar se rechaza
         val omitidas = Interprete().restaurar(definiciones)
         if (omitidas.isNotEmpty()) throw ImportacionInvalida("no se pueden leer o forman un ciclo: ${omitidas.joinToString(", ")}")
-        return ProyectoExportado(nombre, modo, definiciones, recientes, cuaderno)
+        return ProyectoExportado(nombre, modo, definiciones, recientes, cuaderno, nivel)
     }
 
     private fun nombreValido(o: JsonObject): String {

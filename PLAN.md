@@ -1076,10 +1076,47 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 4. **El progreso no viaja en el JSON del proyecto** (ni al duplicar o fusionar): es el estado de estudio de quien usa el móvil, no un dato del proyecto.
 5. **El corrector no revela la solución** ni cuánto se aparta la respuesta (eso la delataría); para eso están «Ver la solución», que queda anotado, y las pistas.
 
-### [ ] 15A · Niveles, Ayuda y Ajustes (1-2)
+### [x] 15A · Niveles, Ayuda y Ajustes (1-2) — hecha el 2026-11-11
 - **Archivos:** `ui/ajustes/*`, `ui/ayuda/*`, `dominio/Niveles.kt`, filtro de catálogo y formularios.
 - **Pruebas:** tabla de niveles (Decisiones) con cada módulo y método; cambiar de nivel no borra datos; nivel por proyecto; ejemplos de Ayuda ejecutables.
 - **APK:** niveles reversibles, escala de interfaz.
+
+**Resultado de la fase 15A**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleDebugAndroidTest`): JVM 1946 pruebas en `:core` y 402 en `:app`; lint sin errores (los mismos 20 avisos); en dispositivo 283 de 283 en API 37 y en API 24 (las 4 de píxeles de siempre se omiten en API 24). Nuevas: `NivelesTest`, `AyudaTest`, `SesionNivelesTest`, `EscalaUiTest` y la de límites en `IntegralesViewModelTest` en la JVM; `NivelesUiTest`, `AjustesAyudaUiTest`, `NivelesDisenoTest` (catálogo con cada nivel, Ajustes, Ayuda abierta entera, Especializados y la calculadora con la escala máxima, en tres tamaños) y dos en `MigracionesTest` en dispositivo.
+- **Niveles de uso por proyecto** (SPEC §2): Simple, Intermedio y Avanzado.
+  - El nivel se guarda con cada proyecto (base de datos v5: columna nueva, migración 4 → 5 probada contra el esquema exportado `5.json`), viaja en el JSON del proyecto y se conserva al duplicar.
+  - Se cambia en el catálogo (arriba) o en Ajustes, y es reversible: cambiar de nivel solo cambia lo que se OFRECE, nunca borra datos (probado en la JVM y en la app).
+- **Qué filtra el nivel**:
+  - el catálogo: solo los módulos del nivel y de los anteriores, con una línea que dice qué hace cada uno y, al final, qué añadiría el nivel siguiente;
+  - los menús de métodos de todos los módulos (por `MetodoId.nivelMinimo`): con Simple, Raíces ofrece bisección, Illinois, secante, Newton, Newton numérico, punto fijo, Brent, automático y todas las raíces; sin Halley, Newton modificado ni TOMS 748;
+  - los tipos de gráfico: con Simple solo cartesianas (las paramétricas, polares, implícitas y curvas de nivel son «Gráficos avanzados», Intermedio);
+  - el botón «Laboratorio» de Raíces y el laboratorio de convergencia de Comparaciones (Avanzado), y los ejemplos que usan un método de un nivel mayor.
+- **Tabla de niveles comprobada entera** (`NivelesTest`): los 28 módulos y los 151 métodos con el nivel de las Decisiones del plan, escritos uno a uno. Especializados, laboratorios 1D, Álgebra +, dispersos y 3D son Avanzado. Cada método vive en un módulo (los menús de las pantallas son la fuente) y no se ve antes que su módulo.
+- **Ya no hay «Próximamente»**: «Explorador», «Gráficos avanzados» y «Parámetros» abren el módulo Gráficos (son partes de él). «Métodos especializados» es una página que reúne los 11 (TOMS 748, Filon, valor principal, tanh-sinh, GK global, paso complejo, continuación, SQP, L-BFGS-B y los dos de Pareto) y abre el módulo de cada uno.
+- **Ajustes** (menú ⋮ de la calculadora o catálogo):
+  - nivel de uso del proyecto abierto;
+  - tema Sistema, Claro u Oscuro (también los iconos de las barras del sistema);
+  - escala de la interfaz (85, 100, 115 o 130 %);
+  - límites de cada cálculo: tiempo máximo (10 s a 5 min) y evaluaciones máximas (1 a 1000 millones), que ahora usan TODOS los módulos (decisión 5 del plan; probado: el mismo trapecio con 1,5 millones de evaluaciones pasa con 10 millones y se detiene con 1 millón);
+  - «Restablecer tema, escala y límites».
+  - Además se guardan el perfil de teclado y las funciones favoritas de la calculadora (pendiente desde la 2A).
+- **Ayuda con ejemplos** (menú ⋮ o catálogo, `res/raw/ayuda.json`):
+  - 11 secciones: primeros pasos, operadores, funciones, valores exactos, ángulos, variables y funciones, complejos, matrices, cómo leer un resultado, proyectos y archivos, niveles.
+  - 38 ejemplos, cada uno con su resultado y «Probar», que lo escribe en la calculadora.
+  - Al final, los 28 módulos por nivel con su descripción; los del nivel del proyecto se abren desde allí.
+  - **Los 38 ejemplos son ejecutables y se comprueban** (`AyudaTest`): se calculan con el intérprete y el formato de la pantalla y deben verse EXACTAMENTE como dice la Ayuda (también el «Exacto: π/4»). Los esperados se escribieron a mano; una mutación (0,3 en vez de 0,30000000000000004) rompe la prueba. Otra prueba exige que se nombren las 46 funciones de SPEC §3.
+
+**Decisiones y desviaciones de 15A** (si alguna no te vale, se cambia aquí)
+1. **Nivel inicial**: una instalación nueva empieza en **Simple**; los proyectos que ya tenías quedan en **Avanzado** (la migración no te esconde nada de lo que usabas). Un proyecto nuevo empieza con el nivel del que está abierto; un JSON de antes de esta fase, también.
+2. **El método ya elegido no se cambia solo**: si un ejemplo o un nivel anterior dejó elegido un método de un nivel mayor, se sigue viendo en su botón (no se pierde lo escrito); el menú solo ofrece los del nivel.
+3. **Con Simple, el gestor de proyectos está oculto** (SPEC: «proyecto activo con gestor oculto»): para cambiar de proyecto hay que subir a Intermedio.
+4. **Los deslizadores de Gráficos siguen apareciendo en Simple** si escribes un parámetro libre (`a*sin(x)`): sin ellos esa curva daría un error. El módulo «Parámetros» del catálogo (Intermedio) lleva a Gráficos.
+5. **Escala de la interfaz = densidad**: crecen a la vez textos, teclas y márgenes. Una escala mayor que 100 % se limita para que el espacio siga midiendo al menos 320 × 640 dp (640 × 360 en horizontal), que son los tamaños que comprueban las pruebas de diseño. Ajustes avisa si se aplica menos de lo pedido («En esta pantalla se aplica el 112 %»). Se mide con el espacio real de la app, así que vale también en pantalla dividida.
+6. **Límites por opciones fijas**, no por un número libre: se eligen con un toque y no hay valores absurdos. El cuaderno y la demostración de Diagnóstico conservan sus límites propios.
+7. **Los ajustes son de la aplicación** (tema, escala, límites, teclado), en la tabla `ajustes` sin migración; el nivel es del proyecto.
+8. «Probar» solo ESCRIBE el ejemplo en la calculadora: se calcula al pulsar «=». Un ejemplo con definición (`a = 3; …`) crea esa variable en el proyecto abierto si se calcula.
+9. Se quita el `Nivel` duplicado de `:app` (ya existía en `:core`). Las pruebas JVM declaran `res/raw` como entrada: si cambia un JSON de fichas o de Ayuda, Gradle las repite (antes no).
+10. Las pruebas de interfaz de cada módulo empiezan en Avanzado (`SesionLimpia`) para ver todos sus métodos; `NivelesUiTest` empieza como una instalación nueva, en Simple.
 
 ### [ ] 15B · Pulido y APK firmada (2)
 - **Archivos:** recursos de iconos, `proguard-rules.pro`, `signingConfigs` leyendo de `keystore.properties` (fuera de git).

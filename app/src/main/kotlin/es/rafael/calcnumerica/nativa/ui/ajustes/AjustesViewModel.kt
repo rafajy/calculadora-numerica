@@ -1,0 +1,44 @@
+package es.rafael.calcnumerica.nativa.ui.ajustes
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import es.rafael.calcnumerica.core.common.Nivel
+import es.rafael.calcnumerica.nativa.datos.AjustesApp
+import es.rafael.calcnumerica.nativa.datos.Proyecto
+import es.rafael.calcnumerica.nativa.datos.Tema
+import es.rafael.calcnumerica.nativa.sesion.SesionCalculo
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class EstadoAjustes(val ajustes: AjustesApp, val proyecto: Proyecto)
+
+/**
+ * Ajustes (SPEC §2, PLAN 15A): el nivel de uso del proyecto abierto y los ajustes de la aplicación (tema, escala de la interfaz y límites de los
+ * cálculos). Cada cambio se guarda al momento.
+ */
+class AjustesViewModel(private val sesion: SesionCalculo) : ViewModel() {
+    val estado: StateFlow<EstadoAjustes> = combine(sesion.ajustes, sesion.proyectoActivo, ::EstadoAjustes)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, EstadoAjustes(sesion.ajustes.value, sesion.proyectoActivo.value))
+
+    fun nivel(n: Nivel) {
+        viewModelScope.launch { sesion.cambiarNivel(n) }
+    }
+
+    private fun cambiar(f: (AjustesApp) -> AjustesApp) {
+        viewModelScope.launch { sesion.cambiarAjustes(f) }
+    }
+
+    fun tema(t: Tema) = cambiar { it.copy(tema = t) }
+
+    fun escala(e: Float) = cambiar { it.copy(escala = e) }
+
+    fun tiempo(s: Int) = cambiar { it.copy(tiempoMaximoS = s) }
+
+    fun evaluaciones(n: Long) = cambiar { it.copy(evaluacionesMaximas = n) }
+
+    /** Vuelve a los ajustes por omisión de tema, escala y límites (el teclado y el nivel de los proyectos no se tocan). */
+    fun restablecer() = cambiar { AjustesApp(perfilTeclado = it.perfilTeclado, favoritas = it.favoritas) }
+}

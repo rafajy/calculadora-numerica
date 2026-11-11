@@ -1,9 +1,10 @@
 package es.rafael.calcnumerica.nativa.datos
 
+import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.core.expr.ModoAngulo
 
-/** Un proyecto (SPEC §3): [id] es el de la base de datos; cada proyecto tiene sus variables, funciones y recientes. */
-data class Proyecto(val id: Long, val nombre: String, val modoAngulo: ModoAngulo = ModoAngulo.RADIANES)
+/** Un proyecto (SPEC §3): [id] es el de la base de datos; cada proyecto tiene sus variables, funciones y recientes, su unidad de ángulo y su [nivel] de uso (SPEC §2). */
+data class Proyecto(val id: Long, val nombre: String, val modoAngulo: ModoAngulo = ModoAngulo.RADIANES, val nivel: Nivel = Nivel.SIMPLE)
 
 /** Reglas de los nombres de proyecto: sin espacios sobrantes, de 1 a [MAX] caracteres y sin caracteres de control. */
 object NombresProyecto {

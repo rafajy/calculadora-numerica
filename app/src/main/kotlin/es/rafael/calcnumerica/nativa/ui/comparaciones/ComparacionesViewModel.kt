@@ -446,7 +446,7 @@ class ComparacionesViewModel(private val sesion: SesionCalculo = SesionCalculo()
         val inicio = System.nanoTime()
         _estado.update { it.copy(salida = SalidaCmp.Nada, enCurso = true) }
         // comparar y barrer hacen muchos cálculos: es un cálculo largo (copia de recuperación antes)
-        val flujo = ejecutor.lanzar(Trabajo<ConSalidas> { ctx -> plan.ejecutar(ctx) }, Limites.Predeterminados, largo = true)
+        val flujo = ejecutor.lanzar(Trabajo<ConSalidas> { ctx -> plan.ejecutar(ctx) }, sesion.limites, largo = true)
         observador?.cancel()
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>

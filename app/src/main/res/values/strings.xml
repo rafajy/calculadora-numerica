@@ -153,8 +153,44 @@
 
     <!-- Catálogo de módulos (SPEC §2) -->
     <string name="cat_titulo">Módulos</string>
-    <string name="cat_disponible">Disponible</string>
-    <string name="cat_proximamente">Próximamente</string>
+    <string name="aj_titulo">Ajustes</string>
+    <string name="aj_nivel_de">Nivel de uso de «%1$s»</string>
+    <string name="aj_nivel_explicacion">El nivel decide qué módulos, métodos y tipos de gráfico se ofrecen. Es de cada proyecto y cambiarlo no borra nada.</string>
+    <string name="aj_nivel_todo">Con Avanzado se ve todo.</string>
+    <string name="aj_tema">Tema</string>
+    <string name="aj_tema_sistema">Sistema</string>
+    <string name="aj_tema_claro">Claro</string>
+    <string name="aj_tema_oscuro">Oscuro</string>
+    <string name="aj_escala">Escala de la interfaz</string>
+    <string name="aj_porcentaje">%1$d %%</string>
+    <string name="aj_escala_limitada">En esta pantalla se aplica el %1$d %%: con más, el teclado no cabría.</string>
+    <string name="aj_limites">Límites de cada cálculo</string>
+    <string name="aj_limites_explicacion">Un cálculo se detiene con un aviso si pasa de este tiempo o de este número de evaluaciones de tus funciones. Siempre puedes cancelarlo antes.</string>
+    <string name="aj_tiempo">Tiempo máximo</string>
+    <string name="aj_segundos">%1$s s</string>
+    <string name="aj_minutos">%1$s min</string>
+    <string name="aj_evaluaciones">Evaluaciones máximas</string>
+    <string name="aj_un_millon">1 millón</string>
+    <string name="aj_millones">%1$s millones</string>
+    <string name="aj_restablecer">Restablecer tema, escala y límites</string>
+    <string name="aj_restablecer_nota">El teclado, los proyectos y sus datos no se tocan.</string>
+    <string name="ay_titulo">Ayuda</string>
+    <string name="ay_abrir">▾</string>
+    <string name="ay_cerrar">▴</string>
+    <string name="ay_da">= %1$s</string>
+    <string name="ay_exacto">Exacto: %1$s</string>
+    <string name="ay_probar">Probar</string>
+    <string name="ay_modulos">Módulos por nivel</string>
+    <string name="ay_modulos_explicacion">El proyecto abierto está en el nivel %1$s: sus módulos y los de los niveles anteriores se pueden abrir desde aquí.</string>
+    <string name="ay_abrir_modulo">Abrir</string>
+    <string name="es_titulo">Métodos especializados</string>
+    <string name="es_explicacion">Están en el menú de su módulo; aquí se reúnen. Pulsa uno para abrir su módulo.</string>
+    <string name="es_en_modulo">En %1$s</string>
+    <string name="cat_nivel">Nivel de uso</string>
+    <string name="cat_nivel_de">Nivel de uso de «%1$s»</string>
+    <string name="cat_ayuda">Ayuda</string>
+    <string name="cat_ajustes">Ajustes</string>
+    <string name="cat_mas_en">Con el nivel %1$s verás además: %2$s.</string>
     <string name="nivel_simple">Simple</string>
     <string name="nivel_intermedio">Intermedio</string>
     <string name="nivel_avanzado">Avanzado</string>
@@ -186,6 +222,34 @@
     <string name="mod_practicas">Prácticas</string>
     <string name="mod_modo_docente">Modo docente</string>
     <string name="mod_diagnostico">Diagnóstico</string>
+    <string name="mod_calculadora_desc">Expresiones, complejos, matrices, variables y funciones, con historial</string>
+    <string name="mod_variables_funciones_desc">Crear, editar, importar CSV y guardar variables y funciones</string>
+    <string name="mod_raices_desc">f(x) = 0 con bisección, Newton, Brent… y todas las raíces de un intervalo</string>
+    <string name="mod_derivadas_desc">Diferencias finitas, Richardson, derivada de datos, jacobiano y hessiana</string>
+    <string name="mod_integrales_desc">Reglas compuestas, adaptativos, integrales impropias y función acumulada</string>
+    <string name="mod_graficos_desc">Curvas y = f(x) con zoom, deslizadores y exportación a PNG y CSV</string>
+    <string name="mod_matrices_desc">Editor, determinante, inversa, LU, QR, Cholesky, SVD y valores propios</string>
+    <string name="mod_sistemas_desc">Sistemas lineales directos e iterativos, y sistemas no lineales</string>
+    <string name="mod_interpolacion_desc">Newton, Lagrange, Hermite, spline y ajuste por mínimos cuadrados</string>
+    <string name="mod_explorador_desc">En Gráficos: raíces, extremos e intersecciones de una curva</string>
+    <string name="mod_conversor_desc">23 magnitudes, con expresiones en lugar de números</string>
+    <string name="mod_optimizacion_desc">Mínimos con y sin restricciones, multinicio y frente de Pareto</string>
+    <string name="mod_edo_desc">Problemas de valor inicial: explícitos, implícitos, eventos y rigidez</string>
+    <string name="mod_contorno_desc">Disparo y diferencias finitas con Dirichlet, Neumann o Robin</string>
+    <string name="mod_integrales_multiples_desc">Dobles y triples con límites variables y cambio de coordenadas</string>
+    <string name="mod_graficos_avanzados_desc">En Gráficos: paramétricas, polares, implícitas y curvas de nivel</string>
+    <string name="mod_proyectos_desc">Varios proyectos, cada uno con sus datos; exportar e importar JSON</string>
+    <string name="mod_cuaderno_desc">Celdas de expresiones y notas que se recalculan solas</string>
+    <string name="mod_parametros_desc">En Gráficos: deslizadores para los parámetros libres de una curva</string>
+    <string name="mod_comparaciones_desc">Varios métodos lado a lado, sensibilidad y laboratorio de convergencia</string>
+    <string name="mod_laboratorios_desc">Comparar métodos de raíces, regiones de atracción y sensibilidad</string>
+    <string name="mod_algebra_mas_desc">Espacios fundamentales, proyección, norma mínima y perturbación</string>
+    <string name="mod_algebra_dispersa_desc">Matrices dispersas con CG, MINRES, GMRES y BiCGSTAB</string>
+    <string name="mod_graficos_3d_desc">Superficies z = f(x, y) y curvas en el espacio, con giro y zoom</string>
+    <string name="mod_especializados_desc">TOMS 748, Filon, tanh-sinh, paso complejo, SQP, Pareto…</string>
+    <string name="mod_practicas_desc">Ejercicios con semilla, autocorrección, pistas y PDF</string>
+    <string name="mod_modo_docente_desc">Ficha de cada método: fórmula, hipótesis, ejemplo y paso a paso</string>
+    <string name="mod_diagnostico_desc">Pruebas del motor y datos del dispositivo</string>
 
     <!-- Variables, funciones y salidas reutilizables (fase 2B) -->
     <string name="accion_insertar">Insertar</string>
@@ -259,7 +323,7 @@
     <string name="aviso_restaurado">Copia restaurada como proyecto «%1$s».</string>
     <string name="aviso_ultimo">No se puede borrar el único proyecto.</string>
     <string name="aviso_error">%1$s</string>
-    <string name="cat_proyecto_abierto">Disponible · abierto: %1$s</string>
+    <string name="cat_proyecto_abierto">Abierto: %1$s</string>
     <string name="csv_importar">Importar CSV</string>
     <string name="csv_exportar">CSV</string>
     <string name="csv_importar_titulo">Importar CSV</string>

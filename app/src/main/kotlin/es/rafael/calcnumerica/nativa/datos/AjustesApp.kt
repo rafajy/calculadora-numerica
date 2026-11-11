@@ -1,0 +1,69 @@
+package es.rafael.calcnumerica.nativa.datos
+
+import es.rafael.calcnumerica.core.common.Limites
+
+/** Tema de color (SPEC §2: «claro/oscuro/sistema»). */
+enum class Tema { SISTEMA, CLARO, OSCURO }
+
+/**
+ * Los ajustes de la APLICACIÓN (no de un proyecto): tema, escala de la interfaz, límites de los cálculos (PLAN, decisión 5: «30 s y 10⁷
+ * evaluaciones, configurables en Ajustes») y el teclado de la calculadora (perfil y funciones favoritas). El nivel de uso NO está aquí: va con
+ * cada proyecto.
+ *
+ * Se guardan como pares clave/valor en la tabla `ajustes` (sin migración). Un valor ilegible o fuera de las opciones se lee como el de por omisión.
+ */
+data class AjustesApp(
+    val tema: Tema = Tema.SISTEMA,
+    /** Factor de la escala de la interfaz (una de [ESCALAS]); la pantalla puede aplicar menos si no cabe (ver `EscalaInterfaz`). */
+    val escala: Float = 1f,
+    /** Tiempo máximo de un cálculo, en segundos (uno de [TIEMPOS]). */
+    val tiempoMaximoS: Int = 30,
+    /** Evaluaciones máximas de las funciones del usuario en un cálculo (una de [EVALUACIONES]). */
+    val evaluacionesMaximas: Long = 10_000_000L,
+    /** Nombre del perfil de teclado de la calculadora (`PerfilTeclado.name`), o `null` = el de por omisión. */
+    val perfilTeclado: String? = null,
+    /** Funciones favoritas del teclado (`sin`, `sqrt`…). */
+    val favoritas: Set<String> = emptySet(),
+) {
+    /** Los límites que aplican los módulos a cada cálculo (las celdas no se configuran: protegen la memoria). */
+    val limites: Limites get() = Limites(evaluacionesMaximas, tiempoMaximoS * 1000L, Limites.Predeterminados.maxCeldas)
+
+    /** Los ajustes como pares clave/valor, para guardarlos. */
+    fun aClaves(): Map<String, String> = mapOf(
+        TEMA to tema.name,
+        ESCALA to escala.toString(),
+        TIEMPO to tiempoMaximoS.toString(),
+        EVALUACIONES_CLAVE to evaluacionesMaximas.toString(),
+        PERFIL to perfilTeclado.orEmpty(),
+        FAVORITAS to favoritas.sorted().joinToString(","),
+    )
+
+    companion object {
+        const val TEMA = "tema"
+        const val ESCALA = "escala"
+        const val TIEMPO = "limite_tiempo_s"
+        const val EVALUACIONES_CLAVE = "limite_evaluaciones"
+        const val PERFIL = "perfil_teclado"
+        const val FAVORITAS = "favoritas"
+
+        /** Las claves de los ajustes de la app (las demás de la tabla, como el proyecto activo, no son de aquí). */
+        val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS)
+
+        val ESCALAS: List<Float> = listOf(0.85f, 1f, 1.15f, 1.3f)
+        val TIEMPOS: List<Int> = listOf(10, 30, 60, 120, 300)
+        val EVALUACIONES: List<Long> = listOf(1_000_000L, 10_000_000L, 100_000_000L, 1_000_000_000L)
+
+        /** Lee los ajustes de [claves]; lo que falte, no se entienda o no sea una de las opciones queda con su valor por omisión. */
+        fun desde(claves: Map<String, String>): AjustesApp {
+            val d = AjustesApp()
+            return AjustesApp(
+                tema = Tema.entries.firstOrNull { it.name == claves[TEMA] } ?: d.tema,
+                escala = claves[ESCALA]?.toFloatOrNull()?.takeIf { it in ESCALAS } ?: d.escala,
+                tiempoMaximoS = claves[TIEMPO]?.toIntOrNull()?.takeIf { it in TIEMPOS } ?: d.tiempoMaximoS,
+                evaluacionesMaximas = claves[EVALUACIONES_CLAVE]?.toLongOrNull()?.takeIf { it in EVALUACIONES } ?: d.evaluacionesMaximas,
+                perfilTeclado = claves[PERFIL]?.takeIf { it.isNotBlank() },
+                favoritas = claves[FAVORITAS]?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet() ?: d.favoritas,
+            )
+        }
+    }
+}

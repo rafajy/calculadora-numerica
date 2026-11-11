@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa.datos
 
 import androidx.room.withTransaction
+import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.core.expr.DefinicionGuardada
 import es.rafael.calcnumerica.core.expr.ModoAngulo
 import es.rafael.calcnumerica.core.notebook.TipoCelda
@@ -10,7 +11,9 @@ class AlmacenRoom(private val db: AppDatabase, private val reloj: () -> Long = S
 
     private fun modo(texto: String) = if (texto == ModoAngulo.GRADOS.name) ModoAngulo.GRADOS else ModoAngulo.RADIANES
 
-    private fun ProyectoEntidad.aProyecto() = Proyecto(id, nombre, modo(modoAngulo))
+    private fun nivel(texto: String) = Nivel.entries.firstOrNull { it.name == texto } ?: Nivel.AVANZADO
+
+    private fun ProyectoEntidad.aProyecto() = Proyecto(id, nombre, modo(modoAngulo), nivel(nivel))
 
     override suspend fun proyectos(): List<Proyecto> = db.proyectos().todos().map { it.aProyecto() }
 
@@ -18,15 +21,23 @@ class AlmacenRoom(private val db: AppDatabase, private val reloj: () -> Long = S
 
     override suspend fun establecerProyectoActivo(id: Long) = db.ajustes().poner(AjusteEntidad(ClaveAjuste.PROYECTO_ACTIVO, id.toString()))
 
-    override suspend fun crearProyecto(nombre: String, modoAngulo: ModoAngulo): Proyecto {
+    override suspend fun crearProyecto(nombre: String, modoAngulo: ModoAngulo, nivel: Nivel): Proyecto {
         val ahora = reloj()
-        val id = db.proyectos().insertar(ProyectoEntidad(nombre = nombre, modoAngulo = modoAngulo.name, creado = ahora, modificado = ahora))
-        return Proyecto(id, nombre, modoAngulo)
+        val id = db.proyectos().insertar(ProyectoEntidad(nombre = nombre, modoAngulo = modoAngulo.name, creado = ahora, modificado = ahora, nivel = nivel.name))
+        return Proyecto(id, nombre, modoAngulo, nivel)
     }
 
     override suspend fun renombrarProyecto(id: Long, nombre: String) = db.proyectos().renombrar(id, nombre, reloj())
 
     override suspend fun guardarModoAngulo(id: Long, modo: ModoAngulo) = db.proyectos().cambiarModoAngulo(id, modo.name, reloj())
+
+    override suspend fun guardarNivel(id: Long, nivel: Nivel) = db.proyectos().cambiarNivel(id, nivel.name, reloj())
+
+    override suspend fun leerAjustes(): Map<String, String> = db.ajustes().todos().filter { it.clave in AjustesApp.CLAVES }.associate { it.clave to it.valor }
+
+    override suspend fun guardarAjustes(ajustes: Map<String, String>) {
+        db.withTransaction { for ((k, v) in ajustes) db.ajustes().poner(AjusteEntidad(k, v)) }
+    }
 
     override suspend fun borrarProyecto(id: Long) {
         db.withTransaction {
@@ -127,7 +138,7 @@ class AlmacenRoom(private val db: AppDatabase, private val reloj: () -> Long = S
             db.proyectos().borrarTodos()
             db.ajustes().borrarTodos()
             val ahora = reloj()
-            val id = db.proyectos().insertar(ProyectoEntidad(nombre = AppDatabase.NOMBRE_PROYECTO_INICIAL, modoAngulo = ModoAngulo.RADIANES.name, creado = ahora, modificado = ahora))
+            val id = db.proyectos().insertar(ProyectoEntidad(nombre = AppDatabase.NOMBRE_PROYECTO_INICIAL, modoAngulo = ModoAngulo.RADIANES.name, creado = ahora, modificado = ahora, nivel = Nivel.SIMPLE.name))
             db.ajustes().poner(AjusteEntidad(ClaveAjuste.PROYECTO_ACTIVO, id.toString()))
         }
     }

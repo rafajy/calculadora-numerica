@@ -1,0 +1,107 @@
+package es.rafael.calcnumerica.nativa.dominio
+
+import es.rafael.calcnumerica.core.common.Area
+import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.core.common.Nivel
+import es.rafael.calcnumerica.core.ode.Integrador
+import es.rafael.calcnumerica.nativa.ui.contorno.METODOS_CONTORNO
+import es.rafael.calcnumerica.nativa.ui.derivadas.METODOS_DERIVACION
+import es.rafael.calcnumerica.nativa.ui.dispersos.METODOS_DISPERSOS_PUBLICOS
+import es.rafael.calcnumerica.nativa.ui.integrales.METODOS_INTEGRACION
+import es.rafael.calcnumerica.nativa.ui.interpolacion.METODOS_INTERPOLACION
+import es.rafael.calcnumerica.nativa.ui.matrices.METODOS_ALGEBRA_MAS_PUBLICOS
+import es.rafael.calcnumerica.nativa.ui.matrices.METODOS_MATRICES_PUBLICOS
+import es.rafael.calcnumerica.nativa.ui.matrices.METODOS_SISTEMAS_PUBLICOS
+import es.rafael.calcnumerica.nativa.ui.nolineales.METODOS_NO_LINEALES_PUBLICOS
+import es.rafael.calcnumerica.nativa.ui.optimizacion.METODOS_OPTIMIZACION_PUBLICOS
+import es.rafael.calcnumerica.nativa.ui.raices.METODOS_RAICES
+
+/**
+ * Los niveles de uso (SPEC §2, PLAN «Decisiones»): qué módulos y qué métodos se ven con cada nivel. Los niveles son reversibles y se guardan con
+ * cada proyecto; cambiar de nivel solo cambia lo que se OFRECE (catálogo, menús de métodos, tipos de gráfico), nunca borra datos.
+ *
+ * Un método se ofrece si su nivel mínimo (`MetodoId.nivelMinimo`, en `:core`) no supera el nivel elegido; su nivel EFECTIVO es el mayor entre el suyo
+ * y el del módulo que lo aloja ([moduloDe]): un método «Simple» de un módulo «Intermedio» solo se ve desde Intermedio.
+ */
+object Niveles {
+    /** ¿Se ve [modulo] con el nivel [nivel]? */
+    fun ve(nivel: Nivel, modulo: Modulo): Boolean = modulo.nivel <= nivel
+
+    /** ¿Se ofrece [metodo] en los menús con el nivel [nivel]? */
+    fun ve(nivel: Nivel, metodo: MetodoId): Boolean = metodo.nivelMinimo <= nivel
+
+    /** Los de [metodos] que se ofrecen con el nivel [nivel], en el mismo orden. */
+    fun visibles(metodos: List<MetodoId>, nivel: Nivel): List<MetodoId> = metodos.filter { ve(nivel, it) }
+
+    /** Los módulos del catálogo que se ven con [nivel]. */
+    fun modulos(nivel: Nivel): List<Modulo> = Modulo.entries.filter { ve(nivel, it) }
+
+    /**
+     * «Métodos especializados» (PLAN, Decisiones: nivel Avanzado): están en el menú de su módulo y la página «Métodos especializados» los reúne.
+     */
+    val ESPECIALIZADOS: List<MetodoId> = listOf(
+        MetodoId.TOMS748, MetodoId.INTEG_FILON, MetodoId.INTEG_VALOR_PRINCIPAL, MetodoId.INTEG_TANH_SINH, MetodoId.INTEG_GK_GLOBAL,
+        MetodoId.DERIV_PASO_COMPLEJO, MetodoId.NOLINEAL_CONTINUACION, MetodoId.OPT_SQP, MetodoId.OPT_LBFGSB, MetodoId.OPT_PARETO_PONDERADA,
+        MetodoId.OPT_PARETO_EPSILON,
+    )
+
+    /** «Laboratorios 1D» (PLAN, Decisiones): laboratorio de raíces, barrido de h y convergencia. */
+    val LABORATORIOS_1D: List<MetodoId> = listOf(MetodoId.REGIONES_ATRACCION, MetodoId.SENSIBILIDAD_RAIZ, MetodoId.DERIV_BARRIDO_H, MetodoId.LABORATORIO_CONVERGENCIA)
+
+    /** Los menús de métodos de cada módulo (los mismos que usan las pantallas). */
+    val MENUS: Map<Modulo, List<MetodoId>> by lazy {
+        mapOf(
+            Modulo.RAICES to METODOS_RAICES,
+            Modulo.LABORATORIOS to listOf(MetodoId.COMPARACION_RAICES, MetodoId.REGIONES_ATRACCION, MetodoId.SENSIBILIDAD_RAIZ),
+            Modulo.DERIVADAS to METODOS_DERIVACION,
+            Modulo.INTEGRALES to METODOS_INTEGRACION,
+            Modulo.MATRICES to METODOS_MATRICES_PUBLICOS,
+            Modulo.ALGEBRA_MAS to METODOS_ALGEBRA_MAS_PUBLICOS,
+            Modulo.SISTEMAS to METODOS_SISTEMAS_PUBLICOS.filter { it !in METODOS_ALGEBRA_MAS_PUBLICOS } + METODOS_NO_LINEALES_PUBLICOS,
+            Modulo.ALGEBRA_DISPERSA to METODOS_DISPERSOS_PUBLICOS,
+            Modulo.OPTIMIZACION to METODOS_OPTIMIZACION_PUBLICOS,
+            Modulo.INTERPOLACION to METODOS_INTERPOLACION,
+            Modulo.EDO to Integrador.METODOS + listOf(MetodoId.EDO_REFINAMIENTO, MetodoId.EDO_COMPARATIVA),
+            Modulo.CONTORNO to METODOS_CONTORNO,
+            Modulo.INTEGRALES_MULTIPLES to listOf(MetodoId.MULTI_DOBLE, MetodoId.MULTI_TRIPLE),
+            Modulo.GRAFICOS_3D to listOf(MetodoId.GRAF3D_SUPERFICIE, MetodoId.GRAF3D_CURVA),
+            Modulo.COMPARACIONES to listOf(MetodoId.COMPARACION_METODOS, MetodoId.ANALISIS_SENSIBILIDAD, MetodoId.LABORATORIO_CONVERGENCIA),
+        )
+    }
+
+    /** Los métodos que no están en ningún menú, con el módulo donde se usan. */
+    private val SIN_MENU: Map<MetodoId, Modulo> = mapOf(
+        MetodoId.SUMA_COMPENSADA to Modulo.DIAGNOSTICO,
+        MetodoId.EVALUAR_EXPRESION to Modulo.CALCULADORA,
+        MetodoId.EXPLORADOR_RAICES to Modulo.EXPLORADOR,
+        MetodoId.EXPLORADOR_EXTREMOS to Modulo.EXPLORADOR,
+        MetodoId.EXPLORADOR_INTERSECCIONES to Modulo.EXPLORADOR,
+        MetodoId.MATRICES_THOMAS to Modulo.MATRICES,
+        MetodoId.CONVERSOR_UNIDADES to Modulo.CONVERSOR,
+        MetodoId.CUADERNO to Modulo.CUADERNO,
+    )
+
+    /** El módulo donde se usa [metodo] (el primero cuyo menú lo tiene). */
+    fun moduloDe(metodo: MetodoId): Modulo =
+        SIN_MENU[metodo] ?: MENUS.entries.firstOrNull { metodo in it.value }?.key ?: when (metodo.area) {
+            Area.ROOTS -> Modulo.RAICES
+            Area.DERIV -> Modulo.DERIVADAS
+            Area.QUAD -> Modulo.INTEGRALES
+            Area.MULTI -> Modulo.INTEGRALES_MULTIPLES
+            Area.LINALG -> Modulo.MATRICES
+            Area.SPARSE -> Modulo.ALGEBRA_DISPERSA
+            Area.NONLINEAR -> Modulo.SISTEMAS
+            Area.OPT -> Modulo.OPTIMIZACION
+            Area.INTERP -> Modulo.INTERPOLACION
+            Area.ODE -> Modulo.EDO
+            Area.BVP -> Modulo.CONTORNO
+            Area.UNITS -> Modulo.CONVERSOR
+            Area.EXPR, Area.COMUN -> Modulo.CALCULADORA
+        }
+
+    /** El nivel desde el que [metodo] se puede usar: el mayor entre el suyo y el de su módulo. */
+    fun efectivo(metodo: MetodoId): Nivel = maxOf(metodo.nivelMinimo, moduloDe(metodo).nivel)
+
+    /** Lo que se añade al pasar de [nivel] al siguiente (para explicarlo en el catálogo y en Ajustes), o vacío si es el último. */
+    fun anade(nivel: Nivel): List<Modulo> = Nivel.entries.getOrNull(nivel.ordinal + 1)?.let { s -> Modulo.entries.filter { it.nivel == s } }.orEmpty()
+}

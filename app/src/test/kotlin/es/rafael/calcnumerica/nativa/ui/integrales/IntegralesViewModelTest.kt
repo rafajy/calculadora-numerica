@@ -256,4 +256,17 @@ class IntegralesViewModelTest {
         assertEquals(1.0, valor(ok), 1e-10)
         assertTrue(ok.graficos.none { it.etiqueta == "ig_grafica_funcion" }, "no hay intervalo finito que dibujar")
     }
+
+    @Test
+    fun `los modulos aplican los limites de Ajustes`() = runBlocking<Unit> {
+        // 1,5 millones de evaluaciones: pasa con el tope por omisión (10 millones) y no con 1 millón
+        val sesion = SesionCalculo()
+        val vm = IntegralesViewModel(sesion)
+        vm.cambiar(base.copy(funcion = "x", metodo = MetodoId.INTEG_TRAPECIO, n = "1500000"))
+        assertEquals(0.5, valor(vm.calcularYEsperar()), 1e-12)
+        sesion.cambiarAjustes { it.copy(evaluacionesMaximas = 1_000_000L) }
+        val t = assertIs<SalidaInteg.Terminada>(vm.calcularYEsperar())
+        val f = assertIs<Resultado.Fallo>(t.resultado)
+        assertEquals(ErrorNumerico.LimiteEvaluaciones(1_000_000L), f.error)
+    }
 }

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.dispersos
 
+import es.rafael.calcnumerica.nativa.ui.delNivel
 import es.rafael.calcnumerica.nativa.ui.paraInforme
 import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
 import es.rafael.calcnumerica.nativa.informes.DatosInforme
@@ -195,7 +196,7 @@ private fun Selector(titulo: String, actual: MetodoId, opciones: List<MetodoId>,
         Text(titulo, style = MaterialTheme.typography.labelMedium)
         OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag(etiqueta)) { Text(stringResource(actual.nombreRes()) + "  ▾", maxLines = 1) }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            for (m in opciones) DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; alElegir(m) }, modifier = Modifier.testTag("${prefijo}_${m.name.lowercase()}"))
+            for (m in opciones.delNivel()) DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; alElegir(m) }, modifier = Modifier.testTag("${prefijo}_${m.name.lowercase()}"))
         }
     }
 }

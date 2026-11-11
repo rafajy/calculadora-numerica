@@ -1,0 +1,52 @@
+package es.rafael.calcnumerica.nativa.dominio
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * La Ayuda (SPEC §2, PLAN 15A «ejemplos de Ayuda ejecutables»): cada ejemplo se calcula con el intérprete de la calculadora, en un proyecto vacío, y
+ * debe verse EXACTAMENTE lo que la Ayuda dice (y el mismo exacto debajo, si lo anuncia). Los esperados de `ayuda.json` se escribieron a mano con la
+ * matemática, no copiando la salida del motor.
+ */
+class AyudaTest {
+    private val secciones by lazy { Ayuda.leer(File("src/main/res/raw/ayuda.json").readText(Charsets.UTF_8)) }
+
+    @Test
+    fun cadaEjemploDaLoQueLaAyudaDice() {
+        val fallos = secciones.flatMap { s -> s.ejemplos.map { s.id to it } }.mapNotNull { (id, e) ->
+            val (texto, exacto) = Ayuda.calcular(e)
+            if (texto == e.esperado && (e.exacto == null || exacto == e.exacto)) null
+            else "[$id] «${e.entrada}»: se ve «$texto»${exacto?.let { " (exacto $it)" }.orEmpty()}, la Ayuda dice «${e.esperado}»${e.exacto?.let { " (exacto $it)" }.orEmpty()}"
+        }
+        assertTrue("ejemplos que no coinciden (${fallos.size}):\n" + fallos.joinToString("\n"), fallos.isEmpty())
+    }
+
+    @Test
+    fun laAyudaEstaCompletaYTieneEjemplos() {
+        assertEquals(secciones.size, secciones.map { it.id }.toSet().size)
+        assertTrue(secciones.all { it.titulo.isNotBlank() && it.parrafos.isNotEmpty() && it.parrafos.all(String::isNotBlank) })
+        assertTrue(secciones.sumOf { it.ejemplos.size } >= 30)
+        // lo que pide SPEC §2/§3: lenguaje, exactos, ángulos, variables, complejos, matrices, proyectos y niveles
+        assertTrue(secciones.map { it.id }.containsAll(listOf("operadores", "funciones", "exactos", "angulos", "variables", "complejos", "matrices", "proyectos", "niveles")))
+    }
+
+    @Test
+    fun lasFuncionesDeLaCalculadoraEstanTodasNombradas() {
+        val texto = secciones.first { it.id == "funciones" }.parrafos.joinToString(" ")
+        val spec = (
+            "abs acos acosh arg asin asinh atan atan2 atanh cbrt ceil cond conj cos cosh det deg exp fact floor hypot im ln log log2 matnorm max min " +
+                "mod nCr nPr pow rad rank re rem root round sign sin sinh sqrt tan tanh trace trunc"
+            ).split(' ')
+        val faltan = spec.filter { f -> !Regex("(^|[^A-Za-z0-9])${Regex.escape(f)}([^A-Za-z0-9]|$)").containsMatchIn(texto) }
+        assertTrue("funciones de SPEC §3 que la Ayuda no nombra: $faltan", faltan.isEmpty())
+    }
+
+    @Test
+    fun unEjemploQueNoCoincideSeDetecta() {
+        val (texto, _) = Ayuda.calcular(EjemploAyuda("2^3^2", "64"))
+        assertEquals("512", texto)
+        assertTrue(Ayuda.calcular(EjemploAyuda("1/0 +", "x")).first.startsWith("error: "))
+    }
+}

@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.comparaciones
 
+import es.rafael.calcnumerica.core.common.Nivel
+import es.rafael.calcnumerica.nativa.ui.conNivel
+import es.rafael.calcnumerica.nativa.ui.delNivel
 import es.rafael.calcnumerica.nativa.ui.paraInforme
 import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
 import es.rafael.calcnumerica.nativa.informes.DatosInforme
@@ -108,7 +111,7 @@ fun ComparacionesContenido(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (h in Herramienta.entries) FilterChip(
+                for (h in Herramienta.entries.filter { it != Herramienta.CONVERGENCIA || conNivel(Nivel.AVANZADO) }) FilterChip(
                     selected = e.herramienta == h, onClick = { onElegir(h, e.area) },
                     label = { Text(stringResource(h.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("cp_h_${h.name.lowercase()}"),
                 )
@@ -215,7 +218,7 @@ private fun SelectorMetodo(actual: MetodoId, metodos: List<MetodoId>, onElegir: 
         Text(stringResource(R.string.rz_metodo), style = MaterialTheme.typography.labelMedium)
         OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("cp_metodo")) { Text(stringResource(actual.nombreRes()) + "  ▾", maxLines = 1) }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            for (m in metodos) DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; onElegir(m) }, modifier = Modifier.testTag("cp_metodo_${m.name.lowercase()}"))
+            for (m in metodos.delNivel()) DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; onElegir(m) }, modifier = Modifier.testTag("cp_metodo_${m.name.lowercase()}"))
         }
     }
 }

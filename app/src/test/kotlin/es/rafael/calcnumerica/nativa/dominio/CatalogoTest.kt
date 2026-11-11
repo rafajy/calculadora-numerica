@@ -1,21 +1,24 @@
 package es.rafael.calcnumerica.nativa.dominio
 
+import es.rafael.calcnumerica.core.common.Nivel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CatalogoTest {
     @Test
-    fun `la calculadora, variables y funciones y el diagnostico estan disponibles y el resto es proximamente`() {
-        assertEquals(setOf(Modulo.CALCULADORA, Modulo.VARIABLES_FUNCIONES, Modulo.RAICES, Modulo.DERIVADAS, Modulo.INTEGRALES, Modulo.GRAFICOS, Modulo.MATRICES, Modulo.SISTEMAS, Modulo.ALGEBRA_MAS, Modulo.ALGEBRA_DISPERSA, Modulo.OPTIMIZACION, Modulo.INTERPOLACION, Modulo.EDO, Modulo.CONTORNO, Modulo.INTEGRALES_MULTIPLES, Modulo.GRAFICOS_3D, Modulo.LABORATORIOS, Modulo.PROYECTOS, Modulo.CONVERSOR, Modulo.CUADERNO, Modulo.COMPARACIONES, Modulo.MODO_DOCENTE, Modulo.PRACTICAS, Modulo.DIAGNOSTICO), Modulo.entries.filter { it.disponible }.toSet())
+    fun `todos los modulos tienen pantalla y explorador, graficos avanzados y parametros abren graficos`() {
         assertEquals(RUTA_CALCULADORA, Modulo.CALCULADORA.ruta)
+        for (m in listOf(Modulo.EXPLORADOR, Modulo.GRAFICOS_AVANZADOS, Modulo.PARAMETROS)) assertEquals(RUTA_GRAFICOS, m.ruta)
+        assertEquals(RUTA_ESPECIALIZADOS, Modulo.ESPECIALIZADOS.ruta)
     }
 
     @Test
-    fun `las rutas son unicas y los nombres de recurso tambien`() {
-        val rutas = Modulo.entries.mapNotNull { it.ruta }
+    fun `las rutas son unicas salvo las partes de graficos y los textos tambien`() {
+        val rutas = Modulo.entries.filter { it !in listOf(Modulo.EXPLORADOR, Modulo.GRAFICOS_AVANZADOS, Modulo.PARAMETROS) }.map { it.ruta }
         assertEquals(rutas.size, rutas.toSet().size)
         assertEquals(Modulo.entries.size, Modulo.entries.map { it.nombre }.toSet().size)
+        assertEquals(Modulo.entries.size, Modulo.entries.map { it.descripcion }.toSet().size)
     }
 
     @Test

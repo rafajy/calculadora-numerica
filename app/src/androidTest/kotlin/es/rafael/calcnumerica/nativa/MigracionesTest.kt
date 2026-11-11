@@ -1,5 +1,9 @@
 package es.rafael.calcnumerica.nativa
 
+import es.rafael.calcnumerica.core.expr.ModoAngulo
+import es.rafael.calcnumerica.nativa.datos.Tema
+import es.rafael.calcnumerica.nativa.datos.AjustesApp
+import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.nativa.datos.FilaProgreso
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
@@ -131,6 +135,56 @@ class MigracionesTest {
             // borrar el proyecto borra su progreso
             almacen.borrarProyecto(1L)
             assertTrue(almacen.cargarProgreso(1L, "v1|1").isEmpty())
+        } finally {
+            db.close()
+            ApplicationProvider.getApplicationContext<android.content.Context>().deleteDatabase(nombre)
+        }
+    }
+
+    @Test
+    fun laVersion4MigraALaVersion5YLosProyectosQueYaHabiaQuedanEnAvanzado() = runBlocking {
+        ayudante.createDatabase(nombre, 4).apply {
+            execSQL("INSERT INTO proyectos (id, nombre, modoAngulo, creado, modificado) VALUES (1, 'Proyecto 1', 'RADIANES', 0, 0)")
+            execSQL("INSERT INTO proyectos (id, nombre, modoAngulo, creado, modificado) VALUES (2, 'Física', 'GRADOS', 0, 0)")
+            execSQL("INSERT INTO ajustes (clave, valor) VALUES ('proyecto_activo', '2')")
+            execSQL("INSERT INTO variables (proyectoId, nombre, tipo, fuente, valorJson, orden) VALUES (2, 'a', 'VIVA', '3+4', NULL, 0)")
+            close()
+        }
+        // 4 → 5: contra el esquema exportado 5.json (la columna del nivel de uso)
+        ayudante.runMigrationsAndValidate(nombre, 5, true, *AppDatabase.MIGRACIONES).close()
+        val db = AppDatabase.constructor(ApplicationProvider.getApplicationContext(), nombre).build()
+        try {
+            val almacen = AlmacenRoom(db)
+            // lo que ya había se ve entero, como estaba: nivel Avanzado
+            assertEquals(listOf(Nivel.AVANZADO, Nivel.AVANZADO), almacen.proyectos().map { it.nivel })
+            assertEquals(ModoAngulo.GRADOS, almacen.proyectos().first { it.id == 2L }.modoAngulo)
+            assertEquals(2L, almacen.proyectoActivo())
+            assertEquals(listOf<DefinicionGuardada>(DefinicionGuardada.VariableViva("a", "3+4")), almacen.cargarDefiniciones(2L))
+            almacen.guardarNivel(2L, Nivel.SIMPLE)
+            assertEquals(Nivel.SIMPLE, almacen.proyectos().first { it.id == 2L }.nivel)
+            assertEquals(Nivel.INTERMEDIO, almacen.crearProyecto("Nuevo", ModoAngulo.RADIANES, Nivel.INTERMEDIO).let { p -> almacen.proyectos().first { it.id == p.id }.nivel })
+            // y los ajustes de la app, en la misma tabla que el proyecto activo
+            almacen.guardarAjustes(AjustesApp(tema = Tema.OSCURO).aClaves())
+            assertEquals(Tema.OSCURO, AjustesApp.desde(almacen.leerAjustes()).tema)
+            assertEquals(2L, almacen.proyectoActivo())
+        } finally {
+            db.close()
+            ApplicationProvider.getApplicationContext<android.content.Context>().deleteDatabase(nombre)
+        }
+    }
+
+    @Test
+    fun unaInstalacionNuevaEmpiezaConElProyectoInicialEnNivelSimple() = runBlocking {
+        ApplicationProvider.getApplicationContext<android.content.Context>().deleteDatabase(nombre)
+        val db = AppDatabase.constructor(ApplicationProvider.getApplicationContext(), nombre).build()
+        try {
+            val almacen = AlmacenRoom(db)
+            assertEquals(listOf(Nivel.SIMPLE), almacen.proyectos().map { it.nivel })
+            almacen.guardarNivel(1L, Nivel.AVANZADO)
+            almacen.guardarAjustes(AjustesApp(escala = 1.3f).aClaves())
+            almacen.borrarTodo()
+            assertEquals(listOf(Nivel.SIMPLE), almacen.proyectos().map { it.nivel })
+            assertEquals(AjustesApp(), AjustesApp.desde(almacen.leerAjustes()))
         } finally {
             db.close()
             ApplicationProvider.getApplicationContext<android.content.Context>().deleteDatabase(nombre)

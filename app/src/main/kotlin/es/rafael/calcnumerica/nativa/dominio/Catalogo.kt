@@ -1,50 +1,51 @@
 package es.rafael.calcnumerica.nativa.dominio
 
 import androidx.annotation.StringRes
+import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.nativa.R
 
-/** Niveles de uso de SPEC §2 (reversibles; el selector llega en 15A). Cada módulo declara el suyo desde ya. */
-enum class Nivel(@StringRes val nombre: Int) {
-    SIMPLE(R.string.nivel_simple),
-    INTERMEDIO(R.string.nivel_intermedio),
-    AVANZADO(R.string.nivel_avanzado),
+/** El nombre visible de un nivel de uso (SPEC §2). */
+@StringRes
+fun Nivel.nombreRes(): Int = when (this) {
+    Nivel.SIMPLE -> R.string.nivel_simple
+    Nivel.INTERMEDIO -> R.string.nivel_intermedio
+    Nivel.AVANZADO -> R.string.nivel_avanzado
 }
 
 /**
- * Los módulos de la aplicación (catálogo de SPEC §2). [ruta] es su destino de navegación, o `null` si todavía
- * no existe (se muestra «Próximamente»). El reparto por niveles es el aprobado en PLAN.md.
+ * Los módulos de la aplicación (catálogo de SPEC §2), con su [nivel] de uso, su [nombre], una [descripcion] de una línea y su [ruta] de
+ * navegación. Explorador, gráficos avanzados y parámetros son partes del módulo Gráficos (abren Gráficos); los métodos especializados viven en
+ * sus módulos y tienen una página que los reúne. El reparto por niveles es el aprobado en PLAN.md (y lo comprueba `NivelesTest`).
  */
-enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String? = null) {
-    CALCULADORA(Nivel.SIMPLE, R.string.mod_calculadora, RUTA_CALCULADORA),
-    VARIABLES_FUNCIONES(Nivel.SIMPLE, R.string.mod_variables_funciones, RUTA_VARIABLES),
-    RAICES(Nivel.SIMPLE, R.string.mod_raices, RUTA_RAICES),
-    DERIVADAS(Nivel.SIMPLE, R.string.mod_derivadas, RUTA_DERIVADAS),
-    INTEGRALES(Nivel.SIMPLE, R.string.mod_integrales, RUTA_INTEGRALES),
-    GRAFICOS(Nivel.SIMPLE, R.string.mod_graficos, RUTA_GRAFICOS),
-    MATRICES(Nivel.SIMPLE, R.string.mod_matrices, RUTA_MATRICES),
-    SISTEMAS(Nivel.SIMPLE, R.string.mod_sistemas, RUTA_SISTEMAS),
-    INTERPOLACION(Nivel.SIMPLE, R.string.mod_interpolacion, RUTA_INTERPOLACION),
-    EXPLORADOR(Nivel.SIMPLE, R.string.mod_explorador),
-    CONVERSOR(Nivel.SIMPLE, R.string.mod_conversor, RUTA_CONVERSOR),
-    OPTIMIZACION(Nivel.INTERMEDIO, R.string.mod_optimizacion, RUTA_OPTIMIZACION),
-    EDO(Nivel.INTERMEDIO, R.string.mod_edo, RUTA_EDO),
-    CONTORNO(Nivel.INTERMEDIO, R.string.mod_contorno, RUTA_CONTORNO),
-    INTEGRALES_MULTIPLES(Nivel.INTERMEDIO, R.string.mod_integrales_multiples, RUTA_MULTIPLES),
-    GRAFICOS_AVANZADOS(Nivel.INTERMEDIO, R.string.mod_graficos_avanzados),
-    PROYECTOS(Nivel.INTERMEDIO, R.string.mod_proyectos, RUTA_PROYECTOS),
-    CUADERNO(Nivel.INTERMEDIO, R.string.mod_cuaderno, RUTA_CUADERNO),
-    PARAMETROS(Nivel.INTERMEDIO, R.string.mod_parametros),
-    COMPARACIONES(Nivel.INTERMEDIO, R.string.mod_comparaciones, RUTA_COMPARACIONES),
-    LABORATORIOS(Nivel.AVANZADO, R.string.mod_laboratorios, RUTA_LABORATORIO),
-    ALGEBRA_MAS(Nivel.AVANZADO, R.string.mod_algebra_mas, RUTA_ALGEBRA_MAS),
-    ALGEBRA_DISPERSA(Nivel.AVANZADO, R.string.mod_algebra_dispersa, RUTA_ALGEBRA_DISPERSA),
-    GRAFICOS_3D(Nivel.AVANZADO, R.string.mod_graficos_3d, RUTA_GRAFICOS_3D),
-    ESPECIALIZADOS(Nivel.AVANZADO, R.string.mod_especializados),
-    PRACTICAS(Nivel.AVANZADO, R.string.mod_practicas, RUTA_PRACTICAS),
-    MODO_DOCENTE(Nivel.AVANZADO, R.string.mod_modo_docente, RUTA_DOCENTE),
-    DIAGNOSTICO(Nivel.AVANZADO, R.string.mod_diagnostico, RUTA_DIAGNOSTICO);
-
-    val disponible: Boolean get() = ruta != null
+enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String, @StringRes val descripcion: Int) {
+    CALCULADORA(Nivel.SIMPLE, R.string.mod_calculadora, RUTA_CALCULADORA, R.string.mod_calculadora_desc),
+    VARIABLES_FUNCIONES(Nivel.SIMPLE, R.string.mod_variables_funciones, RUTA_VARIABLES, R.string.mod_variables_funciones_desc),
+    RAICES(Nivel.SIMPLE, R.string.mod_raices, RUTA_RAICES, R.string.mod_raices_desc),
+    DERIVADAS(Nivel.SIMPLE, R.string.mod_derivadas, RUTA_DERIVADAS, R.string.mod_derivadas_desc),
+    INTEGRALES(Nivel.SIMPLE, R.string.mod_integrales, RUTA_INTEGRALES, R.string.mod_integrales_desc),
+    GRAFICOS(Nivel.SIMPLE, R.string.mod_graficos, RUTA_GRAFICOS, R.string.mod_graficos_desc),
+    MATRICES(Nivel.SIMPLE, R.string.mod_matrices, RUTA_MATRICES, R.string.mod_matrices_desc),
+    SISTEMAS(Nivel.SIMPLE, R.string.mod_sistemas, RUTA_SISTEMAS, R.string.mod_sistemas_desc),
+    INTERPOLACION(Nivel.SIMPLE, R.string.mod_interpolacion, RUTA_INTERPOLACION, R.string.mod_interpolacion_desc),
+    EXPLORADOR(Nivel.SIMPLE, R.string.mod_explorador, RUTA_GRAFICOS, R.string.mod_explorador_desc),
+    CONVERSOR(Nivel.SIMPLE, R.string.mod_conversor, RUTA_CONVERSOR, R.string.mod_conversor_desc),
+    OPTIMIZACION(Nivel.INTERMEDIO, R.string.mod_optimizacion, RUTA_OPTIMIZACION, R.string.mod_optimizacion_desc),
+    EDO(Nivel.INTERMEDIO, R.string.mod_edo, RUTA_EDO, R.string.mod_edo_desc),
+    CONTORNO(Nivel.INTERMEDIO, R.string.mod_contorno, RUTA_CONTORNO, R.string.mod_contorno_desc),
+    INTEGRALES_MULTIPLES(Nivel.INTERMEDIO, R.string.mod_integrales_multiples, RUTA_MULTIPLES, R.string.mod_integrales_multiples_desc),
+    GRAFICOS_AVANZADOS(Nivel.INTERMEDIO, R.string.mod_graficos_avanzados, RUTA_GRAFICOS, R.string.mod_graficos_avanzados_desc),
+    PROYECTOS(Nivel.INTERMEDIO, R.string.mod_proyectos, RUTA_PROYECTOS, R.string.mod_proyectos_desc),
+    CUADERNO(Nivel.INTERMEDIO, R.string.mod_cuaderno, RUTA_CUADERNO, R.string.mod_cuaderno_desc),
+    PARAMETROS(Nivel.INTERMEDIO, R.string.mod_parametros, RUTA_GRAFICOS, R.string.mod_parametros_desc),
+    COMPARACIONES(Nivel.INTERMEDIO, R.string.mod_comparaciones, RUTA_COMPARACIONES, R.string.mod_comparaciones_desc),
+    LABORATORIOS(Nivel.AVANZADO, R.string.mod_laboratorios, RUTA_LABORATORIO, R.string.mod_laboratorios_desc),
+    ALGEBRA_MAS(Nivel.AVANZADO, R.string.mod_algebra_mas, RUTA_ALGEBRA_MAS, R.string.mod_algebra_mas_desc),
+    ALGEBRA_DISPERSA(Nivel.AVANZADO, R.string.mod_algebra_dispersa, RUTA_ALGEBRA_DISPERSA, R.string.mod_algebra_dispersa_desc),
+    GRAFICOS_3D(Nivel.AVANZADO, R.string.mod_graficos_3d, RUTA_GRAFICOS_3D, R.string.mod_graficos_3d_desc),
+    ESPECIALIZADOS(Nivel.AVANZADO, R.string.mod_especializados, RUTA_ESPECIALIZADOS, R.string.mod_especializados_desc),
+    PRACTICAS(Nivel.AVANZADO, R.string.mod_practicas, RUTA_PRACTICAS, R.string.mod_practicas_desc),
+    MODO_DOCENTE(Nivel.AVANZADO, R.string.mod_modo_docente, RUTA_DOCENTE, R.string.mod_modo_docente_desc),
+    DIAGNOSTICO(Nivel.AVANZADO, R.string.mod_diagnostico, RUTA_DIAGNOSTICO, R.string.mod_diagnostico_desc),
 }
 
 const val RUTA_CALCULADORA = "calculadora"
@@ -72,3 +73,6 @@ const val RUTA_CUADERNO = "cuaderno"
 const val RUTA_COMPARACIONES = "comparaciones"
 const val RUTA_DOCENTE = "docente"
 const val RUTA_PRACTICAS = "practicas"
+const val RUTA_ESPECIALIZADOS = "especializados"
+const val RUTA_AJUSTES = "ajustes"
+const val RUTA_AYUDA = "ayuda"

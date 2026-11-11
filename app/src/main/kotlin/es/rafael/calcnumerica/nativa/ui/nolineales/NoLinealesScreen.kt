@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.nolineales
 
+import es.rafael.calcnumerica.nativa.dominio.Niveles
+import es.rafael.calcnumerica.nativa.ui.LocalNivel
+import es.rafael.calcnumerica.nativa.ui.delNivel
 import es.rafael.calcnumerica.nativa.ui.paraInforme
 import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
 import es.rafael.calcnumerica.nativa.informes.DatosInforme
@@ -104,7 +107,7 @@ fun NoLinealesContenido(
             Text(stringResource(R.string.nl_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("nl_ayuda"))
             Text(stringResource(R.string.nl_ejemplos), style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (ej in EjemploNoLineal.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("nl_ej_${ej.name.lowercase()}"))
+                for (ej in EjemploNoLineal.entries.filter { ej -> Niveles.ve(LocalNivel.current, ej.entrada.operacion) }) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("nl_ej_${ej.name.lowercase()}"))
             }
             Selector(stringResource(R.string.nl_metodo), e.operacion, METODOS_NO_LINEALES_PUBLICOS) { onEntrada(e.copy(operacion = it)) }
             fun errorDe(c: CampoNoLineal) = error?.takeIf { it.campo == c }
@@ -144,7 +147,7 @@ private fun Selector(titulo: String, actual: MetodoId, opciones: List<MetodoId>,
         Text(titulo, style = MaterialTheme.typography.labelMedium)
         OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("nl_operacion")) { Text(stringResource(actual.nombreRes()) + "  ▾", maxLines = 1) }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            for (m in opciones) DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; alElegir(m) }, modifier = Modifier.testTag("nl_op_${m.name.lowercase()}"))
+            for (m in opciones.delNivel()) DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; alElegir(m) }, modifier = Modifier.testTag("nl_op_${m.name.lowercase()}"))
         }
     }
 }
