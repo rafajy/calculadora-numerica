@@ -36,6 +36,13 @@ class TecladoDelSistemaTest {
         campo.performTextInput("0")
         regla.waitForIdle()
         val vista = regla.activity.window.decorView
+        fun tecladoVisible() = ViewCompat.getRootWindowInsets(vista)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        // el teclado tarda en aparecer (más si la prueba anterior lo acaba de reactivar)
+        try {
+            regla.waitUntil(5_000) { tecladoVisible() }
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            // se decide abajo
+        }
         val inserciones = ViewCompat.getRootWindowInsets(vista)
         assumeTrue("el emulador no muestra teclado", inserciones?.isVisible(WindowInsetsCompat.Type.ime()) == true)
         val teclado = inserciones!!.getInsets(WindowInsetsCompat.Type.ime()).bottom

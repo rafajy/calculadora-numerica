@@ -24,7 +24,12 @@ class SesionLimpia(private val nivel: Nivel = Nivel.AVANZADO, private val conTec
     override fun apply(base: Statement, description: Description): Statement = object : Statement() {
         override fun evaluate() {
             val teclados = shell("ime list -s").lines().map { it.trim() }.filter { it.isNotEmpty() }
-            if (!conTeclado) for (t in teclados) shell("ime disable $t")
+            if (!conTeclado) {
+                for (t in teclados) shell("ime disable $t")
+            } else { // la prueba que lo necesita lo tiene activado y elegido, aunque la anterior lo acabe de reactivar
+                for (t in teclados) shell("ime enable $t")
+                teclados.firstOrNull()?.let { shell("ime set $it") }
+            }
             try {
                 ApplicationProvider.getApplicationContext<CalculadoraApp>().reiniciarSesionParaPruebas(nivel)
                 base.evaluate()

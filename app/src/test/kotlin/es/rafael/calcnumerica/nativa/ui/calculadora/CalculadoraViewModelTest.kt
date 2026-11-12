@@ -53,6 +53,28 @@ class CalculadoraViewModelTest {
 
     private fun numero(v: Valor?) = (v as Valor.Escalar).valor
 
+    // ---------- teclado de letras (fase 16B) ----------
+
+    @Test
+    fun `con el teclado ABC se escribe un nombre y se define una variable sin el teclado de Android`() = runBlocking {
+        val vm = CalculadoraViewModel()
+        vm.cambiarFamilia(FamiliaTeclas.ABC)
+        fun letra(c: String) = vm.pulsar(AccionTecla.Insertar(c))
+        for (c in "precio") letra(c.toString())
+        vm.pulsar(AccionTecla.Insertar("="))
+        vm.pulsar(AccionTecla.Insertar("4"))
+        assertEquals("precio=4", vm.texto())
+        vm.calcularYEsperar()
+        // la variable sale en «Mis variables»
+        assertEquals(listOf("precio"), vm.estado.value.variablesUsuario)
+        // las mayúsculas se encienden y se apagan sin escribir nada
+        vm.pulsar(AccionTecla.Mayusculas)
+        assertTrue(vm.estado.value.mayusculas)
+        assertEquals("", vm.texto())
+        vm.pulsar(AccionTecla.Mayusculas)
+        assertFalse(vm.estado.value.mayusculas)
+    }
+
     // ---------- modo simple ----------
 
     @Test

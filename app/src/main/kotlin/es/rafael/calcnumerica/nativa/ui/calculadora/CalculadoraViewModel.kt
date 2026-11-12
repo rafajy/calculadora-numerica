@@ -56,6 +56,10 @@ data class EstadoCalculadora(
     val error: SalidaExpresion? = null,
     val ans: Valor? = null,
     val funcionesUsuario: List<String> = emptyList(),
+    /** Las variables del proyecto (familia «Mis variables»). */
+    val variablesUsuario: List<String> = emptyList(),
+    /** El teclado de letras está en mayúsculas. */
+    val mayusculas: Boolean = false,
     val favoritas: Set<String> = emptySet(),
     /** Panel de recientes/fijados (fijados primero). */
     val recientes: List<Reciente> = emptyList(),
@@ -79,7 +83,7 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
     init {
         // lo que otras pantallas cambian en la sesión (funciones definidas, recientes, textos a insertar)
         viewModelScope.launch {
-            sesion.definiciones.collect { d -> _estado.update { it.copy(funcionesUsuario = d.funciones.map { f -> f.nombre }) } }
+            sesion.definiciones.collect { d -> _estado.update { it.copy(funcionesUsuario = d.funciones.map { f -> f.nombre }, variablesUsuario = d.variables.map { v -> v.nombre }) } }
         }
         viewModelScope.launch { sesion.recientes.collect { r -> _estado.update { it.copy(recientes = r) } } }
         // perfil de teclado y favoritas: son ajustes de la app (se guardan y vuelven al abrirla)
@@ -131,6 +135,10 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
 
     /** Pulsa una tecla del teclado propio. */
     fun pulsar(accion: AccionTecla) {
+        if (accion == AccionTecla.Mayusculas) {
+            _estado.update { it.copy(mayusculas = !it.mayusculas) }
+            return
+        }
         val e = _estado.value.editor
         cambiar(
             when (accion) {
@@ -139,6 +147,7 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
                 AccionTecla.Limpiar -> e.vaciar()
                 AccionTecla.Izquierda -> e.izquierda()
                 AccionTecla.Derecha -> e.derecha()
+                AccionTecla.Mayusculas -> e
             },
         )
     }

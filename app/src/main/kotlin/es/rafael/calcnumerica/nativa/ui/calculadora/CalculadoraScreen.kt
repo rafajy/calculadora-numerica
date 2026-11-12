@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.calculadora
 
+import es.rafael.calcnumerica.nativa.ui.teclado.PaletaFunciones
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconToggleButton
@@ -236,6 +237,7 @@ fun CalculadoraContenido(estado: EstadoCalculadora, acciones: AccionesCalculador
 
 @Composable
 private fun TecladoDe(estado: EstadoCalculadora, acciones: AccionesCalculadora, modifier: Modifier, alturaFila: Dp?) {
+    var paleta by remember { mutableStateOf(false) }
     Teclado(
         familia = estado.familia,
         orden = estado.perfil.orden,
@@ -245,7 +247,19 @@ private fun TecladoDe(estado: EstadoCalculadora, acciones: AccionesCalculadora, 
         onFavorita = acciones.onFavorita,
         modifier = modifier,
         alturaFila = alturaFila,
+        misVariables = estado.variablesUsuario,
+        mayusculas = estado.mayusculas,
+        onPaleta = { paleta = true },
     )
+    if (paleta) {
+        PaletaFunciones(
+            onElegir = { texto ->
+                paleta = false
+                acciones.onTecla(AccionTecla.Insertar(texto))
+            },
+            onCerrar = { paleta = false },
+        )
+    }
 }
 
 @Composable

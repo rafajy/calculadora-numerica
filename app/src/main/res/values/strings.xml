@@ -142,7 +142,6 @@
     <string name="familia_enteros">Enteros</string>
     <string name="familia_combin">Combin.</string>
     <string name="familia_mis_fx">Mis f/x</string>
-    <string name="familia_simbolos">Símbolos</string>
     <string name="perfil_general">Perfil general</string>
     <string name="perfil_algebra">Perfil álgebra</string>
     <string name="perfil_complejos">Perfil complejos</string>
@@ -1595,4 +1594,26 @@
     <string name="barra_calculadora_corto">Calc.</string>
     <string name="modo_historial_activo">historial activado</string>
     <string name="modo_historial_inactivo">historial desactivado: solo el último resultado</string>
+    <string name="familia_mis_var">Mis variables</string>
+    <string name="familia_abc">Letras ABC</string>
+    <string name="pestana_complejos">Compl.</string>
+    <string name="pestana_mis_var">Mis var</string>
+    <string name="pestana_abc">ABC</string>
+    <string name="pestana_todas">Todas f(x)</string>
+    <string name="pestana_todas_desc">Todas las funciones, con su descripción y un ejemplo</string>
+    <string name="tecla_abre_corchete">abre corchete</string>
+    <string name="tecla_cierra_corchete">cierra corchete</string>
+    <string name="tecla_punto_y_coma">punto y coma: siguiente fila</string>
+    <string name="tecla_abre_matriz">abre matriz</string>
+    <string name="tecla_cierra_matriz">cierra matriz</string>
+    <string name="tecla_inversa">elevado a menos uno: inversa</string>
+    <string name="tecla_cuadrado">al cuadrado</string>
+    <string name="tecla_guion_bajo">guion bajo</string>
+    <string name="tecla_mayusculas">mayúsculas</string>
+    <string name="tecla_mayusculas_activadas">mayúsculas activadas</string>
+    <string name="tecla_sin_variable">sin variable</string>
+    <string name="paleta_titulo">Todas las funciones</string>
+    <string name="paleta_cerrar">Cerrar</string>
+    <string name="paleta_todas">Todas</string>
+    <string name="paleta_ejemplo">Ej.: %1$s = %2$s</string>
 </resources>

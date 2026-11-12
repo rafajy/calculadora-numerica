@@ -10,43 +10,55 @@ sealed interface AccionTecla {
     data object Limpiar : AccionTecla
     data object Izquierda : AccionTecla
     data object Derecha : AccionTecla
+
+    /** Cambia entre minúsculas y mayúsculas en el teclado de letras. */
+    data object Mayusculas : AccionTecla
 }
 
 /**
  * Una tecla: [etiqueta] es lo que se ve (notación matemática, no texto de interfaz) y [descripcion] el texto
- * de accesibilidad (`null` = se lee la etiqueta). [favorita] se usa para listar las favoritas de la sesión.
+ * de accesibilidad (`null` = se lee la etiqueta). [marcada]: un interruptor encendido (las mayúsculas).
  */
 data class Tecla(
     val etiqueta: String,
     val accion: AccionTecla,
     @StringRes val descripcion: Int? = null,
     val activa: Boolean = true,
+    val marcada: Boolean = false,
 ) {
     /** El nombre de función que inserta (`sin`), para marcarla como favorita; `null` si no inserta una función. */
     val funcion: String?
         get() = (accion as? AccionTecla.Insertar)?.texto?.takeIf { it.endsWith("(") && it.length > 1 }?.dropLast(1)
 }
 
-/** Las 8 familias de SPEC §3: cambian las 2 filas científicas; las otras 5 filas son siempre las mismas. */
-enum class FamiliaTeclas(@StringRes val nombre: Int, val clave: String) {
-    TRIG(R.string.familia_trig, "trig"),
-    HIPERB(R.string.familia_hiperb, "hiperb"),
-    POT_LOG(R.string.familia_pot_log, "pot_log"),
-    COMPLEJOS(R.string.familia_complejos, "complejos"),
-    ENTEROS(R.string.familia_enteros, "enteros"),
-    COMBIN(R.string.familia_combin, "combin"),
-    MIS_FX(R.string.familia_mis_fx, "mis_fx"),
-    SIMBOLOS(R.string.familia_simbolos, "simbolos"),
+/**
+ * Las familias del teclado (SPEC §3; ampliadas en la fase 16B): cambian las 2 filas científicas; ABC cambia además las 3 siguientes por las letras.
+ * [nombre] es el nombre completo (accesibilidad) y [corto] lo que cabe en la pestaña.
+ */
+enum class FamiliaTeclas(@StringRes val nombre: Int, @StringRes val corto: Int, val clave: String) {
+    TRIG(R.string.familia_trig, R.string.familia_trig, "trig"),
+    HIPERB(R.string.familia_hiperb, R.string.familia_hiperb, "hiperb"),
+    POT_LOG(R.string.familia_pot_log, R.string.familia_pot_log, "pot_log"),
+    COMPLEJOS(R.string.familia_complejos, R.string.pestana_complejos, "complejos"),
+    ENTEROS(R.string.familia_enteros, R.string.familia_enteros, "enteros"),
+    COMBIN(R.string.familia_combin, R.string.familia_combin, "combin"),
+    MATRICES(R.string.grupo_matrices, R.string.grupo_matrices, "matrices"),
+    MIS_FX(R.string.familia_mis_fx, R.string.familia_mis_fx, "mis_fx"),
+    MIS_VAR(R.string.familia_mis_var, R.string.pestana_mis_var, "mis_var"),
+    ABC(R.string.familia_abc, R.string.pestana_abc, "abc"),
 }
 
 /**
  * La disposición del teclado: 7 filas × 6 columnas = 42 teclas. Las filas 0 y 1 son científicas y dependen de
- * la [FamiliaTeclas]; las filas 2 a 6 son fijas (cifras, `e`, operadores, paréntesis y edición).
+ * la [FamiliaTeclas]; las filas 2 a 6 son fijas (cifras, `e`, operadores, paréntesis y edición), salvo en ABC, donde las 5 primeras son letras.
  */
 object DisposicionTeclado {
     const val FILAS = 7
     const val COLUMNAS = 6
     const val FILAS_CIENTIFICAS = 2
+
+    /** Las filas de letras del teclado ABC. */
+    const val FILAS_LETRAS = 5
 
     private fun f(nombre: String) = Tecla(nombre, AccionTecla.Insertar("$nombre("))
     private fun s(texto: String) = Tecla(texto, AccionTecla.Insertar(texto), DESCRIPCION_SIMBOLO[texto])
@@ -55,7 +67,9 @@ object DisposicionTeclado {
     private val DESCRIPCION_SIMBOLO: Map<String, Int> = mapOf(
         "(" to R.string.tecla_abre, ")" to R.string.tecla_cierra, "×" to R.string.tecla_por, "÷" to R.string.tecla_entre, "+" to R.string.tecla_suma,
         "−" to R.string.tecla_resta, "." to R.string.tecla_punto, "," to R.string.tecla_coma, "^" to R.string.tecla_potencia, "!" to R.string.tecla_factorial,
-        "%" to R.string.tecla_porcentaje, "=" to R.string.tecla_igual,
+        "%" to R.string.tecla_porcentaje, "=" to R.string.tecla_igual, "[" to R.string.tecla_abre_corchete, "]" to R.string.tecla_cierra_corchete,
+        ";" to R.string.tecla_punto_y_coma, "[[" to R.string.tecla_abre_matriz, "]]" to R.string.tecla_cierra_matriz, "^-1" to R.string.tecla_inversa,
+        "^2" to R.string.tecla_cuadrado, "_" to R.string.tecla_guion_bajo,
     )
 
     private val familias: Map<FamiliaTeclas, List<List<Tecla>>> = mapOf(
@@ -83,13 +97,13 @@ object DisposicionTeclado {
             listOf(f("nCr"), f("nPr"), f("fact"), f("max"), f("min"), f("mod")),
             listOf(f("rem"), f("floor"), f("ceil"), f("round"), f("trunc"), f("sign")),
         ),
-        FamiliaTeclas.SIMBOLOS to listOf(
-            listOf(s("y"), s("z"), s("a"), s("b"), s("c"), s("t")),
-            listOf(s(";"), s("["), s("]"), s("i"), s("d"), s("n")),
+        FamiliaTeclas.MATRICES to listOf(
+            listOf(f("det"), f("trace"), f("rank"), f("cond"), f("matnorm"), s("^-1")),
+            listOf(s("[["), s("]]"), s("["), s("]"), s(";"), s("^2")),
         ),
     )
 
-    /** Cuántas teclas «Mis f/x» caben (2 filas de 6). */
+    /** Cuántas teclas «Mis f/x» o «Mis variables» caben (2 filas de 6). */
     const val MAX_MIS_FUNCIONES = FILAS_CIENTIFICAS * COLUMNAS
 
     /** Las teclas fijas (filas 2 a 6). */
@@ -105,15 +119,34 @@ object DisposicionTeclado {
         ),
     )
 
-    /** Las 7 filas de la [familia]; [misFunciones] son los nombres de las funciones definidas (familia «Mis f/x»). */
-    fun filas(familia: FamiliaTeclas, misFunciones: List<String> = emptyList()): List<List<Tecla>> {
-        val cientificas = if (familia == FamiliaTeclas.MIS_FX) {
-            val teclas = misFunciones.take(MAX_MIS_FUNCIONES).map { f(it) }
-            val vacias = List(MAX_MIS_FUNCIONES - teclas.size) { Tecla("—", AccionTecla.Insertar(""), R.string.tecla_sin_funcion, activa = false) }
-            (teclas + vacias).chunked(COLUMNAS)
-        } else {
-            familias.getValue(familia)
-        }
-        return cientificas + fijas
+    /** Las 27 letras (con la ñ) y el guion bajo, en el orden del teclado ABC. */
+    private const val LETRAS = "abcdefghijklmnñopqrstuvwxyz"
+
+    /** Las 5 filas de letras: 27 letras, el guion bajo, mayúsculas y borrar. */
+    private fun letras(mayusculas: Boolean): List<List<Tecla>> {
+        val teclas = LETRAS.map { c -> (if (mayusculas) c.uppercaseChar() else c).toString().let { Tecla(it, AccionTecla.Insertar(it)) } } +
+            s("_") +
+            Tecla("⇧", AccionTecla.Mayusculas, if (mayusculas) R.string.tecla_mayusculas_activadas else R.string.tecla_mayusculas, marcada = mayusculas) +
+            Tecla("⌫", AccionTecla.Borrar, R.string.tecla_borrar)
+        return teclas.chunked(COLUMNAS)
     }
+
+    /** 12 teclas para una lista de nombres del usuario (las que faltan, desactivadas). */
+    private fun propias(teclas: List<Tecla>, vacia: Int): List<List<Tecla>> {
+        val usadas = teclas.take(MAX_MIS_FUNCIONES)
+        val vacias = List(MAX_MIS_FUNCIONES - usadas.size) { Tecla("—", AccionTecla.Insertar(""), vacia, activa = false) }
+        return (usadas + vacias).chunked(COLUMNAS)
+    }
+
+    /**
+     * Las 7 filas de la [familia]; [misFunciones] y [misVariables] son los nombres definidos en el proyecto (familias «Mis f/x» y «Mis variables») y
+     * [mayusculas], si el teclado de letras está en mayúsculas.
+     */
+    fun filas(familia: FamiliaTeclas, misFunciones: List<String> = emptyList(), misVariables: List<String> = emptyList(), mayusculas: Boolean = false): List<List<Tecla>> =
+        when (familia) {
+            FamiliaTeclas.ABC -> letras(mayusculas) + fijas.takeLast(FILAS - FILAS_LETRAS)
+            FamiliaTeclas.MIS_FX -> propias(misFunciones.map { f(it) }, R.string.tecla_sin_funcion) + fijas
+            FamiliaTeclas.MIS_VAR -> propias(misVariables.map { Tecla(it, AccionTecla.Insertar(it)) }, R.string.tecla_sin_variable) + fijas
+            else -> familias.getValue(familia) + fijas
+        }
 }

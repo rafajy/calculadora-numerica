@@ -51,7 +51,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Diseño de la calculadora: 42 teclas (7 filas × 6) y las 8 familias visibles a la vez, sin recortes ni solapes, en tres tamaños de móvil. */
+/** Diseño de la calculadora: 42 teclas (7 filas × 6) y las 10 familias más «Todas f(x)» visibles a la vez, sin recortes ni solapes, en tres tamaños de móvil. */
 @RunWith(AndroidJUnit4::class)
 class CalculadoraDisenoTest {
     @get:Rule
@@ -132,14 +132,16 @@ class CalculadoraDisenoTest {
                     assertTrue("$etiqueta se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
                     for (t in teclas) assertFalse("$etiqueta se solapa con una tecla en $donde", cruza(b, t))
                 }
-                val pestanas = FamiliaTeclas.entries.map { f ->
-                    regla.onNodeWithTag("familia_${f.clave}").assertIsDisplayed()
-                    regla.onNodeWithTag("familia_${f.clave}").getUnclippedBoundsInRoot().also {
-                        assertTrue("pestaña ${f.clave} se sale del ancho en $donde: $it", it.left >= dentro.left - 0.5.dp && it.right <= dentro.right + 0.5.dp)
+                // las 10 familias y «Todas f(x)»
+                val pestanas = (FamiliaTeclas.entries.map { it.clave } + "todas").map { clave ->
+                    regla.onNodeWithTag("familia_$clave").assertIsDisplayed()
+                    regla.onNodeWithTag("familia_$clave").getUnclippedBoundsInRoot().also {
+                        assertTrue("pestaña $clave se sale del ancho en $donde: $it", it.left >= dentro.left - 0.5.dp && it.right <= dentro.right + 0.5.dp)
+                        assertTrue("pestaña $clave demasiado estrecha en $donde: $it", it.right - it.left >= 40.dp)
                     }
                 }
                 for (a in pestanas.indices) {
-                    for (t in teclas) assertFalse("la pestaña ${FamiliaTeclas.entries[a].clave} se solapa con una tecla en $donde", cruza(pestanas[a], t))
+                    for (t in teclas) assertFalse("la pestaña $a se solapa con una tecla en $donde", cruza(pestanas[a], t))
                     for (b in a + 1 until pestanas.size) assertFalse("las pestañas $a y $b se solapan en $donde", cruza(pestanas[a], pestanas[b]))
                 }
                 assertTrue("las pestañas van sobre las teclas en $donde", pestanas.maxOf { it.bottom } <= teclas.minOf { it.top })

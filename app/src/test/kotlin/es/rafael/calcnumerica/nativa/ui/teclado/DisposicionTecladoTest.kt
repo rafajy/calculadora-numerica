@@ -22,8 +22,8 @@ class DisposicionTecladoTest {
     }
 
     @Test
-    fun `hay 8 familias y cada una cambia las teclas cientificas`() {
-        assertEquals(8, FamiliaTeclas.entries.size)
+    fun `hay 10 familias y cada una cambia las teclas cientificas`() {
+        assertEquals(10, FamiliaTeclas.entries.size)
         val cientificas = FamiliaTeclas.entries.associateWith { f ->
             DisposicionTeclado.filas(f, listOf("f", "g")).take(2).flatten().map { it.etiqueta }
         }
@@ -33,9 +33,50 @@ class DisposicionTecladoTest {
     }
 
     @Test
-    fun `las cinco filas inferiores no cambian con la familia`() {
+    fun `las cinco filas inferiores no cambian con la familia (salvo ABC, que conserva las dos ultimas)`() {
         val referencia = DisposicionTeclado.filas(FamiliaTeclas.TRIG).drop(2)
-        for (f in FamiliaTeclas.entries) assertEquals("filas fijas de $f", referencia, DisposicionTeclado.filas(f, listOf("f")).drop(2))
+        for (f in FamiliaTeclas.entries.filter { it != FamiliaTeclas.ABC }) assertEquals("filas fijas de $f", referencia, DisposicionTeclado.filas(f, listOf("f")).drop(2))
+        assertEquals(referencia.takeLast(2), DisposicionTeclado.filas(FamiliaTeclas.ABC).takeLast(2))
+    }
+
+    @Test
+    fun `todas las funciones del lenguaje estan en alguna pestana del teclado`() {
+        val teclas = FamiliaTeclas.entries.flatMap { DisposicionTeclado.filas(it).flatten() }
+        val funciones = teclas.mapNotNull { it.funcion }.toSet()
+        val faltan = es.rafael.calcnumerica.nativa.dominio.FuncionesLenguaje.TODAS
+            .filter { it.grupo != es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.CONSTANTES }.map { it.nombre }.filter { it !in funciones }
+        assertTrue("funciones sin tecla: $faltan", faltan.isEmpty())
+        // y las constantes: π y e entre las fijas, i en Complejos
+        val etiquetas = teclas.map { it.etiqueta }.toSet()
+        assertTrue(etiquetas.containsAll(listOf("π", "e", "i")))
+    }
+
+    @Test
+    fun `matrices tiene sus funciones y lo necesario para escribir una matriz`() {
+        val cientificas = DisposicionTeclado.filas(FamiliaTeclas.MATRICES).take(2).flatten()
+        assertEquals(listOf("det", "trace", "rank", "cond", "matnorm"), cientificas.mapNotNull { it.funcion })
+        assertTrue(cientificas.map { it.etiqueta }.containsAll(listOf("[", "]", ";", "^-1")))
+        assertEquals(AccionTecla.Insertar("^-1"), cientificas.first { it.etiqueta == "^-1" }.accion)
+    }
+
+    @Test
+    fun `mis variables muestra las variables del usuario`() {
+        val cientificas = DisposicionTeclado.filas(FamiliaTeclas.MIS_VAR, misVariables = listOf("precio", "A")).take(2).flatten()
+        assertEquals(listOf("precio", "A"), cientificas.filter { it.activa }.map { it.etiqueta })
+        assertEquals(AccionTecla.Insertar("precio"), cientificas[0].accion)
+        assertEquals(10, cientificas.count { !it.activa })
+    }
+
+    @Test
+    fun `ABC tiene las 27 letras, el guion bajo, mayusculas y borrar`() {
+        val letras = DisposicionTeclado.filas(FamiliaTeclas.ABC).take(5).flatten()
+        val insertan = letras.mapNotNull { (it.accion as? AccionTecla.Insertar)?.texto }
+        assertEquals(("abcdefghijklmnñopqrstuvwxyz").map { it.toString() } + "_", insertan)
+        assertTrue(letras.any { it.accion == AccionTecla.Mayusculas })
+        assertTrue(letras.any { it.accion == AccionTecla.Borrar })
+        // con mayúsculas, las letras se ven y se escriben en mayúscula
+        val grandes = DisposicionTeclado.filas(FamiliaTeclas.ABC, mayusculas = true).take(5).flatten().mapNotNull { (it.accion as? AccionTecla.Insertar)?.texto }
+        assertEquals(("ABCDEFGHIJKLMNÑOPQRSTUVWXYZ").map { it.toString() } + "_", grandes)
     }
 
     @Test
@@ -98,10 +139,10 @@ class DisposicionTecladoTest {
     }
 
     @Test
-    fun `los perfiles ofrecen las 8 familias sin repetir y abren con la suya`() {
+    fun `los perfiles ofrecen las 10 familias sin repetir y abren con la suya`() {
         for (p in PerfilTeclado.entries) {
             assertEquals(FamiliaTeclas.entries.toSet(), p.orden.toSet())
-            assertEquals(8, p.orden.size)
+            assertEquals(10, p.orden.size)
             assertEquals(p.inicial, p.orden.first())
         }
     }

@@ -1195,8 +1195,25 @@ Decidido contigo: la barra fija SUSTITUYE a la cabecera de la calculadora; icono
 3. Diagnóstico tiene ahora «Volver» en la barra (antes solo el Atrás del sistema).
 4. **En horizontal la barra va arriba, a todo lo ancho**, y debajo los dos paneles. En medio panel sus botones quedaban de 31 dp en pantalla dividida, y «= Calcular» se quedaba sin sitio; lo detectó la prueba de pantalla dividida. Si la fila de «= Calcular» mide menos de 300 dp, se parte en dos: «= Calcular» arriba y los demás botones debajo.
 
-### [ ] 16B · Todo desde el teclado propio (1)
+### [x] 16B · Todo desde el teclado propio (1) — hecha el 2026-11-12
 - Pestañas «Matrices» y «Mis variables»; buscador de funciones con descripción y ejemplo; teclado de letras ABC (con ñ y guion bajo).
+
+**Resultado de la fase 16B**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 1946 pruebas en `:core` y 418 en `:app`; lint sin avisos; en dispositivo 297 de 297 en API 37 y en API 24 (las 4 de píxeles de siempre se omiten en API 24); flujo completo con R8: 6 de 6 en las dos. Nuevas: 5 en `DisposicionTecladoTest` y 1 en `CalculadoraViewModelTest` en la JVM, y `TecladoPropioUiTest` en dispositivo; `CalculadoraDisenoTest` comprueba también «Todas f(x)». En esa pasada, la prueba del teclado del sistema se OMITIÓ en API 37 (el teclado tardó en aparecer tras reactivarlo): ahora la prueba lo activa y espera hasta 5 s, y pasa en las dos versiones justo después de una prueba que lo desactiva.
+- **10 familias y «Todas f(x)»** en dos filas de 6 pestañas:
+  - Trig, Hiperb., Pot/Log, Compl., Enteros, Combin., Matrices, Mis f/x, Mis var y ABC;
+  - «Todas f(x)», el botón ancho del final.
+  - La pestaña muestra un nombre corto y TalkBack lee el completo.
+- **Todas las funciones del lenguaje tienen tecla**: una prueba recorre las 46 de SPEC §3 y exige que cada una esté en alguna pestaña. Antes faltaban `det`, `trace`, `rank`, `cond` y `matnorm`; π, e e i también están.
+- **Matrices**: `det trace rank cond matnorm ^-1` y `[[ ]] [ ] ; ^2`, para escribir `det([[1,2],[3,4]])` o `[1,2;3,4]` sin salir del teclado propio.
+- **Mis variables**: las variables del proyecto como teclas (hasta 12), igual que «Mis f/x» con las funciones.
+- **ABC**: las 5 filas de arriba pasan a ser las 27 letras (con la ñ), el guion bajo, mayúsculas (⇧, resaltada cuando está activa) y borrar; las dos filas de abajo no cambian, así que `=` sigue a mano. Se escribe cualquier nombre sin el teclado de Android, como `precio_A = 4`.
+- **«Todas f(x)»**: las 49 funciones y constantes por grupos, cada una con su firma, qué hace y un ejemplo con su resultado (los mismos que se comprueban en la 16A). Un toque la escribe en el editor; los grupos se filtran con un toque, todos a la vista.
+
+**Decisiones y desviaciones de 16B** (si alguna no te vale, se cambia aquí)
+1. **Desaparece la pestaña «Símbolos»**: sus letras van a ABC y los corchetes y el `;` a Matrices. La `i` ya estaba en Complejos.
+2. **En ABC no hay cifras del 1 al 9** (solo el 0, en la fila fija): se vuelve a cualquier otra pestaña para escribirlas. Así caben todas las letras con un tamaño de tecla normal.
+3. **Las mayúsculas son un interruptor** (como un bloqueo de mayúsculas), no solo para la letra siguiente: los nombres de matrices suelen ir enteros en mayúscula (`A`, `AB`).
 
 ### [ ] 16C · Salidas claras (1-2)
 - Tarjeta de resultado nueva en todos los módulos: estado, valor principal, rejilla de calidad (error, residuo, comprobación, iteraciones), avisos destacados; tablas y gráficas en secciones plegables.

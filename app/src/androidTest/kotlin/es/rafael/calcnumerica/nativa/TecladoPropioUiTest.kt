@@ -1,0 +1,72 @@
+package es.rafael.calcnumerica.nativa
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import es.rafael.calcnumerica.nativa.ui.teclado.DisposicionTeclado
+import es.rafael.calcnumerica.nativa.ui.teclado.FamiliaTeclas
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+
+/** Todo desde el teclado propio (fase 16B): letras con mayúsculas, «Todas f(x)», «Matrices» y «Mis variables», sin el teclado de Android. */
+@RunWith(AndroidJUnit4::class)
+class TecladoPropioUiTest {
+    private val regla = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val cadena: RuleChain = RuleChain.outerRule(SesionLimpia()).around(regla)
+
+    private val sesion get() = ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion
+
+    private fun existe(etiqueta: String) = regla.onAllNodesWithTag(etiqueta, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    /** Pulsa la tecla que muestra [etiqueta] en la familia actual. */
+    private fun tecla(familia: FamiliaTeclas, etiqueta: String, mayusculas: Boolean = false) {
+        val filas = DisposicionTeclado.filas(familia, mayusculas = mayusculas)
+        val i = filas.indexOfFirst { f -> f.any { it.etiqueta == etiqueta } }
+        val j = filas[i].indexOfFirst { it.etiqueta == etiqueta }
+        regla.onNodeWithTag("tecla_${i}_$j").performClick()
+    }
+
+    @Test
+    fun conLasLetrasSeDefineUnaVariableYSaleEnMisVariables() {
+        regla.onNodeWithTag("familia_abc").performClick()
+        for (c in "precio") tecla(FamiliaTeclas.ABC, c.toString())
+        tecla(FamiliaTeclas.ABC, "_")
+        tecla(FamiliaTeclas.ABC, "⇧")
+        tecla(FamiliaTeclas.ABC, "A", mayusculas = true)
+        tecla(FamiliaTeclas.ABC, "=")
+        regla.onNodeWithTag("familia_trig").performClick()
+        tecla(FamiliaTeclas.TRIG, "4")
+        regla.onNodeWithTag("editor_texto").assertTextEquals("precio_A=4")
+        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.waitUntil(5_000) { sesion.definiciones.value.variables.any { it.nombre == "precio_A" } }
+        // «Mis var» la ofrece como tecla
+        regla.onNodeWithTag("familia_mis_var").performClick()
+        regla.onNodeWithTag("tecla_0_0").performClick()
+        regla.onNodeWithTag("editor_texto").assertTextEquals("precio_A")
+    }
+
+    @Test
+    fun todasLasFuncionesSeEligenPorGrupoYSeInsertan() {
+        regla.onNodeWithTag("familia_todas").performClick()
+        regla.onNodeWithTag("paleta_funciones").assertIsDisplayed()
+        regla.onNodeWithTag("paleta_grupo_matrices").performClick()
+        assertTrue("con el grupo Matrices no salen las de otros grupos", !existe("paleta_fn_sin") && existe("paleta_fn_det"))
+        regla.onNodeWithTag("paleta_fn_det").performScrollTo().performClick()
+        regla.onNodeWithTag("editor_texto").assertTextEquals("det(")
+        // la pestaña «Matrices» tiene los corchetes: det([[1,2],[3,4]]) se escribe sin salir del teclado propio
+        regla.onNodeWithTag("familia_matrices").performClick()
+        tecla(FamiliaTeclas.MATRICES, "[[")
+        regla.onNodeWithTag("editor_texto").assertTextEquals("det([[")
+    }
+}
