@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.nativa.datos.AjustesApp
+import es.rafael.calcnumerica.nativa.dominio.FormatoNumeros
 import es.rafael.calcnumerica.nativa.datos.Proyecto
 import es.rafael.calcnumerica.nativa.datos.Tema
 import es.rafael.calcnumerica.nativa.sesion.SesionCalculo
@@ -39,6 +40,8 @@ class AjustesViewModel(private val sesion: SesionCalculo) : ViewModel() {
 
     fun evaluaciones(n: Long) = cambiar { it.copy(evaluacionesMaximas = n) }
 
-    /** Vuelve a los ajustes por omisión de tema, escala y límites (el teclado y el nivel de los proyectos no se tocan). */
+    fun formato(f: FormatoNumeros) = cambiar { it.copy(formato = f) }
+
+    /** Vuelve a los ajustes por omisión de tema, escala, límites y formato de los números (el teclado y el nivel de los proyectos no se tocan). */
     fun restablecer() = cambiar { AjustesApp(perfilTeclado = it.perfilTeclado, favoritas = it.favoritas) }
 }

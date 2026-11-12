@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.graficos
 
+import es.rafael.calcnumerica.nativa.ui.conSeparador
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
@@ -290,7 +291,7 @@ internal fun Double.aTexto4(): String {
     val t = java.math.BigDecimal(this).round(java.math.MathContext(4)).stripTrailingZeros()
     val a = kotlin.math.abs(this)
     val s = if (a >= 1e6 || a < 1e-4) String.format(java.util.Locale.ROOT, "%.3e", this) else t.toPlainString()
-    return s.replace('.', ',')
+    return s.conSeparador()
 }
 
 @OptIn(ExperimentalLayoutApi::class)

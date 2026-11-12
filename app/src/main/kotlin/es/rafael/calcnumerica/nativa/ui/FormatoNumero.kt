@@ -2,6 +2,7 @@ package es.rafael.calcnumerica.nativa.ui
 
 import es.rafael.calcnumerica.core.common.Exacto
 import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.nativa.dominio.FormatoActual
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
@@ -12,16 +13,21 @@ private val ES: Locale = Locale.forLanguageTag("es-ES")
  * Precisión completa (la más corta que reproduce el double) con coma decimal. Los enteros se muestran
  * sin «,0» (512, no 512,0); -0 se muestra como 0.
  */
-fun Double.aTexto(): String =
-    if (this == Math.rint(this) && abs(this) < 1e15) toLong().toString() else toString().replace('.', ',')
+fun Double.aTexto(): String = FormatoActual.formato.formatear(this)
+
+/** Cambia el punto de un número ya escrito por el separador decimal elegido en Ajustes (fase 17A). */
+fun String.conSeparador(): String = replace('.', FormatoActual.formato.separador)
 
 /** Un número con [n] cifras significativas y coma decimal (para mostrar celdas de una matriz); notación científica fuera de 1e-4…1e7. */
 fun Double.conCifras(n: Int = 6): String {
+    val formato = FormatoActual.formato
+    // con un formato elegido en Ajustes se respeta, sin pasar de [n] cifras (una celda o una lectura no necesitan más)
+    if (!formato.esPorOmision) return formato.copy(cifras = if (formato.cifras == 0) n else minOf(n, formato.cifras)).formatear(this)
     if (this == 0.0) return "0"
-    if (!isFinite()) return toString().replace('.', ',')
+    if (!isFinite()) return toString().conSeparador()
     val a = abs(this)
     val texto = if (a >= 1e7 || a < 1e-4) String.format(Locale.ROOT, "%.${n - 1}e", this) else java.math.BigDecimal(this).round(java.math.MathContext(n)).stripTrailingZeros().toPlainString()
-    return texto.replace('.', ',')
+    return texto.conSeparador()
 }
 
 fun Long.agrupado(): String = NumberFormat.getIntegerInstance(ES).format(this)
@@ -78,7 +84,7 @@ fun Valor.comoTextoResumido(maximo: Int = 12): String {
     return "[$ini, …, $fin] ($tamano elementos)"
 }
 
-/** Presentación provisional de un [Valor]; el formato final (redondeo, notación) llega en la fase 2B. */
+/** Presentación de un [Valor] con el formato de Ajustes (cifras, notación y separador; fase 17A). */
 fun Valor.comoTexto(): String = when (this) {
     is Valor.Escalar -> valor.aTexto()
     is Valor.Complejo -> complejoATexto(re.aTexto(), im < 0, abs(im).aTexto())

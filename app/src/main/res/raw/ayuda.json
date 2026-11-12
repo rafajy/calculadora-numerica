@@ -138,7 +138,8 @@
         "Arriba de cada resultado está su estado: «✓ Resultado»; «⚠ Resultado sin confirmar», si la comprobación posterior con otro método no coincide (el número existe, pero no está respaldado); o «✗ Sin resultado». Debajo, el valor en grande y una rejilla con el error estimado (absoluto y relativo), el residuo, la comprobación, las iteraciones, el criterio de parada y el tiempo. Los avisos van destacados, y las tablas y gráficas, en recuadros que se pliegan con un toque.",
         "Un método que no converge NUNCA da su última aproximación como resultado: la muestra como «no convergido» con el motivo.",
         "Un cálculo largo enseña su progreso y se puede cancelar. Se detiene solo si pasa del tiempo máximo o del número máximo de evaluaciones, que se eligen en Ajustes.",
-        "«Guardar en variable» está en cada resultado; las tablas se exportan a CSV y los resultados a un informe PDF."
+        "«Guardar en variable» está en cada resultado; las tablas se exportan a CSV y los resultados a un informe PDF.",
+      "En Ajustes → Números se elige cómo se muestran: cuántas cifras significativas (o todas), la notación (automática, normal, científica o de ingeniería, con el exponente múltiplo de 3) y la coma o el punto decimal. Solo cambia lo que se ve: por dentro se calcula con toda la precisión, y lo que se inserta, se copia, se guarda o se exporta lleva todos los dígitos."
       ],
       "ejemplos": []
     },

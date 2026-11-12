@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.sp
 import es.rafael.calcnumerica.core.common.Traza
 import es.rafael.calcnumerica.core.csv.CsvEscritor
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.dominio.FormatoActual
+import es.rafael.calcnumerica.nativa.ui.conSeparador
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 import java.math.BigDecimal
 import java.math.MathContext
@@ -31,9 +33,11 @@ internal fun Double.cifras(): String = when {
     isNaN() -> "—"
     isInfinite() -> if (this > 0) "∞" else "−∞"
     this == 0.0 -> "0"
+    // con un formato elegido en Ajustes (fase 17A), el suyo, sin pasar de 10 cifras
+    !FormatoActual.formato.esPorOmision -> FormatoActual.formato.let { f -> f.copy(cifras = if (f.cifras == 0) 10 else minOf(10, f.cifras)).formatear(this) }
     else -> BigDecimal(this).round(MathContext(10)).stripTrailingZeros().let { b ->
         val t = if (b.scale() < -5 || b.precision() - b.scale() > 8 || b.precision() - b.scale() < -3) b.toString() else b.toPlainString()
-        t.replace('.', ',').replace("E+", "e").replace("E", "e")
+        t.conSeparador().replace("E+", "e").replace("E", "e")
     }
 }
 

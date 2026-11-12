@@ -3,6 +3,7 @@ package es.rafael.calcnumerica.nativa.ui.interpolacion
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import es.rafael.calcnumerica.nativa.ui.conSeparador
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ErrorNumerico
@@ -173,7 +174,7 @@ internal class PlanInterp(
                 base + " ± ${comaDecimal(se[k])}" + (ic?.let { "  (IC 95 %: ${comaDecimal(it.first)} … ${comaDecimal(it.second)})" } ?: "")
             }
         }
-        val est = listOfNotNull(r.sigma?.let { "σ = ${comaDecimal(it)}" }, r.r2?.let { "R² = ${FormulaLegible.corto(it).replace('.', ',')}" }, "n − p = ${r.gradosLibertad}").joinToString("    ")
+        val est = listOfNotNull(r.sigma?.let { "σ = ${comaDecimal(it)}" }, r.r2?.let { "R² = ${FormulaLegible.corto(it).conSeparador()}" }, "n − p = ${r.gradosLibertad}").joinToString("    ")
         return PresentacionInterp(
             escena, m.formulaLegible({ comaDecimal(it) }, MAX_LINEAS_FORMULA), m.expresion(), m.motivoSinExpresion(), m.copiaCompleta().takeIf { it.length <= MAX_COPIA },
             false, null, null, lineas, r.tablaCoeficientes(), r.tablaResiduos(), escenaResiduos, est,
@@ -184,7 +185,7 @@ internal class PlanInterp(
         const val MAX_LINEAS_FORMULA = 60
         const val MAX_TRAMOS_COPIA = 1500
 
-        fun comaDecimal(v: Double): String = FormulaLegible.corto(v).replace('.', ',').let { if (it.startsWith("-")) "−" + it.substring(1) else it }
+        fun comaDecimal(v: Double): String = FormulaLegible.corto(v).conSeparador().let { if (it.startsWith("-")) "−" + it.substring(1) else it }
     }
 }
 

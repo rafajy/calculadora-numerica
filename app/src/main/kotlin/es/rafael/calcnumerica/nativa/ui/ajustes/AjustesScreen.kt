@@ -1,5 +1,9 @@
 package es.rafael.calcnumerica.nativa.ui.ajustes
 
+import es.rafael.calcnumerica.nativa.dominio.FormatoNumeros
+import es.rafael.calcnumerica.nativa.dominio.Notacion
+import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
+
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,7 +49,7 @@ fun AjustesScreen(onVolver: () -> Unit, viewModel: AjustesViewModel = viewModelC
     val estado by viewModel.estado.collectAsState()
     AjustesContenido(
         estado = estado,
-        acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer),
+        acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato),
         onVolver = onVolver,
     )
 }
@@ -57,9 +61,10 @@ class AccionesAjustes(
     val onTiempo: (Int) -> Unit = {},
     val onEvaluaciones: (Long) -> Unit = {},
     val onRestablecer: () -> Unit = {},
+    val onFormato: (FormatoNumeros) -> Unit = {},
 )
 
-/** Ajustes (SPEC §2): nivel de uso del proyecto, tema, escala de la interfaz y límites de cada cálculo. */
+/** Ajustes (SPEC §2): nivel de uso del proyecto, tema, escala de la interfaz, formato de los números y límites de cada cálculo. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver: () -> Unit, modifier: Modifier = Modifier) {
@@ -118,6 +123,44 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
             }
             val aplicada = LocalEscalaAplicada.current
             if (aplicada < a.escala) Nota(stringResource(R.string.aj_escala_limitada, (aplicada * 100).roundToInt()), "aj_escala_nota")
+            HorizontalDivider()
+
+            // formato de los números (fase 17A)
+            Titulo(stringResource(R.string.aj_numeros))
+            Nota(stringResource(R.string.aj_numeros_explicacion), "aj_numeros_nota")
+            val f = a.formato
+            Text(stringResource(R.string.aj_cifras), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (c in FormatoNumeros.CIFRAS) {
+                    FilterChip(
+                        selected = f.cifras == c, onClick = { acciones.onFormato(f.copy(cifras = c)) },
+                        label = { Text(if (c == 0) stringResource(R.string.aj_cifras_todas) else c.toString()) }, modifier = Modifier.testTag("aj_cifras_$c"),
+                    )
+                }
+            }
+            Text(stringResource(R.string.aj_notacion), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (n in Notacion.entries) {
+                    FilterChip(
+                        selected = f.notacion == n, onClick = { acciones.onFormato(f.copy(notacion = n)) },
+                        label = { Text(stringResource(when (n) { Notacion.AUTOMATICA -> R.string.aj_notacion_auto; Notacion.NORMAL -> R.string.aj_notacion_normal; Notacion.CIENTIFICA -> R.string.aj_notacion_cientifica; Notacion.INGENIERIA -> R.string.aj_notacion_ingenieria })) },
+                        modifier = Modifier.testTag("aj_notacion_${n.name.lowercase()}"),
+                    )
+                }
+            }
+            Text(stringResource(R.string.aj_separador), style = MaterialTheme.typography.labelLarge)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_separador")) {
+                for ((i, coma) in listOf(true, false).withIndex()) {
+                    SegmentedButton(
+                        selected = f.comaDecimal == coma, onClick = { acciones.onFormato(f.copy(comaDecimal = coma)) },
+                        shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}, modifier = Modifier.testTag(if (coma) "aj_separador_coma" else "aj_separador_punto"),
+                    ) { Text(stringResource(if (coma) R.string.aj_separador_coma else R.string.aj_separador_punto), maxLines = 1) }
+                }
+            }
+            Text(
+                stringResource(R.string.aj_numeros_ejemplo, f.formatear(Math.PI), f.formatear(1234567.891), f.formatear(0.000047)),
+                style = EstiloNumerico, modifier = Modifier.testTag("aj_numeros_ejemplo"),
+            )
             HorizontalDivider()
 
             // límites

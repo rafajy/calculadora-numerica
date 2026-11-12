@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.dispersos
 
+import es.rafael.calcnumerica.nativa.ui.conSeparador
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
 import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
@@ -80,7 +81,7 @@ private fun TipoPrecondicionador.nombreRes(): Int = when (this) {
     TipoPrecondicionador.IC0 -> R.string.dp_prec_ic0
 }
 
-private fun cientifico(x: Double?): String = if (x == null) "—" else "%.2e".format(Locale.ROOT, x).replace('.', ',')
+private fun cientifico(x: Double?): String = if (x == null) "—" else "%.2e".format(Locale.ROOT, x).conSeparador()
 
 @Composable
 private fun textoMotivo(m: Motivo): String = when (m) {
@@ -220,7 +221,7 @@ private fun Resultados(s: SalidaDispersa.Terminada, guardar: AccionGuardar?) {
     s.info?.let { i ->
         val densidad = i.nnz.toDouble() / (i.filas.toDouble() * i.columnas)
         Text(
-            stringResource(R.string.dp_info, i.filas, i.columnas, i.nnz, "%.3g".format(Locale.ROOT, densidad * 100).replace('.', ','), i.celdas, "%.3g".format(Locale.ROOT, i.filas.toDouble() * i.columnas).replace('.', ',')),
+            stringResource(R.string.dp_info, i.filas, i.columnas, i.nnz, "%.3g".format(Locale.ROOT, densidad * 100).conSeparador(), i.celdas, "%.3g".format(Locale.ROOT, i.filas.toDouble() * i.columnas).conSeparador()),
             style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("dp_info"),
         )
     }

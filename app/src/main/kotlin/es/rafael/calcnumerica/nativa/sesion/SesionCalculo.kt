@@ -2,6 +2,7 @@ package es.rafael.calcnumerica.nativa.sesion
 
 import es.rafael.calcnumerica.nativa.datos.FilaProgreso
 import es.rafael.calcnumerica.nativa.datos.AjustesApp
+import es.rafael.calcnumerica.nativa.dominio.FormatoActual
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Limites
 import es.rafael.calcnumerica.core.common.Nivel
@@ -108,6 +109,12 @@ class SesionCalculo(
     /** Los ajustes de la aplicación (tema, escala, límites, teclado): son de la app, no de un proyecto. */
     val ajustes: StateFlow<AjustesApp> = _ajustes
 
+    /** Publica los ajustes; el formato de los números se aplica a toda la app al momento (fase 17A). */
+    private fun publicarAjustes(a: AjustesApp) {
+        _ajustes.value = a
+        FormatoActual.formato = a.formato
+    }
+
     /** Los límites que aplica cada cálculo de los módulos (Ajustes; PLAN, decisión 5). */
     val limites: Limites get() = _ajustes.value.limites
 
@@ -134,7 +141,7 @@ class SesionCalculo(
                 val activo = lista.firstOrNull { it.id == almacen.proyectoActivo() } ?: lista.first()
                 almacen.establecerProyectoActivo(activo.id)
                 abrir(activo, lista)
-                _ajustes.value = AjustesApp.desde(almacen.leerAjustes())
+                publicarAjustes(AjustesApp.desde(almacen.leerAjustes()))
             }
             publicar()
         } finally {
@@ -306,7 +313,7 @@ class SesionCalculo(
             val nuevos = cambio(_ajustes.value)
             if (nuevos != _ajustes.value) {
                 almacen.guardarAjustes(nuevos.aClaves())
-                _ajustes.value = nuevos
+                publicarAjustes(nuevos)
             }
         }
     }
@@ -450,7 +457,7 @@ class SesionCalculo(
             almacen.borrarTodo()
             val lista = almacen.proyectos()
             abrir(lista.first(), lista)
-            _ajustes.value = AjustesApp.desde(almacen.leerAjustes())
+            publicarAjustes(AjustesApp.desde(almacen.leerAjustes()))
         }
         publicar()
     }

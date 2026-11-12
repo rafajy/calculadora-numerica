@@ -1645,4 +1645,18 @@
     <string name="ig_ayuda_regla_simple">Simple: la fórmula se aplica una sola vez sobre todo [a, b]. El error estimado sale de compararla con la compuesta de dos paneles.</string>
     <string name="ig_ayuda_regla_compuesta">Compuesta: [a, b] se divide en n subintervalos iguales y la fórmula se aplica en cada uno.</string>
     <string name="ig_no_n_simple">No se usa: la regla simple aplica la fórmula una sola vez sobre todo [a, b].</string>
+    <!-- Fase 17A: formato de los números -->
+    <string name="aj_numeros">Números</string>
+    <string name="aj_numeros_explicacion">Cómo se muestran los resultados. Por dentro se calcula siempre con toda la precisión, y lo que se inserta, se copia, se guarda o se exporta lleva todos los dígitos.</string>
+    <string name="aj_cifras">Cifras significativas</string>
+    <string name="aj_cifras_todas">Todas</string>
+    <string name="aj_notacion">Notación</string>
+    <string name="aj_notacion_auto">Automática</string>
+    <string name="aj_notacion_normal">Normal</string>
+    <string name="aj_notacion_cientifica">Científica</string>
+    <string name="aj_notacion_ingenieria">Ingeniería</string>
+    <string name="aj_separador">Separador decimal</string>
+    <string name="aj_separador_coma">Coma (3,14)</string>
+    <string name="aj_separador_punto">Punto (3.14)</string>
+    <string name="aj_numeros_ejemplo">Así se verán: π = %1$s · %2$s · %3$s</string>
 </resources>

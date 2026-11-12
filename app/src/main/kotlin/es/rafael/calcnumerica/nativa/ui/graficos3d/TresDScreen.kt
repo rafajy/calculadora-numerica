@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.graficos3d
 
+import es.rafael.calcnumerica.nativa.ui.conSeparador
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
@@ -178,7 +179,7 @@ private fun Lienzo3D(valor: Any, camara: Camara, onGirar: (Double, Double) -> Un
     val girar by rememberUpdatedState(onGirar)
     val acercar by rememberUpdatedState(onAcercar)
     val inicial by rememberUpdatedState(onVistaInicial)
-    val formato = remember { { v: Double -> FormulaLegible.corto(v).replace('.', ',').replace('-', '−') } }
+    val formato = remember { { v: Double -> FormulaLegible.corto(v).conSeparador().replace('-', '−') } }
     val descripcion = stringResource(R.string.td_descripcion)
     val vista = String.format(Locale.ROOT, "azimut %.0f°, elevación %.0f°, zoom %.2f", Math.toDegrees(camara.azimut), Math.toDegrees(camara.elevacion), camara.zoom)
     BoxWithConstraints(Modifier.fillMaxWidth()) {

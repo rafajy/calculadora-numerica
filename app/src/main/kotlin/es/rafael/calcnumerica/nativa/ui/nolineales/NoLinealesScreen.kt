@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.nolineales
 
+import es.rafael.calcnumerica.nativa.ui.conSeparador
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
 import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
@@ -76,7 +77,7 @@ fun NoLinealesScreen(onVolver: () -> Unit, viewModel: NoLinealesViewModel = view
     )
 }
 
-private fun cientifico(x: Double?): String = if (x == null) "—" else "%.2e".format(Locale.ROOT, x).replace('.', ',')
+private fun cientifico(x: Double?): String = if (x == null) "—" else "%.2e".format(Locale.ROOT, x).conSeparador()
 
 @Composable
 private fun textoMotivo(m: Motivo): String = when (m) {

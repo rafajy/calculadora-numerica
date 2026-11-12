@@ -1,6 +1,8 @@
 package es.rafael.calcnumerica.nativa.datos
 
 import es.rafael.calcnumerica.core.common.Limites
+import es.rafael.calcnumerica.nativa.dominio.FormatoNumeros
+import es.rafael.calcnumerica.nativa.dominio.Notacion
 
 /** Tema de color (SPEC §2: «claro/oscuro/sistema»). */
 enum class Tema { SISTEMA, CLARO, OSCURO }
@@ -24,6 +26,8 @@ data class AjustesApp(
     val perfilTeclado: String? = null,
     /** Funciones favoritas del teclado (`sin`, `sqrt`…). */
     val favoritas: Set<String> = emptySet(),
+    /** Cómo se muestran los números: cifras, notación y separador decimal (fase 17A). */
+    val formato: FormatoNumeros = FormatoNumeros(),
 ) {
     /** Los límites que aplican los módulos a cada cálculo (las celdas no se configuran: protegen la memoria). */
     val limites: Limites get() = Limites(evaluacionesMaximas, tiempoMaximoS * 1000L, Limites.Predeterminados.maxCeldas)
@@ -36,6 +40,9 @@ data class AjustesApp(
         EVALUACIONES_CLAVE to evaluacionesMaximas.toString(),
         PERFIL to perfilTeclado.orEmpty(),
         FAVORITAS to favoritas.sorted().joinToString(","),
+        CIFRAS to formato.cifras.toString(),
+        NOTACION to formato.notacion.name,
+        SEPARADOR to if (formato.comaDecimal) "coma" else "punto",
     )
 
     companion object {
@@ -45,9 +52,12 @@ data class AjustesApp(
         const val EVALUACIONES_CLAVE = "limite_evaluaciones"
         const val PERFIL = "perfil_teclado"
         const val FAVORITAS = "favoritas"
+        const val CIFRAS = "formato_cifras"
+        const val NOTACION = "formato_notacion"
+        const val SEPARADOR = "formato_separador"
 
         /** Las claves de los ajustes de la app (las demás de la tabla, como el proyecto activo, no son de aquí). */
-        val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS)
+        val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS, CIFRAS, NOTACION, SEPARADOR)
 
         val ESCALAS: List<Float> = listOf(0.85f, 1f, 1.15f, 1.3f)
         val TIEMPOS: List<Int> = listOf(10, 30, 60, 120, 300)
@@ -63,6 +73,11 @@ data class AjustesApp(
                 evaluacionesMaximas = claves[EVALUACIONES_CLAVE]?.toLongOrNull()?.takeIf { it in EVALUACIONES } ?: d.evaluacionesMaximas,
                 perfilTeclado = claves[PERFIL]?.takeIf { it.isNotBlank() },
                 favoritas = claves[FAVORITAS]?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet() ?: d.favoritas,
+                formato = FormatoNumeros(
+                    cifras = claves[CIFRAS]?.toIntOrNull()?.takeIf { it in FormatoNumeros.CIFRAS } ?: d.formato.cifras,
+                    notacion = Notacion.entries.firstOrNull { it.name == claves[NOTACION] } ?: d.formato.notacion,
+                    comaDecimal = when (claves[SEPARADOR]) { "punto" -> false; "coma" -> true; else -> d.formato.comaDecimal },
+                ),
             )
         }
     }

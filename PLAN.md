@@ -1257,6 +1257,90 @@ Decidido contigo: la barra fija SUSTITUYE a la cabecera de la calculadora; icono
 5. Se quitan los rótulos «Método» de encima de los selectores (ahora es el título de la parte), y con ellos dos textos sin uso.
 6. **Pruebas**: las que escriben en una opción usan `opcion(…)`, que despliega las Opciones antes; las de diseño las despliegan en cada estado. En API 24, el marco de la prueba de diseño es más alto que la ventana real y lo último de las Opciones quedaba bajo la barra del sistema; Derivadas e Integrales comprueban ahora que el campo cae dentro del marco (como Gráficos desde la 5B).
 
+
+## Fase 17 · Funciones nuevas (pedidas el 2026-11-12)
+Pedidas: 1, 2, 3, 4, 7, 8, 9, 10, 11 y 15 de las sugerencias. Unas 50 h en 10 subfases. **Decidido contigo:**
+- **Arquitectura:** se añaden a `:core` los paquetes `stats`, `poly`, `series`, `approx`, `signal`, `pde` e `interval`. Siguen siendo Kotlin puro, sin librerías nuevas.
+- **Punto 11:** las dos variantes, aritmética de intervalos y precisión alta.
+- **Unidades en expresiones:** con llaves, `3{km/h} → {m/s}` (también con «en»); se puede operar con ellas, como en `2{m}*3{s}`.
+- **Orden:** por dependencias, de 17A a 17J.
+
+### [x] 17A · Formato de números configurable (2-3 h) — hecha el 2026-11-12
+- **Ajustes:** cifras significativas mostradas, notación (automática, normal, científica o de ingeniería) y separador decimal (coma o punto).
+- **Alcance:** todas las salidas (calculadora, tarjetas de resultado, tablas). La precisión interna no cambia; insertar, copiar y guardar usan siempre todos los dígitos.
+- **Pruebas:** redondeo correcto (incluidos 9,995 y la mitad exacta), exponentes de ingeniería múltiplos de 3, -0, no finitos, complejos y matrices; la ida y vuelta a precisión completa no cambia.
+
+**Resultado de la fase 17A**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 1946 pruebas en `:core` y 429 en `:app`; lint sin avisos; en dispositivo 303 de 303 en API 37 y en API 24 (4 saltadas: las de píxeles); flujo completo con R8 6 de 6 en las dos; Basilea 10⁹ en 10,2–10,3 s en el emulador. Nuevas: `FormatoNumerosTest` (7, JVM) y `FormatoNumerosUiTest` (1, en dispositivo).
+- **Ajustes → Números**: cifras significativas (todas, 4, 6, 8, 10, 12 o 15), notación (automática, normal, científica o de ingeniería) y separador decimal (coma o punto), con una línea de ejemplo que cambia al momento. Se guardan con los demás ajustes de la app y «Restablecer» los devuelve a los de por omisión.
+- **Un solo formateador** (`dominio/FormatoNumeros`): redondea el valor binario EXACTO a la mitad hacia arriba (2,675 es 2,67499… y queda 2,67; 0,125 a 2 cifras es 0,13) y cuenta el exponente después de redondear (9,9999 a 3 cifras es 10). La ingeniería usa exponentes múltiplos de 3 con la mantisa en [1, 1000). La notación normal pasa a científica fuera de 10⁻¹⁵…10²⁰, para no escribir cientos de cifras.
+- **Se aplica en toda la app y al momento**: calculadora, tarjetas de resultado, recientes, variables, tablas, celdas de matrices, lecturas de gráficos y errores de las tablas de comparación. El formato es estado de Compose y, al cambiarlo, la pantalla se vuelve a dibujar sola, sin reiniciar nada.
+- **La precisión no cambia**: insertar, copiar, guardar en variable y exportar a CSV llevan siempre todos los dígitos (la prueba comprueba que `Ans` sigue siendo 1/7 exacto con 4 cifras en pantalla).
+- La Ayuda lo explica en «Cómo leer un resultado».
+
+**Decisiones y desviaciones de 17A** (si alguna no te vale, se cambia aquí)
+1. **Por omisión, todo igual que antes**: todas las cifras, notación automática y coma. Las pruebas existentes y los informes no cambian.
+2. **Automática con cifras elegidas**: normal mientras el número cabe (exponente entre −5 y el mayor de 6 y las cifras elegidas); si no, científica. Con 3 cifras, 1234 es «1230» y 1234567 es «1,23E6».
+3. **El exponente se escribe «E»** (`1,23E6`), como hasta ahora: superíndices como 10⁶ podrían no verse en algunos móviles (en el tuyo, algunos índices salen como rectángulos).
+4. **Las tablas, las celdas y las lecturas** respetan el formato elegido, pero nunca muestran más de sus cifras habituales (10 en las tablas, 6 en las celdas). Los errores y residuos de las tablas de comparación siguen con 3 cifras, aunque con el separador elegido.
+5. Los informes PDF usan el formato del momento, como la pantalla.
+
+### [ ] 17B · Polinomios (4-5 h)
+- **`core/poly`:** suma, producto, división con resto, derivada, integral, evaluación de Horner con cota de error, todas las raíces (también complejas) por la matriz compañera más refinado de Newton, y multiplicidades agrupadas con aviso de mal condicionamiento.
+- **Calculadora:** funciones sobre vectores de coeficientes (`roots`, `polyval`, `polyder`, `polyint`, `polymul`, `polydiv`).
+- **Módulo «Polinomios»:** nivel Simple.
+- **Referencias:** `x³−6x²+11x−6` → 1, 2, 3; `x²+1` → ±i; Wilkinson 20 (aviso de condición); `(x−1)³` (raíz triple).
+
+### [ ] 17C · Estadística y probabilidad (5-7 h)
+- **Descriptiva:** media y varianza (Welford), mediana, cuartiles e histograma (Freedman–Diaconis).
+- **Distribuciones** normal (erf de Cody), t, χ², binomial y Poisson: densidad o probabilidad, probabilidad acumulada y cuantil.
+- **Inferencia:** intervalos de confianza (media con t, proporción de Wilson) y contrastes (t de una muestra, de dos muestras con Welch, χ² de bondad del ajuste).
+- **Calculadora:** funciones `mean`, `median`, `std`, `normcdf`… Módulo «Estadística» de nivel Simple, con datos de una variable o un CSV.
+- **Referencias:** mpmath.
+
+### [ ] 17D · Series, sumas y límites (3-4 h)
+- **Sumas finitas:** `sum(expr, k, a, b)` y `prod(...)` en el lenguaje.
+- **Series infinitas:** suma compensada, aceleración (Aitken, épsilon de Wynn, Richardson) y detección de divergencia.
+- **Límites** laterales e infinitos con extrapolación.
+- **Módulo «Series y límites»:** nivel Intermedio.
+- **Referencias:** Basilea π²/6; Leibniz π/4; la armónica diverge; sin x/x → 1; (1+1/n)ⁿ → e.
+
+### [ ] 17E · Aproximación de funciones (4-5 h)
+- **Taylor numérico** (fórmula de Cauchy en un círculo con la compilación compleja; si la función no es analítica, por diferencias).
+- **Chebyshev** con grado adaptativo y **Padé [L/M]** robusto (SVD).
+- **Salida:** error máximo en el intervalo, gráfica comparada y guardado como función.
+- **Módulo «Aproximación»:** nivel Intermedio.
+
+### [ ] 17F · Fourier y señales (5-6 h)
+- **`core/signal`:** FFT radix-2 y Bluestein (cualquier n), espectro de amplitud y fase, ventanas (Hann, Hamming, Blackman) y filtros paso bajo, alto y banda.
+- **Datos:** de una variable, de un CSV o de una función muestreada.
+- **Módulo «Fourier»:** nivel Intermedio.
+- **Pruebas:** FFT frente a la DFT directa; Parseval; pico de sin(2π·5t) en 5 Hz.
+
+### [ ] 17G · Ecuaciones en derivadas parciales (8-10 h)
+- **Calor 1D** con el método θ (explícito, implícito, Crank–Nicolson).
+- **Onda 1D** (salto de rana) con aviso de Courant.
+- **Laplace y Poisson 2D** (5 puntos, CG de la 7B).
+- **Condiciones de contorno:** Dirichlet y Neumann.
+- **Salida:** animación del perfil en el tiempo y mapa de calor 2D.
+- **Módulo «EDP»:** nivel Avanzado.
+- **Referencias:** sin(πx)e^(−π²t), sin(πx)cos(πt) y la solución con senh; orden 2 observado.
+
+### [ ] 17H · Constantes físicas y unidades en expresiones (4-5 h)
+- **Magnitudes con unidad** en el lenguaje (`3{km/h}`, `2{m}*3{s}`, conversión con `→` o «en»), con comprobación de dimensiones y las 23 magnitudes del conversor.
+- **Constantes CODATA 2022** (c, h, ħ, k_B, N_A, G, e, mₑ, ε₀, μ₀, R, σ…) con su unidad, en una familia del teclado y en «Todas f(x)». Los nombres se deciden en la propia fase.
+- **Referencias:** 3{km/h} → 0,8333…{m/s}; dimensiones incompatibles = error.
+
+### [ ] 17I · Intervalos y precisión alta (9-11 h)
+- **Intervalos:** aritmética con redondeo hacia fuera y funciones elementales con cota; da un intervalo que contiene seguro el valor exacto.
+- **Precisión alta:** 30–50 cifras con BigDecimal; π, e, exp, ln, sin, cos, atan y sqrt propios.
+- **En la calculadora:** «Comprobar precisión» muestra el resultado en doble, su intervalo y el valor con 40 cifras.
+- **Referencias:** mpmath; casos de cancelación como (1+1e-15)−1 y la función de Rump.
+
+### [ ] 17J · Plantillas de problemas (3-4 h)
+- **Plantillas** de problemas habituales: tiro parabólico, circuito RC, interés compuesto, péndulo, enfriamiento de Newton, desintegración radiactiva, catenaria, ajuste de datos, onda cuadrada (Fourier), barra que se enfría (EDP), lata de volumen fijo (optimización)…
+- **Uso:** cada una abre su módulo con el formulario rellenado y una explicación. Se pueden buscar con «Buscar» y aparecen en el catálogo.
+
 ---
 
 ## Riesgos técnicos
