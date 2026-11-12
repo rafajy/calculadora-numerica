@@ -1,0 +1,66 @@
+package es.rafael.calcnumerica.nativa.ui
+
+import es.rafael.calcnumerica.nativa.ui.raices.EntradaRaices
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.lang.reflect.Modifier
+
+/**
+ * Restaurar tras un cierre (PLAN 15B): cada formulario guarda TODOS sus campos y los recupera tal cual. Si alguien añade un campo a una entrada y no
+ * lo añade aquí, la cuenta de campos no cuadra y esta prueba falla.
+ */
+class FormulariosTest {
+    @Suppress("UNCHECKED_CAST")
+    private val todos: List<Pair<Formulario<Any>, Any>> = listOf(
+        Formularios.CALCULADORA to EditorGuardado(),
+        Formularios.RAICES to es.rafael.calcnumerica.nativa.ui.raices.EntradaRaices(),
+        Formularios.LABORATORIO to es.rafael.calcnumerica.nativa.ui.raices.EntradaLab(),
+        Formularios.DERIVADAS to es.rafael.calcnumerica.nativa.ui.derivadas.EntradaDeriv(),
+        Formularios.INTEGRALES to es.rafael.calcnumerica.nativa.ui.integrales.EntradaInteg(),
+        Formularios.GRAFICOS to es.rafael.calcnumerica.nativa.ui.graficos.EntradaGraficos(),
+        Formularios.MATRICES to es.rafael.calcnumerica.nativa.ui.matrices.EntradaMatrices(),
+        Formularios.DISPERSOS to es.rafael.calcnumerica.nativa.ui.dispersos.EntradaDispersa(),
+        Formularios.NO_LINEALES to es.rafael.calcnumerica.nativa.ui.nolineales.EntradaNoLineal(),
+        Formularios.OPTIMIZACION to es.rafael.calcnumerica.nativa.ui.optimizacion.EntradaOptimizacion(),
+        Formularios.INTERPOLACION to es.rafael.calcnumerica.nativa.ui.interpolacion.EntradaInterp(),
+        Formularios.EDO to es.rafael.calcnumerica.nativa.ui.edo.EntradaEdo(),
+        Formularios.CONTORNO to es.rafael.calcnumerica.nativa.ui.contorno.EntradaContorno(),
+        Formularios.MULTIPLES to es.rafael.calcnumerica.nativa.ui.multiples.EntradaMultiple(),
+        Formularios.TRES_D to es.rafael.calcnumerica.nativa.ui.graficos3d.EntradaTresD(),
+        Formularios.CONVERSOR to es.rafael.calcnumerica.nativa.ui.conversor.EntradaConversor(),
+        Formularios.COMPARACIONES to es.rafael.calcnumerica.nativa.ui.comparaciones.EntradaCmp(),
+    ).map { (f, e) -> (f as Formulario<Any>) to e }
+
+    private fun campos(o: Any) = o.javaClass.declaredFields.filter { !Modifier.isStatic(it.modifiers) }.onEach { it.isAccessible = true }
+
+    @Test
+    fun cadaFormularioGuardaTodosSusCamposYLosRecupera() {
+        for ((f, base) in todos) {
+            val clase = base.javaClass.simpleName
+            assertEquals("campos de $clase", campos(base).size, f.campos.size)
+            assertEquals("nombres repetidos en $clase", f.campos.size, f.campos.map { it.nombre }.toSet().size)
+            // todo cambiado: cada campo de la entrada es distinto del de por omisión…
+            val cambiada = f.campos.fold(base) { acc, c -> c.cambiar(acc) }
+            for (campo in campos(base)) assertNotEquals("$clase.${campo.name} no lo cambia ningún campo", campo.get(base), campo.get(cambiada))
+            // …y vuelve igual
+            assertEquals(clase, cambiada, f.restaurar(f.guardar(cambiada)))
+            assertEquals(clase, base, f.restaurar(f.guardar(base)))
+        }
+    }
+
+    @Test
+    fun loQueNoSeEntiendeQuedaComoAntes() {
+        val f = Formularios.RAICES
+        assertNull(f.restaurar("esto no es JSON"))
+        // un campo que falta o es de otro tipo, o un método que no existe, deja su valor de por omisión; los demás se recuperan
+        val e = f.restaurar("""{"funcion":"x^2-2","metodo":"NO_EXISTE","maxIter":{"a":1}}""")
+        assertEquals(EntradaRaices(funcion = "x^2-2"), e)
+        // una matriz cuyas celdas no cuadran con sus dimensiones no se restaura
+        val m = Formularios.MATRICES.restaurar("""{"a":{"filas":2,"columnas":2,"celdas":["1"]}}""")
+        assertEquals(es.rafael.calcnumerica.nativa.ui.matrices.EntradaMatrices(), m)
+        assertTrue(Formulario.MAX_CARACTERES >= 10_000)
+    }
+}

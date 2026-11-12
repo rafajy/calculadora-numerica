@@ -1,9 +1,19 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     // Kotlin va integrado en AGP 9: no se aplica org.jetbrains.kotlin.android.
 }
+
+/**
+ * Firma de la versión publicada (release). Los datos van en `keystore.properties` (en la raíz del proyecto, FUERA de git) o en el archivo que diga
+ * `-PpropiedadesFirma=ruta`: `storeFile` (ruta del keystore, relativa a ese archivo), `storePassword`, `keyAlias` y `keyPassword`. Sin ellos, la
+ * release se compila igual pero SIN firmar (`app-release-unsigned.apk`).
+ */
+val archivoFirma: File = providers.gradleProperty("propiedadesFirma").orNull?.let { File(it) } ?: rootProject.file("keystore.properties")
+val datosFirma = Properties().apply { if (archivoFirma.isFile) archivoFirma.inputStream().use { load(it) } }
 
 android {
     namespace = "es.rafael.calcnumerica.nativa"
@@ -22,17 +32,35 @@ android {
         minSdk = 24
         targetSdk = 37
         versionCode = 1
-        versionName = "0.0.1-fase0"
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (datosFirma.getProperty("storeFile") != null) {
+            create("publicacion") {
+                storeFile = File(archivoFirma.parentFile, datosFirma.getProperty("storeFile")).let { if (it.isFile) it else File(datosFirma.getProperty("storeFile")) }
+                storePassword = datosFirma.getProperty("storePassword")
+                keyAlias = datosFirma.getProperty("keyAlias")
+                keyPassword = datosFirma.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
-        // Igual que debug pero NO depurable: sirve para medir el rendimiento real de los cálculos
-        // (una APK depurable ejecuta el código mucho más despacio). Firmada con la clave de debug.
+        // La versión publicada: R8 (reduce, optimiza y ofusca) y quita los recursos que no se usan.
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("publicacion")
+        }
+        // EL MISMO código que la release (R8 incluido), pero firmada con la clave de debug: se instala encima de la de desarrollo sin perder
+        // datos, sirve para medir el rendimiento real y es la que prueban, como caja negra, las pruebas del flujo completo (`:flujo`).
         create("medicion") {
-            initWith(getByName("debug"))
-            isDebuggable = false
-            matchingFallbacks += "debug"
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
         }
     }
 
@@ -48,7 +76,8 @@ android {
     lint {
         checkDependencies = true
         abortOnError = true
-        warningsAsErrors = false
+        // lint limpio (fase 15B): cualquier aviso nuevo detiene la compilación
+        warningsAsErrors = true
     }
 
     sourceSets {

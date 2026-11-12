@@ -153,6 +153,12 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
     /** Edición desde el teclado del sistema. */
     fun reemplazarTexto(texto: String, cursor: Int) = cambiar(TextoEditable(texto, cursor.coerceIn(0, texto.length)))
 
+    /** Lo que había en el editor (y el modo) antes de que Android cerrase la app en segundo plano. */
+    fun restaurarEditor(e: es.rafael.calcnumerica.nativa.ui.EditorGuardado) {
+        if (e.historial != (_estado.value.modo == ModoCalculadora.HISTORIAL)) cambiarModo(if (e.historial) ModoCalculadora.HISTORIAL else ModoCalculadora.SIMPLE)
+        if (e.texto != _estado.value.editor.texto) reemplazarTexto(e.texto, e.cursor)
+    }
+
     /** Inserta `e<N>` (un resultado de la sesión) en el cursor. */
     fun insertarResultadoSesion(k: Int) = cambiar(_estado.value.editor.insertar("e$k"))
 

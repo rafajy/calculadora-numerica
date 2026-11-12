@@ -2,6 +2,8 @@ package es.rafael.calcnumerica.nativa.ui.graficos
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withClip
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
@@ -34,13 +36,7 @@ class TemaGrafico(val fondo: Int, val ejes: Int, val rejilla: Int, val texto: In
 object RenderizadorEscena {
     fun dibujar(canvas: Canvas, escena: PlotScene, ancho: Float, alto: Float, densidad: Float, tema: TemaGrafico) {
         // El lienzo de Compose (drawIntoCanvas) NO recorta a la vista: sin este recorte el fondo tapaba la pantalla entera.
-        canvas.save()
-        canvas.clipRect(0f, 0f, ancho, alto)
-        try {
-            dibujarDentro(canvas, escena, ancho, alto, densidad, tema)
-        } finally {
-            canvas.restore()
-        }
+        canvas.withClip(0f, 0f, ancho, alto) { dibujarDentro(canvas, escena, ancho, alto, densidad, tema) }
     }
 
     private fun dibujarDentro(canvas: Canvas, escena: PlotScene, ancho: Float, alto: Float, densidad: Float, tema: TemaGrafico) {
@@ -69,34 +65,33 @@ object RenderizadorEscena {
         canvas.drawRect(area, ejes)
 
         // contenido recortado al área
-        canvas.save()
-        canvas.clipRect(area)
-        for (p in escena.primitivas) {
-            when (p) {
-                is Polilinea -> dibujarPolilinea(canvas, p, ::px, ::py, densidad)
-                is Puntos -> {
-                    val pintura = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.color; style = Paint.Style.FILL }
-                    for (i in p.xs.indices) {
-                        val x = px(p.xs[i]) ?: continue
-                        val y = py(p.ys[i]) ?: continue
-                        canvas.drawCircle(x, y, p.radio * densidad, pintura)
+        canvas.withClip(area) {
+            for (p in escena.primitivas) {
+                when (p) {
+                    is Polilinea -> dibujarPolilinea(canvas, p, ::px, ::py, densidad)
+                    is Puntos -> {
+                        val pintura = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.color; style = Paint.Style.FILL }
+                        for (i in p.xs.indices) {
+                            val x = px(p.xs[i]) ?: continue
+                            val y = py(p.ys[i]) ?: continue
+                            canvas.drawCircle(x, y, p.radio * densidad, pintura)
+                        }
                     }
-                }
-                is LineaVertical -> px(p.x)?.let { x -> canvas.drawLine(x, area.top, x, area.bottom, trazo(p.color, p.grosor * densidad, p.discontinua, densidad)) }
-                is LineaHorizontal -> py(p.y)?.let { y -> canvas.drawLine(area.left, y, area.right, y, trazo(p.color, p.grosor * densidad, p.discontinua, densidad)) }
-                is Texto -> {
-                    val x = px(p.x) ?: continue
-                    val y = py(p.y) ?: continue
-                    val t = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = p.color
-                        textSize = p.tamano * densidad
-                        textAlign = when (p.alineacion) { Alineacion.IZQUIERDA -> Paint.Align.LEFT; Alineacion.CENTRO -> Paint.Align.CENTER; Alineacion.DERECHA -> Paint.Align.RIGHT }
+                    is LineaVertical -> px(p.x)?.let { x -> canvas.drawLine(x, area.top, x, area.bottom, trazo(p.color, p.grosor * densidad, p.discontinua, densidad)) }
+                    is LineaHorizontal -> py(p.y)?.let { y -> canvas.drawLine(area.left, y, area.right, y, trazo(p.color, p.grosor * densidad, p.discontinua, densidad)) }
+                    is Texto -> {
+                        val x = px(p.x) ?: continue
+                        val y = py(p.y) ?: continue
+                        val t = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = p.color
+                            textSize = p.tamano * densidad
+                            textAlign = when (p.alineacion) { Alineacion.IZQUIERDA -> Paint.Align.LEFT; Alineacion.CENTRO -> Paint.Align.CENTER; Alineacion.DERECHA -> Paint.Align.RIGHT }
+                        }
+                        canvas.drawText(p.texto, x, y, t)
                     }
-                    canvas.drawText(p.texto, x, y, t)
                 }
             }
         }
-        canvas.restore()
 
         // etiquetas de los ejes, fuera del área
         texto.textAlign = Paint.Align.RIGHT
@@ -176,7 +171,7 @@ object RenderizadorEscena {
 
     /** La escena como imagen (para exportar a PNG y para las pruebas). */
     fun aBitmap(escena: PlotScene, anchoPx: Int, altoPx: Int, densidad: Float, tema: TemaGrafico = TemaGrafico.Claro): Bitmap {
-        val bitmap = Bitmap.createBitmap(anchoPx, altoPx, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(anchoPx, altoPx)
         dibujar(Canvas(bitmap), escena, anchoPx.toFloat(), altoPx.toFloat(), densidad, tema)
         return bitmap
     }

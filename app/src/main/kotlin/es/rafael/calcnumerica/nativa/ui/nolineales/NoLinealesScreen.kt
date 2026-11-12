@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.nolineales
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.Formularios
+import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.dominio.Niveles
 import es.rafael.calcnumerica.nativa.ui.LocalNivel
 import es.rafael.calcnumerica.nativa.ui.delNivel
@@ -29,7 +32,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -63,6 +65,7 @@ import java.util.Locale
 @Composable
 fun NoLinealesScreen(onVolver: () -> Unit, viewModel: NoLinealesViewModel = viewModelConSesion { NoLinealesViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
+    RecordarFormulario(estado.entrada, Formularios.NO_LINEALES, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
     NoLinealesContenido(
         estado = estado, onEntrada = viewModel::cambiar, onEjemplo = viewModel::cargarEjemplo, onCalcular = viewModel::calcular, onCancelar = viewModel::cancelar,
         onVolver = onVolver, guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
@@ -97,10 +100,7 @@ fun NoLinealesContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_no_lineales"),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.nl_titulo)) },
-                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
-            )
+            CabeceraModulo(stringResource(R.string.nl_titulo), onVolver = onVolver)
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

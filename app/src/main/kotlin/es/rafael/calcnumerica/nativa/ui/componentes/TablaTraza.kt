@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -78,6 +79,6 @@ private fun Celda(texto: String, ancho: androidx.compose.ui.unit.Dp, negrita: Bo
 @Composable
 fun TituloTraza(filas: Int, raices: Boolean = false) {
     val titulo = stringResource(if (raices) R.string.rz_raices_titulo else R.string.rz_traza_titulo)
-    val cuantas = stringResource(if (raices) R.string.rz_raices_filas else R.string.rz_traza_filas, filas)
+    val cuantas = pluralStringResource(if (raices) R.plurals.rz_raices_filas else R.plurals.rz_traza_filas, filas, filas)
     Text(stringResource(R.string.rz_titulo_con_filas, titulo, cuantas), style = MaterialTheme.typography.titleSmall)
 }

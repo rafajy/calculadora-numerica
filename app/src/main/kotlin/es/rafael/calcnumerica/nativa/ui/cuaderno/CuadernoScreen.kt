@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.cuaderno
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +25,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -93,10 +93,7 @@ fun CuadernoContenido(estado: EstadoCuaderno, acciones: AccionesCuaderno, guarda
     Scaffold(
         modifier = modifier.testTag("pantalla_cuaderno"),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.cu_titulo)) },
-                navigationIcon = { TextButton(onClick = { acciones.aplicar(); onVolver() }, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
-            )
+            CabeceraModulo(stringResource(R.string.cu_titulo), onVolver = { acciones.aplicar(); onVolver() })
         },
     ) { relleno ->
         LazyColumn(

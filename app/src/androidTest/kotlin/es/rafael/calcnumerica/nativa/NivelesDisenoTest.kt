@@ -70,8 +70,8 @@ class NivelesDisenoTest {
         }
     }
 
-    private fun comprobar(etiquetas: List<String>, desplazar: Boolean = true) {
-        for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
+    private fun comprobar(etiquetas: List<String>, desplazar: Boolean = true, tamanos: List<Pair<Int, Int>> = listOf(320 to 640, 360 to 780, 640 to 360)) {
+        for ((w, h) in tamanos) {
             ancho = w
             alto = h
             regla.waitForIdle()
@@ -79,7 +79,15 @@ class NivelesDisenoTest {
             val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
             for (tag in etiquetas) {
                 val nodo = regla.onNodeWithTag(tag)
-                if (desplazar) nodo.performScrollTo() else nodo.assertIsDisplayed()
+                if (!desplazar) {
+                    nodo.assertIsDisplayed()
+                } else {
+                    try {
+                        nodo.performScrollTo()
+                    } catch (e: AssertionError) { // sin nada que desplazar: debe verse tal cual
+                        nodo.assertIsDisplayed()
+                    }
+                }
                 val r = nodo.getUnclippedBoundsInRoot()
                 assertTrue("$tag se sale del ancho en ${w}x$h: $r", r.left >= dentro.left - 0.5.dp && r.right <= dentro.right + 0.5.dp)
                 assertTrue("$tag no cabe en ${w}x$h: $r", r.top >= dentro.top - 0.5.dp && r.bottom <= dentro.bottom + 0.5.dp && r.bottom - r.top > 5.dp)
@@ -133,5 +141,16 @@ class NivelesDisenoTest {
     fun conLaEscalaMaximaElTecladoSigueEnteroEnLosTresTamanos() {
         montar { EscalaInterfaz(1.3f) { CalculadoraContenido(EstadoCalculadora(), AccionesCalculadora.Vacias) } }
         comprobar((0 until 7).flatMap { i -> (0 until 6).map { j -> "tecla_${i}_$j" } } + listOf("boton_calcular_arriba", "boton_calcular_abajo", "boton_modulos"), desplazar = false)
+    }
+
+    @Test
+    fun enPantallaDivididaLaCalculadoraSigueEntera() {
+        // la mitad de un móvil de 411 × 914 dp: en vertical (arriba o abajo) y en horizontal (izquierda o derecha); y un móvil pequeño partido
+        montar { CalculadoraContenido(EstadoCalculadora(), AccionesCalculadora.Vacias) }
+        comprobar(
+            (0 until 7).flatMap { i -> (0 until 6).map { j -> "tecla_${i}_$j" } } + listOf("boton_calcular_arriba", "boton_calcular_abajo", "boton_modulos", "editor_propio"),
+            desplazar = true, // en vertical la columna se desplaza (en horizontal, dos paneles: no hace falta)
+            tamanos = listOf(411 to 440, 450 to 411, 360 to 380),
+        )
     }
 }

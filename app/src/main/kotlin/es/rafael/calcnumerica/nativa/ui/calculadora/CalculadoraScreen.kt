@@ -1,5 +1,17 @@
 package es.rafael.calcnumerica.nativa.ui.calculadora
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
+import es.rafael.calcnumerica.nativa.ui.iconos.Iconos
+import es.rafael.calcnumerica.nativa.ui.componentes.BotonBarra
+import es.rafael.calcnumerica.nativa.ui.componentes.BarraApp
+import es.rafael.calcnumerica.nativa.ui.EditorGuardado
+import es.rafael.calcnumerica.nativa.ui.Formularios
+import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -102,6 +114,8 @@ fun CalculadoraScreen(
     viewModel: CalculadoraViewModel = viewModelConSesion { CalculadoraViewModel(it) },
 ) {
     val estado by viewModel.estado.collectAsState()
+    // el editor vuelve tras un cierre de la app en segundo plano
+    RecordarFormulario(EditorGuardado(estado.editor.texto, estado.editor.cursor, estado.modo == ModoCalculadora.HISTORIAL), Formularios.CALCULADORA, viewModel, viewModel::restaurarEditor)
     CalculadoraContenido(
         estado = estado,
         acciones = AccionesCalculadora(
@@ -130,6 +144,15 @@ fun CalculadoraScreen(
     )
 }
 
+/** Por debajo de este alto (en vertical) la calculadora se desplaza: pantalla dividida, ventanas pequeñas. */
+private val ALTO_MINIMO_VERTICAL = 600.dp
+
+/** Por debajo de este ancho, «= Calcular» de arriba ocupa su propia fila (con el resto de botones debajo). */
+private val ANCHO_FILA_COMPLETA = 300.dp
+
+/** El alto de la zona de resultados cuando la calculadora se desplaza. */
+private val ALTO_SALIDA_COMPACTA = 120.dp
+
 /**
  * Contenido sin estado propio (se prueba con cualquier estado y tamaño). En vertical: cabecera, editor,
  * salida y teclado en una columna. En horizontal: dos paneles (editor y salida a la izquierda, teclado a la
@@ -144,19 +167,36 @@ fun CalculadoraContenido(estado: EstadoCalculadora, acciones: AccionesCalculador
         BoxWithConstraints(Modifier.fillMaxSize().padding(relleno)) {
             val alto = maxHeight
             if (maxWidth > alto) {
-                Row(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Cabecera(estado, acciones) { recientesAbierto = true }
-                        BarraDeAcciones(estado, acciones)
-                        EditorExpresion(estado.editor, estado.tecladoSistema, acciones.onCursor, acciones.onTexto, acciones.onCalcular)
-                        ZonaSalida(estado, acciones, Modifier.weight(1f), abrirGuardar)
-                        BotonCalcular("boton_calcular_abajo", acciones.onCalcular)
+                // en horizontal la barra va arriba a todo lo ancho (en medio panel sus botones no cabrían) y debajo los dos paneles
+                Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    Cabecera(acciones) { recientesAbierto = true }
+                    Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            BarraDeAcciones(estado, acciones)
+                            EditorExpresion(estado.editor, estado.tecladoSistema, acciones.onCursor, acciones.onTexto, acciones.onCalcular)
+                            ZonaSalida(estado, acciones, Modifier.weight(1f), abrirGuardar)
+                            BotonCalcular("boton_calcular_abajo", acciones.onCalcular)
+                        }
+                        TecladoDe(estado, acciones, Modifier.weight(1f).fillMaxHeight(), alturaFila = null)
                     }
-                    TecladoDe(estado, acciones, Modifier.weight(1f).fillMaxHeight(), alturaFila = null)
+                }
+            } else if (alto < ALTO_MINIMO_VERTICAL) {
+                // pantalla dividida u otra ventana baja: no caben las 7 filas, las pestañas y los dos «= Calcular»; todo va en una columna que se
+                // desplaza, con las teclas de su tamaño normal (nada se recorta ni se encoge hasta no poder pulsarse)
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp).testTag("calculadora_desplazable"),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Cabecera(acciones) { recientesAbierto = true }
+                    BarraDeAcciones(estado, acciones)
+                    EditorExpresion(estado.editor, estado.tecladoSistema, acciones.onCursor, acciones.onTexto, acciones.onCalcular)
+                    ZonaSalida(estado, acciones, Modifier.height(ALTO_SALIDA_COMPACTA), abrirGuardar)
+                    TecladoDe(estado, acciones, Modifier, alturaFila = 36.dp)
+                    BotonCalcular("boton_calcular_abajo", acciones.onCalcular)
                 }
             } else {
                 Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Cabecera(estado, acciones) { recientesAbierto = true }
+                    Cabecera(acciones) { recientesAbierto = true }
                     BarraDeAcciones(estado, acciones)
                     EditorExpresion(estado.editor, estado.tecladoSistema, acciones.onCursor, acciones.onTexto, acciones.onCalcular)
                     ZonaSalida(estado, acciones, Modifier.weight(1f), abrirGuardar)
@@ -215,28 +255,15 @@ private fun BotonCalcular(etiqueta: String, onCalcular: () -> Unit, modifier: Mo
     }
 }
 
-/** Modo de cálculo, unidad de ángulo, menú (recientes, Ajustes, Ayuda y perfiles de teclado) y acceso al catálogo. */
+/**
+ * La barra fija de la app (fase 16A) con el menú ⋮ de la calculadora al final: resultados recientes, Ajustes, Ayuda y perfiles de teclado.
+ */
 @Composable
-private fun Cabecera(estado: EstadoCalculadora, acciones: AccionesCalculadora, onRecientes: () -> Unit) {
-    var menu by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        val historial = estado.modo == ModoCalculadora.HISTORIAL
-        TextButton(
-            onClick = { acciones.onModo(if (historial) ModoCalculadora.SIMPLE else ModoCalculadora.HISTORIAL) },
-            modifier = Modifier.testTag("boton_modo"),
-        ) {
-            Text(stringResource(if (historial) R.string.modo_historial else R.string.modo_simple), style = MaterialTheme.typography.titleMedium)
-        }
-        Spacer(Modifier.weight(1f))
-        val grados = estado.modoAngulo == ModoAngulo.GRADOS
-        TextButton(
-            onClick = { acciones.onModoAngulo(if (grados) ModoAngulo.RADIANES else ModoAngulo.GRADOS) },
-            modifier = Modifier.testTag("boton_angulo"),
-        ) {
-            Text(stringResource(if (grados) R.string.angulo_corto_grados else R.string.angulo_corto_radianes))
-        }
-        IconButton(onClick = { menu = true }, modifier = Modifier.testTag("boton_perfil")) {
-            Text(stringResource(R.string.icono_mas), style = MaterialTheme.typography.titleLarge)
+private fun Cabecera(acciones: AccionesCalculadora, onRecientes: () -> Unit) {
+    BarraApp(onVolver = null, menu = { conNombres ->
+        var menu by remember { mutableStateOf(false) }
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            Row(Modifier.fillMaxHeight()) { BotonBarra(Iconos.Menu, R.string.calc_mas_opciones, "boton_perfil", false, conNombres, R.string.barra_mas) { menu = true } }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.calc_recientes)) },
@@ -275,31 +302,55 @@ private fun Cabecera(estado: EstadoCalculadora, acciones: AccionesCalculadora, o
                 }
             }
         }
-        TextButton(onClick = acciones.onModulos, modifier = Modifier.testTag("boton_modulos")) {
-            Text(stringResource(R.string.calc_modulos))
-        }
-    }
+    })
 }
 
-/** «= Calcular» (arriba), deshacer, rehacer y teclado del sistema. */
+/** «= Calcular» (arriba), unidad de ángulo, modo Simple/Historial, deshacer, rehacer y teclado del sistema, en una fila. */
 @Composable
 private fun BarraDeAcciones(estado: EstadoCalculadora, acciones: AccionesCalculadora) {
     val deshacer = stringResource(R.string.calc_deshacer)
     val rehacer = stringResource(R.string.calc_rehacer)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        BotonCalcular("boton_calcular_arriba", acciones.onCalcular, Modifier.weight(1f))
-        IconButton(onClick = acciones.onDeshacer, enabled = estado.puedeDeshacer, modifier = Modifier.testTag("boton_deshacer").semantics { contentDescription = deshacer }) {
-            Text(stringResource(R.string.icono_deshacer), style = MaterialTheme.typography.titleLarge)
+    val sistema = stringResource(R.string.calc_teclado_sistema)
+    val compacto = PaddingValues(horizontal = 6.dp)
+    // si la fila es estrecha (medio panel en horizontal, pantalla dividida), «= Calcular» va solo en su fila y los demás debajo
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val estrecha = maxWidth < ANCHO_FILA_COMPLETA
+        if (estrecha) BotonCalcular("boton_calcular_arriba", acciones.onCalcular)
+        Row(Modifier.fillMaxWidth().padding(top = if (estrecha) 48.dp else 0.dp), horizontalArrangement = if (estrecha) Arrangement.SpaceBetween else Arrangement.spacedBy(2.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            if (!estrecha) BotonCalcular("boton_calcular_arriba", acciones.onCalcular, Modifier.weight(1f))
+            val grados = estado.modoAngulo == ModoAngulo.GRADOS
+            TextButton(onClick = { acciones.onModoAngulo(if (grados) ModoAngulo.RADIANES else ModoAngulo.GRADOS) }, contentPadding = compacto, modifier = Modifier.testTag("boton_angulo")) {
+                Text(stringResource(if (grados) R.string.angulo_corto_grados else R.string.angulo_corto_radianes))
+            }
+            // el historial se enciende y se apaga (apagado = modo simple: solo el último resultado); «Simple» se reserva al nivel de uso
+            val historial = estado.modo == ModoCalculadora.HISTORIAL
+            val estadoHistorial = stringResource(if (historial) R.string.modo_historial_activo else R.string.modo_historial_inactivo)
+            TextButton(
+                onClick = { acciones.onModo(if (historial) ModoCalculadora.SIMPLE else ModoCalculadora.HISTORIAL) },
+                contentPadding = compacto,
+                modifier = Modifier.testTag("boton_modo").semantics { stateDescription = estadoHistorial },
+            ) {
+                Text(
+                    stringResource(R.string.modo_historial_corto),
+                    color = if (historial) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    fontWeight = if (historial) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                    textDecoration = if (historial) null else androidx.compose.ui.text.style.TextDecoration.LineThrough,
+                )
+            }
+            IconButton(onClick = acciones.onDeshacer, enabled = estado.puedeDeshacer, modifier = Modifier.size(36.dp).testTag("boton_deshacer").semantics { contentDescription = deshacer }) {
+                Text(stringResource(R.string.icono_deshacer), style = MaterialTheme.typography.titleLarge)
+            }
+            IconButton(onClick = acciones.onRehacer, enabled = estado.puedeRehacer, modifier = Modifier.size(36.dp).testTag("boton_rehacer").semantics { contentDescription = rehacer }) {
+                Text(stringResource(R.string.icono_rehacer), style = MaterialTheme.typography.titleLarge)
+            }
+            IconToggleButton(
+                checked = estado.tecladoSistema,
+                onCheckedChange = { acciones.onTecladoSistema() },
+                modifier = Modifier.size(36.dp).testTag("boton_teclado_sistema").semantics { contentDescription = sistema },
+            ) {
+                Text(stringResource(R.string.icono_teclado), style = MaterialTheme.typography.titleLarge, color = if (estado.tecladoSistema) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+            }
         }
-        IconButton(onClick = acciones.onRehacer, enabled = estado.puedeRehacer, modifier = Modifier.testTag("boton_rehacer").semantics { contentDescription = rehacer }) {
-            Text(stringResource(R.string.icono_rehacer), style = MaterialTheme.typography.titleLarge)
-        }
-        FilterChip(
-            selected = estado.tecladoSistema,
-            onClick = acciones.onTecladoSistema,
-            label = { Text(stringResource(R.string.calc_teclado_sistema)) },
-            modifier = Modifier.testTag("boton_teclado_sistema"),
-        )
     }
 }
 

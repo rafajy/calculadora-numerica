@@ -1,0 +1,438 @@
+package es.rafael.calcnumerica.nativa.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.nativa.ui.comparaciones.AreaCmp
+import es.rafael.calcnumerica.nativa.ui.comparaciones.EntradaCmp
+import es.rafael.calcnumerica.nativa.ui.comparaciones.Herramienta
+import es.rafael.calcnumerica.nativa.ui.contorno.EntradaCondicion
+import es.rafael.calcnumerica.nativa.ui.contorno.EntradaContorno
+import es.rafael.calcnumerica.nativa.ui.contorno.TipoCondicion
+import es.rafael.calcnumerica.nativa.ui.conversor.EntradaConversor
+import es.rafael.calcnumerica.nativa.ui.derivadas.EntradaDeriv
+import es.rafael.calcnumerica.nativa.ui.dispersos.EntradaDispersa
+import es.rafael.calcnumerica.nativa.ui.dispersos.OrigenB
+import es.rafael.calcnumerica.nativa.ui.dispersos.TipoEntradaDispersa
+import es.rafael.calcnumerica.nativa.ui.dispersos.TipoGeneradorDisperso
+import es.rafael.calcnumerica.nativa.ui.edo.EntradaEdo
+import es.rafael.calcnumerica.nativa.ui.graficos.EntradaGraficos
+import es.rafael.calcnumerica.nativa.ui.graficos.ModoGrafico
+import es.rafael.calcnumerica.nativa.ui.graficos3d.EntradaTresD
+import es.rafael.calcnumerica.nativa.ui.graficos3d.TipoTresD
+import es.rafael.calcnumerica.nativa.ui.integrales.EntradaInteg
+import es.rafael.calcnumerica.nativa.ui.interpolacion.EntradaInterp
+import es.rafael.calcnumerica.nativa.ui.interpolacion.FuenteDatos
+import es.rafael.calcnumerica.nativa.ui.matrices.EntradaMatrices
+import es.rafael.calcnumerica.nativa.ui.matrices.GrillaMatriz
+import es.rafael.calcnumerica.nativa.ui.multiples.EntradaMultiple
+import es.rafael.calcnumerica.nativa.ui.nolineales.EntradaNoLineal
+import es.rafael.calcnumerica.nativa.ui.optimizacion.EntradaOptimizacion
+import es.rafael.calcnumerica.nativa.ui.raices.EntradaLab
+import es.rafael.calcnumerica.nativa.ui.raices.EntradaRaices
+import es.rafael.calcnumerica.nativa.ui.raices.ModoLab
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+
+/**
+ * Un campo de un formulario: cómo se lee ([leer]) y se escribe ([poner]) en JSON, y una forma de [cambiar]lo por otro valor válido (la usa la prueba
+ * que exige que cada formulario guarde TODOS sus campos).
+ */
+class Campo<T>(val nombre: String, val leer: (T) -> JsonElement, val poner: (T, JsonElement) -> T, val cambiar: (T) -> T)
+
+/**
+ * Lo escrito en un formulario como texto JSON, para que sobreviva a que Android cierre la app en segundo plano (PLAN 15B, R12: «restaurar tras
+ * cierre»). Sin reflexión: cada formulario declara sus campos (y R8 puede renombrar lo que quiera). Un campo que falta o no se entiende queda con
+ * el valor de [base]; un texto que no es JSON da `null`.
+ */
+class Formulario<T>(private val base: T, val campos: List<Campo<T>>) {
+    fun guardar(e: T): String = JsonObject(campos.associate { it.nombre to it.leer(e) }).toString()
+
+    fun restaurar(texto: String): T? = try {
+        val o = Json.parseToJsonElement(texto).jsonObject
+        campos.fold(base) { acc, c ->
+            val v = o[c.nombre] ?: return@fold acc
+            try {
+                c.poner(acc, v)
+            } catch (e: RuntimeException) { // un tipo distinto, una clave que falta, una matriz que no cuadra…
+                acc
+            }
+        }
+    } catch (e: RuntimeException) {
+        null
+    }
+
+    companion object {
+        /** Lo que se guarda como mucho por formulario (el estado guardado de una actividad no debe pasar de unos cientos de KB). */
+        const val MAX_CARACTERES = 50_000
+    }
+}
+
+/** Construye un [Formulario] campo a campo (con el tipo de la entrada fijado por el receptor). */
+class ConstructorFormulario<T> {
+    internal val campos = ArrayList<Campo<T>>()
+
+    fun agregar(c: Campo<T>) {
+        campos.add(c)
+    }
+
+    fun texto(n: String, get: (T) -> String, set: (T, String) -> T) = agregar(Campo(n, { JsonPrimitive(get(it)) }, { e, j -> set(e, j.jsonPrimitive.content) }, { set(it, get(it) + "1") }))
+
+    fun booleano(n: String, get: (T) -> Boolean, set: (T, Boolean) -> T) = agregar(Campo(n, { JsonPrimitive(get(it)) }, { e, j -> set(e, j.jsonPrimitive.boolean) }, { set(it, !get(it)) }))
+
+    fun entero(n: String, get: (T) -> Int, set: (T, Int) -> T, otro: (Int) -> Int = { it + 1 }) = agregar(Campo(n, { JsonPrimitive(get(it)) }, { e, j -> set(e, j.jsonPrimitive.int) }, { set(it, otro(get(it))) }))
+
+    fun <E : Enum<E>> enumerado(n: String, valores: List<E>, get: (T) -> E, set: (T, E) -> T) = agregar(Campo<T>(
+        n, { JsonPrimitive(get(it).name) },
+        { e, j -> set(e, valores.firstOrNull { it.name == j.jsonPrimitive.content } ?: throw IllegalArgumentException(n)) },
+        { set(it, valores[(get(it).ordinal + 1) % valores.size]) },
+    ))
+
+    fun metodo(n: String, get: (T) -> MetodoId, set: (T, MetodoId) -> T) = enumerado(n, MetodoId.entries, get, set)
+
+    fun textos(n: String, get: (T) -> List<String>, set: (T, List<String>) -> T) = agregar(Campo(
+        n, { JsonArray(get(it).map(::JsonPrimitive)) }, { e, j -> set(e, j.jsonArray.map { it.jsonPrimitive.content }) }, { set(it, get(it) + "x") },
+    ))
+
+    fun metodos(n: String, get: (T) -> List<MetodoId>, set: (T, List<MetodoId>) -> T) = agregar(Campo(
+        n, { JsonArray(get(it).map { m -> JsonPrimitive(m.name) }) },
+        { e, j -> set(e, j.jsonArray.mapNotNull { x -> MetodoId.entries.firstOrNull { it.name == x.jsonPrimitive.content } }) },
+        { set(it, get(it).drop(1)) },
+    ))
+
+    fun grilla(n: String, get: (T) -> GrillaMatriz, set: (T, GrillaMatriz) -> T) = agregar(Campo(
+        n,
+        { buildJsonObject { put("filas", get(it).filas); put("columnas", get(it).columnas); put("celdas", JsonArray(get(it).celdas.map(::JsonPrimitive))) } },
+        { e, j ->
+            val o = j.jsonObject
+            val celdas = o.getValue("celdas").jsonArray.map { it.jsonPrimitive.content }
+            set(e, GrillaMatriz(o.getValue("filas").jsonPrimitive.int, o.getValue("columnas").jsonPrimitive.int, celdas))
+        },
+        { set(it, GrillaMatriz(1, 3, listOf("7", "8", "9"))) },
+    ))
+
+    fun <S> anidado(n: String, sub: Formulario<S>, get: (T) -> S, set: (T, S) -> T) = agregar(Campo(
+        n, { Json.parseToJsonElement(sub.guardar(get(it))) }, { e, j -> set(e, sub.restaurar(j.toString()) ?: get(e)) },
+        { e -> set(e, sub.campos.fold(get(e)) { acc, c -> c.cambiar(acc) }) },
+    ))
+}
+
+private fun <T> formulario(base: T, bloque: ConstructorFormulario<T>.() -> Unit): Formulario<T> = Formulario(base, ConstructorFormulario<T>().apply(bloque).campos)
+
+/** Lo que se guarda de la calculadora: el texto del editor, el cursor y si está en el modo Historial (el historial y `Ans` son de la sesión). */
+data class EditorGuardado(val texto: String = "", val cursor: Int = 0, val historial: Boolean = false)
+
+/** Los formularios de cada módulo (todos sus campos: `FormulariosTest` lo comprueba). */
+object Formularios {
+    val CALCULADORA = formulario(EditorGuardado()) {
+        texto("texto", { it.texto }) { e, v -> e.copy(texto = v) }
+        entero("cursor", { it.cursor }, { e, v -> e.copy(cursor = v) })
+        booleano("historial", { it.historial }) { e, v -> e.copy(historial = v) }
+    }
+
+    val RAICES = formulario(EntradaRaices()) {
+        texto("funcion", { it.funcion }) { e, v -> e.copy(funcion = v) }
+        metodo("metodo", { it.metodo }) { e, v -> e.copy(metodo = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+        texto("x0", { it.x0 }) { e, v -> e.copy(x0 = v) }
+        texto("x1", { it.x1 }) { e, v -> e.copy(x1 = v) }
+        texto("derivada", { it.derivada }) { e, v -> e.copy(derivada = v) }
+        texto("segunda", { it.segunda }) { e, v -> e.copy(segunda = v) }
+        texto("multiplicidad", { it.multiplicidad }) { e, v -> e.copy(multiplicidad = v) }
+        texto("tolAbs", { it.tolAbs }) { e, v -> e.copy(tolAbs = v) }
+        texto("tolRel", { it.tolRel }) { e, v -> e.copy(tolRel = v) }
+        texto("maxIter", { it.maxIter }) { e, v -> e.copy(maxIter = v) }
+    }
+
+    val LABORATORIO = formulario(EntradaLab()) {
+        enumerado("modo", ModoLab.entries, { it.modo }) { e, v -> e.copy(modo = v) }
+        texto("funcion", { it.funcion }) { e, v -> e.copy(funcion = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+        texto("x0", { it.x0 }) { e, v -> e.copy(x0 = v) }
+        metodo("metodo", { it.metodo }) { e, v -> e.copy(metodo = v) }
+        texto("derivada", { it.derivada }) { e, v -> e.copy(derivada = v) }
+        texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+        texto("parametro", { it.parametro }) { e, v -> e.copy(parametro = v) }
+        texto("desde", { it.desde }) { e, v -> e.copy(desde = v) }
+        texto("hasta", { it.hasta }) { e, v -> e.copy(hasta = v) }
+        texto("pasos", { it.pasos }) { e, v -> e.copy(pasos = v) }
+        texto("tolAbs", { it.tolAbs }) { e, v -> e.copy(tolAbs = v) }
+        texto("tolRel", { it.tolRel }) { e, v -> e.copy(tolRel = v) }
+        texto("maxIter", { it.maxIter }) { e, v -> e.copy(maxIter = v) }
+    }
+
+    val DERIVADAS = formulario(EntradaDeriv()) {
+        metodo("metodo", { it.metodo }) { e, v -> e.copy(metodo = v) }
+        texto("funcion", { it.funcion }) { e, v -> e.copy(funcion = v) }
+        texto("variables", { it.variables }) { e, v -> e.copy(variables = v) }
+        texto("punto", { it.punto }) { e, v -> e.copy(punto = v) }
+        texto("respecto", { it.respecto }) { e, v -> e.copy(respecto = v) }
+        texto("orden", { it.orden }) { e, v -> e.copy(orden = v) }
+        enumerado("esquema", es.rafael.calcnumerica.core.deriv.Esquema.entries, { it.esquema }) { e, v -> e.copy(esquema = v) }
+        texto("precision", { it.precision }) { e, v -> e.copy(precision = v) }
+        texto("h", { it.h }) { e, v -> e.copy(h = v) }
+        texto("niveles", { it.niveles }) { e, v -> e.copy(niveles = v) }
+        texto("tabla", { it.tabla }) { e, v -> e.copy(tabla = v) }
+        texto("grado", { it.grado }) { e, v -> e.copy(grado = v) }
+        texto("ventana", { it.ventana }) { e, v -> e.copy(ventana = v) }
+    }
+
+    val INTEGRALES = formulario(EntradaInteg()) {
+        metodo("metodo", { it.metodo }) { e, v -> e.copy(metodo = v) }
+        texto("funcion", { it.funcion }) { e, v -> e.copy(funcion = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+        texto("n", { it.n }) { e, v -> e.copy(n = v) }
+        texto("tolAbs", { it.tolAbs }) { e, v -> e.copy(tolAbs = v) }
+        texto("tolRel", { it.tolRel }) { e, v -> e.copy(tolRel = v) }
+        texto("maxSubdivisiones", { it.maxSubdivisiones }) { e, v -> e.copy(maxSubdivisiones = v) }
+        texto("niveles", { it.niveles }) { e, v -> e.copy(niveles = v) }
+        texto("omega", { it.omega }) { e, v -> e.copy(omega = v) }
+        booleano("seno", { it.seno }) { e, v -> e.copy(seno = v) }
+        texto("singular", { it.singular }) { e, v -> e.copy(singular = v) }
+        texto("puntosEspeciales", { it.puntosEspeciales }) { e, v -> e.copy(puntosEspeciales = v) }
+        texto("puntosSalida", { it.puntosSalida }) { e, v -> e.copy(puntosSalida = v) }
+    }
+
+    val GRAFICOS = formulario(EntradaGraficos()) {
+        enumerado("modo", ModoGrafico.entries, { it.modo }) { e, v -> e.copy(modo = v) }
+        textos("curvas", { it.curvas }) { e, v -> e.copy(curvas = v) }
+        texto("xt", { it.xt }) { e, v -> e.copy(xt = v) }
+        texto("yt", { it.yt }) { e, v -> e.copy(yt = v) }
+        texto("tMin", { it.tMin }) { e, v -> e.copy(tMin = v) }
+        texto("tMax", { it.tMax }) { e, v -> e.copy(tMax = v) }
+        texto("niveles", { it.niveles }) { e, v -> e.copy(niveles = v) }
+        texto("deslizar", { it.deslizar }) { e, v -> e.copy(deslizar = v) }
+        texto("desde", { it.desde }) { e, v -> e.copy(desde = v) }
+        texto("hasta", { it.hasta }) { e, v -> e.copy(hasta = v) }
+        entero("curvaA", { it.curvaA }, { e, v -> e.copy(curvaA = v) })
+        entero("curvaB", { it.curvaB }, { e, v -> e.copy(curvaB = v) })
+    }
+
+    val MATRICES = formulario(EntradaMatrices()) {
+        metodo("operacion", { it.operacion }) { e, v -> e.copy(operacion = v) }
+        grilla("a", { it.a }) { e, v -> e.copy(a = v) }
+        grilla("b", { it.b }) { e, v -> e.copy(b = v) }
+        texto("exponente", { it.exponente }) { e, v -> e.copy(exponente = v) }
+        enumerado("norma", es.rafael.calcnumerica.core.linalg.TipoNorma.entries, { it.norma }) { e, v -> e.copy(norma = v) }
+        texto("epsilon", { it.epsilon }) { e, v -> e.copy(epsilon = v) }
+        texto("semilla", { it.semilla }) { e, v -> e.copy(semilla = v) }
+        texto("variableFuente", { it.variableFuente }) { e, v -> e.copy(variableFuente = v) }
+        grilla("c", { it.c }) { e, v -> e.copy(c = v) }
+        texto("omega", { it.omega }) { e, v -> e.copy(omega = v) }
+        texto("tolerancia", { it.tolerancia }) { e, v -> e.copy(tolerancia = v) }
+        texto("maxIteraciones", { it.maxIteraciones }) { e, v -> e.copy(maxIteraciones = v) }
+    }
+
+    val DISPERSOS = formulario(EntradaDispersa()) {
+        metodo("operacion", { it.operacion }) { e, v -> e.copy(operacion = v) }
+        metodo("metodoBase", { it.metodoBase }) { e, v -> e.copy(metodoBase = v) }
+        enumerado("tipoEntrada", TipoEntradaDispersa.entries, { it.tipoEntrada }) { e, v -> e.copy(tipoEntrada = v) }
+        enumerado("generador", TipoGeneradorDisperso.entries, { it.generador }) { e, v -> e.copy(generador = v) }
+        texto("tamano", { it.tamano }) { e, v -> e.copy(tamano = v) }
+        texto("peclet", { it.peclet }) { e, v -> e.copy(peclet = v) }
+        texto("n", { it.n }) { e, v -> e.copy(n = v) }
+        texto("inferior", { it.inferior }) { e, v -> e.copy(inferior = v) }
+        texto("diagonal", { it.diagonal }) { e, v -> e.copy(diagonal = v) }
+        texto("superior", { it.superior }) { e, v -> e.copy(superior = v) }
+        texto("coo", { it.coo }) { e, v -> e.copy(coo = v) }
+        texto("cooFilas", { it.cooFilas }) { e, v -> e.copy(cooFilas = v) }
+        texto("cooColumnas", { it.cooColumnas }) { e, v -> e.copy(cooColumnas = v) }
+        enumerado("origenB", OrigenB.entries, { it.origenB }) { e, v -> e.copy(origenB = v) }
+        texto("listaB", { it.listaB }) { e, v -> e.copy(listaB = v) }
+        enumerado("precondicionador", es.rafael.calcnumerica.core.sparse.TipoPrecondicionador.entries, { it.precondicionador }) { e, v -> e.copy(precondicionador = v) }
+        texto("tolerancia", { it.tolerancia }) { e, v -> e.copy(tolerancia = v) }
+        texto("maxIteraciones", { it.maxIteraciones }) { e, v -> e.copy(maxIteraciones = v) }
+        texto("reinicio", { it.reinicio }) { e, v -> e.copy(reinicio = v) }
+    }
+
+    val NO_LINEALES = formulario(EntradaNoLineal()) {
+        metodo("operacion", { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("ecuaciones", { it.ecuaciones }) { e, v -> e.copy(ecuaciones = v) }
+        texto("variables", { it.variables }) { e, v -> e.copy(variables = v) }
+        texto("punto", { it.punto }) { e, v -> e.copy(punto = v) }
+        texto("tolerancia", { it.tolerancia }) { e, v -> e.copy(tolerancia = v) }
+        texto("maxIteraciones", { it.maxIteraciones }) { e, v -> e.copy(maxIteraciones = v) }
+        texto("parametro", { it.parametro }) { e, v -> e.copy(parametro = v) }
+        texto("lambda0", { it.lambda0 }) { e, v -> e.copy(lambda0 = v) }
+        texto("lambda1", { it.lambda1 }) { e, v -> e.copy(lambda1 = v) }
+        texto("pasos", { it.pasos }) { e, v -> e.copy(pasos = v) }
+    }
+
+    val OPTIMIZACION = formulario(EntradaOptimizacion()) {
+        metodo("operacion", { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("funcion", { it.funcion }) { e, v -> e.copy(funcion = v) }
+        texto("variables", { it.variables }) { e, v -> e.copy(variables = v) }
+        texto("punto", { it.punto }) { e, v -> e.copy(punto = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+        texto("tolerancia", { it.tolerancia }) { e, v -> e.copy(tolerancia = v) }
+        texto("maxIteraciones", { it.maxIteraciones }) { e, v -> e.copy(maxIteraciones = v) }
+        texto("restricciones", { it.restricciones }) { e, v -> e.copy(restricciones = v) }
+        texto("inferiores", { it.inferiores }) { e, v -> e.copy(inferiores = v) }
+        texto("superiores", { it.superiores }) { e, v -> e.copy(superiores = v) }
+        texto("segundaFuncion", { it.segundaFuncion }) { e, v -> e.copy(segundaFuncion = v) }
+        texto("arranques", { it.arranques }) { e, v -> e.copy(arranques = v) }
+        texto("semilla", { it.semilla }) { e, v -> e.copy(semilla = v) }
+        texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+        texto("parametro", { it.parametro }) { e, v -> e.copy(parametro = v) }
+        texto("p0", { it.p0 }) { e, v -> e.copy(p0 = v) }
+        texto("p1", { it.p1 }) { e, v -> e.copy(p1 = v) }
+    }
+
+    val INTERPOLACION = formulario(EntradaInterp()) {
+        metodo("metodo", { it.metodo }) { e, v -> e.copy(metodo = v) }
+        enumerado("fuente", FuenteDatos.entries, { it.fuente }) { e, v -> e.copy(fuente = v) }
+        texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+        texto("variable", { it.variable }) { e, v -> e.copy(variable = v) }
+        texto("evaluar", { it.evaluar }) { e, v -> e.copy(evaluar = v) }
+        booleano("conPesos", { it.conPesos }) { e, v -> e.copy(conPesos = v) }
+        texto("grado", { it.grado }) { e, v -> e.copy(grado = v) }
+        enumerado("perdida", es.rafael.calcnumerica.core.interp.Perdida.entries, { it.perdida }) { e, v -> e.copy(perdida = v) }
+        texto("modelo", { it.modelo }) { e, v -> e.copy(modelo = v) }
+        texto("parametros", { it.parametros }) { e, v -> e.copy(parametros = v) }
+        texto("tolerancia", { it.tolerancia }) { e, v -> e.copy(tolerancia = v) }
+        texto("maxIteraciones", { it.maxIteraciones }) { e, v -> e.copy(maxIteraciones = v) }
+    }
+
+    val EDO = formulario(EntradaEdo()) {
+        metodo("metodo", { it.metodo }) { e, v -> e.copy(metodo = v) }
+        texto("ecuaciones", { it.ecuaciones }) { e, v -> e.copy(ecuaciones = v) }
+        texto("iniciales", { it.iniciales }) { e, v -> e.copy(iniciales = v) }
+        texto("t0", { it.t0 }) { e, v -> e.copy(t0 = v) }
+        texto("t1", { it.t1 }) { e, v -> e.copy(t1 = v) }
+        texto("paso", { it.paso }) { e, v -> e.copy(paso = v) }
+        texto("rtol", { it.rtol }) { e, v -> e.copy(rtol = v) }
+        texto("atol", { it.atol }) { e, v -> e.copy(atol = v) }
+        texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+        texto("evento", { it.evento }) { e, v -> e.copy(evento = v) }
+        booleano("eventoTerminal", { it.eventoTerminal }) { e, v -> e.copy(eventoTerminal = v) }
+        metodo("base", { it.base }) { e, v -> e.copy(base = v) }
+        texto("niveles", { it.niveles }) { e, v -> e.copy(niveles = v) }
+        metodos("esquemas", { it.esquemas }) { e, v -> e.copy(esquemas = v) }
+    }
+
+    private val CONDICION = formulario(EntradaCondicion()) {
+        enumerado("tipo", TipoCondicion.entries, { it.tipo }) { e, v -> e.copy(tipo = v) }
+        texto("valor", { it.valor }) { e, v -> e.copy(valor = v) }
+        texto("cy", { it.cy }) { e, v -> e.copy(cy = v) }
+        texto("cd", { it.cd }) { e, v -> e.copy(cd = v) }
+        texto("gamma", { it.gamma }) { e, v -> e.copy(gamma = v) }
+    }
+
+    val CONTORNO = formulario(EntradaContorno()) {
+        metodo("metodo", { it.metodo }) { e, v -> e.copy(metodo = v) }
+        texto("g", { it.g }) { e, v -> e.copy(g = v) }
+        texto("p", { it.p }) { e, v -> e.copy(p = v) }
+        texto("q", { it.q }) { e, v -> e.copy(q = v) }
+        texto("r", { it.r }) { e, v -> e.copy(r = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+        anidado("izquierda", CONDICION, { it.izquierda }) { e, v -> e.copy(izquierda = v) }
+        anidado("derecha", CONDICION, { it.derecha }) { e, v -> e.copy(derecha = v) }
+        texto("n", { it.n }) { e, v -> e.copy(n = v) }
+        texto("rtol", { it.rtol }) { e, v -> e.copy(rtol = v) }
+        texto("estimacion", { it.estimacion }) { e, v -> e.copy(estimacion = v) }
+        texto("evaluar", { it.evaluar }) { e, v -> e.copy(evaluar = v) }
+    }
+
+    val MULTIPLES = formulario(EntradaMultiple()) {
+        entero("dimension", { it.dimension }, { e, v -> e.copy(dimension = v) }) { if (it == 2) 3 else 2 }
+        enumerado("coordenadas", es.rafael.calcnumerica.core.multi.Coordenadas.entries, { it.coordenadas }) { e, v -> e.copy(coordenadas = v) }
+        texto("integrando", { it.integrando }) { e, v -> e.copy(integrando = v) }
+        agregar(
+            Campo(
+                "limites", { e -> JsonArray(e.limites.map { (a, b) -> JsonArray(listOf(JsonPrimitive(a), JsonPrimitive(b))) }) },
+                { e, j -> e.copy(limites = j.jsonArray.map { p -> p.jsonArray[0].jsonPrimitive.content to p.jsonArray[1].jsonPrimitive.content }) },
+                { e -> e.copy(limites = e.limites.mapIndexed { i, (a, b) -> if (i == 0) "${a}0" to "${b}1" else a to b }) },
+            ),
+        )
+        entero("puntos", { it.puntos }, { e, v -> e.copy(puntos = v) }) { if (it == 5) 3 else 5 }
+        texto("tolRel", { it.tolRel }) { e, v -> e.copy(tolRel = v) }
+    }
+
+    val TRES_D = formulario(EntradaTresD()) {
+        enumerado("tipo", TipoTresD.entries, { it.tipo }) { e, v -> e.copy(tipo = v) }
+        texto("funcion", { it.funcion }) { e, v -> e.copy(funcion = v) }
+        texto("xMin", { it.xMin }) { e, v -> e.copy(xMin = v) }
+        texto("xMax", { it.xMax }) { e, v -> e.copy(xMax = v) }
+        texto("yMin", { it.yMin }) { e, v -> e.copy(yMin = v) }
+        texto("yMax", { it.yMax }) { e, v -> e.copy(yMax = v) }
+        texto("malla", { it.malla }) { e, v -> e.copy(malla = v) }
+        texto("fx", { it.fx }) { e, v -> e.copy(fx = v) }
+        texto("fy", { it.fy }) { e, v -> e.copy(fy = v) }
+        texto("fz", { it.fz }) { e, v -> e.copy(fz = v) }
+        texto("t0", { it.t0 }) { e, v -> e.copy(t0 = v) }
+        texto("t1", { it.t1 }) { e, v -> e.copy(t1 = v) }
+        texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+    }
+
+    val CONVERSOR = formulario(EntradaConversor()) {
+        enumerado("magnitud", es.rafael.calcnumerica.core.units.Magnitud.entries, { it.magnitud }) { e, v -> e.copy(magnitud = v) }
+        texto("valor", { it.valor }) { e, v -> e.copy(valor = v) }
+        texto("de", { it.de }) { e, v -> e.copy(de = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+    }
+
+    val COMPARACIONES = formulario(EntradaCmp()) {
+        enumerado("herramienta", Herramienta.entries, { it.herramienta }) { e, v -> e.copy(herramienta = v) }
+        enumerado("area", AreaCmp.entries, { it.area }) { e, v -> e.copy(area = v) }
+        texto("funcion", { it.funcion }) { e, v -> e.copy(funcion = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+        texto("punto", { it.punto }) { e, v -> e.copy(punto = v) }
+        texto("ecuacion", { it.ecuacion }) { e, v -> e.copy(ecuacion = v) }
+        texto("y0", { it.y0 }) { e, v -> e.copy(y0 = v) }
+        texto("t0", { it.t0 }) { e, v -> e.copy(t0 = v) }
+        texto("t1", { it.t1 }) { e, v -> e.copy(t1 = v) }
+        texto("h", { it.h }) { e, v -> e.copy(h = v) }
+        texto("parametro", { it.parametro }) { e, v -> e.copy(parametro = v) }
+        texto("desde", { it.desde }) { e, v -> e.copy(desde = v) }
+        texto("hasta", { it.hasta }) { e, v -> e.copy(hasta = v) }
+        texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+        metodo("metodo", { it.metodo }) { e, v -> e.copy(metodo = v) }
+        texto("precision", { it.precision }) { e, v -> e.copy(precision = v) }
+        texto("niveles", { it.niveles }) { e, v -> e.copy(niveles = v) }
+        texto("inicial", { it.inicial }) { e, v -> e.copy(inicial = v) }
+        texto("exacto", { it.exacto }) { e, v -> e.copy(exacto = v) }
+    }
+}
+
+/**
+ * Guarda lo escrito en un formulario ([entrada]) con el estado de la pantalla, y lo devuelve al ViewModel ([restaurar]) SOLO si ese ViewModel es
+ * nuevo ([dueno] distinto del que lo guardó): pasa cuando Android cerró la app en segundo plano y la vuelve a abrir en esta pantalla. Al volver a
+ * la pantalla en la misma sesión (desde otra pantalla, o tras girar el móvil) el ViewModel es el mismo y no se toca nada: así no se pisa lo que otra
+ * pantalla acaba de insertar (la Ayuda o «Insertar» de Variables escriben en el editor de la calculadora).
+ */
+@Composable
+fun <T> RecordarFormulario(entrada: T, formulario: Formulario<T>, dueno: Any, restaurar: (T) -> Unit) {
+    var guardado by rememberSaveable { mutableStateOf<String?>(null) }
+    var duenoGuardado by rememberSaveable { mutableIntStateOf(0) }
+    val id = System.identityHashCode(dueno)
+    val alEntrar = remember { guardado.takeIf { duenoGuardado != id } }
+    LaunchedEffect(Unit) {
+        alEntrar?.let { formulario.restaurar(it) }?.let { if (it != entrada) restaurar(it) }
+    }
+    LaunchedEffect(entrada) {
+        guardado = formulario.guardar(entrada).takeIf { it.length <= Formulario.MAX_CARACTERES }
+        duenoGuardado = id
+    }
+}

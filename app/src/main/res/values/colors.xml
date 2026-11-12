@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="fondo_ventana">#FFFBFE</color>
+    <!-- fondo del icono: el azul primario del tema claro -->
+    <color name="icono_fondo">#1F4E8C</color>
 </resources>

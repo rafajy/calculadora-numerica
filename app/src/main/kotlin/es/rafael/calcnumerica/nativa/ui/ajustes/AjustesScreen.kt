@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.ajustes
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,7 +21,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -67,10 +67,7 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
     Scaffold(
         modifier = modifier.testTag("pantalla_ajustes"),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.aj_titulo)) },
-                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
-            )
+            CabeceraModulo(stringResource(R.string.aj_titulo), onVolver = onVolver)
         },
     ) { relleno ->
         Column(

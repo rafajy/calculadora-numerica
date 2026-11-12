@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.diagnostico
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,7 +18,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,6 +42,8 @@ class AccionesDiagnostico(
     val onEntorno: () -> Unit,
     val onModoAngulo: (ModoAngulo) -> Unit = {},
     val guardar: AccionGuardar? = null,
+    /** `null`: sin botón «Volver» (se vuelve con el Atrás del sistema). */
+    val onVolver: (() -> Unit)? = null,
 ) {
     companion object {
         val Vacias = AccionesDiagnostico({}, {}, {}, {}, {}, {}, {})
@@ -50,7 +52,7 @@ class AccionesDiagnostico(
 
 /** Pantalla de diagnóstico, con estado propio (ViewModel). */
 @Composable
-fun DiagnosticoScreen(onEntorno: () -> Unit, viewModel: DiagnosticoViewModel = viewModelConSesion { DiagnosticoViewModel(it) }) {
+fun DiagnosticoScreen(onEntorno: () -> Unit, onVolver: (() -> Unit)? = null, viewModel: DiagnosticoViewModel = viewModelConSesion { DiagnosticoViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     DiagnosticoContenido(
         estado = estado,
@@ -63,6 +65,7 @@ fun DiagnosticoScreen(onEntorno: () -> Unit, viewModel: DiagnosticoViewModel = v
             onEntorno = onEntorno,
             onModoAngulo = viewModel::cambiarModoAngulo,
             guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
+            onVolver = onVolver,
         ),
     )
 }
@@ -78,14 +81,11 @@ fun DiagnosticoContenido(
     Scaffold(
         modifier = modifier,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.diag_titulo)) },
-                actions = {
-                    TextButton(onClick = acciones.onEntorno, modifier = Modifier.testTag("boton_entorno")) {
-                        Text(stringResource(R.string.diag_entorno))
-                    }
-                },
-            )
+            CabeceraModulo(stringResource(R.string.diag_titulo), onVolver = acciones.onVolver) {
+                TextButton(onClick = acciones.onEntorno, modifier = Modifier.testTag("boton_entorno")) {
+                    Text(stringResource(R.string.diag_entorno))
+                }
+            }
         },
     ) { relleno ->
         val enCurso = estado.trabajo is EstadoTrabajo.EnCurso

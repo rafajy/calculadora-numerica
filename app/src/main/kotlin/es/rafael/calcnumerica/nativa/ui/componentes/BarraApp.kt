@@ -1,0 +1,201 @@
+package es.rafael.calcnumerica.nativa.ui.componentes
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import es.rafael.calcnumerica.core.common.Nivel
+import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.dominio.nombreRes
+import es.rafael.calcnumerica.nativa.ui.LocalNivel
+import es.rafael.calcnumerica.nativa.ui.conIndices
+import es.rafael.calcnumerica.nativa.ui.iconos.Iconos
+
+/** Las secciones a las que lleva la barra (la actual se marca). */
+enum class SeccionApp { CALCULADORA, VARIABLES, FUNCIONES, MODULOS, BUSCAR, OTRA }
+
+/** Adónde llevan los botones de la barra: los da la navegación de la app; en una pantalla suelta (pruebas) no hacen nada. */
+class Navegacion(
+    val calculadora: () -> Unit = {},
+    val variables: () -> Unit = {},
+    val funciones: () -> Unit = {},
+    val modulos: () -> Unit = {},
+    val buscar: () -> Unit = {},
+    val nivel: (Nivel) -> Unit = {},
+    val ajustes: () -> Unit = {},
+)
+
+val LocalNavegacion = staticCompositionLocalOf { Navegacion() }
+
+/** La sección en la que se está (para marcarla en la barra). */
+val LocalSeccion = compositionLocalOf { SeccionApp.OTRA }
+
+/** Por debajo de este ancho por botón, la barra muestra solo los iconos (los nombres los dice TalkBack). */
+private val ANCHO_CON_NOMBRE = 50.dp
+
+/**
+ * La barra fija de la app (fase 16A, pedida por ti): Calculadora · Variables · Funciones · Módulos · Buscar · nivel de uso, y [onVolver] delante en los
+ * módulos o un [menu] al final en la calculadora. Iconos propios con su nombre debajo si caben (en 320 dp, solo iconos). Etiquetas de prueba:
+ * `boton_volver`, `barra_calculadora`, `barra_variables`, `barra_funciones`, `boton_modulos`, `barra_buscar` y `barra_nivel`.
+ */
+@Composable
+fun BarraApp(onVolver: (() -> Unit)?, modifier: Modifier = Modifier, menu: (@Composable RowScope.(conNombres: Boolean) -> Unit)? = null) {
+    val nav = LocalNavegacion.current
+    val seccion = LocalSeccion.current
+    BoxWithConstraints(modifier.fillMaxWidth().testTag("barra_app")) {
+        val botones = 6 + (if (onVolver != null) 1 else 0) + (if (menu != null) 1 else 0)
+        val conNombres = maxWidth / botones >= ANCHO_CON_NOMBRE
+        Row(Modifier.fillMaxWidth().height(if (conNombres) 54.dp else 46.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onVolver != null) BotonBarra(Iconos.Volver, R.string.barra_volver, "boton_volver", false, conNombres, onClick = onVolver)
+            BotonBarra(Iconos.Calculadora, R.string.barra_calculadora, "barra_calculadora", seccion == SeccionApp.CALCULADORA, conNombres, corto = R.string.barra_calculadora_corto, onClick = nav.calculadora)
+            BotonBarra(Iconos.Variables, R.string.barra_variables, "barra_variables", seccion == SeccionApp.VARIABLES, conNombres, onClick = nav.variables)
+            BotonBarra(Iconos.Funciones, R.string.barra_funciones, "barra_funciones", seccion == SeccionApp.FUNCIONES, conNombres, onClick = nav.funciones)
+            BotonBarra(Iconos.Modulos, R.string.barra_modulos, "boton_modulos", seccion == SeccionApp.MODULOS, conNombres, onClick = nav.modulos)
+            BotonBarra(Iconos.Buscar, R.string.barra_buscar, "barra_buscar", seccion == SeccionApp.BUSCAR, conNombres, onClick = nav.buscar)
+            BotonNivel(LocalNivel.current, conNombres, nav.nivel, nav.ajustes)
+            menu?.invoke(this, conNombres)
+        }
+    }
+}
+
+/** Un botón de la barra: icono y, si cabe, su nombre; el de la sección actual va resaltado. */
+@Composable
+fun RowScope.BotonBarra(icono: ImageVector, nombre: Int, etiqueta: String, seleccionado: Boolean, conNombre: Boolean, corto: Int? = null, onClick: () -> Unit) {
+    val texto = stringResource(nombre)
+    ElementoBarra(texto, etiqueta, seleccionado, conNombre, onClick, visible = corto?.let { stringResource(it) } ?: texto) {
+        Icon(icono, contentDescription = null, modifier = Modifier.size(22.dp))
+    }
+}
+
+@Composable
+private fun RowScope.ElementoBarra(
+    texto: String,
+    etiqueta: String,
+    seleccionado: Boolean,
+    conNombre: Boolean,
+    onClick: () -> Unit,
+    visible: String = texto,
+    dibujo: @Composable () -> Unit,
+) {
+    val color = if (seleccionado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = texto
+                selected = seleccionado
+            }
+            .testTag(etiqueta),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            Modifier
+                .background(if (seleccionado) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides color) { dibujo() }
+        }
+        if (conNombre) {
+            Text(visible, fontSize = 10.sp, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false, fontWeight = if (seleccionado) FontWeight.Bold else null)
+        }
+    }
+}
+
+/** El nivel de uso del proyecto (S, I o A en un círculo): al pulsarlo, un menú para cambiarlo (o ir a Ajustes). */
+@Composable
+private fun RowScope.BotonNivel(nivel: Nivel, conNombre: Boolean, onNivel: (Nivel) -> Unit, onAjustes: () -> Unit) {
+    var abierto by remember { mutableStateOf(false) }
+    val nombre = stringResource(nivel.nombreRes())
+    Box(Modifier.weight(1f).fillMaxHeight()) {
+        Row(Modifier.fillMaxHeight()) {
+            ElementoBarra(stringResource(R.string.barra_nivel_de, nombre), "barra_nivel", false, conNombre, { abierto = true }, visible = nombre) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp)) {
+                    Box(contentAlignment = Alignment.Center) { Text(nombre.take(1), color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                }
+            }
+        }
+        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            Text(stringResource(R.string.cat_nivel), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+            for (n in Nivel.entries) {
+                DropdownMenuItem(
+                    text = { Text((if (n == nivel) "✓ " else "    ") + stringResource(n.nombreRes())) },
+                    onClick = {
+                        abierto = false
+                        onNivel(n)
+                    },
+                    modifier = Modifier.testTag("barra_nivel_${n.name.lowercase()}"),
+                )
+            }
+            HorizontalDivider()
+            DropdownMenuItem(text = { Text(stringResource(R.string.cat_ajustes)) }, onClick = { abierto = false; onAjustes() }, modifier = Modifier.testTag("barra_ajustes"))
+        }
+    }
+}
+
+/**
+ * La cabecera de un módulo (fase 16A): la [BarraApp] con «Volver» y, debajo, el [titulo] del módulo con sus [acciones] a la derecha. Sustituye a la
+ * `TopAppBar` de cada pantalla y deja el hueco de la barra de estado.
+ */
+@Composable
+fun CabeceraModulo(titulo: String, onVolver: (() -> Unit)?, acciones: @Composable RowScope.() -> Unit = {}) {
+    Surface(tonalElevation = 2.dp) {
+        Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+            BarraApp(onVolver)
+            Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(titulo.conIndices(), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("titulo_pantalla"))
+                acciones()
+            }
+            HorizontalDivider()
+        }
+    }
+}

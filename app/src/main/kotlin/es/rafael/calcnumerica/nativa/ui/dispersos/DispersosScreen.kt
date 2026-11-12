@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.dispersos
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.Formularios
+import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.ui.delNivel
 import es.rafael.calcnumerica.nativa.ui.paraInforme
 import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
@@ -27,7 +30,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -60,6 +62,7 @@ import java.util.Locale
 @Composable
 fun DispersosScreen(onVolver: () -> Unit, viewModel: DispersosViewModel = viewModelConSesion { DispersosViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
+    RecordarFormulario(estado.entrada, Formularios.DISPERSOS, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
     DispersosContenido(
         estado = estado, onEntrada = viewModel::cambiar, onCalcular = viewModel::calcular, onCancelar = viewModel::cancelar, onVolver = onVolver,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
@@ -102,10 +105,7 @@ fun DispersosContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_dispersos"),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.dp_titulo)) },
-                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
-            )
+            CabeceraModulo(stringResource(R.string.dp_titulo), onVolver = onVolver)
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

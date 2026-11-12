@@ -1118,12 +1118,91 @@ sealed interface EstadoTrabajo<out V>  // Inactivo, EnCurso(fraccion, etapa), Te
 9. Se quita el `Nivel` duplicado de `:app` (ya existía en `:core`). Las pruebas JVM declaran `res/raw` como entrada: si cambia un JSON de fichas o de Ayuda, Gradle las repite (antes no).
 10. Las pruebas de interfaz de cada módulo empiezan en Avanzado (`SesionLimpia`) para ver todos sus métodos; `NivelesUiTest` empieza como una instalación nueva, en Simple.
 
-### [ ] 15B · Pulido y APK firmada (2)
+### [x] 15B · Pulido y APK firmada (2) — hecha el 2026-11-11
 - **Archivos:** recursos de iconos, `proguard-rules.pro`, `signingConfigs` leyendo de `keystore.properties` (fuera de git).
 - **Trabajo:** R8, rendimiento, rotación, pantalla dividida, accesibilidad, restaurar tras cierre, migraciones de Room desde el primer esquema, lint limpio.
 - **Pruebas:** `CoreEnDispositivoTest` en API 24 y reciente; flujo completo en la APK release; manifiesto final revisado.
 - **Tu parte:** crear y custodiar el keystore: si se pierde, no se puede actualizar la app.
 - **APK:** release firmada.
+
+**Resultado de la fase 15B**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 1946 pruebas en `:core` y 404 en `:app`; lint SIN NINGÚN aviso (antes 20; ahora los avisos son errores); en dispositivo 289 de 289 en API 37 y en API 24 (las 4 de píxeles de siempre se omiten en API 24); flujo completo de caja negra sobre la APK con R8: 6 de 6 en API 37 y en API 24 (allí se omite la de matar el proceso, ver la decisión 4). Nuevas: `FormulariosTest` en la JVM; `RecordarFormularioTest`, `AccesibilidadTest`, `TecladoDelSistemaTest`, la pantalla dividida en `NivelesDisenoTest` y la migración 1 → 5 en `MigracionesTest` en dispositivo; y el módulo `:flujo`. La última pasada en dispositivo se repitió entera tras cambiar `SesionLimpia` (decisión 7).
+- **R8 en la versión publicada**: reduce, optimiza, ofusca y quita recursos sin usar; la APK pasa de 15,9 MB (debug) a 3,0 MB. La app no usa reflexión; las bibliotecas traen sus reglas. `proguard-rules.pro` solo conserva la tabla de líneas para que un error de verdad se pueda localizar. Versión 1.0.0 (código 1).
+- **`medicion` es ahora el MISMO código que la release** (R8 incluido) firmado con la clave de debug: se instala encima de la de desarrollo sin perder datos, sirve para medir el rendimiento real y es la que prueban las pruebas de caja negra.
+- **Firma** (`app/build.gradle.kts`): los datos se leen de `keystore.properties` en la raíz (git lo ignora, igual que `*.jks`) o del archivo que diga `-PpropiedadesFirma=…`. Sin ellos la release sale SIN firmar (`app-release-unsigned.apk`), nunca con una clave equivocada. Se deja `keystore.properties.ejemplo` con la orden `keytool` para crear el keystore. Comprobado con una clave de prueba desechable (fuera del proyecto): `apksigner verify` correcto. El manifiesto final de la release:
+  - no pide INTERNET ni permisos peligrosos; el único permiso es el de nivel de firma de AndroidX ya aceptado en la fase 0;
+  - no es depurable y lleva `allowBackup=false`, icono e icono redondo.
+- **Flujo completo en la APK con R8** (módulo nuevo `:flujo`, `com.android.test` + UiAutomator 2.4.1, librería de pruebas). Prueba la variante `medicion` como caja negra, desde otro proceso y sin acceso al código, con 6 recorridos:
+  - un ejemplo de la Ayuda calculado en la calculadora;
+  - Raíces con su ejemplo y el valor 2,0945514815…;
+  - el nivel guardado tras cerrar la app;
+  - **lo escrito sigue ahí después de que Android MATE el proceso** (`am kill` de verdad);
+  - girar el móvil sin perder nada;
+  - la suma de Basilea de 10⁹ términos cronometrada.
+  - La app expone sus etiquetas de prueba como identificadores de recurso para UiAutomator.
+- **Restaurar tras cierre** (R12): los 16 formularios de los módulos y el editor de la calculadora se guardan en el estado de la pantalla (`RecordarFormulario`), con un codificador por formulario sin reflexión (`Formularios`). Lo que se guarda:
+  - `FormulariosTest` exige que cada formulario cubra TODOS los campos de su entrada (si se añade un campo y no se guarda, falla) y que la ida y vuelta sea exacta;
+  - lo que no se entiende queda con su valor por omisión;
+  - como mucho 50 000 caracteres por formulario.
+  - La pila de navegación ya la restaura Navigation.
+  - **Fallo real hallado por el flujo de caja negra**: al volver a la calculadora desde la Ayuda se restauraba el editor guardado (vacío) y borraba el ejemplo recién insertado. Ahora solo se restaura si el ViewModel es NUEVO (tras matar el proceso); prueba de regresión `RecordarFormularioTest` (con `StateRestorationTester`).
+- **Teclado del sistema (hallado por la verificación en API 24)**: en Android 7, al escribir en un campo de un módulo, la ventana entera subía (`adjustPan`, lo que Android hace por omisión con una app de borde a borde) y parte de la pantalla quedaba fuera. Ahora la actividad declara `adjustResize` y la raíz de la app deja el hueco del teclado (`imePadding`): la pantalla encoge por encima de él y el campo en el que se escribe queda a la vista. Prueba nueva `TecladoDelSistemaTest` (comprobado que falla sin el arreglo, en API 24) en las dos versiones.
+- **Pantalla dividida**: con menos de 600 dp de alto en vertical (media pantalla), la calculadora pasa a una columna que se desplaza con las teclas de su tamaño normal; en horizontal, los dos paneles de siempre. Prueba de diseño en 411 × 440, 450 × 411 y 360 × 380 dp: nada recortado.
+- **Accesibilidad**: `AccesibilidadTest` recorre la calculadora, el catálogo, Ajustes, Ayuda y siete módulos y exige que todo lo pulsable tenga un nombre con letras o cifras para TalkBack. Encontró 19 que solo eran un símbolo y ahora tienen descripción: ⋮ («Más opciones»), las 12 teclas de operadores («abre paréntesis», «por», «elevado a»…), los ± de filas y columnas y el zoom.
+- **Migraciones desde el primer esquema**: una base de datos de la versión 1 (fase 2B) migra de una vez a la 5 contra el esquema exportado y conserva sus variables (0.1 + 0.2 con sus 64 bits), funciones y recientes; queda en Avanzado y la sesión la usa con normalidad.
+- **Lint limpio**: de 20 avisos a ninguno. Las cifras van en plurales («1 iteración», «2 iteraciones») o con otra redacción. Se quitan dos textos sin usar, se usan las extensiones KTX y se pone el icono. Ahora los avisos son errores: uno nuevo detiene la compilación.
+- **Icono**: adaptable (Android 8+) y vectorial, con unos ejes, una curva y su raíz marcada en naranja sobre el azul del tema. Lleva versión monocroma para los iconos temáticos de Android 13+ y otra versión vectorial para Android 7.
+- **Rendimiento**: la suma de Basilea de 10⁹ términos con R8 tarda 10,1–10,5 s en el emulador (el de debug tardaba 11 s; el emulador no sirve para comparar finamente con el móvil, donde la `medicion` sin R8 tardaba 3,1–3,5 s).
+
+**Decisiones y desviaciones de 15B** (si alguna no te vale, se cambia aquí)
+1. **El keystore es tuyo**: la release no se firma hasta que crees `keystore.properties` (plantilla en `keystore.properties.ejemplo`). Si se pierde el keystore o su contraseña, ninguna versión futura podrá instalarse encima: hay que guardarlo con copia y fuera del proyecto.
+2. **La release no se instala encima de la que tienes**: la de desarrollo y `medicion` van firmadas con la clave de debug de este equipo. Pasar a la release exige desinstalar, que BORRA los datos. Antes hay que exportar cada proyecto a JSON e importarlo después. Para tu uso diario puedes seguir con `medicion`, que ya es el mismo código.
+3. **Restaurar tras cierre guarda los FORMULARIOS**, no los resultados: al volver tras un cierre se ve lo escrito y hay que volver a pulsar «Calcular». Un resultado puede ser muy grande (tablas, mallas 3D) y el estado guardado de una pantalla no debe pasar de unos cientos de KB.
+4. **En Android 7 el emulador no deja matar la app en caché con `am kill`** (sigue viva con prioridad 900). Allí esa prueba de caja negra se salta con el motivo; la restauración la cubren `RecordarFormularioTest` (en las dos versiones) y la prueba en API 37, que sí mata el proceso.
+5. **Pantalla dividida con desplazamiento**: la otra opción, encoger las teclas hasta que quepan, las dejaría de unos 19 dp, imposibles de pulsar. SPEC §16 habla del teclado de Android, que sigue sin aparecer.
+6. **Sin perfil de referencia propio** (Baseline Profiles): necesitaría otra biblioteca. Compose trae el suyo, que se instala con la app.
+7. **Las pruebas de interfaz desactivan el teclado del sistema** mientras duran (`SesionLimpia`; se reactiva al acabar), como en un móvil con teclado físico. La app encoge por encima del teclado (`adjustResize`), y en Android 7 escribir en un campo durante una prueba lo abre y tapaba lo que la prueba tocaba después: fallaban al azar entre 5 y 7 clases. El comportamiento con el teclado abierto lo prueba aparte `TecladoDelSistemaTest`, que lo mantiene.
+
+
+### Fase 16 · Correcciones de usabilidad (pedidas tras probar la app; `~/Documentos/correcciones.txt`, 2026-11-12)
+Decidido contigo: la barra fija SUSTITUYE a la cabecera de la calculadora; iconos propios (sin librería); teclado de letras ABC; orden 16A → 16D.
+
+### [x] 16A · Navegación común y búsqueda (1) — hecha el 2026-11-12
+- Barra fija arriba en la calculadora y en todos los módulos: Calculadora · Variables · Funciones · Módulos · Buscar · nivel (S/I/A); en los módulos, además, Volver. Iconos vectoriales propios.
+- Búsqueda: módulos, métodos, funciones del lenguaje (con descripción), variables y funciones del usuario y secciones de la Ayuda; lo de niveles superiores, aparte.
+- **Pruebas:** buscador en la JVM; catálogo de funciones del lenguaje con ejemplos ejecutables; navegación de la barra en dispositivo; diseño en tres tamaños.
+
+**Resultado de la fase 16A**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 1946 pruebas en `:core` y 413 en `:app`; lint sin avisos; en dispositivo 295 de 295 en API 37 y en API 24 (las 4 de píxeles de siempre se omiten en API 24); flujo completo con R8: 6 de 6 en las dos (en API 24 se omite la de matar el proceso). Nuevas: `FuncionesLenguajeTest`, `BuscadorTest` e `IndiceBusquedaTest` en la JVM; `NavegacionUiTest` y `BarraDisenoTest` en dispositivo.
+- **Barra fija** (`BarraApp`) en la calculadora y en las 27 pantallas de módulos, Ajustes, Ayuda, catálogo y búsqueda.
+  - Botones: Calculadora · Variables · Funciones · Módulos · Buscar · nivel; delante, «Volver» en los módulos; al final, el menú ⋮ en la calculadora.
+  - Iconos vectoriales propios (`Iconos`, sin librería). El nombre va debajo si cabe: en 320 dp solo iconos, y TalkBack lee siempre el nombre completo. La sección actual queda resaltada.
+  - El nivel se cambia en la propia barra: S, I o A en un círculo y un menú con los tres niveles y Ajustes.
+- **Navegación**: ir a una pantalla que ya está abierta debajo vuelve a ella (no se apila otra vez); «Volver» vuelve a donde se estaba; Calculadora vuelve siempre a la calculadora. Variables y Funciones abren el gestor en su pestaña.
+- **Calculadora**: la barra sustituye a su cabecera. La unidad de ángulo, el historial y el teclado del sistema pasan a la fila de «= Calcular».
+- **Búsqueda** (`Buscador`, `IndiceBusqueda`): sin distinguir mayúsculas ni tildes, y cada palabra debe aparecer. Busca en:
+  - los 28 módulos;
+  - los 151 métodos (también por su identificador: «rk4», «toms748»), que abren su módulo;
+  - las funciones de la calculadora con su descripción, que se insertan en el editor;
+  - las variables y funciones del proyecto, que también se insertan;
+  - las secciones de la Ayuda, que se abren en esa sección.
+  - Ordena primero lo que empieza igual. Lo de niveles superiores al del proyecto se cuenta aparte y se muestra con un toque.
+- **Catálogo de funciones del lenguaje** (`FuncionesLenguaje`): las 46 de SPEC §3 más π, e e i, cada una con su firma, su grupo, una descripción y un ejemplo; las 49 se comprueban con el intérprete. Lo usará también el teclado (16B).
+
+**Decisiones y desviaciones de 16A** (si alguna no te vale, se cambia aquí)
+1. **El modo de la calculadora es ahora un interruptor «Hist.»**: encendido es el historial y apagado el modo simple. Así «Simple» solo nombra el nivel de uso, y no aparece dos veces con dos sentidos.
+2. **En la búsqueda se escribe con el teclado del sistema**: es texto libre. El teclado de letras propio llega en la 16B.
+3. Diagnóstico tiene ahora «Volver» en la barra (antes solo el Atrás del sistema).
+4. **En horizontal la barra va arriba, a todo lo ancho**, y debajo los dos paneles. En medio panel sus botones quedaban de 31 dp en pantalla dividida, y «= Calcular» se quedaba sin sitio; lo detectó la prueba de pantalla dividida. Si la fila de «= Calcular» mide menos de 300 dp, se parte en dos: «= Calcular» arriba y los demás botones debajo.
+
+### [ ] 16B · Todo desde el teclado propio (1)
+- Pestañas «Matrices» y «Mis variables»; buscador de funciones con descripción y ejemplo; teclado de letras ABC (con ñ y guion bajo).
+
+### [ ] 16C · Salidas claras (1-2)
+- Tarjeta de resultado nueva en todos los módulos: estado, valor principal, rejilla de calidad (error, residuo, comprobación, iteraciones), avisos destacados; tablas y gráficas en secciones plegables.
+
+### [ ] 16D · Formularios más amables (1)
+- Estructura común Problema → Método → Opciones (plegadas); Integrales 1D con reglas simples y compuestas separadas; «Calcular» siempre a mano y desplazamiento al resultado.
 
 ---
 

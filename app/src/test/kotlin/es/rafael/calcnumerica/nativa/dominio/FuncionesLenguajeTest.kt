@@ -1,0 +1,36 @@
+package es.rafael.calcnumerica.nativa.dominio
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** El catálogo de funciones del lenguaje (fase 16A): están las 46 de SPEC §3 y cada ejemplo da lo que dice, con el formato de la pantalla. */
+class FuncionesLenguajeTest {
+    private val spec = (
+        "abs acos acosh arg asin asinh atan atan2 atanh cbrt ceil cond conj cos cosh det deg exp fact floor hypot im ln log log2 matnorm max min " +
+            "mod nCr nPr pow rad rank re rem root round sign sin sinh sqrt tan tanh trace trunc"
+        ).split(' ')
+
+    @Test
+    fun estanLasDeSpecUnaVezYLasConstantes() {
+        val nombres = FuncionesLenguaje.TODAS.map { it.nombre }
+        assertEquals(nombres.size, nombres.toSet().size)
+        assertEquals(spec.toSet(), nombres.toSet() - setOf("pi", "e", "i"))
+        assertEquals(46, spec.size)
+    }
+
+    @Test
+    fun cadaEjemploDaSuResultado() {
+        val fallos = FuncionesLenguaje.TODAS.mapNotNull { f ->
+            val (texto, _) = Ayuda.calcular(EjemploAyuda(f.ejemplo, f.resultado))
+            if (texto == f.resultado) null else "${f.nombre}: «${f.ejemplo}» da «$texto», el catálogo dice «${f.resultado}»"
+        }
+        assertTrue("ejemplos que no coinciden:\n" + fallos.joinToString("\n"), fallos.isEmpty())
+    }
+
+    @Test
+    fun cadaGrupoTieneFuncionesYLasFuncionesSeInsertanConParentesis() {
+        for (g in GrupoFuncion.entries) assertTrue("$g vacío", FuncionesLenguaje.de(g).isNotEmpty())
+        for (f in FuncionesLenguaje.TODAS.filter { it.grupo != GrupoFuncion.CONSTANTES }) assertEquals("${f.nombre}(", f.insertar)
+    }
+}

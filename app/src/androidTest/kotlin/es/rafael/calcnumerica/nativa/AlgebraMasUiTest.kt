@@ -97,7 +97,7 @@ class AlgebraMasUiTest {
         abrir("modulo_algebra_mas", "pantalla_algebra_mas")
         elegir(MetodoId.MATRICES_PERTURBACION)
         regla.onNodeWithTag("mt_epsilon").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("mt_semilla").assertIsDisplayed()
+        regla.onNodeWithTag("mt_semilla").performScrollTo().assertIsDisplayed()
         calcular("tarjeta_resultado_mt")
         regla.onNodeWithTag("texto_valor_mt", useUnmergedTree = true).performScrollTo().assertTextContains("14,93", substring = true)
         regla.onNodeWithTag("mt_epsilon").performScrollTo().performTextReplacement("abc")

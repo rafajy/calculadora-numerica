@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.graficos
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.Formularios
+import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.nativa.ui.conNivel
 import androidx.compose.foundation.Canvas
@@ -31,7 +34,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -76,6 +78,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 @Composable
 fun GraficosScreen(onVolver: () -> Unit, viewModel: GraficosViewModel = viewModelConSesion { GraficosViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
+    RecordarFormulario(estado.entrada, Formularios.GRAFICOS, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
     val resolver = LocalContext.current.contentResolver
     val ambito = rememberCoroutineScope()
     val sinDatos = stringResource(R.string.gr_exportar_sin_datos)
@@ -166,10 +169,7 @@ fun GraficosContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_graficos"),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.gr_titulo)) },
-                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
-            )
+            CabeceraModulo(stringResource(R.string.gr_titulo), onVolver = onVolver)
         },
     ) { relleno ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(relleno)) {
@@ -265,9 +265,11 @@ private fun PanelGrafico(
             color = if (lectura == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).testTag("grafico_lectura"),
         )
+        val acercar = stringResource(R.string.gr_acercar)
+        val alejar = stringResource(R.string.gr_alejar)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            OutlinedButton(onClick = zoomMas, modifier = Modifier.weight(1f).testTag("grafico_zoom_mas")) { Text(stringResource(R.string.gr_zoom_mas), fontSize = 14.sp) }
-            OutlinedButton(onClick = zoomMenos, modifier = Modifier.weight(1f).testTag("grafico_zoom_menos")) { Text(stringResource(R.string.gr_zoom_menos), fontSize = 14.sp) }
+            OutlinedButton(onClick = zoomMas, modifier = Modifier.weight(1f).testTag("grafico_zoom_mas").semantics { contentDescription = acercar }) { Text(stringResource(R.string.gr_zoom_mas), fontSize = 14.sp) }
+            OutlinedButton(onClick = zoomMenos, modifier = Modifier.weight(1f).testTag("grafico_zoom_menos").semantics { contentDescription = alejar }) { Text(stringResource(R.string.gr_zoom_menos), fontSize = 14.sp) }
             OutlinedButton(onClick = { zona()?.let { onTamano(it.width().toInt(), it.height().toInt()) }; onAjustar() }, modifier = Modifier.weight(2f).testTag("grafico_ajustar")) { Text(stringResource(R.string.gr_ajustar), fontSize = 12.sp, maxLines = 1) }
             OutlinedButton(onClick = { zona()?.let { onTamano(it.width().toInt(), it.height().toInt()) }; onIgualar() }, modifier = Modifier.weight(1.4f).testTag("grafico_igualar")) { Text(stringResource(R.string.gr_igualar), fontSize = 12.sp, maxLines = 1) }
         }

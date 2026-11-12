@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.diagnostico
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -38,14 +38,7 @@ fun EntornoContenido(info: InfoEntorno, oscuro: Boolean, onVolver: () -> Unit, m
     Scaffold(
         modifier = modifier.testTag("pantalla_entorno"),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.entorno_titulo)) },
-                navigationIcon = {
-                    TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) {
-                        Text(stringResource(R.string.accion_volver))
-                    }
-                },
-            )
+            CabeceraModulo(stringResource(R.string.entorno_titulo), onVolver = onVolver)
         },
     ) { relleno ->
         Column(

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.modulos
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +14,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -33,10 +33,7 @@ fun EspecializadosScreen(onVolver: () -> Unit, onAbrir: (String) -> Unit, modifi
     Scaffold(
         modifier = modifier.testTag("pantalla_especializados"),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.es_titulo)) },
-                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
-            )
+            CabeceraModulo(stringResource(R.string.es_titulo), onVolver = onVolver)
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {

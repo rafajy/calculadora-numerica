@@ -27,7 +27,8 @@ import org.junit.runner.RunWith
  * `app/schemas/` (Room lo genera al compilar) y aquí se usa para crear la base de datos TAL COMO ESTABA en esa versión,
  * meterle datos y comprobar que la versión actual los lee. Con la versión 1 no hay migraciones todavía: se comprueba
  * que el esquema exportado es el que Room espera y que sus datos se leen. Al subir de versión: añadir aquí la prueba
- * de la migración N → N+1 (hay la 1 → 2, la 2 → 3 y la 3 → 4).
+ * de la migración N → N+1 (de la 1 → 2 a la 4 → 5) y una más que va de la PRIMERA versión a la última de una vez (lo que le pasa a quien
+ * actualiza desde la fase 2B).
  */
 @RunWith(AndroidJUnit4::class)
 class MigracionesTest {
@@ -185,6 +186,43 @@ class MigracionesTest {
             almacen.borrarTodo()
             assertEquals(listOf(Nivel.SIMPLE), almacen.proyectos().map { it.nivel })
             assertEquals(AjustesApp(), AjustesApp.desde(almacen.leerAjustes()))
+        } finally {
+            db.close()
+            ApplicationProvider.getApplicationContext<android.content.Context>().deleteDatabase(nombre)
+        }
+    }
+
+    @Test
+    fun laPrimeraVersionMigraDeUnaVezALaUltimaSinPerderNada() = runBlocking {
+        ayudante.createDatabase(nombre, 1).apply {
+            execSQL("INSERT INTO variables (proyectoId, nombre, tipo, fuente, valorJson, orden) VALUES (1, 'a', 'VIVA', '3+4', NULL, 0)")
+            execSQL("INSERT INTO variables (proyectoId, nombre, tipo, fuente, valorJson, orden) VALUES (1, 'k', 'FIJA', NULL, '{\"v\":1,\"t\":\"E\",\"x\":\"3fd3333333333334\"}', 1)")
+            execSQL("INSERT INTO funciones (proyectoId, nombre, parametros, cuerpo, orden) VALUES (1, 'f', 'x', 'x^2+1', 0)")
+            execSQL("INSERT INTO recientes (proyectoId, id, valorJson, expresion, fijado, orden) VALUES (1, 4, '{\"v\":1,\"t\":\"E\",\"x\":\"4014000000000000\"}', '2.5*2', 1, 0)")
+            close()
+        }
+        // 1 → 2 → 3 → 4 → 5 seguidas, contra el esquema exportado de la última (5.json)
+        ayudante.runMigrationsAndValidate(nombre, 5, true, *AppDatabase.MIGRACIONES).close()
+        val db = AppDatabase.constructor(ApplicationProvider.getApplicationContext(), nombre).build()
+        try {
+            val almacen = AlmacenRoom(db)
+            val proyecto = almacen.proyectos().single()
+            assertEquals(1L, proyecto.id)
+            assertEquals(Nivel.AVANZADO, proyecto.nivel)
+            assertEquals(ModoAngulo.RADIANES, proyecto.modoAngulo)
+            assertEquals(1L, almacen.proyectoActivo())
+            val definiciones = almacen.cargarDefiniciones(1L)
+            assertEquals(listOf("a", "k", "f"), definiciones.map { it.nombre })
+            // 0.1 + 0.2 guardado en la v1 conserva sus 64 bits
+            val k = definiciones[1] as DefinicionGuardada.VariableFija
+            assertEquals(0.30000000000000004, (k.valor as es.rafael.calcnumerica.core.common.Valor.Escalar).valor, 0.0)
+            assertTrue(almacen.cargarRecientes(1L).single().fijado)
+            assertTrue(almacen.cargarCuaderno(1L).isEmpty())
+            assertTrue(almacen.progresoDelProyecto(1L).isEmpty())
+            assertEquals(AjustesApp(), AjustesApp.desde(almacen.leerAjustes()))
+            // y la app la usa con normalidad
+            val sesion = es.rafael.calcnumerica.nativa.sesion.SesionCalculo(almacen = almacen, esperaCarga = true).also { it.cargar() }
+            assertEquals(10.0, (sesion.interprete.ejecutar("f(3)") as es.rafael.calcnumerica.core.common.Resultado.Exito).valor.let { (it as es.rafael.calcnumerica.core.common.Valor.Escalar).valor }, 0.0)
         } finally {
             db.close()
             ApplicationProvider.getApplicationContext<android.content.Context>().deleteDatabase(nombre)

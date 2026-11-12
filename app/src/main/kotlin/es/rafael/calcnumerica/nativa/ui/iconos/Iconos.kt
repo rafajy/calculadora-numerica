@@ -1,0 +1,56 @@
+package es.rafael.calcnumerica.nativa.ui.iconos
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.dp
+
+/**
+ * Los iconos de la barra (fase 16A), dibujados aquí con trazos en un lienzo de 24 × 24 (sin librería de iconos: decisión tuya). Son negros y el
+ * `Icon` de Material los tiñe con el color que toque, así que valen para el tema claro y el oscuro.
+ */
+object Iconos {
+    private fun icono(nombre: String, trazos: String, rellenos: String = ""): ImageVector =
+        ImageVector.Builder(nombre, 24.dp, 24.dp, 24f, 24f).apply {
+            addPath(addPathNodes(trazos), stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+            if (rellenos.isNotEmpty()) addPath(addPathNodes(rellenos), fill = SolidColor(Color.Black))
+        }.build()
+
+    /** Una calculadora: el cuerpo, la pantalla y seis teclas. */
+    val Calculadora: ImageVector by lazy {
+        icono(
+            "calculadora",
+            "M7,2.5 H17 A2,2 0 0 1 19,4.5 V19.5 A2,2 0 0 1 17,21.5 H7 A2,2 0 0 1 5,19.5 V4.5 A2,2 0 0 1 7,2.5 Z M8,6 H16 V9.5 H8 Z",
+            "M8.8,13 m-1.3,0 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0 M12,13 m-1.3,0 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0 " +
+                "M15.2,13 m-1.3,0 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0 M8.8,17 m-1.3,0 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0 " +
+                "M12,17 m-1.3,0 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0 M15.2,17 m-1.3,0 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0",
+        )
+    }
+
+    /** «x =»: las variables. */
+    val Variables: ImageVector by lazy { icono("variables", "M3.5,7 L10,16 M10,7 L3.5,16 M13.5,9.5 H20.5 M13.5,13.5 H20.5") }
+
+    /** Unos ejes y una curva: las funciones. */
+    val Funciones: ImageVector by lazy { icono("funciones", "M3.5,20.5 H21 M3.5,20.5 V3 M5,17 C9,17 9,6 13,8.5 S17,15 20.5,5") }
+
+    /** Cuatro casillas: el catálogo de módulos. */
+    val Modulos: ImageVector by lazy { icono("modulos", "M4,4 H10 V10 H4 Z M14,4 H20 V10 H14 Z M4,14 H10 V20 H4 Z M14,14 H20 V20 H14 Z") }
+
+    /** Una lupa. */
+    val Buscar: ImageVector by lazy { icono("buscar", "M16,10 A6,6 0 1 1 4,10 A6,6 0 1 1 16,10 Z M14.5,14.5 L20.5,20.5") }
+
+    /** Una flecha hacia la izquierda. */
+    val Volver: ImageVector by lazy { icono("volver", "M15,4.5 L7.5,12 L15,19.5") }
+
+    /** Tres puntos en vertical: el menú. */
+    val Menu: ImageVector by lazy {
+        icono(
+            "menu", "",
+            "M12,5 m-1.9,0 a1.9,1.9 0 1,0 3.8,0 a1.9,1.9 0 1,0 -3.8,0 M12,12 m-1.9,0 a1.9,1.9 0 1,0 3.8,0 a1.9,1.9 0 1,0 -3.8,0 " +
+                "M12,19 m-1.9,0 a1.9,1.9 0 1,0 3.8,0 a1.9,1.9 0 1,0 -3.8,0",
+        )
+    }
+}

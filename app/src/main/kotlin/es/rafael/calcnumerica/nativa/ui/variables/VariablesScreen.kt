@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.variables
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,7 +22,6 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -63,7 +63,7 @@ import kotlinx.coroutines.withContext
 
 /** Variables y funciones (SPEC §3): ver, crear, editar, duplicar, eliminar e insertar en la calculadora. */
 @Composable
-fun VariablesFuncionesScreen(onVolver: () -> Unit, onInsertado: () -> Unit, onGrafica: () -> Unit = {}, viewModel: GestorViewModel = viewModelConSesion { GestorViewModel(it) }) {
+fun VariablesFuncionesScreen(onVolver: () -> Unit, onInsertado: () -> Unit, onGrafica: () -> Unit = {}, pestanaInicial: Int = 0, viewModel: GestorViewModel = viewModelConSesion { GestorViewModel(it) }) {
     val definiciones by viewModel.definiciones.collectAsState()
     val resolver = LocalContext.current.contentResolver
     val ambito = rememberCoroutineScope()
@@ -112,6 +112,7 @@ fun VariablesFuncionesScreen(onVolver: () -> Unit, onInsertado: () -> Unit, onGr
             viewModel.pedirGrafica(f)
             onGrafica()
         },
+        pestanaInicial = pestanaInicial,
     )
     csvLeido?.let { texto ->
         DialogoImportarCsv(
@@ -156,16 +157,15 @@ fun VariablesFuncionesContenido(
     onImportarCsv: () -> Unit = {},
     onExportarCsv: (VariableVista) -> Unit = {},
     errorArchivo: String? = null,
+    /** 0 = variables, 1 = funciones (la barra lleva a una u otra). */
+    pestanaInicial: Int = 0,
 ) {
-    var pestana by remember { mutableIntStateOf(0) }
+    var pestana by remember { mutableIntStateOf(pestanaInicial) }
     var dialogo by remember { mutableStateOf<Dialogo?>(null) }
     Scaffold(
         modifier = modifier.testTag("pantalla_variables"),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.vf_titulo)) },
-                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
-            )
+            CabeceraModulo(stringResource(R.string.vf_titulo), onVolver = onVolver)
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno)) {

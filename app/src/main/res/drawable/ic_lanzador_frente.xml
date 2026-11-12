@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icono: unos ejes, la gráfica de una función y su raíz marcada. Lienzo de 108 dp; zona segura: círculo de 66 dp en el centro. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- ejes -->
+    <path
+        android:pathData="M30,62 L82,62 M38,30 L38,80"
+        android:strokeWidth="3"
+        android:strokeColor="#CFE0FF"
+        android:strokeLineCap="round" />
+    <!-- y = f(x) -->
+    <path
+        android:pathData="M28,80 C38,80 46,70 52,62 C58,54 64,38 80,32"
+        android:strokeWidth="5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <!-- la raíz -->
+    <path
+        android:fillColor="#FFB74D"
+        android:pathData="M52,62 m-5.5,0 a5.5,5.5 0 1,0 11,0 a5.5,5.5 0 1,0 -11,0" />
+</vector>

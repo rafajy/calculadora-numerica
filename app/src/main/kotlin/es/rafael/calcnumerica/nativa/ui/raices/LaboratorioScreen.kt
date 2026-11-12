@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.raices
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.Formularios
+import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.ui.paraInforme
 import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
 import es.rafael.calcnumerica.nativa.informes.DatosInforme
@@ -22,7 +25,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -56,6 +58,7 @@ import java.util.Locale
 @Composable
 fun LaboratorioScreen(onVolver: () -> Unit, viewModel: LaboratorioViewModel = viewModelConSesion { LaboratorioViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
+    RecordarFormulario(estado.entrada, Formularios.LABORATORIO, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
     LaboratorioContenido(
         estado = estado,
         onEntrada = viewModel::cambiar,
@@ -91,10 +94,7 @@ fun LaboratorioContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_laboratorio"),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.lab_titulo)) },
-                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
-            )
+            CabeceraModulo(stringResource(R.string.lab_titulo), onVolver = onVolver)
         },
     ) { relleno ->
         Column(

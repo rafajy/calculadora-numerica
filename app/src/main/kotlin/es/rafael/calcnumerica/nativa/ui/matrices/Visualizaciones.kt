@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -126,7 +127,7 @@ fun PatronDispersion(m: Valor.Matriz, stats: EstadisticasMatriz, modifier: Modif
             drawRect(contorno, Offset.Zero, Size(celda * r.columnas, celda * r.filas), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
         }
         Text(
-            stringResource(R.string.mt_patron_leyenda, stats.noNulos.toInt(), stats.filas * stats.columnas, stats.densidad.conCifras(3), stats.bandaInferior, stats.bandaSuperior),
+            pluralStringResource(R.plurals.mt_patron_leyenda, stats.noNulos.toInt(), stats.noNulos.toInt(), stats.filas * stats.columnas, stats.densidad.conCifras(3), stats.bandaInferior, stats.bandaSuperior),
             style = MaterialTheme.typography.bodySmall, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp).testTag("mt_patron_leyenda"),
         )
         if (r.reducida) Text(stringResource(R.string.mt_visual_reducido, r.filas, r.columnas), style = MaterialTheme.typography.bodySmall, fontSize = 12.sp)

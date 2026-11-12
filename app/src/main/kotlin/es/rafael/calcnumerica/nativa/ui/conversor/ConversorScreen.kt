@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.conversor
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.Formularios
+import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,7 +22,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -49,6 +51,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 @Composable
 fun ConversorScreen(onVolver: () -> Unit, viewModel: ConversorViewModel = viewModelConSesion { ConversorViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
+    RecordarFormulario(estado.entrada, Formularios.CONVERSOR, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
     ConversorContenido(
         estado = estado,
         onEntrada = viewModel::cambiar,
@@ -76,10 +79,7 @@ fun ConversorContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_conversor"),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.cv_titulo)) },
-                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
-            )
+            CabeceraModulo(stringResource(R.string.cv_titulo), onVolver = onVolver)
         },
     ) { relleno ->
         Column(

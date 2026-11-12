@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.ayuda
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,7 +18,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,10 +43,12 @@ import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 
 /** Ayuda con ejemplos (SPEC §2): las secciones de `ayuda.json` y los módulos de cada nivel. */
 @Composable
-fun AyudaScreen(onVolver: () -> Unit, onProbar: (String) -> Unit, onAbrir: (String) -> Unit) {
+fun AyudaScreen(onVolver: () -> Unit, onProbar: (String) -> Unit, onAbrir: (String) -> Unit, seccion: String? = null) {
     val res = LocalResources.current
     val secciones = remember(res) { Ayuda.cargar(res) }
-    AyudaContenido(secciones, onVolver, onProbar, onAbrir)
+    // desde la búsqueda se llega a una sección concreta: esa es la que se abre
+    if (seccion != null) AyudaContenido(secciones, onVolver, onProbar, onAbrir, abiertasAlEntrar = setOf(seccion))
+    else AyudaContenido(secciones, onVolver, onProbar, onAbrir)
 }
 
 /**
@@ -71,10 +73,7 @@ fun AyudaContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_ayuda"),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.ay_titulo)) },
-                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
-            )
+            CabeceraModulo(stringResource(R.string.ay_titulo), onVolver = onVolver)
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {

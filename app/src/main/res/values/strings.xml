@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_nombre">Calculadora Numérica</string>
-    <string name="accion_volver">Volver</string>
 
     <!-- Nombres de métodos: una entrada metodo_<id en minúsculas> por cada MetodoId (lo exige una prueba). -->
     <string name="metodo_suma_compensada">Suma compensada (Neumaier)</string>
@@ -31,7 +30,8 @@
     <string name="metodo_integ_rect_derecho">Rectángulo derecho</string>
     <string name="metodo_integ_punto_medio">Punto medio</string>
     <string name="metodo_integ_trapecio">Trapecio</string>
-    <string name="metodo_integ_simpson_13">Simpson 1/3</string>
+    <!-- «1/3» es el nombre de la regla, no una fracción tipográfica -->
+    <string name="metodo_integ_simpson_13" tools:ignore="TypographyFractions">Simpson 1/3</string>
     <string name="metodo_integ_simpson_38">Simpson 3/8</string>
     <string name="metodo_integ_gauss_legendre5">Gauss-Legendre de 5 puntos</string>
     <string name="metodo_integ_simpson_adaptativo">Simpson adaptativo</string>
@@ -119,14 +119,10 @@
     <string name="tema_oscuro">oscuro</string>
 
     <!-- Calculadora (fase 2A) -->
-    <string name="modo_simple">Simple</string>
-    <string name="modo_historial">Historial</string>
-    <string name="calc_modulos">Módulos</string>
     <string name="calc_calcular">= Calcular</string>
     <string name="calc_deshacer">Deshacer</string>
     <string name="calc_rehacer">Rehacer</string>
-    <string name="calc_teclado_sistema">⌨ Sistema</string>
-    <string name="icono_mas">⋮</string>
+    <string name="calc_teclado_sistema">Teclado del sistema</string>
     <string name="icono_deshacer">↶</string>
     <string name="icono_rehacer">↷</string>
     <string name="sesion_chip">e%1$d = %2$s</string>
@@ -353,7 +349,7 @@
     <string name="rz_titulo">Raíces de ecuaciones</string>
     <string name="rz_funcion">f(x) =</string>
     <string name="rz_funcion_g">g(x) =  (se resuelve x = g(x))</string>
-    <string name="rz_funcion_ayuda">Usa x como variable. Ej.: x^3-2x-5, cos(x)-x, a*x-1 (con a definida)</string>
+    <string name="rz_funcion_ayuda">Usa x como variable. Ej.: x^3 − 2x − 5, cos(x) − x, a*x − 1 (con a definida)</string>
     <string name="rz_metodo">Método</string>
     <string name="rz_a">a (extremo izquierdo)</string>
     <string name="rz_b">b (extremo derecho)</string>
@@ -376,7 +372,6 @@
     <string name="rz_calcular">Calcular raíz</string>
     <string name="rz_cancelar">Cancelar</string>
     <string name="rz_ejemplo">Ejemplo</string>
-    <string name="rz_calculando">Calculando…</string>
     <string name="rz_error_campo">%1$s: %2$s</string>
     <string name="rz_campo_funcion">La función</string>
     <string name="rz_campo_a">El extremo a</string>
@@ -393,13 +388,11 @@
     <string name="rz_no_numero">no es un número (puedes usar pi, variables, 1e-6…)</string>
     <string name="rz_no_entero">debe ser un entero</string>
     <string name="rz_traza_titulo">Tabla de iteraciones</string>
-    <string name="rz_traza_filas">%1$d iteraciones</string>
     <string name="rz_grafica_residuo">Residuo |f(x)| por iteración (escala logarítmica)</string>
     <string name="rz_grafica_funcion">La función y las iteraciones (la línea verde es la raíz)</string>
     <string name="rz_grafica_descripcion">Gráfica: %1$s</string>
     <string name="rz_titulo_con_filas">%1$s — %2$s</string>
     <string name="rz_raices_titulo">Raíces halladas</string>
-    <string name="rz_raices_filas">%1$d raíces</string>
     <string name="rz_tipo_leyenda">tipo: 0 = la función cambia de signo; 1 = tangencial (multiplicidad par, precisión limitada).</string>
     <string name="rz_ayuda_todas">Da el intervalo [a, b]: se busca en una malla de 2000 celdas, se refina cada cambio de signo (los polos y saltos se descartan) y se buscan las raíces tangenciales.</string>
     <string name="rz_grafica_todas">La función con sus raíces (rojo: cambio de signo; naranja: tangencial; línea gris: discontinuidad descartada)</string>
@@ -474,7 +467,6 @@
     <string name="dv_grado">Grado local</string>
     <string name="dv_ventana">Puntos por ventana</string>
     <string name="dv_calcular">Calcular</string>
-    <string name="dv_no_punto">No se usa: este método trabaja con una tabla de datos.</string>
     <string name="dv_no_respecto">No se usa: este método no deriva respecto a una sola variable.</string>
     <string name="dv_no_orden">No se usa: este método calcula la derivada primera (o las segundas de la hessiana).</string>
     <string name="dv_no_esquema">No se usa: este método siempre emplea diferencias centradas.</string>
@@ -685,8 +677,7 @@
     <string name="mt_campo_variable">Variable</string>
     <string name="mt_mapa_leyenda">Azul: %1$s · Blanco: 0 · Rojo: %2$s</string>
     <string name="mt_mapa_leyenda_positivo">Del claro (%1$s) al oscuro (%2$s)</string>
-    <string name="mt_patron_leyenda">%1$d no nulos de %2$d elementos (densidad %3$s) · bandas %4$d inferior y %5$d superior</string>
-    <string name="mt_visual_reducido">Mostrada en %1$d×%2$d bloques (cada bloque resume varias celdas)</string>
+    <string name="mt_visual_reducido">Mostrada en una cuadrícula de %1$d×%2$d (cada bloque resume varias celdas)</string>
     <string name="dc_metodo">Método</string>
     <string name="dc_residuo">Residuo ‖A − factorización‖∞</string>
     <string name="dc_tiempo">ms</string>
@@ -791,7 +782,7 @@
     <string name="dp_campo_reinicio">Reinicio</string>
     <string name="dp_error_campo">%1$s: %2$s</string>
     <string name="dp_error_linea">Línea %1$d de la lista COO: %2$s</string>
-    <string name="dp_info">A: %1$d×%2$d con %3$d no nulos (densidad %4$s %%), %5$d celdas de memoria; una matriz densa del mismo tamaño necesitaría %6$s celdas.</string>
+    <string name="dp_info">A: %1$d×%2$d · no nulos: %3$d (densidad %4$s %%) · celdas de memoria: %5$d (una matriz densa del mismo tamaño necesitaría %6$s)</string>
     <string name="dp_error_conocido">Error frente a la solución conocida x = (1, …, 1): %1$s</string>
     <string name="dp_tabla_fila">Combinación</string>
     <string name="dp_tabla_residuo">Residuo</string>
@@ -843,7 +834,7 @@
     <string name="nl_tabla_leyenda">◆ menor residuo (la referencia). La discrepancia es ‖x − x◆‖∞/(1 + ‖x◆‖∞).</string>
     <string name="nl_fila_titulo">■ %1$s</string>
     <string name="nl_fila_referencia">■ %1$s ◆</string>
-    <string name="nl_rama_titulo">Rama recorrida (%1$d puntos, muestra de %2$d)</string>
+    <string name="nl_rama_titulo">Rama recorrida (puntos: %1$d; se muestran %2$d)</string>
     <string name="nl_rama_fila">λ = %1$s → %2$s</string>
     <string name="metodo_opt_gradiente">Gradiente (paso de Barzilai-Borwein)</string>
     <string name="metodo_opt_newton">Newton (hessiana numérica)</string>
@@ -944,7 +935,7 @@
     <string name="ot_grafica_pareto">Frente de Pareto: f₂ frente a f₁</string>
     <string name="ot_grafica_sensibilidad">f*(p): el valor mínimo según el parámetro</string>
     <string name="ot_minimos_titulo">Mínimos locales encontrados (de menor a mayor f)</string>
-    <string name="ot_minimo_fila">%1$d. x = %2$s · f = %3$s · %4$d arranques</string>
+    <string name="ot_minimo_fila">%1$d. x = %2$s · f = %3$s · %4$s</string>
     <string name="mt_titulo">Matrices</string>
     <string name="mt_operacion">Operación</string>
     <string name="mt_matriz_a">Matriz A</string>
@@ -958,7 +949,8 @@
     <string name="mt_guardar_matriz">Guardar como variable</string>
     <string name="mt_sin_variables">No hay matrices guardadas que quepan en el editor (hasta 10×10). Crea una en la calculadora: A = [[1,2],[3,4]].</string>
     <string name="mt_solo_a">Esta operación solo usa la matriz A.</string>
-    <string name="mt_ayuda_celdas">Cada celda admite un número o una expresión (1/3, pi/2, una variable).</string>
+    <!-- «1/3» es lo que se escribe en la celda -->
+    <string name="mt_ayuda_celdas" tools:ignore="TypographyFractions">Cada celda admite un número o una expresión (1/3, pi/2, una variable).</string>
     <string name="mt_exponente">Exponente k (entero; negativo: inversa)</string>
     <string name="mt_norma">Norma</string>
     <string name="mt_norma_1">Norma 1 (mayor suma por columnas)</string>
@@ -1094,8 +1086,7 @@
     <string name="ed_ayuda_rk45">Dormand-Prince 5(4): ajusta el paso para cumplir las tolerancias y da la solución en cualquier instante (salida densa).</string>
     <string name="ed_ayuda_adams">Adams-Bashforth: usa los valores de pasos anteriores (una evaluación por paso). Arranca con RK4.</string>
     <string name="ed_ayuda_pc">Predictor-corrector: predice con Adams-Bashforth y corrige con Adams-Moulton del mismo orden (más estable que AB solo).</string>
-    <string name="ed_pasos_fijo">%1$d pasos</string>
-    <string name="ed_pasos_adaptativo">%1$d pasos aceptados y %2$d rechazados</string>
+    <string name="ed_pasos_adaptativo">Pasos aceptados: %1$d · rechazados: %2$d</string>
     <string name="ed_grafica">Solución</string>
     <string name="ed_leyenda_estado">■ %1$s</string>
     <string name="ed_tabla">Tabla de la solución</string>
@@ -1213,7 +1204,6 @@
     <string name="mu_desde">%1$s desde</string>
     <string name="mu_hasta">%1$s hasta</string>
     <string name="mu_limites_ayuda">Los límites de una variable pueden depender de las de arriba (por ejemplo, y hasta x).</string>
-    <string name="mu_puntos">Gauss %1$d puntos</string>
     <string name="mu_tolerancia">Tolerancia relativa</string>
     <string name="mu_calcular">Integrar</string>
     <string name="mu_tabla_mallas">Mallas (subdivisiones por variable, nodos, integral, diferencia)</string>
@@ -1482,4 +1472,127 @@
     <string name="pr_pdf_subtitulo">Semilla %1$d · dificultad %2$s · temas: %3$s · ejercicios: %4$d</string>
     <string name="pr_pdf_instrucciones">Responde con al menos 6 cifras significativas (las raíces y los mínimos, con las que pida la pregunta). Se admite la coma o el punto decimal.</string>
     <string name="pr_pdf_solucion">%1$s (se admite %2$s)</string>
+    <plurals name="rz_traza_filas">
+        <item quantity="one">%1$d iteración</item>
+        <item quantity="other">%1$d iteraciones</item>
+    </plurals>
+    <plurals name="rz_raices_filas">
+        <item quantity="one">%1$d raíz</item>
+        <item quantity="other">%1$d raíces</item>
+    </plurals>
+    <plurals name="ed_pasos_fijo">
+        <item quantity="one">%1$d paso</item>
+        <item quantity="other">%1$d pasos</item>
+    </plurals>
+    <plurals name="mu_puntos">
+        <item quantity="one">Gauss %1$d punto</item>
+        <item quantity="other">Gauss %1$d puntos</item>
+    </plurals>
+    <plurals name="ot_arranques">
+        <item quantity="one">%1$d arranque</item>
+        <item quantity="other">%1$d arranques</item>
+    </plurals>
+    <plurals name="mt_patron_leyenda">
+        <item quantity="one">%1$d no nulo de %2$d elementos (densidad %3$s) · bandas %4$d inferior y %5$d superior</item>
+        <item quantity="other">%1$d no nulos de %2$d elementos (densidad %3$s) · bandas %4$d inferior y %5$d superior</item>
+    </plurals>
+    <string name="tecla_abre">abre paréntesis</string>
+    <string name="tecla_cierra">cierra paréntesis</string>
+    <string name="tecla_por">por</string>
+    <string name="tecla_entre">entre</string>
+    <string name="tecla_suma">más</string>
+    <string name="tecla_resta">menos</string>
+    <string name="tecla_punto">punto decimal</string>
+    <string name="tecla_coma">coma</string>
+    <string name="tecla_potencia">elevado a</string>
+    <string name="tecla_factorial">factorial</string>
+    <string name="tecla_porcentaje">por ciento</string>
+    <string name="tecla_igual">igual (definir)</string>
+    <string name="calc_mas_opciones">Más opciones</string>
+    <string name="mt_contador_menos">%1$s: una menos</string>
+    <string name="mt_contador_mas">%1$s: una más</string>
+    <string name="gr_acercar">Acercar</string>
+    <string name="gr_alejar">Alejar</string>
+    <string name="fn_sin">Seno (en radianes o en grados, según la unidad del proyecto)</string>
+    <string name="fn_cos">Coseno</string>
+    <string name="fn_tan">Tangente; en un polo da error</string>
+    <string name="fn_asin">Arco seno; fuera de [−1, 1] da un complejo</string>
+    <string name="fn_acos">Arco coseno; fuera de [−1, 1] da un complejo</string>
+    <string name="fn_atan">Arco tangente</string>
+    <string name="fn_atan2">Ángulo del punto (x, y) en (−π, π], con el cuadrante correcto</string>
+    <string name="fn_deg">Pasa de radianes a grados</string>
+    <string name="fn_rad">Pasa de grados a radianes</string>
+    <string name="fn_hypot">√(x² + y²) sin desbordar</string>
+    <string name="fn_sinh">Seno hiperbólico</string>
+    <string name="fn_cosh">Coseno hiperbólico</string>
+    <string name="fn_tanh">Tangente hiperbólica</string>
+    <string name="fn_asinh">Argumento del seno hiperbólico</string>
+    <string name="fn_acosh">Argumento del coseno hiperbólico</string>
+    <string name="fn_atanh">Argumento de la tangente hiperbólica</string>
+    <string name="fn_sqrt">Raíz cuadrada; de un negativo da un complejo</string>
+    <string name="fn_cbrt">Raíz cúbica real (también de negativos)</string>
+    <string name="fn_root">Raíz n-ésima: root(−8, 3) = −2</string>
+    <string name="fn_pow">Potencia x^y</string>
+    <string name="fn_exp">Exponencial e^x</string>
+    <string name="fn_ln">Logaritmo neperiano</string>
+    <string name="fn_log">Logaritmo en base 10, o en base b con log(x, b)</string>
+    <string name="fn_log2">Logaritmo en base 2</string>
+    <string name="fn_abs">Valor absoluto (módulo de un complejo)</string>
+    <string name="fn_sign">Signo: −1, 0 o 1</string>
+    <string name="fn_re">Parte real</string>
+    <string name="fn_im">Parte imaginaria</string>
+    <string name="fn_conj">Conjugado</string>
+    <string name="fn_arg">Argumento (ángulo) de un complejo</string>
+    <string name="fn_floor">Redondeo hacia abajo</string>
+    <string name="fn_ceil">Redondeo hacia arriba</string>
+    <string name="fn_round">Redondeo al entero más próximo (los empates, lejos del cero)</string>
+    <string name="fn_trunc">Quita los decimales (hacia el cero)</string>
+    <string name="fn_mod">Resto con el signo del divisor</string>
+    <string name="fn_rem">Resto con el signo del dividendo</string>
+    <string name="fn_max">El mayor de los argumentos</string>
+    <string name="fn_min">El menor de los argumentos</string>
+    <string name="fn_fact">Factorial n! (también se escribe n!)</string>
+    <string name="fn_ncr">Combinaciones de n elementos tomados de k en k</string>
+    <string name="fn_npr">Variaciones de n elementos tomados de k en k</string>
+    <string name="fn_det">Determinante de una matriz cuadrada</string>
+    <string name="fn_trace">Traza: suma de la diagonal</string>
+    <string name="fn_rank">Rango numérico (por la SVD)</string>
+    <string name="fn_cond">Número de condición (2 por omisión; p = 1, 2 o 0 para ∞)</string>
+    <string name="fn_matnorm">Norma de una matriz (Frobenius por omisión; p = 1, 2 o 0 para ∞)</string>
+    <string name="fn_pi">El número π</string>
+    <string name="fn_e">El número e, base de los logaritmos neperianos</string>
+    <string name="fn_i">La unidad imaginaria</string>
+    <string name="grupo_matrices">Matrices</string>
+    <string name="grupo_constantes">Constantes</string>
+    <string name="bus_en_modulo">En %1$s</string>
+    <string name="bus_variable">variable</string>
+    <string name="bus_funcion_propia">Función tuya</string>
+    <string name="barra_volver">Volver</string>
+    <string name="barra_calculadora">Calculadora</string>
+    <string name="barra_variables">Variables</string>
+    <string name="barra_funciones">Funciones</string>
+    <string name="barra_modulos">Módulos</string>
+    <string name="barra_buscar">Buscar</string>
+    <string name="barra_nivel_de">Nivel de uso: %1$s</string>
+    <string name="barra_mas">Más</string>
+    <string name="modo_historial_corto">Hist.</string>
+    <string name="icono_teclado">⌨</string>
+    <string name="bus_titulo">Buscar</string>
+    <string name="bus_pista">Módulo, método, función o variable</string>
+    <string name="bus_borrar">Borrar</string>
+    <string name="bus_explicacion">Escribe lo que buscas: un módulo («integrales»), un método («simpson», «rk4»), una función de la calculadora («raíz», «det») o una de tus variables. Sin importar mayúsculas ni tildes.</string>
+    <string name="bus_nada">No hay nada con «%1$s».</string>
+    <string name="bus_afinar">Y %1$s resultados más: escribe algo más para afinar.</string>
+    <string name="bus_mas_niveles">Hay %1$s resultados más en niveles por encima de %2$s.</string>
+    <string name="bus_mostrar">Mostrarlos</string>
+    <string name="bus_tipo_modulos">Módulos</string>
+    <string name="bus_tipo_metodos">Métodos</string>
+    <string name="bus_tipo_funciones">Funciones de la calculadora</string>
+    <string name="bus_tipo_mias">Tus variables y funciones</string>
+    <string name="bus_tipo_ayuda">Ayuda</string>
+    <string name="bus_insertar">Insertar</string>
+    <string name="bus_abrir">Abrir</string>
+    <string name="barra_calculadora_corto">Calc.</string>
+    <string name="modo_historial_activo">historial activado</string>
+    <string name="modo_historial_inactivo">historial desactivado: solo el último resultado</string>
 </resources>

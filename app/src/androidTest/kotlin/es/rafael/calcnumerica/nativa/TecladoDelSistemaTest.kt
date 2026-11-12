@@ -1,0 +1,48 @@
+package es.rafael.calcnumerica.nativa
+
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+
+/**
+ * Con el teclado del sistema abierto (los campos de los módulos lo usan), la ventana NO se desplaza (`adjustResize`) y el campo en el que se
+ * escribe queda por encima del teclado. Hallado en la fase 15B: en Android 7 la ventana entera subía (`adjustPan`) y parte de la pantalla quedaba
+ * fuera.
+ */
+@RunWith(AndroidJUnit4::class)
+class TecladoDelSistemaTest {
+    private val regla = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val cadena: RuleChain = RuleChain.outerRule(SesionLimpia(conTeclado = true)).around(regla)
+
+    @Test
+    fun elCampoEnElQueSeEscribeQuedaPorEncimaDelTeclado() {
+        regla.onNodeWithTag("boton_modulos").performClick()
+        regla.onNodeWithTag("modulo_raices").performScrollTo().performClick()
+        val campo = regla.onNodeWithTag("rz_max_iter")
+        campo.performScrollTo().performClick()
+        campo.performTextInput("0")
+        regla.waitForIdle()
+        val vista = regla.activity.window.decorView
+        val inserciones = ViewCompat.getRootWindowInsets(vista)
+        assumeTrue("el emulador no muestra teclado", inserciones?.isVisible(WindowInsetsCompat.Type.ime()) == true)
+        val teclado = inserciones!!.getInsets(WindowInsetsCompat.Type.ime()).bottom
+        Thread.sleep(1500) // la animación del teclado
+        regla.waitForIdle()
+        val r = campo.fetchSemanticsNode().boundsInWindow
+        assertTrue("la ventana se ha desplazado (adjustPan): el campo está en $r", r.top >= 0f)
+        assertTrue("el campo ($r) queda detrás del teclado (que empieza en ${vista.height - teclado})", r.bottom <= vista.height - teclado + 1f)
+    }
+}

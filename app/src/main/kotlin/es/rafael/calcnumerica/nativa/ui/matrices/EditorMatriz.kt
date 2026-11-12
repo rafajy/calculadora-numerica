@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.matrices
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -65,13 +67,15 @@ private fun CeldaMatriz(texto: String, ancho: androidx.compose.ui.unit.Dp, error
 /** Un contador de filas o columnas: «Filas [−] 3 [+]». */
 @Composable
 private fun Contador(etiqueta: String, valor: Int, minimo: Int, maximo: Int, prefijo: String, onCambio: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val menos = stringResource(R.string.mt_contador_menos, etiqueta)
+    val mas = stringResource(R.string.mt_contador_mas, etiqueta)
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(etiqueta, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(end = 4.dp))
-        TextButton(onClick = { onCambio(valor - 1) }, enabled = valor > minimo, modifier = Modifier.width(40.dp).testTag("${prefijo}_menos"), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+        TextButton(onClick = { onCambio(valor - 1) }, enabled = valor > minimo, modifier = Modifier.width(40.dp).testTag("${prefijo}_menos").semantics { contentDescription = menos }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
             Text(stringResource(R.string.mt_menos), fontSize = 18.sp)
         }
         Text(valor.toString(), style = EstiloNumerico.copy(fontSize = 15.sp), modifier = Modifier.testTag("${prefijo}_valor"))
-        TextButton(onClick = { onCambio(valor + 1) }, enabled = valor < maximo, modifier = Modifier.width(40.dp).testTag("${prefijo}_mas"), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+        TextButton(onClick = { onCambio(valor + 1) }, enabled = valor < maximo, modifier = Modifier.width(40.dp).testTag("${prefijo}_mas").semantics { contentDescription = mas }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
             Text(stringResource(R.string.mt_mas), fontSize = 18.sp)
         }
     }

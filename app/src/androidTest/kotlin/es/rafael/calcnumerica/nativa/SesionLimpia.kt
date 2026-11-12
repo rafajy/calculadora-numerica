@@ -1,6 +1,8 @@
 package es.rafael.calcnumerica.nativa
 
+import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import es.rafael.calcnumerica.core.common.Nivel
 import org.junit.rules.TestRule
 import org.junit.runner.Description
@@ -13,12 +15,28 @@ import org.junit.runners.model.Statement
  *
  * El proyecto empieza en el [nivel] pedido: Avanzado por omisión, para que las pruebas de cada módulo vean todos sus métodos (una instalación
  * nueva de verdad empieza en Simple; eso lo prueban `NivelesUiTest` y `MigracionesTest`).
+ *
+ * Sin [conTeclado], el teclado del sistema se desactiva durante la prueba (como en un móvil con teclado físico): escribir en un campo de prueba lo
+ * abriría en algunas versiones (Android 7) y, como la app encoge por encima de él, taparía lo que la prueba va a tocar después. El comportamiento
+ * con el teclado abierto lo prueba `TecladoDelSistemaTest`. Al terminar se deja como estaba.
  */
-class SesionLimpia(private val nivel: Nivel = Nivel.AVANZADO) : TestRule {
+class SesionLimpia(private val nivel: Nivel = Nivel.AVANZADO, private val conTeclado: Boolean = false) : TestRule {
     override fun apply(base: Statement, description: Description): Statement = object : Statement() {
         override fun evaluate() {
-            ApplicationProvider.getApplicationContext<CalculadoraApp>().reiniciarSesionParaPruebas(nivel)
-            base.evaluate()
+            val teclados = shell("ime list -s").lines().map { it.trim() }.filter { it.isNotEmpty() }
+            if (!conTeclado) for (t in teclados) shell("ime disable $t")
+            try {
+                ApplicationProvider.getApplicationContext<CalculadoraApp>().reiniciarSesionParaPruebas(nivel)
+                base.evaluate()
+            } finally {
+                if (!conTeclado) {
+                    for (t in teclados) shell("ime enable $t")
+                    teclados.firstOrNull()?.let { shell("ime set $it") }
+                }
+            }
         }
     }
+
+    private fun shell(orden: String): String =
+        ParcelFileDescriptor.AutoCloseInputStream(InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(orden)).use { it.readBytes().toString(Charsets.UTF_8) }
 }

@@ -3,6 +3,15 @@ package es.rafael.calcnumerica.nativa.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
+import androidx.navigation.NavType
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.navArgument
+import es.rafael.calcnumerica.nativa.ui.busqueda.BusquedaScreen
+import es.rafael.calcnumerica.nativa.ui.componentes.LocalNavegacion
+import es.rafael.calcnumerica.nativa.ui.componentes.LocalSeccion
+import es.rafael.calcnumerica.nativa.ui.componentes.Navegacion
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionApp
 import es.rafael.calcnumerica.core.common.Nivel
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
@@ -103,6 +112,18 @@ object Rutas {
     const val AJUSTES = RUTA_AJUSTES
     const val AYUDA = RUTA_AYUDA
     const val ESPECIALIZADOS = RUTA_ESPECIALIZADOS
+    const val FUNCIONES = "funciones"
+    const val BUSQUEDA = "busqueda"
+}
+
+/** La sección de la barra que corresponde a una ruta (la de la pantalla abierta). */
+private fun seccionDe(ruta: String?): SeccionApp = when (ruta) {
+    Rutas.CALCULADORA -> SeccionApp.CALCULADORA
+    Rutas.VARIABLES -> SeccionApp.VARIABLES
+    Rutas.FUNCIONES -> SeccionApp.FUNCIONES
+    Rutas.CATALOGO -> SeccionApp.MODULOS
+    Rutas.BUSQUEDA -> SeccionApp.BUSCAR
+    else -> SeccionApp.OTRA
 }
 
 /**
@@ -114,8 +135,31 @@ object Rutas {
 fun AppNav(navController: NavHostController = rememberNavController()) {
     val app = LocalContext.current.applicationContext as CalculadoraApp
     val activo by app.sesion.proyectoActivo.collectAsState()
-    val abrir: (String) -> Unit = { ruta -> if (ruta == Rutas.CALCULADORA) navController.popBackStack(Rutas.CALCULADORA, false) else navController.navigate(ruta) }
-    CompositionLocalProvider(LocalNivel provides activo.nivel) {
+    val alcance = rememberCoroutineScope()
+    // ir a una pantalla: a la calculadora se vuelve; a otra, si ya está abierta debajo se vuelve a ella (no se apila otra vez) y si no, se abre
+    val abrir: (String) -> Unit = { ruta ->
+        if (ruta == Rutas.CALCULADORA) {
+            navController.popBackStack(Rutas.CALCULADORA, false)
+        } else {
+            navController.navigate(ruta) {
+                launchSingleTop = true
+                popUpTo(ruta) { inclusive = false }
+            }
+        }
+    }
+    val navegacion = remember(navController) {
+        Navegacion(
+            calculadora = { abrir(Rutas.CALCULADORA) },
+            variables = { abrir(Rutas.VARIABLES) },
+            funciones = { abrir(Rutas.FUNCIONES) },
+            modulos = { abrir(Rutas.CATALOGO) },
+            buscar = { abrir(Rutas.BUSQUEDA) },
+            nivel = { n -> alcance.launch { app.sesion.cambiarNivel(n) } },
+            ajustes = { abrir(Rutas.AJUSTES) },
+        )
+    }
+    val actual by navController.currentBackStackEntryAsState()
+    CompositionLocalProvider(LocalNivel provides activo.nivel, LocalNavegacion provides navegacion, LocalSeccion provides seccionDe(actual?.destination?.route)) {
         Destinos(navController, app, activo.nombre.ifEmpty { null }, abrir)
     }
 }
@@ -145,8 +189,12 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
         composable(Rutas.AJUSTES) {
             AjustesScreen(onVolver = { navController.popBackStack() })
         }
-        composable(Rutas.AYUDA) {
+        composable(
+            "${Rutas.AYUDA}?seccion={seccion}",
+            arguments = listOf(navArgument("seccion") { type = NavType.StringType; nullable = true; defaultValue = null }),
+        ) { entrada ->
             AyudaScreen(
+                seccion = entrada.arguments?.getString("seccion"),
                 onVolver = { navController.popBackStack() },
                 onProbar = { texto ->
                     app.sesion.pedirInsercion(texto)
@@ -231,8 +279,26 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
                 onGrafica = { navController.navigate(Rutas.GRAFICOS) }, // «Gráfica» abre el módulo Gráficos con la función
             )
         }
+        composable(Rutas.FUNCIONES) {
+            VariablesFuncionesScreen(
+                onVolver = { navController.popBackStack() },
+                onInsertado = { navController.popBackStack(Rutas.CALCULADORA, false) },
+                onGrafica = { navController.navigate(Rutas.GRAFICOS) },
+                pestanaInicial = 1,
+            )
+        }
+        composable(Rutas.BUSQUEDA) {
+            BusquedaScreen(
+                onVolver = { navController.popBackStack() },
+                onAbrir = abrir,
+                onInsertar = { texto ->
+                    app.sesion.pedirInsercion(texto)
+                    abrir(Rutas.CALCULADORA)
+                },
+            )
+        }
         composable(Rutas.DIAGNOSTICO) {
-            DiagnosticoScreen(onEntorno = { navController.navigate(Rutas.ENTORNO) })
+            DiagnosticoScreen(onEntorno = { navController.navigate(Rutas.ENTORNO) }, onVolver = { navController.popBackStack() })
         }
         composable(Rutas.ENTORNO) {
             EntornoScreen(onVolver = { navController.popBackStack() })

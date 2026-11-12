@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.optimizacion
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.Formularios
+import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.dominio.Niveles
 import es.rafael.calcnumerica.nativa.ui.LocalNivel
 import es.rafael.calcnumerica.nativa.ui.delNivel
@@ -29,7 +32,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,6 +72,7 @@ import java.util.Locale
 @Composable
 fun OptimizacionScreen(onVolver: () -> Unit, viewModel: OptimizacionViewModel = viewModelConSesion { OptimizacionViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
+    RecordarFormulario(estado.entrada, Formularios.OPTIMIZACION, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
     OptimizacionContenido(
         estado = estado, onEntrada = viewModel::cambiar, onEjemplo = viewModel::cargarEjemplo, onCalcular = viewModel::calcular, onCancelar = viewModel::cancelar,
         onVolver = onVolver, guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
@@ -103,10 +107,7 @@ fun OptimizacionContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_optimizacion"),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.ot_titulo)) },
-                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
-            )
+            CabeceraModulo(stringResource(R.string.ot_titulo), onVolver = onVolver)
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -218,7 +219,7 @@ private fun Resultados(s: SalidaOptimizacion.Terminada, guardar: AccionGuardar?)
         Column(Modifier.padding(top = 4.dp).testTag("ot_minimos")) {
             Text(stringResource(R.string.ot_minimos_titulo), style = MaterialTheme.typography.titleSmall)
             for ((i, min) in m.minimos.withIndex()) {
-                Text(stringResource(R.string.ot_minimo_fila, i + 1, min.x.joinToString(", ", "(", ")") { it.conCifras(6) }, min.fx.conCifras(4), min.veces), style = EstiloNumerico.copy(fontSize = 12.sp))
+                Text(stringResource(R.string.ot_minimo_fila, i + 1, min.x.joinToString(", ", "(", ")") { it.conCifras(6) }, min.fx.conCifras(4), pluralStringResource(R.plurals.ot_arranques, min.veces, min.veces)), style = EstiloNumerico.copy(fontSize = 12.sp))
             }
         }
     }

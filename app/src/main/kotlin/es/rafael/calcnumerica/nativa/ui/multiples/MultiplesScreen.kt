@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.multiples
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.Formularios
+import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.ui.paraInforme
 import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
 import es.rafael.calcnumerica.nativa.informes.DatosInforme
@@ -23,12 +26,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,6 +48,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 @Composable
 fun MultiplesScreen(onVolver: () -> Unit, viewModel: MultiplesViewModel = viewModelConSesion { MultiplesViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
+    RecordarFormulario(estado.entrada, Formularios.MULTIPLES, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
     MultiplesContenido(
         estado = estado,
         onEntrada = viewModel::cambiar,
@@ -90,10 +94,7 @@ fun MultiplesContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_multiples"),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.mu_titulo)) },
-                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
-            )
+            CabeceraModulo(stringResource(R.string.mu_titulo), onVolver = onVolver)
         },
     ) { relleno ->
         Column(
@@ -133,7 +134,7 @@ fun MultiplesContenido(
             }
             Text(stringResource(R.string.mu_limites_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (p in intArrayOf(3, 5)) FilterChip(selected = e.puntos == p, onClick = { onEntrada(e.copy(puntos = p)) }, label = { Text(stringResource(R.string.mu_puntos, p), fontSize = 12.sp) }, modifier = Modifier.testTag("mu_puntos_$p"))
+                for (p in intArrayOf(3, 5)) FilterChip(selected = e.puntos == p, onClick = { onEntrada(e.copy(puntos = p)) }, label = { Text(pluralStringResource(R.plurals.mu_puntos, p, p), fontSize = 12.sp) }, modifier = Modifier.testTag("mu_puntos_$p"))
             }
             CampoTexto(
                 etiqueta = stringResource(R.string.mu_tolerancia), valor = e.tolRel, etiquetaTest = "mu_tolerancia",

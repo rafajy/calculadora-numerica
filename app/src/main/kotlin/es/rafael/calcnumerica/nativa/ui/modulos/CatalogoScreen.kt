@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.modulos
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,7 +17,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -48,10 +48,7 @@ fun CatalogoScreen(
     Scaffold(
         modifier = modifier.testTag("pantalla_catalogo"),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.cat_titulo)) },
-                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
-            )
+            CabeceraModulo(stringResource(R.string.cat_titulo), onVolver = onVolver)
         },
     ) { relleno ->
         // Son ~30 filas: una columna con desplazamiento (no perezosa) mantiene todas accesibles a las pruebas.

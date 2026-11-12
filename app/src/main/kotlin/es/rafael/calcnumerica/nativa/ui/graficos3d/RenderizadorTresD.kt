@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.graficos3d
 
 import android.graphics.Canvas
+import androidx.core.graphics.withClip
 import android.graphics.Paint
 import android.graphics.Path
 import android.os.Build
@@ -27,9 +28,7 @@ object RenderizadorTresD {
         canvas: Canvas, superficie: Fotograma3D?, curva: FotogramaCurva3D?, ancho: Float, alto: Float, densidad: Float, tema: TemaGrafico,
         formato: (Double) -> String,
     ) {
-        canvas.save()
-        canvas.clipRect(0f, 0f, ancho, alto)
-        try {
+        canvas.withClip(0f, 0f, ancho, alto) {
             canvas.drawColor(tema.fondo)
             val s = 0.5f * min(ancho, alto) / SEMIANCHO
             val cx = ancho / 2
@@ -52,8 +51,6 @@ object RenderizadorTresD {
                 val t = e.texto ?: e.valor?.let(formato) ?: continue
                 canvas.drawText(t, cx + s * e.x, cy - s * e.y + texto.textSize / 3, texto)
             }
-        } finally {
-            canvas.restore()
         }
     }
 

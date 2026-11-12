@@ -7,6 +7,12 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -38,7 +44,12 @@ class MainActivity : ComponentActivity() {
             }
             CalculadoraTheme(oscuro = oscuro) {
                 EscalaInterfaz(ajustes.escala) {
-                    AppNav()
+                    // las etiquetas de prueba se ven como identificadores: así las pruebas de caja negra (`:flujo`, UiAutomator) encuentran cada elemento
+                    // con el teclado del sistema abierto la app se encoge por encima de él (`adjustResize`); lo que consume aquí ya no lo vuelve a
+                    // sumar cada pantalla (su margen de la barra de navegación queda dentro del teclado)
+                    Box(Modifier.fillMaxSize().imePadding().semantics { testTagsAsResourceId = true }) {
+                        AppNav()
+                    }
                 }
             }
         }

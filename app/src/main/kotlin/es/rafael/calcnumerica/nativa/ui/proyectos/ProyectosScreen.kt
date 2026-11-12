@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.proyectos
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import android.content.ContentResolver
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,7 +23,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -157,10 +157,7 @@ fun ProyectosContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_proyectos"),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.proy_titulo)) },
-                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
-            )
+            CabeceraModulo(stringResource(R.string.proy_titulo), onVolver = onVolver)
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

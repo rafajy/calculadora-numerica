@@ -49,7 +49,14 @@ object DisposicionTeclado {
     const val FILAS_CIENTIFICAS = 2
 
     private fun f(nombre: String) = Tecla(nombre, AccionTecla.Insertar("$nombre("))
-    private fun s(texto: String) = Tecla(texto, AccionTecla.Insertar(texto))
+    private fun s(texto: String) = Tecla(texto, AccionTecla.Insertar(texto), DESCRIPCION_SIMBOLO[texto])
+
+    /** Lo que TalkBack dice de las teclas que son solo un símbolo. */
+    private val DESCRIPCION_SIMBOLO: Map<String, Int> = mapOf(
+        "(" to R.string.tecla_abre, ")" to R.string.tecla_cierra, "×" to R.string.tecla_por, "÷" to R.string.tecla_entre, "+" to R.string.tecla_suma,
+        "−" to R.string.tecla_resta, "." to R.string.tecla_punto, "," to R.string.tecla_coma, "^" to R.string.tecla_potencia, "!" to R.string.tecla_factorial,
+        "%" to R.string.tecla_porcentaje, "=" to R.string.tecla_igual,
+    )
 
     private val familias: Map<FamiliaTeclas, List<List<Tecla>>> = mapOf(
         FamiliaTeclas.TRIG to listOf(

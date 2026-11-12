@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.edo
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.Formularios
+import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.dominio.Niveles
 import es.rafael.calcnumerica.nativa.ui.LocalNivel
 import es.rafael.calcnumerica.nativa.ui.delNivel
@@ -38,7 +41,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,6 +72,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 @Composable
 fun EdoScreen(onVolver: () -> Unit, viewModel: EdoViewModel = viewModelConSesion { EdoViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
+    RecordarFormulario(estado.entrada, Formularios.EDO, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
     EdoContenido(
         estado = estado,
         onEntrada = viewModel::cambiar,
@@ -107,10 +111,7 @@ fun EdoContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_edo"),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.ed_titulo)) },
-                navigationIcon = { TextButton(onClick = onVolver, modifier = Modifier.testTag("boton_volver")) { Text(stringResource(R.string.accion_volver)) } },
-            )
+            CabeceraModulo(stringResource(R.string.ed_titulo), onVolver = onVolver)
         },
     ) { relleno ->
         Column(
@@ -216,7 +217,7 @@ private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?) {
         return
     }
     Text(
-        if (Integrador.esAdaptativo(s.metodo)) stringResource(R.string.ed_pasos_adaptativo, p.pasos, p.rechazados) else stringResource(R.string.ed_pasos_fijo, p.pasos),
+        if (Integrador.esAdaptativo(s.metodo)) stringResource(R.string.ed_pasos_adaptativo, p.pasos, p.rechazados) else pluralStringResource(R.plurals.ed_pasos_fijo, p.pasos.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), p.pasos),
         style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ed_pasos"),
     )
     p.eventos?.let { t ->

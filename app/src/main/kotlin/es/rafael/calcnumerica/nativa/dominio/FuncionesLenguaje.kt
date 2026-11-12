@@ -1,0 +1,90 @@
+package es.rafael.calcnumerica.nativa.dominio
+
+import androidx.annotation.StringRes
+import es.rafael.calcnumerica.nativa.R
+
+/** Los grupos de funciones (los mismos que las pestañas del teclado, más «Matrices»). */
+enum class GrupoFuncion(@StringRes val nombre: Int) {
+    TRIG(R.string.familia_trig),
+    HIPERB(R.string.familia_hiperb),
+    POT_LOG(R.string.familia_pot_log),
+    COMPLEJOS(R.string.familia_complejos),
+    ENTEROS(R.string.familia_enteros),
+    COMBIN(R.string.familia_combin),
+    MATRICES(R.string.grupo_matrices),
+    CONSTANTES(R.string.grupo_constantes),
+}
+
+/**
+ * Una función (o constante) del lenguaje de la calculadora (SPEC §3): su [nombre], lo que se inserta al elegirla ([insertar]), cómo se escribe
+ * ([firma]), qué hace ([descripcion]) y un [ejemplo] con lo que se ve al calcularlo ([resultado]). `FuncionesLenguajeTest` exige que estén las 46
+ * de SPEC y que cada ejemplo dé su resultado.
+ */
+data class FuncionLenguaje(
+    val nombre: String,
+    val grupo: GrupoFuncion,
+    val firma: String,
+    @StringRes val descripcion: Int,
+    val ejemplo: String,
+    val resultado: String,
+    val insertar: String = "$nombre(",
+)
+
+object FuncionesLenguaje {
+    private fun f(n: String, g: GrupoFuncion, firma: String, d: Int, ej: String, res: String) = FuncionLenguaje(n, g, firma, d, ej, res)
+
+    val TODAS: List<FuncionLenguaje> = listOf(
+        f("sin", GrupoFuncion.TRIG, "sin(x)", R.string.fn_sin, "sin(0)", "0"),
+        f("cos", GrupoFuncion.TRIG, "cos(x)", R.string.fn_cos, "cos(0)", "1"),
+        f("tan", GrupoFuncion.TRIG, "tan(x)", R.string.fn_tan, "tan(0)", "0"),
+        f("asin", GrupoFuncion.TRIG, "asin(x)", R.string.fn_asin, "asin(1)", "1,5707963267948966"),
+        f("acos", GrupoFuncion.TRIG, "acos(x)", R.string.fn_acos, "acos(1)", "0"),
+        f("atan", GrupoFuncion.TRIG, "atan(x)", R.string.fn_atan, "atan(1)", "0,7853981633974483"),
+        f("atan2", GrupoFuncion.TRIG, "atan2(y, x)", R.string.fn_atan2, "atan2(1, 1)", "0,7853981633974483"),
+        f("deg", GrupoFuncion.TRIG, "deg(x)", R.string.fn_deg, "deg(pi)", "180"),
+        f("rad", GrupoFuncion.TRIG, "rad(x)", R.string.fn_rad, "rad(180)", "3,141592653589793"),
+        f("hypot", GrupoFuncion.TRIG, "hypot(x, y)", R.string.fn_hypot, "hypot(3, 4)", "5"),
+        f("sinh", GrupoFuncion.HIPERB, "sinh(x)", R.string.fn_sinh, "sinh(0)", "0"),
+        f("cosh", GrupoFuncion.HIPERB, "cosh(x)", R.string.fn_cosh, "cosh(0)", "1"),
+        f("tanh", GrupoFuncion.HIPERB, "tanh(x)", R.string.fn_tanh, "tanh(0)", "0"),
+        f("asinh", GrupoFuncion.HIPERB, "asinh(x)", R.string.fn_asinh, "asinh(0)", "0"),
+        f("acosh", GrupoFuncion.HIPERB, "acosh(x)", R.string.fn_acosh, "acosh(1)", "0"),
+        f("atanh", GrupoFuncion.HIPERB, "atanh(x)", R.string.fn_atanh, "atanh(0)", "0"),
+        f("sqrt", GrupoFuncion.POT_LOG, "sqrt(x)", R.string.fn_sqrt, "sqrt(16)", "4"),
+        f("cbrt", GrupoFuncion.POT_LOG, "cbrt(x)", R.string.fn_cbrt, "cbrt(-27)", "-3"),
+        f("root", GrupoFuncion.POT_LOG, "root(x, n)", R.string.fn_root, "root(16, 4)", "2"),
+        f("pow", GrupoFuncion.POT_LOG, "pow(x, y)", R.string.fn_pow, "pow(2, 10)", "1024"),
+        f("exp", GrupoFuncion.POT_LOG, "exp(x)", R.string.fn_exp, "exp(0)", "1"),
+        f("ln", GrupoFuncion.POT_LOG, "ln(x)", R.string.fn_ln, "ln(1)", "0"),
+        f("log", GrupoFuncion.POT_LOG, "log(x) · log(x, b)", R.string.fn_log, "log(1000)", "3"),
+        f("log2", GrupoFuncion.POT_LOG, "log2(x)", R.string.fn_log2, "log2(8)", "3"),
+        f("abs", GrupoFuncion.POT_LOG, "abs(x)", R.string.fn_abs, "abs(-3)", "3"),
+        f("sign", GrupoFuncion.POT_LOG, "sign(x)", R.string.fn_sign, "sign(-5)", "-1"),
+        f("re", GrupoFuncion.COMPLEJOS, "re(z)", R.string.fn_re, "re(3 + 4i)", "3"),
+        f("im", GrupoFuncion.COMPLEJOS, "im(z)", R.string.fn_im, "im(3 + 4i)", "4"),
+        f("conj", GrupoFuncion.COMPLEJOS, "conj(z)", R.string.fn_conj, "conj(1 + 2i)", "1 − 2i"),
+        f("arg", GrupoFuncion.COMPLEJOS, "arg(z)", R.string.fn_arg, "arg(i)", "1,5707963267948966"),
+        f("floor", GrupoFuncion.ENTEROS, "floor(x)", R.string.fn_floor, "floor(2.7)", "2"),
+        f("ceil", GrupoFuncion.ENTEROS, "ceil(x)", R.string.fn_ceil, "ceil(2.1)", "3"),
+        f("round", GrupoFuncion.ENTEROS, "round(x)", R.string.fn_round, "round(2.5)", "3"),
+        f("trunc", GrupoFuncion.ENTEROS, "trunc(x)", R.string.fn_trunc, "trunc(-2.7)", "-2"),
+        f("mod", GrupoFuncion.ENTEROS, "mod(a, b)", R.string.fn_mod, "mod(-7, 3)", "2"),
+        f("rem", GrupoFuncion.ENTEROS, "rem(a, b)", R.string.fn_rem, "rem(-7, 3)", "-1"),
+        f("max", GrupoFuncion.ENTEROS, "max(a, b)", R.string.fn_max, "max(2, 7)", "7"),
+        f("min", GrupoFuncion.ENTEROS, "min(a, b)", R.string.fn_min, "min(2, 7)", "2"),
+        f("fact", GrupoFuncion.COMBIN, "fact(n) · n!", R.string.fn_fact, "fact(5)", "120"),
+        f("nCr", GrupoFuncion.COMBIN, "nCr(n, k)", R.string.fn_ncr, "nCr(5, 2)", "10"),
+        f("nPr", GrupoFuncion.COMBIN, "nPr(n, k)", R.string.fn_npr, "nPr(5, 2)", "20"),
+        f("det", GrupoFuncion.MATRICES, "det(A)", R.string.fn_det, "det([[1, 2], [3, 4]])", "-2"),
+        f("trace", GrupoFuncion.MATRICES, "trace(A)", R.string.fn_trace, "trace([[1, 2], [3, 4]])", "5"),
+        f("rank", GrupoFuncion.MATRICES, "rank(A)", R.string.fn_rank, "rank([[1, 2], [2, 4]])", "1"),
+        f("cond", GrupoFuncion.MATRICES, "cond(A) · cond(A, p)", R.string.fn_cond, "cond([[2, 0], [0, 1]])", "2"),
+        f("matnorm", GrupoFuncion.MATRICES, "matnorm(A) · matnorm(A, p)", R.string.fn_matnorm, "matnorm([[3, 4]])", "5"),
+        FuncionLenguaje("pi", GrupoFuncion.CONSTANTES, "pi · π", R.string.fn_pi, "pi", "3,141592653589793", insertar = "π"),
+        FuncionLenguaje("e", GrupoFuncion.CONSTANTES, "e", R.string.fn_e, "e", "2,718281828459045", insertar = "e"),
+        FuncionLenguaje("i", GrupoFuncion.CONSTANTES, "i", R.string.fn_i, "i^2", "-1", insertar = "i"),
+    )
+
+    /** Las de un grupo, en orden. */
+    fun de(grupo: GrupoFuncion): List<FuncionLenguaje> = TODAS.filter { it.grupo == grupo }
+}
