@@ -41,7 +41,7 @@ enum class FamiliaTeclas(@StringRes val nombre: Int, @StringRes val corto: Int, 
     POT_LOG(R.string.familia_pot_log, R.string.familia_pot_log, "pot_log"),
     COMPLEJOS(R.string.familia_complejos, R.string.pestana_complejos, "complejos"),
     ENTEROS(R.string.familia_enteros, R.string.familia_enteros, "enteros"),
-    COMBIN(R.string.familia_combin, R.string.familia_combin, "combin"),
+    ESTAD(R.string.familia_estadistica, R.string.pestana_estadistica, "estad"),
     MATRICES(R.string.grupo_matrices, R.string.grupo_matrices, "matrices"),
     POLINOMIOS(R.string.familia_polinomios, R.string.pestana_polinomios, "polinomios"),
     MIS_FX(R.string.familia_mis_fx, R.string.familia_mis_fx, "mis_fx"),
@@ -90,13 +90,14 @@ object DisposicionTeclado {
             listOf(s("i"), f("re"), f("im"), f("conj"), f("arg"), f("abs")),
             listOf(f("sqrt"), f("exp"), f("ln"), f("pow"), f("cbrt"), f("root")),
         ),
+        // fase 17C: «Combin.» repetía 10 de sus 12 teclas con Enteros; nCr y nPr pasan aquí y su pestaña es ahora «Estad.»
         FamiliaTeclas.ENTEROS to listOf(
-            listOf(f("floor"), f("ceil"), f("round"), f("trunc"), f("sign"), f("abs")),
-            listOf(f("mod"), f("rem"), f("max"), f("min"), f("fact"), f("sqrt")),
+            listOf(f("floor"), f("ceil"), f("round"), f("trunc"), f("sign"), f("mod")),
+            listOf(f("rem"), f("max"), f("min"), f("fact"), f("nCr"), f("nPr")),
         ),
-        FamiliaTeclas.COMBIN to listOf(
-            listOf(f("nCr"), f("nPr"), f("fact"), f("max"), f("min"), f("mod")),
-            listOf(f("rem"), f("floor"), f("ceil"), f("round"), f("trunc"), f("sign")),
+        FamiliaTeclas.ESTAD to listOf(
+            listOf(f("mean"), f("median"), f("std"), f("var"), f("normcdf"), f("norminv")),
+            listOf(f("normpdf"), f("tcdf"), f("tinv"), f("chi2cdf"), f("binomcdf"), f("poisscdf")),
         ),
         FamiliaTeclas.MATRICES to listOf(
             listOf(f("det"), f("trace"), f("rank"), f("cond"), f("matnorm"), s("^-1")),

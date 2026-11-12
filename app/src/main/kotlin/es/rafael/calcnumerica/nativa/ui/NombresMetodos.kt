@@ -162,4 +162,9 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.LABORATORIO_CONVERGENCIA -> R.string.metodo_laboratorio_convergencia
     MetodoId.POLI_RAICES -> R.string.metodo_poli_raices
     MetodoId.POLI_ARITMETICA -> R.string.metodo_poli_aritmetica
+    MetodoId.ESTAD_DESCRIPTIVA -> R.string.metodo_estad_descriptiva
+    MetodoId.ESTAD_DISTRIBUCION -> R.string.metodo_estad_distribucion
+    MetodoId.ESTAD_INTERVALO -> R.string.metodo_estad_intervalo
+    MetodoId.ESTAD_CONTRASTE_T -> R.string.metodo_estad_contraste_t
+    MetodoId.ESTAD_CHI2_BONDAD -> R.string.metodo_estad_chi2_bondad
 }

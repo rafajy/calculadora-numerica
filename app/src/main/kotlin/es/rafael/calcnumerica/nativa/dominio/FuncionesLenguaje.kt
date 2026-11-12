@@ -13,6 +13,7 @@ enum class GrupoFuncion(@StringRes val nombre: Int) {
     COMBIN(R.string.familia_combin),
     MATRICES(R.string.grupo_matrices),
     POLINOMIOS(R.string.familia_polinomios),
+    ESTADISTICA(R.string.familia_estadistica),
     CONSTANTES(R.string.grupo_constantes),
 }
 
@@ -90,6 +91,19 @@ object FuncionesLenguaje {
         f("polymul", GrupoFuncion.POLINOMIOS, "polymul(p, q)", R.string.fn_polymul, "polymul([1, -1], [1, 1])", "[1, 0, -1]"),
         f("polydiv", GrupoFuncion.POLINOMIOS, "polydiv(p, q)", R.string.fn_polydiv, "polydiv([1, 0, -1], [1, 1])", "[1, -1]"),
         f("polyrem", GrupoFuncion.POLINOMIOS, "polyrem(p, q)", R.string.fn_polyrem, "polyrem([1, 0, 1], [1, -1])", "[2]"),
+        // fase 17C: estadística (la varianza y la desviación son las MUESTRALES, con n − 1)
+        f("mean", GrupoFuncion.ESTADISTICA, "mean(v) · mean(a, b, …)", R.string.fn_mean, "mean([2, 4, 9])", "5"),
+        f("median", GrupoFuncion.ESTADISTICA, "median(v)", R.string.fn_median, "median([7, 1, 3, 5])", "4"),
+        f("std", GrupoFuncion.ESTADISTICA, "std(v)", R.string.fn_std, "std([2, 4, 6])", "2"),
+        f("var", GrupoFuncion.ESTADISTICA, "var(v)", R.string.fn_var, "var([2, 4, 6])", "4"),
+        f("normcdf", GrupoFuncion.ESTADISTICA, "normcdf(x) · normcdf(x, μ, σ)", R.string.fn_normcdf, "normcdf(0)", "0,5"),
+        f("norminv", GrupoFuncion.ESTADISTICA, "norminv(p) · norminv(p, μ, σ)", R.string.fn_norminv, "norminv(0.5, 10, 2)", "10"),
+        f("normpdf", GrupoFuncion.ESTADISTICA, "normpdf(x) · normpdf(x, μ, σ)", R.string.fn_normpdf, "normpdf(0, 0, 0.5)", "0,7978845608028654"),
+        f("tcdf", GrupoFuncion.ESTADISTICA, "tcdf(t, ν)", R.string.fn_tcdf, "tcdf(0, 5)", "0,5"),
+        f("tinv", GrupoFuncion.ESTADISTICA, "tinv(p, ν)", R.string.fn_tinv, "tinv(0.5, 7)", "0"),
+        f("chi2cdf", GrupoFuncion.ESTADISTICA, "chi2cdf(x, k)", R.string.fn_chi2cdf, "chi2cdf(0, 3)", "0"),
+        f("binomcdf", GrupoFuncion.ESTADISTICA, "binomcdf(k, n, p)", R.string.fn_binomcdf, "binomcdf(1, 2, 0.5)", "0,75"),
+        f("poisscdf", GrupoFuncion.ESTADISTICA, "poisscdf(k, λ)", R.string.fn_poisscdf, "poisscdf(0, 1)", "0,36787944117144233"),
         FuncionLenguaje("pi", GrupoFuncion.CONSTANTES, "pi · π", R.string.fn_pi, "pi", "3,141592653589793", insertar = "π"),
         FuncionLenguaje("e", GrupoFuncion.CONSTANTES, "e", R.string.fn_e, "e", "2,718281828459045", insertar = "e"),
         FuncionLenguaje("i", GrupoFuncion.CONSTANTES, "i", R.string.fn_i, "i^2", "-1", insertar = "i"),

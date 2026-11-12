@@ -39,7 +39,7 @@ object Analiticidad {
     )
 
     /** Necesitan vectores o matrices (álgebra lineal, polinomios como vectores de coeficientes): no son funciones reales de variable real. */
-    internal val DE_MATRICES: Set<String> = setOf("det", "rank", "trace", "cond", "matnorm") + FuncionesPolinomios.NOMBRES
+    internal val DE_MATRICES: Set<String> = setOf("det", "rank", "trace", "cond", "matnorm") + FuncionesPolinomios.NOMBRES + FuncionesEstadistica.NOMBRES
 
     fun analizar(fuente: String, variables: List<String>, contexto: Contexto = Contexto()): Analizado<InformeAnaliticidad> {
         val nodo = when (val parseo = Parser.parsear(fuente)) {

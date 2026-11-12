@@ -4595,6 +4595,146 @@
     ],
     "tolerancia": 0.0
    }
+  },
+  {
+   "metodo": "ESTAD_DESCRIPTIVA",
+   "idea": "Resume unos datos: dónde están (media, mediana), cuánto se dispersan (desviación típica, cuartiles) y cómo se reparten (histograma).",
+   "formula": "x̄ = Σxᵢ/n;  s² = Σ(xᵢ − x̄)²/(n − 1);  cuartil de tipo 7: x₍ₕ₎ con h = (n − 1)·p interpolado",
+   "hipotesis": [
+    "datos numéricos finitos",
+    "al menos 2 para la varianza"
+   ],
+   "convergencia": "Exacta salvo el redondeo: la media con suma compensada y la varianza por dos pasadas corregida no pierden cifras aunque los datos estén lejos de 0.",
+   "cuando": [
+    "Describir una muestra antes de cualquier otro análisis.",
+    "Detectar asimetrías y valores atípicos (cuartiles, histograma)."
+   ],
+   "referencia": "Chan, Golub y LeVeque, Am. Stat. 37 (1983); Hyndman y Fan, Am. Stat. 50 (1996); Freedman y Diaconis (1981).",
+   "ejemplo": {
+    "modulo": "estadistica",
+    "descripcion": "La media de 12 medidas.",
+    "campos": {
+     "operacion": "DESCRIPTIVA",
+     "datos": "2.5, 3.1, 4.7, 1.8, 3.3, 5.2, 2.9, 4.1, 3.8, 6.0, 2.2, 3.6"
+    },
+    "esperado": [
+     3.6
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "ESTAD_DISTRIBUCION",
+   "idea": "Probabilidades y cuantiles de las distribuciones habituales: normal, t de Student, χ², binomial y Poisson.",
+   "formula": "Φ(x) = ½·erfc(−x/√2);  χ²: F(x) = P(k/2, x/2);  binomial: P(X ≤ k) = I₁₋ₚ(n − k, k + 1);  Poisson: P(X ≤ k) = Q(k + 1, λ)",
+   "hipotesis": [
+    "parámetros en su dominio (σ > 0, ν > 0, 0 ≤ p ≤ 1…)"
+   ],
+   "convergencia": "Casi a precisión de máquina: gamma incompleta por serie o fracción continua de Lentz; cuantiles por Acklam más Halley o por bisección hasta el último bit.",
+   "cuando": [
+    "Calcular probabilidades y valores críticos sin tablas."
+   ],
+   "referencia": "Press et al., Numerical Recipes (2007), §6.2 y §6.14; Acklam (2003); Abramowitz y Stegun (1964), cap. 26.",
+   "ejemplo": {
+    "modulo": "estadistica",
+    "descripcion": "P(Z ≤ 1,96) para la normal estándar.",
+    "campos": {
+     "operacion": "DISTRIBUCION",
+     "distribucion": "NORMAL",
+     "a": "0",
+     "b": "1",
+     "x": "1.96"
+    },
+    "esperado": [
+     0.9750021048517795
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "ESTAD_INTERVALO",
+   "idea": "Un intervalo que, con el nivel de confianza elegido, contiene el valor desconocido: la media (con la t de Student) o una proporción (Wilson).",
+   "formula": "media: x̄ ± t₍₁₊γ₎/₂,ₙ₋₁·s/√n;  Wilson: (p̂ + z²/2n ± z·√(p̂(1 − p̂)/n + z²/4n²))/(1 + z²/n)",
+   "hipotesis": [
+    "media: datos normales o n grande",
+    "proporción: observaciones independientes"
+   ],
+   "convergencia": "Exacto salvo el redondeo de los cuantiles.",
+   "cuando": [
+    "Dar un resultado con su incertidumbre.",
+    "Encuestas y proporciones (Wilson funciona bien aunque p̂ esté cerca de 0 o 1)."
+   ],
+   "referencia": "Wilson, JASA 22 (1927); Agresti y Coull, Am. Stat. 52 (1998).",
+   "ejemplo": {
+    "modulo": "estadistica",
+    "descripcion": "Intervalo de Wilson al 95 % para 37 éxitos de 50.",
+    "campos": {
+     "operacion": "INTERVALO_PROPORCION",
+     "exitos": "37",
+     "n": "50",
+     "nivel": "0.95"
+    },
+    "esperado": [
+     0.6044684273515116,
+     0.8412847250644762
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "ESTAD_CONTRASTE_T",
+   "idea": "¿Es compatible la media con un valor? ¿Son iguales dos medias? Se compara la diferencia con su error típico y la t de Student da el valor p.",
+   "formula": "una muestra: t = (x̄ − μ₀)/(s/√n), ν = n − 1;  Welch: t = (x̄₁ − x̄₂)/√(s₁²/n₁ + s₂²/n₂), ν de Welch–Satterthwaite",
+   "hipotesis": [
+    "datos normales o muestras grandes",
+    "observaciones independientes"
+   ],
+   "convergencia": "Exacto salvo el redondeo de la t.",
+   "cuando": [
+    "Comparar una media con un valor de referencia.",
+    "Comparar dos grupos sin suponer varianzas iguales."
+   ],
+   "referencia": "Student (1908); Welch, Biometrika 34 (1947); Satterthwaite (1946).",
+   "ejemplo": {
+    "modulo": "estadistica",
+    "descripcion": "Valor p de la t de una muestra contra μ₀ = 3.",
+    "campos": {
+     "operacion": "T_UNA",
+     "datos": "2.5, 3.1, 4.7, 1.8, 3.3, 5.2, 2.9, 4.1, 3.8, 6.0, 2.2, 3.6",
+     "mu0": "3"
+    },
+    "esperado": [
+     0.12330437607972199
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "ESTAD_CHI2_BONDAD",
+   "idea": "¿Se ajustan unas frecuencias observadas a un reparto esperado? Se suman las desviaciones al cuadrado relativas a lo esperado.",
+   "formula": "χ² = Σ(Oᵢ − Eᵢ)²/Eᵢ,  k − 1 grados de libertad;  p = P(χ²ₖ₋₁ > χ²)",
+   "hipotesis": [
+    "observaciones independientes",
+    "frecuencias esperadas ≥ 5 (Cochran)"
+   ],
+   "convergencia": "Exacto salvo el redondeo de la gamma incompleta.",
+   "cuando": [
+    "Comprobar si un dado o una ruleta están equilibrados.",
+    "Contrastar una distribución teórica con datos agrupados."
+   ],
+   "referencia": "Pearson, Phil. Mag. 50 (1900); Cochran, Ann. Math. Stat. 23 (1952).",
+   "ejemplo": {
+    "modulo": "estadistica",
+    "descripcion": "Un dado tirado 120 veces.",
+    "campos": {
+     "operacion": "CHI2",
+     "datos": "25, 17, 15, 23, 24, 16"
+    },
+    "esperado": [
+     0.4158801869955079
+    ],
+    "tolerancia": 1e-12
+   }
   }
  ]
 }

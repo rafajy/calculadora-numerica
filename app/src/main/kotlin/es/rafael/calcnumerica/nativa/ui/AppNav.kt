@@ -44,6 +44,8 @@ import es.rafael.calcnumerica.nativa.dominio.RUTA_MULTIPLES
 import es.rafael.calcnumerica.nativa.dominio.RUTA_GRAFICOS_3D
 import es.rafael.calcnumerica.nativa.dominio.RUTA_CONVERSOR
 import es.rafael.calcnumerica.nativa.dominio.RUTA_POLINOMIOS
+import es.rafael.calcnumerica.nativa.dominio.RUTA_ESTADISTICA
+import es.rafael.calcnumerica.nativa.ui.estadistica.EstadisticaScreen
 import es.rafael.calcnumerica.nativa.ui.polinomios.PolinomiosScreen
 import es.rafael.calcnumerica.nativa.dominio.RUTA_CUADERNO
 import es.rafael.calcnumerica.nativa.dominio.RUTA_COMPARACIONES
@@ -106,6 +108,7 @@ object Rutas {
     const val GRAFICOS_3D = RUTA_GRAFICOS_3D
     const val CONVERSOR = RUTA_CONVERSOR
     const val POLINOMIOS = RUTA_POLINOMIOS
+    const val ESTADISTICA = RUTA_ESTADISTICA
     const val CUADERNO = RUTA_CUADERNO
     const val COMPARACIONES = RUTA_COMPARACIONES
     const val DOCENTE = RUTA_DOCENTE
@@ -247,6 +250,9 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
         }
         composable(Rutas.POLINOMIOS) {
             PolinomiosScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.ESTADISTICA) {
+            EstadisticaScreen(onVolver = { navController.popBackStack() })
         }
         composable(Rutas.CUADERNO) {
             CuadernoScreen(onVolver = { navController.popBackStack() })

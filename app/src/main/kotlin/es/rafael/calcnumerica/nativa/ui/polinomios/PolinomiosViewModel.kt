@@ -20,6 +20,7 @@ import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ejecucion.EjecutorCalculos
 import es.rafael.calcnumerica.nativa.ejecucion.EstadoTrabajo
 import es.rafael.calcnumerica.nativa.sesion.SesionCalculo
+import es.rafael.calcnumerica.nativa.ui.LecturaDatos
 import es.rafael.calcnumerica.nativa.ui.aTexto
 import es.rafael.calcnumerica.nativa.ui.raices.Motivo
 import kotlinx.coroutines.Dispatchers
@@ -68,8 +69,6 @@ class PlanPoli(val operacion: OperacionPolinomio, val p: Polinomio, val q: Polin
 object InterpretePoli {
     class Fallo(val campo: CampoPoli, val motivo: Motivo)
 
-    private val NOMBRE = Regex("[A-Za-z_][A-Za-z0-9_]*")
-
     fun planear(e: EntradaPolinomios, interprete: Interprete): Pair<PlanPoli?, Fallo?> {
         val p = polinomio(e.p, interprete).let { (v, m) -> v ?: return null to Fallo(CampoPoli.P, m!!) }
         val q = if (e.operacion.usaQ) polinomio(e.q, interprete).let { (v, m) -> v ?: return null to Fallo(CampoPoli.Q, m!!) } else null
@@ -78,33 +77,12 @@ object InterpretePoli {
         return PlanPoli(e.operacion, p, q, x) to null
     }
 
-    /** `1, -3, 2` → `[1, -3, 2]`; el `;` o los espacios también separan. Un nombre o algo ya entre corchetes se evalúa tal cual. */
-    private fun comoVector(texto: String): String {
-        val t = texto.trim()
-        if (t.startsWith("[") || NOMBRE.matches(t)) return t
-        val partes = if (',' in t || ';' in t) t.split(',', ';') else t.split(Regex("\\s+"))
-        return partes.map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ", "[", "]")
-    }
-
-    private fun evaluar(texto: String, interprete: Interprete): Pair<DoubleArray?, Motivo?> {
-        if (texto.isBlank()) return null to Motivo.Falta
-        return when (val r = interprete.evaluar(comoVector(texto))) {
-            is Resultado.Fallo -> null to Motivo.Texto(r.error.mensaje)
-            is Resultado.Exito -> when (val v = r.valor) {
-                is Valor.Vector -> DoubleArray(v.tamano) { v[it] } to null
-                is Valor.Escalar -> doubleArrayOf(v.valor) to null
-                is Valor.Matriz -> if (v.filas == 1 || v.columnas == 1) v.aArray() to null else null to Motivo.Texto("debe ser una lista de números, no una matriz ${v.filas}×${v.columnas}")
-                else -> null to Motivo.Texto("debe ser una lista de números reales")
-            }
-        }
-    }
-
     private fun polinomio(texto: String, interprete: Interprete): Pair<Polinomio?, Motivo?> {
-        val (c, m) = evaluar(texto, interprete)
+        val (c, m) = LecturaDatos.vector(texto, interprete)
         return if (c == null) null to m else Polinomio.deDescendentes(c) to null
     }
 
-    private fun numeros(texto: String, interprete: Interprete): Pair<DoubleArray?, Motivo?> = evaluar(texto, interprete)
+    private fun numeros(texto: String, interprete: Interprete): Pair<DoubleArray?, Motivo?> = LecturaDatos.vector(texto, interprete)
 }
 
 /** p(x) escrito como en un libro: `x³ − 6x² + 11x − 6` (los coeficientes con el formato de Ajustes; los 1 no se escriben). */

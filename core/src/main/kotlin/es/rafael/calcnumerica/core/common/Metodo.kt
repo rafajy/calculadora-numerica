@@ -4,7 +4,7 @@ package es.rafael.calcnumerica.core.common
 enum class Nivel { SIMPLE, INTERMEDIO, AVANZADO }
 
 /** Un paquete de algoritmos de `:core` (CLAUDE.md). */
-enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS, POLY }
+enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS, POLY, STATS }
 
 /** Parámetros que un formulario puede habilitar o deshabilitar según el método (SPEC §6). */
 enum class ParametroId {
@@ -694,6 +694,21 @@ enum class MetodoId(
 
     /** Aritmética de polinomios: suma, producto, división larga, derivada, primitiva y evaluación de Horner con cota de error (fase 17B). */
     POLI_ARITMETICA(Area.POLY, Nivel.SIMPLE),
+
+    /** Estadística descriptiva: media compensada, varianza por dos pasadas corregida, cuartiles de tipo 7 e histograma de Freedman–Diaconis (fase 17C). */
+    ESTAD_DESCRIPTIVA(Area.STATS, Nivel.SIMPLE),
+
+    /** Distribuciones normal, t, χ², binomial y Poisson: densidad o probabilidad, distribución acumulada y cuantiles (fase 17C). */
+    ESTAD_DISTRIBUCION(Area.STATS, Nivel.SIMPLE),
+
+    /** Intervalos de confianza: media (t de Student) y proporción (Wilson) (fase 17C). */
+    ESTAD_INTERVALO(Area.STATS, Nivel.SIMPLE),
+
+    /** Contraste t de una muestra y de dos muestras (Welch) (fase 17C). */
+    ESTAD_CONTRASTE_T(Area.STATS, Nivel.SIMPLE),
+
+    /** Contraste χ² de Pearson de bondad del ajuste (fase 17C). */
+    ESTAD_CHI2_BONDAD(Area.STATS, Nivel.SIMPLE),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

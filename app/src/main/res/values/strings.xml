@@ -197,8 +197,11 @@
     <string name="mod_explorador">Explorador de raíces y extremos</string>
     <string name="mod_conversor">Conversor de unidades</string>
     <string name="mod_polinomios">Polinomios</string>
+    <string name="mod_estadistica">Estadística y probabilidad</string>
     <string name="familia_polinomios">Polinomios</string>
     <string name="pestana_polinomios">Polin.</string>
+    <string name="familia_estadistica">Estadística</string>
+    <string name="pestana_estadistica">Estad.</string>
     <string name="mod_optimizacion">Optimización</string>
     <string name="mod_edo">Ecuaciones diferenciales (EDO)</string>
     <string name="mod_contorno">Problemas de contorno</string>
@@ -228,6 +231,7 @@
     <string name="mod_explorador_desc">En Gráficos: raíces, extremos e intersecciones de una curva</string>
     <string name="mod_conversor_desc">23 magnitudes, con expresiones en lugar de números</string>
     <string name="mod_polinomios_desc">Todas las raíces (también complejas y múltiples), evaluar, derivar, integrar, sumar, multiplicar y dividir</string>
+    <string name="mod_estadistica_desc">Descriptiva e histograma, distribuciones, intervalos de confianza y contrastes t y χ²</string>
     <string name="mod_optimizacion_desc">Mínimos con y sin restricciones, multinicio y frente de Pareto</string>
     <string name="mod_edo_desc">Problemas de valor inicial: explícitos, implícitos, eventos y rigidez</string>
     <string name="mod_contorno_desc">Disparo y diferencias finitas con Dirichlet, Neumann o Robin</string>
@@ -1214,6 +1218,11 @@
     <string name="metodo_laboratorio_convergencia">Laboratorio de convergencia</string>
     <string name="metodo_poli_raices">Raíces de un polinomio (matriz compañera)</string>
     <string name="metodo_poli_aritmetica">Aritmética de polinomios</string>
+    <string name="metodo_estad_descriptiva">Estadística descriptiva</string>
+    <string name="metodo_estad_distribucion">Distribuciones de probabilidad</string>
+    <string name="metodo_estad_intervalo">Intervalo de confianza</string>
+    <string name="metodo_estad_contraste_t">Contraste t (una muestra o Welch)</string>
+    <string name="metodo_estad_chi2_bondad">Contraste χ² de bondad del ajuste</string>
     <string name="td_titulo">Gráficos 3D</string>
     <string name="td_superficie">Superficie z = f(x, y)</string>
     <string name="td_curva">Curva en el espacio</string>
@@ -1411,6 +1420,7 @@
     <string name="doc_area_units">Unidades</string>
     <string name="doc_area_comun">Herramientas comunes</string>
     <string name="doc_area_poly">Polinomios</string>
+    <string name="doc_area_stats">Estadística y probabilidad</string>
     <string name="doc_formula">Fórmula</string>
     <string name="doc_hipotesis">Hipótesis</string>
     <string name="doc_convergencia">Convergencia y coste</string>
@@ -1567,6 +1577,18 @@
     <string name="fn_polymul">Producto de dos polinomios</string>
     <string name="fn_polydiv">Cociente de la división de p entre q</string>
     <string name="fn_polyrem">Resto de la división de p entre q</string>
+    <string name="fn_mean">Media de un vector, de una matriz o de varios números</string>
+    <string name="fn_median">Mediana</string>
+    <string name="fn_std">Desviación típica muestral (divide entre n − 1)</string>
+    <string name="fn_var">Varianza muestral (divide entre n − 1)</string>
+    <string name="fn_normcdf">Normal: P(X ≤ x) (estándar o con μ y σ)</string>
+    <string name="fn_norminv">Normal: el x con P(X ≤ x) = p</string>
+    <string name="fn_normpdf">Normal: la densidad en x</string>
+    <string name="fn_tcdf">t de Student con ν grados de libertad: P(T ≤ t)</string>
+    <string name="fn_tinv">t de Student: el t con P(T ≤ t) = p</string>
+    <string name="fn_chi2cdf">χ² con k grados de libertad: P(X ≤ x)</string>
+    <string name="fn_binomcdf">Binomial B(n, p): P(X ≤ k)</string>
+    <string name="fn_poisscdf">Poisson de media λ: P(X ≤ k)</string>
     <string name="fn_pi">El número π</string>
     <string name="fn_e">El número e, base de los logaritmos neperianos</string>
     <string name="fn_i">La unidad imaginaria</string>
@@ -1692,6 +1714,65 @@
     <string name="pl_campo_q">q</string>
     <string name="pl_campo_x">los puntos x</string>
     <string name="pl_campo_operacion">Operación</string>
+    <!-- Fase 17C: estadística y probabilidad -->
+    <string name="st_titulo">Estadística y probabilidad</string>
+    <string name="st_datos">Datos</string>
+    <string name="st_datos_ayuda">Separados por comas (valen expresiones), o el nombre de una variable: un vector o una tabla importada de un CSV (se usa su primera columna).</string>
+    <string name="st_muestra1">Primera muestra</string>
+    <string name="st_muestra2">Segunda muestra</string>
+    <string name="st_observados">Frecuencias observadas</string>
+    <string name="st_esperados">Esperadas (opcional)</string>
+    <string name="st_esperados_ayuda">Proporciones o cuentas, en el mismo orden; vacío = todas iguales.</string>
+    <string name="st_x">x (probabilidades)</string>
+    <string name="st_p">p (cuantil)</string>
+    <string name="st_exitos">Éxitos</string>
+    <string name="st_n">Total n</string>
+    <string name="st_mu0">μ₀ (media de la hipótesis)</string>
+    <string name="st_nivel">Nivel de confianza</string>
+    <string name="st_nivel_ayuda">0.95 es el 95 %</string>
+    <string name="st_param_mu">Media μ</string>
+    <string name="st_param_sigma">Desviación σ</string>
+    <string name="st_param_nu">Grados de libertad ν</string>
+    <string name="st_param_k">Grados de libertad k</string>
+    <string name="st_param_n">Pruebas n</string>
+    <string name="st_param_p">Probabilidad p</string>
+    <string name="st_param_lambda">Media λ</string>
+    <string name="st_dist_normal">Normal</string>
+    <string name="st_dist_t">t de Student</string>
+    <string name="st_dist_chi2">χ²</string>
+    <string name="st_dist_binomial">Binomial</string>
+    <string name="st_dist_poisson">Poisson</string>
+    <string name="st_op_descriptiva">Descriptiva</string>
+    <string name="st_op_distribucion">Distribución</string>
+    <string name="st_op_intervalo_media">IC de la media</string>
+    <string name="st_op_intervalo_proporcion">IC de una proporción</string>
+    <string name="st_op_t_una">t de una muestra</string>
+    <string name="st_op_t_dos">t de dos muestras</string>
+    <string name="st_op_chi2">χ² de bondad</string>
+    <string name="st_ayuda_descriptiva">Media, desviación típica y varianza MUESTRALES (divididas entre n − 1), cuartiles (tipo 7, los de R y Excel), mínimo, máximo e histograma.</string>
+    <string name="st_ayuda_distribucion">Con x: P(X ≤ x), P(X > x) y la densidad o P(X = x). Con p: el cuantil, el x con P(X ≤ x) = p. Se puede pedir una cosa o las dos.</string>
+    <string name="st_ayuda_intervalo_media">x̄ ± t·s/√n: el intervalo de la media con la t de Student (supone datos normales o muchos datos).</string>
+    <string name="st_ayuda_intervalo_proporcion">Intervalo de Wilson: mejor que el de Wald (p̂ ± z·√(p̂(1 − p̂)/n)), sobre todo con proporciones cerca de 0 o de 1.</string>
+    <string name="st_ayuda_t_una">¿La media puede ser μ₀? t = (x̄ − μ₀)/(s/√n), con el valor p bilateral y el de cada cola.</string>
+    <string name="st_ayuda_t_dos">¿Las dos medias son iguales? t de Welch, sin suponer varianzas iguales.</string>
+    <string name="st_ayuda_chi2">¿Las frecuencias se ajustan al reparto esperado? χ² de Pearson con k − 1 grados de libertad.</string>
+    <string name="st_conclusion_rechaza">p = %1$s &lt; 0,05: con el criterio habitual del 5 %%, los datos contradicen la hipótesis.</string>
+    <string name="st_conclusion_no_rechaza">p = %1$s ≥ 0,05: con el criterio habitual del 5 %%, los datos no contradicen la hipótesis (lo que no la demuestra).</string>
+    <string name="st_grafica_histograma">Histograma</string>
+    <string name="st_grafica_distribucion">La distribución, con x (rojo) y el cuantil (verde)</string>
+    <string name="st_campo_datos">los datos</string>
+    <string name="st_campo_datos2">la segunda muestra</string>
+    <string name="st_campo_a">el primer parámetro</string>
+    <string name="st_campo_b">el segundo parámetro</string>
+    <string name="st_campo_x">x</string>
+    <string name="st_campo_p">p</string>
+    <string name="st_campo_nivel">el nivel</string>
+    <string name="st_campo_mu0">μ₀</string>
+    <string name="st_campo_exitos">los éxitos</string>
+    <string name="st_campo_n">n</string>
+    <string name="st_campo_esperados">las esperadas</string>
+    <string name="st_campo_operacion">Operación</string>
+    <string name="st_campo_distribucion">Distribución</string>
     <!-- Fase 17A: formato de los números -->
     <string name="aj_numeros">Números</string>
     <string name="aj_numeros_explicacion">Cómo se muestran los resultados. Por dentro se calcula siempre con toda la precisión, y lo que se inserta, se copia, se guarda o se exporta lleva todos los dígitos.</string>

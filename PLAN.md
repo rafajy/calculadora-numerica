@@ -1317,12 +1317,38 @@ Pedidas: 1, 2, 3, 4, 7, 8, 9, 10, 11 y 15 de las sugerencias. Unas 50 h en 10 su
 6. **Una pestaña más en el teclado** (11 familias): la segunda fila de pestañas queda con 5 más «Todas f(x)». En la 17C (estadística) se decidirá dónde van sus funciones para no apretar más esa fila.
 7. Una raíz simple puede salir con el último dígito movido (`roots([1,-6,11,-6])` da 2,0000000000000013): el polinomio ya se anula ahí dentro del redondeo y Newton no puede mejorarla. El ejemplo de la Ayuda usa `roots([1, -3, 2])`, que es exacto.
 
-### [ ] 17C · Estadística y probabilidad (5-7 h)
+### [x] 17C · Estadística y probabilidad (5-7 h) — hecha el 2026-11-13
 - **Descriptiva:** media y varianza (Welford), mediana, cuartiles e histograma (Freedman–Diaconis).
 - **Distribuciones** normal (erf de Cody), t, χ², binomial y Poisson: densidad o probabilidad, probabilidad acumulada y cuantil.
 - **Inferencia:** intervalos de confianza (media con t, proporción de Wilson) y contrastes (t de una muestra, de dos muestras con Welch, χ² de bondad del ajuste).
 - **Calculadora:** funciones `mean`, `median`, `std`, `normcdf`… Módulo «Estadística» de nivel Simple, con datos de una variable o un CSV.
 - **Referencias:** mpmath.
+
+**Resultado de la fase 17C**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 1977 pruebas en `:core` y 435 en `:app`; lint sin avisos; en dispositivo 312 de 312 en API 37 y en API 24 (4 saltadas: las de píxeles); flujo completo con R8 6 de 6 en las dos; Basilea 10⁹ en 10,2–10,3 s en el emulador. Nuevas: `EstadisticaTest` (8), `CalculoDistribucionTest`, `GraficosEstadTest`, `EstadisticaEnLenguajeTest` (3), `EstadisticaViewModelTest` (2), `EstadisticaUiTest` (4) y `EstadisticaDisenoTest`.
+- **Referencias de mpmath a 50 dígitos** (`tools/referencia/estadistica.py` → `ReferenciasEstadistica`): gamma incompleta, normal (colas hasta 1e-300), χ², binomial, Poisson, descriptiva, intervalos y contrastes. Todo coincide a 1e-11–1e-15 relativo.
+- **Distribuciones** (`core/stats`):
+  - **gamma incompleta** P y Q (serie o fracción continua de Lentz, cada una en su lado), que da la **normal** sin cancelación en ninguna cola, la **χ²** y la **Poisson**;
+  - el cuantil de la normal, por el algoritmo de Acklam más dos pasos de Halley calculados en logaritmos (llega a p = 1e-300); el de la χ², por bisección hasta el último bit (con la cola superior si p > ½);
+  - **binomial** por suma directa (n ≤ 5000) o beta incompleta;
+  - **t de Student**: la de la 9B.
+- **Descriptiva**: media con suma compensada y varianza muestral por dos pasadas corregida (1e9 + {4, 7, 13, 16} da la varianza 30 exacta; la fórmula ingenua lo perdería todo), comprobada con Welford. Cuartiles de tipo 7 (los de R, NumPy y Excel CUARTIL.INC) e histograma de Freedman–Diaconis.
+- **Inferencia**: intervalo t de la media, intervalo de Wilson de una proporción, t de una muestra (valor p bilateral y de cada cola), t de Welch (grados de Satterthwaite) y χ² de bondad (esperados uniformes o los dados, reescalados; aviso de Cochran si alguno es < 5). Aviso de normalidad con menos de 30 datos.
+- **Calculadora**: `mean`, `median`, `std`, `var` (de un vector, una matriz o varios números; varianza muestral), `normcdf`/`norminv`/`normpdf` (estándar o con μ y σ), `tcdf`, `tinv`, `chi2cdf`, `binomcdf` y `poisscdf`. El primer argumento de las distribuciones puede ser un vector de puntos; fuera de dominio, un error que dice por qué.
+- **Módulo «Estadística y probabilidad»** (nivel Simple):
+  - 7 operaciones: descriptiva, distribución, IC de la media, IC de una proporción, t de una muestra, t de dos muestras y χ² de bondad. Cada una muestra SOLO sus campos.
+  - Los datos pueden ser una lista, una variable o una tabla importada de CSV (su primera columna).
+  - Histograma; gráfica de la distribución con x y el cuantil marcados; la conclusión de un contraste al 5 % en palabras («los datos no contradicen la hipótesis, lo que no la demuestra»).
+  - 5 fichas docentes y la Ayuda.
+
+**Decisiones y desviaciones de 17C** (si alguna no te vale, se cambia aquí)
+1. **Teclado**: la pestaña «Combin.» de SPEC repetía 10 de sus 12 teclas con «Enteros»; `nCr` y `nPr` pasan a Enteros y la pestaña es ahora **«Estad.»** con las 12 funciones de estadística. Siguen siendo 11 pestañas.
+2. **12 funciones en la calculadora**, no todas: las probabilidades puntuales binomial y de Poisson se escriben con `nCr` (o se piden en el módulo), y el cuantil de la χ² está en el módulo.
+3. **Varianza y desviación muestrales** (n − 1) en todo: es lo que se usa para estimar desde una muestra; lo dicen la ayuda de cada función y del módulo.
+4. **Campos ocultos y no en una línea gris** en este módulo (al contrario que en la 16D): con 11 campos posibles y 7 operaciones, las líneas «no se usa» llenarían la pantalla.
+5. **ln Γ exacto para enteros y semienteros pequeños** (y P(X ≤ k) de la Poisson por suma directa para k < 2000): la aproximación de Lanczos daba un par de ulp de más en casos tan básicos como poisscdf(0, 1) = e⁻¹.
+6. **Nombres reservados nuevos**: `mean`, `median`, `std`, `var` y los de las distribuciones ya no pueden ser nombres de variables (como `det` o `roots`).
+
 
 ### [ ] 17D · Series, sumas y límites (3-4 h)
 - **Sumas finitas:** `sum(expr, k, a, b)` y `prod(...)` en el lenguaje.

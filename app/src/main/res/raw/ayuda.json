@@ -43,7 +43,8 @@
         "Trigonométricas: sin cos tan asin acos atan atan2. Hiperbólicas: sinh cosh tanh asinh acosh atanh.",
         "Potencias y logaritmos: sqrt cbrt root(x, n) pow exp ln log log2. log(x) es en base 10 y log(x, b) en base b.",
         "Enteros y redondeo: abs sign floor ceil trunc round mod rem fact nCr nPr max min hypot. mod lleva el signo del divisor y rem el del dividendo; round aleja del cero los empates.",
-        "Complejos: re im arg conj abs. Matrices: det trace rank cond matnorm. Ángulos: deg rad. Constantes: pi, e, i."
+        "Complejos: re im arg conj abs. Matrices: det trace rank cond matnorm. Ángulos: deg rad. Constantes: pi, e, i.",
+      "Estadística: mean, median, std y var de un vector o de varios números (la desviación y la varianza son las muestrales, con n − 1); normcdf, norminv y normpdf de la normal (estándar o con μ y σ); tcdf y tinv de la t de Student; chi2cdf; binomcdf y poisscdf. El módulo Estadística y probabilidad tiene la descriptiva con histograma, todas las distribuciones, intervalos de confianza y contrastes."
       ],
       "ejemplos": [
         { "entrada": "log(100)", "esperado": "2" },
@@ -54,7 +55,9 @@
         { "entrada": "rem(-7, 3)", "esperado": "-1" },
         { "entrada": "nCr(5, 2)", "esperado": "10" },
         { "entrada": "hypot(3, 4)", "esperado": "5" },
-        { "entrada": "round(2.5)", "esperado": "3" }
+        { "entrada": "round(2.5)", "esperado": "3" },
+        { "entrada": "mean([2, 4, 9])", "esperado": "5" },
+        { "entrada": "binomcdf(1, 2, 0.5)", "esperado": "0,75" }
       ]
     },
     {

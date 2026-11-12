@@ -1,6 +1,9 @@
 package es.rafael.calcnumerica.nativa.ui
 
 import es.rafael.calcnumerica.core.poly.OperacionPolinomio
+import es.rafael.calcnumerica.core.stats.TipoDistribucion
+import es.rafael.calcnumerica.nativa.ui.estadistica.EntradaEstad
+import es.rafael.calcnumerica.nativa.ui.estadistica.OperacionEstad
 import es.rafael.calcnumerica.nativa.ui.polinomios.EntradaPolinomios
 
 import androidx.compose.runtime.Composable
@@ -221,6 +224,22 @@ object Formularios {
         texto("p", { it.p }) { e, v -> e.copy(p = v) }
         texto("q", { it.q }) { e, v -> e.copy(q = v) }
         texto("x", { it.x }) { e, v -> e.copy(x = v) }
+    }
+
+    val ESTADISTICA = formulario(EntradaEstad()) {
+        enumerado("operacion", OperacionEstad.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        enumerado("distribucion", TipoDistribucion.entries, { it.distribucion }) { e, v -> e.copy(distribucion = v) }
+        texto("datos", { it.datos }) { e, v -> e.copy(datos = v) }
+        texto("datos2", { it.datos2 }) { e, v -> e.copy(datos2 = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+        texto("x", { it.x }) { e, v -> e.copy(x = v) }
+        texto("p", { it.p }) { e, v -> e.copy(p = v) }
+        texto("nivel", { it.nivel }) { e, v -> e.copy(nivel = v) }
+        texto("mu0", { it.mu0 }) { e, v -> e.copy(mu0 = v) }
+        texto("exitos", { it.exitos }) { e, v -> e.copy(exitos = v) }
+        texto("n", { it.n }) { e, v -> e.copy(n = v) }
+        texto("esperados", { it.esperados }) { e, v -> e.copy(esperados = v) }
     }
 
     val GRAFICOS = formulario(EntradaGraficos()) {
