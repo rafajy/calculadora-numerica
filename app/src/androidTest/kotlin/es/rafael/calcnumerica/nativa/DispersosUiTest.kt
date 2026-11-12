@@ -61,8 +61,10 @@ class DispersosUiTest {
     @Test
     fun elPrecondicionadorYElMetodoCambianLosCamposYIlu0NoVaConElGradienteConjugado() {
         abrir()
+        regla.abrirOpciones()
         assertTrue("PCG no pide el reinicio", !existe("dp_reinicio"))
         elegir(MetodoId.SPARSE_GMRES)
+        regla.abrirOpciones()
         assertTrue("GMRES sí", existe("dp_reinicio"))
         elegir(MetodoId.SPARSE_PCG)
         regla.onNodeWithTag("dp_prec_ilu0").performScrollTo().performClick()
@@ -96,7 +98,7 @@ class DispersosUiTest {
         abrir()
         regla.onNodeWithTag("dp_tamano").performScrollTo().performTextReplacement("15")
         elegir(MetodoId.SPARSE_COMPARAR)
-        regla.onNodeWithTag("dp_reinicio").performScrollTo().performTextReplacement("225")
+        regla.opcion("dp_reinicio").performScrollTo().performTextReplacement("225")
         resolver("dp_tabla")
         regla.onNodeWithTag("dp_tabla").performScrollTo().assertIsDisplayed()
         assertTrue((1..4).all { existe("dp_fila_$it") })

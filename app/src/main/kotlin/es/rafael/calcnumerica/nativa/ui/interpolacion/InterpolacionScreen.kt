@@ -2,6 +2,10 @@ package es.rafael.calcnumerica.nativa.ui.interpolacion
 
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
+import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
+import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenOpciones
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.ui.delNivel
@@ -155,15 +159,14 @@ fun InterpolacionContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_interpolacion"),
         topBar = {
-            CabeceraModulo(stringResource(R.string.ip_titulo), onVolver = onVolver)
+            CabeceraModulo(stringResource(R.string.ip_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
         },
     ) { relleno ->
         Column(
             Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
-            Text(stringResource(ayudaDe(e.metodo)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ip_ayuda"))
+            TituloParte(ParteFormulario.PROBLEMA)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(selected = e.fuente == FuenteDatos.MANUAL, onClick = { onEntrada(e.copy(fuente = FuenteDatos.MANUAL)) }, label = { Text(stringResource(R.string.ip_fuente_manual), fontSize = 12.sp) }, modifier = Modifier.testTag("ip_fuente_manual"))
                 FilterChip(selected = e.fuente == FuenteDatos.VARIABLE, onClick = { onEntrada(e.copy(fuente = FuenteDatos.VARIABLE)) }, label = { Text(stringResource(R.string.ip_fuente_variable), fontSize = 12.sp) }, modifier = Modifier.testTag("ip_fuente_variable"))
@@ -176,6 +179,14 @@ fun InterpolacionContenido(
                 val ayuda = when { hermite -> R.string.ip_variable_hermite_ayuda; pesos -> R.string.ip_variable_pesos_ayuda; else -> R.string.ip_variable_ayuda }
                 campo(R.string.ip_variable, e.variable, "ip_variable", CampoInterp.VARIABLE, ayuda) { onEntrada(e.copy(variable = it)) }
             }
+            if (acciones != null) {
+                OutlinedButton(onClick = acciones.onImportarCsv, modifier = Modifier.fillMaxWidth().testTag("ip_importar_csv")) { Text(stringResource(R.string.ip_importar_csv), maxLines = 1) }
+            }
+            errorArchivo?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ip_error_archivo")) }
+            campo(R.string.ip_evaluar, e.evaluar, "ip_evaluar", CampoInterp.EVALUAR, when { e.metodo == MetodoId.INTERP_SPLINE -> R.string.ip_evaluar_ayuda_spline; ajuste -> R.string.ip_evaluar_ayuda_ajuste; else -> R.string.ip_evaluar_ayuda }) { onEntrada(e.copy(evaluar = it)) }
+            TituloParte(ParteFormulario.METODO)
+            SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
+            Text(stringResource(ayudaDe(e.metodo)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ip_ayuda"))
             if (ajuste) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().toggleable(value = e.conPesos, role = Role.Checkbox, onValueChange = { onEntrada(e.copy(conPesos = it)) }).testTag("ip_con_pesos")) {
                     Checkbox(checked = e.conPesos, onCheckedChange = null)
@@ -195,18 +206,18 @@ fun InterpolacionContenido(
                         }
                     }
                 }
-                if (e.metodo != MetodoId.AJUSTE_POLINOMICO) {
+            }
+            if (ajuste && e.metodo != MetodoId.AJUSTE_POLINOMICO) {
+                OpcionesPlegables(
+                    resumenOpciones(stringResource(R.string.ip_tolerancia) to e.tolerancia, stringResource(R.string.ip_iteraciones) to e.maxIteraciones),
+                    abrir = error?.campo == CampoInterp.TOLERANCIA || error?.campo == CampoInterp.ITERACIONES,
+                ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) { campo(R.string.ip_tolerancia, e.tolerancia, "ip_tolerancia", CampoInterp.TOLERANCIA) { onEntrada(e.copy(tolerancia = it)) } }
                         Column(Modifier.weight(1f)) { campo(R.string.ip_iteraciones, e.maxIteraciones, "ip_iteraciones", CampoInterp.ITERACIONES) { onEntrada(e.copy(maxIteraciones = it)) } }
                     }
                 }
             }
-            if (acciones != null) {
-                OutlinedButton(onClick = acciones.onImportarCsv, modifier = Modifier.fillMaxWidth().testTag("ip_importar_csv")) { Text(stringResource(R.string.ip_importar_csv), maxLines = 1) }
-            }
-            errorArchivo?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ip_error_archivo")) }
-            campo(R.string.ip_evaluar, e.evaluar, "ip_evaluar", CampoInterp.EVALUAR, when { e.metodo == MetodoId.INTERP_SPLINE -> R.string.ip_evaluar_ayuda_spline; ajuste -> R.string.ip_evaluar_ayuda_ajuste; else -> R.string.ip_evaluar_ayuda }) { onEntrada(e.copy(evaluar = it)) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("ip_calcular")) { Text(stringResource(R.string.ip_calcular), maxLines = 1) }
                 OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("ip_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }

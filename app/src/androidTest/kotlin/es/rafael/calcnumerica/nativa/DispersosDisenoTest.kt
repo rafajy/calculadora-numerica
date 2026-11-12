@@ -81,6 +81,7 @@ class DispersosDisenoTest {
                 }
                 estado = EstadoDispersos(EntradaDispersa(operacion = op, tipoEntrada = modo), salida)
                 regla.waitForIdle()
+                regla.abrirOpciones() // fase 16D: las opciones van plegadas
                 val donde = "${w}x$h, $modo, $op"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)

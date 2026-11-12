@@ -269,4 +269,39 @@ class IntegralesViewModelTest {
         val f = assertIs<Resultado.Fallo>(t.resultado)
         assertEquals(ErrorNumerico.LimiteEvaluaciones(1_000_000L), f.error)
     }
+
+    @Test
+    fun `una regla simple usa un solo panel de la regla y no lee n`() {
+        // fase 16D: «regla simple» frente a «regla compuesta»; la simple es la de un panel (Simpson 1/3 toma 2 subintervalos y 3/8, 3)
+        val esperado = mapOf(
+            MetodoId.INTEG_RECT_IZQUIERDO to 1, MetodoId.INTEG_RECT_DERECHO to 1, MetodoId.INTEG_PUNTO_MEDIO to 1, MetodoId.INTEG_TRAPECIO to 1,
+            MetodoId.INTEG_SIMPSON_13 to 2, MetodoId.INTEG_SIMPSON_38 to 3, MetodoId.INTEG_GAUSS_LEGENDRE5 to 1,
+        )
+        assertEquals(esperado.keys, REGLAS_INTEGRACION)
+        for ((m, n) in esperado) {
+            val plan = assertNotNull(planear(base.copy(metodo = m, reglaSimple = true, n = "basura")).first, m.name)
+            assertEquals(n, plan.n, m.name)
+            assertEquals(n, nReglaSimple(m), m.name)
+            // compuesta: se lee n
+            assertEquals(12, assertNotNull(planear(base.copy(metodo = m, reglaSimple = false, n = "12")).first).n, m.name)
+        }
+        // Filon también usa n, pero no es una «regla»: la marca no le afecta
+        assertEquals(CampoInteg.N, fallo(base.copy(metodo = MetodoId.INTEG_FILON, omega = "10", reglaSimple = true, n = "basura")).campo)
+    }
+
+    @Test
+    fun `el trapecio simple da el valor de la formula de un panel`() {
+        val plan = assertNotNull(planear(EntradaInteg(metodo = MetodoId.INTEG_TRAPECIO, funcion = "x^2", a = "0", b = "2", reglaSimple = true)).first)
+        val r = assertIs<Resultado.Exito<*>>(plan.ejecutar(es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados)))
+        assertEquals(4.0, (r.valor as Integral).valor, 1e-15) // (b − a)·(f(a) + f(b))/2 = 2·4/2
+    }
+
+    @Test
+    fun `los metodos se agrupan en reglas, adaptativos y casos especiales`() {
+        assertEquals(METODOS_INTEGRACION.toSet(), GrupoInteg.entries.flatMap { g -> METODOS_INTEGRACION.filter { grupoDe(it) == g } }.toSet())
+        assertEquals(GrupoInteg.REGLAS, grupoDe(MetodoId.INTEG_TRAPECIO))
+        assertEquals(GrupoInteg.ADAPTATIVOS, grupoDe(MetodoId.INTEG_ROMBERG))
+        assertEquals(GrupoInteg.ESPECIALES, grupoDe(MetodoId.INTEG_FILON))
+        assertTrue(METODOS_INTEGRACION.filter { grupoDe(it) == GrupoInteg.REGLAS }.toSet() == REGLAS_INTEGRACION)
+    }
 }

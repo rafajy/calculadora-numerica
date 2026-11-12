@@ -77,6 +77,7 @@ class NoLinealesDisenoTest {
                 val entrada = if (op == MetodoId.NOLINEAL_CONTINUACION) EntradaNoLineal(operacion = op, ecuaciones = "x^2 - l", variables = "x", punto = "1") else EntradaNoLineal(operacion = op)
                 estado = EstadoNoLineales(entrada, salida)
                 regla.waitForIdle()
+                regla.abrirOpciones() // fase 16D: las opciones van plegadas
                 val donde = "${w}x$h, $op"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)

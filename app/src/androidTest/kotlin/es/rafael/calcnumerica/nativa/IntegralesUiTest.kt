@@ -44,7 +44,7 @@ class IntegralesUiTest {
 
     private fun elegir(m: MetodoId) {
         regla.onNodeWithTag("ig_metodo").performScrollTo().performClick()
-        regla.onNodeWithTag("ig_metodo_${m.name.lowercase()}").performClick()
+        regla.onNodeWithTag("ig_metodo_${m.name.lowercase()}").performScrollTo().performClick() // el menú, por grupos, puede no caber entero
     }
 
     private fun calcular() {
@@ -79,23 +79,24 @@ class IntegralesUiTest {
     fun cadaMetodoHabilitaSoloLoQueUsaYDiceElMotivo() {
         abrir()
         // adaptativo: tolerancias y subdivisiones sí; n y niveles no
-        regla.onNodeWithTag("ig_tol_rel").performScrollTo().assertIsEnabled()
-        regla.onNodeWithTag("ig_max_sub").performScrollTo().assertIsEnabled()
+        regla.opcion("ig_tol_rel").performScrollTo().assertIsEnabled()
+        regla.opcion("ig_max_sub").performScrollTo().assertIsEnabled()
         regla.onNodeWithTag("ig_n").performScrollTo().assertIsNotEnabled()
         regla.onNodeWithTag("ig_n_motivo").assertIsDisplayed()
-        regla.onNodeWithTag("ig_niveles").performScrollTo().assertIsNotEnabled()
+        regla.opcion("ig_niveles").performScrollTo().assertIsNotEnabled()
         // regla compuesta: n sí; tolerancias, subdivisiones y niveles no
         elegir(MetodoId.INTEG_TRAPECIO)
         regla.onNodeWithTag("ig_n").performScrollTo().assertIsEnabled()
+        regla.abrirOpciones()
         for (tag in listOf("ig_tol_abs", "ig_tol_rel", "ig_max_sub", "ig_niveles")) {
             regla.onNodeWithTag(tag).performScrollTo().assertIsNotEnabled()
             regla.onNodeWithTag("${tag}_motivo").performScrollTo().assertIsDisplayed()
         }
         // Romberg: tolerancias y niveles sí; n y subdivisiones no
         elegir(MetodoId.INTEG_ROMBERG)
-        regla.onNodeWithTag("ig_niveles").performScrollTo().assertIsEnabled()
-        regla.onNodeWithTag("ig_tol_rel").assertIsEnabled()
-        regla.onNodeWithTag("ig_max_sub").performScrollTo().assertIsNotEnabled()
+        regla.opcion("ig_niveles").performScrollTo().assertIsEnabled()
+        regla.opcion("ig_tol_rel").assertIsEnabled()
+        regla.opcion("ig_max_sub").performScrollTo().assertIsNotEnabled()
         regla.onNodeWithTag("ig_n").performScrollTo().assertIsNotEnabled()
     }
 
@@ -138,7 +139,7 @@ class IntegralesUiTest {
         regla.onNodeWithTag("ig_funcion").performTextReplacement("cos(1/(x+1e-9))")
         regla.onNodeWithTag("ig_a").performTextReplacement("0")
         regla.onNodeWithTag("ig_b").performTextReplacement("1")
-        regla.onNodeWithTag("ig_max_sub").performTextReplacement("10")
+        regla.opcion("ig_max_sub").performTextReplacement("10")
         calcular()
         regla.onNodeWithTag("texto_error_ig").performScrollTo().assertTextContains("no converge", substring = true, ignoreCase = true)
     }

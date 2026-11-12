@@ -1,6 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.nolineales
 
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
+import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
+import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenOpciones
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.dominio.Niveles
@@ -100,7 +104,7 @@ fun NoLinealesContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_no_lineales"),
         topBar = {
-            CabeceraModulo(stringResource(R.string.nl_titulo), onVolver = onVolver)
+            CabeceraModulo(stringResource(R.string.nl_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -109,19 +113,25 @@ fun NoLinealesContenido(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (ej in EjemploNoLineal.entries.filter { ej -> Niveles.ve(LocalNivel.current, ej.entrada.operacion) }) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("nl_ej_${ej.name.lowercase()}"))
             }
-            Selector(stringResource(R.string.nl_metodo), e.operacion, METODOS_NO_LINEALES_PUBLICOS) { onEntrada(e.copy(operacion = it)) }
             fun errorDe(c: CampoNoLineal) = error?.takeIf { it.campo == c }
+            TituloParte(ParteFormulario.PROBLEMA)
             Campo(stringResource(R.string.nl_ecuaciones), e.ecuaciones, "nl_ecuaciones", errorDe(CampoNoLineal.ECUACIONES), lineas = 3) { onEntrada(e.copy(ecuaciones = it)) }
             Campo(stringResource(R.string.nl_variables), e.variables, "nl_variables", errorDe(CampoNoLineal.VARIABLES)) { onEntrada(e.copy(variables = it)) }
             Campo(stringResource(R.string.nl_punto), e.punto, "nl_punto", errorDe(CampoNoLineal.PUNTO)) { onEntrada(e.copy(punto = it)) }
+            TituloParte(ParteFormulario.METODO)
+            Selector(stringResource(R.string.nl_metodo), e.operacion, METODOS_NO_LINEALES_PUBLICOS) { onEntrada(e.copy(operacion = it)) }
             if (continuacion) {
                 Campo(stringResource(R.string.nl_parametro), e.parametro, "nl_parametro", errorDe(CampoNoLineal.PARAMETRO)) { onEntrada(e.copy(parametro = it)) }
                 Campo(stringResource(R.string.nl_lambda0), e.lambda0, "nl_lambda0", errorDe(CampoNoLineal.LAMBDA0)) { onEntrada(e.copy(lambda0 = it)) }
                 Campo(stringResource(R.string.nl_lambda1), e.lambda1, "nl_lambda1", errorDe(CampoNoLineal.LAMBDA1)) { onEntrada(e.copy(lambda1 = it)) }
                 Campo(stringResource(R.string.nl_pasos), e.pasos, "nl_pasos", errorDe(CampoNoLineal.PASOS)) { onEntrada(e.copy(pasos = it)) }
             }
-            Campo(stringResource(R.string.nl_tolerancia), e.tolerancia, "nl_tolerancia", errorDe(CampoNoLineal.TOLERANCIA)) { onEntrada(e.copy(tolerancia = it)) }
-            if (!continuacion) Campo(stringResource(R.string.nl_max_iter), e.maxIteraciones, "nl_max_iter", errorDe(CampoNoLineal.MAX_ITER)) { onEntrada(e.copy(maxIteraciones = it)) }
+            val resumen = if (continuacion) resumenOpciones(stringResource(R.string.nl_tolerancia) to e.tolerancia)
+            else resumenOpciones(stringResource(R.string.nl_tolerancia) to e.tolerancia, stringResource(R.string.nl_max_iter) to e.maxIteraciones)
+            OpcionesPlegables(resumen, abrir = error?.campo == CampoNoLineal.TOLERANCIA || error?.campo == CampoNoLineal.MAX_ITER) {
+                Campo(stringResource(R.string.nl_tolerancia), e.tolerancia, "nl_tolerancia", errorDe(CampoNoLineal.TOLERANCIA)) { onEntrada(e.copy(tolerancia = it)) }
+                if (!continuacion) Campo(stringResource(R.string.nl_max_iter), e.maxIteraciones, "nl_max_iter", errorDe(CampoNoLineal.MAX_ITER)) { onEntrada(e.copy(maxIteraciones = it)) }
+            }
             if (error != null) {
                 Text(stringResource(R.string.nl_error_campo, stringResource(error.campo.nombre), textoMotivo(error.motivo)), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("nl_error_entrada"))
             }

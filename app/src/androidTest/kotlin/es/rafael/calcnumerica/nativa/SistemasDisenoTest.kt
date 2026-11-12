@@ -87,6 +87,7 @@ class SistemasDisenoTest {
                 )
                 estado = EstadoMatrices(entrada, salida)
                 regla.waitForIdle()
+                regla.abrirOpciones() // fase 16D: las opciones van plegadas
                 val donde = "${w}x$h, $op, ${lado}x$lado"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)

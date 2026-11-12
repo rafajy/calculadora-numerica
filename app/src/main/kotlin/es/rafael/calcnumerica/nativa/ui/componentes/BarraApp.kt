@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -184,16 +186,31 @@ private fun RowScope.BotonNivel(nivel: Nivel, conNombre: Boolean, onNivel: (Nive
 
 /**
  * La cabecera de un módulo (fase 16A): la [BarraApp] con «Volver» y, debajo, el [titulo] del módulo con sus [acciones] a la derecha. Sustituye a la
- * `TopAppBar` de cada pantalla y deja el hueco de la barra de estado.
+ * `TopAppBar` de cada pantalla y deja el hueco de la barra de estado. Con [onCalcular] (fase 16D) lleva además un «Calcular» que siempre está a mano,
+ * por largo que sea el formulario; [calculando] lo desactiva mientras hay un cálculo en marcha.
  */
 @Composable
-fun CabeceraModulo(titulo: String, onVolver: (() -> Unit)?, acciones: @Composable RowScope.() -> Unit = {}) {
+fun CabeceraModulo(
+    titulo: String,
+    onVolver: (() -> Unit)?,
+    onCalcular: (() -> Unit)? = null,
+    calculando: Boolean = false,
+    /** El texto del botón si «Calcular» no es el verbo de la pantalla («Graficar», «Dibujar»). */
+    textoCalcular: String? = null,
+    acciones: @Composable RowScope.() -> Unit = {},
+) {
     Surface(tonalElevation = 2.dp) {
         Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
             BarraApp(onVolver)
             Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(titulo.conIndices(), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("titulo_pantalla"))
                 acciones()
+                if (onCalcular != null) {
+                    FilledTonalButton(
+                        onClick = onCalcular, enabled = !calculando, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(start = 4.dp, end = 4.dp).heightIn(min = 40.dp).testTag("cabecera_calcular"),
+                    ) { Text(if (calculando) stringResource(R.string.cabecera_calculando) else textoCalcular ?: stringResource(R.string.cabecera_calcular), maxLines = 1) }
+                }
             }
             HorizontalDivider()
         }

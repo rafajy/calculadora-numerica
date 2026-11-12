@@ -2,6 +2,10 @@ package es.rafael.calcnumerica.nativa.ui.multiples
 
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
+import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
+import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenOpciones
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.ui.paraInforme
@@ -95,7 +99,7 @@ fun MultiplesContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_multiples"),
         topBar = {
-            CabeceraModulo(stringResource(R.string.mu_titulo), onVolver = onVolver)
+            CabeceraModulo(stringResource(R.string.mu_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
         },
     ) { relleno ->
         Column(
@@ -107,6 +111,7 @@ fun MultiplesContenido(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (ej in EjemploMultiple.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("mu_ej_${ej.name.lowercase()}"))
             }
+            TituloParte(ParteFormulario.PROBLEMA)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (d in 2..3) FilterChip(selected = e.dimension == d, onClick = { onEntrada(e.copy(dimension = d)) }, label = { Text(stringResource(if (d == 2) R.string.mu_doble else R.string.mu_triple), fontSize = 12.sp) }, modifier = Modifier.testTag("mu_dim_$d"))
             }
@@ -134,13 +139,16 @@ fun MultiplesContenido(
                 }
             }
             Text(stringResource(R.string.mu_limites_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TituloParte(ParteFormulario.METODO)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (p in intArrayOf(3, 5)) FilterChip(selected = e.puntos == p, onClick = { onEntrada(e.copy(puntos = p)) }, label = { Text(pluralStringResource(R.plurals.mu_puntos, p, p), fontSize = 12.sp) }, modifier = Modifier.testTag("mu_puntos_$p"))
             }
-            CampoTexto(
-                etiqueta = stringResource(R.string.mu_tolerancia), valor = e.tolRel, etiquetaTest = "mu_tolerancia",
-                mensajeError = mensaje(CampoMultiple.Tolerancia, stringResource(R.string.mu_tolerancia)), etiquetaError = "mu_error_entrada",
-            ) { onEntrada(e.copy(tolRel = it)) }
+            OpcionesPlegables(resumenOpciones(stringResource(R.string.mu_tolerancia) to e.tolRel), abrir = error?.campo == CampoMultiple.Tolerancia) {
+                CampoTexto(
+                    etiqueta = stringResource(R.string.mu_tolerancia), valor = e.tolRel, etiquetaTest = "mu_tolerancia",
+                    mensajeError = mensaje(CampoMultiple.Tolerancia, stringResource(R.string.mu_tolerancia)), etiquetaError = "mu_error_entrada",
+                ) { onEntrada(e.copy(tolRel = it)) }
+            }
             Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("mu_calcular")) { Text(stringResource(R.string.mu_calcular), maxLines = 1) }
             if (estado.enCurso) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().testTag("mu_progreso"))

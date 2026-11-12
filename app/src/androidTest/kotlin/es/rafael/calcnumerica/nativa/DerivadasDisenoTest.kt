@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -82,6 +81,7 @@ class DerivadasDisenoTest {
                 alto = h
                 estado = EstadoDeriv(EntradaDeriv(metodo = metodo), salida)
                 regla.waitForIdle()
+                regla.abrirOpciones() // fase 16D: las opciones van plegadas
                 val donde = "${w}x$h, $metodo, ${salida::class.simpleName}"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
@@ -90,7 +90,11 @@ class DerivadasDisenoTest {
                 for (tag in etiquetas) {
                     val nodo = regla.onNodeWithTag(tag)
                     nodo.performScrollTo()
-                    nodo.assertIsDisplayed()
+                    // con la ventana real más baja que el marco (API 24), lo último del desplazamiento queda bajo la barra del sistema y assertIsDisplayed
+                    // falla sin que el diseño esté mal (fase 5B): se comprueba que el nodo cae dentro del marco
+                    nodo.assertExists()
+                    val v = nodo.getUnclippedBoundsInRoot()
+                    assertTrue("$tag queda fuera del marco en $donde: $v", v.top >= dentro.top - 0.5.dp && v.bottom <= dentro.bottom + 0.5.dp)
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
                 }

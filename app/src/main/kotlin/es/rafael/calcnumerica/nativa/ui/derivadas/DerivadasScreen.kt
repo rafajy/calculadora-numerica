@@ -2,6 +2,10 @@ package es.rafael.calcnumerica.nativa.ui.derivadas
 
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
+import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
+import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenOpciones
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.ui.delNivel
@@ -94,26 +98,31 @@ fun DerivadasContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_derivadas"),
         topBar = {
-            CabeceraModulo(stringResource(R.string.dv_titulo), onVolver = onVolver)
+            CabeceraModulo(stringResource(R.string.dv_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
         },
     ) { relleno ->
         Column(
             Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            TituloParte(ParteFormulario.PROBLEMA)
+            if (datos) {
+                campo(R.string.dv_tabla, e.tabla, "dv_tabla", CampoDeriv.TABLA) { onEntrada(e.copy(tabla = it)) }
+            } else {
+                campo(if (e.metodo == MetodoId.DERIV_JACOBIANO) R.string.dv_funcion_jacobiano else R.string.dv_funcion, e.funcion, "dv_funcion", CampoDeriv.FUNCION, ayuda = R.string.dv_funcion_ayuda) { onEntrada(e.copy(funcion = it)) }
+                campo(R.string.dv_variables, e.variables, "dv_variables", CampoDeriv.VARIABLES) { onEntrada(e.copy(variables = it)) }
+                campo(R.string.dv_punto, e.punto, "dv_punto", CampoDeriv.PUNTO) { onEntrada(e.copy(punto = it)) }
+            }
+            TituloParte(ParteFormulario.METODO)
             SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
             Text(stringResource(ayudaDe(e.metodo)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("dv_ayuda"))
             if (datos) {
-                campo(R.string.dv_tabla, e.tabla, "dv_tabla", CampoDeriv.TABLA) { onEntrada(e.copy(tabla = it)) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     campo(R.string.dv_orden, e.orden, "dv_orden", CampoDeriv.ORDEN, Modifier.weight(1f)) { onEntrada(e.copy(orden = it)) }
                     campo(R.string.dv_grado, e.grado, "dv_grado", CampoDeriv.GRADO, Modifier.weight(1f)) { onEntrada(e.copy(grado = it)) }
                 }
                 campo(R.string.dv_ventana, e.ventana, "dv_ventana", CampoDeriv.VENTANA) { onEntrada(e.copy(ventana = it)) }
             } else {
-                campo(if (e.metodo == MetodoId.DERIV_JACOBIANO) R.string.dv_funcion_jacobiano else R.string.dv_funcion, e.funcion, "dv_funcion", CampoDeriv.FUNCION, ayuda = R.string.dv_funcion_ayuda) { onEntrada(e.copy(funcion = it)) }
-                campo(R.string.dv_variables, e.variables, "dv_variables", CampoDeriv.VARIABLES) { onEntrada(e.copy(variables = it)) }
-                campo(R.string.dv_punto, e.punto, "dv_punto", CampoDeriv.PUNTO) { onEntrada(e.copy(punto = it)) }
                 campo(R.string.dv_respecto, e.respecto, "dv_respecto", CampoDeriv.RESPECTO, habilitado = ParametroId.VARIABLE_PARCIAL in usa, motivoNo = R.string.dv_no_respecto) { onEntrada(e.copy(respecto = it)) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     campo(R.string.dv_orden, e.orden, "dv_orden", CampoDeriv.ORDEN, Modifier.weight(1f), habilitado = ParametroId.ORDEN_DERIVADA in usa, motivoNo = R.string.dv_no_orden) { onEntrada(e.copy(orden = it)) }
@@ -122,7 +131,13 @@ fun DerivadasContenido(
                 SelectorEsquema(e.esquema, habilitado = ParametroId.ESQUEMA_DIFERENCIAS in usa) { onEntrada(e.copy(esquema = it)) }
                 if (ParametroId.ESQUEMA_DIFERENCIAS !in usa) Text(stringResource(R.string.dv_no_esquema), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("dv_esquema_motivo"))
                 campo(R.string.dv_h, e.h, "dv_h", CampoDeriv.H, habilitado = ParametroId.PASO_H in usa, motivoNo = R.string.dv_no_h) { onEntrada(e.copy(h = it)) }
-                campo(R.string.dv_niveles, e.niveles, "dv_niveles", CampoDeriv.NIVELES, habilitado = ParametroId.NIVELES_RICHARDSON in usa, motivoNo = R.string.dv_no_niveles) { onEntrada(e.copy(niveles = it)) }
+                val niveles = ParametroId.NIVELES_RICHARDSON in usa
+                OpcionesPlegables(
+                    if (niveles) resumenOpciones(stringResource(R.string.dv_niveles) to e.niveles) else stringResource(R.string.form_sin_opciones),
+                    abrir = error?.campo == CampoDeriv.NIVELES,
+                ) {
+                    campo(R.string.dv_niveles, e.niveles, "dv_niveles", CampoDeriv.NIVELES, habilitado = niveles, motivoNo = R.string.dv_no_niveles) { onEntrada(e.copy(niveles = it)) }
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("dv_calcular")) { Text(stringResource(R.string.dv_calcular), maxLines = 1) }
@@ -195,7 +210,6 @@ private fun Resultados(s: SalidaDeriv.Terminada, guardar: AccionGuardar?) {
 private fun SelectorMetodo(metodo: MetodoId, onElegir: (MetodoId) -> Unit) {
     var abierto by remember { mutableStateOf(false) }
     Column {
-        Text(stringResource(R.string.dv_metodo), style = MaterialTheme.typography.labelMedium)
         OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("dv_metodo")) { Text(stringResource(metodo.nombreRes()) + "  ▾", maxLines = 1) }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
             for (m in METODOS_DERIVACION.delNivel()) {

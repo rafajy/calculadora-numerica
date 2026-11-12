@@ -169,7 +169,7 @@ fun GraficosContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_graficos"),
         topBar = {
-            CabeceraModulo(stringResource(R.string.gr_titulo), onVolver = onVolver)
+            CabeceraModulo(stringResource(R.string.gr_titulo), onVolver = onVolver, onCalcular = onGraficar, textoCalcular = stringResource(R.string.gr_graficar))
         },
     ) { relleno ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(relleno)) {

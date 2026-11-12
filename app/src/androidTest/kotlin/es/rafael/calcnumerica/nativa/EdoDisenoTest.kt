@@ -85,6 +85,7 @@ class EdoDisenoTest {
                 alto = h
                 estado = EstadoEdo(EntradaEdo(metodo = m, ecuaciones = "x'' = -x\ny' = x - y", evento = "x"), checkNotNull(salidas[m]), estados = listOf("x", "x′", "y"))
                 regla.waitForIdle()
+                regla.abrirOpciones() // fase 16D: las opciones van plegadas
                 val donde = "${w}x$h, $m"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)

@@ -86,6 +86,7 @@ class InterpolacionDisenoTest {
                     alto = h
                     estado = EstadoInterp(EntradaInterp(metodo = m, fuente = fuente, puntos = "0, 1\n1, 3\n2, 7"), checkNotNull(salidas[m]))
                     regla.waitForIdle()
+                    regla.abrirOpciones() // fase 16D: las opciones van plegadas
                     val donde = "${w}x$h, $m, $fuente"
                     val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                     val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)

@@ -443,7 +443,6 @@
     <string name="cmp_mensaje">Mensaje</string>
     <string name="cmp_leyenda">★ menos evaluaciones de f · ◆ referencia (menor residuo; la discrepancia es la distancia a ella) · el cuadrado tiene el color de su curva en la gráfica.</string>
     <string name="dv_titulo">Derivadas</string>
-    <string name="dv_metodo">Método</string>
     <string name="dv_funcion">f(variables) =</string>
     <string name="dv_funcion_jacobiano">F = expresiones separadas por «;»</string>
     <string name="dv_funcion_ayuda">Ej.: sin(x), x^2*y+exp(z), abs(x). Puedes usar variables y funciones de la sesión.</string>
@@ -1119,7 +1118,6 @@
     <string name="metodo_bvp_disparo">Disparo</string>
     <string name="metodo_bvp_diferencias">Diferencias finitas</string>
     <string name="ct_titulo">Problemas de contorno</string>
-    <string name="ct_metodo">Método</string>
     <string name="ct_ejemplos">Ejemplos</string>
     <string name="ct_ej_seno">y″ = −y, y(0) = 0, y(π/2) = 1</string>
     <string name="ct_ej_parabola">y″ = 2, y′(0) = 0, y(1) = 1</string>
@@ -1631,4 +1629,20 @@
     <string name="res_aviso">⚠ %1$s</string>
     <string name="seccion_abierta">abierta; toca para plegarla</string>
     <string name="seccion_cerrada">plegada; toca para abrirla</string>
+    <!-- Fase 16D: formularios por partes -->
+    <string name="form_problema">Problema</string>
+    <string name="form_metodo">Método</string>
+    <string name="form_opciones">Opciones</string>
+    <string name="form_no_se_usa">%1$s: no se usa</string>
+    <string name="cabecera_calcular">Calcular</string>
+    <string name="cabecera_calculando">Calculando…</string>
+    <string name="form_sin_opciones">este método no tiene opciones</string>
+    <string name="ig_grupo_reglas">Reglas (simples o compuestas)</string>
+    <string name="ig_grupo_adaptativos">Adaptativos (eligen sus subdivisiones)</string>
+    <string name="ig_grupo_especiales">Casos especiales</string>
+    <string name="ig_regla_simple">Regla simple</string>
+    <string name="ig_regla_compuesta">Regla compuesta</string>
+    <string name="ig_ayuda_regla_simple">Simple: la fórmula se aplica una sola vez sobre todo [a, b]. El error estimado sale de compararla con la compuesta de dos paneles.</string>
+    <string name="ig_ayuda_regla_compuesta">Compuesta: [a, b] se divide en n subintervalos iguales y la fórmula se aplica en cada uno.</string>
+    <string name="ig_no_n_simple">No se usa: la regla simple aplica la fórmula una sola vez sobre todo [a, b].</string>
 </resources>

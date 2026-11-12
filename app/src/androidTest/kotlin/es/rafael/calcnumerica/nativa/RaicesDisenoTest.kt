@@ -81,6 +81,7 @@ class RaicesDisenoTest {
                 alto = h
                 estado = EstadoRaices(EntradaRaices().copy(metodo = metodo), salida)
                 regla.waitForIdle()
+                regla.abrirOpciones() // fase 16D: las opciones van plegadas
                 val donde = "${w}x$h, $metodo, ${salida::class.simpleName}"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)

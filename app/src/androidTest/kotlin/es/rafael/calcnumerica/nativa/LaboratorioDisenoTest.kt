@@ -84,6 +84,7 @@ class LaboratorioDisenoTest {
                 alto = h
                 estado = EstadoLab(EntradaLab(modo = modo), salida)
                 regla.waitForIdle()
+                regla.abrirOpciones() // fase 16D: las opciones van plegadas
                 val donde = "${w}x$h, $modo, ${salida::class.simpleName}"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)

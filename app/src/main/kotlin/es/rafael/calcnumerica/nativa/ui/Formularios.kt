@@ -210,6 +210,7 @@ object Formularios {
         texto("singular", { it.singular }) { e, v -> e.copy(singular = v) }
         texto("puntosEspeciales", { it.puntosEspeciales }) { e, v -> e.copy(puntosEspeciales = v) }
         texto("puntosSalida", { it.puntosSalida }) { e, v -> e.copy(puntosSalida = v) }
+        booleano("reglaSimple", { it.reglaSimple }) { e, v -> e.copy(reglaSimple = v) }
     }
 
     val GRAFICOS = formulario(EntradaGraficos()) {

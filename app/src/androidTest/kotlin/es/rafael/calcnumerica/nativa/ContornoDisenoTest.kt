@@ -83,6 +83,7 @@ class ContornoDisenoTest {
                     alto = h
                     estado = EstadoContorno(EntradaContorno(metodo = m, izquierda = EntradaCondicion(tipo, valor = "0"), derecha = EntradaCondicion(TipoCondicion.ROBIN, gamma = "2")), checkNotNull(salidas[m]))
                     regla.waitForIdle()
+                    regla.abrirOpciones() // fase 16D: las opciones van plegadas
                     val donde = "${w}x$h, $m, $tipo"
                     val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                     val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)

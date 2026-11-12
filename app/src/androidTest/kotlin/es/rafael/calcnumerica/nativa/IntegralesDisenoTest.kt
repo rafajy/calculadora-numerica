@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -25,6 +24,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.Limites
 import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.core.common.ParametroId
 import es.rafael.calcnumerica.core.plot.GraficosInteg
 import es.rafael.calcnumerica.core.quad.Compuestas
 import es.rafael.calcnumerica.core.roots.FuncionEscalar
@@ -33,6 +33,7 @@ import es.rafael.calcnumerica.nativa.ui.integrales.EstadoInteg
 import es.rafael.calcnumerica.nativa.ui.integrales.GraficoInteg
 import es.rafael.calcnumerica.nativa.ui.integrales.IntegralesContenido
 import es.rafael.calcnumerica.nativa.ui.integrales.METODOS_INTEGRACION
+import es.rafael.calcnumerica.nativa.ui.integrales.REGLAS_INTEGRACION
 import es.rafael.calcnumerica.nativa.ui.integrales.SalidaInteg
 import es.rafael.calcnumerica.nativa.ui.theme.CalculadoraTheme
 import org.junit.Assert.assertTrue
@@ -73,21 +74,31 @@ class IntegralesDisenoTest {
         val traza = (resultado as es.rafael.calcnumerica.core.common.Resultado.Exito).traza
         val grafico = GraficoInteg(es.rafael.calcnumerica.nativa.R.string.ig_grafica_convergencia, GraficosInteg.convergencia(MetodoId.INTEG_TRAPECIO, traza)!!, "ig_grafica_convergencia")
         val conResultado = SalidaInteg.Terminada(MetodoId.INTEG_TRAPECIO, resultado, 5, listOf(grafico))
-        val etiquetas = listOf("ig_metodo", "ig_funcion", "ig_a", "ig_b", "ig_n", "ig_omega", "ig_tipo_seno", "ig_tipo_coseno", "ig_singular", "ig_puntos_especiales", "ig_puntos_salida", "ig_tol_abs", "ig_tol_rel", "ig_max_sub", "ig_niveles", "ig_calcular", "ig_ejemplo")
-        val parejas = listOf("ig_a" to "ig_b", "ig_tipo_seno" to "ig_tipo_coseno", "ig_tol_abs" to "ig_tol_rel", "ig_calcular" to "ig_ejemplo")
+        val comunes = listOf("ig_metodo", "ig_funcion", "ig_a", "ig_b", "ig_n", "ig_omega", "ig_singular", "ig_puntos_especiales", "ig_puntos_salida", "ig_tol_abs", "ig_tol_rel", "ig_max_sub", "ig_niveles", "ig_calcular", "ig_ejemplo")
+        val parejasComunes = listOf("ig_a" to "ig_b", "ig_tol_abs" to "ig_tol_rel", "ig_calcular" to "ig_ejemplo")
         for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
             for (metodo in METODOS_INTEGRACION) for (salida in listOf(SalidaInteg.Nada, if (metodo == MetodoId.INTEG_TRAPECIO) conResultado else SalidaInteg.Nada)) {
                 ancho = w
                 alto = h
                 estado = EstadoInteg(EntradaInteg(metodo = metodo), salida)
                 regla.waitForIdle()
+                regla.abrirOpciones() // fase 16D: las opciones van plegadas
                 val donde = "${w}x$h, $metodo, ${salida::class.simpleName}"
+                // el tipo seno/coseno solo en Filon; la elección simple/compuesta solo en las reglas (fase 16D)
+                val oscila = ParametroId.TIPO_OSCILACION in metodo.parametros
+                val esRegla = metodo in REGLAS_INTEGRACION
+                val etiquetas = comunes + (if (oscila) listOf("ig_tipo_seno", "ig_tipo_coseno") else listOf("ig_tipo_motivo")) + (if (esRegla) listOf("ig_regla_simple", "ig_regla_compuesta") else emptyList())
+                val parejas = parejasComunes + (if (oscila) listOf("ig_tipo_seno" to "ig_tipo_coseno") else emptyList()) + (if (esRegla) listOf("ig_regla_simple" to "ig_regla_compuesta") else emptyList())
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
                 for (tag in etiquetas) {
                     val nodo = regla.onNodeWithTag(tag)
                     nodo.performScrollTo()
-                    nodo.assertIsDisplayed()
+                    // con la ventana real más baja que el marco (API 24), lo último del desplazamiento queda bajo la barra del sistema y assertIsDisplayed
+                    // falla sin que el diseño esté mal (fase 5B): se comprueba que el nodo cae dentro del marco
+                    nodo.assertExists()
+                    val v = nodo.getUnclippedBoundsInRoot()
+                    assertTrue("$tag queda fuera del marco en $donde: $v", v.top >= dentro.top - 0.5.dp && v.bottom <= dentro.bottom + 0.5.dp)
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
                 }

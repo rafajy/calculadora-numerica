@@ -51,6 +51,7 @@ class ContornoUiTest {
         regla.onNodeWithTag("ct_grafica").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("ct_tabla").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("ct_metodo_bvp_disparo").performScrollTo().performClick()
+        regla.abrirOpciones()
         assertTrue(existe("ct_g") && existe("ct_estimacion") && !existe("ct_p"))
         resolver()
         assertTrue(textoDe("texto_valor_ct"), textoDe("texto_valor_ct").contains("0,7071"))

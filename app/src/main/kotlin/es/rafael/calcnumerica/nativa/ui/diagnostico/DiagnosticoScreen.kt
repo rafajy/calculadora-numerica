@@ -113,7 +113,7 @@ fun DiagnosticoContenido(
             when (val t = estado.trabajo) {
                 EstadoTrabajo.Inactivo -> Unit
                 is EstadoTrabajo.EnCurso -> TarjetaProgreso(t, acciones.onCancelar)
-                is EstadoTrabajo.Terminado -> ResultadoCard(t.resultado, estado.duracionMs, referencia = estado.referencia, guardar = acciones.guardar)
+                is EstadoTrabajo.Terminado -> ResultadoCard(t.resultado, estado.duracionMs, referencia = estado.referencia, guardar = acciones.guardar, desplazarAlAparecer = false)
             }
         }
     }

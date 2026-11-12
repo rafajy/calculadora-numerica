@@ -111,7 +111,7 @@ internal fun SalidaExpresionVista(salida: SalidaExpresion, guardar: AccionGuarda
     if (resultado is Resultado.Fallo && posicion != null) {
         ErrorConPosicion(texto = salida.texto, posicion = posicion, mensaje = resultado.error.mensaje)
     } else {
-        ResultadoCard(resultado, duracionMs = null, sufijo = "_expr", guardar = guardar)
+        ResultadoCard(resultado, duracionMs = null, sufijo = "_expr", guardar = guardar, desplazarAlAparecer = false) // el campo de arriba debe seguir a la vista
     }
 }
 

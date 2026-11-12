@@ -62,6 +62,7 @@ class EdoUiTest {
     @Test
     fun losDePasoFijoPidenHYLosEstadosSeMuestranAlEscribir() {
         abrir()
+        regla.abrirOpciones()
         assertTrue("RK45: tolerancias y puntos, sin h", existe("ed_rtol") && existe("ed_puntos") && !existe("ed_paso"))
         elegir(MetodoId.EDO_RK4)
         assertTrue("RK4: h, sin tolerancias", existe("ed_paso") && !existe("ed_rtol"))

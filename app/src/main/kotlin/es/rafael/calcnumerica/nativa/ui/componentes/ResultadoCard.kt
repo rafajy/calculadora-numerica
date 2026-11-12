@@ -26,7 +26,13 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,8 +104,20 @@ fun ResultadoCard(
     resumirVectores: Boolean = false,
     /** Lo que el módulo añade al informe PDF (su nombre, los datos usados y sus gráficas); sin él, el informe lleva solo el resultado. */
     informe: DatosInforme? = null,
+    /** Al aparecer un resultado NUEVO la pantalla baja sola hasta él (fase 16D); no al girar el móvil ni al volver a la pantalla. */
+    desplazarAlAparecer: Boolean = true,
 ) {
     var guardando by remember { mutableStateOf<Valor?>(null) }
+    val traer = remember { BringIntoViewRequester() }
+    var ultimoMostrado by rememberSaveable { mutableIntStateOf(0) }
+    val clave = System.identityHashCode(resultado)
+    LaunchedEffect(clave) {
+        if (desplazarAlAparecer && ultimoMostrado != clave) {
+            ultimoMostrado = clave
+            withFrameNanos { } // tras la primera medida: la tarjeta ya tiene su sitio en la columna desplazable
+            traer.bringIntoView()
+        }
+    }
     val estado = estadoDe(resultado)
     val colores = MaterialTheme.colorScheme
     val acento = when (estado) {
@@ -108,7 +126,7 @@ fun ResultadoCard(
         EstadoResultado.FALLO -> colores.error
     }
     Card(
-        modifier = modifier.fillMaxWidth().testTag("tarjeta_resultado$sufijo"),
+        modifier = modifier.fillMaxWidth().bringIntoViewRequester(traer).testTag("tarjeta_resultado$sufijo"),
         colors = CardDefaults.cardColors(containerColor = if (estado == EstadoResultado.FALLO) colores.errorContainer else colores.surfaceContainerLow),
         border = BorderStroke(1.5.dp, acento),
     ) {

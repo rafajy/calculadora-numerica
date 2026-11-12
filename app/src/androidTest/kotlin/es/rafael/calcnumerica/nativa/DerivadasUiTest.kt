@@ -79,6 +79,7 @@ class DerivadasUiTest {
     fun cadaMetodoDeshabilitaLoQueNoUsaYDiceElMotivo() {
         abrir()
         elegir(MetodoId.DERIV_PASO_COMPLEJO)
+        regla.abrirOpciones()
         for (tag in listOf("dv_orden", "dv_precision", "dv_h", "dv_niveles")) {
             regla.onNodeWithTag(tag).performScrollTo().assertIsNotEnabled()
             regla.onNodeWithTag("${tag}_motivo").performScrollTo().assertIsDisplayed()
@@ -86,13 +87,13 @@ class DerivadasUiTest {
         regla.onNodeWithTag("dv_esquema").performScrollTo().assertIsNotEnabled()
         regla.onNodeWithTag("dv_respecto").assertIsEnabled()
         elegir(MetodoId.DERIV_RICHARDSON)
-        regla.onNodeWithTag("dv_niveles").performScrollTo().assertIsEnabled()
+        regla.opcion("dv_niveles").performScrollTo().assertIsEnabled()
         regla.onNodeWithTag("dv_orden").assertIsEnabled()
         regla.onNodeWithTag("dv_precision").assertIsNotEnabled()
         elegir(MetodoId.DERIV_DIFERENCIAS)
         regla.onNodeWithTag("dv_precision").performScrollTo().assertIsEnabled()
         regla.onNodeWithTag("dv_esquema").assertIsEnabled()
-        regla.onNodeWithTag("dv_niveles").assertIsNotEnabled()
+        regla.opcion("dv_niveles").assertIsNotEnabled()
         elegir(MetodoId.DERIV_JACOBIANO)
         regla.onNodeWithTag("dv_respecto").performScrollTo().assertIsNotEnabled()
         elegir(MetodoId.DERIV_DATOS)

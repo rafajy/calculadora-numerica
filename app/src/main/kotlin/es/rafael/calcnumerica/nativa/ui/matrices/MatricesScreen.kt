@@ -1,6 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.matrices
 
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
+import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
+import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenOpciones
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.ui.delNivel
@@ -160,13 +164,12 @@ fun MatricesContenido(
     Scaffold(
         modifier = modifier.testTag(etiqueta),
         topBar = {
-            CabeceraModulo(stringResource(titulo), onVolver = onVolver)
+            CabeceraModulo(stringResource(titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (onNoLineales != null) OutlinedButton(onClick = onNoLineales, modifier = Modifier.fillMaxWidth().testTag("ss_ir_no_lineales")) { Text(stringResource(R.string.ss_no_lineales)) }
-            SelectorOperacion(e.operacion, operaciones) { onEntrada(e.copy(operacion = it)) }
-            if (e.operacion in METODOS_SISTEMAS_PUBLICOS) Text(stringResource(R.string.ss_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ss_ayuda"))
+            TituloParte(ParteFormulario.PROBLEMA)
             Text(stringResource(R.string.mt_ayuda_celdas), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             EditorMatriz(
                 titulo = stringResource(R.string.mt_matriz_a), prefijo = "mt_a", grilla = e.a,
@@ -196,41 +199,20 @@ fun MatricesContenido(
                     onGenerar = { onGenerar(Destino.C) }, onCargar = { onCargar(Destino.C, it) }, onGuardar = { onGuardar(Destino.C) },
                 )
             }
-            if (ParametroId.OMEGA in usa) {
-                CampoTexto(
-                    etiqueta = stringResource(R.string.mt_omega), valor = e.omega, etiquetaTest = "mt_omega",
-                    mensajeError = error?.takeIf { it.destino == null && it.campo == "omega" }?.let { textoMotivo(it.motivo) }, etiquetaError = "mt_error_omega",
-                ) { onEntrada(e.copy(omega = it)) }
-            }
-            if (ParametroId.TOLERANCIA_RELATIVA in usa) {
-                CampoTexto(
-                    etiqueta = stringResource(R.string.mt_tolerancia), valor = e.tolerancia, etiquetaTest = "mt_tolerancia",
-                    mensajeError = error?.takeIf { it.destino == null && it.campo == "tolerancia" }?.let { textoMotivo(it.motivo) }, etiquetaError = "mt_error_tolerancia",
-                ) { onEntrada(e.copy(tolerancia = it)) }
-            }
-            if (ParametroId.MAX_ITERACIONES in usa) {
-                CampoTexto(
-                    etiqueta = stringResource(R.string.mt_max_iter), valor = e.maxIteraciones, etiquetaTest = "mt_max_iter",
-                    mensajeError = error?.takeIf { it.destino == null && it.campo == "maxIter" }?.let { textoMotivo(it.motivo) }, etiquetaError = "mt_error_max_iter",
-                ) { onEntrada(e.copy(maxIteraciones = it)) }
-            }
-            if (ParametroId.PERTURBACION in usa) {
-                CampoTexto(
-                    etiqueta = stringResource(R.string.mt_epsilon), valor = e.epsilon, etiquetaTest = "mt_epsilon",
-                    mensajeError = error?.takeIf { it.destino == null && it.campo == "epsilon" }?.let { textoMotivo(it.motivo) }, etiquetaError = "mt_error_epsilon",
-                ) { onEntrada(e.copy(epsilon = it)) }
-            }
-            if (ParametroId.SEMILLA in usa) {
-                CampoTexto(
-                    etiqueta = stringResource(R.string.mt_semilla), valor = e.semilla, etiquetaTest = "mt_semilla",
-                    mensajeError = error?.takeIf { it.destino == null && it.campo == "semilla" }?.let { textoMotivo(it.motivo) }, etiquetaError = "mt_error_semilla",
-                ) { onEntrada(e.copy(semilla = it)) }
-            }
             if (ParametroId.VARIABLE_FUENTE in usa) {
                 CampoTexto(
                     etiqueta = stringResource(R.string.mt_variable_fuente), valor = e.variableFuente, etiquetaTest = "mt_variable_fuente",
                     mensajeError = error?.takeIf { it.destino == null && it.campo == "variable" }?.let { textoMotivo(it.motivo) }, etiquetaError = "mt_error_variable",
                 ) { onEntrada(e.copy(variableFuente = it)) }
+            }
+            TituloParte(ParteFormulario.METODO)
+            SelectorOperacion(e.operacion, operaciones) { onEntrada(e.copy(operacion = it)) }
+            if (e.operacion in METODOS_SISTEMAS_PUBLICOS) Text(stringResource(R.string.ss_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ss_ayuda"))
+            if (ParametroId.OMEGA in usa) {
+                CampoTexto(
+                    etiqueta = stringResource(R.string.mt_omega), valor = e.omega, etiquetaTest = "mt_omega",
+                    mensajeError = error?.takeIf { it.destino == null && it.campo == "omega" }?.let { textoMotivo(it.motivo) }, etiquetaError = "mt_error_omega",
+                ) { onEntrada(e.copy(omega = it)) }
             }
             if (ParametroId.EXPONENTE_MATRIZ in usa) {
                 CampoTexto(
@@ -244,6 +226,40 @@ fun MatricesContenido(
                     for ((tipo, texto) in listOf(TipoNorma.UNO to R.string.mt_norma_1, TipoNorma.DOS to R.string.mt_norma_2, TipoNorma.INFINITO to R.string.mt_norma_inf, TipoNorma.FROBENIUS to R.string.mt_norma_fro)) {
                         FilterChip(selected = e.norma == tipo, onClick = { onEntrada(e.copy(norma = tipo)) }, label = { Text(stringResource(texto), fontSize = 12.sp) }, modifier = Modifier.testTag("mt_norma_${tipo.name.lowercase()}"))
                     }
+                }
+            }
+            if (ParametroId.PERTURBACION in usa) {
+                CampoTexto(
+                    etiqueta = stringResource(R.string.mt_epsilon), valor = e.epsilon, etiquetaTest = "mt_epsilon",
+                    mensajeError = error?.takeIf { it.destino == null && it.campo == "epsilon" }?.let { textoMotivo(it.motivo) }, etiquetaError = "mt_error_epsilon",
+                ) { onEntrada(e.copy(epsilon = it)) }
+            }
+            if (ParametroId.SEMILLA in usa) {
+                CampoTexto(
+                    etiqueta = stringResource(R.string.mt_semilla), valor = e.semilla, etiquetaTest = "mt_semilla",
+                    mensajeError = error?.takeIf { it.destino == null && it.campo == "semilla" }?.let { textoMotivo(it.motivo) }, etiquetaError = "mt_error_semilla",
+                ) { onEntrada(e.copy(semilla = it)) }
+            }
+            if (ParametroId.TOLERANCIA_RELATIVA in usa || ParametroId.MAX_ITERACIONES in usa) {
+                val resumen = resumenOpciones(
+                    *listOfNotNull(
+                        if (ParametroId.TOLERANCIA_RELATIVA in usa) stringResource(R.string.mt_tolerancia) to e.tolerancia else null,
+                        if (ParametroId.MAX_ITERACIONES in usa) stringResource(R.string.mt_max_iter) to e.maxIteraciones else null,
+                    ).toTypedArray(),
+                )
+                OpcionesPlegables(resumen, abrir = error?.takeIf { it.destino == null }?.campo in setOf("tolerancia", "maxIter")) {
+                if (ParametroId.TOLERANCIA_RELATIVA in usa) {
+                    CampoTexto(
+                        etiqueta = stringResource(R.string.mt_tolerancia), valor = e.tolerancia, etiquetaTest = "mt_tolerancia",
+                        mensajeError = error?.takeIf { it.destino == null && it.campo == "tolerancia" }?.let { textoMotivo(it.motivo) }, etiquetaError = "mt_error_tolerancia",
+                    ) { onEntrada(e.copy(tolerancia = it)) }
+                }
+                if (ParametroId.MAX_ITERACIONES in usa) {
+                    CampoTexto(
+                        etiqueta = stringResource(R.string.mt_max_iter), valor = e.maxIteraciones, etiquetaTest = "mt_max_iter",
+                        mensajeError = error?.takeIf { it.destino == null && it.campo == "maxIter" }?.let { textoMotivo(it.motivo) }, etiquetaError = "mt_error_max_iter",
+                    ) { onEntrada(e.copy(maxIteraciones = it)) }
+                }
                 }
             }
             if (error != null) {

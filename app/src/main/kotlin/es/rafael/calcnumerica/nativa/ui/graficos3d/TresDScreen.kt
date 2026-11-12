@@ -110,7 +110,7 @@ fun TresDContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_3d"),
         topBar = {
-            CabeceraModulo(stringResource(R.string.td_titulo), onVolver = onVolver)
+            CabeceraModulo(stringResource(R.string.td_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, textoCalcular = stringResource(R.string.td_dibujar))
         },
     ) { relleno ->
         Column(

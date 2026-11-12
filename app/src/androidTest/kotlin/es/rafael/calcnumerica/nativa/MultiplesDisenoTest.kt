@@ -75,6 +75,7 @@ class MultiplesDisenoTest {
                 val r = (if (d == 2) doble else triple) as Resultado<ConSalidas>
                 estado = EstadoMultiple(EntradaMultiple(dimension = d, coordenadas = c, integrando = "1"), SalidaMultiple.Terminada(if (d == 2) MetodoId.MULTI_DOBLE else MetodoId.MULTI_TRIPLE, r, 3))
                 regla.waitForIdle()
+                regla.abrirOpciones() // fase 16D: las opciones van plegadas
                 val donde = "${w}x$h, $d, $c"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)

@@ -53,7 +53,7 @@ class OptimizacionUiTest {
         abrir()
         for (m in listOf(MetodoId.OPT_GRADIENTE, MetodoId.OPT_NEWTON, MetodoId.OPT_BFGS, MetodoId.OPT_NELDER_MEAD, MetodoId.OPT_COORDENADAS)) {
             elegir(m)
-            regla.onNodeWithTag("ot_max_iter").performScrollTo().performTextReplacement("5000")
+            regla.opcion("ot_max_iter").performScrollTo().performTextReplacement("5000")
             minimizar()
             assertTrue("$m: ${textoDe("texto_valor_ot")}", Regex("""\[(1|0,9999\d*|1,0000\d*), (1|0,9999\d*|1,0000\d*)]""").containsMatchIn(textoDe("texto_valor_ot")))
             regla.onNodeWithTag("ot_clasificacion").performScrollTo().assertTextContains("Mínimo local candidato", substring = true)
@@ -81,7 +81,7 @@ class OptimizacionUiTest {
         assertTrue("x = 2: ${textoDe("texto_valor_ot")}", textoDe("texto_valor_ot").contains("2"))
         regla.onNodeWithTag("ot_ej_rosenbrock").performScrollTo().performClick()
         elegir(MetodoId.OPT_COMPARAR)
-        regla.onNodeWithTag("ot_max_iter").performScrollTo().performTextReplacement("5000")
+        regla.opcion("ot_max_iter").performScrollTo().performTextReplacement("5000")
         minimizar("ot_tabla")
         regla.onNodeWithTag("ot_tabla").performScrollTo().assertIsDisplayed()
         for (m in listOf(MetodoId.OPT_GRADIENTE, MetodoId.OPT_NEWTON, MetodoId.OPT_BFGS, MetodoId.OPT_NELDER_MEAD, MetodoId.OPT_COORDENADAS)) assertTrue("fila de $m", existe("ot_fila_${m.name.lowercase()}"))
@@ -147,6 +147,7 @@ class OptimizacionUiTest {
     fun laSillaSeClasificaComoSillaYSobreLaRectaComoMinimoYLaSensibilidadDibujaFDeP() {
         abrir()
         regla.onNodeWithTag("ot_ej_clasificar").performScrollTo().performClick()
+        regla.abrirOpciones()
         assertTrue("clasificar no pide tolerancia ni iteraciones", !existe("ot_tolerancia") && existe("ot_restricciones"))
         minimizar()
         regla.onNodeWithTag("ot_clasificacion").performScrollTo().assertTextContains("silla", substring = true, ignoreCase = true)

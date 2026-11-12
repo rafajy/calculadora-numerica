@@ -2,6 +2,10 @@ package es.rafael.calcnumerica.nativa.ui.contorno
 
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
+import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
+import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenOpciones
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.dominio.Niveles
@@ -119,22 +123,18 @@ fun ContornoContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_contorno"),
         topBar = {
-            CabeceraModulo(stringResource(R.string.ct_titulo), onVolver = onVolver)
+            CabeceraModulo(stringResource(R.string.ct_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
         },
     ) { relleno ->
         Column(
             Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.ct_metodo), style = MaterialTheme.typography.labelMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (m in METODOS_CONTORNO.delNivel()) FilterChip(selected = e.metodo == m, onClick = { onEntrada(e.copy(metodo = m)) }, label = { Text(stringResource(m.nombreRes()), fontSize = 12.sp, maxLines = 1) }, modifier = Modifier.testTag("ct_metodo_${m.name.lowercase()}"))
-            }
-            Text(stringResource(if (disparo) R.string.ct_ayuda_disparo else R.string.ct_ayuda_diferencias), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ct_ayuda"))
             Text(stringResource(R.string.ct_ejemplos), style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (ej in EjemploContorno.entries.filter { ej -> ej.metodo == null || Niveles.ve(LocalNivel.current, ej.metodo) }) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ct_ej_${ej.name.lowercase()}"))
             }
+            TituloParte(ParteFormulario.PROBLEMA)
             if (disparo) {
                 campo(R.string.ct_g, e.g, "ct_g", CampoContorno.G, ayuda = R.string.ct_g_ayuda) { onEntrada(e.copy(g = it)) }
             } else {
@@ -151,15 +151,25 @@ fun ContornoContenido(
             }
             extremo(R.string.ct_en_a, "ct_a_cond", e.izquierda, CampoContorno.IZQUIERDA) { onEntrada(e.copy(izquierda = it)) }
             extremo(R.string.ct_en_b, "ct_b_cond", e.derecha, CampoContorno.DERECHA) { onEntrada(e.copy(derecha = it)) }
+            campo(R.string.ct_evaluar, e.evaluar, "ct_evaluar", CampoContorno.EVALUAR) { onEntrada(e.copy(evaluar = it)) }
+            TituloParte(ParteFormulario.METODO)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (m in METODOS_CONTORNO.delNivel()) FilterChip(selected = e.metodo == m, onClick = { onEntrada(e.copy(metodo = m)) }, label = { Text(stringResource(m.nombreRes()), fontSize = 12.sp, maxLines = 1) }, modifier = Modifier.testTag("ct_metodo_${m.name.lowercase()}"))
+            }
+            Text(stringResource(if (disparo) R.string.ct_ayuda_disparo else R.string.ct_ayuda_diferencias), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ct_ayuda"))
             campo(R.string.ct_n, e.n, "ct_n", CampoContorno.N, ayuda = if (disparo) R.string.ct_n_ayuda_disparo else R.string.ct_n_ayuda) { onEntrada(e.copy(n = it)) }
             if (disparo) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    campo(R.string.ct_rtol, e.rtol, "ct_rtol", CampoContorno.RTOL, Modifier.weight(1f)) { onEntrada(e.copy(rtol = it)) }
-                    campo(R.string.ct_estimacion, e.estimacion, "ct_estimacion", CampoContorno.ESTIMACION, Modifier.weight(1f)) { onEntrada(e.copy(estimacion = it)) }
+                OpcionesPlegables(
+                    resumenOpciones(stringResource(R.string.ct_rtol) to e.rtol, stringResource(R.string.ct_estimacion) to e.estimacion),
+                    abrir = error?.campo == CampoContorno.RTOL || error?.campo == CampoContorno.ESTIMACION,
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        campo(R.string.ct_rtol, e.rtol, "ct_rtol", CampoContorno.RTOL, Modifier.weight(1f)) { onEntrada(e.copy(rtol = it)) }
+                        campo(R.string.ct_estimacion, e.estimacion, "ct_estimacion", CampoContorno.ESTIMACION, Modifier.weight(1f)) { onEntrada(e.copy(estimacion = it)) }
+                    }
+                    Text(stringResource(R.string.ct_estimacion_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text(stringResource(R.string.ct_estimacion_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            campo(R.string.ct_evaluar, e.evaluar, "ct_evaluar", CampoContorno.EVALUAR) { onEntrada(e.copy(evaluar = it)) }
             Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("ct_calcular")) { Text(stringResource(R.string.ct_calcular), maxLines = 1) }
             if (estado.enCurso) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ct_progreso"))

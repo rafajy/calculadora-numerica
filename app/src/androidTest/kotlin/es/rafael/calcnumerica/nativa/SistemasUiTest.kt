@@ -72,6 +72,7 @@ class SistemasUiTest {
         abrir()
         assertTrue("LU: ni x₀, ni ω, ni tolerancia", !existe("mt_c_editor") && !existe("mt_omega") && !existe("mt_tolerancia") && existe("ss_ayuda"))
         elegir(MetodoId.SISTEMAS_JACOBI)
+        regla.abrirOpciones()
         assertTrue("Jacobi: x₀, tolerancia e iteraciones, sin ω", existe("mt_c_editor") && existe("mt_tolerancia") && existe("mt_max_iter") && !existe("mt_omega"))
         elegir(MetodoId.SISTEMAS_SOR)
         assertTrue("SOR añade ω", existe("mt_omega"))
@@ -102,7 +103,7 @@ class SistemasUiTest {
         calcular()
         assertTrue(textoDe("texto_valor_mt").contains("0,0909"))
         // un campo mal escrito se señala por su nombre
-        regla.onNodeWithTag("mt_tolerancia").performScrollTo().performTextReplacement("abc")
+        regla.opcion("mt_tolerancia").performScrollTo().performTextReplacement("abc")
         regla.onNodeWithTag("mt_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("mt_error_entrada") }
         regla.onNodeWithTag("mt_error_entrada").performScrollTo().assertTextContains("Tolerancia", substring = true)

@@ -2,6 +2,10 @@ package es.rafael.calcnumerica.nativa.ui.optimizacion
 
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
+import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
+import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenOpciones
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.dominio.Niveles
@@ -108,7 +112,7 @@ fun OptimizacionContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_optimizacion"),
         topBar = {
-            CabeceraModulo(stringResource(R.string.ot_titulo), onVolver = onVolver)
+            CabeceraModulo(stringResource(R.string.ot_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -117,7 +121,7 @@ fun OptimizacionContenido(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (ej in EjemploOptimizacion.entries.filter { ej -> Niveles.ve(LocalNivel.current, ej.entrada.operacion) }) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ot_ej_${ej.name.lowercase()}"))
             }
-            Selector(stringResource(R.string.ot_metodo), e.operacion, METODOS_OPTIMIZACION_PUBLICOS) { onEntrada(e.copy(operacion = it)) }
+            TituloParte(ParteFormulario.PROBLEMA)
             fun errorDe(c: CampoOptimizacion) = error?.takeIf { it.campo == c }
             val op = e.operacion
             Campo(stringResource(R.string.ot_funcion), e.funcion, "ot_funcion", errorDe(CampoOptimizacion.FUNCION)) { onEntrada(e.copy(funcion = it)) }
@@ -144,14 +148,21 @@ fun OptimizacionContenido(
                 Campo(stringResource(if (multinicio) R.string.ot_caja_inferior else R.string.ot_inferiores), e.inferiores, "ot_inferiores", errorDe(CampoOptimizacion.INFERIORES)) { onEntrada(e.copy(inferiores = it)) }
                 Campo(stringResource(if (multinicio) R.string.ot_caja_superior else R.string.ot_superiores), e.superiores, "ot_superiores", errorDe(CampoOptimizacion.SUPERIORES)) { onEntrada(e.copy(superiores = it)) }
             }
+            TituloParte(ParteFormulario.METODO)
+            Selector(stringResource(R.string.ot_metodo), e.operacion, METODOS_OPTIMIZACION_PUBLICOS) { onEntrada(e.copy(operacion = it)) }
             if (op == MetodoId.OPT_MULTINICIO) {
                 Campo(stringResource(R.string.ot_arranques), e.arranques, "ot_arranques", errorDe(CampoOptimizacion.ARRANQUES)) { onEntrada(e.copy(arranques = it)) }
                 Campo(stringResource(R.string.ot_semilla), e.semilla, "ot_semilla", errorDe(CampoOptimizacion.SEMILLA)) { onEntrada(e.copy(semilla = it)) }
             }
             if (esPareto(op) || op == MetodoId.OPT_SENSIBILIDAD) Campo(stringResource(R.string.ot_puntos), e.puntos, "ot_puntos", errorDe(CampoOptimizacion.PUNTOS)) { onEntrada(e.copy(puntos = it)) }
             if (op != MetodoId.OPT_CLASIFICAR) {
-                Campo(stringResource(R.string.ot_tolerancia), e.tolerancia, "ot_tolerancia", errorDe(CampoOptimizacion.TOLERANCIA)) { onEntrada(e.copy(tolerancia = it)) }
-                Campo(stringResource(R.string.ot_max_iter), e.maxIteraciones, "ot_max_iter", errorDe(CampoOptimizacion.MAX_ITER)) { onEntrada(e.copy(maxIteraciones = it)) }
+                OpcionesPlegables(
+                    resumenOpciones(stringResource(R.string.ot_tolerancia) to e.tolerancia, stringResource(R.string.ot_max_iter) to e.maxIteraciones),
+                    abrir = error?.campo == CampoOptimizacion.TOLERANCIA || error?.campo == CampoOptimizacion.MAX_ITER,
+                ) {
+                    Campo(stringResource(R.string.ot_tolerancia), e.tolerancia, "ot_tolerancia", errorDe(CampoOptimizacion.TOLERANCIA)) { onEntrada(e.copy(tolerancia = it)) }
+                    Campo(stringResource(R.string.ot_max_iter), e.maxIteraciones, "ot_max_iter", errorDe(CampoOptimizacion.MAX_ITER)) { onEntrada(e.copy(maxIteraciones = it)) }
+                }
             }
             if (error != null) {
                 Text(stringResource(R.string.ot_error_campo, stringResource(error.campo.nombre), textoMotivo(error.motivo)), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ot_error_entrada"))

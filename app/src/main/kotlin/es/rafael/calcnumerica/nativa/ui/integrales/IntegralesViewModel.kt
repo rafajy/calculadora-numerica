@@ -53,6 +53,30 @@ internal val METODOS_INTEGRACION: List<MetodoId> = listOf(
     MetodoId.INTEG_TANH_SINH, MetodoId.INTEG_INFINITOS, MetodoId.INTEG_FILON, MetodoId.INTEG_VALOR_PRINCIPAL, MetodoId.INTEG_ACUMULADA,
 )
 
+/** Las reglas de cuadratura de n paneles (SPEC §6): cada una puede usarse SIMPLE (un panel) o COMPUESTA (n subintervalos). */
+internal val REGLAS_INTEGRACION: Set<MetodoId> = setOf(
+    MetodoId.INTEG_RECT_IZQUIERDO, MetodoId.INTEG_RECT_DERECHO, MetodoId.INTEG_PUNTO_MEDIO, MetodoId.INTEG_TRAPECIO,
+    MetodoId.INTEG_SIMPSON_13, MetodoId.INTEG_SIMPSON_38, MetodoId.INTEG_GAUSS_LEGENDRE5,
+)
+
+/** Subintervalos de la regla simple: uno, salvo Simpson 1/3 (dos, la parábola por tres puntos) y Simpson 3/8 (tres, la cúbica por cuatro). */
+internal fun nReglaSimple(m: MetodoId): Int = when (m) {
+    MetodoId.INTEG_SIMPSON_13 -> 2
+    MetodoId.INTEG_SIMPSON_38 -> 3
+    else -> 1
+}
+
+/** Cómo se agrupan los métodos en el menú (fase 16D). */
+enum class GrupoInteg(@StringRes val titulo: Int) {
+    REGLAS(R.string.ig_grupo_reglas), ADAPTATIVOS(R.string.ig_grupo_adaptativos), ESPECIALES(R.string.ig_grupo_especiales),
+}
+
+internal fun grupoDe(m: MetodoId): GrupoInteg = when (m) {
+    in REGLAS_INTEGRACION -> GrupoInteg.REGLAS
+    MetodoId.INTEG_GK_ADAPTATIVO, MetodoId.INTEG_GK_GLOBAL, MetodoId.INTEG_SIMPSON_ADAPTATIVO, MetodoId.INTEG_ROMBERG -> GrupoInteg.ADAPTATIVOS
+    else -> GrupoInteg.ESPECIALES
+}
+
 /** Los textos del formulario (se interpretan al calcular). */
 data class EntradaInteg(
     val metodo: MetodoId = MetodoId.INTEG_GK_ADAPTATIVO,
@@ -74,6 +98,8 @@ data class EntradaInteg(
     val puntosEspeciales: String = "",
     /** Puntos de la tabla de la función acumulada. */
     val puntosSalida: String = "101",
+    /** En las reglas: `true` = regla simple (un panel, n no se usa); `false` = compuesta con n subintervalos. */
+    val reglaSimple: Boolean = false,
 )
 
 enum class CampoInteg(@StringRes val nombre: Int) {
@@ -161,7 +187,7 @@ internal object InterpreteInteg {
             val a = limite(CampoInteg.A, e.a)
             val b = limite(CampoInteg.B, e.b)
             if (a == b) throw FalloCampo(CampoInteg.B, Motivo.Texto("debe ser distinto de a"))
-            val n = if (ParametroId.NUM_SUBINTERVALOS in usa) {
+            val n = if (e.reglaSimple && e.metodo in REGLAS_INTEGRACION) nReglaSimple(e.metodo) else if (ParametroId.NUM_SUBINTERVALOS in usa) {
                 val n = entero(CampoInteg.N, e.n)
                 if (n < 1) throw FalloCampo(CampoInteg.N, Motivo.Texto("debe ser al menos 1"))
                 when (e.metodo) {
@@ -272,7 +298,7 @@ class IntegralesViewModel(private val sesion: SesionCalculo = SesionCalculo()) :
         val integral = exito as? Integral
         // en una regla compuesta, la «partición» son sus n subintervalos (si caben)
         val bordes = integral?.bordes?.takeIf { it.isNotEmpty() }
-            ?: if (integral != null && plan.n in 1..150 && plan.metodo in REGLAS_COMPUESTAS) DoubleArray(plan.n + 1) { plan.a + (plan.b - plan.a) * it / plan.n } else DoubleArray(0)
+            ?: if (integral != null && plan.n in 1..150 && plan.metodo in REGLAS_INTEGRACION) DoubleArray(plan.n + 1) { plan.a + (plan.b - plan.a) * it / plan.n } else DoubleArray(0)
         val finito = plan.a.isFinite() && plan.b.isFinite()
         return listOfNotNull(
             GraficosInteg.convergencia(plan.metodo, r.traza)?.takeIf { plan.puntosEspeciales.isEmpty() }?.let { GraficoInteg(R.string.ig_grafica_convergencia, it, "ig_grafica_convergencia") },
@@ -280,8 +306,4 @@ class IntegralesViewModel(private val sesion: SesionCalculo = SesionCalculo()) :
         )
     }
 
-    private val REGLAS_COMPUESTAS = setOf(
-        MetodoId.INTEG_RECT_IZQUIERDO, MetodoId.INTEG_RECT_DERECHO, MetodoId.INTEG_PUNTO_MEDIO, MetodoId.INTEG_TRAPECIO,
-        MetodoId.INTEG_SIMPSON_13, MetodoId.INTEG_SIMPSON_38, MetodoId.INTEG_GAUSS_LEGENDRE5,
-    )
 }

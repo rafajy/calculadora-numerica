@@ -194,8 +194,8 @@ class RaicesUiTest {
         regla.onNodeWithTag("rz_funcion").performTextReplacement("x^3-2*x-5")
         regla.onNodeWithTag("rz_x0").performTextReplacement("3")
         regla.onNodeWithTag("rz_derivada").performTextReplacement("3*x^2-2")
-        regla.onNodeWithTag("rz_tol_abs").performTextReplacement("1e-300")
-        regla.onNodeWithTag("rz_tol_rel").performTextReplacement("4e-16")
+        regla.opcion("rz_tol_abs").performTextReplacement("1e-300")
+        regla.opcion("rz_tol_rel").performTextReplacement("4e-16")
         calcular()
         regla.onNodeWithTag("rz_orden").performScrollTo().assertTextContains("Orden de convergencia observado", substring = true)
     }

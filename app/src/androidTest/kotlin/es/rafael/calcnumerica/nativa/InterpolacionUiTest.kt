@@ -140,6 +140,7 @@ class InterpolacionUiTest {
     fun elAjusteNoLinealDelEjemploYLaRobustaConSusCampos() {
         abrir()
         elegir(MetodoId.AJUSTE_NO_LINEAL)
+        regla.abrirOpciones()
         assertTrue(existe("ip_modelo") && existe("ip_parametros") && existe("ip_tolerancia") && !existe("ip_grado"))
         regla.onNodeWithTag("ip_ejemplo").performScrollTo().performClick()
         interpolar()

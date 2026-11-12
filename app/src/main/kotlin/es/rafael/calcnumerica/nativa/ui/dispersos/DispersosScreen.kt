@@ -1,6 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.dispersos
 
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
+import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
+import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenOpciones
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.ui.delNivel
@@ -105,12 +109,12 @@ fun DispersosContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_dispersos"),
         topBar = {
-            CabeceraModulo(stringResource(R.string.dp_titulo), onVolver = onVolver)
+            CabeceraModulo(stringResource(R.string.dp_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.dp_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("dp_ayuda"))
-            // ---- la matriz ----
+            TituloParte(ParteFormulario.PROBLEMA)
             Text(stringResource(R.string.dp_entrada), style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for ((t, nombre) in listOf(TipoEntradaDispersa.GENERADOR to R.string.dp_entrada_generador, TipoEntradaDispersa.TRIDIAGONAL to R.string.dp_entrada_tridiagonal, TipoEntradaDispersa.COO to R.string.dp_entrada_coo)) {
@@ -151,7 +155,7 @@ fun DispersosContenido(
             }
             if (e.origenB == OrigenB.SOLUCION_UNOS) Text(stringResource(R.string.dp_b_solucion_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (e.origenB == OrigenB.LISTA) CampoDp(stringResource(R.string.dp_lista_b), e.listaB, "dp_lista_b", campoError(CampoDisperso.LISTA_B)) { onEntrada(e.copy(listaB = it)) }
-            // ---- método, precondicionador y opciones ----
+            TituloParte(ParteFormulario.METODO)
             Selector(stringResource(R.string.dp_metodo), op, METODOS_DISPERSOS_PUBLICOS, "dp_operacion", "dp_op") { onEntrada(e.copy(operacion = it)) }
             if (comparaPrec) Selector(stringResource(R.string.dp_metodo_base), e.metodoBase, METODOS_BASE_DISPERSOS, "dp_metodo_base", "dp_base") { onEntrada(e.copy(metodoBase = it)) }
             if (!comparaPrec) {
@@ -162,9 +166,18 @@ fun DispersosContenido(
                     }
                 }
             }
-            CampoDp(stringResource(R.string.dp_tolerancia), e.tolerancia, "dp_tolerancia", campoError(CampoDisperso.TOLERANCIA)) { onEntrada(e.copy(tolerancia = it)) }
-            CampoDp(stringResource(R.string.dp_max_iter), e.maxIteraciones, "dp_max_iter", campoError(CampoDisperso.MAX_ITER)) { onEntrada(e.copy(maxIteraciones = it)) }
-            if (metodoEfectivo == MetodoId.SPARSE_GMRES || op == MetodoId.SPARSE_COMPARAR) CampoDp(stringResource(R.string.dp_reinicio), e.reinicio, "dp_reinicio", campoError(CampoDisperso.REINICIO)) { onEntrada(e.copy(reinicio = it)) }
+            val conReinicio = metodoEfectivo == MetodoId.SPARSE_GMRES || op == MetodoId.SPARSE_COMPARAR
+            val resumen = resumenOpciones(
+                *listOfNotNull(
+                    stringResource(R.string.dp_tolerancia) to e.tolerancia, stringResource(R.string.dp_max_iter) to e.maxIteraciones,
+                    if (conReinicio) stringResource(R.string.dp_reinicio) to e.reinicio else null,
+                ).toTypedArray(),
+            )
+            OpcionesPlegables(resumen, abrir = error?.campo in setOf(CampoDisperso.TOLERANCIA, CampoDisperso.MAX_ITER, CampoDisperso.REINICIO)) {
+                CampoDp(stringResource(R.string.dp_tolerancia), e.tolerancia, "dp_tolerancia", campoError(CampoDisperso.TOLERANCIA)) { onEntrada(e.copy(tolerancia = it)) }
+                CampoDp(stringResource(R.string.dp_max_iter), e.maxIteraciones, "dp_max_iter", campoError(CampoDisperso.MAX_ITER)) { onEntrada(e.copy(maxIteraciones = it)) }
+                if (metodoEfectivo == MetodoId.SPARSE_GMRES || op == MetodoId.SPARSE_COMPARAR) CampoDp(stringResource(R.string.dp_reinicio), e.reinicio, "dp_reinicio", campoError(CampoDisperso.REINICIO)) { onEntrada(e.copy(reinicio = it)) }
+            }
             if (error != null) {
                 Text(
                     if (error.linea != null) stringResource(R.string.dp_error_linea, error.linea, textoMotivo(error.motivo))

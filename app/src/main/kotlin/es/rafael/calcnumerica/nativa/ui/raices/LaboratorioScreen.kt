@@ -2,6 +2,8 @@ package es.rafael.calcnumerica.nativa.ui.raices
 
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenOpciones
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.ui.paraInforme
@@ -95,7 +97,7 @@ fun LaboratorioContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_laboratorio"),
         topBar = {
-            CabeceraModulo(stringResource(R.string.lab_titulo), onVolver = onVolver)
+            CabeceraModulo(stringResource(R.string.lab_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
         },
     ) { relleno ->
         Column(
@@ -137,11 +139,14 @@ fun LaboratorioContenido(
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                campo(R.string.rz_tol_abs, e.tolAbs, "lab_tol_abs", CampoLab.TOL_ABS, Modifier.weight(1f)) { onEntrada(e.copy(tolAbs = it)) }
-                campo(R.string.rz_tol_rel, e.tolRel, "lab_tol_rel", CampoLab.TOL_REL, Modifier.weight(1f)) { onEntrada(e.copy(tolRel = it)) }
+            val resumen = resumenOpciones(stringResource(R.string.rz_tol_abs) to e.tolAbs, stringResource(R.string.rz_tol_rel) to e.tolRel, stringResource(R.string.rz_max_iter) to e.maxIter)
+            OpcionesPlegables(resumen, abrir = error?.campo in setOf(CampoLab.TOL_ABS, CampoLab.TOL_REL, CampoLab.MAX_ITER)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    campo(R.string.rz_tol_abs, e.tolAbs, "lab_tol_abs", CampoLab.TOL_ABS, Modifier.weight(1f)) { onEntrada(e.copy(tolAbs = it)) }
+                    campo(R.string.rz_tol_rel, e.tolRel, "lab_tol_rel", CampoLab.TOL_REL, Modifier.weight(1f)) { onEntrada(e.copy(tolRel = it)) }
+                }
+                campo(R.string.rz_max_iter, e.maxIter, "lab_max_iter", CampoLab.MAX_ITER) { onEntrada(e.copy(maxIter = it)) }
             }
-            campo(R.string.rz_max_iter, e.maxIter, "lab_max_iter", CampoLab.MAX_ITER) { onEntrada(e.copy(maxIter = it)) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("lab_calcular")) { Text(stringResource(R.string.lab_calcular), maxLines = 1) }
                 OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("lab_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }

@@ -3,6 +3,10 @@ package es.rafael.calcnumerica.nativa.ui.raices
 import es.rafael.calcnumerica.nativa.ui.componentes.tituloTraza
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
+import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
+import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenOpciones
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.ui.delNivel
@@ -98,18 +102,20 @@ fun RaicesContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_raices"),
         topBar = {
-            CabeceraModulo(stringResource(R.string.rz_titulo), onVolver = onVolver)
+            CabeceraModulo(stringResource(R.string.rz_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
         },
     ) { relleno ->
         Column(
             Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            TituloParte(ParteFormulario.PROBLEMA)
             Campo(
                 etiqueta = stringResource(if (e.metodo == MetodoId.PUNTO_FIJO) R.string.rz_funcion_g else R.string.rz_funcion),
                 valor = e.funcion, etiquetaTest = "rz_funcion", error = error?.takeIf { it.campo == CampoRaices.FUNCION },
                 ayuda = stringResource(R.string.rz_funcion_ayuda),
             ) { onEntrada(e.copy(funcion = it)) }
+            TituloParte(ParteFormulario.METODO)
             SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
             if (e.metodo == MetodoId.RAICES_AUTOMATICO) Text(stringResource(R.string.rz_ayuda_automatico), style = MaterialTheme.typography.bodySmall)
             if (e.metodo == MetodoId.PUNTO_FIJO) Text(stringResource(R.string.rz_ayuda_punto_fijo), style = MaterialTheme.typography.bodySmall)
@@ -127,11 +133,14 @@ fun RaicesContenido(
             Campo(stringResource(R.string.rz_derivada), e.derivada, "rz_derivada", habilitado = ParametroId.DERIVADA in usa, motivoNo = R.string.rz_no_derivada, error = error?.takeIf { it.campo == CampoRaices.DERIVADA }) { onEntrada(e.copy(derivada = it)) }
             Campo(stringResource(R.string.rz_segunda), e.segunda, "rz_segunda", habilitado = ParametroId.SEGUNDA_DERIVADA in usa, motivoNo = R.string.rz_no_segunda, error = error?.takeIf { it.campo == CampoRaices.SEGUNDA }) { onEntrada(e.copy(segunda = it)) }
             Campo(stringResource(R.string.rz_multiplicidad), e.multiplicidad, "rz_multiplicidad", habilitado = ParametroId.MULTIPLICIDAD in usa, motivoNo = R.string.rz_no_multiplicidad, error = error?.takeIf { it.campo == CampoRaices.MULTIPLICIDAD }) { onEntrada(e.copy(multiplicidad = it)) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Campo(stringResource(R.string.rz_tol_abs), e.tolAbs, "rz_tol_abs", Modifier.weight(1f), error = error?.takeIf { it.campo == CampoRaices.TOL_ABS }) { onEntrada(e.copy(tolAbs = it)) }
-                Campo(stringResource(R.string.rz_tol_rel), e.tolRel, "rz_tol_rel", Modifier.weight(1f), error = error?.takeIf { it.campo == CampoRaices.TOL_REL }) { onEntrada(e.copy(tolRel = it)) }
+            val resumen = resumenOpciones(stringResource(R.string.rz_tol_abs) to e.tolAbs, stringResource(R.string.rz_tol_rel) to e.tolRel, stringResource(R.string.rz_max_iter) to e.maxIter)
+            OpcionesPlegables(resumen, abrir = error?.campo in setOf(CampoRaices.TOL_ABS, CampoRaices.TOL_REL, CampoRaices.MAX_ITER)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Campo(stringResource(R.string.rz_tol_abs), e.tolAbs, "rz_tol_abs", Modifier.weight(1f), error = error?.takeIf { it.campo == CampoRaices.TOL_ABS }) { onEntrada(e.copy(tolAbs = it)) }
+                    Campo(stringResource(R.string.rz_tol_rel), e.tolRel, "rz_tol_rel", Modifier.weight(1f), error = error?.takeIf { it.campo == CampoRaices.TOL_REL }) { onEntrada(e.copy(tolRel = it)) }
+                }
+                Campo(stringResource(R.string.rz_max_iter), e.maxIter, "rz_max_iter", error = error?.takeIf { it.campo == CampoRaices.MAX_ITER }) { onEntrada(e.copy(maxIter = it)) }
             }
-            Campo(stringResource(R.string.rz_max_iter), e.maxIter, "rz_max_iter", error = error?.takeIf { it.campo == CampoRaices.MAX_ITER }) { onEntrada(e.copy(maxIter = it)) }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("rz_calcular")) { Text(stringResource(R.string.rz_calcular), maxLines = 1) }
@@ -194,7 +203,6 @@ internal fun Double?.formatoOrden(): String = if (this == null) "?" else "%.2f".
 private fun SelectorMetodo(metodo: MetodoId, onElegir: (MetodoId) -> Unit) {
     var abierto by remember { mutableStateOf(false) }
     Column {
-        Text(stringResource(R.string.rz_metodo), style = MaterialTheme.typography.labelMedium)
         OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("rz_metodo")) { Text(stringResource(metodo.nombreRes()) + "  ▾", maxLines = 1) }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
             for (m in METODOS_RAICES.delNivel()) {

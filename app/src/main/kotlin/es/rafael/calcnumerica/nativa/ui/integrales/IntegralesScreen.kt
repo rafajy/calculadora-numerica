@@ -52,6 +52,11 @@ import es.rafael.calcnumerica.nativa.plataforma.rememberCrearDocumento
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.csv.DialogoExportarCsv
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
+import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
+import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
+import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenOpciones
+import androidx.compose.ui.platform.LocalResources
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
 import es.rafael.calcnumerica.nativa.ui.componentes.TablaTraza
 import es.rafael.calcnumerica.nativa.ui.graficos.LinePlot
@@ -136,43 +141,75 @@ fun IntegralesContenido(
         )
     }
     val tolerancias = ParametroId.TOLERANCIA_RELATIVA in usa
+    val esRegla = e.metodo in REGLAS_INTEGRACION
+    val simple = esRegla && e.reglaSimple
     Scaffold(
         modifier = modifier.testTag("pantalla_integrales"),
         topBar = {
-            CabeceraModulo(stringResource(R.string.ig_titulo), onVolver = onVolver)
+            CabeceraModulo(stringResource(R.string.ig_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
         },
     ) { relleno ->
         Column(
             Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
-            Text(stringResource(ayudaDe(e.metodo)).conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ig_ayuda"))
+            // 1 · el problema: qué se integra y dónde
+            TituloParte(ParteFormulario.PROBLEMA)
             campo(if (e.metodo == MetodoId.INTEG_VALOR_PRINCIPAL) R.string.ig_funcion_g else R.string.ig_funcion, e.funcion, "ig_funcion", CampoInteg.FUNCION, ayuda = R.string.ig_funcion_ayuda) { onEntrada(e.copy(funcion = it)) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 campo(R.string.ig_a, e.a, "ig_a", CampoInteg.A, Modifier.weight(1f)) { onEntrada(e.copy(a = it)) }
                 campo(R.string.ig_b, e.b, "ig_b", CampoInteg.B, Modifier.weight(1f)) { onEntrada(e.copy(b = it)) }
             }
-            campo(if (e.metodo == MetodoId.INTEG_FILON) R.string.ig_n_filon else R.string.ig_n, e.n, "ig_n", CampoInteg.N, habilitado = ParametroId.NUM_SUBINTERVALOS in usa, motivoNo = R.string.ig_no_n) { onEntrada(e.copy(n = it)) }
-            campo(R.string.ig_omega, e.omega, "ig_omega", CampoInteg.OMEGA, habilitado = ParametroId.FRECUENCIA in usa, motivoNo = R.string.ig_no_omega) { onEntrada(e.copy(omega = it)) }
-            Column {
-                Text(stringResource(R.string.ig_tipo), style = MaterialTheme.typography.labelMedium)
+            // 2 · el método y lo que él necesita
+            TituloParte(ParteFormulario.METODO)
+            SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
+            Text(stringResource(ayudaDe(e.metodo)).conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ig_ayuda"))
+            if (esRegla) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val habilitado = ParametroId.TIPO_OSCILACION in usa
-                    FilterChip(selected = e.seno, onClick = { onEntrada(e.copy(seno = true)) }, enabled = habilitado, label = { Text(stringResource(R.string.ig_tipo_seno)) }, modifier = Modifier.testTag("ig_tipo_seno"))
-                    FilterChip(selected = !e.seno, onClick = { onEntrada(e.copy(seno = false)) }, enabled = habilitado, label = { Text(stringResource(R.string.ig_tipo_coseno)) }, modifier = Modifier.testTag("ig_tipo_coseno"))
+                    FilterChip(selected = simple, onClick = { onEntrada(e.copy(reglaSimple = true)) }, label = { Text(stringResource(R.string.ig_regla_simple)) }, modifier = Modifier.testTag("ig_regla_simple"))
+                    FilterChip(selected = !simple, onClick = { onEntrada(e.copy(reglaSimple = false)) }, label = { Text(stringResource(R.string.ig_regla_compuesta)) }, modifier = Modifier.testTag("ig_regla_compuesta"))
                 }
-                if (ParametroId.TIPO_OSCILACION !in usa) Text(stringResource(R.string.ig_no_tipo), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ig_tipo_motivo"))
+                Text(stringResource(if (simple) R.string.ig_ayuda_regla_simple else R.string.ig_ayuda_regla_compuesta), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ig_ayuda_regla"))
+            }
+            campo(
+                if (e.metodo == MetodoId.INTEG_FILON) R.string.ig_n_filon else R.string.ig_n, e.n, "ig_n", CampoInteg.N,
+                habilitado = ParametroId.NUM_SUBINTERVALOS in usa && !simple, motivoNo = if (simple) R.string.ig_no_n_simple else R.string.ig_no_n,
+            ) { onEntrada(e.copy(n = it)) }
+            campo(R.string.ig_omega, e.omega, "ig_omega", CampoInteg.OMEGA, habilitado = ParametroId.FRECUENCIA in usa, motivoNo = R.string.ig_no_omega) { onEntrada(e.copy(omega = it)) }
+            if (ParametroId.TIPO_OSCILACION in usa) {
+                Column {
+                    Text(stringResource(R.string.ig_tipo), style = MaterialTheme.typography.labelMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = e.seno, onClick = { onEntrada(e.copy(seno = true)) }, label = { Text(stringResource(R.string.ig_tipo_seno)) }, modifier = Modifier.testTag("ig_tipo_seno"))
+                        FilterChip(selected = !e.seno, onClick = { onEntrada(e.copy(seno = false)) }, label = { Text(stringResource(R.string.ig_tipo_coseno)) }, modifier = Modifier.testTag("ig_tipo_coseno"))
+                    }
+                }
+            } else {
+                Text(stringResource(R.string.form_no_se_usa, stringResource(R.string.ig_tipo)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                Text(stringResource(R.string.ig_no_tipo), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(horizontal = 4.dp).testTag("ig_tipo_motivo"))
             }
             campo(R.string.ig_singular, e.singular, "ig_singular", CampoInteg.SINGULAR, habilitado = ParametroId.PUNTO_SINGULAR in usa, motivoNo = R.string.ig_no_singular) { onEntrada(e.copy(singular = it)) }
             campo(R.string.ig_puntos_especiales, e.puntosEspeciales, "ig_puntos_especiales", CampoInteg.PUNTOS_ESPECIALES, habilitado = ParametroId.PUNTOS_ESPECIALES in usa, motivoNo = R.string.ig_no_puntos_especiales, ayuda = if (ParametroId.PUNTOS_ESPECIALES in usa) R.string.ig_ayuda_puntos_especiales else null) { onEntrada(e.copy(puntosEspeciales = it)) }
             campo(R.string.ig_puntos_salida, e.puntosSalida, "ig_puntos_salida", CampoInteg.PUNTOS_SALIDA, habilitado = ParametroId.NUM_PUNTOS_SALIDA in usa, motivoNo = R.string.ig_no_puntos_salida) { onEntrada(e.copy(puntosSalida = it)) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                campo(R.string.rz_tol_abs, e.tolAbs, "ig_tol_abs", CampoInteg.TOL_ABS, Modifier.weight(1f), habilitado = tolerancias, motivoNo = R.string.ig_no_tol) { onEntrada(e.copy(tolAbs = it)) }
-                campo(R.string.rz_tol_rel, e.tolRel, "ig_tol_rel", CampoInteg.TOL_REL, Modifier.weight(1f), habilitado = tolerancias, motivoNo = R.string.ig_no_tol) { onEntrada(e.copy(tolRel = it)) }
+            // 3 · opciones finas, plegadas
+            val textos = LocalResources.current
+            val resumen = resumenOpciones(
+                *listOfNotNull(
+                    if (tolerancias) textos.getString(R.string.rz_tol_abs) to e.tolAbs else null,
+                    if (tolerancias) textos.getString(R.string.rz_tol_rel) to e.tolRel else null,
+                    if (ParametroId.MAX_SUBDIVISIONES in usa) textos.getString(R.string.ig_max_sub) to e.maxSubdivisiones else null,
+                    if (ParametroId.NIVELES_RICHARDSON in usa) textos.getString(R.string.ig_niveles) to e.niveles else null,
+                ).toTypedArray(),
+            ).ifEmpty { stringResource(R.string.form_sin_opciones) }
+            val culpableEnOpciones = error?.campo in setOf(CampoInteg.TOL_ABS, CampoInteg.TOL_REL, CampoInteg.MAX_SUB, CampoInteg.NIVELES)
+            OpcionesPlegables(resumen, abrir = culpableEnOpciones) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    campo(R.string.rz_tol_abs, e.tolAbs, "ig_tol_abs", CampoInteg.TOL_ABS, Modifier.weight(1f), habilitado = tolerancias, motivoNo = R.string.ig_no_tol) { onEntrada(e.copy(tolAbs = it)) }
+                    campo(R.string.rz_tol_rel, e.tolRel, "ig_tol_rel", CampoInteg.TOL_REL, Modifier.weight(1f), habilitado = tolerancias, motivoNo = R.string.ig_no_tol) { onEntrada(e.copy(tolRel = it)) }
+                }
+                campo(R.string.ig_max_sub, e.maxSubdivisiones, "ig_max_sub", CampoInteg.MAX_SUB, habilitado = ParametroId.MAX_SUBDIVISIONES in usa, motivoNo = R.string.ig_no_max_sub) { onEntrada(e.copy(maxSubdivisiones = it)) }
+                campo(R.string.ig_niveles, e.niveles, "ig_niveles", CampoInteg.NIVELES, habilitado = ParametroId.NIVELES_RICHARDSON in usa, motivoNo = R.string.ig_no_niveles) { onEntrada(e.copy(niveles = it)) }
             }
-            campo(R.string.ig_max_sub, e.maxSubdivisiones, "ig_max_sub", CampoInteg.MAX_SUB, habilitado = ParametroId.MAX_SUBDIVISIONES in usa, motivoNo = R.string.ig_no_max_sub) { onEntrada(e.copy(maxSubdivisiones = it)) }
-            campo(R.string.ig_niveles, e.niveles, "ig_niveles", CampoInteg.NIVELES, habilitado = ParametroId.NIVELES_RICHARDSON in usa, motivoNo = R.string.ig_no_niveles) { onEntrada(e.copy(niveles = it)) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("ig_calcular")) { Text(stringResource(R.string.ig_calcular), maxLines = 1) }
                 OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("ig_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
@@ -253,12 +290,24 @@ private fun tituloTabla(m: MetodoId): Int = when (m) {
 private fun SelectorMetodo(metodo: MetodoId, onElegir: (MetodoId) -> Unit) {
     var abierto by remember { mutableStateOf(false) }
     Column {
-        Text(stringResource(R.string.rz_metodo), style = MaterialTheme.typography.labelMedium)
         OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("ig_metodo")) { Text(stringResource(metodo.nombreRes()) + "  ▾", maxLines = 1) }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            for (m in METODOS_INTEGRACION.delNivel()) {
-                DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; onElegir(m) }, modifier = Modifier.testTag("ig_metodo_${m.name.lowercase()}"))
+            // por grupos (fase 16D): las reglas, que se usan simples o compuestas; los adaptativos; los casos especiales
+            val visibles = METODOS_INTEGRACION.delNivel()
+            for (g in GrupoInteg.entries) {
+                val delGrupo = visibles.filter { grupoDe(it) == g }.sortedBy { if (g == GrupoInteg.REGLAS) ORDEN_REGLAS.indexOf(it) else 0 }
+                if (delGrupo.isEmpty()) continue
+                Text(stringResource(g.titulo), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp).testTag("ig_grupo_${g.name.lowercase()}"))
+                for (m in delGrupo) {
+                    DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; onElegir(m) }, modifier = Modifier.testTag("ig_metodo_${m.name.lowercase()}"))
+                }
             }
         }
     }
 }
+
+/** Las reglas de la más sencilla a la más precisa. */
+private val ORDEN_REGLAS = listOf(
+    MetodoId.INTEG_RECT_IZQUIERDO, MetodoId.INTEG_RECT_DERECHO, MetodoId.INTEG_PUNTO_MEDIO, MetodoId.INTEG_TRAPECIO,
+    MetodoId.INTEG_SIMPSON_13, MetodoId.INTEG_SIMPSON_38, MetodoId.INTEG_GAUSS_LEGENDRE5,
+)

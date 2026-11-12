@@ -31,7 +31,7 @@ class TecladoDelSistemaTest {
     fun elCampoEnElQueSeEscribeQuedaPorEncimaDelTeclado() {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_raices").performScrollTo().performClick()
-        val campo = regla.onNodeWithTag("rz_max_iter")
+        val campo = regla.opcion("rz_max_iter")
         campo.performScrollTo().performClick()
         campo.performTextInput("0")
         regla.waitForIdle()

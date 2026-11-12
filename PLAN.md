@@ -1234,8 +1234,28 @@ Decidido contigo: la barra fija SUSTITUYE a la cabecera de la calculadora; icono
 2. **El informe PDF no cambia**: ya tenía su propia maquetación por secciones (fase 13C).
 3. El criterio de parada conserva el texto del motor (`1.0E-12`); cambiarlo afectaría a los mensajes de `:core` y a sus pruebas.
 
-### [ ] 16D · Formularios más amables (1)
+### [x] 16D · Formularios más amables (1) — hecha el 2026-11-12
 - Estructura común Problema → Método → Opciones (plegadas); Integrales 1D con reglas simples y compuestas separadas; «Calcular» siempre a mano y desplazamiento al resultado.
+
+**Resultado de la fase 16D**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 1946 pruebas en `:core` y 422 en `:app`; lint sin avisos; en dispositivo 302 de 302 en API 37 y 300 de 302 en API 24 (4 saltadas: las de píxeles). Las 2 de API 24 eran de la propia prueba de diseño (ver la decisión 6); corregidas, las 2 clases pasan en las dos versiones. Flujo completo con R8: 6 de 6 en las dos; Basilea 10⁹ en 10,1–10,3 s en el emulador. Nuevas: `FormulariosAmablesTest` (5) y 3 en `IntegralesViewModelTest`.
+- **Formularios en tres partes** (`PartesFormulario`), en Raíces, Derivadas, Integrales 1D, Optimización, Sistemas no lineales, Interpolación y ajuste, EDO, Contorno, Integrales múltiples, Álgebra dispersa, Matrices / Sistemas y Laboratorio:
+  - **Problema**: lo que se resuelve (la función y el intervalo, las ecuaciones, los datos, la matriz…).
+  - **Método**: el selector, su explicación y lo que ese método necesita.
+  - **Opciones** (tolerancias, iteraciones, niveles, subdivisiones, reinicio de GMRES, puntos de salida), en un recuadro **plegado al empezar** que muestra sus valores en una línea («Tolerancia relativa: 1e-10 · Máx. iteraciones: 100»). Se abre solo si una de ellas tiene un error, para que se vea.
+- **Los campos que el método no usa** ya no son cuadros de texto apagados del mismo tamaño que los demás: son una línea gris «a: no se usa» con el motivo debajo (SPEC §6 se sigue cumpliendo: habilita solo lo que usa y explica por qué).
+- **«Calcular» siempre a mano**: en la cabecera de cada módulo, junto al título, sin desplazarse («Graficar» en Gráficos y «Dibujar» en 3D); se desactiva mientras calcula. Los botones de abajo siguen ahí.
+- **La pantalla baja sola hasta el resultado** al terminar un cálculo (`ResultadoCard`): una sola vez por resultado nuevo, no al girar el móvil ni al volver a la pantalla.
+- **Integrales 1D**: cada regla (rectángulos, punto medio, trapecio, Simpson 1/3 y 3/8, Gauss-Legendre 5) se usa como **«Regla simple»** (la fórmula una vez sobre [a, b]; n no se usa) o **«Regla compuesta»** (n subintervalos). El menú de métodos va por grupos: Reglas (simples o compuestas), Adaptativos y Casos especiales. La elección se guarda con el formulario.
+- La Ayuda explica cómo se rellena un módulo.
+
+**Decisiones y desviaciones de 16D** (si alguna no te vale, se cambia aquí)
+1. **Problema antes que Método también donde el método decide qué datos se piden** (Optimización, Matrices): al cambiar de método aparecen o desaparecen campos encima del selector. Se eligió el mismo orden en todos los módulos; los ejemplos siguen arriba del todo.
+2. **Regla simple = un panel de la regla**: 1 subintervalo, salvo Simpson 1/3 (2) y Simpson 3/8 (3), que necesitan 3 y 4 puntos. Su error estimado sigue saliendo de compararla con la compuesta de 2 paneles. Filon también usa n, pero no es una «regla» y no ofrece la elección.
+3. **El tipo seno/coseno de Filon** solo se muestra con Filon; en los demás métodos es una línea «no se usa» con su motivo.
+4. **Diagnóstico no baja solo al resultado**: es una pantalla de prueba con el campo de expresión arriba, que debe seguir a la vista (lo exige su prueba de diseño).
+5. Se quitan los rótulos «Método» de encima de los selectores (ahora es el título de la parte), y con ellos dos textos sin uso.
+6. **Pruebas**: las que escriben en una opción usan `opcion(…)`, que despliega las Opciones antes; las de diseño las despliegan en cada estado. En API 24, el marco de la prueba de diseño es más alto que la ventana real y lo último de las Opciones quedaba bajo la barra del sistema; Derivadas e Integrales comprueban ahora que el campo cae dentro del marco (como Gráficos desde la 5B).
 
 ---
 
