@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.multiples
 
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
@@ -148,8 +149,9 @@ fun MultiplesContenido(
             (estado.salida as? SalidaMultiple.Terminada)?.let { s ->
                 ResultadoCard(s.resultado, s.duracionMs, sufijo = "_mu", guardar = guardar, informe = DatosInforme(R.string.mod_integrales_multiples, s.entrada?.paraInforme(textosRecursos()).orEmpty()))
                 s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let {
-                    Text(stringResource(R.string.mu_tabla_mallas), style = MaterialTheme.typography.titleSmall)
-                    TablaTraza(it, Modifier.testTag("mu_mallas"), primeraEntera = true, maxFilas = 30)
+                    SeccionResultado(stringResource(R.string.mu_tabla_mallas)) {
+                        TablaTraza(it, Modifier.testTag("mu_mallas"), primeraEntera = true, maxFilas = 30)
+                    }
                 }
             }
         }

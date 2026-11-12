@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.derivadas
 
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
@@ -167,22 +168,26 @@ private fun Resultados(s: SalidaDeriv.Terminada, guardar: AccionGuardar?) {
     when {
         // el barrido y el tablero de Richardson vienen como traza
         s.metodo == MetodoId.DERIV_BARRIDO_H || s.metodo == MetodoId.DERIV_RICHARDSON -> s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let {
-            Text(stringResource(if (s.metodo == MetodoId.DERIV_BARRIDO_H) R.string.dv_tabla_barrido else R.string.dv_tabla_richardson), style = MaterialTheme.typography.titleSmall)
-            TablaTraza(it, primeraEntera = s.metodo == MetodoId.DERIV_RICHARDSON, maxFilas = 60)
+            SeccionResultado(stringResource(if (s.metodo == MetodoId.DERIV_BARRIDO_H) R.string.dv_tabla_barrido else R.string.dv_tabla_richardson)) {
+                TablaTraza(it, primeraEntera = s.metodo == MetodoId.DERIV_RICHARDSON, maxFilas = 60)
+            }
         }
         valor is Valor.Tabla -> {
-            Text(stringResource(R.string.dv_tabla_datos), style = MaterialTheme.typography.titleSmall)
-            TablaTraza(Traza(valor.columnas, List(valor.numFilas) { valor.fila(it) }), primeraEntera = false)
+            SeccionResultado(stringResource(R.string.dv_tabla_datos)) {
+                TablaTraza(Traza(valor.columnas, List(valor.numFilas) { valor.fila(it) }), primeraEntera = false)
+            }
         }
         valor is Valor.Matriz -> {
-            Text(stringResource(R.string.dv_tabla_matriz), style = MaterialTheme.typography.titleSmall)
-            val columnas = if (s.variables.size == valor.columnas) s.variables.map { "∂/∂$it" } else List(valor.columnas) { "c${it + 1}" }
-            TablaTraza(Traza(columnas, List(valor.filas) { i -> DoubleArray(valor.columnas) { j -> valor[i, j] } }), primeraEntera = false)
+            SeccionResultado(stringResource(R.string.dv_tabla_matriz)) {
+                val columnas = if (s.variables.size == valor.columnas) s.variables.map { "∂/∂$it" } else List(valor.columnas) { "c${it + 1}" }
+                TablaTraza(Traza(columnas, List(valor.filas) { i -> DoubleArray(valor.columnas) { j -> valor[i, j] } }), primeraEntera = false)
+            }
         }
     }
     for (g in s.graficos) {
-        Text(stringResource(g.titulo), style = MaterialTheme.typography.titleSmall)
-        LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
+        SeccionResultado(stringResource(g.titulo)) {
+            LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
+        }
     }
 }
 

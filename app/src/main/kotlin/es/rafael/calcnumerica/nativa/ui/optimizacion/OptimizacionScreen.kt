@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.optimizacion
 
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
@@ -216,17 +217,19 @@ private fun Resultados(s: SalidaOptimizacion.Terminada, guardar: AccionGuardar?)
         Text(texto, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_clasificacion"))
     }
     (exito.valor as? ResultadoMultinicio)?.let { m ->
-        Column(Modifier.padding(top = 4.dp).testTag("ot_minimos")) {
-            Text(stringResource(R.string.ot_minimos_titulo), style = MaterialTheme.typography.titleSmall)
-            for ((i, min) in m.minimos.withIndex()) {
-                Text(stringResource(R.string.ot_minimo_fila, i + 1, min.x.joinToString(", ", "(", ")") { it.conCifras(6) }, min.fx.conCifras(4), pluralStringResource(R.plurals.ot_arranques, min.veces, min.veces)), style = EstiloNumerico.copy(fontSize = 12.sp))
+        SeccionResultado(stringResource(R.string.ot_minimos_titulo)) {
+            Column(Modifier.testTag("ot_minimos")) {
+                for ((i, min) in m.minimos.withIndex()) {
+                    Text(stringResource(R.string.ot_minimo_fila, i + 1, min.x.joinToString(", ", "(", ")") { it.conCifras(6) }, min.fx.conCifras(4), pluralStringResource(R.plurals.ot_arranques, min.veces, min.veces)), style = EstiloNumerico.copy(fontSize = 12.sp))
+                }
             }
         }
     }
     s.escena?.let { escena ->
         val descripcion = tituloGrafica
-        Text(stringResource(descripcion), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
-        LinePlot(escena, stringResource(descripcion), Modifier.fillMaxWidth().testTag("ot_grafica"), alto = 280.dp)
+        SeccionResultado(stringResource(descripcion)) {
+            LinePlot(escena, stringResource(descripcion), Modifier.fillMaxWidth().testTag("ot_grafica"), alto = 280.dp)
+        }
     }
 }
 

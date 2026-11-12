@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.comparaciones
 
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
@@ -191,14 +192,16 @@ private fun Resultados(s: SalidaCmp.Terminada, guardar: AccionGuardar?) {
         is ComparacionMetodos -> TablaComparacion(v.comparacion, leyenda = R.string.cp_leyenda_error)
         is ComparativaEdo -> TablaComparacion(v.comparacion, leyenda = R.string.cp_leyenda_edo)
         is Sensibilidad -> {
-            GraficosLaboratorio.sensibilidad(v)?.let { LinePlot(it, stringResource(R.string.cp_grafica_sensibilidad), Modifier.testTag("cp_grafica")) }
-            Text(stringResource(R.string.cp_tabla_sensibilidad), style = MaterialTheme.typography.titleSmall)
-            TablaTraza(v.traza(), primeraEntera = false, exportar = "sensibilidad.csv")
+            GraficosLaboratorio.sensibilidad(v)?.let { SeccionResultado(stringResource(R.string.cp_grafica_sensibilidad)) { LinePlot(it, stringResource(R.string.cp_grafica_sensibilidad), Modifier.testTag("cp_grafica")) } }
+            SeccionResultado(stringResource(R.string.cp_tabla_sensibilidad)) {
+                TablaTraza(v.traza(), primeraEntera = false, exportar = "sensibilidad.csv")
+            }
         }
         is EstudioConvergencia -> {
-            GraficosLaboratorio.convergencia(v)?.let { LinePlot(it, stringResource(R.string.cp_grafica_convergencia), Modifier.testTag("cp_grafica")) }
-            Text(stringResource(R.string.cp_tabla_convergencia, stringResource(v.metodo.nombreRes())), style = MaterialTheme.typography.titleSmall)
-            TablaTraza(v.traza(), exportar = "convergencia.csv")
+            GraficosLaboratorio.convergencia(v)?.let { SeccionResultado(stringResource(R.string.cp_grafica_convergencia)) { LinePlot(it, stringResource(R.string.cp_grafica_convergencia), Modifier.testTag("cp_grafica")) } }
+            SeccionResultado(stringResource(R.string.cp_tabla_convergencia, stringResource(v.metodo.nombreRes()))) {
+                TablaTraza(v.traza(), exportar = "convergencia.csv")
+            }
         }
         else -> Unit
     }

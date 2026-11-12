@@ -1215,8 +1215,24 @@ Decidido contigo: la barra fija SUSTITUYE a la cabecera de la calculadora; icono
 2. **En ABC no hay cifras del 1 al 9** (solo el 0, en la fila fija): se vuelve a cualquier otra pestaña para escribirlas. Así caben todas las letras con un tamaño de tecla normal.
 3. **Las mayúsculas son un interruptor** (como un bloqueo de mayúsculas), no solo para la letra siguiente: los nombres de matrices suelen ir enteros en mayúscula (`A`, `AB`).
 
-### [ ] 16C · Salidas claras (1-2)
+### [x] 16C · Salidas claras (1-2) — hecha el 2026-11-12
 - Tarjeta de resultado nueva en todos los módulos: estado, valor principal, rejilla de calidad (error, residuo, comprobación, iteraciones), avisos destacados; tablas y gráficas en secciones plegables.
+
+**Resultado de la fase 16C**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 1946 pruebas en `:core` y 419 en `:app`; lint sin avisos; en dispositivo 294 de 297 en API 37 y en API 24 a la primera. Las 3 que fallaron leían el número de la tarjeta tras «nombre: », y ahora el nombre va encima del valor; adaptadas, las 3 clases pasan (10 de 10) en las dos versiones. Flujo completo con R8: 6 de 6 en las dos. Nueva: `EstadoResultadoTest` (un resultado sin comprobación superada no se anuncia como correcto).
+- **Tarjeta de resultado nueva** (`ResultadoCard`, la de todos los módulos):
+  - **Estado arriba, con su color**: «✓ Resultado», «✓ Resultado con avisos», «⚠ Resultado sin confirmar» o «✗ Sin resultado». El tercero aparece cuando la comprobación posterior NO se superó: el número existe pero no está respaldado, y ya no se anuncia como un resultado normal. A la derecha, el método.
+  - **El valor**: el principal en grande; las demás salidas (como f(raíz)) un poco menores, cada una con su nombre encima. Debajo, el exacto si lo hay, y «Guardar en variable» y «CSV».
+  - **Rejilla de calidad**: error estimado (absoluto y relativo, con su origen), residuo (con su definición), comprobación (✓ o ✗, con su método), iteraciones y evaluaciones, criterio de parada y tiempo. Dos datos por fila en un móvil normal, uno en 320 dp. Los errores y residuos van con 3 cifras significativas; el valor, con todas.
+  - **Avisos destacados**, cada uno en su recuadro.
+  - **Un fallo**: el motivo en grande y la última aproximación en un recuadro aparte que dice «NO es un resultado».
+- **Tablas y gráficas en recuadros plegables** (`SeccionResultado`), con su título y abiertos al empezar. Son 35 en 10 módulos: Raíces, Laboratorio, Derivadas, Integrales, EDO (con su diagrama de fases), Contorno, Integrales múltiples, Interpolación, Optimización y Comparaciones.
+- La Ayuda explica cómo leer el estado y la rejilla.
+
+**Decisiones y desviaciones de 16C** (si alguna no te vale, se cambia aquí)
+1. **Las secciones empiezan abiertas**: plegadas, una tabla o gráfica podría pasar inadvertida. Se pliegan con un toque y recuerdan su estado al girar el móvil.
+2. **El informe PDF no cambia**: ya tenía su propia maquetación por secciones (fase 13C).
+3. El criterio de parada conserva el texto del motor (`1.0E-12`); cambiarlo afectaría a los mensajes de `:core` y a sus pruebas.
 
 ### [ ] 16D · Formularios más amables (1)
 - Estructura común Problema → Método → Opciones (plegadas); Integrales 1D con reglas simples y compuestas separadas; «Calcular» siempre a mano y desplazamiento al resultado.

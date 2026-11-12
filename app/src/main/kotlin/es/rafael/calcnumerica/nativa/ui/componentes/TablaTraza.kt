@@ -77,8 +77,8 @@ private fun Celda(texto: String, ancho: androidx.compose.ui.unit.Dp, negrita: Bo
 }
 
 @Composable
-fun TituloTraza(filas: Int, raices: Boolean = false) {
+fun tituloTraza(filas: Int, raices: Boolean = false): String {
     val titulo = stringResource(if (raices) R.string.rz_raices_titulo else R.string.rz_traza_titulo)
     val cuantas = pluralStringResource(if (raices) R.plurals.rz_raices_filas else R.plurals.rz_traza_filas, filas, filas)
-    Text(stringResource(R.string.rz_titulo_con_filas, titulo, cuantas), style = MaterialTheme.typography.titleSmall)
+    return stringResource(R.string.rz_titulo_con_filas, titulo, cuantas)
 }

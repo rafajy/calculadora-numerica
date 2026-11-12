@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.raices
 
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
@@ -172,19 +173,22 @@ private fun Resultados(s: SalidaLab.Terminada, guardar: AccionGuardar?) {
     val valor = (s.resultado as? es.rafael.calcnumerica.core.common.Resultado.Exito<*>)?.valor
     when (valor) {
         is ComparacionRaices -> {
-            Text(stringResource(R.string.cmp_titulo), style = MaterialTheme.typography.titleSmall)
-            TablaComparacion(valor.comparacion, ordenes = valor.ordenes)
+            SeccionResultado(stringResource(R.string.cmp_titulo)) {
+                TablaComparacion(valor.comparacion, ordenes = valor.ordenes)
+            }
         }
         is RegionesAtraccion -> TablaRegiones(valor)
         is SensibilidadRaiz -> s.resultado.traza?.let { traza ->
-            Text(stringResource(R.string.lab_tabla_sensibilidad), style = MaterialTheme.typography.titleSmall)
-            TablaTraza(traza, primeraEntera = false)
+            SeccionResultado(stringResource(R.string.lab_tabla_sensibilidad)) {
+                TablaTraza(traza, primeraEntera = false)
+            }
         }
         else -> Unit
     }
     for (g in s.graficos) {
-        Text(stringResource(g.titulo), style = MaterialTheme.typography.titleSmall)
-        LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
+        SeccionResultado(stringResource(g.titulo)) {
+            LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
+        }
     }
 }
 
@@ -192,19 +196,20 @@ private fun Resultados(s: SalidaLab.Terminada, guardar: AccionGuardar?) {
 @Composable
 private fun TablaRegiones(r: RegionesAtraccion) {
     val es = Locale.forLanguageTag("es")
-    Text(stringResource(R.string.lab_tabla_regiones), style = MaterialTheme.typography.titleSmall)
-    Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("lab_tabla_regiones")) {
-        for (k in r.raices.indices) {
-            val color = Color(GraficosRaiz.COLORES_RAICES[k % GraficosRaiz.COLORES_RAICES.size])
+    SeccionResultado(stringResource(R.string.lab_tabla_regiones)) {
+        Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("lab_tabla_regiones")) {
+            for (k in r.raices.indices) {
+                val color = Color(GraficosRaiz.COLORES_RAICES[k % GraficosRaiz.COLORES_RAICES.size])
+                Text(
+                    "■ " + stringResource(R.string.lab_region_fila, r.raices[k].cifras(), "%.1f".format(es, 100.0 * r.fraccion(k)), r.indiceRaiz.count { it == k }),
+                    style = EstiloNumerico, color = color, modifier = Modifier.padding(vertical = 2.dp).testTag("lab_region_$k"),
+                )
+            }
             Text(
-                "■ " + stringResource(R.string.lab_region_fila, r.raices[k].cifras(), "%.1f".format(es, 100.0 * r.fraccion(k)), r.indiceRaiz.count { it == k }),
-                style = EstiloNumerico, color = color, modifier = Modifier.padding(vertical = 2.dp).testTag("lab_region_$k"),
+                "■ " + stringResource(R.string.lab_region_sin, "%.1f".format(es, 100.0 * r.fraccionSinConvergencia), r.indiceRaiz.count { it < 0 }),
+                style = EstiloNumerico, color = Color(GraficosRaiz.COLOR_SIN_CONVERGENCIA), modifier = Modifier.padding(vertical = 2.dp).testTag("lab_region_sin"),
             )
         }
-        Text(
-            "■ " + stringResource(R.string.lab_region_sin, "%.1f".format(es, 100.0 * r.fraccionSinConvergencia), r.indiceRaiz.count { it < 0 }),
-            style = EstiloNumerico, color = Color(GraficosRaiz.COLOR_SIN_CONVERGENCIA), modifier = Modifier.padding(vertical = 2.dp).testTag("lab_region_sin"),
-        )
     }
 }
 

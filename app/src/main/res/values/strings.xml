@@ -76,11 +76,7 @@
     <string name="sesion_sin_valor">sin valor</string>
 
     <!-- Resultado en formato común -->
-    <string name="res_titulo_exito">Resultado</string>
-    <string name="res_titulo_fallo">No se obtuvo resultado</string>
-    <string name="res_valor">Valor: %1$s</string>
     <string name="res_exacto">Exacto: %1$s</string>
-    <string name="res_salida">%1$s: %2$s</string>
     <string name="res_error_estimado">Error estimado: absoluto %1$s, relativo %2$s (%3$s)</string>
     <string name="res_residuo">Residuo: %1$s</string>
     <string name="res_sin_dato">no disponible</string>
@@ -1616,4 +1612,23 @@
     <string name="paleta_cerrar">Cerrar</string>
     <string name="paleta_todas">Todas</string>
     <string name="paleta_ejemplo">Ej.: %1$s = %2$s</string>
+    <string name="res_estado_ok">✓ Resultado</string>
+    <string name="res_estado_avisos">✓ Resultado con avisos</string>
+    <string name="res_estado_dudoso">⚠ Resultado sin confirmar</string>
+    <string name="res_estado_fallo">✗ Sin resultado</string>
+    <string name="res_dato_error">Error estimado</string>
+    <string name="res_error_valor">abs. %1$s · rel. %2$s</string>
+    <string name="res_dato_residuo">Residuo</string>
+    <string name="res_dato_comprobacion">Comprobación</string>
+    <string name="res_comprobacion_si">✓ superada</string>
+    <string name="res_comprobacion_no">✗ no superada</string>
+    <string name="res_dato_iteraciones">Iteraciones · evaluaciones</string>
+    <string name="res_iteraciones_valor">%1$s · %2$s</string>
+    <string name="res_dato_criterio">Criterio de parada</string>
+    <string name="res_dato_tiempo">Tiempo</string>
+    <string name="res_tiempo_valor">%1$s s</string>
+    <string name="res_parcial_titulo">Última aproximación (NO es un resultado)</string>
+    <string name="res_aviso">⚠ %1$s</string>
+    <string name="seccion_abierta">abierta; toca para plegarla</string>
+    <string name="seccion_cerrada">plegada; toca para abrirla</string>
 </resources>

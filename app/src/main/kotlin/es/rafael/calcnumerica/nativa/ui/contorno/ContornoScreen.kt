@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.contorno
 
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
@@ -187,13 +188,15 @@ private fun Resultados(s: SalidaContorno.Terminada, guardar: AccionGuardar?) {
     ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ct", guardar = guardar, informe = informe)
     val p = s.presentacion ?: return
     p.escena?.let {
-        Text(stringResource(R.string.ct_grafica), style = MaterialTheme.typography.titleSmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("ct_leyenda")) {
-            Text(stringResource(R.string.ct_leyenda_y), color = Color(Graficos2D.color(0)), fontSize = 13.sp)
-            Text(stringResource(R.string.ct_leyenda_dy), color = Color(Graficos2D.color(1)), fontSize = 13.sp)
+        SeccionResultado(stringResource(R.string.ct_grafica)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("ct_leyenda")) {
+                Text(stringResource(R.string.ct_leyenda_y), color = Color(Graficos2D.color(0)), fontSize = 13.sp)
+                Text(stringResource(R.string.ct_leyenda_dy), color = Color(Graficos2D.color(1)), fontSize = 13.sp)
+            }
+            LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ct_grafica)), Modifier.testTag("ct_grafica"))
         }
-        LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ct_grafica)), Modifier.testTag("ct_grafica"))
     }
-    Text(stringResource(R.string.ct_tabla), style = MaterialTheme.typography.titleSmall)
-    TablaTraza(Traza(p.tabla.columnas, List(p.tabla.numFilas) { p.tabla.fila(it) }), Modifier.testTag("ct_tabla"), primeraEntera = false, maxFilas = 60)
+    SeccionResultado(stringResource(R.string.ct_tabla)) {
+        TablaTraza(Traza(p.tabla.columnas, List(p.tabla.numFilas) { p.tabla.fila(it) }), Modifier.testTag("ct_tabla"), primeraEntera = false, maxFilas = 60)
+    }
 }

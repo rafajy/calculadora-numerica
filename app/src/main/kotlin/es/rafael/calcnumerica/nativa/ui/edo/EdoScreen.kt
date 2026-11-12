@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.edo
 
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
@@ -207,13 +208,15 @@ private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?) {
     ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ed", guardar = guardar, resumirVectores = true, informe = informe)
     val p = s.presentacion ?: return
     p.comparativa?.let {
-        Text(stringResource(R.string.ed_tabla_comparativa), style = MaterialTheme.typography.titleSmall)
-        TablaComparacion(it.comparacion, Modifier.testTag("ed_comparativa"))
+        SeccionResultado(stringResource(R.string.ed_tabla_comparativa)) {
+            TablaComparacion(it.comparacion, Modifier.testTag("ed_comparativa"))
+        }
         return
     }
     if (s.metodo == MetodoId.EDO_REFINAMIENTO) {
-        Text(stringResource(R.string.ed_tabla_refinamiento), style = MaterialTheme.typography.titleSmall)
-        TablaTraza(Traza(p.tabla.columnas, List(p.tabla.numFilas) { p.tabla.fila(it) }), Modifier.testTag("ed_refinamiento"), primeraEntera = false, maxFilas = 60)
+        SeccionResultado(stringResource(R.string.ed_tabla_refinamiento)) {
+            TablaTraza(Traza(p.tabla.columnas, List(p.tabla.numFilas) { p.tabla.fila(it) }), Modifier.testTag("ed_refinamiento"), primeraEntera = false, maxFilas = 60)
+        }
         return
     }
     Text(
@@ -221,20 +224,23 @@ private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?) {
         style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ed_pasos"),
     )
     p.eventos?.let { t ->
-        Text(stringResource(R.string.ed_tabla_eventos), style = MaterialTheme.typography.titleSmall)
-        TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), Modifier.testTag("ed_eventos"), primeraEntera = false, maxFilas = 60)
+        SeccionResultado(stringResource(R.string.ed_tabla_eventos)) {
+            TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), Modifier.testTag("ed_eventos"), primeraEntera = false, maxFilas = 60)
+        }
     }
     p.escena?.let {
-        Text(stringResource(R.string.ed_grafica), style = MaterialTheme.typography.titleSmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("ed_leyenda")) {
-            for ((i, n) in p.nombres.take(GraficosEdo.MAX_ESTADOS).withIndex()) Text(stringResource(R.string.ed_leyenda_estado, n).conIndices(), color = Color(Graficos2D.color(i)), fontSize = 13.sp)
+        SeccionResultado(stringResource(R.string.ed_grafica)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("ed_leyenda")) {
+                for ((i, n) in p.nombres.take(GraficosEdo.MAX_ESTADOS).withIndex()) Text(stringResource(R.string.ed_leyenda_estado, n).conIndices(), color = Color(Graficos2D.color(i)), fontSize = 13.sp)
+            }
+            LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_grafica)), Modifier.testTag("ed_grafica"))
         }
-        LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_grafica)), Modifier.testTag("ed_grafica"))
     }
     val sol = p.solucion
     if (sol != null && sol.nombres.size >= 2) DiagramaFases(sol)
-    Text(stringResource(R.string.ed_tabla), style = MaterialTheme.typography.titleSmall)
-    TablaTraza(Traza(p.tabla.columnas, List(p.tabla.numFilas) { p.tabla.fila(it) }), Modifier.testTag("ed_tabla"), primeraEntera = false, maxFilas = 60)
+    SeccionResultado(stringResource(R.string.ed_tabla)) {
+        TablaTraza(Traza(p.tabla.columnas, List(p.tabla.numFilas) { p.tabla.fila(it) }), Modifier.testTag("ed_tabla"), primeraEntera = false, maxFilas = 60)
+    }
 }
 
 /** El diagrama de fases: un estado frente a otro, con los ejes elegibles. */
@@ -243,17 +249,18 @@ private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?) {
 private fun DiagramaFases(s: SolucionEdo) {
     var ejeX by remember(s) { mutableIntStateOf(0) }
     var ejeY by remember(s) { mutableIntStateOf(1) }
-    Text(stringResource(R.string.ed_fases), style = MaterialTheme.typography.titleSmall)
-    for ((etiqueta, actual, cambiar) in listOf(Triple(R.string.ed_fases_x, ejeX) { v: Int -> ejeX = v }, Triple(R.string.ed_fases_y, ejeY) { v: Int -> ejeY = v })) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(etiqueta), style = MaterialTheme.typography.labelMedium)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for ((i, n) in s.nombres.withIndex()) FilterChip(selected = actual == i, onClick = { cambiar(i) }, label = { Text(n.conIndices(), fontSize = 12.sp) }, modifier = Modifier.testTag("ed_fases_${if (etiqueta == R.string.ed_fases_x) "x" else "y"}_$i"))
+    SeccionResultado(stringResource(R.string.ed_fases)) {
+        for ((etiqueta, actual, cambiar) in listOf(Triple(R.string.ed_fases_x, ejeX) { v: Int -> ejeX = v }, Triple(R.string.ed_fases_y, ejeY) { v: Int -> ejeY = v })) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(etiqueta), style = MaterialTheme.typography.labelMedium)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for ((i, n) in s.nombres.withIndex()) FilterChip(selected = actual == i, onClick = { cambiar(i) }, label = { Text(n.conIndices(), fontSize = 12.sp) }, modifier = Modifier.testTag("ed_fases_${if (etiqueta == R.string.ed_fases_x) "x" else "y"}_$i"))
+                }
             }
         }
+        val escena = remember(s, ejeX, ejeY) { GraficosEdo.fases(s, ejeX, ejeY) }
+        escena?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_fases)), Modifier.testTag("ed_fases")) }
     }
-    val escena = remember(s, ejeX, ejeY) { GraficosEdo.fases(s, ejeX, ejeY) }
-    escena?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_fases)), Modifier.testTag("ed_fases")) }
 }
 
 @Composable

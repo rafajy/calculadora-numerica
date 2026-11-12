@@ -54,7 +54,7 @@ class ComparacionesUiTest {
         regla.onNodeWithTag("cp_grafica").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("boton_csv_traza").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("texto_valor_cp").performScrollTo().assertTextContains("orden observado: 1,9999", substring = true)
+        regla.onNodeWithTag("texto_valor_cp").performScrollTo().assertTextContains("orden observado\n1,9999", substring = true) // el nombre encima del valor (fase 16C)
         regla.onNodeWithTag("cp_h_sensibilidad").performScrollTo().performClick()
         regla.onNodeWithTag("cp_area_raices").performClick()
         calcular()

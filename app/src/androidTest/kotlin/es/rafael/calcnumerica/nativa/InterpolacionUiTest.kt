@@ -91,7 +91,7 @@ class InterpolacionUiTest {
         regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
         guardarComoFuncion("s")
         assertTrue((sesion.interprete.valorDe("s") as Valor.FuncionTabulada).esSpline)
-        assertEquals(textoDe("texto_valor_ip").substringAfterLast(": ").replace(',', '.').toDouble(), valor("s(2.5)"), 1e-15)
+        assertEquals(textoDe("texto_valor_ip").substringAfterLast("\n").replace(',', '.').toDouble(), valor("s(2.5)"), 1e-15)
     }
 
     @Test

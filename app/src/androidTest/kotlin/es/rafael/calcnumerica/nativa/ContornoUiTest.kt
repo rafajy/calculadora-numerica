@@ -62,7 +62,7 @@ class ContornoUiTest {
         regla.onNodeWithTag("ct_ej_robin").performScrollTo().performClick()
         assertTrue(existe("ct_b_cond_cy") && existe("ct_b_cond_cd") && existe("ct_b_cond_gamma"))
         resolver()
-        val y = textoDe("texto_valor_ct").substringAfterLast(": ").replace(',', '.').toDouble()
+        val y = textoDe("texto_valor_ct").substringAfterLast("\n").replace(',', '.').toDouble()
         assertEquals(0.5, y, 1e-9)
         regla.onNodeWithTag("ct_ej_incompatible").performScrollTo().performClick()
         resolver("texto_error_ct")

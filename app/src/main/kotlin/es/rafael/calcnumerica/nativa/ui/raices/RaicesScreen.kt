@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.raices
 
+import es.rafael.calcnumerica.nativa.ui.componentes.tituloTraza
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
@@ -50,7 +52,6 @@ import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
 import es.rafael.calcnumerica.nativa.ui.componentes.TablaTraza
-import es.rafael.calcnumerica.nativa.ui.componentes.TituloTraza
 import es.rafael.calcnumerica.nativa.ui.graficos.LinePlot
 import es.rafael.calcnumerica.nativa.ui.nombreRes
 import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
@@ -167,18 +168,21 @@ private fun Resultados(s: SalidaRaices.Terminada, guardar: AccionGuardar?) {
     ResultadoCard(s.resultado, s.duracionMs, sufijo = "_rz", guardar = guardar, informe = informe)
     ordenTexto?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("rz_orden")) }
     s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
-        TituloTraza(traza.filas.size, raices = todas)
-        TablaTraza(traza)
-        if (todas) Text(stringResource(R.string.rz_tipo_leyenda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("rz_tipo_leyenda"))
+        SeccionResultado(tituloTraza(traza.filas.size, raices = todas)) {
+            TablaTraza(traza)
+            if (todas) Text(stringResource(R.string.rz_tipo_leyenda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("rz_tipo_leyenda"))
+        }
     }
     s.graficoResiduo?.let {
-        Text(stringResource(R.string.rz_grafica_residuo), style = MaterialTheme.typography.titleSmall)
-        LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.rz_grafica_residuo)), Modifier.testTag("rz_grafica_residuo"))
+        SeccionResultado(stringResource(R.string.rz_grafica_residuo)) {
+            LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.rz_grafica_residuo)), Modifier.testTag("rz_grafica_residuo"))
+        }
     }
     s.graficoFuncion?.let {
         val titulo = stringResource(if (todas) R.string.rz_grafica_todas else R.string.rz_grafica_funcion)
-        Text(titulo, style = MaterialTheme.typography.titleSmall)
-        LinePlot(it, stringResource(R.string.rz_grafica_descripcion, titulo), Modifier.testTag("rz_grafica_funcion"))
+        SeccionResultado(titulo) {
+            LinePlot(it, stringResource(R.string.rz_grafica_descripcion, titulo), Modifier.testTag("rz_grafica_funcion"))
+        }
     }
     if (!todas && s.graficoResiduo == null && s.resultado is Resultado.Exito) Text(stringResource(R.string.rz_sin_grafica), style = MaterialTheme.typography.bodySmall)
 }

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.integrales
 
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
@@ -225,12 +226,14 @@ private fun Resultados(s: SalidaInteg.Terminada, guardar: AccionGuardar?, onExpo
     s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
         val enteros = traza.columnas.firstOrNull().let { it == "n" || it == "k" || it == "subdivisión" || it == "nivel" || it == "subintervalos" }
         val porTramos = traza.columnas.size == 5 && traza.columnas[0] == "a" && traza.columnas[4] == "evaluaciones" // los tramos de los puntos especiales
-        Text(stringResource(if (porTramos) R.string.ig_tabla_tramos else tituloTabla(s.metodo)), style = MaterialTheme.typography.titleSmall)
-        TablaTraza(traza, primeraEntera = enteros, maxFilas = 60)
+        SeccionResultado(stringResource(if (porTramos) R.string.ig_tabla_tramos else tituloTabla(s.metodo))) {
+            TablaTraza(traza, primeraEntera = enteros, maxFilas = 60)
+        }
     }
     for (g in s.graficos) {
-        Text(stringResource(g.titulo), style = MaterialTheme.typography.titleSmall)
-        LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
+        SeccionResultado(stringResource(g.titulo)) {
+            LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
+        }
     }
 }
 
