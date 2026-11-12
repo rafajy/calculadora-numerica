@@ -43,6 +43,7 @@ enum class FamiliaTeclas(@StringRes val nombre: Int, @StringRes val corto: Int, 
     ENTEROS(R.string.familia_enteros, R.string.familia_enteros, "enteros"),
     COMBIN(R.string.familia_combin, R.string.familia_combin, "combin"),
     MATRICES(R.string.grupo_matrices, R.string.grupo_matrices, "matrices"),
+    POLINOMIOS(R.string.familia_polinomios, R.string.pestana_polinomios, "polinomios"),
     MIS_FX(R.string.familia_mis_fx, R.string.familia_mis_fx, "mis_fx"),
     MIS_VAR(R.string.familia_mis_var, R.string.pestana_mis_var, "mis_var"),
     ABC(R.string.familia_abc, R.string.pestana_abc, "abc"),
@@ -100,6 +101,11 @@ object DisposicionTeclado {
         FamiliaTeclas.MATRICES to listOf(
             listOf(f("det"), f("trace"), f("rank"), f("cond"), f("matnorm"), s("^-1")),
             listOf(s("[["), s("]]"), s("["), s("]"), s(";"), s("^2")),
+        ),
+        // fase 17B: un polinomio es [coeficientes de mayor a menor grado]
+        FamiliaTeclas.POLINOMIOS to listOf(
+            listOf(f("roots"), f("polyval"), f("polyder"), f("polyint"), f("polyadd"), f("polymul")),
+            listOf(f("polydiv"), f("polyrem"), s("["), s("]"), s("i"), s("^")),
         ),
     )
 

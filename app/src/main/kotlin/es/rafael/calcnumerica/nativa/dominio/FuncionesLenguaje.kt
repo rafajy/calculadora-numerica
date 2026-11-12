@@ -12,6 +12,7 @@ enum class GrupoFuncion(@StringRes val nombre: Int) {
     ENTEROS(R.string.familia_enteros),
     COMBIN(R.string.familia_combin),
     MATRICES(R.string.grupo_matrices),
+    POLINOMIOS(R.string.familia_polinomios),
     CONSTANTES(R.string.grupo_constantes),
 }
 
@@ -80,6 +81,15 @@ object FuncionesLenguaje {
         f("rank", GrupoFuncion.MATRICES, "rank(A)", R.string.fn_rank, "rank([[1, 2], [2, 4]])", "1"),
         f("cond", GrupoFuncion.MATRICES, "cond(A) · cond(A, p)", R.string.fn_cond, "cond([[2, 0], [0, 1]])", "2"),
         f("matnorm", GrupoFuncion.MATRICES, "matnorm(A) · matnorm(A, p)", R.string.fn_matnorm, "matnorm([[3, 4]])", "5"),
+        // fase 17B: un polinomio es el vector de sus coeficientes de mayor a menor grado
+        f("roots", GrupoFuncion.POLINOMIOS, "roots(p)", R.string.fn_roots, "roots([1, -3, 2])", "[1, 2]"),
+        f("polyval", GrupoFuncion.POLINOMIOS, "polyval(p, x)", R.string.fn_polyval, "polyval([1, -3, 2], 4)", "6"),
+        f("polyder", GrupoFuncion.POLINOMIOS, "polyder(p)", R.string.fn_polyder, "polyder([1, -3, 2])", "[2, -3]"),
+        f("polyint", GrupoFuncion.POLINOMIOS, "polyint(p)", R.string.fn_polyint, "polyint([3, 2])", "[1,5, 2, 0]"),
+        f("polyadd", GrupoFuncion.POLINOMIOS, "polyadd(p, q)", R.string.fn_polyadd, "polyadd([1, 0, 0], [2, 1])", "[1, 2, 1]"),
+        f("polymul", GrupoFuncion.POLINOMIOS, "polymul(p, q)", R.string.fn_polymul, "polymul([1, -1], [1, 1])", "[1, 0, -1]"),
+        f("polydiv", GrupoFuncion.POLINOMIOS, "polydiv(p, q)", R.string.fn_polydiv, "polydiv([1, 0, -1], [1, 1])", "[1, -1]"),
+        f("polyrem", GrupoFuncion.POLINOMIOS, "polyrem(p, q)", R.string.fn_polyrem, "polyrem([1, 0, 1], [1, -1])", "[2]"),
         FuncionLenguaje("pi", GrupoFuncion.CONSTANTES, "pi · π", R.string.fn_pi, "pi", "3,141592653589793", insertar = "π"),
         FuncionLenguaje("e", GrupoFuncion.CONSTANTES, "e", R.string.fn_e, "e", "2,718281828459045", insertar = "e"),
         FuncionLenguaje("i", GrupoFuncion.CONSTANTES, "i", R.string.fn_i, "i^2", "-1", insertar = "i"),

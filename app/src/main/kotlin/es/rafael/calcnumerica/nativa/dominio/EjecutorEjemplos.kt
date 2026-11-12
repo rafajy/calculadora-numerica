@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.dominio
 
+import es.rafael.calcnumerica.nativa.ui.polinomios.EntradaPolinomios
+import es.rafael.calcnumerica.nativa.ui.polinomios.InterpretePoli
+
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.CriterioParada
@@ -228,6 +231,10 @@ object EjecutorEjemplos {
                 Conversor.convertir(v, magnitud.unidad(c("de", "")) ?: c.invalido("unidad de origen"), magnitud.unidad(c("a", "")) ?: c.invalido("unidad de destino"))
             }
             "calculadora" -> interprete.ejecutar(c("expresion", ""), ctx, enSesion = false)
+            "polinomios" -> EntradaPolinomios().let { d ->
+                val e = EntradaPolinomios(operacion = c.enum("operacion", d.operacion), p = c("p", d.p), q = c("q", d.q), x = c("x", d.x))
+                plan(InterpretePoli.planear(e, interprete).let { it.first to it.second?.motivo }, metodo).ejecutar(ctx)
+            }
             "explorador" -> {
                 val f = InterpreteRaices.compilar(c("funcion", ""), contexto) ?: c.invalido("función")
                 val a = c("a", "").toDouble()

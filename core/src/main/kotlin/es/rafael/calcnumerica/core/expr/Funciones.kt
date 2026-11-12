@@ -25,12 +25,18 @@ internal class Funcion(val nombre: String, val minArgs: Int, val maxArgs: Int, v
  * Valores exactos (SPEC §3): `sin(pi) = 0`, `atan(1) = pi/4`… salen de la etiqueta [Exacto] del argumento
  * (ver [TablaExacta]); sin etiqueta, o con `Ajustes.exactos = false`, el resultado es IEEE puro.
  */
+/** Las funciones del lenguaje añadidas en la fase 17 (polinomios…), fuera de la lista de SPEC §3: para que la app las enseñe y las pruebe. */
+val funcionesAmpliadas: Set<String> get() = Funciones.AMPLIACIONES
+
 internal object Funciones {
     private val tabla: Map<String, Funcion> = construir()
 
     fun buscar(nombre: String): Funcion? = tabla[nombre]
     fun existe(nombre: String): Boolean = nombre in tabla
     fun nombres(): Set<String> = tabla.keys
+
+    /** Las funciones añadidas en la fase 17, además de las 46 de SPEC §3. */
+    val AMPLIACIONES: Set<String> get() = FuncionesPolinomios.NOMBRES
 
     private fun plural(k: Int) = if (k == 1) "1 argumento" else "$k argumentos"
 
@@ -481,6 +487,8 @@ internal object Funciones {
             val tipo = if (a.size == 2) tipoDeNorma("matnorm", a[1], p) else TipoNorma.FROBENIUS
             (unico("matnorm", OperacionesLineales.norma(matriz, tipo), p).valor)
         }
+        // ampliaciones de la fase 17 (fuera de la lista de SPEC §3)
+        FuncionesPolinomios.anadir(m)
         return m
     }
 }

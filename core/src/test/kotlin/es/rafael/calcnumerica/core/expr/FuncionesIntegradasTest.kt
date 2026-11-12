@@ -13,12 +13,15 @@ class FuncionesIntegradasTest {
     @Test
     fun `estan todas las funciones de la especificacion y ninguna mas`() {
         assertEquals(46, especificacion.size)
-        assertEquals(especificacion, Funciones.nombres())
+        // las de SPEC §3 y, aparte y declaradas, las ampliaciones de la fase 17 (polinomios…)
+        assertEquals(especificacion, Funciones.nombres() - Funciones.AMPLIACIONES)
+        assertEquals(emptySet(), Funciones.AMPLIACIONES intersect especificacion)
+        assertEquals(Funciones.AMPLIACIONES, Funciones.nombres() - especificacion)
     }
 
     @Test
     fun `los nombres de funciones integradas estan reservados`() {
-        for (n in especificacion) {
+        for (n in especificacion + Funciones.AMPLIACIONES) {
             assertEquals(true, Nombres.motivoReservado(n) != null, n)
         }
     }

@@ -31,6 +31,28 @@ class Interprete(val contexto: Contexto = Contexto()) {
         synchronized(contexto) { ejecutarProtegido(Trabajo { c -> ejecutarTexto(texto, c, enSesion) }, ctx) }
 
     /**
+     * Evalúa UNA expresión sin efectos: no toca `Ans`, `e1, e2…` ni las definiciones. Es lo que usan los formularios de los módulos que admiten un
+     * vector o una variable de la sesión (fase 17B: los coeficientes de un polinomio).
+     */
+    fun evaluar(texto: String, ctx: ContextoCalculo = ContextoLimitado(Limites.Predeterminados)): Resultado<Valor> = synchronized(contexto) {
+        val nodo = when (val parseo = Parser.parsear(texto)) {
+            is Parseo.Error -> return@synchronized Resultado.fallo(parseo.error)
+            is Parseo.Ok -> (parseo.sentencias.singleOrNull() as? SentenciaExpresion)?.nodo
+                ?: return@synchronized Resultado.fallo(ErrorNumerico.ExpresionInvalida(0, "se esperaba una sola expresión, sin asignaciones ni definiciones"))
+        }
+        ejecutarProtegido(
+            Trabajo { c ->
+                try {
+                    Resultado.exito(Evaluador(contexto, c).evaluar(nodo), CriterioParada.MetodoDirecto, MetodoId.EVALUAR_EXPRESION)
+                } catch (e: ErrorEvaluacion) {
+                    Resultado.fallo(e.error)
+                }
+            },
+            ctx,
+        )
+    }
+
+    /**
      * Ejecuta SOLO definiciones (`nombre = expresión` o `f(x) = …`, separadas por `;`) sin tocar `Ans` ni `e1, e2…`:
      * es lo que usa el gestor de variables y funciones. Devuelve el error (con su posición) o `null` si fue bien.
      */

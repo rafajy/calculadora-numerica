@@ -38,8 +38,8 @@ object Analiticidad {
         "re", "im", "conj", "arg", "fact", "nCr", "nPr",
     )
 
-    /** Necesitan el módulo de matrices: no son funciones reales de variable real. */
-    internal val DE_MATRICES: Set<String> = setOf("det", "rank", "trace", "cond", "matnorm")
+    /** Necesitan vectores o matrices (álgebra lineal, polinomios como vectores de coeficientes): no son funciones reales de variable real. */
+    internal val DE_MATRICES: Set<String> = setOf("det", "rank", "trace", "cond", "matnorm") + FuncionesPolinomios.NOMBRES
 
     fun analizar(fuente: String, variables: List<String>, contexto: Contexto = Contexto()): Analizado<InformeAnaliticidad> {
         val nodo = when (val parseo = Parser.parsear(fuente)) {

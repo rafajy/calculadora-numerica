@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui
 
+import es.rafael.calcnumerica.core.poly.OperacionPolinomio
+import es.rafael.calcnumerica.nativa.ui.polinomios.EntradaPolinomios
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -211,6 +214,13 @@ object Formularios {
         texto("puntosEspeciales", { it.puntosEspeciales }) { e, v -> e.copy(puntosEspeciales = v) }
         texto("puntosSalida", { it.puntosSalida }) { e, v -> e.copy(puntosSalida = v) }
         booleano("reglaSimple", { it.reglaSimple }) { e, v -> e.copy(reglaSimple = v) }
+    }
+
+    val POLINOMIOS = formulario(EntradaPolinomios()) {
+        enumerado("operacion", OperacionPolinomio.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("p", { it.p }) { e, v -> e.copy(p = v) }
+        texto("q", { it.q }) { e, v -> e.copy(q = v) }
+        texto("x", { it.x }) { e, v -> e.copy(x = v) }
     }
 
     val GRAFICOS = formulario(EntradaGraficos()) {

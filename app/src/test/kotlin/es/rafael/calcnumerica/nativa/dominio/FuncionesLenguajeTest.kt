@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.dominio
 
+import es.rafael.calcnumerica.core.expr.funcionesAmpliadas
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,7 +17,9 @@ class FuncionesLenguajeTest {
     fun estanLasDeSpecUnaVezYLasConstantes() {
         val nombres = FuncionesLenguaje.TODAS.map { it.nombre }
         assertEquals(nombres.size, nombres.toSet().size)
-        assertEquals(spec.toSet(), nombres.toSet() - setOf("pi", "e", "i"))
+        assertEquals(spec.toSet(), nombres.toSet() - setOf("pi", "e", "i") - funcionesAmpliadas)
+        // y todas las ampliadas de la fase 17 (polinomios…) también están, con su descripción y su ejemplo
+        assertEquals(funcionesAmpliadas, nombres.toSet() intersect funcionesAmpliadas)
         assertEquals(46, spec.size)
     }
 

@@ -196,6 +196,9 @@
     <string name="mod_interpolacion">Interpolación y ajuste</string>
     <string name="mod_explorador">Explorador de raíces y extremos</string>
     <string name="mod_conversor">Conversor de unidades</string>
+    <string name="mod_polinomios">Polinomios</string>
+    <string name="familia_polinomios">Polinomios</string>
+    <string name="pestana_polinomios">Polin.</string>
     <string name="mod_optimizacion">Optimización</string>
     <string name="mod_edo">Ecuaciones diferenciales (EDO)</string>
     <string name="mod_contorno">Problemas de contorno</string>
@@ -224,6 +227,7 @@
     <string name="mod_interpolacion_desc">Newton, Lagrange, Hermite, spline y ajuste por mínimos cuadrados</string>
     <string name="mod_explorador_desc">En Gráficos: raíces, extremos e intersecciones de una curva</string>
     <string name="mod_conversor_desc">23 magnitudes, con expresiones en lugar de números</string>
+    <string name="mod_polinomios_desc">Todas las raíces (también complejas y múltiples), evaluar, derivar, integrar, sumar, multiplicar y dividir</string>
     <string name="mod_optimizacion_desc">Mínimos con y sin restricciones, multinicio y frente de Pareto</string>
     <string name="mod_edo_desc">Problemas de valor inicial: explícitos, implícitos, eventos y rigidez</string>
     <string name="mod_contorno_desc">Disparo y diferencias finitas con Dirichlet, Neumann o Robin</string>
@@ -1208,6 +1212,8 @@
     <string name="metodo_comparacion_metodos">Comparación de métodos</string>
     <string name="metodo_analisis_sensibilidad">Sensibilidad a un parámetro</string>
     <string name="metodo_laboratorio_convergencia">Laboratorio de convergencia</string>
+    <string name="metodo_poli_raices">Raíces de un polinomio (matriz compañera)</string>
+    <string name="metodo_poli_aritmetica">Aritmética de polinomios</string>
     <string name="td_titulo">Gráficos 3D</string>
     <string name="td_superficie">Superficie z = f(x, y)</string>
     <string name="td_curva">Curva en el espacio</string>
@@ -1404,6 +1410,7 @@
     <string name="doc_area_bvp">Problemas de contorno</string>
     <string name="doc_area_units">Unidades</string>
     <string name="doc_area_comun">Herramientas comunes</string>
+    <string name="doc_area_poly">Polinomios</string>
     <string name="doc_formula">Fórmula</string>
     <string name="doc_hipotesis">Hipótesis</string>
     <string name="doc_convergencia">Convergencia y coste</string>
@@ -1552,6 +1559,14 @@
     <string name="fn_rank">Rango numérico (por la SVD)</string>
     <string name="fn_cond">Número de condición (2 por omisión; p = 1, 2 o 0 para ∞)</string>
     <string name="fn_matnorm">Norma de una matriz (Frobenius por omisión; p = 1, 2 o 0 para ∞)</string>
+    <string name="fn_roots">Todas las raíces de un polinomio, también complejas (p = coeficientes de mayor a menor grado)</string>
+    <string name="fn_polyval">Valor del polinomio p en x (un número, un complejo o un vector de puntos)</string>
+    <string name="fn_polyder">Derivada del polinomio p</string>
+    <string name="fn_polyint">Primitiva del polinomio p (con constante 0)</string>
+    <string name="fn_polyadd">Suma de dos polinomios de cualquier grado</string>
+    <string name="fn_polymul">Producto de dos polinomios</string>
+    <string name="fn_polydiv">Cociente de la división de p entre q</string>
+    <string name="fn_polyrem">Resto de la división de p entre q</string>
     <string name="fn_pi">El número π</string>
     <string name="fn_e">El número e, base de los logaritmos neperianos</string>
     <string name="fn_i">La unidad imaginaria</string>
@@ -1645,6 +1660,38 @@
     <string name="ig_ayuda_regla_simple">Simple: la fórmula se aplica una sola vez sobre todo [a, b]. El error estimado sale de compararla con la compuesta de dos paneles.</string>
     <string name="ig_ayuda_regla_compuesta">Compuesta: [a, b] se divide en n subintervalos iguales y la fórmula se aplica en cada uno.</string>
     <string name="ig_no_n_simple">No se usa: la regla simple aplica la fórmula una sola vez sobre todo [a, b].</string>
+    <!-- Fase 17B: polinomios -->
+    <string name="pl_titulo">Polinomios</string>
+    <string name="pl_p">p(x): coeficientes</string>
+    <string name="pl_p_ayuda">De mayor a menor grado, separados por comas: 1, -3, 2 es x² − 3x + 2. Valen expresiones y el nombre de una variable vector.</string>
+    <string name="pl_q">q(x): coeficientes</string>
+    <string name="pl_no_q">No se usa: solo la suma, el producto y la división tienen un segundo polinomio.</string>
+    <string name="pl_x">Puntos x</string>
+    <string name="pl_no_x">No se usa: solo al evaluar.</string>
+    <string name="pl_x_ayuda">Uno o varios, separados por comas: 2 o 0, 1, 2.5</string>
+    <string name="pl_op_raices">Raíces</string>
+    <string name="pl_op_evaluar">Evaluar</string>
+    <string name="pl_op_derivada">Derivada</string>
+    <string name="pl_op_primitiva">Primitiva</string>
+    <string name="pl_op_suma">Suma</string>
+    <string name="pl_op_producto">Producto</string>
+    <string name="pl_op_division">División</string>
+    <string name="pl_ayuda_raices">Todas las raíces, también las complejas, como valores propios de la matriz compañera equilibrada; se refinan con Newton. Las raíces múltiples se agrupan y se dice su multiplicidad.</string>
+    <string name="pl_ayuda_evaluar">p(x) por la regla de Horner, con una cota del error de redondeo (que crece cerca de una raíz múltiple).</string>
+    <string name="pl_ayuda_derivada">p′(x), término a término.</string>
+    <string name="pl_ayuda_primitiva">Una primitiva de p, con la constante de integración 0.</string>
+    <string name="pl_ayuda_suma_producto">p + q o p·q, de cualquier grado.</string>
+    <string name="pl_ayuda_division">División larga: p = cociente·q + resto, con el resto de grado menor que q. Se comprueba al final.</string>
+    <string name="pl_calcular">Calcular</string>
+    <string name="pl_tabla_raices">Raíces distintas y su multiplicidad</string>
+    <string name="pl_formulas">Resultado como fórmula</string>
+    <string name="pl_formula">%1$s(x) = %2$s</string>
+    <string name="pl_grafica_funcion">p(x) y sus raíces reales</string>
+    <string name="pl_grafica_plano">Raíces en el plano complejo</string>
+    <string name="pl_campo_p">p</string>
+    <string name="pl_campo_q">q</string>
+    <string name="pl_campo_x">los puntos x</string>
+    <string name="pl_campo_operacion">Operación</string>
     <!-- Fase 17A: formato de los números -->
     <string name="aj_numeros">Números</string>
     <string name="aj_numeros_explicacion">Cómo se muestran los resultados. Por dentro se calcula siempre con toda la precisión, y lo que se inserta, se copia, se guarda o se exporta lleva todos los dígitos.</string>

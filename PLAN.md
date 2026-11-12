@@ -1285,11 +1285,37 @@ Pedidas: 1, 2, 3, 4, 7, 8, 9, 10, 11 y 15 de las sugerencias. Unas 50 h en 10 su
 4. **Las tablas, las celdas y las lecturas** respetan el formato elegido, pero nunca muestran más de sus cifras habituales (10 en las tablas, 6 en las celdas). Los errores y residuos de las tablas de comparación siguen con 3 cifras, aunque con el separador elegido.
 5. Los informes PDF usan el formato del momento, como la pantalla.
 
-### [ ] 17B · Polinomios (4-5 h)
+### [x] 17B · Polinomios (4-5 h) — hecha el 2026-11-12
 - **`core/poly`:** suma, producto, división con resto, derivada, integral, evaluación de Horner con cota de error, todas las raíces (también complejas) por la matriz compañera más refinado de Newton, y multiplicidades agrupadas con aviso de mal condicionamiento.
 - **Calculadora:** funciones sobre vectores de coeficientes (`roots`, `polyval`, `polyder`, `polyint`, `polymul`, `polydiv`).
 - **Módulo «Polinomios»:** nivel Simple.
 - **Referencias:** `x³−6x²+11x−6` → 1, 2, 3; `x²+1` → ±i; Wilkinson 20 (aviso de condición); `(x−1)³` (raíz triple).
+
+**Resultado de la fase 17B**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 1964 pruebas en `:core` y 433 en `:app`; lint sin avisos; en dispositivo 307 de 307 en API 37 y en API 24 (4 saltadas: las de píxeles); flujo completo con R8 6 de 6 en las dos; Basilea 10⁹ en 10,2 s en el emulador. Nuevas: `PolinomioTest` (11), `AritmeticaPolinomiosTest`, `GraficosPoliTest`, `PolinomiosEnLenguajeTest` (4), `EvaluarSinEfectosTest`, `PolinomiosViewModelTest` (4), `PolinomiosUiTest` (3) y `PolinomiosDisenoTest`.
+- **Raíces** (`RaicesPolinomio`):
+  - Se calculan como valores propios de la matriz compañera **equilibrada** (Parlett–Reinsch en base 2) con la forma de Schur real de la 6C. Las raíces nulas de un factor xᵏ se separan antes y son exactas; los grados 1 y 2 usan la fórmula sin cancelación.
+  - **Raíces múltiples**: las raíces a menos de 10⁻³ (relativo) se agrupan, y el grupo se acepta como raíz de multiplicidad m si p, p′, …, p^(m−1) se anulan en su centro dentro del redondeo. El centro es preciso (los errores de los miembros se compensan) y se refina con Newton sobre p^(m−1). Así (x − 1)³ da 1 a 1e-12 con multiplicidad 3, y 1 y 1,001 siguen siendo dos raíces.
+  - Las simples se refinan con Newton sobre p (solo si baja |p|); las complejas salen en pares conjugados.
+  - **Calidad**: el error hacia atrás de cada raíz (|p(r)|/Σ|aₖ||r|ᵏ) es el residuo y la comprobación (≤ 1000·n·ε); el error estimado, el paso de Newton. Aviso de **mal condicionamiento** con el número de condición κ de la peor raíz: Wilkinson 20 da sus 20 raíces a < 0,1, con aviso y error hacia atrás pequeño.
+  - Probado: 1, 2, 3; ±i exactas; ±√2; x³(x − 5); 50 polinomios aleatorios con residuo de máquina; escala 1e-8 y 1e8 en los coeficientes y en las raíces; constante y polinomio nulo como errores tipados.
+- **Aritmética** (`Polinomio`, `AritmeticaPolinomios`): suma, producto, división larga con resto (comprobada: p = c·q + r), derivada, primitiva (comprobada al derivarla) y **Horner con la cota de error de Higham**, γ₂ₙ·Σ|aₖ||x|ᵏ (envuelve el valor real de (x − 1)⁷ desarrollado cerca de 1).
+- **Calculadora**: `roots`, `polyval` (número, complejo o vector de puntos), `polyder`, `polyint`, `polyadd`, `polymul`, `polydiv` y `polyrem`, con los coeficientes como vector de mayor a menor grado. Están en una pestaña nueva del teclado («Polin.») y en «Todas f(x)», con descripción y ejemplo.
+- **Módulo «Polinomios»** (nivel Simple, en el catálogo):
+  - Problema (p, q y los puntos x, cada uno solo cuando la operación lo usa) y Método (7 operaciones).
+  - Los coeficientes admiten expresiones, el nombre de una variable vector, comas, «;» o espacios.
+  - Salida: la tarjeta de resultado; la tabla de raíces distintas con su multiplicidad; los resultados como fórmula (`cociente(x) = x² + x + 1`); y las gráficas de p(x) con sus raíces reales y de las raíces en el plano complejo.
+  - Ficha docente de los dos métodos, y ejemplos en la Ayuda.
+- `Interprete.evaluar`: evalúa una expresión SIN tocar `Ans`, `e1…` ni las definiciones (la usan los formularios que admiten vectores).
+
+**Decisiones y desviaciones de 17B** (si alguna no te vale, se cambia aquí)
+1. **Coeficientes de mayor a menor grado**, como en MATLAB y en los libros (`[1, -3, 2]` = x² − 3x + 2).
+2. **Funciones fuera de SPEC §3**: la lista de 46 de SPEC sigue intacta y vigilada. Las 8 nuevas van declaradas aparte (`funcionesAmpliadas`), quedan reservadas como nombres y no se compilan como funciones reales: no valen en gráficos ni métodos, como `det`.
+3. **«Raíz múltiple numérica»**: dos raíces más cercanas que ≈ √(ε·κ) son indistinguibles en doble precisión y se dan como una doble; con 10⁻³ como umbral de agrupación y la comprobación de las derivadas, 1 y 1,001 se separan bien.
+4. **Grado máximo 400** (la forma de Schur cuesta O(n³)).
+5. **No se buscan raíces de polinomios de coeficientes complejos** (el lenguaje no tiene vectores complejos como dato; error claro).
+6. **Una pestaña más en el teclado** (11 familias): la segunda fila de pestañas queda con 5 más «Todas f(x)». En la 17C (estadística) se decidirá dónde van sus funciones para no apretar más esa fila.
+7. Una raíz simple puede salir con el último dígito movido (`roots([1,-6,11,-6])` da 2,0000000000000013): el polinomio ya se anula ahí dentro del redondeo y Newton no puede mejorarla. El ejemplo de la Ayuda usa `roots([1, -3, 2])`, que es exacto.
 
 ### [ ] 17C · Estadística y probabilidad (5-7 h)
 - **Descriptiva:** media y varianza (Welford), mediana, cuartiles e histograma (Freedman–Diaconis).

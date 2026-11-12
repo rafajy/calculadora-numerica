@@ -125,7 +125,7 @@ class CompiladorRealTest {
 
     @Test
     fun `las 46 funciones de SPEC 3 compilan o dicen que necesitan matrices`() {
-        val matrices = setOf("det", "rank", "trace", "cond", "matnorm")
+        val matrices = Analiticidad.DE_MATRICES
         for (nombre in Funciones.nombres()) {
             val f = Funciones.buscar(nombre)!!
             val argumentos = (1..maxOf(f.minArgs, 1)).joinToString(",") { "0.5" }

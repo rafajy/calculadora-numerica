@@ -22,8 +22,8 @@ class DisposicionTecladoTest {
     }
 
     @Test
-    fun `hay 10 familias y cada una cambia las teclas cientificas`() {
-        assertEquals(10, FamiliaTeclas.entries.size)
+    fun `hay 11 familias y cada una cambia las teclas cientificas`() {
+        assertEquals(11, FamiliaTeclas.entries.size) // 10 + Polinomios (fase 17B)
         val cientificas = FamiliaTeclas.entries.associateWith { f ->
             DisposicionTeclado.filas(f, listOf("f", "g")).take(2).flatten().map { it.etiqueta }
         }
@@ -139,10 +139,10 @@ class DisposicionTecladoTest {
     }
 
     @Test
-    fun `los perfiles ofrecen las 10 familias sin repetir y abren con la suya`() {
+    fun `los perfiles ofrecen las 11 familias sin repetir y abren con la suya`() {
         for (p in PerfilTeclado.entries) {
             assertEquals(FamiliaTeclas.entries.toSet(), p.orden.toSet())
-            assertEquals(10, p.orden.size)
+            assertEquals(11, p.orden.size)
             assertEquals(p.inicial, p.orden.first())
         }
     }

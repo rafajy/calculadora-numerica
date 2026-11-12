@@ -18,13 +18,13 @@ class AnaliticidadTest {
     @Test
     fun `la lista de SPEC tiene 46 funciones y estan todas en el lenguaje`() {
         assertEquals(46, funcionesDeSpec.size)
-        assertEquals(funcionesDeSpec.toSet(), Funciones.nombres(), "sobran o faltan funciones respecto a SPEC §3")
+        assertEquals(funcionesDeSpec.toSet(), Funciones.nombres() - Funciones.AMPLIACIONES, "sobran o faltan funciones respecto a SPEC §3")
     }
 
     @Test
     fun `cada funcion esta clasificada exactamente una vez`() {
         val clases = listOf(Analiticidad.ANALITICAS, Analiticidad.NO_ANALITICAS, Analiticidad.DE_MATRICES)
-        for (nombre in funcionesDeSpec) {
+        for (nombre in funcionesDeSpec + Funciones.AMPLIACIONES) {
             assertEquals(1, clases.count { nombre in it }, "«$nombre» debe estar en una sola clase de analiticidad")
         }
         assertEquals(Funciones.nombres(), clases.flatten().toSet(), "alguna clase contiene un nombre que no es una función")

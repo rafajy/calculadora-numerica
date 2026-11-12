@@ -4,7 +4,7 @@ package es.rafael.calcnumerica.core.common
 enum class Nivel { SIMPLE, INTERMEDIO, AVANZADO }
 
 /** Un paquete de algoritmos de `:core` (CLAUDE.md). */
-enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS }
+enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS, POLY }
 
 /** Parámetros que un formulario puede habilitar o deshabilitar según el método (SPEC §6). */
 enum class ParametroId {
@@ -688,6 +688,12 @@ enum class MetodoId(
 
     /** Laboratorio de convergencia: la misma aproximación con mallas cada vez más finas, el error y el orden observado. */
     LABORATORIO_CONVERGENCIA(Area.COMUN, Nivel.AVANZADO),
+
+    /** Todas las raíces de un polinomio: valores propios de la matriz compañera equilibrada, refinado de Newton y agrupación de raíces múltiples (fase 17B). */
+    POLI_RAICES(Area.POLY, Nivel.SIMPLE),
+
+    /** Aritmética de polinomios: suma, producto, división larga, derivada, primitiva y evaluación de Horner con cota de error (fase 17B). */
+    POLI_ARITMETICA(Area.POLY, Nivel.SIMPLE),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

@@ -4536,6 +4536,65 @@
     ],
     "tolerancia": 0
    }
+  },
+  {
+   "metodo": "POLI_RAICES",
+   "idea": "Las raíces de p son los valores propios de su matriz compañera; se equilibra la matriz, se halla su forma de Schur real, se refina cada raíz con Newton y las raíces que salen partidas en grupos se reconocen como raíces múltiples.",
+   "formula": "p(x) = xⁿ + a₁xⁿ⁻¹ + … + aₙ  →  C = [−a₁ −a₂ … −aₙ; 1 0 … 0; …; 0 … 1 0],  raíces = valores propios de C",
+   "hipotesis": [
+    "coeficientes reales; grado ≥ 1",
+    "el polinomio no es idénticamente nulo"
+   ],
+   "convergencia": "O(n³). Error hacia atrás del orden de ε (Edelman y Murakami); una raíz de multiplicidad m sale partida a distancia ≈ ε^(1/m), pero el centro del grupo es preciso.",
+   "cuando": [
+    "Todas las raíces de un polinomio de grado moderado, reales y complejas.",
+    "Comprobar factorizaciones y raíces múltiples."
+   ],
+   "referencia": "Edelman y Murakami, Math. Comp. 64 (1995); Parlett y Reinsch, Numer. Math. 13 (1969); Zeng, Math. Comp. 74 (2005).",
+   "ejemplo": {
+    "modulo": "polinomios",
+    "descripcion": "Las raíces de x³ − 6x² + 11x − 6 son 1, 2 y 3.",
+    "campos": {
+     "operacion": "RAICES",
+     "p": "1, -6, 11, -6"
+    },
+    "esperado": [
+     1.0,
+     2.0,
+     3.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "POLI_ARITMETICA",
+   "idea": "Un polinomio es la lista de sus coeficientes: sumar es sumarlos, multiplicar es convolucionarlos y dividir es la división larga de la escuela; se evalúa con la regla de Horner.",
+   "formula": "Horner: p(x) = (…((aₙx + aₙ₋₁)x + aₙ₋₂)x + …)x + a₀;  división: p = c·q + r con grado(r) < grado(q)",
+   "hipotesis": [
+    "coeficientes reales",
+    "no se divide entre el polinomio nulo"
+   ],
+   "convergencia": "Exacta salvo el redondeo; Horner tiene error ≤ γ₂ₙ·Σ|aₖ||x|ᵏ (Higham).",
+   "cuando": [
+    "Operar con polinomios sin escribirlos a mano.",
+    "Evaluar un polinomio de forma estable."
+   ],
+   "referencia": "Knuth, The Art of Computer Programming, vol. 2, §4.6 (1997); Higham, Accuracy and Stability of Numerical Algorithms, §5.1 (2002).",
+   "ejemplo": {
+    "modulo": "polinomios",
+    "descripcion": "x³ − 1 entre x − 1 da x² + x + 1 de cociente.",
+    "campos": {
+     "operacion": "DIVISION",
+     "p": "1, 0, 0, -1",
+     "q": "1, -1"
+    },
+    "esperado": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "tolerancia": 0.0
+   }
   }
  ]
 }

@@ -96,6 +96,7 @@ object Niveles {
             Area.ODE -> Modulo.EDO
             Area.BVP -> Modulo.CONTORNO
             Area.UNITS -> Modulo.CONVERSOR
+            Area.POLY -> Modulo.POLINOMIOS
             Area.EXPR, Area.COMUN -> Modulo.CALCULADORA
         }
 
