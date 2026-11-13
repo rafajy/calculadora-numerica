@@ -553,4 +553,24 @@ class CoreEnDispositivoTest {
     fun lasPracticasConSemillaSonLasMismasQueEnLaJvm() {
         assertEquals(es.rafael.calcnumerica.core.testutil.HuellaPractica.guardada(), es.rafael.calcnumerica.core.testutil.HuellaPractica.de(es.rafael.calcnumerica.core.testutil.HuellaPractica.referencia()))
     }
+
+    /** Fourier (fase 17F): la FFT de Bluestein con n primo coincide con la DFT directa en ART, y el pico y el filtro dan lo de la JVM. */
+    @Test
+    fun laFftElEspectroYElFiltroFuncionanEnArt() {
+        val n = 97
+        val y = DoubleArray(n) { Math.sin(0.3 * it * it) }
+        val (fr, fi) = es.rafael.calcnumerica.core.signal.Fft.transformar(y, DoubleArray(n))
+        for (k in 0 until n) {
+            var r = 0.0
+            var i = 0.0
+            for (j in 0 until n) { val a = -2 * Math.PI * ((k.toLong() * j) % n) / n; r += y[j] * Math.cos(a); i += y[j] * Math.sin(a) }
+            assertTrue(Math.hypot(fr[k] - r, fi[k] - i) < 1e-11, "k = $k")
+        }
+        val s = DoubleArray(200) { Math.sin(2 * Math.PI * 5 * it / 100.0) + 0.5 * Math.sin(2 * Math.PI * 30 * it / 100.0) }
+        val e = (es.rafael.calcnumerica.core.signal.Espectros.calcular(s, 100.0, es.rafael.calcnumerica.core.signal.Ventana.HANN) as Resultado.Exito).valor
+        assertEquals(5.0, e.frecuenciaDominante, 1e-9)
+        assertEquals(1.0, e.amplitudDominante, 1e-9)
+        val f = (es.rafael.calcnumerica.core.signal.Filtros.filtrar(s, 100.0, es.rafael.calcnumerica.core.signal.TipoFiltro.PASO_BAJO, 10.0, null) as Resultado.Exito).valor
+        for (k in 0 until 200) assertEquals(Math.sin(2 * Math.PI * 5 * k / 100.0), f.filtrada[k], 1e-10)
+    }
 }

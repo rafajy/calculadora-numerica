@@ -1428,11 +1428,36 @@ Pedidas: 1, 2, 3, 4, 7, 8, 9, 10, 11 y 15 de las sugerencias. Unas 50 h en 10 su
 4. **Error hallado al probar**: con a₀ = 0 (ln(1 + x) en 0) la elección del radio daba preferencia a círculos que cruzaban el corte del logaritmo; los coeficientes casi nulos se juzgan ahora por su error absoluto escalado, y un círculo con a₀ ≠ f(c) se descarta.
 
 
-### [ ] 17F · Fourier y señales (5-6 h)
+### [x] 17F · Fourier y señales (5-6 h) — hecha el 2026-11-13
 - **`core/signal`:** FFT radix-2 y Bluestein (cualquier n), espectro de amplitud y fase, ventanas (Hann, Hamming, Blackman) y filtros paso bajo, alto y banda.
 - **Datos:** de una variable, de un CSV o de una función muestreada.
 - **Módulo «Fourier»:** nivel Intermedio.
 - **Pruebas:** FFT frente a la DFT directa; Parseval; pico de sin(2π·5t) en 5 Hz.
+
+**Resultado de la fase 17F**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 1999 pruebas en `:core` y 443 en `:app`; lint sin avisos; en dispositivo 325 de 325 en API 37 y en API 24; flujo completo con R8 6 de 6 en las dos (tras blindar dos pruebas del flujo, ver la decisión 5); Basilea 10⁹ en 10,1–10,2 s. Nuevas: `SenalesTest` (5), `GraficosSenalTest` (2), `FourierViewModelTest` (4), `FourierUiTest` (2), `FourierDisenoTest` (3 tamaños × 3 operaciones × 2 fuentes) y una en `CoreEnDispositivoTest` (Bluestein con n = 97 frente a la DFT directa, el pico y el filtro en ART).
+- **FFT** (`core/signal/Fft`): Cooley-Tukey de base 2 iterativa (factores de giro calculados uno a uno, no por recurrencia) y **Bluestein** (chirp z) para cualquier otro n, con el ángulo πk²/n reducido con k² mod 2n en enteros. Coincide con la DFT directa para n = 1, 2, 3, 5, 8, 12, 16, 31, 64, 97, 100, 128, 255 y 1000 (complejos aleatorios) y la inversa devuelve la señal.
+- **Espectro** (`Espectros.calcular`): de una cara, f_k = k·fs/n hasta fs/2, con ventanas PERIÓDICAS rectangular, Hann, Hamming y Blackman y la amplitud corregida por la ganancia de la ventana (un seno de amplitud A en un punto de la malla da A).
+  - La **componente continua** (media ponderada por la ventana) se quita antes de aplicar la ventana y es la amplitud en f = 0: así no se esparce y no tapa una frecuencia baja (10 + 0,1·sin(2π·t) da 1 Hz, no 0,5).
+  - **Frecuencia dominante afinada** entre los puntos de la malla: estimador de Jacobsen con la rectangular y parábola sobre el logaritmo de las amplitudes con las demás; su amplitud es la de la transformada evaluada en esa frecuencia. 2·cos(2π·7,3t) con Δf = 0,25 da 7,3 ± 0,02 y amplitud 2 ± 0,05 con Hann y con la rectangular; sin(2π·5t) da 5 a 1e-9 con las cuatro ventanas.
+  - Comprobación de **Parseval**; escala 1e-8 y 1e8; aviso de **aliasing** si hay componentes apreciables en el 10 % más alto de la banda.
+- **DFT completa** (`Espectros.dft`): los n coeficientes complejos sin ventana ni escala, con Parseval.
+- **Filtros ideales** (`Filtros`): paso bajo (f ≤ f₁), alto (f ≥ f₁, sin la continua) y banda (f₁ ≤ f ≤ f₂) anulando coeficientes de la DFT y sus simétricos. 5 Hz + 20 Hz: el paso bajo deja el de 5 Hz y el alto y el de banda el de 20 Hz a 1e-10. Frecuencias fuera de (0, fs/2) o f₂ ≤ f₁ son errores tipados; comprobación de Parseval en la banda y de parte imaginaria nula; aviso de **Gibbs** si el salto entre el final y el principio es mucho mayor que el paso típico entre muestras.
+- **Muestreo** (`Muestreo`): una función en t₀ + k/fs (un punto no definido es un error con su instante; hasta 2²⁰ muestras) y la fs de una columna de tiempos (deben ser equiespaciados a 1e-6 del paso; si no, error con la fila).
+- **Gráficas** (`plot/GraficosSenal`): señal (original y filtrada), espectro con el pico marcado, espectros antes y después del filtro y |X_k|. Una señal larga se reduce a 4000 puntos por mínimo y máximo de cada tramo, sin perder picos.
+- **Módulo «Fourier y señales»** (nivel Intermedio):
+  - Problema: función y(t) con t₀, fs y n, o datos (lista, vector o variable; una tabla o matriz de dos columnas se lee como (t, y) y da la fs por sí sola) con «Importar CSV…» en la propia pantalla.
+  - Método: Espectro (con la ventana), Filtro (tipo y frecuencias) o DFT completa.
+  - Salida: tarjeta de siempre (tabla f, amplitud, fase; frecuencia y amplitud dominantes; señal filtrada; X), resumen con la resolución y la continua, tabla de los 8 picos mayores, energía que deja pasar el filtro y las gráficas.
+  - 3 fichas docentes con ejemplo ejecutable y Ayuda.
+
+**Decisiones y desviaciones de 17F** (si alguna no te vale, se cambia aquí)
+1. **Filtros ideales** (corte brusco en la DFT), no FIR/IIR: son exactos para componentes de la malla y suficientes para el plan; suponen la señal periódica y lo avisan.
+2. **La frecuencia dominante no cuenta la continua.** Su error estimado es la cota Δf/2; el afinado suele dar mucho menos.
+3. **Ventanas periódicas** (las de análisis espectral, w(0) = 0), no las simétricas de diseño de filtros.
+4. Las unidades son las de t: si t está en segundos, f está en Hz (lo dice la ayuda del método).
+5. **Flujo completo**: en esta verificación falló una vez `alGirarElMovilNoSePierdeNada` (`StaleObjectException`). Causa: pulsar el campo abría el teclado del emulador, que a veces sale **a pantalla completa** (su ventana ocupaba [0,128]–[1080,2400] y se dibujaba en negro) y deja el campo fuera de la vista; no es un fallo de la app (sin teclado la pantalla está bien, y pasa igual en Raíces). Las dos pruebas del flujo que escriben lo hacen ahora por accesibilidad sin pulsar el campo (`escribir`, con reintento si el objeto queda obsoleto): 5 repeticiones seguidas, 6 de 6 en los dos emuladores.
+6. El script de verificación suponía qué puerto era cada emulador; ahora pregunta su nivel de API (en esta pasada las etiquetas API 37 y 24 estaban cambiadas; las dos tandas pasaron).
 
 ### [ ] 17G · Ecuaciones en derivadas parciales (8-10 h)
 - **Calor 1D** con el método θ (explícito, implícito, Crank–Nicolson).

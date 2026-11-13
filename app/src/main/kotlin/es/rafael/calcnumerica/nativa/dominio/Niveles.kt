@@ -100,6 +100,7 @@ object Niveles {
             Area.STATS -> Modulo.ESTADISTICA
             Area.SERIES -> Modulo.SERIES
             Area.APPROX -> Modulo.APROXIMACION
+            Area.SIGNAL -> Modulo.FOURIER
             Area.EXPR, Area.COMUN -> Modulo.CALCULADORA
         }
 

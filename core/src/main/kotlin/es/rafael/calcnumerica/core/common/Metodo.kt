@@ -4,7 +4,7 @@ package es.rafael.calcnumerica.core.common
 enum class Nivel { SIMPLE, INTERMEDIO, AVANZADO }
 
 /** Un paquete de algoritmos de `:core` (CLAUDE.md). */
-enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS, POLY, STATS, SERIES, APPROX }
+enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS, POLY, STATS, SERIES, APPROX, SIGNAL }
 
 /** Parámetros que un formulario puede habilitar o deshabilitar según el método (SPEC §6). */
 enum class ParametroId {
@@ -736,6 +736,15 @@ enum class MetodoId(
 
     /** Aproximante de Padé [L/M] por SVD (Gonnet, Güttel y Trefethen, 2013) (fase 17E). */
     APROX_PADE(Area.APPROX, Nivel.INTERMEDIO),
+
+    /** Espectro de amplitud y fase con ventana (FFT de base 2 o Bluestein) y frecuencia dominante interpolada (fase 17F). */
+    SENAL_ESPECTRO(Area.SIGNAL, Nivel.INTERMEDIO),
+
+    /** Transformada discreta de Fourier completa (los n coeficientes complejos) por FFT (fase 17F). */
+    SENAL_DFT(Area.SIGNAL, Nivel.INTERMEDIO),
+
+    /** Filtro ideal paso bajo, paso alto o paso banda en el dominio de la frecuencia (fase 17F). */
+    SENAL_FILTRO(Area.SIGNAL, Nivel.INTERMEDIO),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

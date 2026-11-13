@@ -7,6 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.After
@@ -64,6 +65,22 @@ class FlujoCompletoTest {
 
     private fun pulsar(etiqueta: String) = buscar(etiqueta).click()
 
+    /**
+     * Escribe en un campo por accesibilidad, SIN pulsarlo: así no se abre el teclado del emulador (que a veces sale a pantalla completa y deja el
+     * campo fuera de la vista). Si la pantalla se recompone entre buscar y escribir, el objeto queda obsoleto y se vuelve a buscar.
+     */
+    private fun escribir(etiqueta: String, texto: String) {
+        repeat(5) {
+            try {
+                buscar(etiqueta).text = texto
+                return
+            } catch (_: StaleObjectException) {
+                dispositivo.waitForIdle()
+            }
+        }
+        buscar(etiqueta).text = texto
+    }
+
     private fun hay(etiqueta: String) = dispositivo.hasObject(By.res(etiqueta))
 
     private fun abrirModulo(modulo: String) {
@@ -118,9 +135,7 @@ class FlujoCompletoTest {
     @Test
     fun loEscritoVuelveSiAndroidCierraLaAppEnSegundoPlano() {
         abrirModulo("raices")
-        val campo = buscar("rz_funcion")
-        campo.click()
-        campo.text = "x^2 - 7"
+        escribir("rz_funcion", "x^2 - 7")
         dispositivo.waitForIdle()
         // la calculadora también guarda su editor, pero aquí se comprueba el módulo abierto
         dispositivo.pressHome()
@@ -146,9 +161,7 @@ class FlujoCompletoTest {
     @Test
     fun alGirarElMovilNoSePierdeNada() {
         abrirModulo("integrales")
-        val campo = buscar("ig_funcion")
-        campo.click()
-        campo.text = "sin(x)^2"
+        escribir("ig_funcion", "sin(x)^2")
         dispositivo.setOrientationLeft()
         dispositivo.waitForIdle()
         esperar("pantalla_integrales")

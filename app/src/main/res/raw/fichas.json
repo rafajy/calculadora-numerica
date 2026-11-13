@@ -5002,6 +5002,112 @@
     ],
     "tolerancia": 1e-12
    }
+  },
+  {
+   "metodo": "SENAL_ESPECTRO",
+   "idea": "Descomponer una señal muestreada en senos y cosenos: la amplitud y la fase de cada frecuencia f_k = k·fs/n salen de la DFT, calculada con la FFT.",
+   "formula": "A_k = 2·|Σ w_j·(y_j − m)·e^(−2πi·jk/n)| / Σ w_j,  f_k = k·fs/n,  k = 0…n/2;  m = Σ w_j·y_j / Σ w_j (la continua)",
+   "hipotesis": [
+    "muestras con paso constante 1/fs",
+    "la señal no tiene frecuencias por encima de fs/2 (si las tiene, aparecen dobladas: aliasing)",
+    "el trozo representa a la señal (estacionaria)"
+   ],
+   "convergencia": "Es un cálculo directo: la resolución en frecuencia es fs/n y solo mejora con más tiempo de señal (no con más fs). La frecuencia dominante se afina entre puntos de la malla (Jacobsen con la rectangular, parábola sobre el logaritmo con las demás ventanas).",
+   "cuando": [
+    "Hallar la frecuencia de una vibración, un tono o un ciclo en datos.",
+    "Ver qué componentes tiene una señal y cuánto pesa cada una.",
+    "Comparar ventanas: la rectangular resuelve mejor dos frecuencias próximas; Hann, Hamming y Blackman reducen la fuga de un pico fuerte."
+   ],
+   "referencia": "Cooley y Tukey, Math. Comp. 19 (1965); Bluestein (1970); Harris, Proc. IEEE 66 (1978); Jacobsen y Kootsookos, IEEE Signal Proc. Mag. (2007).",
+   "ejemplo": {
+    "modulo": "fourier",
+    "descripcion": "sin(2π·5t) con 100 muestras por segundo durante 1 s: el pico está en 5 Hz.",
+    "campos": {
+     "operacion": "ESPECTRO",
+     "fuente": "FUNCION",
+     "funcion": "sin(2*pi*5*t)",
+     "t0": "0",
+     "fs": "100",
+     "n": "100",
+     "ventana": "RECTANGULAR"
+    },
+    "esperado": [
+     5.0
+    ],
+    "salida": 1,
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "SENAL_DFT",
+   "idea": "Los n coeficientes complejos de la transformada discreta de Fourier, calculados con la FFT en O(n log n) para cualquier n: base 2 si n es potencia de 2 y Bluestein (chirp z) si no.",
+   "formula": "X_k = Σ_{j=0}^{n−1} y_j·e^(−2πi·jk/n),  k = 0…n−1",
+   "hipotesis": [
+    "muestras reales",
+    "sin ventana ni escala: X_0 es la suma de las muestras"
+   ],
+   "convergencia": "Cálculo directo; el error de redondeo crece como ε·log n (frente a ε·n de la suma directa). Se comprueba con Parseval: Σ|y|² = (1/n)·Σ|X|².",
+   "cuando": [
+    "Obtener los coeficientes exactos de la DFT para otro cálculo.",
+    "Convoluciones y correlaciones por el teorema de convolución."
+   ],
+   "referencia": "Cooley y Tukey, Math. Comp. 19 (1965); Bluestein, IEEE Trans. Audio Electroacoust. 18 (1970); Oppenheim y Schafer, Discrete-Time Signal Processing.",
+   "ejemplo": {
+    "modulo": "fourier",
+    "descripcion": "DFT de (1, 2, 3, 4): 10, −2 + 2i, −2, −2 − 2i.",
+    "campos": {
+     "operacion": "DFT",
+     "fuente": "DATOS",
+     "datos": "1, 2, 3, 4",
+     "fsDatos": "1"
+    },
+    "esperado": [
+     10.0,
+     0.0,
+     -2.0,
+     2.0,
+     -2.0,
+     0.0,
+     -2.0,
+     -2.0
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "SENAL_FILTRO",
+   "idea": "Filtrar en frecuencia: se calcula la DFT, se anulan los coeficientes de las frecuencias que no pasan (y sus simétricos, para que la salida siga siendo real) y se vuelve al tiempo con la DFT inversa.",
+   "formula": "y_filtrada = DFT⁻¹( H_k·X_k ),  H_k = 1 si f_k = mín(k, n − k)·fs/n está en la banda y 0 si no",
+   "hipotesis": [
+    "muestras con paso constante",
+    "la señal se trata como periódica de periodo n/fs"
+   ],
+   "convergencia": "Exacto para componentes que caen en la malla de frecuencias. Si los extremos de la señal no empalman, el corte brusco produce oscilaciones de Gibbs cerca de los bordes (se avisa).",
+   "cuando": [
+    "Quitar ruido de alta frecuencia (paso bajo).",
+    "Quitar una deriva lenta o la continua (paso alto).",
+    "Aislar una banda (paso banda)."
+   ],
+   "referencia": "Oppenheim y Schafer, Discrete-Time Signal Processing, cap. 8; Smith, The Scientist and Engineer's Guide to DSP, cap. 14.",
+   "ejemplo": {
+    "modulo": "fourier",
+    "descripcion": "2, 0, 2, 0 con fs = 4: un paso bajo de 1 Hz quita la oscilación de 2 Hz y deja la media 1.",
+    "campos": {
+     "operacion": "FILTRO",
+     "fuente": "DATOS",
+     "datos": "2, 0, 2, 0",
+     "fsDatos": "4",
+     "tipoFiltro": "PASO_BAJO",
+     "f1": "1"
+    },
+    "esperado": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "tolerancia": 1e-14
+   }
   }
  ]
 }

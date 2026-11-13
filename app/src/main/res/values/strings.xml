@@ -200,6 +200,7 @@
     <string name="mod_estadistica">Estadística y probabilidad</string>
     <string name="mod_series">Series y límites</string>
     <string name="mod_aproximacion">Aproximación de funciones</string>
+    <string name="mod_fourier">Fourier y señales</string>
     <string name="familia_polinomios">Polinomios</string>
     <string name="pestana_polinomios">Polin.</string>
     <string name="familia_estadistica">Estadística</string>
@@ -237,6 +238,7 @@
     <string name="mod_estadistica_desc">Descriptiva e histograma, distribuciones, intervalos de confianza y contrastes t y χ²</string>
     <string name="mod_series_desc">Sumas y productos, series infinitas aceleradas y límites, también laterales y en el infinito</string>
     <string name="mod_aproximacion_desc">Polinomio de Taylor, interpolación de Chebyshev y aproximantes de Padé, con su error</string>
+    <string name="mod_fourier_desc">Espectro de amplitud y fase con ventanas, transformada discreta y filtros paso bajo, alto y banda</string>
     <string name="mod_optimizacion_desc">Mínimos con y sin restricciones, multinicio y frente de Pareto</string>
     <string name="mod_edo_desc">Problemas de valor inicial: explícitos, implícitos, eventos y rigidez</string>
     <string name="mod_contorno_desc">Disparo y diferencias finitas con Dirichlet, Neumann o Robin</string>
@@ -1237,6 +1239,9 @@
     <string name="metodo_aprox_taylor">Polinomio de Taylor (fórmula de Cauchy)</string>
     <string name="metodo_aprox_chebyshev">Interpolación de Chebyshev</string>
     <string name="metodo_aprox_pade">Aproximante de Padé</string>
+    <string name="metodo_senal_espectro">Espectro de amplitud y fase (FFT con ventana)</string>
+    <string name="metodo_senal_dft">Transformada discreta de Fourier (FFT)</string>
+    <string name="metodo_senal_filtro">Filtro ideal por FFT</string>
     <string name="td_titulo">Gráficos 3D</string>
     <string name="td_superficie">Superficie z = f(x, y)</string>
     <string name="td_curva">Curva en el espacio</string>
@@ -1437,6 +1442,7 @@
     <string name="doc_area_stats">Estadística y probabilidad</string>
     <string name="doc_area_series">Series y límites</string>
     <string name="doc_area_approx">Aproximación de funciones</string>
+    <string name="doc_area_signal">Fourier y señales</string>
     <string name="doc_formula">Fórmula</string>
     <string name="doc_hipotesis">Hipótesis</string>
     <string name="doc_convergencia">Convergencia y coste</string>
@@ -1834,6 +1840,56 @@
     <string name="sr_campo_tolerancia">la tolerancia</string>
     <string name="sr_campo_operacion">Operación</string>
     <!-- Fase 17E: aproximación de funciones -->
+    <!-- Fourier y señales (fase 17F) -->
+    <string name="fo_titulo">Fourier y señales</string>
+    <string name="fo_campo_funcion">Señal y(t)</string>
+    <string name="fo_campo_t0">t₀</string>
+    <string name="fo_campo_fs">Frecuencia de muestreo</string>
+    <string name="fo_campo_n">Número de muestras</string>
+    <string name="fo_campo_datos">Muestras</string>
+    <string name="fo_campo_f1">Frecuencia de corte</string>
+    <string name="fo_campo_f2">Frecuencia superior</string>
+    <string name="fo_campo_operacion">Operación</string>
+    <string name="fo_campo_ventana">Ventana</string>
+    <string name="fo_campo_filtro">Filtro</string>
+    <string name="fo_fuente_funcion">Función muestreada</string>
+    <string name="fo_fuente_datos">Datos o CSV</string>
+    <string name="fo_funcion">y(t) =</string>
+    <string name="fo_t0">t₀</string>
+    <string name="fo_fs">fs (muestras por unidad de t)</string>
+    <string name="fo_n">n</string>
+    <string name="fo_datos">Muestras (lista o variable)</string>
+    <string name="fo_datos_ayuda">Una lista (1, 0.5, −0.2…), un vector o una variable. Una tabla o matriz de dos columnas se lee como (t, y).</string>
+    <string name="fo_fs_datos_ayuda">Vacía: se calcula con la columna de tiempos, que debe tener paso constante.</string>
+    <string name="fo_importar_csv">Importar CSV…</string>
+    <string name="fo_op_espectro">Espectro</string>
+    <string name="fo_op_filtro">Filtro</string>
+    <string name="fo_op_dft">DFT completa</string>
+    <string name="fo_ayuda_espectro">Amplitud y fase de cada frecuencia f = k·fs/n hasta fs/2, con la ventana elegida (Hann, Hamming y Blackman reducen la fuga cuando el trozo no tiene un número entero de periodos). La frecuencia dominante se afina entre los puntos de la malla. Si t está en segundos, f está en Hz.</string>
+    <string name="fo_ayuda_filtro">Filtro ideal: se anulan en la DFT las frecuencias que no pasan y se vuelve al tiempo. Trata la señal como periódica: si sus extremos no empalman, aparecen oscilaciones cerca de los bordes.</string>
+    <string name="fo_ayuda_dft">Los n coeficientes complejos X_k = Σ y_j·e^(−2πi·jk/n), sin ventana ni escala, con FFT para cualquier n.</string>
+    <string name="fo_ventana_rectangular">Rectangular</string>
+    <string name="fo_ventana_hann">Hann</string>
+    <string name="fo_ventana_hamming">Hamming</string>
+    <string name="fo_ventana_blackman">Blackman</string>
+    <string name="fo_filtro_bajo">Paso bajo</string>
+    <string name="fo_filtro_alto">Paso alto</string>
+    <string name="fo_filtro_banda">Paso banda</string>
+    <string name="fo_f1">Frecuencia de corte</string>
+    <string name="fo_f1_banda">Desde f₁</string>
+    <string name="fo_f2">Hasta f₂</string>
+    <string name="fo_seccion_resumen">Resumen</string>
+    <string name="fo_dominante">Frecuencia dominante: %1$s (amplitud %2$s)</string>
+    <string name="fo_resolucion">Resolución Δf = %1$s (n = %2$d); frecuencia de Nyquist fs/2 = %3$s</string>
+    <string name="fo_continua">Componente continua (media): %1$s</string>
+    <string name="fo_picos">Picos del espectro</string>
+    <string name="fo_energia">El filtro deja pasar el %1$s %% de la energía (sin la componente continua).</string>
+    <string name="fo_grafica_espectro">Espectro de amplitud</string>
+    <string name="fo_grafica_senal">Señal</string>
+    <string name="fo_grafica_filtrada">Señal original (gris) y filtrada</string>
+    <string name="fo_grafica_espectros">Espectro antes (gris) y después del filtro</string>
+    <string name="fo_grafica_dft">Módulo |X_k| de la DFT</string>
+
     <string name="ap_titulo">Aproximación de funciones</string>
     <string name="ap_funcion">f(x)</string>
     <string name="ap_centro">Centro c</string>

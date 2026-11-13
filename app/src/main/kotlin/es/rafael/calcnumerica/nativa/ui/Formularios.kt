@@ -3,8 +3,13 @@ package es.rafael.calcnumerica.nativa.ui
 import es.rafael.calcnumerica.core.poly.OperacionPolinomio
 import es.rafael.calcnumerica.nativa.ui.aproximacion.EntradaAprox
 import es.rafael.calcnumerica.nativa.ui.aproximacion.MetodoAprox
+import es.rafael.calcnumerica.nativa.ui.fourier.EntradaFourier
+import es.rafael.calcnumerica.nativa.ui.fourier.FuenteSenal
+import es.rafael.calcnumerica.nativa.ui.fourier.OperacionFourier
 import es.rafael.calcnumerica.core.series.LadoLimite
 import es.rafael.calcnumerica.core.series.MetodoSerie
+import es.rafael.calcnumerica.core.signal.TipoFiltro
+import es.rafael.calcnumerica.core.signal.Ventana
 import es.rafael.calcnumerica.nativa.ui.series.EntradaSeries
 import es.rafael.calcnumerica.nativa.ui.series.OperacionSeries
 import es.rafael.calcnumerica.core.stats.TipoDistribucion
@@ -271,6 +276,21 @@ object Formularios {
         texto("l", { it.l }) { e, v -> e.copy(l = v) }
         texto("m", { it.m }) { e, v -> e.copy(m = v) }
         texto("tolerancia", { it.tolerancia }) { e, v -> e.copy(tolerancia = v) }
+    }
+
+    val FOURIER = formulario(EntradaFourier()) {
+        enumerado("operacion", OperacionFourier.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        enumerado("fuente", FuenteSenal.entries, { it.fuente }) { e, v -> e.copy(fuente = v) }
+        texto("funcion", { it.funcion }) { e, v -> e.copy(funcion = v) }
+        texto("t0", { it.t0 }) { e, v -> e.copy(t0 = v) }
+        texto("fs", { it.fs }) { e, v -> e.copy(fs = v) }
+        texto("n", { it.n }) { e, v -> e.copy(n = v) }
+        texto("datos", { it.datos }) { e, v -> e.copy(datos = v) }
+        texto("fsDatos", { it.fsDatos }) { e, v -> e.copy(fsDatos = v) }
+        enumerado("ventana", Ventana.entries, { it.ventana }) { e, v -> e.copy(ventana = v) }
+        enumerado("tipoFiltro", TipoFiltro.entries, { it.tipoFiltro }) { e, v -> e.copy(tipoFiltro = v) }
+        texto("f1", { it.f1 }) { e, v -> e.copy(f1 = v) }
+        texto("f2", { it.f2 }) { e, v -> e.copy(f2 = v) }
     }
 
     val GRAFICOS = formulario(EntradaGraficos()) {

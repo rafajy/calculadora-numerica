@@ -3,6 +3,8 @@ package es.rafael.calcnumerica.nativa.dominio
 import es.rafael.calcnumerica.nativa.ui.estadistica.EntradaEstad
 import es.rafael.calcnumerica.nativa.ui.aproximacion.EntradaAprox
 import es.rafael.calcnumerica.nativa.ui.aproximacion.InterpreteAprox
+import es.rafael.calcnumerica.nativa.ui.fourier.EntradaFourier
+import es.rafael.calcnumerica.nativa.ui.fourier.InterpreteFourier
 import es.rafael.calcnumerica.nativa.ui.series.EntradaSeries
 import es.rafael.calcnumerica.nativa.ui.series.InterpreteSeries
 import es.rafael.calcnumerica.nativa.ui.estadistica.InterpreteEstad
@@ -243,6 +245,14 @@ object EjecutorEjemplos {
                     grado = c("grado", d.grado), l = c("l", d.l), m = c("m", d.m), tolerancia = c("tolerancia", d.tolerancia),
                 )
                 plan(InterpreteAprox.planear(e, contexto).let { it.first to it.second?.motivo }, metodo).ejecutar(contexto, ctx)
+            }
+            "fourier" -> EntradaFourier().let { d ->
+                val e = EntradaFourier(
+                    operacion = c.enum("operacion", d.operacion), fuente = c.enum("fuente", d.fuente), funcion = c("funcion", d.funcion), t0 = c("t0", d.t0),
+                    fs = c("fs", d.fs), n = c("n", d.n), datos = c("datos", d.datos), fsDatos = c("fsDatos", d.fsDatos), ventana = c.enum("ventana", d.ventana),
+                    tipoFiltro = c.enum("tipoFiltro", d.tipoFiltro), f1 = c("f1", d.f1), f2 = c("f2", d.f2),
+                )
+                plan(InterpreteFourier.planear(e, interprete).let { it.first to it.second?.motivo }, metodo).ejecutar(ctx)
             }
             "series" -> EntradaSeries().let { d ->
                 val e = EntradaSeries(

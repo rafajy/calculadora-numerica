@@ -176,4 +176,7 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.APROX_TAYLOR -> R.string.metodo_aprox_taylor
     MetodoId.APROX_CHEBYSHEV -> R.string.metodo_aprox_chebyshev
     MetodoId.APROX_PADE -> R.string.metodo_aprox_pade
+    MetodoId.SENAL_ESPECTRO -> R.string.metodo_senal_espectro
+    MetodoId.SENAL_DFT -> R.string.metodo_senal_dft
+    MetodoId.SENAL_FILTRO -> R.string.metodo_senal_filtro
 }
