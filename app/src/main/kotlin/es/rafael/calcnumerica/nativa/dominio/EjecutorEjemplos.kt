@@ -1,6 +1,8 @@
 package es.rafael.calcnumerica.nativa.dominio
 
 import es.rafael.calcnumerica.nativa.ui.estadistica.EntradaEstad
+import es.rafael.calcnumerica.nativa.ui.series.EntradaSeries
+import es.rafael.calcnumerica.nativa.ui.series.InterpreteSeries
 import es.rafael.calcnumerica.nativa.ui.estadistica.InterpreteEstad
 import es.rafael.calcnumerica.nativa.ui.polinomios.EntradaPolinomios
 import es.rafael.calcnumerica.nativa.ui.polinomios.InterpretePoli
@@ -233,6 +235,14 @@ object EjecutorEjemplos {
                 Conversor.convertir(v, magnitud.unidad(c("de", "")) ?: c.invalido("unidad de origen"), magnitud.unidad(c("a", "")) ?: c.invalido("unidad de destino"))
             }
             "calculadora" -> interprete.ejecutar(c("expresion", ""), ctx, enSesion = false)
+            "series" -> EntradaSeries().let { d ->
+                val e = EntradaSeries(
+                    operacion = c.enum("operacion", d.operacion), termino = c("termino", d.termino), indice = c("indice", d.indice), desde = c("desde", d.desde),
+                    hasta = c("hasta", d.hasta), metodo = c.enum("metodo", d.metodo), funcion = c("funcion", d.funcion), punto = c("punto", d.punto),
+                    lado = c.enum("lado", d.lado), tolerancia = c("tolerancia", d.tolerancia),
+                )
+                plan(InterpreteSeries.planear(e, contexto).let { it.first to it.second?.motivo }, metodo).ejecutar(ctx)
+            }
             "estadistica" -> EntradaEstad().let { d ->
                 val e = EntradaEstad(
                     operacion = c.enum("operacion", d.operacion), datos = c("datos", d.datos), datos2 = c("datos2", d.datos2), distribucion = c.enum("distribucion", d.distribucion),

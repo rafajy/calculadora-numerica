@@ -10,13 +10,13 @@ object Sustitucion {
     fun sustituir(fuente: String, valores: Map<String, String>): String? {
         val nodo = ((Parser.parsear(fuente) as? Parseo.Ok)?.sentencias?.singleOrNull() as? SentenciaExpresion)?.nodo ?: return null
         val cambios = ArrayList<Pair<Int, String>>() // posición y nombre
-        nodo.recorrer { n ->
+        nodo.recorrerConLigadas { n, ligadas ->
             val nombre = when (n) {
                 is Identificador -> n.nombre
                 is Llamada -> n.nombre
-                else -> return@recorrer
+                else -> return@recorrerConLigadas
             }
-            if (nombre in valores) cambios.add(n.pos to nombre)
+            if (nombre in valores && nombre !in ligadas) cambios.add(n.pos to nombre)
         }
         val sb = StringBuilder(fuente)
         for ((pos, nombre) in cambios.sortedByDescending { it.first }) {

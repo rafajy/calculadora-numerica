@@ -1350,12 +1350,47 @@ Pedidas: 1, 2, 3, 4, 7, 8, 9, 10, 11 y 15 de las sugerencias. Unas 50 h en 10 su
 6. **Nombres reservados nuevos**: `mean`, `median`, `std`, `var` y los de las distribuciones ya no pueden ser nombres de variables (como `det` o `roots`).
 
 
-### [ ] 17D · Series, sumas y límites (3-4 h)
+### [x] 17D · Series, sumas y límites (3-4 h) — hecha el 2026-11-13
 - **Sumas finitas:** `sum(expr, k, a, b)` y `prod(...)` en el lenguaje.
 - **Series infinitas:** suma compensada, aceleración (Aitken, épsilon de Wynn, Richardson) y detección de divergencia.
 - **Límites** laterales e infinitos con extrapolación.
 - **Módulo «Series y límites»:** nivel Intermedio.
 - **Referencias:** Basilea π²/6; Leibniz π/4; la armónica diverge; sin x/x → 1; (1+1/n)ⁿ → e.
+
+**Resultado de la fase 17D**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 1987 pruebas en `:core` y 437 en `:app`; lint sin avisos; en dispositivo 316 de 316 en API 37 y en API 24 (4 saltadas: las de píxeles); flujo completo con R8 6 de 6 en las dos; Basilea 10⁹ en 10,2 s en el emulador. Nuevas: `SeriesTest` (6), `SumasEnLenguajeTest` (4), `SeriesViewModelTest` (2), `SeriesUiTest` (3) y `SeriesDisenoTest`.
+- **Series infinitas** (`core/series`). Se suman con cuatro transformaciones de las sumas parciales:
+  - **Levin u**: la más general, sirve para las alternadas y las logarítmicas;
+  - **épsilon de Wynn** y **Δ² de Aitken iterado**: para las alternadas y geométricas;
+  - **Richardson** en n = 2ʲ: para colas en potencias de 1/n.
+
+  En **automático** se prueban todas y se acepta la estimación de menor error que **coincide con la de otro método**. Al converger, cada método sigue mientras la diferencia baje (mejor punto antes del redondeo). Probado: Σ1/k² = π²/6 (Levin y Richardson), Σ(−1)ᵏ/(2k + 1) = π/4 (Levin, Wynn y Aitken), Σ1/k! = e, Σ(−1)ᵏ⁺¹/k = ln 2, escala 1e-8 y 1e8.
+- **Una serie divergente nunca se da como convergente**:
+  - términos que no bajan (constantes o crecientes, como 2ᵏ) → «diverge», sin dejar que las transformaciones den el «antilímite» (Σ2ᵏ «= −1»);
+  - la armónica: ninguna transformación se estabiliza → fallo;
+  - un término no definido → error con su índice.
+- **Error hallado y corregido al probar**: el Δ² de Aitken iterado se estanca en Σ1/k² en un valor FALSO (1,6428…) con diferencias de 2e-16, y en automático salía como resultado. Ahora Aitken y Wynn no se usan cuando la convergencia es logarítmica (aₙ₊₁/aₙ → 1 sin alternar); si se eligen a mano en una serie así, lo dicen y recomiendan Levin o Richardson.
+- **Límites** (`Limites`): f(c ± h) con h = h₀·2⁻ʲ y extrapolación de Richardson (en ±∞, x = ±1/h), contrastada con otra sucesión de puntos. sin x/x → 1, (1 + 1/x)ˣ → e, (x² − 1)/(x − 1) → 2, eˣ → 0 en −∞.
+  - Errores tipados: **laterales distintos** (|x|/x), **límite infinito** (1/x²) y **oscilación** (sin(1/x)).
+  - Si f oscila pero sus valores se juntan (x·sin(1/x) → 0), se da el último valor con su dispersión como error y un aviso.
+- **Calculadora: `sum(expr, k, desde, hasta)` y `prod(…)`**, con k un índice ligado que solo vale dentro (tapa a una variable k de la sesión sin cambiarla):
+  - suma compensada con reales, y aritmética general con complejos, vectores y matrices;
+  - **hasta `inf`**: serie infinita acelerada, o error si no converge;
+  - valen en funciones de usuario y en las **funciones compiladas** (gráficas y métodos: `f(x) = sum(x^k/fact(k), k, 0, 20)`);
+  - el índice no es un deslizador de una gráfica, no se renombra al fusionar proyectos ni cuenta como dependencia.
+- **Módulo «Series y límites»** (nivel Intermedio): suma finita, producto, serie infinita (con el método elegible) y límite (punto, inf o −inf, y lado). Tabla de sumas parciales o de la extrapolación, gráfica de las sumas parciales con su valor o de f cerca del punto, 6 fichas docentes y Ayuda.
+
+**Decisiones y desviaciones de 17D** (si alguna no te vale, se cambia aquí)
+1. **`sum` y `prod` en la pestaña «Polin.»** en lugar de `i` y `^` (que siguen en Complejos y en las teclas fijas): no queda hueco en otra pestaña.
+2. **En una gráfica o un método, `sum` necesita un final finito** (una serie infinita en cada punto sería lentísima); en la calculadora y en el módulo, sí puede llegar a `inf`.
+3. **El índice ligado** es una llamada normal del árbol con su 2.º argumento como nombre; los recorridos que buscan nombres (referencias, validación, fusión, sustitución) saben que dentro del cuerpo no es una variable. Nombres reservados (pi, e, i, Ans, inf, e1…) no pueden ser índice.
+4. **Automático exige dos métodos que coincidan**; si solo uno se estabiliza, se da con un aviso de que no se ha podido contrastar.
+5. **Tolerancia** por omisión 1e-10 (relativa) en series y en límites, en las Opciones plegadas del módulo.
+
+**Correcciones tras probar la 17D en el móvil** (verificado de nuevo desde cero: 318 de 318 en API 37 y en API 24, flujo 6 de 6)
+1. **Gráficos: el teclado de Android se cerraba al escribir.** Al abrirse, el alto disponible bajaba lo bastante para que la pantalla pasara del diseño vertical al de dos paneles; el campo se volvía a crear, perdía el foco y el teclado se cerraba (y vuelta a empezar). Ahora el diseño no cambia mientras el teclado está abierto. Ninguna prueba lo veía porque **el emulador simula un teclado físico y Android no mostraba el de pantalla**: `SesionLimpia(conTeclado = true)` activa ahora `show_ime_with_hard_keyboard`. La prueba nueva (`TecladoDelSistemaTest`) falla sin la corrección y pasa con ella.
+2. **Aviso de grados en los módulos.** En grados, sin(x) toma x en grados en todos los módulos (lim sin(x)/x en 0 = π/180, correcto pero sorprendente). La cabecera de los módulos con funciones lo avisa cuando el proyecto está en grados y ofrece «Usar radianes» (cambia también la calculadora). No se avisa en Matrices, Dispersos, Polinomios ni Estadística.
+
 
 ### [ ] 17E · Aproximación de funciones (4-5 h)
 - **Taylor numérico** (fórmula de Cauchy en un círculo con la compilación compleja; si la función no es analítica, por diferencias).

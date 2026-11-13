@@ -14,6 +14,7 @@ enum class GrupoFuncion(@StringRes val nombre: Int) {
     MATRICES(R.string.grupo_matrices),
     POLINOMIOS(R.string.familia_polinomios),
     ESTADISTICA(R.string.familia_estadistica),
+    SERIES(R.string.grupo_series),
     CONSTANTES(R.string.grupo_constantes),
 }
 
@@ -104,6 +105,9 @@ object FuncionesLenguaje {
         f("chi2cdf", GrupoFuncion.ESTADISTICA, "chi2cdf(x, k)", R.string.fn_chi2cdf, "chi2cdf(0, 3)", "0"),
         f("binomcdf", GrupoFuncion.ESTADISTICA, "binomcdf(k, n, p)", R.string.fn_binomcdf, "binomcdf(1, 2, 0.5)", "0,75"),
         f("poisscdf", GrupoFuncion.ESTADISTICA, "poisscdf(k, λ)", R.string.fn_poisscdf, "poisscdf(0, 1)", "0,36787944117144233"),
+        // fase 17D: el 2.º argumento es el nombre del índice
+        f("sum", GrupoFuncion.SERIES, "sum(expr, k, desde, hasta)", R.string.fn_sum, "sum(k^2, k, 1, 10)", "385"),
+        f("prod", GrupoFuncion.SERIES, "prod(expr, k, desde, hasta)", R.string.fn_prod, "prod(k, k, 1, 5)", "120"),
         FuncionLenguaje("pi", GrupoFuncion.CONSTANTES, "pi · π", R.string.fn_pi, "pi", "3,141592653589793", insertar = "π"),
         FuncionLenguaje("e", GrupoFuncion.CONSTANTES, "e", R.string.fn_e, "e", "2,718281828459045", insertar = "e"),
         FuncionLenguaje("i", GrupoFuncion.CONSTANTES, "i", R.string.fn_i, "i^2", "-1", insertar = "i"),

@@ -110,7 +110,7 @@ fun DispersosContenido(
     Scaffold(
         modifier = modifier.testTag("pantalla_dispersos"),
         topBar = {
-            CabeceraModulo(stringResource(R.string.dp_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
+            CabeceraModulo(stringResource(R.string.dp_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false)
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

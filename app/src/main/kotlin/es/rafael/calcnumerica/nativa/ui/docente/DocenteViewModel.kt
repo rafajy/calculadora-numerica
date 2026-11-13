@@ -50,7 +50,7 @@ data class EstadoDocente(
 
 /** El orden de las áreas en la lista (el del catálogo). */
 val ORDEN_AREAS = listOf(
-    Area.EXPR, Area.ROOTS, Area.DERIV, Area.QUAD, Area.MULTI, Area.LINALG, Area.SPARSE, Area.NONLINEAR, Area.OPT, Area.INTERP, Area.ODE, Area.BVP, Area.POLY, Area.STATS, Area.UNITS, Area.COMUN,
+    Area.EXPR, Area.ROOTS, Area.DERIV, Area.QUAD, Area.MULTI, Area.LINALG, Area.SPARSE, Area.NONLINEAR, Area.OPT, Area.INTERP, Area.ODE, Area.BVP, Area.POLY, Area.STATS, Area.SERIES, Area.UNITS, Area.COMUN,
 )
 
 /** Las fichas que pasan el filtro [busqueda] (por el nombre visible, sin distinguir mayúsculas ni tildes), agrupadas por área y en el orden de [MetodoId]. */

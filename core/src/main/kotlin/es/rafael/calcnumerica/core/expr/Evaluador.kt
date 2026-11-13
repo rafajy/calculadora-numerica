@@ -1,8 +1,13 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.series.MetodoSerie
+import es.rafael.calcnumerica.core.series.Series
+import es.rafael.calcnumerica.core.series.Termino
+
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Exacto
+import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
 import kotlin.math.E
 import kotlin.math.PI
@@ -150,6 +155,10 @@ internal class Evaluador(
             }
             return llamarUsuario(f, n.args.map { evaluar(it) }, n.pos)
         }
+        n.indiceLigado()?.let { k -> return sumatorio(n, k) }
+        if ((nombre == "sum" || nombre == "prod") && n.args.size == 4) {
+            falla(n.args[1].pos, "«$nombre»: el 2.º argumento es el NOMBRE del índice, como en $nombre(k^2, k, 1, 10)")
+        }
         Funciones.buscar(nombre)?.let { f ->
             Funciones.comprobarAridad(f, n.args.size, n.pos)
             return sinEtiquetasSiHaceFalta(f.cuerpo(n.args.map { evaluar(it) }, n.pos, ajustes))
@@ -159,6 +168,83 @@ internal class Evaluador(
     }
 
     private fun argumentos(k: Int) = if (k == 1) "1 argumento" else "$k argumentos"
+
+    // ---------- sum y prod (fase 17D) ----------
+
+    /** El cuerpo con el índice [k] valiendo [valor] (además de los locales que ya hubiera). */
+    private fun conIndice(cuerpo: Nodo, k: String, valor: Long): Valor {
+        val guardados = locales
+        locales = guardados + (k to Valor.Escalar(valor.toDouble()))
+        try {
+            return evaluar(cuerpo)
+        } finally {
+            locales = guardados
+        }
+    }
+
+    private fun limiteEntero(n: Nodo, que: String, nombre: String): Long {
+        val v = evaluar(n)
+        val x = (v as? Valor.Escalar)?.valor ?: falla(n.pos, "«$nombre»: $que debe ser un número entero, no ${Tipos.nombre(v)}")
+        if (x != kotlin.math.floor(x) || kotlin.math.abs(x) > 9e15) falla(n.pos, "«$nombre»: $que debe ser un número entero")
+        return x.toLong()
+    }
+
+    /**
+     * Σ o Π del cuerpo para k = desde…hasta. Con números reales, suma compensada; con complejos, vectores o matrices, la aritmética general. `sum`
+     * hasta `inf` es una serie infinita, que se acelera ([Series.infinita]) y que, si no se estabiliza, es un error.
+     */
+    private fun sumatorio(n: Llamada, k: String): Valor {
+        val nombre = n.nombre
+        val producto = nombre == "prod"
+        if (Nombres.esConstante(k) || Nombres.esDeSesion(k) || k == "inf") falla(n.args[1].pos, "«$k» no puede ser el índice de «$nombre»")
+        val cuerpo = n.args[0]
+        val desde = limiteEntero(n.args[2], "el inicio", nombre)
+        val hastaNodo = n.args[3]
+        if (hastaNodo is Identificador && hastaNodo.nombre == "inf" && !esConocido("inf")) {
+            if (producto) falla(hastaNodo.pos, "«prod» necesita un final finito (solo las sumas pueden llegar a inf)")
+            // un término que no se puede calcular lejos (fact(171) desborda) cuenta como no definido; si ocurre al principio, se da su error
+            var primerError: ErrorNumerico? = null
+            val termino = Termino { kk ->
+                try {
+                    (conIndice(cuerpo, k, kk) as? Valor.Escalar)?.valor ?: Double.NaN
+                } catch (e: ErrorEvaluacion) {
+                    if (primerError == null) primerError = e.error
+                    Double.NaN
+                }
+            }
+            val r = Series.infinita(termino, desde, MetodoSerie.AUTOMATICO, 1e-10, ctx)
+            return when (r) {
+                is Resultado.Exito -> Valor.Escalar(r.valor.valor)
+                is Resultado.Fallo -> {
+                    val e = primerError
+                    if (r.error is ErrorNumerico.FuncionNoDefinida && e != null) throw ErrorEvaluacion(e)
+                    falla(n.pos, "«sum» hasta inf: ${r.error.mensaje}")
+                }
+            }
+        }
+        val hasta = limiteEntero(hastaNodo, "el final", nombre)
+        if (hasta < desde) return Valor.Escalar(if (producto) 1.0 else 0.0)
+        if (hasta - desde >= Series.MAX_TERMINOS_FINITA) falla(n.pos, "«$nombre»: como mucho ${Series.MAX_TERMINOS_FINITA} términos")
+        var real = true
+        var s = if (producto) 1.0 else 0.0
+        var c = 0.0
+        var general: Valor? = null
+        for (kk in desde..hasta) {
+            val v = conIndice(cuerpo, k, kk)
+            if (real && v is Valor.Escalar) {
+                val a = v.valor
+                if (producto) s *= a else {
+                    val t = s + a
+                    c += if (kotlin.math.abs(s) >= kotlin.math.abs(a)) (s - t) + a else (a - t) + s
+                    s = t
+                }
+            } else {
+                if (real) { general = Valor.Escalar(s + c); real = false }
+                general = Operaciones.aplicar(if (producto) OpBinario.MULT else OpBinario.SUMA, general!!, v, n.pos)
+            }
+        }
+        return if (real) Valor.Escalar(Mat.finito(s + c, n.pos)) else general!!
+    }
 
     /** `x(2)` con `x` variable: es el producto x·2. */
     private fun productoImplicito(n: Llamada): Valor {

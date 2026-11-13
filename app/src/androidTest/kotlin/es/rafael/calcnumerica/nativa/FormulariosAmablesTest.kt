@@ -128,4 +128,28 @@ class FormulariosAmablesTest {
         regla.onNodeWithTag("ig_metodo_${MetodoId.INTEG_ROMBERG.name.lowercase()}").performScrollTo().performClick()
         assertFalse(existe("ig_regla_simple"))
     }
+
+    /**
+     * En grados, sin(x) toma x en grados en todos los módulos: lim sin(x)/x en 0 daba π/180 sin que se viera por qué (hallado en el móvil tras la 17D).
+     * La cabecera lo avisa y ofrece pasar a radianes; con radianes, el límite es 1.
+     */
+    @Test
+    fun enGradosLaCabeceraLoAvisaYPasaARadianes() {
+        val sesion = androidx.test.core.app.ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion
+        kotlinx.coroutines.runBlocking { sesion.cambiarModoAngulo(es.rafael.calcnumerica.core.expr.ModoAngulo.GRADOS) }
+        abrir("modulo_series", "pantalla_series")
+        regla.onNodeWithTag("aviso_grados").assertIsDisplayed()
+        regla.onNodeWithTag("aviso_grados_radianes").performClick()
+        regla.waitUntil(5_000) { !existe("aviso_grados") }
+        assertTrue(sesion.proyectoActivo.value.modoAngulo == es.rafael.calcnumerica.core.expr.ModoAngulo.RADIANES)
+        regla.onNodeWithTag("sr_op_limite").performScrollTo().performClick()
+        regla.onNodeWithTag("sr_ejemplo").performScrollTo().performClick()
+        regla.onNodeWithTag("cabecera_calcular").performClick()
+        regla.waitUntil(30_000) { existe("tarjeta_resultado_sr") }
+        regla.onNodeWithTag("texto_valor_sr").performScrollTo().assertTextEquals("límite\n1")
+        // donde no hay ángulos (Estadística) no se avisa
+        kotlinx.coroutines.runBlocking { sesion.cambiarModoAngulo(es.rafael.calcnumerica.core.expr.ModoAngulo.GRADOS) }
+        abrir("modulo_estadistica", "pantalla_estadistica")
+        assertFalse(existe("aviso_grados"))
+    }
 }

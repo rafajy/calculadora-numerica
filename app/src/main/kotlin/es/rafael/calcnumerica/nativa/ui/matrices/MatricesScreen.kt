@@ -164,7 +164,7 @@ fun MatricesContenido(
     Scaffold(
         modifier = modifier.testTag(etiqueta),
         topBar = {
-            CabeceraModulo(stringResource(titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
+            CabeceraModulo(stringResource(titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false)
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

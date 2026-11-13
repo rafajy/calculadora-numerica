@@ -44,7 +44,8 @@
         "Potencias y logaritmos: sqrt cbrt root(x, n) pow exp ln log log2. log(x) es en base 10 y log(x, b) en base b.",
         "Enteros y redondeo: abs sign floor ceil trunc round mod rem fact nCr nPr max min hypot. mod lleva el signo del divisor y rem el del dividendo; round aleja del cero los empates.",
         "Complejos: re im arg conj abs. Matrices: det trace rank cond matnorm. Ángulos: deg rad. Constantes: pi, e, i.",
-      "Estadística: mean, median, std y var de un vector o de varios números (la desviación y la varianza son las muestrales, con n − 1); normcdf, norminv y normpdf de la normal (estándar o con μ y σ); tcdf y tinv de la t de Student; chi2cdf; binomcdf y poisscdf. El módulo Estadística y probabilidad tiene la descriptiva con histograma, todas las distribuciones, intervalos de confianza y contrastes."
+      "Estadística: mean, median, std y var de un vector o de varios números (la desviación y la varianza son las muestrales, con n − 1); normcdf, norminv y normpdf de la normal (estándar o con μ y σ); tcdf y tinv de la t de Student; chi2cdf; binomcdf y poisscdf. El módulo Estadística y probabilidad tiene la descriptiva con histograma, todas las distribuciones, intervalos de confianza y contrastes.",
+      "Sumas: sum(expresión, k, desde, hasta) suma la expresión para k = desde, desde + 1… hasta (k es un nombre cualquiera, que solo vale dentro de la suma); prod multiplica. Con hasta = inf, sum es una serie infinita, que se acelera y se da solo si converge: sum(1/k^2, k, 1, inf) es π²/6. Valen dentro de funciones: f(x) = sum(x^k/fact(k), k, 0, 20). El módulo Series y límites tiene además los límites."
       ],
       "ejemplos": [
         { "entrada": "log(100)", "esperado": "2" },
@@ -57,7 +58,9 @@
         { "entrada": "hypot(3, 4)", "esperado": "5" },
         { "entrada": "round(2.5)", "esperado": "3" },
         { "entrada": "mean([2, 4, 9])", "esperado": "5" },
-        { "entrada": "binomcdf(1, 2, 0.5)", "esperado": "0,75" }
+        { "entrada": "binomcdf(1, 2, 0.5)", "esperado": "0,75" },
+        { "entrada": "sum(k^2, k, 1, 10)", "esperado": "385" },
+        { "entrada": "prod(k, k, 1, 5)", "esperado": "120" }
       ]
     },
     {

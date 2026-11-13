@@ -30,10 +30,14 @@ class SesionLimpia(private val nivel: Nivel = Nivel.AVANZADO, private val conTec
                 for (t in teclados) shell("ime enable $t")
                 teclados.firstOrNull()?.let { shell("ime set $it") }
             }
+            // el emulador simula un teclado físico y entonces Android NO muestra el de pantalla: así una prueba con teclado no probaba nada
+            val conFisico = shell("settings get secure show_ime_with_hard_keyboard").trim()
+            if (conTeclado) shell("settings put secure show_ime_with_hard_keyboard 1")
             try {
                 ApplicationProvider.getApplicationContext<CalculadoraApp>().reiniciarSesionParaPruebas(nivel)
                 base.evaluate()
             } finally {
+                if (conTeclado) shell("settings put secure show_ime_with_hard_keyboard ${if (conFisico == "1") 1 else 0}")
                 if (!conTeclado) {
                     for (t in teclados) shell("ime enable $t")
                     teclados.firstOrNull()?.let { shell("ime set $it") }

@@ -31,6 +31,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import es.rafael.calcnumerica.core.common.Nivel
+import es.rafael.calcnumerica.core.expr.ModoAngulo
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.dominio.nombreRes
 import es.rafael.calcnumerica.nativa.ui.LocalNivel
@@ -71,9 +73,14 @@ class Navegacion(
     val buscar: () -> Unit = {},
     val nivel: (Nivel) -> Unit = {},
     val ajustes: () -> Unit = {},
+    /** Pasa el proyecto a radianes (aviso de grados de la cabecera de los módulos). */
+    val radianes: () -> Unit = {},
 )
 
 val LocalNavegacion = staticCompositionLocalOf { Navegacion() }
+
+/** La unidad de ángulo del proyecto abierto (la de la calculadora: la usan todos los módulos al compilar sin, cos…). */
+val LocalModoAngulo = compositionLocalOf { ModoAngulo.RADIANES }
 
 /** La sección en la que se está (para marcarla en la barra). */
 val LocalSeccion = compositionLocalOf { SeccionApp.OTRA }
@@ -197,6 +204,8 @@ fun CabeceraModulo(
     calculando: Boolean = false,
     /** El texto del botón si «Calcular» no es el verbo de la pantalla («Graficar», «Dibujar»). */
     textoCalcular: String? = null,
+    /** Si la pantalla calcula con funciones de x que pueden llevar ángulos (sin, cos…): avisa cuando el proyecto está en grados. */
+    usaAngulos: Boolean = true,
     acciones: @Composable RowScope.() -> Unit = {},
 ) {
     Surface(tonalElevation = 2.dp) {
@@ -210,6 +219,17 @@ fun CabeceraModulo(
                         onClick = onCalcular, enabled = !calculando, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         modifier = Modifier.padding(start = 4.dp, end = 4.dp).heightIn(min = 40.dp).testTag("cabecera_calcular"),
                     ) { Text(if (calculando) stringResource(R.string.cabecera_calculando) else textoCalcular ?: stringResource(R.string.cabecera_calcular), maxLines = 1) }
+                }
+            }
+            // en grados, sin(x) toma x en grados en TODOS los módulos (lim sin(x)/x en 0 sale π/180): se dice, con un botón para cambiarlo
+            if (onCalcular != null && usaAngulos && LocalModoAngulo.current == ModoAngulo.GRADOS) {
+                val navegacion = LocalNavegacion.current
+                Row(
+                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tertiaryContainer).padding(start = 16.dp, end = 4.dp).testTag("aviso_grados"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.cab_aviso_grados), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
+                    TextButton(onClick = navegacion.radianes, modifier = Modifier.testTag("aviso_grados_radianes")) { Text(stringResource(R.string.cab_usar_radianes)) }
                 }
             }
             HorizontalDivider()

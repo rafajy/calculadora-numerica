@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui
 
+import es.rafael.calcnumerica.core.expr.ModoAngulo
+import es.rafael.calcnumerica.nativa.ui.componentes.LocalModoAngulo
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,6 +48,8 @@ import es.rafael.calcnumerica.nativa.dominio.RUTA_GRAFICOS_3D
 import es.rafael.calcnumerica.nativa.dominio.RUTA_CONVERSOR
 import es.rafael.calcnumerica.nativa.dominio.RUTA_POLINOMIOS
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ESTADISTICA
+import es.rafael.calcnumerica.nativa.dominio.RUTA_SERIES
+import es.rafael.calcnumerica.nativa.ui.series.SeriesScreen
 import es.rafael.calcnumerica.nativa.ui.estadistica.EstadisticaScreen
 import es.rafael.calcnumerica.nativa.ui.polinomios.PolinomiosScreen
 import es.rafael.calcnumerica.nativa.dominio.RUTA_CUADERNO
@@ -109,6 +114,7 @@ object Rutas {
     const val CONVERSOR = RUTA_CONVERSOR
     const val POLINOMIOS = RUTA_POLINOMIOS
     const val ESTADISTICA = RUTA_ESTADISTICA
+    const val SERIES = RUTA_SERIES
     const val CUADERNO = RUTA_CUADERNO
     const val COMPARACIONES = RUTA_COMPARACIONES
     const val DOCENTE = RUTA_DOCENTE
@@ -162,10 +168,11 @@ fun AppNav(navController: NavHostController = rememberNavController()) {
             buscar = { abrir(Rutas.BUSQUEDA) },
             nivel = { n -> alcance.launch { app.sesion.cambiarNivel(n) } },
             ajustes = { abrir(Rutas.AJUSTES) },
+            radianes = { alcance.launch { app.sesion.cambiarModoAngulo(ModoAngulo.RADIANES) } },
         )
     }
     val actual by navController.currentBackStackEntryAsState()
-    CompositionLocalProvider(LocalNivel provides activo.nivel, LocalNavegacion provides navegacion, LocalSeccion provides seccionDe(actual?.destination?.route)) {
+    CompositionLocalProvider(LocalNivel provides activo.nivel, LocalModoAngulo provides activo.modoAngulo, LocalNavegacion provides navegacion, LocalSeccion provides seccionDe(actual?.destination?.route)) {
         Destinos(navController, app, activo.nombre.ifEmpty { null }, abrir)
     }
 }
@@ -253,6 +260,9 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
         }
         composable(Rutas.ESTADISTICA) {
             EstadisticaScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.SERIES) {
+            SeriesScreen(onVolver = { navController.popBackStack() })
         }
         composable(Rutas.CUADERNO) {
             CuadernoScreen(onVolver = { navController.popBackStack() })

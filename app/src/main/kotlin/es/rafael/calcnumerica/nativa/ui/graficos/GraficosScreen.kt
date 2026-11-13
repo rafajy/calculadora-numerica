@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -149,7 +151,7 @@ fun GraficosScreen(onVolver: () -> Unit, viewModel: GraficosViewModel = viewMode
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun GraficosContenido(
     estado: EstadoGraficos,
@@ -174,8 +176,13 @@ fun GraficosContenido(
         },
     ) { relleno ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(relleno)) {
-            val horizontal = maxWidth > maxHeight
-            val altoGrafico = (maxHeight * 0.44f).coerceAtLeast(220.dp).coerceAtMost(maxHeight - 160.dp)
+            // Con el teclado del sistema abierto el alto disponible baja de golpe: si eso cambiara el diseño (vertical → dos paneles), el campo en el que
+            // se escribe se volvería a crear, perdería el foco y el teclado se cerraría al instante (hallado en el móvil). Mientras está abierto, el diseño
+            // es el que había; solo lo deciden el giro del móvil o el tamaño de la ventana.
+            val tecladoAbierto = WindowInsets.isImeVisible
+            val memoria = remember { BooleanArray(2) } // [0] = ya decidido, [1] = horizontal
+            val horizontal = if (tecladoAbierto && memoria[0]) memoria[1] else (maxWidth > maxHeight).also { memoria[0] = true; memoria[1] = it }
+            val altoGrafico = (maxHeight * 0.44f).coerceAtLeast(220.dp).coerceAtMost(maxHeight - 160.dp).coerceAtLeast(0.dp)
             val panelGrafico: @Composable (Modifier) -> Unit = { m ->
                 PanelGrafico(estado, onAjustar, onIgualar, onTransformar, onTocar, onTamano, m)
             }

@@ -52,4 +52,29 @@ class TecladoDelSistemaTest {
         assertTrue("la ventana se ha desplazado (adjustPan): el campo está en $r", r.top >= 0f)
         assertTrue("el campo ($r) queda detrás del teclado (que empieza en ${vista.height - teclado})", r.bottom <= vista.height - teclado + 1f)
     }
+
+    /**
+     * En Gráficos, al abrirse el teclado del sistema el alto disponible bajaba de golpe y la pantalla pasaba al diseño de dos paneles: el campo se
+     * volvía a crear, perdía el foco y el teclado se cerraba al instante (hallado en el móvil tras la 17D). El teclado debe seguir abierto.
+     */
+    @Test
+    fun enGraficosElTecladoNoSeCierraAlEscribir() {
+        regla.onNodeWithTag("boton_modulos").performClick()
+        regla.onNodeWithTag("modulo_graficos").performScrollTo().performClick()
+        val campo = regla.onNodeWithTag("grafico_curva_0")
+        campo.performScrollTo().performClick()
+        val vista = regla.activity.window.decorView
+        fun tecladoVisible() = ViewCompat.getRootWindowInsets(vista)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        try {
+            regla.waitUntil(5_000) { tecladoVisible() }
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            // se decide abajo
+        }
+        assumeTrue("el emulador no muestra teclado", tecladoVisible())
+        Thread.sleep(2000) // la animación del teclado y el posible cambio de diseño
+        regla.waitForIdle()
+        assertTrue("el teclado se ha cerrado solo", tecladoVisible())
+        val enfocado = regla.onNodeWithTag("grafico_curva_0").fetchSemanticsNode().config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Focused) { false }
+        assertTrue("el campo ha perdido el foco", enfocado)
+    }
 }

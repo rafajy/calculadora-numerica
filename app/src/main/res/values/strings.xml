@@ -198,10 +198,12 @@
     <string name="mod_conversor">Conversor de unidades</string>
     <string name="mod_polinomios">Polinomios</string>
     <string name="mod_estadistica">Estadística y probabilidad</string>
+    <string name="mod_series">Series y límites</string>
     <string name="familia_polinomios">Polinomios</string>
     <string name="pestana_polinomios">Polin.</string>
     <string name="familia_estadistica">Estadística</string>
     <string name="pestana_estadistica">Estad.</string>
+    <string name="grupo_series">Sumas y series</string>
     <string name="mod_optimizacion">Optimización</string>
     <string name="mod_edo">Ecuaciones diferenciales (EDO)</string>
     <string name="mod_contorno">Problemas de contorno</string>
@@ -232,6 +234,7 @@
     <string name="mod_conversor_desc">23 magnitudes, con expresiones en lugar de números</string>
     <string name="mod_polinomios_desc">Todas las raíces (también complejas y múltiples), evaluar, derivar, integrar, sumar, multiplicar y dividir</string>
     <string name="mod_estadistica_desc">Descriptiva e histograma, distribuciones, intervalos de confianza y contrastes t y χ²</string>
+    <string name="mod_series_desc">Sumas y productos, series infinitas aceleradas y límites, también laterales y en el infinito</string>
     <string name="mod_optimizacion_desc">Mínimos con y sin restricciones, multinicio y frente de Pareto</string>
     <string name="mod_edo_desc">Problemas de valor inicial: explícitos, implícitos, eventos y rigidez</string>
     <string name="mod_contorno_desc">Disparo y diferencias finitas con Dirichlet, Neumann o Robin</string>
@@ -1223,6 +1226,12 @@
     <string name="metodo_estad_intervalo">Intervalo de confianza</string>
     <string name="metodo_estad_contraste_t">Contraste t (una muestra o Welch)</string>
     <string name="metodo_estad_chi2_bondad">Contraste χ² de bondad del ajuste</string>
+    <string name="metodo_series_suma_finita">Suma o producto finito</string>
+    <string name="metodo_series_levin">Serie: transformación u de Levin</string>
+    <string name="metodo_series_wynn">Serie: algoritmo épsilon de Wynn</string>
+    <string name="metodo_series_aitken">Serie: Δ² de Aitken iterado</string>
+    <string name="metodo_series_richardson">Serie: extrapolación de Richardson</string>
+    <string name="metodo_series_limite">Límite (extrapolación de Richardson)</string>
     <string name="td_titulo">Gráficos 3D</string>
     <string name="td_superficie">Superficie z = f(x, y)</string>
     <string name="td_curva">Curva en el espacio</string>
@@ -1421,6 +1430,7 @@
     <string name="doc_area_comun">Herramientas comunes</string>
     <string name="doc_area_poly">Polinomios</string>
     <string name="doc_area_stats">Estadística y probabilidad</string>
+    <string name="doc_area_series">Series y límites</string>
     <string name="doc_formula">Fórmula</string>
     <string name="doc_hipotesis">Hipótesis</string>
     <string name="doc_convergencia">Convergencia y coste</string>
@@ -1589,6 +1599,8 @@
     <string name="fn_chi2cdf">χ² con k grados de libertad: P(X ≤ x)</string>
     <string name="fn_binomcdf">Binomial B(n, p): P(X ≤ k)</string>
     <string name="fn_poisscdf">Poisson de media λ: P(X ≤ k)</string>
+    <string name="fn_sum">Suma de expr para k = desde…hasta (hasta puede ser inf: serie infinita acelerada)</string>
+    <string name="fn_prod">Producto de expr para k = desde…hasta</string>
     <string name="fn_pi">El número π</string>
     <string name="fn_e">El número e, base de los logaritmos neperianos</string>
     <string name="fn_i">La unidad imaginaria</string>
@@ -1673,6 +1685,8 @@
     <string name="form_no_se_usa">%1$s: no se usa</string>
     <string name="cabecera_calcular">Calcular</string>
     <string name="cabecera_calculando">Calculando…</string>
+    <string name="cab_aviso_grados">El proyecto está en grados: sin, cos, tan… toman x en grados (límites, derivadas e integrales suelen ir en radianes).</string>
+    <string name="cab_usar_radianes">Usar radianes</string>
     <string name="form_sin_opciones">este método no tiene opciones</string>
     <string name="ig_grupo_reglas">Reglas (simples o compuestas)</string>
     <string name="ig_grupo_adaptativos">Adaptativos (eligen sus subdivisiones)</string>
@@ -1773,6 +1787,46 @@
     <string name="st_campo_esperados">las esperadas</string>
     <string name="st_campo_operacion">Operación</string>
     <string name="st_campo_distribucion">Distribución</string>
+    <!-- Fase 17D: series y límites -->
+    <string name="sr_titulo">Series y límites</string>
+    <string name="sr_termino">Término a(k)</string>
+    <string name="sr_factor">Factor a(k)</string>
+    <string name="sr_termino_ayuda">Escrito con el índice (k por omisión): 1/k^2, (-1)^k/(2k+1), x^k/fact(k)…</string>
+    <string name="sr_indice">Índice</string>
+    <string name="sr_desde">Desde</string>
+    <string name="sr_hasta">Hasta</string>
+    <string name="sr_funcion">f(x)</string>
+    <string name="sr_punto">x tiende a</string>
+    <string name="sr_punto_ayuda">Un número (o una expresión), inf o -inf</string>
+    <string name="sr_tolerancia">Tolerancia relativa</string>
+    <string name="sr_op_suma">Suma finita</string>
+    <string name="sr_op_producto">Producto</string>
+    <string name="sr_op_serie">Serie infinita</string>
+    <string name="sr_op_limite">Límite</string>
+    <string name="sr_metodo_auto">Automático</string>
+    <string name="sr_metodo_levin">Levin</string>
+    <string name="sr_metodo_wynn">Wynn</string>
+    <string name="sr_metodo_aitken">Aitken</string>
+    <string name="sr_metodo_richardson">Richardson</string>
+    <string name="sr_lado_izquierda">Por la izquierda</string>
+    <string name="sr_lado_derecha">Por la derecha</string>
+    <string name="sr_lado_ambos">Por los dos lados</string>
+    <string name="sr_ayuda_suma">Σ a(k) de desde a hasta, con suma compensada (no se acumula el redondeo).</string>
+    <string name="sr_ayuda_producto">Π a(k) de desde a hasta.</string>
+    <string name="sr_ayuda_serie">Σ a(k) desde «desde» hasta infinito: se extrapolan las sumas parciales (Levin, Wynn, Aitken o Richardson). En automático se prueban todas y el resultado se contrasta con otra. Una serie que diverge (la armónica Σ1/k) se dice, nunca se da como un número.</string>
+    <string name="sr_ayuda_limite">f(x) cerca del punto, extrapolando con Richardson. Si los límites laterales no coinciden, si f crece sin límite o si oscila sin parar (sin(1/x)), se dice.</string>
+    <string name="sr_tabla_serie">Sumas parciales y estimaciones</string>
+    <string name="sr_tabla_limite">Valores de f y extrapolación</string>
+    <string name="sr_grafica_parciales">Sumas parciales (puntos), estimación (línea) y valor</string>
+    <string name="sr_grafica_limite">f cerca del punto y el límite</string>
+    <string name="sr_campo_termino">el término</string>
+    <string name="sr_campo_indice">el índice</string>
+    <string name="sr_campo_desde">desde</string>
+    <string name="sr_campo_hasta">hasta</string>
+    <string name="sr_campo_funcion">f(x)</string>
+    <string name="sr_campo_punto">el punto</string>
+    <string name="sr_campo_tolerancia">la tolerancia</string>
+    <string name="sr_campo_operacion">Operación</string>
     <!-- Fase 17A: formato de los números -->
     <string name="aj_numeros">Números</string>
     <string name="aj_numeros_explicacion">Cómo se muestran los resultados. Por dentro se calcula siempre con toda la precisión, y lo que se inserta, se copia, se guarda o se exporta lleva todos los dígitos.</string>

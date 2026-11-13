@@ -5,6 +5,7 @@ import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Limites
 import es.rafael.calcnumerica.core.common.Valor
 import kotlin.math.abs
+import kotlin.math.floor
 
 /** Resultado de analizar o compilar una expresión: lo pedido, o el error tipado con su posición. */
 sealed interface Analizado<out T> {
@@ -193,6 +194,7 @@ private class Compilador(private val contexto: Contexto, modo: ModoAngulo) {
         val nombre = n.nombre
         if (nombre in locales) return producto(identificador(Identificador(n.pos, nombre), locales), n, locales)
         contexto.funcion(nombre)?.let { return usuario(it, n, locales) }
+        n.indiceLigado()?.let { k -> return sumatorio(n, k, locales) }
         Funciones.buscar(nombre)?.let { f ->
             Funciones.comprobarAridad(f, n.args.size, n.pos)
             return incorporada(nombre, n.args.map { compilar(it, locales) }, n.pos)
@@ -205,6 +207,41 @@ private class Compilador(private val contexto: Contexto, modo: ModoAngulo) {
             return producto(identificador(Identificador(n.pos, nombre), locales), n, locales)
         }
         throw ErrorEvaluacion(ErrorNumerico.NombreNoDefinido(n.pos, nombre, null))
+    }
+
+    /**
+     * `sum(cuerpo, k, a, b)` y `prod(…)` compilados (fase 17D): el índice ocupa una casilla más del vector de variables; a y b pueden depender de las
+     * variables (si no son enteros, NaN). En una función real el final debe ser finito (una serie infinita no es una función de evaluación rápida).
+     */
+    private fun sumatorio(n: Llamada, k: String, locales: Map<String, Int>): NodoReal {
+        if (Nombres.esConstante(k) || k == "inf") falla(n.args[1].pos, "«$k» no puede ser el índice de «${n.nombre}»")
+        val nodoFinal = n.args[3]
+        if (nodoFinal is Identificador && nodoFinal.nombre == "inf" && contexto.variable("inf") == null) falla(nodoFinal.pos, "en una función para gráficas o métodos la suma necesita un final finito")
+        val indice = (locales.values.maxOrNull() ?: -1) + 1
+        val cuerpo = compilar(n.args[0], locales + (k to indice))
+        val desde = compilar(n.args[2], locales)
+        val hasta = compilar(nodoFinal, locales)
+        val producto = n.nombre == "prod"
+        return NodoReal { x ->
+            val a = desde.ev(x)
+            val b = hasta.ev(x)
+            if (a != floor(a) || b != floor(b) || b - a >= 1e7) return@NodoReal Double.NaN
+            val y = x.copyOf(indice + 1)
+            var s = if (producto) 1.0 else 0.0
+            var c = 0.0
+            var kk = a
+            while (kk <= b) {
+                y[indice] = kk
+                val t = cuerpo.ev(y)
+                if (producto) s *= t else {
+                    val u = s + t
+                    c += if (abs(s) >= abs(t)) (s - u) + t else (t - u) + s
+                    s = u
+                }
+                kk += 1.0
+            }
+            fin(s + c)
+        }
     }
 
     /** `t(x)` con `t` una función tabulada: interpolación lineal por tramos; fuera de su dominio, NaN (no definida). */

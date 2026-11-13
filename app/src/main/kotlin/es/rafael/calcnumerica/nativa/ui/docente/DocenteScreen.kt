@@ -120,6 +120,7 @@ private fun Area.nombre(): Int = when (this) {
     Area.COMUN -> R.string.doc_area_comun
     Area.POLY -> R.string.doc_area_poly
     Area.STATS -> R.string.doc_area_stats
+    Area.SERIES -> R.string.doc_area_series
 }
 
 @Composable

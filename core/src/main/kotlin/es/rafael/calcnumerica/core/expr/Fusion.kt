@@ -43,14 +43,14 @@ object Fusion {
         if (mapa.isEmpty()) return fuente
         val nodo = ((Parser.parsear(fuente) as? Parseo.Ok)?.sentencias?.singleOrNull() as? SentenciaExpresion)?.nodo ?: return null
         val cambios = ArrayList<Triple<Int, String, String>>() // posición, nombre viejo, nombre nuevo
-        nodo.recorrer { n ->
+        nodo.recorrerConLigadas { n, ligadas ->
             val nombre = when (n) {
                 is Identificador -> n.nombre
                 is Llamada -> n.nombre
-                else -> return@recorrer
+                else -> return@recorrerConLigadas
             }
             val nuevo = mapa[nombre]
-            if (nuevo != null && nombre !in locales) cambios.add(Triple(n.pos, nombre, nuevo))
+            if (nuevo != null && nombre !in locales && nombre !in ligadas) cambios.add(Triple(n.pos, nombre, nuevo))
         }
         val sb = StringBuilder(fuente)
         for ((pos, viejo, nuevo) in cambios.sortedByDescending { it.first }) {
@@ -74,13 +74,13 @@ object Fusion {
             is SentenciaFuncion -> s.cuerpo to s.parametros.toSet()
         }
         val cambios = ArrayList<Pair<Int, String>>()
-        nodo.recorrer { n ->
+        nodo.recorrerConLigadas { n, ligadas ->
             val nombre = when (n) {
                 is Identificador -> n.nombre
                 is Llamada -> n.nombre
-                else -> return@recorrer
+                else -> return@recorrerConLigadas
             }
-            if (nombre !in locales) mapa[nombre]?.let { cambios.add(n.pos to nombre) }
+            if (nombre !in locales && nombre !in ligadas) mapa[nombre]?.let { cambios.add(n.pos to nombre) }
         }
         val sb = StringBuilder(texto)
         for ((pos, viejo) in cambios.sortedByDescending { it.first }) {

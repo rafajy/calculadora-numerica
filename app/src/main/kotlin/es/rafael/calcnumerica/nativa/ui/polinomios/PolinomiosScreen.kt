@@ -108,7 +108,7 @@ fun PolinomiosContenido(
     }
     Scaffold(
         modifier = modifier.testTag("pantalla_polinomios"),
-        topBar = { CabeceraModulo(stringResource(R.string.pl_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso) },
+        topBar = { CabeceraModulo(stringResource(R.string.pl_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
     ) { relleno ->
         Column(
             Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),

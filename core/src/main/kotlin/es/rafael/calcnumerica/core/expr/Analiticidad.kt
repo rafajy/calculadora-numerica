@@ -27,6 +27,8 @@ object Analiticidad {
     internal val ANALITICAS: Set<String> = setOf(
         "sin", "cos", "tan", "sinh", "cosh", "tanh", "asinh", "exp", "deg", "rad", "cbrt",
         "asin", "acos", "atan", "acosh", "atanh", "ln", "log", "log2", "sqrt", "root", "pow",
+        // sum y prod (fase 17D): analíticos si su cuerpo lo es (el recorrido entra en él)
+        "sum", "prod",
     )
 
     /** Analíticas con corte de rama. */

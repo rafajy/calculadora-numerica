@@ -91,16 +91,35 @@ internal fun Nodo.recorrer(accion: (Nodo) -> Unit) {
     }
 }
 
+/** En `sum(cuerpo, k, desde, hasta)` y `prod(…)`, el nombre del índice ligado `k` (fase 17D); `null` en cualquier otra llamada. */
+internal fun Llamada.indiceLigado(): String? = if ((nombre == "sum" || nombre == "prod") && args.size == 4) (args[1] as? Identificador)?.nombre else null
+
+/**
+ * Como [recorrer], pero dice a [accion] qué índices ligados (de los `sum`/`prod` que rodean al nodo) están en vigor: dentro del cuerpo de un sumatorio
+ * su índice NO es una referencia a una variable. El propio índice (el 2.º argumento) no se visita.
+ */
+internal fun Nodo.recorrerConLigadas(accion: (Nodo, Set<String>) -> Unit) {
+    val pila = ArrayList<Pair<Nodo, Set<String>>>()
+    pila.add(this to emptySet())
+    while (pila.isNotEmpty()) {
+        val (n, ligadas) = pila.removeAt(pila.size - 1)
+        accion(n, ligadas)
+        val k = (n as? Llamada)?.indiceLigado()
+        val hijos = if (k != null) listOf(n.args[0] to ligadas + k, n.args[2] to ligadas, n.args[3] to ligadas) else n.hijos().map { it to ligadas }
+        for (i in hijos.indices.reversed()) pila.add(hijos[i])
+    }
+}
+
 /**
  * Nombres que usa una expresión: identificadores y nombres de llamada que no son parámetros locales
- * ([locales]). Sirve para detectar dependencias circulares.
+ * ([locales]) ni índices de un sumatorio. Sirve para detectar dependencias circulares.
  */
 internal fun Nodo.referencias(locales: Set<String> = emptySet()): LinkedHashSet<String> {
     val res = LinkedHashSet<String>()
-    recorrer { n ->
+    recorrerConLigadas { n, ligadas ->
         when (n) {
-            is Identificador -> if (n.nombre !in locales) res.add(n.nombre)
-            is Llamada -> if (n.nombre !in locales) res.add(n.nombre)
+            is Identificador -> if (n.nombre !in locales && n.nombre !in ligadas) res.add(n.nombre)
+            is Llamada -> if (n.nombre !in locales && n.nombre !in ligadas) res.add(n.nombre)
             else -> Unit
         }
     }

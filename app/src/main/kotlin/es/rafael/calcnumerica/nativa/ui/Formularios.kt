@@ -1,6 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui
 
 import es.rafael.calcnumerica.core.poly.OperacionPolinomio
+import es.rafael.calcnumerica.core.series.LadoLimite
+import es.rafael.calcnumerica.core.series.MetodoSerie
+import es.rafael.calcnumerica.nativa.ui.series.EntradaSeries
+import es.rafael.calcnumerica.nativa.ui.series.OperacionSeries
 import es.rafael.calcnumerica.core.stats.TipoDistribucion
 import es.rafael.calcnumerica.nativa.ui.estadistica.EntradaEstad
 import es.rafael.calcnumerica.nativa.ui.estadistica.OperacionEstad
@@ -240,6 +244,19 @@ object Formularios {
         texto("exitos", { it.exitos }) { e, v -> e.copy(exitos = v) }
         texto("n", { it.n }) { e, v -> e.copy(n = v) }
         texto("esperados", { it.esperados }) { e, v -> e.copy(esperados = v) }
+    }
+
+    val SERIES = formulario(EntradaSeries()) {
+        enumerado("operacion", OperacionSeries.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("termino", { it.termino }) { e, v -> e.copy(termino = v) }
+        texto("indice", { it.indice }) { e, v -> e.copy(indice = v) }
+        texto("desde", { it.desde }) { e, v -> e.copy(desde = v) }
+        texto("hasta", { it.hasta }) { e, v -> e.copy(hasta = v) }
+        enumerado("metodo", MetodoSerie.entries, { it.metodo }) { e, v -> e.copy(metodo = v) }
+        texto("funcion", { it.funcion }) { e, v -> e.copy(funcion = v) }
+        texto("punto", { it.punto }) { e, v -> e.copy(punto = v) }
+        enumerado("lado", LadoLimite.entries, { it.lado }) { e, v -> e.copy(lado = v) }
+        texto("tolerancia", { it.tolerancia }) { e, v -> e.copy(tolerancia = v) }
     }
 
     val GRAFICOS = formulario(EntradaGraficos()) {

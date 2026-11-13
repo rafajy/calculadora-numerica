@@ -4,7 +4,7 @@ package es.rafael.calcnumerica.core.common
 enum class Nivel { SIMPLE, INTERMEDIO, AVANZADO }
 
 /** Un paquete de algoritmos de `:core` (CLAUDE.md). */
-enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS, POLY, STATS }
+enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS, POLY, STATS, SERIES }
 
 /** Parámetros que un formulario puede habilitar o deshabilitar según el método (SPEC §6). */
 enum class ParametroId {
@@ -709,6 +709,24 @@ enum class MetodoId(
 
     /** Contraste χ² de Pearson de bondad del ajuste (fase 17C). */
     ESTAD_CHI2_BONDAD(Area.STATS, Nivel.SIMPLE),
+
+    /** Suma o producto finito con suma compensada de Neumaier (fase 17D). */
+    SERIES_SUMA_FINITA(Area.SERIES, Nivel.INTERMEDIO),
+
+    /** Serie infinita acelerada con la transformación u de Levin (1973). */
+    SERIES_LEVIN(Area.SERIES, Nivel.INTERMEDIO),
+
+    /** Serie infinita acelerada con el algoritmo épsilon de Wynn (1956). */
+    SERIES_WYNN(Area.SERIES, Nivel.INTERMEDIO),
+
+    /** Serie infinita acelerada con el Δ² de Aitken iterado. */
+    SERIES_AITKEN(Area.SERIES, Nivel.INTERMEDIO),
+
+    /** Serie infinita por extrapolación de Richardson de las sumas parciales en n = 2ʲ. */
+    SERIES_RICHARDSON(Area.SERIES, Nivel.INTERMEDIO),
+
+    /** Límite de f(x) en un punto o en ±∞ por extrapolación de Richardson (laterales, infinitos, oscilación) (fase 17D). */
+    SERIES_LIMITE(Area.SERIES, Nivel.INTERMEDIO),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

@@ -4735,6 +4735,178 @@
     ],
     "tolerancia": 1e-12
    }
+  },
+  {
+   "metodo": "SERIES_SUMA_FINITA",
+   "idea": "Suma (o multiplica) un número finito de términos, sin que se acumule el redondeo.",
+   "formula": "Σ_{k=a}^{b} a(k) con suma compensada de Neumaier;  Π_{k=a}^{b} a(k)",
+   "hipotesis": [
+    "como mucho 10⁷ términos"
+   ],
+   "convergencia": "Exacta salvo un redondeo final: la suma compensada lleva aparte lo que se pierde en cada suma.",
+   "cuando": [
+    "Sumas de muchos términos pequeños.",
+    "Productos como Π(1 − 1/k²)."
+   ],
+   "referencia": "Neumaier, ZAMM 54 (1974); Higham, Accuracy and Stability (2002), §4.3.",
+   "ejemplo": {
+    "modulo": "series",
+    "descripcion": "Σ k² de 1 a 10 = 385.",
+    "campos": {
+     "operacion": "SUMA",
+     "termino": "k^2",
+     "indice": "k",
+     "desde": "1",
+     "hasta": "10"
+    },
+    "esperado": [
+     385.0
+    ],
+    "tolerancia": 0.0
+   }
+  },
+  {
+   "metodo": "SERIES_LEVIN",
+   "idea": "Extrapola las sumas parciales suponiendo que lo que falta es el último término por una serie en 1/n: acelera las alternadas y también las que convergen despacio, como Σ1/k².",
+   "formula": "L_k = Σⱼ (−1)ʲ C(k, j) ((1 + j)/(1 + k))^(k−1) sⱼ/ωⱼ ÷ Σⱼ (−1)ʲ C(k, j) ((1 + j)/(1 + k))^(k−1)/ωⱼ,  ωⱼ = (1 + j)·aⱼ",
+   "hipotesis": [
+    "la serie converge",
+    "términos no nulos"
+   ],
+   "convergencia": "Muy rápida en alternadas y logarítmicas; inestable con muchos términos (se usa el mejor punto).",
+   "cuando": [
+    "Series de convergencia lenta.",
+    "El método por omisión del modo automático."
+   ],
+   "referencia": "Levin, Int. J. Comput. Math. B3 (1973); Weniger, Comput. Phys. Rep. 10 (1989).",
+   "ejemplo": {
+    "modulo": "series",
+    "descripcion": "Σ 1/k² = π²/6.",
+    "campos": {
+     "termino": "1/k^2",
+     "indice": "k",
+     "desde": "1",
+     "operacion": "SERIE",
+     "metodo": "LEVIN"
+    },
+    "esperado": [
+     1.6449340668482264
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "SERIES_WYNN",
+   "idea": "Una tabla de diferencias inversas que elimina los términos geométricos de error uno tras otro: excelente en series alternadas.",
+   "formula": "ε_{k+1}^{(n)} = ε_{k−1}^{(n+1)} + 1/(ε_k^{(n+1)} − ε_k^{(n)}),  ε_0^{(n)} = sₙ;  estimación ε_{2m}",
+   "hipotesis": [
+    "error de forma geométrica (alternadas, razón < 1)",
+    "NO sirve para convergencia logarítmica"
+   ],
+   "convergencia": "Equivale a los aproximantes de Padé de la serie; muy rápida en alternadas.",
+   "cuando": [
+    "Series alternadas y geométricas."
+   ],
+   "referencia": "Wynn, MTAC 10 (1956); Brezinski y Redivo Zaglia, Extrapolation Methods (1991).",
+   "ejemplo": {
+    "modulo": "series",
+    "descripcion": "Σ (−1)ᵏ/(2k + 1) = π/4.",
+    "campos": {
+     "operacion": "SERIE",
+     "metodo": "WYNN",
+     "termino": "(-1)^k/(2k+1)",
+     "indice": "k",
+     "desde": "0"
+    },
+    "esperado": [
+     0.7853981633974483
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "SERIES_AITKEN",
+   "idea": "Supone que el error baja geométricamente y lo elimina con tres sumas parciales seguidas; se repite sobre la sucesión ya acelerada.",
+   "formula": "s′ₙ = sₙ₊₂ − (Δsₙ₊₁)²/Δ²sₙ",
+   "hipotesis": [
+    "error geométrico",
+    "NO sirve para convergencia logarítmica (se estanca en un valor falso)"
+   ],
+   "convergencia": "Rápida en alternadas y geométricas.",
+   "cuando": [
+    "Iteraciones de punto fijo y series de convergencia lineal."
+   ],
+   "referencia": "Aitken, Proc. R. Soc. Edinb. 46 (1926).",
+   "ejemplo": {
+    "modulo": "series",
+    "descripcion": "Σ (−1)ᵏ/(2k + 1) = π/4.",
+    "campos": {
+     "operacion": "SERIE",
+     "metodo": "AITKEN",
+     "termino": "(-1)^k/(2k+1)",
+     "indice": "k",
+     "desde": "0"
+    },
+    "esperado": [
+     0.7853981633974483
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "SERIES_RICHARDSON",
+   "idea": "Toma las sumas parciales en n = 1, 2, 4, 8… y extrapola a n → ∞ suponiendo que lo que falta es una serie de potencias de 1/n.",
+   "formula": "T_{j,m} = T_{j,m−1} + (T_{j,m−1} − T_{j−1,m−1})/(2ᵐ − 1),  T_{j,0} = S(2ʲ)",
+   "hipotesis": [
+    "la cola es una serie de potencias de 1/n"
+   ],
+   "convergencia": "Muy estable; necesita muchos términos (hasta 2¹⁷).",
+   "cuando": [
+    "Series monótonas de convergencia lenta (Σ1/k²)."
+   ],
+   "referencia": "Richardson, Phil. Trans. R. Soc. A 226 (1927); Sidi, Practical Extrapolation Methods (2003).",
+   "ejemplo": {
+    "modulo": "series",
+    "descripcion": "Σ 1/k² = π²/6.",
+    "campos": {
+     "termino": "1/k^2",
+     "indice": "k",
+     "desde": "1",
+     "operacion": "SERIE",
+     "metodo": "RICHARDSON"
+    },
+    "esperado": [
+     1.6449340668482264
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "SERIES_LIMITE",
+   "idea": "Evalúa f cada vez más cerca del punto (sin tocarlo) y extrapola a distancia 0 con Richardson; compara los dos lados.",
+   "formula": "f(c ± h) = L + a₁h + a₂h² + …,  h = h₀·2⁻ʲ;  en ±∞, x = ±1/h",
+   "hipotesis": [
+    "f tiene un desarrollo regular cerca del punto (si oscila, se dice)"
+   ],
+   "convergencia": "Del orden de ε^(1−1/m) con m términos de la tabla; se para cuando manda el redondeo.",
+   "cuando": [
+    "Indeterminaciones 0/0 y ∞/∞, límites en el infinito, comprobar continuidad."
+   ],
+   "referencia": "Richardson (1927); Burden y Faires, Numerical Analysis (2010), §4.2.",
+   "ejemplo": {
+    "modulo": "series",
+    "descripcion": "lim sin(x)/x en 0 = 1.",
+    "campos": {
+     "operacion": "LIMITE",
+     "funcion": "sin(x)/x",
+     "punto": "0",
+     "lado": "AMBOS"
+    },
+    "esperado": [
+     1.0
+    ],
+    "tolerancia": 1e-10
+   }
   }
  ]
 }

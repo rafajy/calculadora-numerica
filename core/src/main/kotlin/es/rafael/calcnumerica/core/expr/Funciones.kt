@@ -36,7 +36,7 @@ internal object Funciones {
     fun nombres(): Set<String> = tabla.keys
 
     /** Las funciones añadidas en la fase 17, además de las 46 de SPEC §3. */
-    val AMPLIACIONES: Set<String> get() = FuncionesPolinomios.NOMBRES + FuncionesEstadistica.NOMBRES
+    val AMPLIACIONES: Set<String> get() = FuncionesPolinomios.NOMBRES + FuncionesEstadistica.NOMBRES + FuncionesSeries.NOMBRES
 
     private fun plural(k: Int) = if (k == 1) "1 argumento" else "$k argumentos"
 
@@ -490,6 +490,7 @@ internal object Funciones {
         // ampliaciones de la fase 17 (fuera de la lista de SPEC §3)
         FuncionesPolinomios.anadir(m)
         FuncionesEstadistica.anadir(m)
+        FuncionesSeries.anadir(m)
         return m
     }
 }

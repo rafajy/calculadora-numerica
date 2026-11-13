@@ -202,10 +202,10 @@ class Interprete(val contexto: Contexto = Contexto()) {
     // ---------- validación estática del cuerpo de una función ----------
 
     private fun validarCuerpo(cuerpo: Nodo, locales: Set<String>) {
-        cuerpo.recorrer { n ->
+        cuerpo.recorrerConLigadas { n, ligadas ->
             when (n) {
-                is Identificador -> validarIdentificador(n.nombre, n.pos, locales)
-                is Llamada -> validarLlamada(n, locales)
+                is Identificador -> validarIdentificador(n.nombre, n.pos, locales + ligadas)
+                is Llamada -> validarLlamada(n, locales + ligadas)
                 else -> Unit
             }
         }

@@ -98,6 +98,7 @@ object Niveles {
             Area.UNITS -> Modulo.CONVERSOR
             Area.POLY -> Modulo.POLINOMIOS
             Area.STATS -> Modulo.ESTADISTICA
+            Area.SERIES -> Modulo.SERIES
             Area.EXPR, Area.COMUN -> Modulo.CALCULADORA
         }
 

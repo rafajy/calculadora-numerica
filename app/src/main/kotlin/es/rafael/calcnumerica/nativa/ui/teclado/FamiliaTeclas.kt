@@ -106,7 +106,8 @@ object DisposicionTeclado {
         // fase 17B: un polinomio es [coeficientes de mayor a menor grado]
         FamiliaTeclas.POLINOMIOS to listOf(
             listOf(f("roots"), f("polyval"), f("polyder"), f("polyint"), f("polyadd"), f("polymul")),
-            listOf(f("polydiv"), f("polyrem"), s("["), s("]"), s("i"), s("^")),
+            // fase 17D: sum y prod en lugar de i y ^ (que ya están en Complejos y en las teclas fijas)
+            listOf(f("polydiv"), f("polyrem"), s("["), s("]"), f("sum"), f("prod")),
         ),
     )
 
