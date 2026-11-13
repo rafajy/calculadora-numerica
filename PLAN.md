@@ -1392,11 +1392,41 @@ Pedidas: 1, 2, 3, 4, 7, 8, 9, 10, 11 y 15 de las sugerencias. Unas 50 h en 10 su
 2. **Aviso de grados en los módulos.** En grados, sin(x) toma x en grados en todos los módulos (lim sin(x)/x en 0 = π/180, correcto pero sorprendente). La cabecera de los módulos con funciones lo avisa cuando el proyecto está en grados y ofrece «Usar radianes» (cambia también la calculadora). No se avisa en Matrices, Dispersos, Polinomios ni Estadística.
 
 
-### [ ] 17E · Aproximación de funciones (4-5 h)
+### [x] 17E · Aproximación de funciones (4-5 h) — hecha el 2026-11-13
 - **Taylor numérico** (fórmula de Cauchy en un círculo con la compilación compleja; si la función no es analítica, por diferencias).
 - **Chebyshev** con grado adaptativo y **Padé [L/M]** robusto (SVD).
 - **Salida:** error máximo en el intervalo, gráfica comparada y guardado como función.
 - **Módulo «Aproximación»:** nivel Intermedio.
+
+**Resultado de la fase 17E**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 1992 pruebas en `:core` y 439 en `:app`; lint sin avisos; en dispositivo 321 de 321 en API 37 y en API 24 (4 saltadas: las de píxeles); flujo completo con R8 6 de 6 en las dos; Basilea 10⁹ en 10,1–10,3 s en el emulador. Nuevas: `AproximacionTest` (5), `AproximacionViewModelTest` (2), `AproximacionUiTest` (2) y `AproximacionDisenoTest`.
+- **Taylor** (`core/approx`): aₖ = f⁽ᵏ⁾(c)/k! por la fórmula integral de Cauchy en un círculo complejo, discretizada con el trapecio (Lyness y Moler, Fornberg, Bornemann). El radio se elige entre 19 candidatos; para cada uno se calculan:
+  - el error por aliasing, comparando N y 2N puntos;
+  - el redondeo amplificado, ε·máx|f|/rᵏ.
+
+  Se descarta un círculo que cruce un corte de rama o una singularidad (a₀ ≠ f(c)).
+  - Resultados: exp → 1/k! a 1e-12 relativo hasta k = 15; 1/(1 − x) → 1 hasta k = 20 (con el círculo dentro del radio de convergencia); ln en 2; ln(1 + x) en 0.
+  - **Solo funciones analíticas**: `abs`, `floor`, `max`… se rechazan antes, con un mensaje que propone Chebyshev.
+- **Chebyshev**: interpolación en los puntos de Chebyshev de segunda especie y coeficientes por la transformada del coseno; evaluación de Clenshaw.
+  - Grado ADAPTATIVO (16, 32… 4096) hasta que la cola baja de la tolerancia, y se recorta (como chebfun): exp en [−1, 1] con grado ~15 y error 1e-15; Runge 1/(1 + 25x²) con grado ~200; √x en [1, 4].
+  - Una función no suave (|x|) no converge y es un fallo que lo dice; con grado fijo da su error medido.
+- **Padé [L/M]** por el método robusto con SVD de Gonnet, Güttel y Trefethen:
+  - el [2/2] de exp es (1 + x/2 + x²/12)/(1 − x/2 + x²/12), con polos 3 ± i√3;
+  - el [1/1] de ln(1 + x) es x/(1 + x/2);
+  - un [L/M] degenerado (el [2/2] de 1/(1 − x)) se rebaja al [0/1] en vez de dividir por cero;
+  - comprobación: el desarrollo de p/q reproduce los coeficientes de Taylor.
+- **Módulo «Aproximación de funciones»** (nivel Intermedio):
+  - Problema: f(x), el centro (Taylor y Padé) y el intervalo [a, b]; Método: Taylor (grado), Chebyshev (grado o automático, con la tolerancia en Opciones) o Padé (L y M).
+  - Salida: fórmula legible, error máximo medido en 2001 puntos de [a, b], gráfica de f frente a la aproximación y del error en escala logarítmica, y tabla de coeficientes.
+  - **«Guardar como función»** a precisión completa; Chebyshev como Σ cₖ·cos(k·acos(t)), que no está definida fuera de [a, b].
+  - 3 fichas docentes y Ayuda.
+
+**Decisiones y desviaciones de 17E** (si alguna no te vale, se cambia aquí)
+1. **Grado máximo**: Taylor 60, Padé L + M ≤ 60, Chebyshev 4096. Chebyshev solo se guarda como función hasta grado 60 (la fórmula crecería demasiado); con más, la pantalla lo dice.
+2. **La comprobación de Taylor** es a₀ = f(c); el error estimado de cada coeficiente sale de comparar N y 2N puntos más el redondeo amplificado.
+3. **El error del interpolante de Chebyshev es relativo al máximo de |f|** en el intervalo, no a cada valor (es la norma en la que es casi óptimo).
+4. **Error hallado al probar**: con a₀ = 0 (ln(1 + x) en 0) la elección del radio daba preferencia a círculos que cruzaban el corte del logaritmo; los coeficientes casi nulos se juzgan ahora por su error absoluto escalado, y un círculo con a₀ ≠ f(c) se descarta.
+
 
 ### [ ] 17F · Fourier y señales (5-6 h)
 - **`core/signal`:** FFT radix-2 y Bluestein (cualquier n), espectro de amplitud y fase, ventanas (Hann, Hamming, Blackman) y filtros paso bajo, alto y banda.

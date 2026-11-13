@@ -1,6 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui
 
 import es.rafael.calcnumerica.core.poly.OperacionPolinomio
+import es.rafael.calcnumerica.nativa.ui.aproximacion.EntradaAprox
+import es.rafael.calcnumerica.nativa.ui.aproximacion.MetodoAprox
 import es.rafael.calcnumerica.core.series.LadoLimite
 import es.rafael.calcnumerica.core.series.MetodoSerie
 import es.rafael.calcnumerica.nativa.ui.series.EntradaSeries
@@ -256,6 +258,18 @@ object Formularios {
         texto("funcion", { it.funcion }) { e, v -> e.copy(funcion = v) }
         texto("punto", { it.punto }) { e, v -> e.copy(punto = v) }
         enumerado("lado", LadoLimite.entries, { it.lado }) { e, v -> e.copy(lado = v) }
+        texto("tolerancia", { it.tolerancia }) { e, v -> e.copy(tolerancia = v) }
+    }
+
+    val APROXIMACION = formulario(EntradaAprox()) {
+        enumerado("metodo", MetodoAprox.entries, { it.metodo }) { e, v -> e.copy(metodo = v) }
+        texto("funcion", { it.funcion }) { e, v -> e.copy(funcion = v) }
+        texto("centro", { it.centro }) { e, v -> e.copy(centro = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+        texto("grado", { it.grado }) { e, v -> e.copy(grado = v) }
+        texto("l", { it.l }) { e, v -> e.copy(l = v) }
+        texto("m", { it.m }) { e, v -> e.copy(m = v) }
         texto("tolerancia", { it.tolerancia }) { e, v -> e.copy(tolerancia = v) }
     }
 

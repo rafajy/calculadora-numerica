@@ -99,6 +99,7 @@ object Niveles {
             Area.POLY -> Modulo.POLINOMIOS
             Area.STATS -> Modulo.ESTADISTICA
             Area.SERIES -> Modulo.SERIES
+            Area.APPROX -> Modulo.APROXIMACION
             Area.EXPR, Area.COMUN -> Modulo.CALCULADORA
         }
 

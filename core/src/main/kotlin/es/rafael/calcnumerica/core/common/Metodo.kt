@@ -4,7 +4,7 @@ package es.rafael.calcnumerica.core.common
 enum class Nivel { SIMPLE, INTERMEDIO, AVANZADO }
 
 /** Un paquete de algoritmos de `:core` (CLAUDE.md). */
-enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS, POLY, STATS, SERIES }
+enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS, POLY, STATS, SERIES, APPROX }
 
 /** Parámetros que un formulario puede habilitar o deshabilitar según el método (SPEC §6). */
 enum class ParametroId {
@@ -727,6 +727,15 @@ enum class MetodoId(
 
     /** Límite de f(x) en un punto o en ±∞ por extrapolación de Richardson (laterales, infinitos, oscilación) (fase 17D). */
     SERIES_LIMITE(Area.SERIES, Nivel.INTERMEDIO),
+
+    /** Polinomio de Taylor con los coeficientes por la fórmula integral de Cauchy (fase 17E). */
+    APROX_TAYLOR(Area.APPROX, Nivel.INTERMEDIO),
+
+    /** Interpolación de Chebyshev con grado adaptativo (fase 17E). */
+    APROX_CHEBYSHEV(Area.APPROX, Nivel.INTERMEDIO),
+
+    /** Aproximante de Padé [L/M] por SVD (Gonnet, Güttel y Trefethen, 2013) (fase 17E). */
+    APROX_PADE(Area.APPROX, Nivel.INTERMEDIO),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

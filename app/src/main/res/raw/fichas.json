@@ -4907,6 +4907,101 @@
     ],
     "tolerancia": 1e-10
    }
+  },
+  {
+   "metodo": "APROX_TAYLOR",
+   "idea": "El polinomio que tiene las mismas derivadas que f en c. Las derivadas no se calculan una a una: salen todas a la vez de los valores de f en un círculo complejo alrededor de c.",
+   "formula": "aₖ = f⁽ᵏ⁾(c)/k! = (1/2πi)∮ f(z)/(z − c)^(k+1) dz ≈ (1/(N rᵏ)) Σⱼ f(c + r e^(iθⱼ)) e^(−ikθⱼ)",
+   "hipotesis": [
+    "f analítica en un círculo alrededor de c",
+    "grado ≤ 60"
+   ],
+   "convergencia": "La regla del trapecio en un círculo converge exponencialmente; el error de aₖ es del orden de ε·máx|f|/rᵏ, por eso se elige el radio.",
+   "cuando": [
+    "Aproximar f cerca de un punto.",
+    "Obtener derivadas de orden alto con precisión."
+   ],
+   "referencia": "Lyness y Moler, SIAM J. Numer. Anal. 4 (1967); Fornberg, ACM TOMS 7 (1981); Bornemann, Found. Comput. Math. 11 (2011).",
+   "ejemplo": {
+    "modulo": "aproximacion",
+    "descripcion": "Taylor de exp en 0 hasta grado 4: 1, 1, 1/2, 1/6, 1/24.",
+    "campos": {
+     "metodo": "TAYLOR",
+     "funcion": "exp(x)",
+     "centro": "0",
+     "grado": "4"
+    },
+    "esperado": [
+     1.0,
+     1.0,
+     0.5,
+     0.16666666666666666,
+     0.041666666666666664
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "APROX_CHEBYSHEV",
+   "idea": "Interpola f en los puntos de Chebyshev, que se agolpan en los extremos: el polinomio resultante es casi el mejor posible en todo el intervalo y no sufre el fenómeno de Runge.",
+   "formula": "xⱼ = cos(jπ/n),  p(x) = Σ cₖ Tₖ(t),  cₖ = (2/n) Σ″ f(xⱼ) cos(kjπ/n)",
+   "hipotesis": [
+    "f continua en [a, b]; cuanto más suave, menos grado"
+   ],
+   "convergencia": "Geométrica para f analítica; algebraica si f tiene derivadas discontinuas (|x|: error ≈ 1/n).",
+   "cuando": [
+    "Aproximar f en todo un intervalo con la precisión de la máquina.",
+    "Sustituir una función costosa por un polinomio."
+   ],
+   "referencia": "Trefethen, Approximation Theory and Approximation Practice (2013); Battles y Trefethen, SIAM J. Sci. Comput. 25 (2004).",
+   "ejemplo": {
+    "modulo": "aproximacion",
+    "descripcion": "Chebyshev de grado 2 de x² en [−1, 1]: x² = ½T₀ + ½T₂.",
+    "campos": {
+     "metodo": "CHEBYSHEV",
+     "funcion": "x^2",
+     "a": "-1",
+     "b": "1",
+     "grado": "2"
+    },
+    "esperado": [
+     0.5,
+     0.0,
+     0.5
+    ],
+    "tolerancia": 1e-15
+   }
+  },
+  {
+   "metodo": "APROX_PADE",
+   "idea": "Un cociente de polinomios con el mismo desarrollo de Taylor que f hasta el orden L + M: reproduce polos y suele aproximar mejor que Taylor lejos del centro.",
+   "formula": "p(x)/q(x) − f(x) = O(x^(L+M+1)),  q = vector nulo de la matriz de Toeplitz (c_{L+1+i−j})",
+   "hipotesis": [
+    "coeficientes de Taylor conocidos (se calculan por Cauchy)",
+    "[L/M] no degenerado (si lo es, se rebaja)"
+   ],
+   "convergencia": "Converge donde Taylor no (más allá de los polos); puede tener «polos espurios» si se fuerza un [L/M] degenerado, que el método robusto evita.",
+   "cuando": [
+    "Funciones con polos o asíntotas.",
+    "Aproximar e^x en reloj de arena para EDO rígidas (aproximantes de Padé de exp)."
+   ],
+   "referencia": "Baker y Graves-Morris, Padé Approximants (1996); Gonnet, Güttel y Trefethen, SIAM Rev. 55 (2013).",
+   "ejemplo": {
+    "modulo": "aproximacion",
+    "descripcion": "[1/1] de ln(1 + x) en 0: x/(1 + x/2).",
+    "campos": {
+     "metodo": "PADE",
+     "funcion": "ln(1+x)",
+     "centro": "0",
+     "l": "1",
+     "m": "1"
+    },
+    "esperado": [
+     0.0,
+     1.0
+    ],
+    "tolerancia": 1e-12
+   }
   }
  ]
 }

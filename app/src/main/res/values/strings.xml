@@ -199,6 +199,7 @@
     <string name="mod_polinomios">Polinomios</string>
     <string name="mod_estadistica">Estadística y probabilidad</string>
     <string name="mod_series">Series y límites</string>
+    <string name="mod_aproximacion">Aproximación de funciones</string>
     <string name="familia_polinomios">Polinomios</string>
     <string name="pestana_polinomios">Polin.</string>
     <string name="familia_estadistica">Estadística</string>
@@ -235,6 +236,7 @@
     <string name="mod_polinomios_desc">Todas las raíces (también complejas y múltiples), evaluar, derivar, integrar, sumar, multiplicar y dividir</string>
     <string name="mod_estadistica_desc">Descriptiva e histograma, distribuciones, intervalos de confianza y contrastes t y χ²</string>
     <string name="mod_series_desc">Sumas y productos, series infinitas aceleradas y límites, también laterales y en el infinito</string>
+    <string name="mod_aproximacion_desc">Polinomio de Taylor, interpolación de Chebyshev y aproximantes de Padé, con su error</string>
     <string name="mod_optimizacion_desc">Mínimos con y sin restricciones, multinicio y frente de Pareto</string>
     <string name="mod_edo_desc">Problemas de valor inicial: explícitos, implícitos, eventos y rigidez</string>
     <string name="mod_contorno_desc">Disparo y diferencias finitas con Dirichlet, Neumann o Robin</string>
@@ -1232,6 +1234,9 @@
     <string name="metodo_series_aitken">Serie: Δ² de Aitken iterado</string>
     <string name="metodo_series_richardson">Serie: extrapolación de Richardson</string>
     <string name="metodo_series_limite">Límite (extrapolación de Richardson)</string>
+    <string name="metodo_aprox_taylor">Polinomio de Taylor (fórmula de Cauchy)</string>
+    <string name="metodo_aprox_chebyshev">Interpolación de Chebyshev</string>
+    <string name="metodo_aprox_pade">Aproximante de Padé</string>
     <string name="td_titulo">Gráficos 3D</string>
     <string name="td_superficie">Superficie z = f(x, y)</string>
     <string name="td_curva">Curva en el espacio</string>
@@ -1431,6 +1436,7 @@
     <string name="doc_area_poly">Polinomios</string>
     <string name="doc_area_stats">Estadística y probabilidad</string>
     <string name="doc_area_series">Series y límites</string>
+    <string name="doc_area_approx">Aproximación de funciones</string>
     <string name="doc_formula">Fórmula</string>
     <string name="doc_hipotesis">Hipótesis</string>
     <string name="doc_convergencia">Convergencia y coste</string>
@@ -1827,6 +1833,44 @@
     <string name="sr_campo_punto">el punto</string>
     <string name="sr_campo_tolerancia">la tolerancia</string>
     <string name="sr_campo_operacion">Operación</string>
+    <!-- Fase 17E: aproximación de funciones -->
+    <string name="ap_titulo">Aproximación de funciones</string>
+    <string name="ap_funcion">f(x)</string>
+    <string name="ap_centro">Centro c</string>
+    <string name="ap_a">a</string>
+    <string name="ap_b">b</string>
+    <string name="ap_intervalo_chebyshev">El intervalo [a, b] en el que se aproxima f.</string>
+    <string name="ap_intervalo_grafica">[a, b] es el intervalo de la gráfica y del error máximo.</string>
+    <string name="ap_metodo_taylor">Taylor</string>
+    <string name="ap_metodo_chebyshev">Chebyshev</string>
+    <string name="ap_metodo_pade">Padé</string>
+    <string name="ap_ayuda_taylor">El polinomio Σ aₖ·(x − c)ᵏ con las derivadas de f en el centro (aₖ = k-ésima derivada entre k!). Salen de la fórmula de Cauchy en un círculo alrededor de c (exacta salvo el redondeo para funciones analíticas: abs, floor… no valen). Es muy bueno cerca de c y empeora al alejarse.</string>
+    <string name="ap_ayuda_chebyshev">El polinomio que coincide con f en los puntos de Chebyshev de [a, b]: casi el mejor posible en todo el intervalo. Sin grado, se elige solo hasta la tolerancia (precisión de máquina con funciones suaves).</string>
+    <string name="ap_ayuda_pade">El cociente p(x)/q(x) de grados L y M con el mismo desarrollo de Taylor en c: suele ser mejor que Taylor lejos de c y reproduce polos. Se calcula por SVD (si [L/M] es degenerado, se rebaja).</string>
+    <string name="ap_grado">Grado n</string>
+    <string name="ap_grado_chebyshev">Grado (vacío = automático)</string>
+    <string name="ap_grado_chebyshev_ayuda">Vacío: hasta la tolerancia (como mucho 4096). Con un número, ese grado exacto.</string>
+    <string name="ap_l">Grado del numerador L</string>
+    <string name="ap_m">Grado del denominador M</string>
+    <string name="ap_tolerancia">Tolerancia relativa</string>
+    <string name="ap_seccion_formula">La aproximación</string>
+    <string name="ap_formula_chebyshev">Σ cₖ·Tₖ(t), grado %1$d, con t = (2x − a − b)/(b − a) en [%2$s, %3$s]</string>
+    <string name="ap_error_maximo">máx |f − aproximación| en [a, b] = %1$s (en x = %2$s), medido en 2001 puntos</string>
+    <string name="ap_guardar_funcion">Guardar como función</string>
+    <string name="ap_sin_formula">Con grado mayor que %1$d la fórmula sería demasiado larga para guardarla como función.</string>
+    <string name="ap_tabla_taylor">Coeficientes y su error estimado</string>
+    <string name="ap_tabla_chebyshev">Grados probados</string>
+    <string name="ap_grafica_comparacion">f (gris) y la aproximación (azul)</string>
+    <string name="ap_grafica_error">El error log₁₀|f − aproximación|</string>
+    <string name="ap_campo_funcion">f(x)</string>
+    <string name="ap_campo_centro">el centro</string>
+    <string name="ap_campo_a">a</string>
+    <string name="ap_campo_b">b</string>
+    <string name="ap_campo_grado">el grado</string>
+    <string name="ap_campo_l">L</string>
+    <string name="ap_campo_m">M</string>
+    <string name="ap_campo_tolerancia">la tolerancia</string>
+    <string name="ap_campo_metodo">Método</string>
     <!-- Fase 17A: formato de los números -->
     <string name="aj_numeros">Números</string>
     <string name="aj_numeros_explicacion">Cómo se muestran los resultados. Por dentro se calcula siempre con toda la precisión, y lo que se inserta, se copia, se guarda o se exporta lleva todos los dígitos.</string>

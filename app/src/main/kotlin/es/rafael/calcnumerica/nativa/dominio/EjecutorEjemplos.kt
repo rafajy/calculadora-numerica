@@ -1,6 +1,8 @@
 package es.rafael.calcnumerica.nativa.dominio
 
 import es.rafael.calcnumerica.nativa.ui.estadistica.EntradaEstad
+import es.rafael.calcnumerica.nativa.ui.aproximacion.EntradaAprox
+import es.rafael.calcnumerica.nativa.ui.aproximacion.InterpreteAprox
 import es.rafael.calcnumerica.nativa.ui.series.EntradaSeries
 import es.rafael.calcnumerica.nativa.ui.series.InterpreteSeries
 import es.rafael.calcnumerica.nativa.ui.estadistica.InterpreteEstad
@@ -235,6 +237,13 @@ object EjecutorEjemplos {
                 Conversor.convertir(v, magnitud.unidad(c("de", "")) ?: c.invalido("unidad de origen"), magnitud.unidad(c("a", "")) ?: c.invalido("unidad de destino"))
             }
             "calculadora" -> interprete.ejecutar(c("expresion", ""), ctx, enSesion = false)
+            "aproximacion" -> EntradaAprox().let { d ->
+                val e = EntradaAprox(
+                    metodo = c.enum("metodo", d.metodo), funcion = c("funcion", d.funcion), centro = c("centro", d.centro), a = c("a", d.a), b = c("b", d.b),
+                    grado = c("grado", d.grado), l = c("l", d.l), m = c("m", d.m), tolerancia = c("tolerancia", d.tolerancia),
+                )
+                plan(InterpreteAprox.planear(e, contexto).let { it.first to it.second?.motivo }, metodo).ejecutar(contexto, ctx)
+            }
             "series" -> EntradaSeries().let { d ->
                 val e = EntradaSeries(
                     operacion = c.enum("operacion", d.operacion), termino = c("termino", d.termino), indice = c("indice", d.indice), desde = c("desde", d.desde),
