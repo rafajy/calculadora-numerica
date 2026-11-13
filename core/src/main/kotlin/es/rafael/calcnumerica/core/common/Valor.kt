@@ -44,6 +44,26 @@ sealed interface Valor : ConSalidas {
         override fun tieneNaN() = re.isNaN() || im.isNaN()
     }
 
+    /**
+     * Magnitud física con unidad (fase 17H): [valor] en unidades SI de su [dimension], y la [unidad] con la que se muestra (`null`: en unidades SI).
+     * [afin]: es una temperatura ABSOLUTA dada en una escala con el cero desplazado (°C, °F): solo se puede convertir, no operar. [angulo]: es un
+     * ángulo (sin dimensión): al operar vale lo que corresponda en el modo de ángulo vigente.
+     */
+    data class Magnitud(
+        val valor: Double,
+        val dimension: Dimension,
+        val unidad: UnidadMostrada? = null,
+        val afin: Boolean = false,
+        val angulo: Boolean = false,
+        /** El número en su [unidad] tal como se escribió o como salió de una conversión exacta (`null`: se calcula desde el SI). */
+        val enUnidad: Double? = null,
+    ) : Valor {
+        /** El valor expresado en su [unidad] (el SI si no tiene). */
+        val enSuUnidad: Double get() = enUnidad ?: unidad?.let { valor / it.factor - it.desplazamiento } ?: valor
+        override fun esFinito() = valor.isFinite()
+        override fun tieneNaN() = valor.isNaN()
+    }
+
     /** Vector real. */
     class Vector(componentes: DoubleArray) : Valor {
         private val datos: DoubleArray = componentes.copyOf()

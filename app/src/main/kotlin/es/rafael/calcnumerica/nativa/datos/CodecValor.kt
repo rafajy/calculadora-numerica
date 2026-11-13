@@ -1,6 +1,8 @@
 package es.rafael.calcnumerica.nativa.datos
 
+import es.rafael.calcnumerica.core.common.Dimension
 import es.rafael.calcnumerica.core.common.Exacto
+import es.rafael.calcnumerica.core.common.UnidadMostrada
 import es.rafael.calcnumerica.core.common.Valor
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -58,6 +60,19 @@ object CodecValor {
             valor.segundas()?.let { put("m", bits(it)) } // spline cúbico (fase 9A); sin «m», lineal por tramos
         }
         is Valor.FuncionDefinida -> throw IllegalArgumentException("una función definida no es un valor guardable: se guarda como función")
+        // fase 17H: el valor SI, los 8 exponentes de la dimensión, la unidad con que se muestra (texto, factor y desplazamiento) y el número en ella
+        is Valor.Magnitud -> objeto("U") {
+            put("x", bits(valor.valor))
+            put("dim", JsonArray(with(valor.dimension) { listOf(m, kg, s, a, k, mol, cd, b) }.map { JsonPrimitive(it) }))
+            valor.unidad?.let { u ->
+                put("u", u.texto)
+                put("uf", bits(u.factor))
+                put("ud", bits(u.desplazamiento))
+            }
+            valor.enUnidad?.let { put("en", bits(it)) }
+            if (valor.afin) put("afin", true)
+            if (valor.angulo) put("ang", true)
+        }
     }
 
     fun decodificar(texto: String): Valor {
@@ -77,6 +92,16 @@ object CodecValor {
                     val d = doubles(o, "d")
                     require(d.size == filas * columnas.size) { "tabla con datos de más o de menos" }
                     Valor.Tabla(columnas, List(filas) { i -> DoubleArray(columnas.size) { j -> d[i * columnas.size + j] } })
+                }
+                "U" -> {
+                    val d = o.getValue("dim").jsonArray.map { it.jsonPrimitive.int }
+                    require(d.size == 8) { "dimensión con ${d.size} exponentes" }
+                    val unidad = o["u"]?.jsonPrimitive?.contentOrNull?.let { UnidadMostrada(it, doubles(o, "uf").single(), doubles(o, "ud").single()) }
+                    Valor.Magnitud(
+                        doubles(o, "x").single(), Dimension(d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7]), unidad,
+                        afin = o["afin"]?.jsonPrimitive?.contentOrNull == "true", angulo = o["ang"]?.jsonPrimitive?.contentOrNull == "true",
+                        enUnidad = if (o.containsKey("en")) doubles(o, "en").single() else null,
+                    )
                 }
                 "FT" -> Valor.FuncionTabulada(doubles(o, "x"), doubles(o, "y"), if (o.containsKey("m")) doubles(o, "m") else null)
                 else -> throw IllegalArgumentException("tipo de valor desconocido «$tipo»")

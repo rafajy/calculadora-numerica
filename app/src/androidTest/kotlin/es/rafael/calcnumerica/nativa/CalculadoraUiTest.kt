@@ -42,6 +42,7 @@ import es.rafael.calcnumerica.nativa.ui.calculadora.TextoEditable
 import es.rafael.calcnumerica.nativa.ui.diagnostico.SalidaExpresion
 import es.rafael.calcnumerica.nativa.ui.teclado.DisposicionTeclado
 import es.rafael.calcnumerica.nativa.ui.teclado.FamiliaTeclas
+import es.rafael.calcnumerica.nativa.ui.teclado.PerfilTeclado
 import es.rafael.calcnumerica.nativa.ui.theme.CalculadoraTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -213,7 +214,7 @@ class CalculadoraUiTest {
         regla.onNodeWithTag("boton_calcular_arriba").performClick()
         esperarSalidaSimple("5")
         assertEquals("no hay línea de salidas e", 0, regla.onAllNodesWithTag("sesion").fetchSemanticsNodes().size)
-        for (f in FamiliaTeclas.entries) regla.onNodeWithTag("familia_${f.clave}").assertIsDisplayed()
+        for (f in PerfilTeclado.GENERAL.orden) regla.onNodeWithTag("familia_${f.clave}").assertIsDisplayed()
     }
 
     @Test
@@ -229,7 +230,7 @@ class CalculadoraUiTest {
 
     @Test
     fun lasOchoFamiliasCambianLasTeclasCientificas() {
-        for (f in FamiliaTeclas.entries) {
+        for (f in PerfilTeclado.GENERAL.orden) {
             regla.onNodeWithTag("familia_${f.clave}").performClick()
             regla.waitForIdle()
             val filas = DisposicionTeclado.filas(f)

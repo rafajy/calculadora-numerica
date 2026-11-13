@@ -34,6 +34,7 @@ import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.dominio.FuncionLenguaje
 import es.rafael.calcnumerica.nativa.dominio.FuncionesLenguaje
 import es.rafael.calcnumerica.nativa.dominio.GrupoFuncion
+import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 
 /**
@@ -73,7 +74,7 @@ fun PaletaFunciones(onElegir: (String) -> Unit, onCerrar: () -> Unit) {
 @Composable
 private fun Entrada(f: FuncionLenguaje, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp).testTag("paleta_fn_${f.nombre}"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(f.firma, style = EstiloNumerico, fontWeight = FontWeight.Bold)
+        Text(f.firma.conIndices(), style = EstiloNumerico, fontWeight = FontWeight.Bold)
         Text(stringResource(f.descripcion), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.paleta_ejemplo, f.ejemplo, f.resultado), style = EstiloNumerico.copy(fontSize = MaterialTheme.typography.bodySmall.fontSize), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

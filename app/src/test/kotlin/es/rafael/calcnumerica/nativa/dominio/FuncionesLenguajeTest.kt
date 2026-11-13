@@ -17,7 +17,10 @@ class FuncionesLenguajeTest {
     fun estanLasDeSpecUnaVezYLasConstantes() {
         val nombres = FuncionesLenguaje.TODAS.map { it.nombre }
         assertEquals(nombres.size, nombres.toSet().size)
-        assertEquals(spec.toSet(), nombres.toSet() - setOf("pi", "e", "i") - funcionesAmpliadas)
+        val fisica = FuncionesLenguaje.de(GrupoFuncion.FISICA).map { it.nombre }.toSet() // fase 17H: constantes y unidades
+        assertEquals(spec.toSet(), nombres.toSet() - setOf("pi", "e", "i") - funcionesAmpliadas - fisica)
+        // las 18 constantes de CODATA del núcleo, todas
+        assertEquals(es.rafael.calcnumerica.core.units.ConstantesFisicas.TODAS.map { it.nombre }.toSet(), fisica - setOf("{}", "→"))
         // y todas las ampliadas de la fase 17 (polinomios…) también están, con su descripción y su ejemplo
         assertEquals(funcionesAmpliadas, nombres.toSet() intersect funcionesAmpliadas)
         assertEquals(46, spec.size)
@@ -35,6 +38,6 @@ class FuncionesLenguajeTest {
     @Test
     fun cadaGrupoTieneFuncionesYLasFuncionesSeInsertanConParentesis() {
         for (g in GrupoFuncion.entries) assertTrue("$g vacío", FuncionesLenguaje.de(g).isNotEmpty())
-        for (f in FuncionesLenguaje.TODAS.filter { it.grupo != GrupoFuncion.CONSTANTES }) assertEquals("${f.nombre}(", f.insertar)
+        for (f in FuncionesLenguaje.TODAS.filter { it.grupo != GrupoFuncion.CONSTANTES && it.grupo != GrupoFuncion.FISICA }) assertEquals("${f.nombre}(", f.insertar)
     }
 }

@@ -16,6 +16,7 @@ enum class GrupoFuncion(@StringRes val nombre: Int) {
     ESTADISTICA(R.string.familia_estadistica),
     SERIES(R.string.grupo_series),
     CONSTANTES(R.string.grupo_constantes),
+    FISICA(R.string.familia_fisica),
 }
 
 /**
@@ -111,6 +112,27 @@ object FuncionesLenguaje {
         FuncionLenguaje("pi", GrupoFuncion.CONSTANTES, "pi · π", R.string.fn_pi, "pi", "3,141592653589793", insertar = "π"),
         FuncionLenguaje("e", GrupoFuncion.CONSTANTES, "e", R.string.fn_e, "e", "2,718281828459045", insertar = "e"),
         FuncionLenguaje("i", GrupoFuncion.CONSTANTES, "i", R.string.fn_i, "i^2", "-1", insertar = "i"),
+        // fase 17H: magnitudes con unidad y constantes físicas (CODATA 2022)
+        FuncionLenguaje("{}", GrupoFuncion.FISICA, "x{unidad}", R.string.fn_unidad, "3{km/h} → {m/s}", "0,8333333333333334 m/s", insertar = "{"),
+        FuncionLenguaje("→", GrupoFuncion.FISICA, "x → {unidad} · x en {unidad}", R.string.fn_convertir, "25{°C} → {°F}", "77 °F", insertar = "→{"),
+        FuncionLenguaje("_c", GrupoFuncion.FISICA, "_c  (c)", R.string.fn_k_c, "_c", "299792458 m/s", insertar = "_c"),
+        FuncionLenguaje("_h", GrupoFuncion.FISICA, "_h  (h)", R.string.fn_k_h, "_h", "6,62607015E-34 J·s", insertar = "_h"),
+        FuncionLenguaje("_hbar", GrupoFuncion.FISICA, "_hbar  (ħ)", R.string.fn_k_hbar, "_hbar", "1,0545718176461565E-34 J·s", insertar = "_hbar"),
+        FuncionLenguaje("_e", GrupoFuncion.FISICA, "_e  (e)", R.string.fn_k_e, "_e", "1,602176634E-19 C", insertar = "_e"),
+        FuncionLenguaje("_kB", GrupoFuncion.FISICA, "_kB  (k_B)", R.string.fn_k_kb, "_kB", "1,380649E-23 J/K", insertar = "_kB"),
+        FuncionLenguaje("_NA", GrupoFuncion.FISICA, "_NA  (N_A)", R.string.fn_k_na, "_NA", "6,02214076E23 1/mol", insertar = "_NA"),
+        FuncionLenguaje("_R", GrupoFuncion.FISICA, "_R  (R)", R.string.fn_k_r, "_R", "8,31446261815324 J/(mol·K)", insertar = "_R"),
+        FuncionLenguaje("_F", GrupoFuncion.FISICA, "_F  (F)", R.string.fn_k_f, "_F", "96485,33212331001 C/mol", insertar = "_F"),
+        FuncionLenguaje("_sigma", GrupoFuncion.FISICA, "_sigma  (σ)", R.string.fn_k_sigma, "_sigma", "5,670374419E-8 W/(m²·K⁴)", insertar = "_sigma"),
+        FuncionLenguaje("_g0", GrupoFuncion.FISICA, "_g0  (g₀)", R.string.fn_k_g0, "_g0", "9,80665 m/s²", insertar = "_g0"),
+        FuncionLenguaje("_G", GrupoFuncion.FISICA, "_G  (G)", R.string.fn_k_g, "_G", "6,6743E-11 m³/(kg·s²)", insertar = "_G"),
+        FuncionLenguaje("_me", GrupoFuncion.FISICA, "_me  (mₑ)", R.string.fn_k_me, "_me", "9,1093837139E-31 kg", insertar = "_me"),
+        FuncionLenguaje("_mp", GrupoFuncion.FISICA, "_mp  (mₚ)", R.string.fn_k_mp, "_mp", "1,67262192595E-27 kg", insertar = "_mp"),
+        FuncionLenguaje("_u", GrupoFuncion.FISICA, "_u  (u)", R.string.fn_k_u, "_u", "1,66053906892E-27 kg", insertar = "_u"),
+        FuncionLenguaje("_eps0", GrupoFuncion.FISICA, "_eps0  (ε₀)", R.string.fn_k_eps0, "_eps0", "8,8541878188E-12 F/m", insertar = "_eps0"),
+        FuncionLenguaje("_mu0", GrupoFuncion.FISICA, "_mu0  (μ₀)", R.string.fn_k_mu0, "_mu0", "1,25663706127E-6 N/A²", insertar = "_mu0"),
+        FuncionLenguaje("_alpha", GrupoFuncion.FISICA, "_alpha  (α)", R.string.fn_k_alpha, "_alpha", "0,0072973525643", insertar = "_alpha"),
+        FuncionLenguaje("_a0", GrupoFuncion.FISICA, "_a0  (a₀)", R.string.fn_k_a0, "_a0", "5,29177210544E-11 m", insertar = "_a0"),
     )
 
     /** Las de un grupo, en orden. */

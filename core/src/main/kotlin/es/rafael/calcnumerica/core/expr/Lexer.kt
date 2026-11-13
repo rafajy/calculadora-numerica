@@ -1,6 +1,6 @@
 package es.rafael.calcnumerica.core.expr
 
-internal enum class T { NUMERO, IDENT, MAS, MENOS, POR, DIV, POT, FACT, PORC, LPAR, RPAR, LCOR, RCOR, COMA, PUNTOCOMA, IGUAL, FIN }
+internal enum class T { NUMERO, IDENT, MAS, MENOS, POR, DIV, POT, FACT, PORC, LPAR, RPAR, LCOR, RCOR, COMA, PUNTOCOMA, IGUAL, UNIDAD, FLECHA, FIN }
 
 /**
  * @property espacioAntes había espacio en blanco justo antes: distingue `x[1]` (índice) de `x [1]`.
@@ -33,6 +33,20 @@ internal object Lexer {
                     // el «−» del teclado propio vale como «-» en el exponente (1e−1); el texto se normaliza para toDouble/BigDecimal
                     val t = texto.substring(inicio, i).replace('−', '-').replace('–', '-')
                     tokens.add(Token(T.NUMERO, t, inicio, espacio, valorNumero(t, inicio)))
+                }
+                // una unidad entre llaves (fase 17H): el texto de dentro, sin las llaves; la posición es la de «{»
+                c == '{' -> {
+                    val cierre = texto.indexOf('}', i + 1)
+                    if (cierre < 0) errorSintaxis(inicio, "la llave abierta en el carácter ${inicio + 1} no se cierra")
+                    if (texto.indexOf('{', i + 1).let { it in 0 until cierre }) errorSintaxis(texto.indexOf('{', i + 1), "no se pueden anidar llaves")
+                    i = cierre + 1
+                    tokens.add(Token(T.UNIDAD, texto.substring(inicio + 1, cierre), inicio, espacio))
+                }
+                c == '}' -> errorSintaxis(inicio, "llave «}» sin abrir")
+                // conversión: → o ->
+                c == '→' || (c == '-' && i + 1 < n && texto[i + 1] == '>') -> {
+                    i += if (c == '→') 1 else 2
+                    tokens.add(Token(T.FLECHA, texto.substring(inicio, i), inicio, espacio))
                 }
                 c.isLetter() || c == '_' -> {
                     i++

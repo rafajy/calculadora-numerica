@@ -141,6 +141,7 @@
     <string name="perfil_general">Perfil general</string>
     <string name="perfil_algebra">Perfil álgebra</string>
     <string name="perfil_complejos">Perfil complejos</string>
+    <string name="perfil_ciencias">Ciencias</string>
 
     <!-- Catálogo de módulos (SPEC §2) -->
     <string name="cat_titulo">Módulos</string>
@@ -203,6 +204,7 @@
     <string name="mod_fourier">Fourier y señales</string>
     <string name="mod_edp">Ecuaciones en derivadas parciales</string>
     <string name="familia_polinomios">Polinomios</string>
+    <string name="familia_fisica">Física</string>
     <string name="pestana_polinomios">Polin.</string>
     <string name="familia_estadistica">Estadística</string>
     <string name="pestana_estadistica">Estad.</string>
@@ -1626,6 +1628,26 @@
     <string name="fn_i">La unidad imaginaria</string>
     <string name="grupo_matrices">Matrices</string>
     <string name="grupo_constantes">Constantes</string>
+    <string name="fn_k_c">Velocidad de la luz en el vacío (exacta)</string>
+    <string name="fn_k_h">Constante de Planck (exacta)</string>
+    <string name="fn_k_hbar">Constante de Planck reducida, h/2π</string>
+    <string name="fn_k_e">Carga elemental (exacta)</string>
+    <string name="fn_k_kb">Constante de Boltzmann (exacta)</string>
+    <string name="fn_k_na">Constante de Avogadro (exacta)</string>
+    <string name="fn_k_r">Constante de los gases, N_A·k_B</string>
+    <string name="fn_k_f">Constante de Faraday, N_A·e</string>
+    <string name="fn_k_sigma">Constante de Stefan-Boltzmann</string>
+    <string name="fn_k_g0">Gravedad estándar (convencional)</string>
+    <string name="fn_k_g">Constante de gravitación universal</string>
+    <string name="fn_k_me">Masa del electrón</string>
+    <string name="fn_k_mp">Masa del protón</string>
+    <string name="fn_k_u">Unidad de masa atómica</string>
+    <string name="fn_k_eps0">Permitividad del vacío</string>
+    <string name="fn_k_mu0">Permeabilidad del vacío</string>
+    <string name="fn_k_alpha">Constante de estructura fina (sin unidades)</string>
+    <string name="fn_k_a0">Radio de Bohr</string>
+    <string name="fn_unidad">Un número con su unidad entre llaves: km/h, kg·m/s^2, J/(kg·K), mA, GiB… Se opera comprobando las dimensiones</string>
+    <string name="fn_convertir">Expresa una magnitud en otra unidad de la misma dimensión (también con -> o «en»)</string>
     <string name="bus_en_modulo">En %1$s</string>
     <string name="bus_variable">variable</string>
     <string name="bus_funcion_propia">Función tuya</string>
@@ -1672,6 +1694,9 @@
     <string name="tecla_inversa">elevado a menos uno: inversa</string>
     <string name="tecla_cuadrado">al cuadrado</string>
     <string name="tecla_guion_bajo">guion bajo</string>
+    <string name="tecla_abre_llave">abre llave de unidad</string>
+    <string name="tecla_cierra_llave">cierra llave de unidad</string>
+    <string name="tecla_convertir">convertir a la unidad</string>
     <string name="tecla_mayusculas">mayúsculas</string>
     <string name="tecla_mayusculas_activadas">mayúsculas activadas</string>
     <string name="tecla_sin_variable">sin variable</string>

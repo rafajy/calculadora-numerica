@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.units.ConstantesFisicas
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Limites
@@ -115,6 +116,10 @@ private class Compilador(private val contexto: Contexto, modo: ModoAngulo) {
         is Binario -> binario(n, locales)
         is Llamada -> llamada(n, locales)
         is LiteralLista, is Indexado -> falla(n.pos, "una función real no admite vectores, matrices ni índices")
+        is ConUnidad, is Conversion -> falla(
+            n.pos,
+            "las magnitudes con unidad ({…}) son de la calculadora: en las funciones de los métodos y las gráficas escribe los números en unidades SI (las constantes físicas como _c sí valen, con su valor SI)",
+        )
     }
 
     // ---------- operadores (la espina izquierda en bucle: 4000 sumandos no consumen pila) ----------
@@ -170,6 +175,7 @@ private class Compilador(private val contexto: Contexto, modo: ModoAngulo) {
             nombre == "pi" -> const(Math.PI)
             nombre == "e" -> const(Math.E)
             nombre == "i" -> falla(n.pos, "la unidad imaginaria «i» no es un número real")
+            ConstantesFisicas.buscar(nombre) != null -> const(ConstantesFisicas.buscar(nombre)!!.valor)
             contexto.variable(nombre) != null -> constanteDeContexto(nombre, n.pos)
             contexto.funcion(nombre) != null || Funciones.existe(nombre) -> falla(n.pos, "«$nombre» es una función: escríbela con paréntesis, p. ej. $nombre(…)")
             else -> throw ErrorEvaluacion(ErrorNumerico.NombreNoDefinido(n.pos, nombre, Nombres.sugerirProducto(nombre) { it in locales || contexto.variable(it) != null || it == "pi" || it == "e" }))

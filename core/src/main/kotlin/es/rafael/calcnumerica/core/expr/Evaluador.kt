@@ -3,6 +3,7 @@ package es.rafael.calcnumerica.core.expr
 import es.rafael.calcnumerica.core.series.MetodoSerie
 import es.rafael.calcnumerica.core.series.Series
 import es.rafael.calcnumerica.core.series.Termino
+import es.rafael.calcnumerica.core.units.ConstantesFisicas
 
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ErrorNumerico
@@ -58,13 +59,20 @@ internal class Evaluador(
             is Numero -> Valor.Escalar(n.valor, if (ajustes.exactos) n.exacto else null)
             is Identificador -> identificador(n.nombre, n.pos)
             is Unario -> {
-                val v = evaluar(n.operando)
+                val v = Magnitudes.normalizar(evaluar(n.operando), ajustes.modoAngulo)
+                if (v is Valor.Magnitud) return Magnitudes.signo(n.op == OpUnario.NEG, v, n.pos)
                 sinEtiquetasSiHaceFalta(if (n.op == OpUnario.NEG) Operaciones.negar(v, n.pos) else Operaciones.positivo(v, n.pos))
             }
             is Postfijo -> {
-                val v = evaluar(n.operando)
+                val v = Magnitudes.normalizar(evaluar(n.operando), ajustes.modoAngulo)
+                if (v is Valor.Magnitud) {
+                    if (n.op == OpPostfijo.PORCENTAJE) return Magnitudes.porcentaje(v, n.pos)
+                    falla(n.pos, "el factorial necesita un número sin unidades (${Magnitudes.texto(v)})")
+                }
                 sinEtiquetasSiHaceFalta(if (n.op == OpPostfijo.FACTORIAL) Operaciones.factorial(v, n.pos) else Operaciones.porcentaje(v, n.pos))
             }
+            is ConUnidad -> Magnitudes.literal(n.operando?.let { evaluar(it) }, Magnitudes.leer(n.unidad, n.pos), n.pos)
+            is Conversion -> Magnitudes.convertir(evaluar(n.operando), Magnitudes.leer(n.unidad, n.pos + n.longitudFlecha()), n.pos, ajustes.modoAngulo)
             is Llamada -> llamada(n)
             is LiteralLista -> literal(n)
             is Indexado -> indexado(n)
@@ -87,11 +95,15 @@ internal class Evaluador(
             ctx.punto()
             val derecho = evaluar(b.der)
             acumulado = sinEtiquetasSiHaceFalta(
-                if (esExponencial(b)) Funciones.exp(derecho.soloNumero(b.pos), b.pos) else Operaciones.aplicar(b.op, acumulado, derecho, b.pos),
+                if (esExponencial(b)) Funciones.exp(derecho.soloNumero(b.pos), b.pos) else operar(b.op, acumulado, derecho, b.pos),
             )
         }
         return acumulado
     }
+
+    /** Un operador binario: con magnitudes, su aritmética con dimensiones; si no, la de siempre. */
+    private fun operar(op: OpBinario, a: Valor, b: Valor, pos: Int): Valor =
+        Magnitudes.aplicar(op, a, b, pos, ajustes.modoAngulo) ?: Operaciones.aplicar(op, a, b, pos)
 
     /** `e^x` es exp(x): la base `e` (constante, no un parámetro) con un exponente que puede ser complejo y exacto. */
     private fun esExponencial(b: Binario): Boolean {
@@ -128,6 +140,7 @@ internal class Evaluador(
             "e" -> return Valor.Escalar(E)
             "i" -> return if (ajustes.exactos) Valor.Complejo(0.0, 1.0, Exacto.CERO, Exacto.UNO) else Valor.Complejo(0.0, 1.0)
         }
+        ConstantesFisicas.buscar(nombre)?.let { return Magnitudes.constante(it) }
         if (contexto.variable(nombre) != null) return variable(nombre, pos)
         contexto.funcion(nombre)?.let { return Valor.FuncionDefinida(it.nombre, it.parametros, it.fuente) }
         if (Funciones.existe(nombre)) falla(pos, "«$nombre» es una función: escríbela con paréntesis, p. ej. $nombre(…)")
@@ -161,7 +174,9 @@ internal class Evaluador(
         }
         Funciones.buscar(nombre)?.let { f ->
             Funciones.comprobarAridad(f, n.args.size, n.pos)
-            return sinEtiquetasSiHaceFalta(f.cuerpo(n.args.map { evaluar(it) }, n.pos, ajustes))
+            val args = n.args.map { Magnitudes.normalizar(evaluar(it), ajustes.modoAngulo) }
+            if (args.any { it is Valor.Magnitud }) return Magnitudes.funcion(nombre, args, n.pos)
+            return sinEtiquetasSiHaceFalta(f.cuerpo(args, n.pos, ajustes))
         }
         if (Nombres.esConstante(nombre) || Nombres.esDeSesion(nombre) || contexto.variable(nombre) != null) return productoImplicito(n)
         throw ErrorEvaluacion(ErrorNumerico.NombreNoDefinido(n.pos, nombre, null))
@@ -240,7 +255,7 @@ internal class Evaluador(
                 }
             } else {
                 if (real) { general = Valor.Escalar(s + c); real = false }
-                general = Operaciones.aplicar(if (producto) OpBinario.MULT else OpBinario.SUMA, general!!, v, n.pos)
+                general = operar(if (producto) OpBinario.MULT else OpBinario.SUMA, general!!, v, n.pos)
             }
         }
         return if (real) Valor.Escalar(Mat.finito(s + c, n.pos)) else general!!
@@ -251,7 +266,7 @@ internal class Evaluador(
         val izquierdo = identificador(n.nombre, n.pos)
         if (izquierdo is Valor.FuncionTabulada) return tabulada(n, izquierdo)
         if (n.args.size != 1) falla(n.pos, "«${n.nombre}» es una variable, no una función (para multiplicar usa *)")
-        return Operaciones.multiplicar(izquierdo, evaluar(n.args[0]), n.pos)
+        return operar(OpBinario.MULT, izquierdo, evaluar(n.args[0]), n.pos)
     }
 
     /** `t(x)` con `t` una función tabulada (de un CSV): interpolación lineal por tramos, y error fuera de su dominio. */

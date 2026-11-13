@@ -69,6 +69,11 @@ fun Valor.comoExpresion(): String? = when (this) {
     is Valor.Complejo -> "(${re}${if (im < 0 || (im == 0.0 && 1.0 / im < 0)) "-" else "+"}${abs(im)}*i)"
     is Valor.Vector -> (0 until tamano).joinToString(",", "[", "]") { this[it].toString() }
     is Valor.Matriz -> (0 until filas).joinToString(",", "[", "]") { i -> (0 until columnas).joinToString(",", "[", "]") { j -> this[i, j].toString() } }
+    // fase 17H: en su unidad si se puede volver a leer (km/h, °C…); si no (√m), en SI
+    is Valor.Magnitud -> {
+        val u = unidad?.texto?.takeIf { t -> runCatching { es.rafael.calcnumerica.core.units.UnidadesTexto.leer(t) }.isSuccess }
+        if (u != null) "(${enSuUnidad}{$u})" else "(${valor}{${es.rafael.calcnumerica.core.units.UnidadesTexto.textoSI(dimension)}})"
+    }
     else -> null
 }
 
@@ -106,6 +111,8 @@ fun Valor.comoTexto(): String = when (this) {
         if (im(it) == 0.0) re(it).aTexto() else complejoATexto(re(it).aTexto(), im(it) < 0, abs(im(it)).aTexto())
     }
     is Valor.FuncionDefinida -> descripcion
+    // fase 17H: el número en su unidad y la unidad («0,8333333333333334 m/s»); sin unidad elegida, la del SI (N, J, kg·m²/s³…)
+    is Valor.Magnitud -> "${enSuUnidad.aTexto()} ${unidad?.texto ?: es.rafael.calcnumerica.core.units.UnidadesTexto.textoSI(dimension)}"
     is Valor.Tabla -> "tabla $numFilas×${columnas.size} (${columnas.joinToString(", ")})"
     is Valor.FuncionTabulada -> "${if (esSpline) "spline cúbico" else "función tabulada"}: $numPuntos puntos en [${dominioInicio.aTexto()}, ${dominioFin.aTexto()}]"
 }

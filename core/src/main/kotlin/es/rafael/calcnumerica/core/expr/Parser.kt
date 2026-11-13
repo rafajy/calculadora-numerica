@@ -157,7 +157,21 @@ private class Analizador(private val texto: String) {
 
     // ---------- expresiones ----------
 
-    private fun expresion(): Nodo = suma()
+    /** expresión := suma [(→ | -> | en) {unidad}]* (la conversión es lo último que se hace: 3{km}+2{m} → {m}) */
+    private fun expresion(): Nodo {
+        var n = suma()
+        while (actual.tipo == T.FLECHA || esEn()) {
+            val flecha = avanzar()
+            val u = actual
+            if (u.tipo != T.UNIDAD) errorSintaxis(u.pos, "después de «${flecha.texto}» va la unidad entre llaves, como {m/s}")
+            avanzar()
+            n = Conversion(flecha.pos, n, u.texto, flecha.texto)
+        }
+        return n
+    }
+
+    /** «en» seguido de una unidad entre llaves es una conversión (si no, «en» es un nombre como cualquier otro). */
+    private fun esEn(): Boolean = actual.tipo == T.IDENT && actual.texto == "en" && tokens[i + 1].tipo == T.UNIDAD
 
     private fun suma(): Nodo {
         var izq = producto()
@@ -179,6 +193,7 @@ private class Analizador(private val texto: String) {
                     val der = unario()
                     izq = Binario(t.pos, if (t.tipo == T.POR) OpBinario.MULT else OpBinario.DIV, izq, der)
                 }
+                esEn() -> return izq
                 // producto implícito: lo que sigue empieza un nombre o un paréntesis
                 t.tipo == T.IDENT || t.tipo == T.LPAR -> {
                     val der = unario()
@@ -227,6 +242,7 @@ private class Analizador(private val texto: String) {
                 t.tipo == T.FACT -> { avanzar(); Postfijo(t.pos, OpPostfijo.FACTORIAL, n) }
                 t.tipo == T.PORC -> { avanzar(); Postfijo(t.pos, OpPostfijo.PORCENTAJE, n) }
                 t.tipo == T.LCOR && !t.espacioAntes && puedeIndexar() -> indexado(n)
+                t.tipo == T.UNIDAD -> { avanzar(); ConUnidad(t.pos, n, t.texto) }
                 else -> return n
             }
         }
@@ -269,6 +285,7 @@ private class Analizador(private val texto: String) {
                 dentro
             }
             T.LCOR -> literal()
+            T.UNIDAD -> { avanzar(); ConUnidad(t.pos, null, t.texto) }
             else -> inesperado(t)
         }
     }

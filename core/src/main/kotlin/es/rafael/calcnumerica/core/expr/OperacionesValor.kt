@@ -16,6 +16,7 @@ internal object Tipos {
         is Valor.Complejo -> "un número complejo"
         is Valor.FuncionDefinida -> "una función"
         is Valor.FuncionTabulada -> "una función tabulada"
+        is Valor.Magnitud -> "una magnitud con unidad"
         else -> "un valor de otro tipo"
     }
 }

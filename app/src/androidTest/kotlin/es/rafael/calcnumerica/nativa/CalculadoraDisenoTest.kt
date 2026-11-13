@@ -43,6 +43,7 @@ import es.rafael.calcnumerica.nativa.ui.calculadora.TextoEditable
 import es.rafael.calcnumerica.nativa.ui.diagnostico.SalidaExpresion
 import es.rafael.calcnumerica.nativa.ui.teclado.DisposicionTeclado
 import es.rafael.calcnumerica.nativa.ui.teclado.FamiliaTeclas
+import es.rafael.calcnumerica.nativa.ui.teclado.PerfilTeclado
 import es.rafael.calcnumerica.nativa.ui.theme.CalculadoraTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -101,10 +102,12 @@ class CalculadoraDisenoTest {
             }
         }
         for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
+            // fase 17H: Física solo está en el perfil «Ciencias»; cada familia se prueba con un perfil que la tiene
             for (base in estados) for (familia in FamiliaTeclas.entries) {
                 ancho = w
                 alto = h
-                estado = base.copy(familia = familia)
+                val perfil = PerfilTeclado.entries.first { familia in it.orden }
+                estado = base.copy(familia = familia, perfil = perfil)
                 regla.waitForIdle()
                 val donde = "${w}x$h, familia $familia, ${base.editor.texto.take(12)}"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
@@ -132,8 +135,8 @@ class CalculadoraDisenoTest {
                     assertTrue("$etiqueta se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
                     for (t in teclas) assertFalse("$etiqueta se solapa con una tecla en $donde", cruza(b, t))
                 }
-                // las 10 familias y «Todas f(x)»
-                val pestanas = (FamiliaTeclas.entries.map { it.clave } + "todas").map { clave ->
+                // las 11 familias del perfil y «Todas f(x)»
+                val pestanas = (perfil.orden.map { it.clave } + "todas").map { clave ->
                     regla.onNodeWithTag("familia_$clave").assertIsDisplayed()
                     regla.onNodeWithTag("familia_$clave").getUnclippedBoundsInRoot().also {
                         assertTrue("pestaña $clave se sale del ancho en $donde: $it", it.left >= dentro.left - 0.5.dp && it.right <= dentro.right + 0.5.dp)

@@ -22,8 +22,8 @@ class DisposicionTecladoTest {
     }
 
     @Test
-    fun `hay 11 familias y cada una cambia las teclas cientificas`() {
-        assertEquals(11, FamiliaTeclas.entries.size) // 10 + Polinomios (fase 17B)
+    fun `hay 12 familias y cada una cambia las teclas cientificas`() {
+        assertEquals(12, FamiliaTeclas.entries.size) // 10 + Polinomios (fase 17B) + Física (fase 17H)
         val cientificas = FamiliaTeclas.entries.associateWith { f ->
             DisposicionTeclado.filas(f, listOf("f", "g")).take(2).flatten().map { it.etiqueta }
         }
@@ -44,7 +44,8 @@ class DisposicionTecladoTest {
         val teclas = FamiliaTeclas.entries.flatMap { DisposicionTeclado.filas(it).flatten() }
         val funciones = teclas.mapNotNull { it.funcion }.toSet()
         val faltan = es.rafael.calcnumerica.nativa.dominio.FuncionesLenguaje.TODAS
-            .filter { it.grupo != es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.CONSTANTES }.map { it.nombre }.filter { it !in funciones }
+            .filter { it.grupo != es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.CONSTANTES && it.grupo != es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.FISICA }
+            .map { it.nombre }.filter { it !in funciones }
         assertTrue("funciones sin tecla: $faltan", faltan.isEmpty())
         // y las constantes: π y e entre las fijas, i en Complejos
         val etiquetas = teclas.map { it.etiqueta }.toSet()
@@ -118,7 +119,12 @@ class DisposicionTecladoTest {
     @Test
     fun `todas las teclas de simbolo se aceptan en una expresion`() {
         val interprete = Interprete()
-        val ejemplos = mapOf("e" to "2e", "i" to "2i", "π" to "2π", "^2" to "3^2", "!" to "3!", "%" to "50%", "Ans" to "2")
+        val ejemplos = mapOf(
+            "e" to "2e", "i" to "2i", "π" to "2π", "^2" to "3^2", "!" to "3!", "%" to "50%", "Ans" to "2",
+            // fase 17H: las teclas de Física, en el orden en que se pulsan
+            "{" to "3{km/h}", "→{" to "3{km/h} →{m/s}", "_c" to "_c*2{s}", "_hbar" to "_hbar", "_kB" to "_kB*300{K}", "_NA" to "_NA", "_G" to "_G", "_me" to "_me",
+            "_g0" to "_g0", "_e" to "_e", "_h" to "_h",
+        )
         for ((tecla, expresion) in ejemplos) {
             assertTrue("$tecla → $expresion", interprete.ejecutar(expresion) is Resultado.Exito<*>)
         }
@@ -139,11 +145,16 @@ class DisposicionTecladoTest {
     }
 
     @Test
-    fun `los perfiles ofrecen las 11 familias sin repetir y abren con la suya`() {
+    fun `los perfiles ofrecen 11 familias sin repetir y abren con la suya`() {
         for (p in PerfilTeclado.entries) {
-            assertEquals(FamiliaTeclas.entries.toSet(), p.orden.toSet())
             assertEquals(11, p.orden.size)
+            assertEquals(11, p.orden.toSet().size)
             assertEquals(p.inicial, p.orden.first())
+            // Física solo en «Ciencias», que deja fuera Polinomios (decisión de la fase 17H: las pestañas siguen en dos filas de 6)
+            val fuera = if (p == PerfilTeclado.CIENCIAS) FamiliaTeclas.POLINOMIOS else FamiliaTeclas.FISICA
+            assertEquals(FamiliaTeclas.entries.toSet() - fuera, p.orden.toSet())
         }
+        // todas las teclas de Física están en el teclado de Ciencias
+        assertEquals(FamiliaTeclas.FISICA, PerfilTeclado.CIENCIAS.inicial)
     }
 }

@@ -144,6 +144,42 @@
       ]
     },
     {
+      "id": "unidades",
+      "titulo": "Unidades y constantes físicas",
+      "parrafos": [
+        "Un número puede llevar su unidad entre llaves: 3{km/h}, 9.81{m/s^2}, 2{kW}, 25{°C}. Dentro de las llaves valen las unidades del conversor (las 23 magnitudes), las del SI con sus prefijos (mA, kΩ, GHz, µs…) y lo que se forma con ellas: kg·m/s^2 (o kg*m/s2, o kg m s^-2), J/(kg·K), m². Una llave sola, {m}, es 1 metro.",
+        "Se opera comprobando las dimensiones: 1{km} + 500{m} da 1,5 km (la unidad de la izquierda), 2{kW}*3{h} da 6 kW·h, y 3{m} + 2{s} es un error. Un cociente sin dimensiones, como 3{km}/2{m}, es un número. Para cambiar de unidad: 3{km/h} → {m/s}, o con -> o «en» (3{km/h} en {m/s}).",
+        "Las temperaturas en °C y °F tienen el cero desplazado: se convierten (25{°C} → {°F}) pero no se operan; para restar o multiplicar, pásalas antes a kelvin, o usa diferencias de temperatura (Δ°C, Δ°F). Los ángulos con unidad valen en cualquier modo: sin(30{°}) es ½ también en radianes.",
+        "Las constantes físicas (CODATA 2022) empiezan por un guion bajo para no chocar con tus variables: _c, _h, _hbar, _e, _kB, _NA, _R, _F, _sigma, _g0, _G, _me, _mp, _u, _eps0, _mu0, _alpha y _a0, cada una con su unidad. Están en «Todas f(x)» y, con las llaves y la flecha, en la familia «Física» del perfil de teclado «Ciencias» (menú ⋮). En las funciones de los métodos y las gráficas las constantes valen con su número en SI; las llaves, no."
+      ],
+      "ejemplos": [
+        {
+          "entrada": "3{km/h} → {m/s}",
+          "esperado": "0,8333333333333334 m/s"
+        },
+        {
+          "entrada": "25{°C} → {°F}",
+          "esperado": "77 °F"
+        },
+        {
+          "entrada": "2{kW}*3{h}",
+          "esperado": "6 kW·h"
+        },
+        {
+          "entrada": "100{km/h}*2{h} → {km}",
+          "esperado": "200 km"
+        },
+        {
+          "entrada": "_h*500{THz} → {eV}",
+          "esperado": "2,0678338484619294 eV"
+        },
+        {
+          "entrada": "1{GiB} → {MB}",
+          "esperado": "1073,741824 MB"
+        }
+      ]
+    },
+    {
       "id": "resultados",
       "titulo": "Cómo leer un resultado",
       "parrafos": [

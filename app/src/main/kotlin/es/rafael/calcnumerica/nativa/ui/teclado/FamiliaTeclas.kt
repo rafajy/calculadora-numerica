@@ -44,6 +44,8 @@ enum class FamiliaTeclas(@StringRes val nombre: Int, @StringRes val corto: Int, 
     ESTAD(R.string.familia_estadistica, R.string.pestana_estadistica, "estad"),
     MATRICES(R.string.grupo_matrices, R.string.grupo_matrices, "matrices"),
     POLINOMIOS(R.string.familia_polinomios, R.string.pestana_polinomios, "polinomios"),
+    /** Fase 17H: unidades entre llaves, conversión y constantes físicas (en el perfil «Ciencias», en lugar de Polinomios). */
+    FISICA(R.string.familia_fisica, R.string.familia_fisica, "fisica"),
     MIS_FX(R.string.familia_mis_fx, R.string.familia_mis_fx, "mis_fx"),
     MIS_VAR(R.string.familia_mis_var, R.string.pestana_mis_var, "mis_var"),
     ABC(R.string.familia_abc, R.string.pestana_abc, "abc"),
@@ -71,6 +73,7 @@ object DisposicionTeclado {
         "%" to R.string.tecla_porcentaje, "=" to R.string.tecla_igual, "[" to R.string.tecla_abre_corchete, "]" to R.string.tecla_cierra_corchete,
         ";" to R.string.tecla_punto_y_coma, "[[" to R.string.tecla_abre_matriz, "]]" to R.string.tecla_cierra_matriz, "^-1" to R.string.tecla_inversa,
         "^2" to R.string.tecla_cuadrado, "_" to R.string.tecla_guion_bajo,
+        "{" to R.string.tecla_abre_llave, "}" to R.string.tecla_cierra_llave, "→{" to R.string.tecla_convertir,
     )
 
     private val familias: Map<FamiliaTeclas, List<List<Tecla>>> = mapOf(
@@ -108,6 +111,11 @@ object DisposicionTeclado {
             listOf(f("roots"), f("polyval"), f("polyder"), f("polyint"), f("polyadd"), f("polymul")),
             // fase 17D: sum y prod en lugar de i y ^ (que ya están en Complejos y en las teclas fijas)
             listOf(f("polydiv"), f("polyrem"), s("["), s("]"), f("sum"), f("prod")),
+        ),
+        // fase 17H: 3{km/h} →{m/s}; las 18 constantes están en «Todas f(x)»
+        FamiliaTeclas.FISICA to listOf(
+            listOf(s("{"), s("}"), s("→{"), s("_c"), s("_h"), s("_hbar")),
+            listOf(s("_e"), s("_kB"), s("_NA"), s("_G"), s("_me"), s("_g0")),
         ),
     )
 

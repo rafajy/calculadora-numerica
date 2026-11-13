@@ -19,6 +19,7 @@ internal object Nombres {
     /** Razón por la que [nombre] no puede ser de una variable o función de usuario, o `null` si está libre. */
     fun motivoReservado(nombre: String): String? = when {
         nombre in CONSTANTES -> "«$nombre» es una constante reservada"
+        es.rafael.calcnumerica.core.units.ConstantesFisicas.buscar(nombre) != null -> "«$nombre» es una constante física reservada"
         nombre == ANS -> "«Ans» está reservado para el último resultado"
         esResultadoSesion(nombre) -> "«$nombre» está reservado para los resultados de la sesión (e1, e2…)"
         Funciones.existe(nombre) -> "«$nombre» es una función integrada: es un nombre reservado"

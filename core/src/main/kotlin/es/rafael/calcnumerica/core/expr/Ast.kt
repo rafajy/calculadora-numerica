@@ -34,6 +34,18 @@ class LiteralLista(override val pos: Int, val filas: List<List<Nodo>>, val conFi
 /** `base[i]` o `base[i, j]`; los índices empiezan en 1. [pos] es la del corchete. */
 class Indexado(override val pos: Int, val base: Nodo, val indices: List<Nodo>) : Nodo
 
+/**
+ * `x{unidad}` (fase 17H): [operando] con la unidad escrita entre llaves ([unidad], el texto de dentro); sin operando (`{m}` suelto) es 1 de esa
+ * unidad. [pos] es la de «{».
+ */
+class ConUnidad(override val pos: Int, val operando: Nodo?, val unidad: String) : Nodo
+
+/** `x → {unidad}`, `x -> {unidad}` o `x en {unidad}`: la magnitud [operando] expresada en [unidad]. [pos] es la de la flecha. */
+class Conversion(override val pos: Int, val operando: Nodo, val unidad: String, internal val flecha: String = "→") : Nodo {
+    /** Cuántos caracteres hay de la flecha a la llave (para señalar un error dentro de la unidad). */
+    internal fun longitudFlecha(): Int = flecha.length + 1
+}
+
 enum class OpUnario(val simbolo: String) { NEG("neg"), POS("pos") }
 enum class OpBinario(val simbolo: String) { SUMA("+"), RESTA("-"), MULT("*"), DIV("/"), POT("^") }
 enum class OpPostfijo(val simbolo: String) { FACTORIAL("!"), PORCENTAJE("%") }
@@ -74,6 +86,8 @@ internal fun Nodo.hijos(): List<Nodo> = when (this) {
     is Llamada -> args
     is LiteralLista -> filas.flatten()
     is Indexado -> listOf(base) + indices
+    is ConUnidad -> listOfNotNull(operando)
+    is Conversion -> listOf(operando)
 }
 
 /**
@@ -137,6 +151,8 @@ fun Nodo.sexpr(): String = when (this) {
     is Llamada -> "$nombre(${args.joinToString(", ") { it.sexpr() }})"
     is LiteralLista -> filas.joinToString("; ", "[", "]") { fila -> fila.joinToString(", ") { it.sexpr() } }
     is Indexado -> "${base.sexpr()}[${indices.joinToString(", ") { it.sexpr() }}]"
+    is ConUnidad -> "(unidad ${operando?.sexpr() ?: "1"} {$unidad})"
+    is Conversion -> "(→ ${operando.sexpr()} {$unidad})"
 }
 
 fun Sentencia.sexpr(): String = when (this) {
