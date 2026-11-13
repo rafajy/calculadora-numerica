@@ -3,11 +3,15 @@ package es.rafael.calcnumerica.nativa.ui
 import es.rafael.calcnumerica.core.poly.OperacionPolinomio
 import es.rafael.calcnumerica.nativa.ui.aproximacion.EntradaAprox
 import es.rafael.calcnumerica.nativa.ui.aproximacion.MetodoAprox
+import es.rafael.calcnumerica.nativa.ui.edp.EntradaEdp
+import es.rafael.calcnumerica.nativa.ui.edp.TipoEdp
+import es.rafael.calcnumerica.nativa.ui.edp.TipoFrontera
 import es.rafael.calcnumerica.nativa.ui.fourier.EntradaFourier
 import es.rafael.calcnumerica.nativa.ui.fourier.FuenteSenal
 import es.rafael.calcnumerica.nativa.ui.fourier.OperacionFourier
 import es.rafael.calcnumerica.core.series.LadoLimite
 import es.rafael.calcnumerica.core.series.MetodoSerie
+import es.rafael.calcnumerica.core.pde.EsquemaCalor
 import es.rafael.calcnumerica.core.signal.TipoFiltro
 import es.rafael.calcnumerica.core.signal.Ventana
 import es.rafael.calcnumerica.nativa.ui.series.EntradaSeries
@@ -291,6 +295,32 @@ object Formularios {
         enumerado("tipoFiltro", TipoFiltro.entries, { it.tipoFiltro }) { e, v -> e.copy(tipoFiltro = v) }
         texto("f1", { it.f1 }) { e, v -> e.copy(f1 = v) }
         texto("f2", { it.f2 }) { e, v -> e.copy(f2 = v) }
+    }
+
+    val EDP = formulario(EntradaEdp()) {
+        enumerado("tipo", TipoEdp.entries, { it.tipo }) { e, v -> e.copy(tipo = v) }
+        enumerado("esquema", EsquemaCalor.entries, { it.esquema }) { e, v -> e.copy(esquema = v) }
+        texto("coeficiente", { it.coeficiente }) { e, v -> e.copy(coeficiente = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+        texto("c", { it.c }) { e, v -> e.copy(c = v) }
+        texto("d", { it.d }) { e, v -> e.copy(d = v) }
+        texto("t", { it.t }) { e, v -> e.copy(t = v) }
+        texto("inicial", { it.inicial }) { e, v -> e.copy(inicial = v) }
+        texto("velocidad", { it.velocidad }) { e, v -> e.copy(velocidad = v) }
+        texto("fuente", { it.fuente }) { e, v -> e.copy(fuente = v) }
+        texto("fPoisson", { it.fPoisson }) { e, v -> e.copy(fPoisson = v) }
+        enumerado("tipoIzq", TipoFrontera.entries, { it.tipoIzq }) { e, v -> e.copy(tipoIzq = v) }
+        texto("valorIzq", { it.valorIzq }) { e, v -> e.copy(valorIzq = v) }
+        enumerado("tipoDer", TipoFrontera.entries, { it.tipoDer }) { e, v -> e.copy(tipoDer = v) }
+        texto("valorDer", { it.valorDer }) { e, v -> e.copy(valorDer = v) }
+        enumerado("tipoAbajo", TipoFrontera.entries, { it.tipoAbajo }) { e, v -> e.copy(tipoAbajo = v) }
+        texto("valorAbajo", { it.valorAbajo }) { e, v -> e.copy(valorAbajo = v) }
+        enumerado("tipoArriba", TipoFrontera.entries, { it.tipoArriba }) { e, v -> e.copy(tipoArriba = v) }
+        texto("valorArriba", { it.valorArriba }) { e, v -> e.copy(valorArriba = v) }
+        texto("nx", { it.nx }) { e, v -> e.copy(nx = v) }
+        texto("ny", { it.ny }) { e, v -> e.copy(ny = v) }
+        texto("nt", { it.nt }) { e, v -> e.copy(nt = v) }
     }
 
     val GRAFICOS = formulario(EntradaGraficos()) {

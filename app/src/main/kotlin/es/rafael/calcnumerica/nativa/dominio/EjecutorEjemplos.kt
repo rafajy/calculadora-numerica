@@ -3,6 +3,8 @@ package es.rafael.calcnumerica.nativa.dominio
 import es.rafael.calcnumerica.nativa.ui.estadistica.EntradaEstad
 import es.rafael.calcnumerica.nativa.ui.aproximacion.EntradaAprox
 import es.rafael.calcnumerica.nativa.ui.aproximacion.InterpreteAprox
+import es.rafael.calcnumerica.nativa.ui.edp.EntradaEdp
+import es.rafael.calcnumerica.nativa.ui.edp.InterpreteEdp
 import es.rafael.calcnumerica.nativa.ui.fourier.EntradaFourier
 import es.rafael.calcnumerica.nativa.ui.fourier.InterpreteFourier
 import es.rafael.calcnumerica.nativa.ui.series.EntradaSeries
@@ -245,6 +247,16 @@ object EjecutorEjemplos {
                     grado = c("grado", d.grado), l = c("l", d.l), m = c("m", d.m), tolerancia = c("tolerancia", d.tolerancia),
                 )
                 plan(InterpreteAprox.planear(e, contexto).let { it.first to it.second?.motivo }, metodo).ejecutar(contexto, ctx)
+            }
+            "edp" -> EntradaEdp().let { d ->
+                val e = EntradaEdp(
+                    tipo = c.enum("tipo", d.tipo), esquema = c.enum("esquema", d.esquema), coeficiente = c("coeficiente", d.coeficiente), a = c("a", d.a), b = c("b", d.b),
+                    c = c("c", d.c), d = c("d", d.d), t = c("t", d.t), inicial = c("inicial", d.inicial), velocidad = c("velocidad", d.velocidad), fuente = c("fuente", d.fuente),
+                    fPoisson = c("fPoisson", d.fPoisson), tipoIzq = c.enum("tipoIzq", d.tipoIzq), valorIzq = c("valorIzq", d.valorIzq), tipoDer = c.enum("tipoDer", d.tipoDer),
+                    valorDer = c("valorDer", d.valorDer), tipoAbajo = c.enum("tipoAbajo", d.tipoAbajo), valorAbajo = c("valorAbajo", d.valorAbajo),
+                    tipoArriba = c.enum("tipoArriba", d.tipoArriba), valorArriba = c("valorArriba", d.valorArriba), nx = c("nx", d.nx), ny = c("ny", d.ny), nt = c("nt", d.nt),
+                )
+                plan(InterpreteEdp.planear(e, contexto).let { it.first to it.second?.motivo }, metodo).ejecutar(ctx)
             }
             "fourier" -> EntradaFourier().let { d ->
                 val e = EntradaFourier(

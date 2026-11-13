@@ -4,7 +4,7 @@ package es.rafael.calcnumerica.core.common
 enum class Nivel { SIMPLE, INTERMEDIO, AVANZADO }
 
 /** Un paquete de algoritmos de `:core` (CLAUDE.md). */
-enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS, POLY, STATS, SERIES, APPROX, SIGNAL }
+enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS, POLY, STATS, SERIES, APPROX, SIGNAL, PDE }
 
 /** Parámetros que un formulario puede habilitar o deshabilitar según el método (SPEC §6). */
 enum class ParametroId {
@@ -745,6 +745,21 @@ enum class MetodoId(
 
     /** Filtro ideal paso bajo, paso alto o paso banda en el dominio de la frecuencia (fase 17F). */
     SENAL_FILTRO(Area.SIGNAL, Nivel.INTERMEDIO),
+
+    /** Ecuación del calor 1D con el método θ explícito (θ = 0; estable si r = α·Δt/Δx² ≤ ½) (fase 17G). */
+    EDP_CALOR_EXPLICITO(Area.PDE, Nivel.AVANZADO),
+
+    /** Ecuación del calor 1D con el método θ implícito (θ = 1, Euler implícito; incondicionalmente estable) (fase 17G). */
+    EDP_CALOR_IMPLICITO(Area.PDE, Nivel.AVANZADO),
+
+    /** Ecuación del calor 1D con Crank–Nicolson (θ = ½; orden 2 en t y en x) (fase 17G). */
+    EDP_CALOR_CRANK_NICOLSON(Area.PDE, Nivel.AVANZADO),
+
+    /** Ecuación de onda 1D con salto de rana (estable si el número de Courant c·Δt/Δx ≤ 1) (fase 17G). */
+    EDP_ONDA(Area.PDE, Nivel.AVANZADO),
+
+    /** Poisson y Laplace 2D en un rectángulo: 5 puntos y gradiente conjugado con IC(0) (fase 17G). */
+    EDP_POISSON(Area.PDE, Nivel.AVANZADO),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

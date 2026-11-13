@@ -573,4 +573,25 @@ class CoreEnDispositivoTest {
         val f = (es.rafael.calcnumerica.core.signal.Filtros.filtrar(s, 100.0, es.rafael.calcnumerica.core.signal.TipoFiltro.PASO_BAJO, 10.0, null) as Resultado.Exito).valor
         for (k in 0 until 200) assertEquals(Math.sin(2 * Math.PI * 5 * k / 100.0), f.filtrada[k], 1e-10)
     }
+
+    /** EDP (fase 17G): Crank–Nicolson, salto de rana y Poisson dan en ART las soluciones de referencia. */
+    @Test
+    fun lasEdpDanLasSolucionesDeReferenciaEnArt() {
+        val cero = es.rafael.calcnumerica.core.pde.Frontera.Dirichlet { 0.0 }
+        val calor = (es.rafael.calcnumerica.core.pde.Calor.resolver(
+            es.rafael.calcnumerica.core.pde.ProblemaCalor(1.0, 0.0, 1.0, 0.1, { x -> Math.sin(Math.PI * x) }, cero, cero), 40, 40,
+            es.rafael.calcnumerica.core.pde.EsquemaCalor.CRANK_NICOLSON,
+        ) as Resultado.Exito).valor
+        assertEquals(Math.exp(-Math.PI * Math.PI * 0.1), calor.final[20], 1e-3)
+        val onda = (es.rafael.calcnumerica.core.pde.Onda.resolver(
+            es.rafael.calcnumerica.core.pde.ProblemaOnda(1.0, 0.0, 1.0, 1.0, { x -> Math.sin(Math.PI * x) }, { 0.0 }, cero, cero), 4, 4,
+        ) as Resultado.Exito).valor
+        assertEquals(-1.0, onda.final[2], 1e-12) // C = 1: exacto en los nodos
+        val poisson = (es.rafael.calcnumerica.core.pde.Poisson.resolver(
+            es.rafael.calcnumerica.core.pde.ProblemaPoisson(0.0, 1.0, 0.0, 1.0, { _, _ -> 4.0 }, es.rafael.calcnumerica.core.pde.Frontera.Dirichlet { y -> y * y },
+                es.rafael.calcnumerica.core.pde.Frontera.Dirichlet { y -> 1 + y * y }, es.rafael.calcnumerica.core.pde.Frontera.Dirichlet { x -> x * x },
+                es.rafael.calcnumerica.core.pde.Frontera.Dirichlet { x -> x * x + 1 }), 8, 8,
+        ) as Resultado.Exito).valor
+        for (j in 0..8) for (i in 0..8) assertEquals(poisson.x[i] * poisson.x[i] + poisson.y[j] * poisson.y[j], poisson.u[j][i], 1e-10)
+    }
 }

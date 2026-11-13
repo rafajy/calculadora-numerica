@@ -201,6 +201,7 @@
     <string name="mod_series">Series y límites</string>
     <string name="mod_aproximacion">Aproximación de funciones</string>
     <string name="mod_fourier">Fourier y señales</string>
+    <string name="mod_edp">Ecuaciones en derivadas parciales</string>
     <string name="familia_polinomios">Polinomios</string>
     <string name="pestana_polinomios">Polin.</string>
     <string name="familia_estadistica">Estadística</string>
@@ -239,6 +240,7 @@
     <string name="mod_series_desc">Sumas y productos, series infinitas aceleradas y límites, también laterales y en el infinito</string>
     <string name="mod_aproximacion_desc">Polinomio de Taylor, interpolación de Chebyshev y aproximantes de Padé, con su error</string>
     <string name="mod_fourier_desc">Espectro de amplitud y fase con ventanas, transformada discreta y filtros paso bajo, alto y banda</string>
+    <string name="mod_edp_desc">Calor 1D (explícito, implícito y Crank–Nicolson), onda 1D (salto de rana) y Poisson o Laplace 2D, con animación y mapa de calor</string>
     <string name="mod_optimizacion_desc">Mínimos con y sin restricciones, multinicio y frente de Pareto</string>
     <string name="mod_edo_desc">Problemas de valor inicial: explícitos, implícitos, eventos y rigidez</string>
     <string name="mod_contorno_desc">Disparo y diferencias finitas con Dirichlet, Neumann o Robin</string>
@@ -1242,6 +1244,11 @@
     <string name="metodo_senal_espectro">Espectro de amplitud y fase (FFT con ventana)</string>
     <string name="metodo_senal_dft">Transformada discreta de Fourier (FFT)</string>
     <string name="metodo_senal_filtro">Filtro ideal por FFT</string>
+    <string name="metodo_edp_calor_explicito">Calor 1D, método explícito</string>
+    <string name="metodo_edp_calor_implicito">Calor 1D, método implícito</string>
+    <string name="metodo_edp_calor_crank_nicolson">Calor 1D, Crank–Nicolson</string>
+    <string name="metodo_edp_onda">Onda 1D, salto de rana</string>
+    <string name="metodo_edp_poisson">Poisson y Laplace 2D, 5 puntos</string>
     <string name="td_titulo">Gráficos 3D</string>
     <string name="td_superficie">Superficie z = f(x, y)</string>
     <string name="td_curva">Curva en el espacio</string>
@@ -1443,6 +1450,7 @@
     <string name="doc_area_series">Series y límites</string>
     <string name="doc_area_approx">Aproximación de funciones</string>
     <string name="doc_area_signal">Fourier y señales</string>
+    <string name="doc_area_pde">Ecuaciones en derivadas parciales</string>
     <string name="doc_formula">Fórmula</string>
     <string name="doc_hipotesis">Hipótesis</string>
     <string name="doc_convergencia">Convergencia y coste</string>
@@ -1840,6 +1848,87 @@
     <string name="sr_campo_tolerancia">la tolerancia</string>
     <string name="sr_campo_operacion">Operación</string>
     <!-- Fase 17E: aproximación de funciones -->
+    <!-- Ecuaciones en derivadas parciales (fase 17G) -->
+    <string name="pd_titulo">Ecuaciones en derivadas parciales</string>
+    <string name="pd_campo_coeficiente">Coeficiente</string>
+    <string name="pd_campo_a">a</string>
+    <string name="pd_campo_b">b</string>
+    <string name="pd_campo_c">c</string>
+    <string name="pd_campo_d">d</string>
+    <string name="pd_campo_t">Tiempo final</string>
+    <string name="pd_campo_inicial">Condición inicial</string>
+    <string name="pd_campo_velocidad">Velocidad inicial</string>
+    <string name="pd_campo_fuente">Fuente f(x, t)</string>
+    <string name="pd_campo_f_poisson">f(x, y)</string>
+    <string name="pd_campo_izq">Condición izquierda</string>
+    <string name="pd_campo_der">Condición derecha</string>
+    <string name="pd_campo_abajo">Condición de abajo</string>
+    <string name="pd_campo_arriba">Condición de arriba</string>
+    <string name="pd_campo_nx">Intervalos en x</string>
+    <string name="pd_campo_ny">Intervalos en y</string>
+    <string name="pd_campo_nt">Pasos de tiempo</string>
+    <string name="pd_campo_problema">Problema</string>
+    <string name="pd_campo_esquema">Esquema</string>
+    <string name="pd_tipo_calor">Calor</string>
+    <string name="pd_tipo_onda">Onda</string>
+    <string name="pd_tipo_poisson">Poisson 2D</string>
+    <string name="pd_ecuacion_calor">u_t = α·u_xx + f(x, t)  en [a, b] × [0, T]</string>
+    <string name="pd_ecuacion_onda">u_tt = c²·u_xx  en [a, b] × [0, T]</string>
+    <string name="pd_ecuacion_poisson">Δu = u_xx + u_yy = f(x, y)  en [a, b] × [c, d]  (f = 0: Laplace)</string>
+    <string name="pd_alfa">α (difusividad)</string>
+    <string name="pd_c">c (velocidad de la onda)</string>
+    <string name="pd_f_poisson">f(x, y) =</string>
+    <string name="pd_a">a</string>
+    <string name="pd_b">b</string>
+    <string name="pd_t">T</string>
+    <string name="pd_c_y">c (y mínima)</string>
+    <string name="pd_d_y">d (y máxima)</string>
+    <string name="pd_inicial">u(x, 0) =</string>
+    <string name="pd_posicion_inicial">u(x, 0) = (posición)</string>
+    <string name="pd_velocidad">u_t(x, 0) = (velocidad)</string>
+    <string name="pd_fuente">f(x, t) = (opcional)</string>
+    <string name="pd_fuente_ayuda">Vacía: sin fuente. Puede usar x y t.</string>
+    <string name="pd_extremo_izq">Extremo izquierdo (x = a)</string>
+    <string name="pd_extremo_der">Extremo derecho (x = b)</string>
+    <string name="pd_lado_izq">Lado izquierdo (x = a)</string>
+    <string name="pd_lado_der">Lado derecho (x = b)</string>
+    <string name="pd_lado_abajo">Lado de abajo (y = c)</string>
+    <string name="pd_lado_arriba">Lado de arriba (y = d)</string>
+    <string name="pd_dirichlet">Dirichlet (u)</string>
+    <string name="pd_neumann">Neumann (derivada)</string>
+    <string name="pd_valor_u">u =</string>
+    <string name="pd_valor_derivada">Derivada respecto al eje =</string>
+    <string name="pd_ayuda_extremo">Función de t (o una constante).</string>
+    <string name="pd_ayuda_lado_y">Función de y (o una constante). Neumann da ∂u/∂x.</string>
+    <string name="pd_ayuda_lado_x">Función de x (o una constante). Neumann da ∂u/∂y.</string>
+    <string name="pd_esquema_explicito">Explícito</string>
+    <string name="pd_esquema_implicito">Implícito</string>
+    <string name="pd_esquema_cn">Crank–Nicolson</string>
+    <string name="pd_ayuda_explicito">θ = 0: cada paso es directo, pero solo es estable si r = α·Δt/Δx² ≤ ½. Orden 1 en t y 2 en x.</string>
+    <string name="pd_ayuda_implicito">θ = 1 (Euler implícito): un sistema tridiagonal por paso; estable con cualquier Δt. Orden 1 en t y 2 en x.</string>
+    <string name="pd_ayuda_cn">θ = ½: estable con cualquier Δt y de orden 2 en t y en x. Con r grande puede oscilar al principio si el dato inicial tiene esquinas.</string>
+    <string name="pd_ayuda_onda">Salto de rana, centrado en x y en t (orden 2). Estable si el número de Courant C = c·Δt/Δx ≤ 1; con C = 1 es exacto en los nodos.</string>
+    <string name="pd_ayuda_poisson">Fórmula de 5 puntos (orden 2) y gradiente conjugado con IC(0). Neumann con punto fantasma. Con Neumann en los cuatro lados la solución no es única.</string>
+    <string name="pd_nx">Intervalos en x</string>
+    <string name="pd_ny">Intervalos en y</string>
+    <string name="pd_nt">Pasos de tiempo</string>
+    <string name="pd_r">r = α·Δt/Δx² = %1$s</string>
+    <string name="pd_r_inestable">r = α·Δt/Δx² = %1$s &gt; ½: el explícito será inestable; aumente los pasos de tiempo.</string>
+    <string name="pd_courant">Número de Courant C = c·Δt/Δx = %1$s</string>
+    <string name="pd_courant_inestable">Número de Courant C = c·Δt/Δx = %1$s &gt; 1: el salto de rana será inestable; aumente los pasos de tiempo.</string>
+    <string name="pd_resumen_calor">r = α·Δt/Δx² = %1$s · pasos de tiempo: %2$d · intervalos en x: %3$d</string>
+    <string name="pd_resumen_onda">Courant C = %1$s · pasos de tiempo: %2$d · intervalos en x: %3$d</string>
+    <string name="pd_resumen_poisson">Malla: %1$d × %2$d · iteraciones del gradiente conjugado: %3$d</string>
+    <string name="pd_grafica_perfil">Perfil u(x, t)</string>
+    <string name="pd_grafica_xt">Mapa de calor x–t</string>
+    <string name="pd_grafica_mapa">Mapa de calor de u(x, y)</string>
+    <string name="pd_grafica_corte">Corte por la fila central</string>
+    <string name="pd_corte_en">u(x, y) en y = %1$s</string>
+    <string name="pd_instante">t = %1$s (el inicial, en gris)</string>
+    <string name="pd_reproducir">▶ Reproducir</string>
+    <string name="pd_pausa">❚❚ Pausa</string>
+    <string name="pd_leyenda">Color: violeta = %1$s … amarillo = %2$s</string>
+
     <!-- Fourier y señales (fase 17F) -->
     <string name="fo_titulo">Fourier y señales</string>
     <string name="fo_campo_funcion">Señal y(t)</string>

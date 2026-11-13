@@ -15,6 +15,7 @@ import es.rafael.calcnumerica.core.plot.LineaVertical
 import es.rafael.calcnumerica.core.plot.Marca
 import es.rafael.calcnumerica.core.plot.PlotScene
 import es.rafael.calcnumerica.core.plot.Polilinea
+import es.rafael.calcnumerica.core.plot.Rejilla
 import es.rafael.calcnumerica.core.plot.Puntos
 import es.rafael.calcnumerica.core.plot.Texto
 import es.rafael.calcnumerica.core.plot.TipoEscala
@@ -69,6 +70,20 @@ object RenderizadorEscena {
             for (p in escena.primitivas) {
                 when (p) {
                     is Polilinea -> dibujarPolilinea(canvas, p, ::px, ::py, densidad)
+                    is Rejilla -> {
+                        val relleno = Paint().apply { style = Paint.Style.FILL }
+                        val dx = (p.xMax - p.xMin) / p.columnas
+                        val dy = (p.yMax - p.yMin) / p.filas
+                        for (f in 0 until p.filas) for (c in 0 until p.columnas) {
+                            val x0 = px(p.xMin + c * dx) ?: continue
+                            val x1 = px(p.xMin + (c + 1) * dx) ?: continue
+                            val y0 = py(p.yMin + f * dy) ?: continue
+                            val y1 = py(p.yMin + (f + 1) * dy) ?: continue
+                            relleno.color = p.colores[f * p.columnas + c]
+                            // medio píxel de solape para que no se vean costuras entre celdas
+                            canvas.drawRect(minOf(x0, x1) - 0.5f, minOf(y0, y1) - 0.5f, maxOf(x0, x1) + 0.5f, maxOf(y0, y1) + 0.5f, relleno)
+                        }
+                    }
                     is Puntos -> {
                         val pintura = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.color; style = Paint.Style.FILL }
                         for (i in p.xs.indices) {

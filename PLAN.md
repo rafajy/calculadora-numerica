@@ -1459,7 +1459,7 @@ Pedidas: 1, 2, 3, 4, 7, 8, 9, 10, 11 y 15 de las sugerencias. Unas 50 h en 10 su
 5. **Flujo completo**: en esta verificación falló una vez `alGirarElMovilNoSePierdeNada` (`StaleObjectException`). Causa: pulsar el campo abría el teclado del emulador, que a veces sale **a pantalla completa** (su ventana ocupaba [0,128]–[1080,2400] y se dibujaba en negro) y deja el campo fuera de la vista; no es un fallo de la app (sin teclado la pantalla está bien, y pasa igual en Raíces). Las dos pruebas del flujo que escriben lo hacen ahora por accesibilidad sin pulsar el campo (`escribir`, con reintento si el objeto queda obsoleto): 5 repeticiones seguidas, 6 de 6 en los dos emuladores.
 6. El script de verificación suponía qué puerto era cada emulador; ahora pregunta su nivel de API (en esta pasada las etiquetas API 37 y 24 estaban cambiadas; las dos tandas pasaron).
 
-### [ ] 17G · Ecuaciones en derivadas parciales (8-10 h)
+### [x] 17G · Ecuaciones en derivadas parciales (8-10 h) — hecha el 2026-11-13
 - **Calor 1D** con el método θ (explícito, implícito, Crank–Nicolson).
 - **Onda 1D** (salto de rana) con aviso de Courant.
 - **Laplace y Poisson 2D** (5 puntos, CG de la 7B).
@@ -1467,6 +1467,27 @@ Pedidas: 1, 2, 3, 4, 7, 8, 9, 10, 11 y 15 de las sugerencias. Unas 50 h en 10 su
 - **Salida:** animación del perfil en el tiempo y mapa de calor 2D.
 - **Módulo «EDP»:** nivel Avanzado.
 - **Referencias:** sin(πx)e^(−π²t), sin(πx)cos(πt) y la solución con senh; orden 2 observado.
+
+**Resultado de la fase 17G**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2008 pruebas en `:core` y 446 en `:app`; lint sin avisos; en dispositivo 329 de 329 en API 37 y en API 24 (4 saltadas en API 24: las de píxeles); flujo completo con R8 6 de 6 en las dos; Basilea 10⁹ en 10,2–10,3 s. Nuevas: `EdpTest` (7), `GraficosEdpTest` (2), `EdpViewModelTest` (3), `EdpUiTest` (2), `EdpDisenoTest` (3 tamaños × 3 problemas) y una en `CoreEnDispositivoTest` (las tres ecuaciones en ART).
+- **Calor 1D** (`core/pde/Calor`): u_t = α·u_xx + f(x, t), diferencias centradas en x y método θ en t (explícito θ = 0, implícito θ = 1, Crank–Nicolson θ = ½), un sistema tridiagonal (Thomas) por paso.
+  - sin(πx)·e^(−π²t): Crank–Nicolson de **orden 2 observado** (2,0 ± 0,15 al duplicar intervalos y pasos) y el explícito con r fijo, también 2; error < 2e-3 con 20 intervalos.
+  - Neumann con punto fantasma (orden 2 con cos(πx)·e^(−π²t)); la solución fabricada x²·t + 1 con fuente y Neumann variable es exacta en los tres esquemas.
+  - **Explícito con r > ½**: aviso antes y después; si la solución crece más de 10⁶ veces la escala de los datos es un fallo que dice r y qué hacer (nunca un 10²⁹ como resultado).
+- **Onda 1D** (`Onda`): salto de rana y primer paso por Taylor; sin(πx)·cos(πt) con **orden 2 observado**, velocidad inicial y Neumann. **Courant**: C = c·Δt/Δx se muestra en el formulario ANTES de calcular (con un aviso si C > 1; lo mismo con r en el calor explícito) y con C > 1 la solución explota y es un fallo que lo explica. Con C = 1 es exacto en los nodos.
+- **Poisson y Laplace 2D** (`Poisson`): fórmula de 5 puntos, nodos de Dirichlet eliminados y filas de Neumann (punto fantasma) escaladas por ½ (¼ en las esquinas) para que la matriz sea **simétrica definida positiva**; gradiente conjugado con IC(0) de la 7B. La solución con senh, sin(πx)·sinh(πy)/sinh(π), con **orden 2 observado**; Poisson fabricada sin(πx)·sin(πy); x² + y² con Neumann, exacta. **Neumann en los cuatro lados**: sin unicidad si ∫f = ∮∂u/∂n (versión discreta) e incompatible si no.
+- **Error estimado** en las tres: la diferencia con otra malla (el doble de fina en 1D, con el Δt que mantiene la razón de los errores; la mitad en 2D), sin extrapolar. Escala 1e-8 y 1e8.
+- **Gráficas** (`plot/GraficosEdp`): perfil u(x, t) de cada instante con la ventana vertical FIJA de toda la evolución (la animación no se reescala) sobre el inicial en gris; mapas de calor x–t y x–y con viridis; corte de Poisson por la fila central. **Primitiva nueva `Rejilla`** de `PlotScene` (como mucho 120 × 120 celdas, dibujadas como rectángulos: vectorial también en el PDF).
+- **Módulo «Ecuaciones en derivadas parciales»** (nivel Avanzado): calor, onda o Poisson; coeficiente, intervalo, T, condición inicial (y velocidad), fuente opcional; Dirichlet o Neumann en cada extremo o lado (funciones de t en 1D, de y o de x en 2D); esquema; intervalos y pasos con r o Courant a la vista; animación del perfil (deslizador y «Reproducir») y mapa de calor; tarjeta con la matriz u (resumida), la tabla y los instantes guardables. 5 fichas docentes (ejemplos exactos: x²·t + 1, C = 1, x² + y²) y Ayuda.
+
+**Decisiones y desviaciones de 17G** (si alguna no te vale, se cambia aquí)
+1. **Neumann es la derivada respecto al eje** (u_x en los extremos o lados verticales, u_y en los horizontales), no la normal exterior: el mismo convenio que los problemas de contorno de la fase 11.
+2. **Cinco métodos** (`EDP_CALOR_EXPLICITO`, `EDP_CALOR_IMPLICITO`, `EDP_CALOR_CRANK_NICOLSON`, `EDP_ONDA`, `EDP_POISSON`), cada uno con su ficha; el método θ no admite un θ arbitrario.
+3. **Inestable = fallo**: crecer más de 10⁶ veces la escala de los datos (condición inicial, contorno, fuente) se trata como inestabilidad. Una solución que de verdad crece tanto (una fuente enorme) también lo daría; se dice en el mensaje.
+4. **Esquina con dos lados de Dirichlet** en Poisson: la media de los dos valores (si son compatibles, es el mismo).
+5. **Se guardan 201 instantes** como mucho (para la animación y el mapa x–t); el perfil final es siempre el del último paso.
+6. **La tarjeta de resultado resume** las matrices y vectores largos (se guardan enteros); lo mismo se aplica ahora a la señal filtrada y a la DFT de Fourier, que en la 17F se escribían enteras. `comoTextoResumido` resume también vectores complejos.
+7. El prefijo de los textos y etiquetas es `pd_` (el `ed_` ya era de las EDO).
 
 ### [ ] 17H · Constantes físicas y unidades en expresiones (4-5 h)
 - **Magnitudes con unidad** en el lenguaje (`3{km/h}`, `2{m}*3{s}`, conversión con `→` o «en»), con comprobación de dimensiones y las 23 magnitudes del conversor.

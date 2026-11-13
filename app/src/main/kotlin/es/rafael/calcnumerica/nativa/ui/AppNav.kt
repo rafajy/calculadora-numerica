@@ -51,8 +51,10 @@ import es.rafael.calcnumerica.nativa.dominio.RUTA_ESTADISTICA
 import es.rafael.calcnumerica.nativa.dominio.RUTA_SERIES
 import es.rafael.calcnumerica.nativa.dominio.RUTA_APROXIMACION
 import es.rafael.calcnumerica.nativa.dominio.RUTA_FOURIER
+import es.rafael.calcnumerica.nativa.dominio.RUTA_EDP
 import es.rafael.calcnumerica.nativa.ui.aproximacion.AproximacionScreen
 import es.rafael.calcnumerica.nativa.ui.fourier.FourierScreen
+import es.rafael.calcnumerica.nativa.ui.edp.EdpScreen
 import es.rafael.calcnumerica.nativa.ui.series.SeriesScreen
 import es.rafael.calcnumerica.nativa.ui.estadistica.EstadisticaScreen
 import es.rafael.calcnumerica.nativa.ui.polinomios.PolinomiosScreen
@@ -121,6 +123,7 @@ object Rutas {
     const val SERIES = RUTA_SERIES
     const val APROXIMACION = RUTA_APROXIMACION
     const val FOURIER = RUTA_FOURIER
+    const val EDP_PARCIALES = RUTA_EDP
     const val CUADERNO = RUTA_CUADERNO
     const val COMPARACIONES = RUTA_COMPARACIONES
     const val DOCENTE = RUTA_DOCENTE
@@ -275,6 +278,9 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
         }
         composable(Rutas.FOURIER) {
             FourierScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.EDP_PARCIALES) {
+            EdpScreen(onVolver = { navController.popBackStack() })
         }
         composable(Rutas.CUADERNO) {
             CuadernoScreen(onVolver = { navController.popBackStack() })

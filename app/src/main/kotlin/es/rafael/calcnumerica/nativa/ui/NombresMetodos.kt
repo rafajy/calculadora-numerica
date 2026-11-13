@@ -179,4 +179,9 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.SENAL_ESPECTRO -> R.string.metodo_senal_espectro
     MetodoId.SENAL_DFT -> R.string.metodo_senal_dft
     MetodoId.SENAL_FILTRO -> R.string.metodo_senal_filtro
+    MetodoId.EDP_CALOR_EXPLICITO -> R.string.metodo_edp_calor_explicito
+    MetodoId.EDP_CALOR_IMPLICITO -> R.string.metodo_edp_calor_implicito
+    MetodoId.EDP_CALOR_CRANK_NICOLSON -> R.string.metodo_edp_calor_crank_nicolson
+    MetodoId.EDP_ONDA -> R.string.metodo_edp_onda
+    MetodoId.EDP_POISSON -> R.string.metodo_edp_poisson
 }

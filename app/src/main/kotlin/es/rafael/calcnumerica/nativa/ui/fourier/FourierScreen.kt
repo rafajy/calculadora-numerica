@@ -229,7 +229,7 @@ private fun Resultados(s: SalidaFourier.Terminada, guardar: AccionGuardar?) {
             if (en.operacion == OperacionFourier.FILTRO) R.string.fo_campo_filtro to t(en.tipoFiltro.nombreRes()) + " " + en.f1 + (if (en.tipoFiltro == TipoFiltro.PASO_BANDA) "–" + en.f2 else "") else null,
         )
     }.orEmpty()
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_fo", guardar = guardar, informe = DatosInforme(R.string.mod_fourier, entradas, s.graficos.map { it.titulo to it.escena }))
+    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_fo", guardar = guardar, resumirVectores = true, informe = DatosInforme(R.string.mod_fourier, entradas, s.graficos.map { it.titulo to it.escena }))
     when (val v = (s.resultado as? Resultado.Exito<*>)?.valor) {
         is Espectro -> SeccionResultado(stringResource(R.string.fo_seccion_resumen)) {
             Text(stringResource(R.string.fo_dominante, v.frecuenciaDominante.aTexto(), v.amplitudDominante.aTexto()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("fo_dominante"))

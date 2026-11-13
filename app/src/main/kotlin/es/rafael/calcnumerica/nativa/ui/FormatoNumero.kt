@@ -77,11 +77,20 @@ fun Valor.comoExpresion(): String? = when (this) {
  * resultados de los sistemas dispersos tienen cientos de miles de componentes y no caben en pantalla; «Guardar en variable» conserva el vector entero.
  */
 fun Valor.comoTextoResumido(maximo: Int = 12): String {
-    if (this !is Valor.Vector || tamano <= maximo) return comoTexto()
     val k = maximo / 2
-    val ini = (0 until k).joinToString(", ") { this[it].aTexto() }
-    val fin = (tamano - k until tamano).joinToString(", ") { this[it].aTexto() }
-    return "[$ini, …, $fin] ($tamano elementos)"
+    return when {
+        this is Valor.Vector && tamano > maximo -> {
+            val ini = (0 until k).joinToString(", ") { this[it].aTexto() }
+            val fin = (tamano - k until tamano).joinToString(", ") { this[it].aTexto() }
+            "[$ini, …, $fin] ($tamano elementos)"
+        }
+        // la DFT completa de una señal larga (fase 17F)
+        this is Valor.VectorComplejo && tamano > maximo -> {
+            fun e(i: Int) = if (im(i) == 0.0) re(i).aTexto() else complejoATexto(re(i).aTexto(), im(i) < 0, abs(im(i)).aTexto())
+            "[${(0 until k).joinToString(", ") { e(it) }}, …, ${(tamano - k until tamano).joinToString(", ") { e(it) }}] ($tamano elementos)"
+        }
+        else -> comoTexto()
+    }
 }
 
 /** Presentación de un [Valor] con el formato de Ajustes (cifras, notación y separador; fase 17A). */

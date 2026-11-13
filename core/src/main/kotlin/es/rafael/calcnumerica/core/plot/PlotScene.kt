@@ -41,6 +41,16 @@ class Puntos(val xs: DoubleArray, val ys: DoubleArray, val color: Int, val radio
     }
 }
 
+/**
+ * Una rejilla de [filas] × [columnas] celdas de color que cubre [xMin, xMax] × [yMin, yMax] (mapa de calor); [colores] va por filas, la fila 0 abajo
+ * (y = yMin). Se dibuja con rectángulos (vectorial también en el PDF), así que conviene no pasar de unas 120 × 120 celdas.
+ */
+class Rejilla(val xMin: Double, val xMax: Double, val yMin: Double, val yMax: Double, val filas: Int, val columnas: Int, val colores: IntArray) : Primitiva {
+    init {
+        require(filas > 0 && columnas > 0 && colores.size == filas * columnas) { "la rejilla necesita filas × columnas colores" }
+    }
+}
+
 class LineaVertical(val x: Double, val color: Int, val grosor: Float = 1f, val discontinua: Boolean = true) : Primitiva
 class LineaHorizontal(val y: Double, val color: Int, val grosor: Float = 1f, val discontinua: Boolean = true) : Primitiva
 
@@ -67,6 +77,7 @@ data class Vista(val xMin: Double, val xMax: Double, val yMin: Double, val yMax:
                     is LineaVertical -> x.anadir(p.x)
                     is LineaHorizontal -> y.anadir(p.y)
                     is Texto -> Unit // un texto no estira el rango
+                    is Rejilla -> { x.anadir(p.xMin); x.anadir(p.xMax); y.anadir(p.yMin); y.anadir(p.yMax) }
                 }
             }
             val xs = x.resolver(escena.ejeX)

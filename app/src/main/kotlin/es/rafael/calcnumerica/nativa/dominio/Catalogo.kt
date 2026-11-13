@@ -38,6 +38,7 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     SERIES(Nivel.INTERMEDIO, R.string.mod_series, RUTA_SERIES, R.string.mod_series_desc),
     APROXIMACION(Nivel.INTERMEDIO, R.string.mod_aproximacion, RUTA_APROXIMACION, R.string.mod_aproximacion_desc),
     FOURIER(Nivel.INTERMEDIO, R.string.mod_fourier, RUTA_FOURIER, R.string.mod_fourier_desc),
+    EDP(Nivel.AVANZADO, R.string.mod_edp, RUTA_EDP, R.string.mod_edp_desc),
     GRAFICOS_AVANZADOS(Nivel.INTERMEDIO, R.string.mod_graficos_avanzados, RUTA_GRAFICOS, R.string.mod_graficos_avanzados_desc),
     PROYECTOS(Nivel.INTERMEDIO, R.string.mod_proyectos, RUTA_PROYECTOS, R.string.mod_proyectos_desc),
     CUADERNO(Nivel.INTERMEDIO, R.string.mod_cuaderno, RUTA_CUADERNO, R.string.mod_cuaderno_desc),
@@ -79,6 +80,7 @@ const val RUTA_ESTADISTICA = "estadistica"
 const val RUTA_SERIES = "series"
 const val RUTA_APROXIMACION = "aproximacion"
 const val RUTA_FOURIER = "fourier"
+const val RUTA_EDP = "edp_parciales"
 const val RUTA_CUADERNO = "cuaderno"
 const val RUTA_COMPARACIONES = "comparaciones"
 const val RUTA_DOCENTE = "docente"

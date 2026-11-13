@@ -5108,6 +5108,239 @@
     ],
     "tolerancia": 1e-14
    }
+  },
+  {
+   "metodo": "EDP_CALOR_EXPLICITO",
+   "idea": "Avanza la temperatura de cada nodo con su valor y el de sus vecinos en el instante anterior: un paso directo, sin sistemas, pero con un límite para Δt.",
+   "formula": "u_i^{n+1} = u_i^n + r·(u_{i−1}^n − 2u_i^n + u_{i+1}^n) + Δt·f_i^n,  r = α·Δt/Δx²",
+   "hipotesis": [
+    "muestras equiespaciadas en x y en t",
+    "condición inicial y de contorno compatibles en las esquinas (si no, el error se concentra al principio)",
+    "r = α·Δt/Δx² ≤ ½ (si no, los errores crecen sin límite)"
+   ],
+   "convergencia": "Orden 1 en t y 2 en x; con r fijo, el error baja ×4 al duplicar los intervalos. La estabilidad obliga a Δt ∝ Δx²: con mallas finas hacen falta muchísimos pasos.",
+   "cuando": [
+    "Problemas pequeños y para entender el método.",
+    "Comprobar a mano unos pocos pasos."
+   ],
+   "referencia": "Morton y Mayers, Numerical Solution of Partial Differential Equations (2005), cap. 2; Richtmyer y Morton (1967).",
+   "ejemplo": {
+    "modulo": "edp",
+    "descripcion": "u = x²·t + 1 (fuente x² − 2t, u(0) = 1, u_x(1) = 2t): el esquema la reproduce exactamente; perfil en t = 0,5.",
+    "campos": {
+     "tipo": "CALOR",
+     "esquema": "EXPLICITO",
+     "coeficiente": "1",
+     "a": "0",
+     "b": "1",
+     "t": "0.5",
+     "inicial": "1",
+     "fuente": "x^2-2*t",
+     "tipoIzq": "DIRICHLET",
+     "valorIzq": "1",
+     "tipoDer": "NEUMANN",
+     "valorDer": "2*t",
+     "nx": "4",
+     "nt": "20"
+    },
+    "esperado": [
+     1.0,
+     1.03125,
+     1.125,
+     1.28125,
+     1.5
+    ],
+    "columnas": [
+     1
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "EDP_CALOR_IMPLICITO",
+   "idea": "Escribe el laplaciano en el instante NUEVO: cada paso es un sistema tridiagonal (algoritmo de Thomas), pero se puede usar cualquier Δt.",
+   "formula": "u_i^{n+1} − r·(u_{i−1}^{n+1} − 2u_i^{n+1} + u_{i+1}^{n+1}) = u_i^n + Δt·f_i^{n+1}",
+   "hipotesis": [
+    "muestras equiespaciadas en x y en t",
+    "condición inicial y de contorno compatibles en las esquinas (si no, el error se concentra al principio)"
+   ],
+   "convergencia": "Incondicionalmente estable y sin oscilaciones; orden 1 en t y 2 en x. Amortigua de más con Δt grande.",
+   "cuando": [
+    "Problemas rígidos o tiempos largos.",
+    "Datos iniciales con esquinas o saltos, donde Crank–Nicolson oscila."
+   ],
+   "referencia": "Morton y Mayers, Numerical Solution of Partial Differential Equations (2005), cap. 2.",
+   "ejemplo": {
+    "modulo": "edp",
+    "descripcion": "u = x²·t + 1, con solo 10 pasos de tiempo: el implícito es exacto en este caso y estable con r = 0,8.",
+    "campos": {
+     "tipo": "CALOR",
+     "esquema": "IMPLICITO",
+     "coeficiente": "1",
+     "a": "0",
+     "b": "1",
+     "t": "0.5",
+     "inicial": "1",
+     "fuente": "x^2-2*t",
+     "tipoIzq": "DIRICHLET",
+     "valorIzq": "1",
+     "tipoDer": "NEUMANN",
+     "valorDer": "2*t",
+     "nx": "4",
+     "nt": "10"
+    },
+    "esperado": [
+     1.0,
+     1.03125,
+     1.125,
+     1.28125,
+     1.5
+    ],
+    "columnas": [
+     1
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "EDP_CALOR_CRANK_NICOLSON",
+   "idea": "La media del explícito y del implícito (θ = ½): un sistema tridiagonal por paso, estable con cualquier Δt y de orden 2 también en el tiempo.",
+   "formula": "u^{n+1} − (r/2)·δ²u^{n+1} = u^n + (r/2)·δ²u^n + (Δt/2)·(f^n + f^{n+1})",
+   "hipotesis": [
+    "muestras equiespaciadas en x y en t",
+    "condición inicial y de contorno compatibles en las esquinas (si no, el error se concentra al principio)"
+   ],
+   "convergencia": "Orden 2 en t y en x (el error baja ×4 al duplicar intervalos y pasos). Con r grande y datos no suaves aparecen oscilaciones que se amortiguan despacio.",
+   "cuando": [
+    "El método por omisión para la ecuación del calor.",
+    "Cuando se quiere precisión con pocos pasos de tiempo."
+   ],
+   "referencia": "Crank y Nicolson, Proc. Cambridge Phil. Soc. 43 (1947); Morton y Mayers (2005), cap. 2.",
+   "ejemplo": {
+    "modulo": "edp",
+    "descripcion": "u = x²·t + 1, con Crank–Nicolson y 10 pasos: exacta (es lineal en t y cuadrática en x).",
+    "campos": {
+     "tipo": "CALOR",
+     "esquema": "CRANK_NICOLSON",
+     "coeficiente": "1",
+     "a": "0",
+     "b": "1",
+     "t": "0.5",
+     "inicial": "1",
+     "fuente": "x^2-2*t",
+     "tipoIzq": "DIRICHLET",
+     "valorIzq": "1",
+     "tipoDer": "NEUMANN",
+     "valorDer": "2*t",
+     "nx": "4",
+     "nt": "10"
+    },
+    "esperado": [
+     1.0,
+     1.03125,
+     1.125,
+     1.28125,
+     1.5
+    ],
+    "columnas": [
+     1
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "EDP_ONDA",
+   "idea": "Diferencias centradas en x y en t: el valor nuevo sale de los dos instantes anteriores (salto de rana). La onda viaja a velocidad c por la malla.",
+   "formula": "u_i^{n+1} = 2u_i^n − u_i^{n−1} + C²·(u_{i−1}^n − 2u_i^n + u_{i+1}^n),  C = c·Δt/Δx;  u_i^1 = u_i^0 + Δt·v_i + (C²/2)·δ²u_i^0",
+   "hipotesis": [
+    "condición de Courant-Friedrichs-Lewy: C ≤ 1 (la información numérica debe viajar al menos tan deprisa como la onda)",
+    "posición y velocidad iniciales"
+   ],
+   "convergencia": "Orden 2 en x y en t. Con C = 1 es exacto en los nodos (reproduce la fórmula de d'Alembert); con C < 1 aparece dispersión (las ondas cortas se retrasan); con C > 1 explota.",
+   "cuando": [
+    "Cuerdas vibrantes, acústica y ondas en 1D.",
+    "Ver la condición de Courant en acción."
+   ],
+   "referencia": "Courant, Friedrichs y Lewy, Math. Ann. 100 (1928); LeVeque, Finite Difference Methods for ODEs and PDEs (2007), cap. 10.",
+   "ejemplo": {
+    "modulo": "edp",
+    "descripcion": "u = sin(πx)·cos(πt) con C = 1 (4 intervalos y 4 pasos hasta t = 1): exacta en los nodos, u(x, 1) = −sin(πx).",
+    "campos": {
+     "tipo": "ONDA",
+     "coeficiente": "1",
+     "a": "0",
+     "b": "1",
+     "t": "1",
+     "inicial": "sin(pi*x)",
+     "velocidad": "0",
+     "tipoIzq": "DIRICHLET",
+     "valorIzq": "0",
+     "tipoDer": "DIRICHLET",
+     "valorDer": "0",
+     "nx": "4",
+     "nt": "4"
+    },
+    "esperado": [
+     0.0,
+     -0.7071067811865476,
+     -1.0,
+     -0.7071067811865476,
+     0.0
+    ],
+    "columnas": [
+     1
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "EDP_POISSON",
+   "idea": "En cada nodo, el laplaciano se aproxima con el nodo y sus cuatro vecinos: queda un sistema lineal disperso, simétrico y definido positivo, que se resuelve con el gradiente conjugado.",
+   "formula": "(u_{i−1,j} − 2u_{ij} + u_{i+1,j})/Δx² + (u_{i,j−1} − 2u_{ij} + u_{i,j+1})/Δy² = f_{ij}",
+   "hipotesis": [
+    "Dirichlet al menos en un lado (con Neumann en los cuatro, la solución no es única y solo existe si ∫f = ∮∂u/∂n)",
+    "f y las condiciones de contorno continuas"
+   ],
+   "convergencia": "Orden 2 (el error baja ×4 al duplicar los intervalos). El gradiente conjugado con IC(0) necesita unas pocas decenas de iteraciones por cada duplicación.",
+   "cuando": [
+    "Potencial eléctrico y gravitatorio, temperatura estacionaria, flujo potencial.",
+    "Membranas elásticas (Poisson con carga)."
+   ],
+   "referencia": "LeVeque, Finite Difference Methods for ODEs and PDEs (2007), cap. 3; Saad, Iterative Methods for Sparse Linear Systems (2003).",
+   "ejemplo": {
+    "modulo": "edp",
+    "descripcion": "u = x² + y² (Δu = 4) en [0, 1]² con 2 × 2 intervalos: la fórmula de 5 puntos es exacta en polinomios de grado 2.",
+    "campos": {
+     "tipo": "POISSON",
+     "a": "0",
+     "b": "1",
+     "c": "0",
+     "d": "1",
+     "fPoisson": "4",
+     "tipoIzq": "DIRICHLET",
+     "valorIzq": "y^2",
+     "tipoDer": "DIRICHLET",
+     "valorDer": "1+y^2",
+     "tipoAbajo": "DIRICHLET",
+     "valorAbajo": "x^2",
+     "tipoArriba": "DIRICHLET",
+     "valorArriba": "x^2+1",
+     "nx": "2",
+     "ny": "2"
+    },
+    "esperado": [
+     0.0,
+     0.25,
+     1.0,
+     0.25,
+     0.5,
+     1.25,
+     1.0,
+     1.25,
+     2.0
+    ],
+    "tolerancia": 1e-12
+   }
   }
  ]
 }

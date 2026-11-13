@@ -101,6 +101,7 @@ object Niveles {
             Area.SERIES -> Modulo.SERIES
             Area.APPROX -> Modulo.APROXIMACION
             Area.SIGNAL -> Modulo.FOURIER
+            Area.PDE -> Modulo.EDP
             Area.EXPR, Area.COMUN -> Modulo.CALCULADORA
         }
 
