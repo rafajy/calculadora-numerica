@@ -84,7 +84,7 @@ fun Teclado(
             }
         }
         val filas = DisposicionTeclado.filas(familia, misFunciones, misVariables, mayusculas, alternativas, alternativaActiva)
-        val conColorCientifico = if (familia == FamiliaTeclas.ABC) DisposicionTeclado.FILAS_LETRAS else DisposicionTeclado.FILAS_CIENTIFICAS
+        val conColorCientifico = DisposicionTeclado.filasColorCientifico(familia)
         Column(
             Modifier.fillMaxWidth().then(if (alturaFila == null) Modifier.weight(1f) else Modifier),
             verticalArrangement = Arrangement.spacedBy(ESPACIO),
@@ -97,13 +97,13 @@ fun Teclado(
                     fila.forEachIndexed { j, tecla ->
                         TeclaVista(
                             tecla = tecla,
-                            cientifica = i < conColorCientifico,
+                            cientifica = i in conColorCientifico,
                             alternativaActiva = alternativaActiva,
                             tamanoAlternativa = tamanoAlternativa,
                             onTecla = onTecla,
                             onFavorita = onFavorita,
                             etiquetaTest = "tecla_${i}_$j",
-                            modifier = Modifier.weight(1f).fillMaxSize().testTag("tecla_${i}_$j"),
+                            modifier = Modifier.weight(tecla.ancho.toFloat()).fillMaxSize().testTag("tecla_${i}_$j"),
                         )
                     }
                 }
@@ -170,6 +170,8 @@ private fun TeclaVista(
     // fase 18A: con la ⇧ pulsada vale (y se ve en grande) la alternativa; la otra etiqueta va en pequeño en la esquina
     val alternativa = tecla.alternativa
     val efectiva = tecla.efectiva(alternativaActiva)
+    // la barra espaciadora (fase 18D) se ve con su nombre, no con el espacio que escribe
+    val visible = efectiva.etiquetaVista?.let { stringResource(it) } ?: efectiva.etiqueta
     val pequena = when {
         alternativa == null -> null
         alternativaActiva -> tecla.etiqueta
@@ -199,7 +201,7 @@ private fun TeclaVista(
                 },
             ),
     ) {
-        EtiquetasTecla(efectiva.etiqueta, pequena, texto, etiquetaTest, tamanoAlternativa)
+        EtiquetasTecla(visible, pequena, texto, etiquetaTest, tamanoAlternativa)
     }
 }
 
@@ -221,8 +223,12 @@ private fun EtiquetasTecla(grande: String, pequena: String?, color: Color, etiqu
     // sin TextAlign: lo centra el contenedor (con Center el párrafo ocupa todo el ancho permitido y se mide como desbordado)
     val estilo = EstiloNumerico.copy(color = color, fontSize = tamano)
     if (pequena == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            BasicText(grande, Modifier.testTag("${etiquetaTest}_texto"), style = estilo, maxLines = 1, softWrap = false)
+        // se encoge si no cabe (Ans en las teclas estrechas de ABC, fase 18D)
+        Box(Modifier.fillMaxSize().padding(horizontal = 1.dp), contentAlignment = Alignment.Center) {
+            BasicText(
+                grande, Modifier.testTag("${etiquetaTest}_texto"), style = estilo, maxLines = 1, softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = tamano, stepSize = 0.5.sp),
+            )
         }
         return
     }

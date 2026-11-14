@@ -26,6 +26,8 @@ sealed interface AccionTecla {
  * Una tecla: [etiqueta] es lo que se ve (notación matemática, no texto de interfaz) y [descripcion] el texto
  * de accesibilidad (`null` = se lee la etiqueta). [marcada]: un interruptor encendido (las mayúsculas, la ⇧).
  * [alternativa]: lo que da con la tecla ⇧ (fase 18A), que se dibuja en pequeño en una esquina.
+ * [ancho]: cuántas columnas ocupa (la barra espaciadora de ABC, fase 18D); [etiquetaVista]: un texto de interfaz que se ve en lugar de la
+ * [etiqueta] (la barra espaciadora, cuya etiqueta es el propio espacio).
  */
 data class Tecla(
     val etiqueta: String,
@@ -34,6 +36,8 @@ data class Tecla(
     val activa: Boolean = true,
     val marcada: Boolean = false,
     val alternativa: Tecla? = null,
+    val ancho: Int = 1,
+    @StringRes val etiquetaVista: Int? = null,
 ) {
     /** El nombre de función que inserta (`sin`), para marcarla como favorita; `null` si no inserta una función. */
     val funcion: String?
@@ -65,15 +69,19 @@ enum class FamiliaTeclas(@StringRes val nombre: Int, @StringRes val corto: Int, 
 
 /**
  * La disposición del teclado: 7 filas × 6 columnas = 42 teclas. Las filas 0 y 1 son científicas y dependen de
- * la [FamiliaTeclas]; las filas 2 a 6 son fijas (cifras, `e`, operadores, paréntesis y edición), salvo en ABC, donde las 5 primeras son letras.
+ * la [FamiliaTeclas]; las filas 2 a 6 son fijas (cifras, `e`, operadores, paréntesis y edición). ABC es otro teclado (fase 18D): 7 filas × 10, con
+ * cifras, letras, operadores y edición a la vez.
  */
 object DisposicionTeclado {
     const val FILAS = 7
     const val COLUMNAS = 6
     const val FILAS_CIENTIFICAS = 2
 
-    /** Las filas de letras del teclado ABC. */
-    const val FILAS_LETRAS = 5
+    /** Las columnas del teclado ABC (fase 18D), como el teclado de letras de un móvil. */
+    const val COLUMNAS_ABC = 10
+
+    /** Las filas que se pintan con el color de las científicas: en ABC, las de letras. */
+    fun filasColorCientifico(familia: FamiliaTeclas): IntRange = if (familia == FamiliaTeclas.ABC) 1..3 else 0 until FILAS_CIENTIFICAS
 
     private fun f(nombre: String) = Tecla(nombre, AccionTecla.Insertar("$nombre("))
     private fun s(texto: String) = Tecla(texto, AccionTecla.Insertar(texto), DESCRIPCION_SIMBOLO[texto])
@@ -228,18 +236,33 @@ object DisposicionTeclado {
     private fun cientificas(familia: FamiliaTeclas, alternativas: Boolean) =
         if (alternativas) familiasConAlternativas.getValue(familia) else familias.getValue(familia)
 
-    /** Las 27 letras (con la ñ) y el guion bajo, en el orden del teclado ABC. */
-    private const val LETRAS = "abcdefghijklmnñopqrstuvwxyz"
+    private fun letras(fila: String, mayusculas: Boolean): List<Tecla> =
+        fila.map { c -> (if (mayusculas) c.uppercaseChar() else c).toString().let { Tecla(it, AccionTecla.Insertar(it)) } }
 
-    /** Las 5 filas de letras: 27 letras, el guion bajo, mayúsculas y borrar. */
-    private fun letras(mayusculas: Boolean): List<List<Tecla>> {
-        val teclas = LETRAS.map { c -> (if (mayusculas) c.uppercaseChar() else c).toString().let { Tecla(it, AccionTecla.Insertar(it)) } } +
-            s("_") +
-            // ⇪ (bloqueo de mayúsculas), para no confundirla con la ⇧ de las alternativas (fase 18A)
-            Tecla("⇪", AccionTecla.Mayusculas, if (mayusculas) R.string.tecla_mayusculas_activadas else R.string.tecla_mayusculas, marcada = mayusculas) +
-            Tecla("⌫", AccionTecla.Borrar, R.string.tecla_borrar)
-        return teclas.chunked(COLUMNAS)
-    }
+    /**
+     * El teclado ABC (fase 18D, `correcciones.txt`): 7 filas × 10, como el de un móvil, para escribir `f(x, y) = sin(x)/(1+x^2 exp(-x))`,
+     * `[[1,2],[2,3]]` o `3{km/h} →{m/s}` sin cambiar de teclado. Cifras; las 27 letras en QWERTY español con ⇪, el guion bajo y ⌫;
+     * paréntesis, corchetes, llaves, separadores, = y ^; operadores, punto, !, %, π, Ans y C; y la edición con la barra espaciadora.
+     * Todo tiene tecla propia, así que no lleva ⇧ ni alternativas.
+     */
+    private fun abc(mayusculas: Boolean): List<List<Tecla>> = listOf(
+        "1234567890".map { s(it.toString()) },
+        letras("qwertyuiop", mayusculas),
+        letras("asdfghjklñ", mayusculas),
+        // ⇪ (bloqueo de mayúsculas), para no confundirla con la ⇧ de las alternativas (fase 18A)
+        listOf(Tecla("⇪", AccionTecla.Mayusculas, if (mayusculas) R.string.tecla_mayusculas_activadas else R.string.tecla_mayusculas, marcada = mayusculas)) +
+            letras("zxcvbnm", mayusculas) + s("_") + Tecla("⌫", AccionTecla.Borrar, R.string.tecla_borrar),
+        listOf("(", ")", "[", "]", "{", "}", ",", ";", "=", "^").map { s(it) },
+        listOf("+", "−", "×", "÷", ".", "!", "%", "π", "Ans").map { s(it) } + Tecla("C", AccionTecla.Limpiar, R.string.tecla_limpiar),
+        listOf(
+            Tecla("⇤", AccionTecla.Inicio, R.string.tecla_inicio),
+            Tecla("←", AccionTecla.Izquierda, R.string.tecla_izquierda),
+            Tecla(" ", AccionTecla.Insertar(" "), R.string.tecla_espacio, ancho = 5, etiquetaVista = R.string.tecla_espacio_etiqueta),
+            Tecla("→", AccionTecla.Derecha, R.string.tecla_derecha),
+            Tecla("⇥", AccionTecla.Fin, R.string.tecla_fin),
+            s("→{"),
+        ),
+    )
 
     /** 12 teclas para una lista de nombres del usuario (las que faltan, desactivadas). */
     private fun propias(teclas: List<Tecla>, vacia: Int): List<List<Tecla>> {
@@ -263,7 +286,7 @@ object DisposicionTeclado {
     ): List<List<Tecla>> {
         val fijas = fijas(alternativas, alternativaActiva && alternativas)
         return when (familia) {
-            FamiliaTeclas.ABC -> letras(mayusculas) + fijas.takeLast(FILAS - FILAS_LETRAS)
+            FamiliaTeclas.ABC -> abc(mayusculas)
             FamiliaTeclas.MIS_FX -> propias(misFunciones.map { f(it) }, R.string.tecla_sin_funcion) + fijas
             FamiliaTeclas.MIS_VAR -> propias(misVariables.map { Tecla(it, AccionTecla.Insertar(it)) }, R.string.tecla_sin_variable) + fijas
             else -> cientificas(familia, alternativas) + fijas

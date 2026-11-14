@@ -12,8 +12,8 @@ import org.junit.Test
 
 class DisposicionTecladoTest {
     @Test
-    fun `cada familia tiene 42 teclas en 7 filas de 6`() {
-        for (f in FamiliaTeclas.entries) {
+    fun `cada familia tiene 42 teclas en 7 filas de 6 (ABC, 7 filas de 10 desde la fase 18D)`() {
+        for (f in FamiliaTeclas.entries.filter { it != FamiliaTeclas.ABC }) {
             val filas = DisposicionTeclado.filas(f, listOf("f", "g"))
             assertEquals("filas de $f", 7, filas.size)
             assertTrue("columnas de $f", filas.all { it.size == 6 })
@@ -33,10 +33,9 @@ class DisposicionTecladoTest {
     }
 
     @Test
-    fun `las cinco filas inferiores no cambian con la familia (salvo ABC, que conserva las dos ultimas)`() {
+    fun `las cinco filas inferiores no cambian con la familia (salvo ABC, que es otro teclado)`() {
         val referencia = DisposicionTeclado.filas(FamiliaTeclas.TRIG).drop(2)
         for (f in FamiliaTeclas.entries.filter { it != FamiliaTeclas.ABC }) assertEquals("filas fijas de $f", referencia, DisposicionTeclado.filas(f, listOf("f")).drop(2))
-        assertEquals(referencia.takeLast(2), DisposicionTeclado.filas(FamiliaTeclas.ABC).takeLast(2))
     }
 
     @Test
@@ -106,14 +105,15 @@ class DisposicionTecladoTest {
 
     @Test
     fun `ABC tiene las 27 letras, el guion bajo, mayusculas y borrar`() {
-        val letras = DisposicionTeclado.filas(FamiliaTeclas.ABC).take(5).flatten()
+        // fase 18D: en QWERTY, en las filas 1 a 3 (la 0 son las cifras)
+        val letras = DisposicionTeclado.filas(FamiliaTeclas.ABC).drop(1).take(3).flatten()
         val insertan = letras.mapNotNull { (it.accion as? AccionTecla.Insertar)?.texto }
-        assertEquals(("abcdefghijklmnñopqrstuvwxyz").map { it.toString() } + "_", insertan)
+        assertEquals(("qwertyuiopasdfghjklñzxcvbnm").map { it.toString() } + "_", insertan)
         assertTrue(letras.any { it.accion == AccionTecla.Mayusculas })
         assertTrue(letras.any { it.accion == AccionTecla.Borrar })
         // con mayúsculas, las letras se ven y se escriben en mayúscula
-        val grandes = DisposicionTeclado.filas(FamiliaTeclas.ABC, mayusculas = true).take(5).flatten().mapNotNull { (it.accion as? AccionTecla.Insertar)?.texto }
-        assertEquals(("ABCDEFGHIJKLMNÑOPQRSTUVWXYZ").map { it.toString() } + "_", grandes)
+        val grandes = DisposicionTeclado.filas(FamiliaTeclas.ABC, mayusculas = true).drop(1).take(3).flatten().mapNotNull { (it.accion as? AccionTecla.Insertar)?.texto }
+        assertEquals(("QWERTYUIOPASDFGHJKLÑZXCVBNM").map { it.toString() } + "_", grandes)
     }
 
     @Test
@@ -140,8 +140,8 @@ class DisposicionTecladoTest {
         assertEquals(listOf("←", "→", "!", "⇧", "=", "x"), ultima.map { it.etiqueta })
         assertEquals(AccionTecla.Alternativa, ultima[3].accion)
         assertEquals(AccionTecla.Insertar("%"), ultima[2].alternativa?.accion)
-        // en todas las familias (también en ABC, que conserva las dos últimas filas)
-        for (f in FamiliaTeclas.entries) assertEquals("⇧ en $f", AccionTecla.Alternativa, DisposicionTeclado.filas(f, listOf("f")).last()[3].accion)
+        // en todas las familias menos ABC, que desde la fase 18D tiene una tecla para cada cosa
+        for (f in FamiliaTeclas.entries.filter { it != FamiliaTeclas.ABC }) assertEquals("⇧ en $f", AccionTecla.Alternativa, DisposicionTeclado.filas(f, listOf("f")).last()[3].accion)
         // sin el teclado alternativo, todo como antes de la fase 18A: % en su sitio y ninguna alternativa
         val sin = DisposicionTeclado.filas(FamiliaTeclas.TRIG, alternativas = false)
         assertEquals(listOf("←", "→", "!", "%", "=", "x"), sin.last().map { it.etiqueta })
@@ -188,7 +188,7 @@ class DisposicionTecladoTest {
         // Mis f/x, Mis variables y las letras de ABC no tienen alternativas (ABC ya tiene sus mayúsculas)
         assertTrue(DisposicionTeclado.filas(FamiliaTeclas.MIS_FX, listOf("f", "g")).take(2).flatten().all { it.alternativa == null })
         assertTrue(DisposicionTeclado.filas(FamiliaTeclas.MIS_VAR, misVariables = listOf("a")).take(2).flatten().all { it.alternativa == null })
-        assertTrue(DisposicionTeclado.filas(FamiliaTeclas.ABC).take(DisposicionTeclado.FILAS_LETRAS).flatten().all { it.alternativa == null })
+        assertTrue(DisposicionTeclado.filas(FamiliaTeclas.ABC).flatten().all { it.alternativa == null })
     }
 
     @Test
@@ -216,7 +216,7 @@ class DisposicionTecladoTest {
 
     @Test
     fun `en ABC las mayusculas son la tecla ⇪, para no confundirla con ⇧`() {
-        val letras = DisposicionTeclado.filas(FamiliaTeclas.ABC).take(DisposicionTeclado.FILAS_LETRAS).flatten()
+        val letras = DisposicionTeclado.filas(FamiliaTeclas.ABC).flatten()
         assertEquals("⇪", letras.first { it.accion == AccionTecla.Mayusculas }.etiqueta)
     }
 
@@ -233,7 +233,7 @@ class DisposicionTecladoTest {
     fun `la tecla e esta siempre, para la constante, los resultados e1 e2 y la notacion cientifica`() {
         val interprete = Interprete()
         for (f in FamiliaTeclas.entries) {
-            assertTrue("falta la «e» en $f", DisposicionTeclado.filas(f).drop(2).flatten().any { it.etiqueta == "e" && it.accion == AccionTecla.Insertar("e") })
+            assertTrue("falta la «e» en $f", DisposicionTeclado.filas(f).flatten().any { it.etiqueta == "e" && it.accion == AccionTecla.Insertar("e") })
         }
         fun valor(t: String) = ((interprete.ejecutar(t) as Resultado.Exito<Valor>).valor as Valor.Escalar).valor
         assertEquals(Math.E, valor("e"), 0.0)

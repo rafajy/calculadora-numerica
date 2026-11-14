@@ -56,6 +56,38 @@ class TecladoPropioUiTest {
         regla.onNodeWithTag("editor_texto").assertTextEquals("precio_A")
     }
 
+    /**
+     * Fase 18D (`correcciones.txt`): una función de dos variables, con espacios y operadores, se escribe y se calcula solo con el teclado ABC,
+     * sin volver al de la calculadora; también una matriz.
+     */
+    @Test
+    fun conElTecladoABCSeEscribeUnaFuncionYUnaMatrizSinCambiarDeTeclado() {
+        regla.onNodeWithTag("familia_abc").performClick()
+        fun escribir(texto: String) {
+            for (c in texto) tecla(FamiliaTeclas.ABC, c.toString())
+        }
+        escribir("f(x, y)=sin(x)÷(1+x^2 exp(−x))")
+        regla.onNodeWithTag("editor_texto").assertTextEquals("f(x, y)=sin(x)÷(1+x^2 exp(−x))")
+        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.waitUntil(5_000) { sesion.definiciones.value.funciones.any { it.nombre == "f" } }
+        // sigue en ABC: C borra y se calcula f(1, 2)
+        regla.onNodeWithTag("familia_abc").assertIsDisplayed()
+        tecla(FamiliaTeclas.ABC, "C")
+        escribir("f(1, 2)")
+        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.waitUntil(5_000) {
+            regla.onAllNodesWithTag("salida_simple").fetchSemanticsNodes().any { n ->
+                n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }.any { "0,61" in it.text }
+            }
+        }
+        tecla(FamiliaTeclas.ABC, "C")
+        escribir("[[1,2],[2,3]]")
+        regla.onNodeWithTag("editor_texto").assertTextEquals("[[1,2],[2,3]]")
+        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.waitUntil(5_000) { regla.onAllNodesWithTag("texto_error_expr").fetchSemanticsNodes().isEmpty() && regla.onAllNodesWithTag("editor_texto").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue("la matriz no da error", regla.onAllNodesWithTag("texto_error_expr").fetchSemanticsNodes().isEmpty())
+    }
+
     private fun etiqueta(i: Int, j: Int) = regla.onNodeWithTag("tecla_${i}_${j}_texto", useUnmergedTree = true)
 
     private fun alternativa(i: Int, j: Int) = regla.onNodeWithTag("tecla_${i}_${j}_alt", useUnmergedTree = true)

@@ -208,7 +208,10 @@ class CalculadoraDisenoTest {
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
                 val teclas = ArrayList<DpRect>()
-                for (i in 0 until DisposicionTeclado.FILAS) for (j in 0 until DisposicionTeclado.COLUMNAS) {
+                // fase 18D: ABC tiene 7 filas de 10 (con la barra espaciadora de 5), y sus teclas son más estrechas, como en el teclado de un móvil
+                val filas = DisposicionTeclado.filas(familia, base.funcionesUsuario, base.variablesUsuario)
+                val anchoMinimo = if (familia == FamiliaTeclas.ABC) 25.dp else 40.dp
+                for ((i, fila) in filas.withIndex()) for (j in fila.indices) {
                     val nodo = tecla(i, j)
                     try {
                         nodo.assertIsDisplayed()
@@ -217,12 +220,13 @@ class CalculadoraDisenoTest {
                     }
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("tecla $i,$j se sale del marco en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp && b.top >= dentro.top - 0.5.dp && b.bottom <= dentro.bottom + 0.5.dp)
-                    assertTrue("tecla $i,$j demasiado pequeña en $donde: ${b.right - b.left} × ${b.bottom - b.top}", (b.right - b.left) >= 40.dp && (b.bottom - b.top) >= 30.dp)
+                    assertTrue("tecla $i,$j demasiado pequeña en $donde: ${b.right - b.left} × ${b.bottom - b.top}", (b.right - b.left) >= anchoMinimo * fila[j].ancho && (b.bottom - b.top) >= 30.dp)
                     teclas.add(b)
                 }
-                assertEquals(42, teclas.size)
+                assertEquals(if (familia == FamiliaTeclas.ABC) 66 else 42, teclas.size)
+                assertEquals(DisposicionTeclado.FILAS, filas.size)
                 for (a in teclas.indices) for (b in a + 1 until teclas.size) {
-                    assertFalse("las teclas ${a / 5},${a % 5} y ${b / 5},${b % 5} se solapan en $donde", cruza(teclas[a], teclas[b]))
+                    assertFalse("las teclas $a y $b se solapan en $donde", cruza(teclas[a], teclas[b]))
                 }
                 for (etiqueta in listOf("boton_calcular_arriba", "boton_calcular_abajo", "editor_propio", "boton_modulos", "boton_angulo", "boton_deshacer", "boton_rehacer", "boton_teclado_sistema", "boton_modo")) {
                     regla.onNodeWithTag(etiqueta).assertIsDisplayed()

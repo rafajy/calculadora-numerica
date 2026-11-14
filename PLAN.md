@@ -1637,6 +1637,36 @@ Pedida el 2026-11-14 (tras probar la 18B): la tecla prima para escribir derivada
 4. **El límite de estabilidad con Robin es la cota de Gerschgorin**: suficiente y muy cercana a la real con coeficientes grandes; con coeficientes pequeños apenas cambia el ½ (o el 1 de Courant). Se aplica también a la onda (el plan solo pedía el explícito del calor).
 5. **El signo que aporta energía no es un error**, solo un aviso: la solución puede crecer de verdad (el problema es así). En Poisson se cambia a MINRES porque el gradiente conjugado exige una matriz definida positiva.
 
+### [x] 18D · Teclado ABC completo: letras, cifras y operadores a la vez (4-5 h) — hecha el 2026-11-14
+Pedida el 2026-11-14 (`correcciones.txt`): rediseñar el teclado ABC para escribir, sin cambiar al de la calculadora, cosas como `f(x, y) = sin(x)/(1+x^2 exp(-x))`, `[[1,2],[2,3]]` o `y' = y^2 x/(1+y)`.
+- **Disposición**: ABC pasa de 7 filas × 6 (5 de letras y 2 fijas) a 7 filas × 10, como el teclado de un móvil: cifras; tres filas de letras en QWERTY español (con ñ, ⇪ y ⌫); paréntesis, corchetes, llaves, coma, punto y coma e igual; operadores, potencia, punto, `!`, `%`, π, Ans y C; y la fila de edición con ← → ⇤ ⇥, una barra espaciadora ancha y `→{`. El alto es el mismo (7 filas); las teclas son más estrechas (unos 27 dp en 320 dp de ancho).
+- **Sin ⇧ en ABC**: todo tiene tecla propia, así que no hace falta; las demás familias no cambian.
+- **Barra espaciadora**: escribe un espacio (`x^2 exp(-x)` es `x^2·exp(-x)`, `y^2 x` es `y^2·x`).
+- **Prima**: sigue en la barra del teclado de los módulos («′», fase 18C), visible también con ABC.
+- **Pruebas**: en JVM, cada ejemplo de `correcciones.txt` (y otros: unidades `3{km/h} →{m/s}`, `_c`, `A[1,2]`, `[1,2;3,4]`, `precio_A=4`, `50%`, `5!`) se escribe solo con teclas de ABC (más «′» de la barra) y se evalúa o se lee bien; en dispositivo, las 66 teclas se ven, sin solapes ni recortes, en 320×640, 360×780 y horizontal, y una función de dos variables escrita solo con ABC se define y se calcula.
+
+**Resultado de la fase 18D**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2023 pruebas en `:core` y 474 en `:app`; lint sin avisos; en dispositivo 347 de 347 en API 37 y en API 24 (4 saltadas en API 24: las de píxeles); flujo completo con R8 6 de 6 en las dos; Basilea 10⁹ en 10,5 s (API 37) y 10,4 s (API 24).
+- **Teclado ABC** (`DisposicionTeclado.abc`), 7 filas que suman 10 columnas cada una (66 teclas, porque la barra espaciadora ocupa 5):
+  - `1 2 3 4 5 6 7 8 9 0`
+  - `q w e r t y u i o p` · `a s d f g h j k l ñ` · `⇪ z x c v b n m _ ⌫` (QWERTY español, con el color de las científicas)
+  - `( ) [ ] { } , ; = ^`
+  - `+ − × ÷ . ! % π Ans C`
+  - `⇤ ← [espacio] → ⇥ →{`
+- Ninguna tecla se repite; todo lo que escriben las teclas fijas de la calculadora (y sus alternativas con ⇧, salvo √, que en ABC se escribe `sqrt`) está en ABC. Las mayúsculas (⇪) solo cambian las letras. Sin ⇧ ni alternativas, con el teclado alternativo encendido o apagado.
+- `Tecla` tiene `ancho` (columnas que ocupa) y `etiquetaVista` (la barra espaciadora se ve «espacio», de `strings.xml`, y escribe un espacio). Las etiquetas sin alternativa se encogen si no caben (Ans en las teclas estrechas). Las otras familias no cambian: 7 filas × 6.
+- Ayuda: el párrafo del teclado describe el ABC nuevo con los ejemplos de `correcciones.txt`.
+- **Pruebas nuevas**:
+  - JVM: `TecladoAbcTest` (5: la disposición, sin ⇧, sin repetidas, con la barra espaciadora y la edición; contiene todo lo de las teclas fijas; los tres ejemplos de `correcciones.txt` tecleados solo con ABC y evaluados —f(1, 2) = sin 1/(1+e⁻¹), la matriz 2×2 y la EDO y′ = y²t/(1+y) con la «′» de la barra—; 13 expresiones más (variables con mayúsculas, índices de matriz, unidades, constantes, %, !, Ans, notación científica); las mayúsculas solo cambian las letras). `DisposicionTecladoTest` adaptado (ABC ya no conserva las filas fijas ni tiene ⇧).
+  - En dispositivo: `TecladoPropioUiTest` (+1: `f(x, y)=sin(x)÷(1+x^2 exp(−x))`, `f(1, 2)` y `[[1,2],[2,3]]` escritos y calculados solo con ABC) y `CalculadoraDisenoTest` (ABC con sus 66 teclas dentro del marco, sin solapes ni recortes, en los tres tamaños; ancho mínimo 25 dp por columna, 40 dp en las demás familias). `UnidadesUiTest` ya no necesita la ⇧ para `{`, `}` y `÷` en ABC.
+
+**Decisiones y desviaciones de 18D** (si alguna no te vale, se cambia aquí)
+1. **ABC deja de compartir filas con la calculadora** y pasa a 10 columnas: con 6 no caben letras, cifras y operadores a la vez (hacen falta más de 60 teclas). El alto no cambia; las teclas miden unos 27 dp de ancho en 320 dp (unos 37 dp en un móvil de 412 dp), como en el teclado de letras del propio móvil. La regla de 40 dp de ancho mínimo sigue en las demás familias.
+2. **Letras en QWERTY español**, no en orden alfabético como antes: es la disposición que ya se conoce del móvil.
+3. **Sin ⇧ en ABC**: todo tiene tecla propia. √ no tiene tecla: en ABC se escribe `sqrt(` con las letras.
+4. **La prima no está en la cuadrícula**: sigue en la barra del teclado de los módulos (fase 18C), que se ve también con ABC, solo en los campos con derivadas. En la calculadora no hace falta.
+5. **Barra espaciadora**: el espacio separa factores (`x^2 exp(-x)`, `y^2 x`) sin escribir `×`; se ve como «espacio» (texto de `strings.xml`) en lugar de un símbolo como ␣, que podría salir como un rectángulo en algunos móviles.
+
 
 ## Fase 19 · Funciones nuevas (pedidas el 2026-11-13)
 Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A–19C), de la 1 a la 6 de la segunda (19D–19I), la 1, la 3 y la 5 de la tercera (19J–19L) y la 7 de la cuarta (19M). Unas 40–48 h en trece subfases, después de la fase 18. **Arquitectura:** se añaden a `:core` los paquetes `special` (funciones especiales) y `transform` (Laplace); lo demás va en los paquetes que ya existen (`expr`, `quad`, `multi`, `ode`, `roots`, `opt`, `interp`).

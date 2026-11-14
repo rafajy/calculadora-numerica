@@ -35,7 +35,7 @@ class UnidadesUiTest {
     private fun pulsar(etiqueta: String) {
         val fijas = DisposicionTeclado.filas(familia)
         for ((i, fila) in fijas.withIndex()) for ((j, t) in fila.withIndex()) {
-            if (t.etiqueta == etiqueta && (i >= DisposicionTeclado.FILAS_CIENTIFICAS || familia != FamiliaTeclas.ABC || i < DisposicionTeclado.FILAS_LETRAS)) {
+            if (t.etiqueta == etiqueta) {
                 regla.onNodeWithTag("tecla_${i}_$j").performClick()
                 return
             }
