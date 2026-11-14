@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ui.teclado.CampoConTecladoApp
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,6 +47,8 @@ fun CampoTexto(
         return
     }
     Column(modifier) {
+        // fase 18B: con el teclado de la app en los módulos, el campo se escribe con él
+        CampoConTecladoApp(campo, alEscribir, variasLineas = lineas > 1) { registro ->
         OutlinedTextField(
             value = campo,
             onValueChange = alEscribir,
@@ -56,8 +59,9 @@ fun CampoTexto(
             minLines = lineas.coerceAtLeast(1),
             maxLines = if (lineas <= 1) 1 else lineas + 4,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Text, imeAction = if (lineas <= 1) ImeAction.Next else ImeAction.Default),
-            modifier = Modifier.fillMaxWidth().testTag(etiquetaTest),
+            modifier = Modifier.fillMaxWidth().testTag(etiquetaTest).then(registro),
         )
+        }
         when {
             mensajeError != null -> Text(mensajeError.conIndices(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag(etiquetaError))
             !habilitado && motivoNo != null -> Text(motivoNo.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("${etiquetaTest}_motivo"))

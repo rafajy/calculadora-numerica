@@ -12,6 +12,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.nativa.ui.teclado.DisposicionTeclado
+import es.rafael.calcnumerica.nativa.ui.teclado.FamiliaTeclas
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -90,7 +92,8 @@ class EstadisticaUiTest {
         regla.onNodeWithTag("familia_estad").performClick()
         regla.onNodeWithTag("tecla_0_0").assertTextContains("mean")
         regla.onNodeWithTag("familia_enteros").performClick()
-        regla.onNodeWithTag("tecla_1_4").assertTextContains("nCr")
+        val (i, j) = DisposicionTeclado.filas(FamiliaTeclas.ENTEROS).withIndex().firstNotNullOf { (i, fila) -> fila.indexOfFirst { it.etiqueta == "nCr" }.takeIf { it >= 0 }?.let { i to it } }
+        regla.onNodeWithTag("tecla_${i}_$j").assertTextContains("nCr", substring = true)
         val r = sesion.interprete.ejecutar("normcdf(0)")
         assertEquals(0.5, ((r as Resultado.Exito).valor as Valor.Escalar).valor, 0.0)
     }

@@ -65,8 +65,8 @@ class CalculadoraViewModelTest {
         vm.pulsar(AccionTecla.Insertar("4"))
         assertEquals("precio=4", vm.texto())
         vm.calcularYEsperar()
-        // la variable sale en «Mis variables»
-        assertEquals(listOf("precio"), vm.estado.value.variablesUsuario)
+        // la variable sale en «Mis variables» (la lista llega de la sesión un instante después del cálculo)
+        assertEquals(listOf("precio"), withTimeout(10_000) { vm.estado.first { it.variablesUsuario.isNotEmpty() } }.variablesUsuario)
         // las mayúsculas se encienden y se apagan sin escribir nada
         vm.pulsar(AccionTecla.Mayusculas)
         assertTrue(vm.estado.value.mayusculas)

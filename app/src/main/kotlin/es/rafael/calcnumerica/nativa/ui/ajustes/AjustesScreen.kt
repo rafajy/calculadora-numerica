@@ -42,6 +42,7 @@ import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.datos.AjustesApp
 import es.rafael.calcnumerica.nativa.datos.Tema
+import es.rafael.calcnumerica.nativa.datos.TamanoAlternativas
 import es.rafael.calcnumerica.nativa.dominio.Niveles
 import es.rafael.calcnumerica.nativa.dominio.nombreRes
 import es.rafael.calcnumerica.nativa.ui.LocalEscalaAplicada
@@ -54,7 +55,7 @@ fun AjustesScreen(onVolver: () -> Unit, viewModel: AjustesViewModel = viewModelC
     val estado by viewModel.estado.collectAsState()
     AjustesContenido(
         estado = estado,
-        acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato, viewModel::tecladoAlternativo),
+        acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato, viewModel::tecladoAlternativo, viewModel::tamanoAlternativas, viewModel::tecladoAppEnModulos),
         onVolver = onVolver,
     )
 }
@@ -68,6 +69,8 @@ class AccionesAjustes(
     val onRestablecer: () -> Unit = {},
     val onFormato: (FormatoNumeros) -> Unit = {},
     val onTecladoAlternativo: (Boolean) -> Unit = {},
+    val onTamanoAlternativas: (TamanoAlternativas) -> Unit = {},
+    val onTecladoAppEnModulos: (Boolean) -> Unit = {},
 )
 
 /** Ajustes (SPEC §2): nivel de uso del proyecto, tema, escala de la interfaz, formato de los números y límites de cada cálculo. */
@@ -141,6 +144,36 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
                 Switch(checked = a.tecladoAlternativo, onCheckedChange = null)
             }
             Nota(stringResource(R.string.aj_teclado_alternativo_nota), "aj_teclado_alternativo_nota")
+            // fase 18B: el tamaño de las alternativas (solo con el teclado alternativo)
+            Text(stringResource(R.string.aj_tamano_alternativas), style = MaterialTheme.typography.labelLarge)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_tamano_alternativas")) {
+                for ((i, t) in TamanoAlternativas.entries.withIndex()) {
+                    SegmentedButton(
+                        selected = a.tamanoAlternativas == t,
+                        onClick = { acciones.onTamanoAlternativas(t) },
+                        enabled = a.tecladoAlternativo,
+                        shape = SegmentedButtonDefaults.itemShape(i, TamanoAlternativas.entries.size),
+                        icon = {},
+                        modifier = Modifier.testTag("aj_tamano_${t.name.lowercase()}"),
+                    ) {
+                        Text(
+                            stringResource(when (t) { TamanoAlternativas.PEQUENO -> R.string.aj_tamano_pequeno; TamanoAlternativas.MEDIANO -> R.string.aj_tamano_mediano; TamanoAlternativas.GRANDE -> R.string.aj_tamano_grande }),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            // fase 18B: con qué teclado se escriben los campos de los módulos
+            Text(stringResource(R.string.aj_teclado_modulos), style = MaterialTheme.typography.labelLarge)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_teclado_modulos")) {
+                for ((i, app) in listOf(true, false).withIndex()) {
+                    SegmentedButton(
+                        selected = a.tecladoAppEnModulos == app, onClick = { acciones.onTecladoAppEnModulos(app) },
+                        shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}, modifier = Modifier.testTag(if (app) "aj_teclado_modulos_app" else "aj_teclado_modulos_android"),
+                    ) { Text(stringResource(if (app) R.string.aj_teclado_modulos_app else R.string.aj_teclado_modulos_android), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+            }
+            Nota(stringResource(R.string.aj_teclado_modulos_nota), "aj_teclado_modulos_nota")
             HorizontalDivider()
 
             // formato de los números (fase 17A)

@@ -252,6 +252,7 @@ private fun TecladoDe(estado: EstadoCalculadora, acciones: AccionesCalculadora, 
         onPaleta = { paleta = true },
         alternativas = estado.tecladoAlternativo,
         alternativaActiva = estado.alternativa,
+        tamanoAlternativa = estado.tamanoAlternativas.sp.sp,
     )
     if (paleta) {
         PaletaFunciones(

@@ -102,4 +102,20 @@ class SesionNivelesTest {
         assertEquals(sin, AjustesApp.desde(sin.aClaves()))
         assertTrue(AjustesApp.desde(mapOf(AjustesApp.TECLADO_ALTERNATIVO to "quizá")).tecladoAlternativo)
     }
+
+    @Test
+    fun `fase 18B - el tamano de las alternativas es mediano por omision y el teclado de los modulos el de la app`() {
+        val d = AjustesApp()
+        assertEquals(es.rafael.calcnumerica.nativa.datos.TamanoAlternativas.MEDIANO, d.tamanoAlternativas)
+        assertTrue(d.tecladoAppEnModulos)
+        // también para quien ya tenía la app (sin las claves nuevas) y con un valor ilegible
+        assertEquals(d.tamanoAlternativas, AjustesApp.desde(emptyMap()).tamanoAlternativas)
+        assertTrue(AjustesApp.desde(mapOf(AjustesApp.TECLADO_MODULOS to "otro")).tecladoAppEnModulos)
+        for (t in es.rafael.calcnumerica.nativa.datos.TamanoAlternativas.entries) for (app in listOf(true, false)) {
+            val a = AjustesApp(tamanoAlternativas = t, tecladoAppEnModulos = app)
+            assertEquals(a, AjustesApp.desde(a.aClaves()))
+        }
+        // tres tamaños crecientes: el actual (9 sp) y dos mayores
+        assertEquals(listOf(9f, 11f, 13f), es.rafael.calcnumerica.nativa.datos.TamanoAlternativas.entries.map { it.sp })
+    }
 }

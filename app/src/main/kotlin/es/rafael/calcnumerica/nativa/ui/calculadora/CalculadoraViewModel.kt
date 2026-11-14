@@ -62,6 +62,8 @@ data class EstadoCalculadora(
     val mayusculas: Boolean = false,
     /** Fase 18A: el teclado tiene la tecla ⇧ (ajuste de la app). */
     val tecladoAlternativo: Boolean = true,
+    /** Fase 18B: el tamaño de las alternativas (Ajustes → Teclado). */
+    val tamanoAlternativas: es.rafael.calcnumerica.nativa.datos.TamanoAlternativas = es.rafael.calcnumerica.nativa.datos.TamanoAlternativas.MEDIANO,
     /** La ⇧ está pulsada: la siguiente tecla da su alternativa. */
     val alternativa: Boolean = false,
     val favoritas: Set<String> = emptySet(),
@@ -95,7 +97,7 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
             sesion.ajustes.collect { a ->
                 val perfil = PerfilTeclado.entries.firstOrNull { it.name == a.perfilTeclado } ?: PerfilTeclado.GENERAL
                 _estado.update { e ->
-                    val conAjustes = e.copy(favoritas = a.favoritas, tecladoAlternativo = a.tecladoAlternativo, alternativa = e.alternativa && a.tecladoAlternativo)
+                    val conAjustes = e.copy(favoritas = a.favoritas, tecladoAlternativo = a.tecladoAlternativo, tamanoAlternativas = a.tamanoAlternativas, alternativa = e.alternativa && a.tecladoAlternativo)
                     if (e.perfil != perfil) conAjustes.copy(perfil = perfil, familia = perfil.inicial, alternativa = false) else conAjustes
                 }
             }

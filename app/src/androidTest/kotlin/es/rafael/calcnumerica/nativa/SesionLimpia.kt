@@ -19,8 +19,15 @@ import org.junit.runners.model.Statement
  * Sin [conTeclado], el teclado del sistema se desactiva durante la prueba (como en un móvil con teclado físico): escribir en un campo de prueba lo
  * abriría en algunas versiones (Android 7) y, como la app encoge por encima de él, taparía lo que la prueba va a tocar después. El comportamiento
  * con el teclado abierto lo prueba `TecladoDelSistemaTest`. Al terminar se deja como estaba.
+ *
+ * Con [tecladoAppEnModulos] = `false`, los campos de los módulos usan el teclado de Android (fase 18B); por omisión, el de la app.
  */
-class SesionLimpia(private val nivel: Nivel = Nivel.AVANZADO, private val conTeclado: Boolean = false) : TestRule {
+class SesionLimpia(
+    private val nivel: Nivel = Nivel.AVANZADO,
+    private val conTeclado: Boolean = false,
+    /** Fase 18B: Ajustes → «Teclado en los módulos»: el de la app (por omisión) o, con `false`, el de Android. */
+    private val tecladoAppEnModulos: Boolean = true,
+) : TestRule {
     override fun apply(base: Statement, description: Description): Statement = object : Statement() {
         override fun evaluate() {
             val teclados = shell("ime list -s").lines().map { it.trim() }.filter { it.isNotEmpty() }
@@ -34,7 +41,9 @@ class SesionLimpia(private val nivel: Nivel = Nivel.AVANZADO, private val conTec
             val conFisico = shell("settings get secure show_ime_with_hard_keyboard").trim()
             if (conTeclado) shell("settings put secure show_ime_with_hard_keyboard 1")
             try {
-                ApplicationProvider.getApplicationContext<CalculadoraApp>().reiniciarSesionParaPruebas(nivel)
+                val app = ApplicationProvider.getApplicationContext<CalculadoraApp>()
+                app.reiniciarSesionParaPruebas(nivel)
+                if (!tecladoAppEnModulos) kotlinx.coroutines.runBlocking { app.sesion.cambiarAjustes { it.copy(tecladoAppEnModulos = false) } }
                 base.evaluate()
             } finally {
                 if (conTeclado) shell("settings put secure show_ime_with_hard_keyboard ${if (conFisico == "1") 1 else 0}")

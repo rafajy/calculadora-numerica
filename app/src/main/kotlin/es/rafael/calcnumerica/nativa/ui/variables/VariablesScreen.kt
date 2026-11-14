@@ -41,6 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ui.teclado.CampoConTecladoApp
+import es.rafael.calcnumerica.nativa.ui.componentes.DialogoEditor
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import es.rafael.calcnumerica.core.csv.CsvEscritor
 import es.rafael.calcnumerica.nativa.plataforma.ArchivoNoLegible
 import es.rafael.calcnumerica.nativa.plataforma.Documentos
@@ -254,47 +258,50 @@ internal fun AccionesFila(
     }
 }
 
-/** Crear una variable nueva (nombre y expresión) o editar la expresión de una existente (el nombre no cambia). */
+/**
+ * Crear una variable nueva (nombre y expresión) o editar la expresión de una existente (el nombre no cambia). La expresión se escribe con el teclado
+ * de la app si así está en Ajustes (fase 18B); el nombre, con el de Android.
+ */
 @Composable
 private fun DialogoVariable(original: VariableVista?, onDefinir: (String, (ErrorNumerico?) -> Unit) -> Unit, onCerrar: () -> Unit) {
     var nombre by remember { mutableStateOf(original?.nombre ?: "") }
-    var expresion by remember { mutableStateOf(original?.fuente ?: original?.valor?.comoExpresion() ?: "") }
+    var expresion by remember { (original?.fuente ?: original?.valor?.comoExpresion() ?: "").let { mutableStateOf(TextFieldValue(it, TextRange(it.length))) } }
     var mensaje by remember { mutableStateOf<String?>(null) }
     val opciones = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
-    AlertDialog(
-        onDismissRequest = onCerrar,
-        modifier = Modifier.testTag("dialogo_variable"),
-        title = { Text(stringResource(if (original == null) R.string.vf_nueva_variable else R.string.vf_editar_variable)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = nombre,
-                    onValueChange = { nombre = it; mensaje = null },
-                    label = { Text(stringResource(R.string.guardar_nombre)) },
-                    enabled = original == null,
-                    singleLine = true,
-                    keyboardOptions = opciones,
-                    modifier = Modifier.fillMaxWidth().testTag("campo_variable_nombre"),
-                )
-                OutlinedTextField(
-                    value = expresion,
-                    onValueChange = { expresion = it; mensaje = null },
-                    label = { Text(stringResource(R.string.vf_expresion)) },
-                    isError = mensaje != null,
-                    keyboardOptions = opciones,
-                    modifier = Modifier.fillMaxWidth().testTag("campo_variable_expresion"),
-                )
-                mensaje?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("texto_error_definicion")) }
-            }
-        },
-        confirmButton = {
+    DialogoEditor(
+        titulo = stringResource(if (original == null) R.string.vf_nueva_variable else R.string.vf_editar_variable),
+        etiquetaTest = "dialogo_variable",
+        onCerrar = onCerrar,
+        botones = {
+            TextButton(onClick = onCerrar, modifier = Modifier.testTag("boton_definicion_cancelar")) { Text(stringResource(R.string.accion_cancelar)) }
             TextButton(
-                onClick = { onDefinir("${nombre.trim()}=${expresion.trim()}") { error -> if (error == null) onCerrar() else mensaje = error.mensaje } },
+                onClick = { onDefinir("${nombre.trim()}=${expresion.text.trim()}") { error -> if (error == null) onCerrar() else mensaje = error.mensaje } },
                 modifier = Modifier.testTag("boton_definicion_guardar"),
             ) { Text(stringResource(R.string.guardar_confirmar)) }
         },
-        dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.testTag("boton_definicion_cancelar")) { Text(stringResource(R.string.accion_cancelar)) } },
-    )
+    ) {
+        OutlinedTextField(
+            value = nombre,
+            onValueChange = { nombre = it; mensaje = null },
+            label = { Text(stringResource(R.string.guardar_nombre)) },
+            enabled = original == null,
+            singleLine = true,
+            keyboardOptions = opciones,
+            modifier = Modifier.fillMaxWidth().testTag("campo_variable_nombre"),
+        )
+        val alEscribir = { v: TextFieldValue -> if (v.text != expresion.text) mensaje = null; expresion = v }
+        CampoConTecladoApp(expresion, alEscribir, variasLineas = false) { registro ->
+            OutlinedTextField(
+                value = expresion,
+                onValueChange = alEscribir,
+                label = { Text(stringResource(R.string.vf_expresion)) },
+                isError = mensaje != null,
+                keyboardOptions = opciones,
+                modifier = Modifier.fillMaxWidth().testTag("campo_variable_expresion").then(registro),
+            )
+        }
+        mensaje?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("texto_error_definicion")) }
+    }
 }
 
 @Composable

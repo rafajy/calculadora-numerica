@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import es.rafael.calcnumerica.nativa.ui.teclado.AccionTecla
 import es.rafael.calcnumerica.nativa.ui.teclado.DisposicionTeclado
 import es.rafael.calcnumerica.nativa.ui.teclado.FamiliaTeclas
 import es.rafael.calcnumerica.nativa.ui.teclado.PerfilTeclado
@@ -27,11 +28,30 @@ class UnidadesUiTest {
 
     private var familia = FamiliaTeclas.FISICA
 
-    /** Pulsa la tecla [etiqueta]: en la familia que la tiene (cambiando de pestaña si hace falta) o en las fijas. */
+    /**
+     * Pulsa la tecla [etiqueta]: en la familia que la tiene (cambiando de pestaña si hace falta) o en las fijas; si solo está con ⇧ (las llaves y
+     * «→{» desde la fase 18B), pulsa antes la ⇧.
+     */
     private fun pulsar(etiqueta: String) {
         val fijas = DisposicionTeclado.filas(familia)
         for ((i, fila) in fijas.withIndex()) for ((j, t) in fila.withIndex()) {
             if (t.etiqueta == etiqueta && (i >= DisposicionTeclado.FILAS_CIENTIFICAS || familia != FamiliaTeclas.ABC || i < DisposicionTeclado.FILAS_LETRAS)) {
+                regla.onNodeWithTag("tecla_${i}_$j").performClick()
+                return
+            }
+        }
+        // en las letras no están todas las fijas: la ⇧ se busca en la pestaña de Física
+        val base = if (familia == FamiliaTeclas.ABC) FamiliaTeclas.FISICA else familia
+        val conBase = DisposicionTeclado.filas(base)
+        for ((i, fila) in conBase.withIndex()) for ((j, t) in fila.withIndex()) {
+            if (t.alternativa?.etiqueta == etiqueta && i >= DisposicionTeclado.FILAS_CIENTIFICAS) {
+                if (base != familia) {
+                    regla.onNodeWithTag("familia_${base.clave}").performClick()
+                    familia = base
+                    regla.waitForIdle()
+                }
+                val (si, sj) = conBase.withIndex().firstNotNullOf { (a, f) -> f.indexOfFirst { it.accion == AccionTecla.Alternativa }.takeIf { it >= 0 }?.let { a to it } }
+                regla.onNodeWithTag("tecla_${si}_$sj").performClick()
                 regla.onNodeWithTag("tecla_${i}_$j").performClick()
                 return
             }

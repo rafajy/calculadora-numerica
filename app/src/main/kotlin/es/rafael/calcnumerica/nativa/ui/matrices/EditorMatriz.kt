@@ -52,6 +52,8 @@ private val ANCHO_CELDA = 64.dp
 private fun CeldaMatriz(texto: String, ancho: androidx.compose.ui.unit.Dp, error: Boolean, tag: String, onCambio: (String) -> Unit) {
     val color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
     val (campo, alEscribir) = es.rafael.calcnumerica.nativa.ui.componentes.rememberCampoSincrono(texto, onCambio)
+    // fase 18B: con el teclado de la app en los módulos, cada celda se escribe con él
+    es.rafael.calcnumerica.nativa.ui.teclado.CampoConTecladoApp(campo, alEscribir, variasLineas = false) { registro ->
     BasicTextField(
         value = campo,
         onValueChange = alEscribir,
@@ -59,9 +61,10 @@ private fun CeldaMatriz(texto: String, ancho: androidx.compose.ui.unit.Dp, error
         textStyle = EstiloNumerico.copy(fontSize = 14.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Text),
-        modifier = Modifier.width(ancho).height(40.dp).border(BorderStroke(if (error) 2.dp else 1.dp, color), RoundedCornerShape(4.dp)).testTag(tag),
+        modifier = Modifier.width(ancho).height(40.dp).border(BorderStroke(if (error) 2.dp else 1.dp, color), RoundedCornerShape(4.dp)).testTag(tag).then(registro),
         decorationBox = { campo -> Box(Modifier.padding(horizontal = 4.dp), contentAlignment = Alignment.Center) { campo() } },
     )
+    }
 }
 
 /** Un contador de filas o columnas: «Filas [−] 3 [+]». */

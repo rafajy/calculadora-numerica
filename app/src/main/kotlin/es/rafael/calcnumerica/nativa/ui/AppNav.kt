@@ -182,7 +182,10 @@ fun AppNav(navController: NavHostController = rememberNavController()) {
     }
     val actual by navController.currentBackStackEntryAsState()
     CompositionLocalProvider(LocalNivel provides activo.nivel, LocalModoAngulo provides activo.modoAngulo, LocalNavegacion provides navegacion, LocalSeccion provides seccionDe(actual?.destination?.route)) {
-        Destinos(navController, app, activo.nombre.ifEmpty { null }, abrir)
+        // fase 18B: los campos de los módulos se escriben con el teclado de la app (si así está en Ajustes); la calculadora tiene el suyo
+        es.rafael.calcnumerica.nativa.ui.teclado.HostTecladoApp(app.sesion) {
+            Destinos(navController, app, activo.nombre.ifEmpty { null }, abrir)
+        }
     }
 }
 

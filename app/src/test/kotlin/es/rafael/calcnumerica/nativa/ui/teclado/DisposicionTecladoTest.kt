@@ -40,23 +40,59 @@ class DisposicionTecladoTest {
     }
 
     @Test
-    fun `todas las funciones del lenguaje estan en alguna pestana del teclado`() {
-        val teclas = FamiliaTeclas.entries.flatMap { DisposicionTeclado.filas(it).flatten() }
-        val funciones = teclas.mapNotNull { it.funcion }.toSet()
-        val faltan = es.rafael.calcnumerica.nativa.dominio.FuncionesLenguaje.TODAS
-            .filter { it.grupo != es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.CONSTANTES && it.grupo != es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.FISICA }
-            .map { it.nombre }.filter { it !in funciones }
-        assertTrue("funciones sin tecla: $faltan", faltan.isEmpty())
-        // y las constantes: π y e entre las fijas, i en Complejos
-        val etiquetas = teclas.map { it.etiqueta }.toSet()
-        assertTrue(etiquetas.containsAll(listOf("π", "e", "i")))
+    fun `todas las funciones del lenguaje estan en alguna pestana del teclado, con la tecla ⇧ y sin ella`() {
+        for (alternativas in listOf(false, true)) {
+            // con el teclado alternativo, una función puede estar como tecla o como alternativa de otra (fase 18B)
+            val teclas = FamiliaTeclas.entries.flatMap { DisposicionTeclado.filas(it, alternativas = alternativas).flatten() }.flatMap { listOfNotNull(it, it.alternativa) }
+            val funciones = teclas.mapNotNull { it.funcion }.toSet()
+            val faltan = es.rafael.calcnumerica.nativa.dominio.FuncionesLenguaje.TODAS
+                .filter { it.grupo != es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.CONSTANTES && it.grupo != es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.FISICA }
+                .map { it.nombre }.filter { it !in funciones }
+            assertTrue("funciones sin tecla (alternativas = $alternativas): $faltan", faltan.isEmpty())
+            // y las constantes: π y e entre las fijas, i en Complejos o como alternativa de π
+            val etiquetas = teclas.map { it.etiqueta }.toSet()
+            assertTrue(etiquetas.containsAll(listOf("π", "e", "i")))
+            // las constantes físicas: sin la ⇧, las 9 de siempre; con ella, las 18
+            val fisicas = etiquetas.filter { it.startsWith("_") && it.length > 1 }
+            assertEquals("constantes físicas con alternativas = $alternativas: $fisicas", if (alternativas) 18 else 9, fisicas.size)
+        }
+    }
+
+    /** Lo que escribe una tecla (o `null` si no escribe nada: edición, ⇧). */
+    private fun escribe(t: Tecla): String? = (t.accion as? AccionTecla.Insertar)?.texto?.takeIf { it.isNotEmpty() }
+
+    @Test
+    fun `con la tecla ⇧ ninguna familia repite lo que escribe una tecla o una alternativa`() {
+        // fase 18B (pedido al probar la 18A): lo que ya es la alternativa de una tecla no ocupa además una tecla propia; tampoco dos alternativas iguales
+        for (f in FamiliaTeclas.entries.filter { it != FamiliaTeclas.ABC }) {
+            val teclas = DisposicionTeclado.filas(f, listOf("f", "g"), listOf("a")).flatten()
+            val textos = teclas.flatMap { listOfNotNull(it, it.alternativa) }.mapNotNull { escribe(it) }
+            val repetidos = textos.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+            assertTrue("en $f se repite: $repetidos", repetidos.isEmpty())
+        }
+    }
+
+    @Test
+    fun `con la tecla ⇧ cada tecla cientifica tiene alternativa, y sin ella la disposicion es la de antes`() {
+        for (f in FamiliaTeclas.entries.filter { it !in listOf(FamiliaTeclas.ABC, FamiliaTeclas.MIS_FX, FamiliaTeclas.MIS_VAR) }) {
+            val cientificas = DisposicionTeclado.filas(f).take(2).flatten()
+            assertTrue("en $f hay teclas científicas sin alternativa: ${cientificas.filter { it.alternativa == null }.map { it.etiqueta }}", cientificas.all { it.alternativa != null })
+        }
+        // sin el teclado alternativo vuelven las de siempre (asin tiene su tecla: sin la ⇧ no habría otra forma de escribirlo)
+        val trig = DisposicionTeclado.filas(FamiliaTeclas.TRIG, alternativas = false).take(2).flatten().map { it.etiqueta }
+        assertEquals(listOf("sin", "cos", "tan", "asin", "acos", "atan", "atan2", "deg", "rad", "hypot", "abs", "sqrt"), trig)
+        val matrices = DisposicionTeclado.filas(FamiliaTeclas.MATRICES, alternativas = false).take(2).flatten().map { it.etiqueta }
+        assertTrue(matrices.containsAll(listOf("[", "]", ";", "[[", "]]")))
     }
 
     @Test
     fun `matrices tiene sus funciones y lo necesario para escribir una matriz`() {
-        val cientificas = DisposicionTeclado.filas(FamiliaTeclas.MATRICES).take(2).flatten()
+        val cientificas = DisposicionTeclado.filas(FamiliaTeclas.MATRICES, alternativas = false).take(2).flatten()
         assertEquals(listOf("det", "trace", "rank", "cond", "matnorm"), cientificas.mapNotNull { it.funcion })
         assertTrue(cientificas.map { it.etiqueta }.containsAll(listOf("[", "]", ";", "^-1")))
+        // con la ⇧ (fase 18B): [ ] y ; son las alternativas de ( ) y +, y [[ ]] una tecla con su alternativa
+        val conAlternativas = DisposicionTeclado.filas(FamiliaTeclas.MATRICES).flatten().flatMap { listOfNotNull(it, it.alternativa) }.map { it.etiqueta }
+        assertTrue(conAlternativas.containsAll(listOf("det", "trace", "rank", "cond", "matnorm", "^-1", "[[", "]]", "[", "]", ";")))
         assertEquals(AccionTecla.Insertar("^-1"), cientificas.first { it.etiqueta == "^-1" }.accion)
     }
 
@@ -136,17 +172,17 @@ class DisposicionTecladoTest {
     fun `las alternativas de las cientificas son la inversa o la pareja natural`() {
         fun alt(f: FamiliaTeclas, etiqueta: String) = DisposicionTeclado.filas(f).take(2).flatten().first { it.etiqueta == etiqueta }.alternativa?.accion
         val esperadas = listOf(
-            Triple(FamiliaTeclas.TRIG, "sin", "asin("), Triple(FamiliaTeclas.TRIG, "asin", "sin("), Triple(FamiliaTeclas.TRIG, "cos", "acos("),
-            Triple(FamiliaTeclas.TRIG, "tan", "atan("), Triple(FamiliaTeclas.TRIG, "deg", "rad("), Triple(FamiliaTeclas.TRIG, "sqrt", "^2"),
-            Triple(FamiliaTeclas.HIPERB, "sinh", "asinh("), Triple(FamiliaTeclas.HIPERB, "acosh", "cosh("), Triple(FamiliaTeclas.HIPERB, "exp", "ln("),
-            Triple(FamiliaTeclas.HIPERB, "ln", "exp("), Triple(FamiliaTeclas.HIPERB, "log", "10^"), Triple(FamiliaTeclas.HIPERB, "log2", "2^"),
-            Triple(FamiliaTeclas.HIPERB, "cbrt", "^3"), Triple(FamiliaTeclas.POT_LOG, "^2", "sqrt("), Triple(FamiliaTeclas.POT_LOG, "root", "pow("),
+            Triple(FamiliaTeclas.TRIG, "sin", "asin("), Triple(FamiliaTeclas.TRIG, "cos", "acos("), Triple(FamiliaTeclas.TRIG, "tan", "atan("),
+            Triple(FamiliaTeclas.TRIG, "deg", "rad("), Triple(FamiliaTeclas.TRIG, "sinh", "asinh("), Triple(FamiliaTeclas.TRIG, "exp", "ln("),
+            Triple(FamiliaTeclas.HIPERB, "sinh", "asinh("), Triple(FamiliaTeclas.HIPERB, "cosh", "acosh("), Triple(FamiliaTeclas.HIPERB, "exp", "ln("),
+            Triple(FamiliaTeclas.HIPERB, "log", "10^"), Triple(FamiliaTeclas.HIPERB, "log2", "2^"),
+            Triple(FamiliaTeclas.POT_LOG, "^2", "^3"), Triple(FamiliaTeclas.POT_LOG, "cbrt", "root("), Triple(FamiliaTeclas.POT_LOG, "exp", "ln("),
             Triple(FamiliaTeclas.COMPLEJOS, "re", "im("), Triple(FamiliaTeclas.COMPLEJOS, "abs", "arg("), Triple(FamiliaTeclas.ENTEROS, "floor", "ceil("),
             Triple(FamiliaTeclas.ENTEROS, "mod", "rem("), Triple(FamiliaTeclas.ENTEROS, "max", "min("), Triple(FamiliaTeclas.ENTEROS, "nCr", "nPr("),
             Triple(FamiliaTeclas.ESTAD, "mean", "median("), Triple(FamiliaTeclas.ESTAD, "std", "var("), Triple(FamiliaTeclas.ESTAD, "normcdf", "norminv("),
-            Triple(FamiliaTeclas.ESTAD, "tinv", "tcdf("), Triple(FamiliaTeclas.POLINOMIOS, "polyder", "polyint("), Triple(FamiliaTeclas.POLINOMIOS, "polymul", "polydiv("),
-            Triple(FamiliaTeclas.POLINOMIOS, "sum", "prod("), Triple(FamiliaTeclas.FISICA, "_kB", "_R"), Triple(FamiliaTeclas.FISICA, "_e", "_F"),
-            Triple(FamiliaTeclas.FISICA, "_NA", "_u"), Triple(FamiliaTeclas.FISICA, "_me", "_mp"),
+            Triple(FamiliaTeclas.ESTAD, "tcdf", "tinv("), Triple(FamiliaTeclas.POLINOMIOS, "polyder", "polyint("), Triple(FamiliaTeclas.POLINOMIOS, "polymul", "polydiv("),
+            Triple(FamiliaTeclas.POLINOMIOS, "sum", "prod("), Triple(FamiliaTeclas.MATRICES, "[[", "]]"), Triple(FamiliaTeclas.FISICA, "_kB", "_R"),
+            Triple(FamiliaTeclas.FISICA, "_e", "_F"), Triple(FamiliaTeclas.FISICA, "_NA", "_u"), Triple(FamiliaTeclas.FISICA, "_me", "_mp"),
         )
         for ((f, etiqueta, texto) in esperadas) assertEquals("$etiqueta en $f", AccionTecla.Insertar(texto), alt(f, etiqueta))
         // Mis f/x, Mis variables y las letras de ABC no tienen alternativas (ABC ya tiene sus mayúsculas)
@@ -208,8 +244,10 @@ class DisposicionTecladoTest {
     @Test
     fun `toda tecla de funcion existe en el lenguaje (y solo se escribe con parentesis)`() {
         val interprete = Interprete()
-        val funciones = FamiliaTeclas.entries
-            .flatMap { DisposicionTeclado.filas(it).flatten() }
+        // las teclas y sus alternativas, con el teclado alternativo y sin él
+        val funciones = listOf(true, false)
+            .flatMap { alternativas -> FamiliaTeclas.entries.flatMap { DisposicionTeclado.filas(it, alternativas = alternativas).flatten() } }
+            .flatMap { listOfNotNull(it, it.alternativa) }
             .mapNotNull { it.funcion }
             .toSet()
         assertTrue("pocas funciones: $funciones", funciones.size >= 40)

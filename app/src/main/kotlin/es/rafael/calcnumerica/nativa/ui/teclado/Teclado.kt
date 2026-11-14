@@ -61,6 +61,8 @@ fun Teclado(
     alternativas: Boolean = true,
     /** La ⇧ está pulsada: cada tecla muestra en grande su alternativa, y la principal en pequeño. */
     alternativaActiva: Boolean = false,
+    /** Fase 18B: el tamaño de las alternativas dibujadas en pequeño (Ajustes → Teclado). */
+    tamanoAlternativa: TextUnit = TAMANO_ALTERNATIVA,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(ESPACIO)) {
         // las 10 familias y «Todas f(x)» a la vez, en dos filas de 6: nada que desplazar
@@ -97,6 +99,7 @@ fun Teclado(
                             tecla = tecla,
                             cientifica = i < conColorCientifico,
                             alternativaActiva = alternativaActiva,
+                            tamanoAlternativa = tamanoAlternativa,
                             onTecla = onTecla,
                             onFavorita = onFavorita,
                             etiquetaTest = "tecla_${i}_$j",
@@ -142,6 +145,7 @@ private fun TeclaVista(
     tecla: Tecla,
     cientifica: Boolean,
     alternativaActiva: Boolean,
+    tamanoAlternativa: TextUnit,
     onTecla: (AccionTecla) -> Unit,
     onFavorita: (String) -> Unit,
     etiquetaTest: String,
@@ -195,7 +199,7 @@ private fun TeclaVista(
                 },
             ),
     ) {
-        EtiquetasTecla(efectiva.etiqueta, pequena, texto, etiquetaTest)
+        EtiquetasTecla(efectiva.etiqueta, pequena, texto, etiquetaTest, tamanoAlternativa)
     }
 }
 
@@ -212,7 +216,7 @@ private fun tamanoEtiqueta(etiqueta: String): TextUnit = when {
  * Sus nodos son `<etiquetaTest>_texto` y `<etiquetaTest>_alt` (las pruebas de diseño comprueban que no se solapan).
  */
 @Composable
-private fun EtiquetasTecla(grande: String, pequena: String?, color: Color, etiquetaTest: String) {
+private fun EtiquetasTecla(grande: String, pequena: String?, color: Color, etiquetaTest: String, tamanoAlternativa: TextUnit) {
     val tamano = tamanoEtiqueta(grande)
     // sin TextAlign: lo centra el contenedor (con Center el párrafo ocupa todo el ancho permitido y se mide como desbordado)
     val estilo = EstiloNumerico.copy(color = color, fontSize = tamano)
@@ -229,8 +233,9 @@ private fun EtiquetasTecla(grande: String, pequena: String?, color: Color, etiqu
                 autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = tamano, stepSize = 0.5.sp),
             )
             BasicText(
-                pequena, Modifier.testTag("${etiquetaTest}_alt"), style = estilo.copy(fontSize = TAMANO_ALTERNATIVA, color = color.copy(alpha = 0.7f)), maxLines = 1, softWrap = false,
-                autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = TAMANO_ALTERNATIVA, stepSize = 0.5.sp),
+                pequena, Modifier.testTag("${etiquetaTest}_alt"), style = estilo.copy(fontSize = tamanoAlternativa, color = color.copy(alpha = 0.7f)), maxLines = 1, softWrap = false,
+                // con «Grande» en una tecla baja o estrecha se reduce lo justo (nunca tapa la principal)
+                autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = tamanoAlternativa, stepSize = 0.5.sp),
             )
         },
         modifier = Modifier.fillMaxSize().padding(horizontal = 3.dp, vertical = 1.dp),
@@ -247,7 +252,8 @@ private fun EtiquetasTecla(grande: String, pequena: String?, color: Color, etiqu
     }
 }
 
-private val TAMANO_ALTERNATIVA = 9.sp
+/** El tamaño por omisión de las alternativas: «Mediano» (fase 18B). */
+private val TAMANO_ALTERNATIVA = 11.sp
 
 private val ESPACIO = 3.dp
 private val ALTURA_PESTANA = 30.dp

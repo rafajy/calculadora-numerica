@@ -89,36 +89,57 @@ object DisposicionTeclado {
         "^3" to R.string.tecla_cubo, "10^" to R.string.tecla_diez_elevado, "2^" to R.string.tecla_dos_elevado,
     )
 
+    /** Una tecla de función (`sin` → `sin(`) o de símbolo (`^2`, `_c`, `[[`), según su etiqueta. */
+    private fun k(etiqueta: String): Tecla = if (etiqueta.first().isLetter()) f(etiqueta) else s(etiqueta)
+
+    /** Una tecla con su alternativa (fase 18A): `p("sin", "asin")`. */
+    private fun p(principal: String, alternativa: String): Tecla = k(principal).copy(alternativa = k(alternativa))
+
     /**
-     * Fase 18A: la alternativa de cada tecla científica, por su etiqueta (vale en todas las familias en que aparezca): la función inversa o la
-     * pareja natural. Las que no están no tienen alternativa.
+     * Fase 18B: las filas científicas con el teclado alternativo. Lo que ya es la alternativa de otra tecla a la vista (también de las fijas: `[ ] { } ;
+     * _ →{ √ i % y`) no tiene además tecla propia, y los huecos se llenan con funciones de otras familias que se usan con las de esta (así se cambia
+     * menos de pestaña). Cada tecla lleva su alternativa: la inversa o la pareja natural.
      */
-    private val ALTERNATIVAS_CIENTIFICAS: Map<String, Tecla> by lazy {
-        buildMap {
-            fun par(a: String, b: String) {
-                put(a, f(b))
-                put(b, f(a))
-            }
-            for (t in listOf("sin", "cos", "tan")) {
-                par(t, "a$t")
-                par("${t}h", "a${t}h")
-            }
-            for ((a, b) in listOf(
-                "exp" to "ln", "deg" to "rad", "floor" to "ceil", "round" to "trunc", "mod" to "rem", "max" to "min", "nCr" to "nPr", "re" to "im",
-                "abs" to "arg", "root" to "pow", "mean" to "median", "std" to "var", "normcdf" to "norminv", "tcdf" to "tinv", "polyder" to "polyint",
-                "polymul" to "polydiv", "sum" to "prod",
-            )) par(a, b)
-            put("log", s("10^"))
-            put("log2", s("2^"))
-            put("sqrt", s("^2"))
-            put("cbrt", s("^3"))
-            put("^2", RAIZ)
-            // fase 17H: las constantes que no tienen tecla, junto a la que las define (R = N_A·k_B, F = N_A·e, u = (1 g/mol)/N_A)
-            put("_kB", s("_R"))
-            put("_e", s("_F"))
-            put("_NA", s("_u"))
-            put("_me", s("_mp"))
-        }
+    private val familiasConAlternativas: Map<FamiliaTeclas, List<List<Tecla>>> by lazy {
+        mapOf(
+            FamiliaTeclas.TRIG to listOf(
+                listOf(p("sin", "asin"), p("cos", "acos"), p("tan", "atan"), p("atan2", "hypot"), p("deg", "rad"), p("abs", "arg")),
+                listOf(p("sinh", "asinh"), p("cosh", "acosh"), p("tanh", "atanh"), p("exp", "ln"), p("^2", "^3"), p("log", "10^")),
+            ),
+            FamiliaTeclas.HIPERB to listOf(
+                listOf(p("sinh", "asinh"), p("cosh", "acosh"), p("tanh", "atanh"), p("exp", "ln"), p("log", "10^"), p("log2", "2^")),
+                listOf(p("sin", "asin"), p("cos", "acos"), p("tan", "atan"), p("^2", "^3"), p("cbrt", "root"), p("abs", "sign")),
+            ),
+            FamiliaTeclas.POT_LOG to listOf(
+                listOf(p("^2", "^3"), p("cbrt", "root"), p("pow", "hypot"), p("exp", "ln"), p("log", "10^"), p("log2", "2^")),
+                listOf(p("abs", "sign"), p("floor", "ceil"), p("round", "trunc"), p("mod", "rem"), p("max", "min"), p("nCr", "nPr")),
+            ),
+            FamiliaTeclas.COMPLEJOS to listOf(
+                listOf(p("re", "im"), p("abs", "arg"), p("conj", "sign"), p("exp", "ln"), p("pow", "root"), p("^2", "^3")),
+                listOf(p("sin", "asin"), p("cos", "acos"), p("tan", "atan"), p("sinh", "asinh"), p("cosh", "acosh"), p("log", "10^")),
+            ),
+            FamiliaTeclas.ENTEROS to listOf(
+                listOf(p("floor", "ceil"), p("round", "trunc"), p("mod", "rem"), p("max", "min"), p("nCr", "nPr"), p("fact", "sign")),
+                listOf(p("sum", "prod"), p("abs", "hypot"), p("^2", "^3"), p("log", "10^"), p("log2", "2^"), p("exp", "ln")),
+            ),
+            FamiliaTeclas.ESTAD to listOf(
+                listOf(p("mean", "median"), p("std", "var"), p("normcdf", "norminv"), p("normpdf", "chi2cdf"), p("tcdf", "tinv"), p("binomcdf", "poisscdf")),
+                listOf(p("sum", "prod"), p("max", "min"), p("nCr", "nPr"), p("floor", "ceil"), p("round", "trunc"), p("^2", "^3")),
+            ),
+            FamiliaTeclas.MATRICES to listOf(
+                listOf(p("det", "trace"), p("rank", "cond"), p("matnorm", "abs"), p("^-1", "^2"), p("[[", "]]"), p("max", "min")),
+                listOf(p("mean", "median"), p("std", "var"), p("round", "trunc"), p("floor", "ceil"), p("exp", "ln"), p("log", "10^")),
+            ),
+            FamiliaTeclas.POLINOMIOS to listOf(
+                listOf(p("roots", "polyval"), p("polyder", "polyint"), p("polyadd", "polyrem"), p("polymul", "polydiv"), p("sum", "prod"), p("re", "im")),
+                listOf(p("abs", "arg"), p("conj", "sign"), p("^2", "^3"), p("max", "min"), p("round", "trunc"), p("exp", "ln")),
+            ),
+            // las 18 constantes: las de siempre con las que no tenían tecla (R = N_A·k_B, F = N_A·e, u = (1 g/mol)/N_A…)
+            FamiliaTeclas.FISICA to listOf(
+                listOf(p("_c", "_alpha"), p("_h", "_hbar"), p("_e", "_F"), p("_kB", "_R"), p("_NA", "_u"), p("_G", "_g0")),
+                listOf(p("_me", "_mp"), p("_eps0", "_mu0"), p("_sigma", "_a0"), p("^2", "^3"), p("exp", "ln"), p("log", "10^")),
+            ),
+        )
     }
 
     /** La raíz cuadrada como alternativa de ^ y de ^2: se ve √ y escribe `sqrt(`. */
@@ -203,9 +224,9 @@ object DisposicionTeclado {
 
     private fun fijas(alternativas: Boolean, activa: Boolean) = if (alternativas) fijasConAlternativas(activa) else fijasSimples
 
-    /** Las filas científicas de una familia, con sus alternativas si el teclado alternativo está activado. */
-    private fun conAlternativas(filas: List<List<Tecla>>, alternativas: Boolean) =
-        if (!alternativas) filas else filas.map { fila -> fila.map { t -> t.copy(alternativa = ALTERNATIVAS_CIENTIFICAS[t.etiqueta]) } }
+    /** Las filas científicas de una familia: con el teclado alternativo, las de la fase 18B (sin repetir); sin él, las de siempre. */
+    private fun cientificas(familia: FamiliaTeclas, alternativas: Boolean) =
+        if (alternativas) familiasConAlternativas.getValue(familia) else familias.getValue(familia)
 
     /** Las 27 letras (con la ñ) y el guion bajo, en el orden del teclado ABC. */
     private const val LETRAS = "abcdefghijklmnñopqrstuvwxyz"
@@ -245,7 +266,7 @@ object DisposicionTeclado {
             FamiliaTeclas.ABC -> letras(mayusculas) + fijas.takeLast(FILAS - FILAS_LETRAS)
             FamiliaTeclas.MIS_FX -> propias(misFunciones.map { f(it) }, R.string.tecla_sin_funcion) + fijas
             FamiliaTeclas.MIS_VAR -> propias(misVariables.map { Tecla(it, AccionTecla.Insertar(it)) }, R.string.tecla_sin_variable) + fijas
-            else -> conAlternativas(familias.getValue(familia), alternativas) + fijas
+            else -> cientificas(familia, alternativas) + fijas
         }
     }
 }

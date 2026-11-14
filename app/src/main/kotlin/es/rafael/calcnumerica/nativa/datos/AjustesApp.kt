@@ -7,6 +7,9 @@ import es.rafael.calcnumerica.nativa.dominio.Notacion
 /** Tema de color (SPEC §2: «claro/oscuro/sistema»). */
 enum class Tema { SISTEMA, CLARO, OSCURO }
 
+/** Fase 18B: el tamaño de la etiqueta pequeña que muestra la alternativa de cada tecla (en sp). */
+enum class TamanoAlternativas(val sp: Float) { PEQUENO(9f), MEDIANO(11f), GRANDE(13f) }
+
 /**
  * Los ajustes de la APLICACIÓN (no de un proyecto): tema, escala de la interfaz, límites de los cálculos (PLAN, decisión 5: «30 s y 10⁷
  * evaluaciones, configurables en Ajustes») y el teclado de la calculadora (perfil, funciones favoritas y teclado alternativo). El nivel de uso NO está aquí: va con
@@ -30,6 +33,10 @@ data class AjustesApp(
     val formato: FormatoNumeros = FormatoNumeros(),
     /** Fase 18A: el teclado tiene la tecla ⇧ con las alternativas de cada tecla (en lugar de %). */
     val tecladoAlternativo: Boolean = true,
+    /** Fase 18B: el tamaño de las alternativas dibujadas en pequeño. */
+    val tamanoAlternativas: TamanoAlternativas = TamanoAlternativas.MEDIANO,
+    /** Fase 18B: los campos de los módulos se escriben con el teclado de la app (si no, con el de Android). */
+    val tecladoAppEnModulos: Boolean = true,
 ) {
     /** Los límites que aplican los módulos a cada cálculo (las celdas no se configuran: protegen la memoria). */
     val limites: Limites get() = Limites(evaluacionesMaximas, tiempoMaximoS * 1000L, Limites.Predeterminados.maxCeldas)
@@ -46,6 +53,8 @@ data class AjustesApp(
         NOTACION to formato.notacion.name,
         SEPARADOR to if (formato.comaDecimal) "coma" else "punto",
         TECLADO_ALTERNATIVO to tecladoAlternativo.toString(),
+        TAMANO_ALTERNATIVAS to tamanoAlternativas.name,
+        TECLADO_MODULOS to if (tecladoAppEnModulos) "app" else "android",
     )
 
     companion object {
@@ -59,9 +68,11 @@ data class AjustesApp(
         const val NOTACION = "formato_notacion"
         const val SEPARADOR = "formato_separador"
         const val TECLADO_ALTERNATIVO = "teclado_alternativo"
+        const val TAMANO_ALTERNATIVAS = "tamano_alternativas"
+        const val TECLADO_MODULOS = "teclado_modulos"
 
         /** Las claves de los ajustes de la app (las demás de la tabla, como el proyecto activo, no son de aquí). */
-        val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS, CIFRAS, NOTACION, SEPARADOR, TECLADO_ALTERNATIVO)
+        val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS, CIFRAS, NOTACION, SEPARADOR, TECLADO_ALTERNATIVO, TAMANO_ALTERNATIVAS, TECLADO_MODULOS)
 
         val ESCALAS: List<Float> = listOf(0.85f, 1f, 1.15f, 1.3f)
         val TIEMPOS: List<Int> = listOf(10, 30, 60, 120, 300)
@@ -83,6 +94,8 @@ data class AjustesApp(
                     comaDecimal = when (claves[SEPARADOR]) { "punto" -> false; "coma" -> true; else -> d.formato.comaDecimal },
                 ),
                 tecladoAlternativo = claves[TECLADO_ALTERNATIVO]?.toBooleanStrictOrNull() ?: d.tecladoAlternativo,
+                tamanoAlternativas = TamanoAlternativas.entries.firstOrNull { it.name == claves[TAMANO_ALTERNATIVAS] } ?: d.tamanoAlternativas,
+                tecladoAppEnModulos = when (claves[TECLADO_MODULOS]) { "android" -> false; "app" -> true; else -> d.tecladoAppEnModulos },
             )
         }
     }

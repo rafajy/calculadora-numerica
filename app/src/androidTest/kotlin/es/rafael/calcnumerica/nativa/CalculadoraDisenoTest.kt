@@ -123,15 +123,17 @@ class CalculadoraDisenoTest {
             }
         }
         var comprobadas = 0
+        // fase 18B: también en los tres tamaños de la alternativa (Ajustes → Teclado)
+        for (tamano in es.rafael.calcnumerica.nativa.datos.TamanoAlternativas.entries)
         for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) for (activa in listOf(false, true)) for (familia in FamiliaTeclas.entries) {
             ancho = w
             alto = h
             val perfil = PerfilTeclado.entries.first { familia in it.orden }
-            estado = EstadoCalculadora(familia = familia, perfil = perfil, alternativa = activa, funcionesUsuario = listOf("f"), variablesUsuario = listOf("a"))
+            estado = EstadoCalculadora(familia = familia, perfil = perfil, alternativa = activa, funcionesUsuario = listOf("f"), variablesUsuario = listOf("a"), tamanoAlternativas = tamano)
             regla.waitForIdle()
             val filas = DisposicionTeclado.filas(familia, listOf("f"), listOf("a"), alternativaActiva = activa)
             for ((i, fila) in filas.withIndex()) for ((j, t) in fila.withIndex()) {
-                val donde = "tecla $i,$j («${t.etiqueta}») en ${w}x$h, familia $familia, ⇧ ${if (activa) "pulsada" else "suelta"}"
+                val donde = "tecla $i,$j («${t.etiqueta}») en ${w}x$h, familia $familia, ⇧ ${if (activa) "pulsada" else "suelta"}, alternativa $tamano"
                 val base = "tecla_${i}_$j"
                 recorte("${base}_texto")?.let { throw AssertionError("la etiqueta se recorta: $donde: $it") }
                 if (t.alternativa == null) continue
@@ -147,7 +149,34 @@ class CalculadoraDisenoTest {
                 comprobadas++
             }
         }
-        assertTrue("pocas teclas con alternativa comprobadas: $comprobadas", comprobadas > 500)
+        assertTrue("pocas teclas con alternativa comprobadas: $comprobadas", comprobadas > 1500)
+    }
+
+    /** Fase 18B: el ajuste cambia de verdad el tamaño de la alternativa (Pequeño < Mediano < Grande) donde hay sitio. */
+    @Test
+    fun elTamanoDeLasAlternativasCambiaConElAjuste() {
+        var estado by mutableStateOf(EstadoCalculadora())
+        regla.setContent {
+            val ventana = LocalWindowInfo.current.containerSize
+            val actual = LocalDensity.current
+            val densidad = minOf(ventana.width / 360f, ventana.height / 780f)
+            CompositionLocalProvider(LocalDensity provides Density(densidad, actual.fontScale)) {
+                CalculadoraTheme {
+                    Box(Modifier.requiredSize(360.dp, 780.dp).consumeWindowInsets(WindowInsets.systemBars).testTag("marco")) {
+                        CalculadoraContenido(estado, AccionesCalculadora.Vacias)
+                    }
+                }
+            }
+        }
+        val altos = es.rafael.calcnumerica.nativa.datos.TamanoAlternativas.entries.map { tamano ->
+            estado = EstadoCalculadora(familia = FamiliaTeclas.TRIG, tamanoAlternativas = tamano)
+            regla.waitForIdle()
+            // la ⇧ de las teclas fijas («(» con «[») y una científica («sin» con «asin»)
+            listOf("tecla_2_3_alt", "tecla_0_0_alt").map { regla.onNodeWithTag(it, useUnmergedTree = true).getUnclippedBoundsInRoot().let { b -> b.bottom - b.top } }
+        }
+        for (k in 0..1) {
+            assertTrue("la alternativa no crece con el ajuste: ${altos.map { it[k] }}", altos[0][k] < altos[1][k] && altos[1][k] < altos[2][k])
+        }
     }
 
     @Test

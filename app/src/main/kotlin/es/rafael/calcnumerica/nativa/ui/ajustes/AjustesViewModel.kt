@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.nativa.datos.AjustesApp
+import es.rafael.calcnumerica.nativa.datos.TamanoAlternativas
 import es.rafael.calcnumerica.nativa.dominio.FormatoNumeros
 import es.rafael.calcnumerica.nativa.datos.Proyecto
 import es.rafael.calcnumerica.nativa.datos.Tema
@@ -44,6 +45,15 @@ class AjustesViewModel(private val sesion: SesionCalculo) : ViewModel() {
 
     fun tecladoAlternativo(activado: Boolean) = cambiar { it.copy(tecladoAlternativo = activado) }
 
+    fun tamanoAlternativas(t: TamanoAlternativas) = cambiar { it.copy(tamanoAlternativas = t) }
+
+    fun tecladoAppEnModulos(app: Boolean) = cambiar { it.copy(tecladoAppEnModulos = app) }
+
     /** Vuelve a los ajustes por omisión de tema, escala, límites y formato de los números (el teclado y el nivel de los proyectos no se tocan). */
-    fun restablecer() = cambiar { AjustesApp(perfilTeclado = it.perfilTeclado, favoritas = it.favoritas, tecladoAlternativo = it.tecladoAlternativo) }
+    fun restablecer() = cambiar {
+        AjustesApp(
+            perfilTeclado = it.perfilTeclado, favoritas = it.favoritas, tecladoAlternativo = it.tecladoAlternativo,
+            tamanoAlternativas = it.tamanoAlternativas, tecladoAppEnModulos = it.tecladoAppEnModulos,
+        )
+    }
 }

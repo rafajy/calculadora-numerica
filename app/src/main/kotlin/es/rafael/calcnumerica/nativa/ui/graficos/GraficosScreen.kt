@@ -179,7 +179,8 @@ fun GraficosContenido(
             // Con el teclado del sistema abierto el alto disponible baja de golpe: si eso cambiara el diseño (vertical → dos paneles), el campo en el que
             // se escribe se volvería a crear, perdería el foco y el teclado se cerraría al instante (hallado en el móvil). Mientras está abierto, el diseño
             // es el que había; solo lo deciden el giro del móvil o el tamaño de la ventana.
-            val tecladoAbierto = WindowInsets.isImeVisible
+            // (también el de la app, fase 18B: con un campo con el foco)
+            val tecladoAbierto = WindowInsets.isImeVisible || es.rafael.calcnumerica.nativa.ui.teclado.LocalTecladoApp.current?.destino != null
             val memoria = remember { BooleanArray(2) } // [0] = ya decidido, [1] = horizontal
             val horizontal = if (tecladoAbierto && memoria[0]) memoria[1] else (maxWidth > maxHeight).also { memoria[0] = true; memoria[1] = it }
             val altoGrafico = (maxHeight * 0.44f).coerceAtLeast(220.dp).coerceAtMost(maxHeight - 160.dp).coerceAtLeast(0.dp)

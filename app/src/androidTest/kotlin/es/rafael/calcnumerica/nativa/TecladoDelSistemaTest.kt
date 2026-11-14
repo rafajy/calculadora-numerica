@@ -19,13 +19,15 @@ import org.junit.runner.RunWith
  * Con el teclado del sistema abierto (los campos de los módulos lo usan), la ventana NO se desplaza (`adjustResize`) y el campo en el que se
  * escribe queda por encima del teclado. Hallado en la fase 15B: en Android 7 la ventana entera subía (`adjustPan`) y parte de la pantalla quedaba
  * fuera.
+ *
+ * Desde la fase 18B los campos de los módulos usan por omisión el teclado de la app: estas pruebas eligen en Ajustes el de Android.
  */
 @RunWith(AndroidJUnit4::class)
 class TecladoDelSistemaTest {
     private val regla = createAndroidComposeRule<MainActivity>()
 
     @get:Rule
-    val cadena: RuleChain = RuleChain.outerRule(SesionLimpia(conTeclado = true)).around(regla)
+    val cadena: RuleChain = RuleChain.outerRule(SesionLimpia(conTeclado = true, tecladoAppEnModulos = false)).around(regla)
 
     @Test
     fun elCampoEnElQueSeEscribeQuedaPorEncimaDelTeclado() {

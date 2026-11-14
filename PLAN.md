@@ -1515,7 +1515,7 @@ Pedidas: 1, 2, 3, 4, 7, 8, 9, 10, 11 y 15 de las sugerencias. Quedan 8 subfases 
 
 
 ## Fase 18 · Correcciones (pedidas el 2026-11-13, `correcciones.txt`)
-Tres correcciones en tres subfases, unas 16–20 h. **Decidido contigo:** la tecla ⇧ va en lugar de `%` (que pasa a ser la alternativa de `!`), y en los módulos sale por omisión el teclado de la app.
+Tres correcciones en tres subfases, unas 20–24 h (con las teclas sin repetir y el tamaño de las alternativas, añadidos a la 18B el 2026-11-14). **Decidido contigo:** la tecla ⇧ va en lugar de `%` (que pasa a ser la alternativa de `!`), y en los módulos sale por omisión el teclado de la app.
 
 ### [x] 18A · Tecla ⇧ con funciones alternativas (4-5 h) — hecha el 2026-11-14
 - **Tecla ⇧** en la última fila, en lugar de `%`. Cada tecla con alternativa la muestra en pequeño arriba a la derecha, sin tapar la principal. Con ⇧ activa se invierte el dibujo: la alternativa en grande y la principal en pequeño en la esquina. La ⇧ se ve marcada.
@@ -1545,18 +1545,68 @@ Tres correcciones en tres subfases, unas 16–20 h. **Decidido contigo:** la tec
 **Decisiones y desviaciones de 18A** (si alguna no te vale, se cambia aquí)
 1. **Las mayúsculas de ABC pasan a ser ⇪** (bloqueo de mayúsculas), para no tener dos ⇧ con significados distintos en la misma pantalla. Las letras no tienen alternativa: para eso está ⇪.
 2. **Una tecla sin alternativa también apaga la ⇧** (escribe lo suyo); así nunca queda encendida sin querer.
-3. **Las alternativas se repiten si la pareja ya está a la vista** (en Trig, `asin` es alternativa de `sin` y también tecla propia): se ha preferido una regla uniforme («la inversa») a huecos según la familia.
+3. **Las alternativas se repiten si la pareja ya está a la vista** (en Trig, `asin` es alternativa de `sin` y también tecla propia): se ha preferido una regla uniforme («la inversa») a huecos según la familia. **Cambiada el 2026-11-14** (tras probarla en el móvil): sobran las repetidas; se quitan en la 18B.
 4. **Pulsación larga con la ⇧ encendida** marca como favorita la función que se ve en grande (la alternativa).
 5. En las pruebas de diseño el recorte se mide con la anchura de la línea dibujada: el indicador `hasVisualOverflow` de Compose da falsos positivos con `softWrap = false` (el párrafo toma todo el ancho permitido).
 6. La prueba `lasOchoFamiliasCambianLasTeclasCientificas` compara ahora la etiqueta principal (`tecla_i_j_texto`), porque la tecla lleva también la alternativa.
 
-### [ ] 18B · Teclado de la app en los formularios de los módulos (7-9 h)
+### [x] 18B · Teclado de la app en los formularios de los módulos, teclas sin repetir y tamaño de las alternativas (11-13 h) — hecha el 2026-11-14
+- **Tamaño de las alternativas** (pedido el 2026-11-14: la etiqueta pequeña se lee mal):
+  - Ajustes → Teclado tendrá «Tamaño de las alternativas» con tres opciones: «Pequeño», que es el actual (9 sp); «Mediano», unos 11 sp; y «Grande», unos 13 sp. Habrá **«Mediano» por omisión**, también para quien ya tenga la app instalada.
+  - El selector solo se habilita con el teclado alternativo encendido; «Restablecer» no lo toca, igual que el interruptor.
+  - Los valores exactos se ajustarán para que quepan en las teclas más bajas (30 dp de alto en 320×640). Si la principal no cabe debajo de una alternativa más grande, baja y se encoge; si con «Grande» no cabe ni así, la alternativa se reduce lo justo en esa tecla. Nunca se tocan ni se recortan.
+- **Sin teclas repetidas** (pedido el 2026-11-14, al probar la 18A): en cada familia, lo que ya es la alternativa de una tecla (con las fijas a la vista) deja de ser también tecla propia. Son unas 35:
+  - Trig: `asin acos atan rad`;
+  - Hiperb.: `asinh acosh atanh ln`;
+  - Pot/Log: `pow ln ^2`;
+  - Compl.: `i im arg ln root`;
+  - Enteros: `ceil trunc rem min nPr`;
+  - Estad.: `median var norminv tinv`;
+  - Matrices: `[ ] ;`;
+  - Polin.: `polyint polydiv prod [ ]`;
+  - Física: `{ } →{`.
+- **Huecos**: cada tecla libre se llena con una función de otra familia que se usa con las de esa familia, con su propia alternativa, para cambiar menos de pestaña (por ejemplo, Trig gana `sinh cosh tanh` y `exp`, Enteros gana `abs`, y Estad. gana `sum` y `max`; no se añaden funciones nuevas al lenguaje). La disposición concreta se presenta al terminar la fase, como decisión que validar. Todas las funciones del lenguaje (hoy 63, todas con tecla) siguen teniendo una tecla o una alternativa en alguna familia. Los huecos que no tengan un buen candidato quedan reservados para las funciones de la fase 19 (19D–19F).
+- **Sin el teclado alternativo** (ajuste apagado), la disposición es la de antes de la 18A: las repetidas vuelven, porque sin ⇧ no habría forma de escribir `asin`.
 - **Comportamiento**: al tocar un campo de un módulo, el teclado de Android NO se abre (se intercepta la petición de entrada de texto); el campo conserva el foco y el cursor, y abajo aparece el teclado de la calculadora (familias, ⇧, ABC, «Todas f(x)») que escribe en ese campo.
 - **Barra del teclado**: «⌨ Android» (cambia a ese teclado para el campo), «↵» (salto de línea, solo en los campos de varias líneas: sistemas de EDO, datos), «Siguiente» (pasa al campo siguiente) y «Ocultar».
 - **Ajustes → Teclado**: «Teclado en los módulos: el de la app / el de Android», con el de la app por omisión.
 - **Alcance**: todos los campos de los formularios (`CampoTexto`, unas 45 llamadas), el editor de matrices, las variables, las funciones, el cuaderno y el conversor. La búsqueda y los nombres de proyecto o de variable siguen con el de Android (son texto, no expresiones).
 - **Pantalla**: en vertical, el formulario se encoge por encima del teclado y el campo con el foco se desplaza a la vista; en horizontal, el teclado ocupa la mitad derecha (como en la calculadora).
+- **Pruebas del tamaño**: el ajuste se guarda y «Mediano» es el valor por omisión; cambiarlo cambia el tamaño de la etiqueta en el teclado de la calculadora y en el de los módulos. Las pruebas de diseño de la 18A se repetirán en los tres tamaños de pantalla × los tres tamaños de alternativa × la ⇧ suelta y pulsada, en las 12 familias, sin que nada se toque, se salga de la tecla ni se recorte.
+- **Pruebas de las teclas sin repetir**: en ninguna familia con la ⇧ hay una etiqueta principal que sea a la vez alternativa de otra tecla a la vista; cada función del lenguaje es alcanzable con la ⇧ y sin ella; las pruebas de diseño de la 18A, con la disposición nueva.
 - **Pruebas**: en varios módulos, escribir con las teclas en el campo con el foco (inserción en el cursor, borrar, flechas, ⇧); que no se abre el teclado de Android; «⌨ Android» lo abre; «Siguiente» pasa de campo; el campo con el foco queda visible encima del teclado en 320×640, 360×780 y horizontal. Las pruebas de interfaz que ya escriben en los campos deben seguir pasando.
+
+**Resultado de la fase 18B**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2015 pruebas en `:core` y 466 en `:app`; lint sin avisos; en dispositivo 342 de 342 en API 37 y en API 24 (4 saltadas: las de píxeles); flujo completo con R8 6 de 6 en las dos; Basilea 10⁹ en 10,3 s en el emulador de API 37 y 11,2 s en el de API 24.
+- **Tamaño de las alternativas** (Ajustes → Teclado): Pequeño 9 sp, **Mediano 11 sp (por omisión, también al actualizar)** y Grande 13 sp; solo se habilita con la ⇧ encendida y «Restablecer» no lo toca. Vale para la calculadora y para el teclado de los módulos. Si la principal no cabe debajo, baja y se encoge; la alternativa se encoge lo justo (tamaño automático desde 6 sp) en las teclas más bajas.
+- **Sin teclas repetidas** con la ⇧ (`familiasConAlternativas`); cada familia queda así (tecla/alternativa con ⇧; las dos filas):
+  - Trig: `sin/asin cos/acos tan/atan atan2/hypot deg/rad abs/arg` | `sinh/asinh cosh/acosh tanh/atanh exp/ln ^2/^3 log/10^`
+  - Hiperb.: `sinh/asinh cosh/acosh tanh/atanh exp/ln log/10^ log2/2^` | `sin/asin cos/acos tan/atan ^2/^3 cbrt/root abs/sign`
+  - Pot/Log: `^2/^3 cbrt/root pow/hypot exp/ln log/10^ log2/2^` | `abs/sign floor/ceil round/trunc mod/rem max/min nCr/nPr`
+  - Compl.: `re/im abs/arg conj/sign exp/ln pow/root ^2/^3` | `sin/asin cos/acos tan/atan sinh/asinh cosh/acosh log/10^`
+  - Enteros: `floor/ceil round/trunc mod/rem max/min nCr/nPr fact/sign` | `sum/prod abs/hypot ^2/^3 log/10^ log2/2^ exp/ln`
+  - Estad.: `mean/median std/var normcdf/norminv normpdf/chi2cdf tcdf/tinv binomcdf/poisscdf` | `sum/prod max/min nCr/nPr floor/ceil round/trunc ^2/^3`
+  - Matrices: `det/trace rank/cond matnorm/abs ^-1/^2 [[/]] max/min` | `mean/median std/var round/trunc floor/ceil exp/ln log/10^`
+  - Polin.: `roots/polyval polyder/polyint polyadd/polyrem polymul/polydiv sum/prod re/im` | `abs/arg conj/sign ^2/^3 max/min round/trunc exp/ln`
+  - Física: `_c/_alpha _h/_hbar _e/_F _kB/_R _NA/_u _G/_g0` | `_me/_mp _eps0/_mu0 _sigma/_a0 ^2/^3 exp/ln log/10^` (las llaves y `→{` están en la ⇧ de `× ÷ Ans`); con la ⇧ hay 18 constantes a mano en vez de 9.
+  - Sin el teclado alternativo vuelven las disposiciones de antes de la 18A. Todas las funciones del lenguaje siguen alcanzables con la ⇧ y sin ella (prueba).
+- **Teclado de la app en los módulos** (`HostTecladoApp`, `ControlTecladoApp`, `CampoConTecladoApp`): al tocar un campo de expresión (`CampoTexto`, celdas del editor de matrices, la expresión de una variable y el cuerpo de una función) no se abre el de Android (se intercepta su petición con `InterceptPlatformTextInput`) y abajo (en horizontal, a la derecha) sale el teclado de la calculadora, que escribe en el cursor o sustituye lo seleccionado, con familias, ⇧, ⇪, «Todas f(x)», «Mis f/x» y favoritas por pulsación larga. Barra: «⌨ Android» (para ese campo; queda «⌨ App» encima del de Android para volver), «↵» (solo en los campos de varias líneas), «Siguiente» y «Ocultar». El formulario se encoge y el campo con el foco se desplaza a la vista con un margen debajo para el botón que le sigue.
+- **Ajustes → Teclado**: «Teclado en los módulos: el de la app / el de Android», el de la app por omisión.
+- Ayuda: dos párrafos (teclas sin repetir y su tamaño; el teclado de los módulos y su barra).
+- **Pruebas nuevas**:
+  - JVM: 7 de la edición del campo y del control (inserción, borrado, flechas, selección, foco entre campos, ⇧ y ⇪, Android solo para un campo, salto de línea), 1 del ajuste guardado (omisión, migración, ida y vuelta) y las de disposición (sin repetidas con la ⇧, toda tecla científica con alternativa, alcanzables con y sin la ⇧).
+  - En dispositivo: `TecladoModulosUiTest` (8: escribir en Raíces sin que se abra el de Android, Siguiente y Ocultar, tocar Calcular oculta y arrastrar no, ⌨ Android y ⌨ App, el ajuste Android, el diálogo de variable, una celda de matriz y ↵ en EDO), `TecladoModulosDisenoTest` (320×640, 360×780 y 640×360: el campo a la vista por encima o a la izquierda del teclado, las 42 teclas dentro y ≥ 24 dp) y la prueba de diseño de las etiquetas en los tres tamaños de alternativa (más de 1500 teclas).
+
+**Decisiones y desviaciones de 18B** (si alguna no te vale, se cambia aquí)
+1. **La disposición de las familias con ⇧** es la de arriba; los huecos se han llenado con funciones de las familias vecinas (no queda ninguno libre para la fase 19: si hace falta, saldrán de las menos usadas).
+2. **Tocar fuera del campo oculta el teclado; arrastrar no** (para desplazar el formulario). Hallado por las pruebas de Gráficos: tras escribir la función y pulsar «Graficar», el teclado seguía abierto y tapaba la gráfica. El toque no se consume: el botón tocado sigue recibiendo su pulsación.
+3. **Ocultar = dar el foco a un destino vacío del contenedor, no quitarlo**: en Android 7 (API 24), al quitar el foco la vista lo devuelve al primer elemento enfocable, que es el primer campo, y el teclado volvía a salir en «Función» (lo encontró la verificación en API 24; desde Android 9 no pasa).
+4. **Los editores de variables y funciones son un diálogo a pantalla completa** con su propio teclado cuando está el de la app (un teclado dibujado detrás de un diálogo no se podría pulsar); con el de Android, el `AlertDialog` de siempre. El nombre y los parámetros siguen con el de Android (son texto, no expresiones), igual que la búsqueda y los nombres de proyecto.
+5. **La orientación sale del tamaño de la ventana** (`LocalWindowInfo`), no de `Configuration.screenWidthDp` (lint lo prohíbe); el alto de fila es 36 dp con ≥ 720 dp de alto y 30 dp si no.
+6. **`TecladoDelSistemaTest` usa el ajuste «el de Android»** en los módulos: comprueba el teclado del sistema de la calculadora, no el de los módulos.
+7. Tres pruebas antiguas suponían la disposición de antes (`nCr` en otra tecla, «{» como tecla propia de Física): ahora buscan la tecla en la disposición y, si solo está con ⇧, la pulsan antes.
+8. Un emulador muy usado deja de mostrar el teclado de Android (las pruebas que lo necesitan se saltaban): se arrancó con `-wipe-data` y ninguna se salta.
+9. Carrera corregida en una prueba JVM antigua (`CalculadoraViewModelTest`, ABC y «Mis variables»): miraba la lista de variables justo al terminar el cálculo y la sesión la publica un instante después; ahora la espera.
 
 ### [ ] 18C · Condiciones de Robin en las EDP (5-6 h)
 - **Condición**: `c_u·u + c_d·∂u/∂x = g(t)` en cada extremo en 1D, y `c_u·u + c_d·∂u/∂y = g(x)` (o `∂u/∂x`, `g(y)`) en cada lado de Poisson. La derivada es respecto a la variable del eje, como en la Neumann que ya hay y en los problemas de contorno de la fase 11.
