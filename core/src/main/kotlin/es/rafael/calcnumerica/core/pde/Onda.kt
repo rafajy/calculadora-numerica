@@ -30,27 +30,42 @@ data class ProblemaOnda(
  * Ecuación de onda 1D con el esquema de salto de rana (centrado en x y en t, orden 2):
  *   u^{n+1} = 2u^n − u^{n−1} + C²·δ²u^n,  C = c·Δt/Δx (número de Courant),
  * y el primer paso por Taylor, u¹ = u⁰ + Δt·v + (C²/2)·δ²u⁰. Estable si C ≤ 1 (condición de Courant-Friedrichs-Lewy, 1928); con C = 1 es exacto en
- * los nodos. Neumann con un punto fantasma. LeVeque, «Finite Difference Methods for ODEs and PDEs», cap. 10.
+ * los nodos. Neumann y Robin con un punto fantasma; con Robin que disipa, C²·(1 + Δx·s/2) ≤ 1 (ver [Edp.disipacion]). LeVeque, «Finite Difference
+ * Methods for ODEs and PDEs», cap. 10.
  */
 object Onda {
     private class Integrada(val final: DoubleArray, val tiempos: DoubleArray, val perfiles: List<DoubleArray>)
 
-    fun resolver(p: ProblemaOnda, nx: Int, nt: Int, ctx: ContextoCalculo = contextoPorOmision()): Resultado<SolucionEvolucion> {
-        validar(p, nx, nt)?.let { return Resultado.fallo(it) }
+    fun resolver(problema: ProblemaOnda, nx: Int, nt: Int, ctx: ContextoCalculo = contextoPorOmision()): Resultado<SolucionEvolucion> {
+        validar(problema, nx, nt)?.let { return Resultado.fallo(it) }
+        val p = problema.copy(izquierda = Edp.normalizar(problema.izquierda), derecha = Edp.normalizar(problema.derecha))
         val h = (p.b - p.a) / nx
         val dt = p.t / nt
         val courant = p.c * dt / h
         val avisos = ArrayList<Aviso>()
-        if (courant > 1 + 1e-12) {
-            avisos.add(Aviso(CodigoAviso.GENERAL, "Número de Courant C = c·Δt/Δx = ${Calor.redondeo(courant)} > 1: el salto de rana es inestable. Use al menos ${Math.ceil(p.c * p.t / h).toLong()} pasos de tiempo."))
+        val s = Edp.disipacion(p.izquierda, p.derecha)
+        val factor = 1 + h * s / 2
+        val limite = 1 / kotlin.math.sqrt(factor)
+        val conRobin = if (s > 0) " (con la condición de Robin, C ≤ 1/√(1 + Δx·|c_u/c_d|/2) = ${Calor.redondeo(limite)})" else ""
+        if (courant * courant * factor > 1 + 1e-12) {
+            val pasos = Math.ceil(p.c * p.t / (h * limite)).toLong()
+            avisos.add(Aviso(CodigoAviso.GENERAL, "Número de Courant C = c·Δt/Δx = ${Calor.redondeo(courant)}${if (s > 0) conRobin else " > 1"}: el salto de rana es inestable. Use al menos $pasos pasos de tiempo."))
         }
+        avisos.addAll(Edp.avisosEnergia(listOf(Triple(p.izquierda, true, "del extremo izquierdo"), Triple(p.derecha, false, "del extremo derecho")), "la oscilación puede crecer con el tiempo."))
         val principal = try {
             integrar(p, nx, nt, guardar = true, ctx)
         } catch (e: Edp.NoDefinida) {
             return Resultado.fallo(e.error)
         } catch (e: Calor.Inestable) {
             return Resultado.fallo(
-                ErrorNumerico.RupturaMetodo("la solución crece sin control (${e.donde}): el número de Courant C = c·Δt/Δx = ${Calor.redondeo(courant)}" + (if (courant > 1) " es mayor que 1; use más pasos de tiempo" else "")),
+                ErrorNumerico.RupturaMetodo(
+                    "la solución crece sin control (${e.donde}): el número de Courant C = c·Δt/Δx = ${Calor.redondeo(courant)}" +
+                        when {
+                            courant * courant * factor <= 1 + 1e-12 -> ""
+                            s > 0 -> "$conRobin es demasiado grande; use más pasos de tiempo"
+                            else -> " es mayor que 1; use más pasos de tiempo"
+                        },
+                ),
                 avisos = avisos,
             )
         }
@@ -86,7 +101,7 @@ object Onda {
         if (nx < 2 || nx > 100_000) return ErrorNumerico.ParametroInvalido("intervalos en x", "debe estar entre 2 y 100000 (es $nx)")
         if (nt < 1 || nt > 10_000_000) return ErrorNumerico.ParametroInvalido("pasos de tiempo", "debe estar entre 1 y 10⁷ (es $nt)")
         if ((nx + 1L) * nt > Calor.MAX_TRABAJO) return ErrorNumerico.ParametroInvalido("malla", "(intervalos + 1) × pasos no puede pasar de ${Calor.MAX_TRABAJO}")
-        return null
+        return Edp.validar(p.izquierda, "izquierda") ?: Edp.validar(p.derecha, "derecha")
     }
 
     private fun integrar(p: ProblemaOnda, nx: Int, nt: Int, guardar: Boolean, ctx: ContextoCalculo): Integrada {
@@ -99,16 +114,22 @@ object Onda {
         val dirDer = p.derecha is Frontera.Dirichlet
         var escala = 0.0
         fun dato(v: Double, factor: Double = 1.0): Double { escala = max(escala, abs(v) * factor); return v }
-        fun borde(f: Frontera, t: Double, lado: String): Double =
-            dato(Edp.evaluar(f.valor, t, "la condición $lado", ctx), if (f is Frontera.Dirichlet) 1.0 else p.b - p.a)
+        /** El valor de Dirichlet, o el γ de Neumann y Robin (u′ = γ − σ·u). */
+        fun borde(f: Frontera, t: Double, lado: String): Double {
+            val g = Edp.evaluar(f.valor, t, "la condición $lado", ctx)
+            escala = max(escala, Edp.magnitud(f, g, p.b - p.a))
+            return if (f is Frontera.Dirichlet) g else Edp.gamma(f, g)
+        }
+        val sIzq = Edp.sigma(p.izquierda)
+        val sDer = Edp.sigma(p.derecha)
         val u0 = DoubleArray(n) { dato(Edp.evaluar(p.inicial, x[it], "la posición inicial", ctx)) }
         val v0 = DoubleArray(n) { dato(Edp.evaluar(p.velocidad, x[it], "la velocidad inicial", ctx), p.t) }
         if (dirIzq) u0[0] = borde(p.izquierda, 0.0, "izquierda")
         if (dirDer) u0[nx] = borde(p.derecha, 0.0, "derecha")
-        /** δ²u con los puntos fantasma de Neumann (g = u_x en el extremo, en el instante t). */
+        /** δ²u con los puntos fantasma de Neumann y Robin (u_x = γ − σ·u en el extremo, con γ en el instante t). */
         fun lap(u: DoubleArray, i: Int, gIzq: Double, gDer: Double): Double = when (i) {
-            0 -> 2 * u[1] - 2 * u[0] - 2 * h * gIzq
-            nx -> 2 * u[nx - 1] - 2 * u[nx] + 2 * h * gDer
+            0 -> 2 * u[1] - (2 - 2 * h * sIzq) * u[0] - 2 * h * gIzq
+            nx -> 2 * u[nx - 1] - (2 + 2 * h * sDer) * u[nx] + 2 * h * gDer
             else -> u[i - 1] - 2 * u[i] + u[i + 1]
         }
         val guardados = if (guardar) Edp.pasosGuardados(nt) else intArrayOf(nt)

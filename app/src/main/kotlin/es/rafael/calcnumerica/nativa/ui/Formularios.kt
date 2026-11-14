@@ -318,6 +318,14 @@ object Formularios {
         texto("valorAbajo", { it.valorAbajo }) { e, v -> e.copy(valorAbajo = v) }
         enumerado("tipoArriba", TipoFrontera.entries, { it.tipoArriba }) { e, v -> e.copy(tipoArriba = v) }
         texto("valorArriba", { it.valorArriba }) { e, v -> e.copy(valorArriba = v) }
+        texto("cuIzq", { it.cuIzq }) { e, v -> e.copy(cuIzq = v) }
+        texto("cdIzq", { it.cdIzq }) { e, v -> e.copy(cdIzq = v) }
+        texto("cuDer", { it.cuDer }) { e, v -> e.copy(cuDer = v) }
+        texto("cdDer", { it.cdDer }) { e, v -> e.copy(cdDer = v) }
+        texto("cuAbajo", { it.cuAbajo }) { e, v -> e.copy(cuAbajo = v) }
+        texto("cdAbajo", { it.cdAbajo }) { e, v -> e.copy(cdAbajo = v) }
+        texto("cuArriba", { it.cuArriba }) { e, v -> e.copy(cuArriba = v) }
+        texto("cdArriba", { it.cdArriba }) { e, v -> e.copy(cdArriba = v) }
         texto("nx", { it.nx }) { e, v -> e.copy(nx = v) }
         texto("ny", { it.ny }) { e, v -> e.copy(ny = v) }
         texto("nt", { it.nt }) { e, v -> e.copy(nt = v) }

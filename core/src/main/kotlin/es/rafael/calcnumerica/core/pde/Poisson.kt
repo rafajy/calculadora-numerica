@@ -12,6 +12,7 @@ import es.rafael.calcnumerica.core.common.OrigenError
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.linalg.contextoPorOmision
 import es.rafael.calcnumerica.core.sparse.Coo
+import es.rafael.calcnumerica.core.sparse.Minres
 import es.rafael.calcnumerica.core.sparse.OpcionesDispersas
 import es.rafael.calcnumerica.core.sparse.Pcg
 import es.rafael.calcnumerica.core.sparse.TipoPrecondicionador
@@ -36,26 +37,39 @@ data class ProblemaPoisson(
 
 /**
  * Poisson y Laplace 2D con la fórmula de 5 puntos (orden 2): −(u_{i−1,j} − 2u_{ij} + u_{i+1,j})/Δx² − (u_{i,j−1} − 2u_{ij} + u_{i,j+1})/Δy² = −f_{ij}.
- * Los nodos de Dirichlet se eliminan; los de Neumann llevan un punto fantasma (orden 2) y su fila se multiplica por ½ (¼ en una esquina) para
- * que la matriz siga siendo simétrica definida positiva. Se resuelve con el gradiente conjugado precondicionado con IC(0) de la fase 7B.
- * Con Neumann en los cuatro lados la solución no es única (u + C también lo es) y solo existe si ∫f = ∮∂u/∂n. LeVeque, «Finite Difference Methods
- * for ODEs and PDEs», cap. 3.
+ * Los nodos de Dirichlet se eliminan; los de Neumann y Robin llevan un punto fantasma (orden 2) y su fila se multiplica por ½ (¼ en una esquina)
+ * para que la matriz siga siendo simétrica (Robin solo cambia la diagonal). Si es definida positiva (sin bordes de Robin que aporten energía) se
+ * resuelve con el gradiente conjugado precondicionado con IC(0) de la fase 7B; si no, con MINRES (simétrica indefinida).
+ * Con Neumann en los cuatro lados la solución no es única (u + C también lo es) y solo existe si ∫f = ∮∂u/∂n; un lado de Robin la fija.
+ * LeVeque, «Finite Difference Methods for ODEs and PDEs», cap. 3.
  */
 object Poisson {
     const val MAX_NODOS = 1_000_000
 
     private class Integrada(val u: Array<DoubleArray>, val iteraciones: Int, val eta: Double)
 
-    fun resolver(p: ProblemaPoisson, nx: Int, ny: Int, ctx: ContextoCalculo = contextoPorOmision(), tolerancia: Double = 1e-12): Resultado<SolucionPoisson> {
-        Edp.intervalo("[a, b]", p.a, p.b)?.let { return Resultado.fallo(it) }
-        Edp.intervalo("[c, d]", p.c, p.d)?.let { return Resultado.fallo(it) }
+    fun resolver(problema: ProblemaPoisson, nx: Int, ny: Int, ctx: ContextoCalculo = contextoPorOmision(), tolerancia: Double = 1e-12): Resultado<SolucionPoisson> {
+        Edp.intervalo("[a, b]", problema.a, problema.b)?.let { return Resultado.fallo(it) }
+        Edp.intervalo("[c, d]", problema.c, problema.d)?.let { return Resultado.fallo(it) }
         if (nx < 2 || ny < 2) return Resultado.fallo(ErrorNumerico.ParametroInvalido("malla", "hacen falta al menos 2 intervalos en cada dirección"))
         if ((nx + 1L) * (ny + 1) > MAX_NODOS) return Resultado.fallo(ErrorNumerico.ParametroInvalido("malla", "como mucho $MAX_NODOS nodos"))
+        (Edp.validar(problema.izquierda, "izquierda") ?: Edp.validar(problema.derecha, "derecha") ?: Edp.validar(problema.abajo, "de abajo") ?: Edp.validar(problema.arriba, "de arriba"))
+            ?.let { return Resultado.fallo(it) }
+        val p = problema.copy(
+            izquierda = Edp.normalizar(problema.izquierda), derecha = Edp.normalizar(problema.derecha),
+            abajo = Edp.normalizar(problema.abajo), arriba = Edp.normalizar(problema.arriba),
+        )
         val lados = listOf(p.izquierda, p.derecha, p.abajo, p.arriba)
         val avisos = ArrayList<Aviso>()
+        val energia = Edp.avisosEnergia(
+            listOf(Triple(p.izquierda, true, "del lado izquierdo"), Triple(p.derecha, false, "del lado derecho"), Triple(p.abajo, true, "del lado de abajo"), Triple(p.arriba, false, "del lado de arriba")),
+            "la matriz deja de ser definida positiva y la solución podría no ser única; se resuelve con MINRES en lugar del gradiente conjugado.",
+        )
+        avisos.addAll(energia)
+        val indefinida = energia.isNotEmpty()
         val principal = try {
-            if (lados.none { it is Frontera.Dirichlet }) return Resultado.fallo(todoNeumann(p, nx, ny, ctx))
-            integrar(p, nx, ny, tolerancia, ctx)
+            if (lados.none { it is Frontera.Dirichlet || Edp.sigma(it) != 0.0 }) return Resultado.fallo(todoNeumann(p, nx, ny, ctx))
+            integrar(p, nx, ny, tolerancia, indefinida, ctx)
         } catch (e: Edp.NoDefinida) {
             return Resultado.fallo(e.error)
         } catch (e: FalloInterno) {
@@ -68,7 +82,7 @@ object Poisson {
         var comprobacion: Comprobacion? = null
         if (nx % 2 == 0 && ny % 2 == 0 && nx >= 4 && ny >= 4) {
             try {
-                val gruesa = integrar(p, nx / 2, ny / 2, tolerancia, ctx)
+                val gruesa = integrar(p, nx / 2, ny / 2, tolerancia, indefinida, ctx)
                 var diff = 0.0
                 var escala = 0.0
                 for (j in 0..ny / 2) for (i in 0..nx / 2) {
@@ -146,22 +160,22 @@ object Poisson {
                 if (kk >= 0) { fila[nnz] = k; col[nnz] = kk; valor[nnz] = w * coef; nnz++ } else b -= coef * conocidos[q]
             }
             if (i == 0) {
-                // u_{−1} = u_1 − 2Δx·g  →  −(2u_1 − 2u_0 − 2Δx·g)/Δx²
-                val g = Edp.evaluar(p.izquierda.valor, y, "la condición izquierda", ctx)
-                vecino(1, j, -2 * ix2); diag += 2 * ix2; b -= 2 * hx * g * ix2
+                // u_x = γ − σ·u: u_{−1} = u_1 − 2Δx·(γ − σ·u_0)  →  −(2u_1 − (2 − 2Δx·σ)·u_0 − 2Δx·γ)/Δx²
+                val g = Edp.gamma(p.izquierda, Edp.evaluar(p.izquierda.valor, y, "la condición izquierda", ctx))
+                vecino(1, j, -2 * ix2); diag += (2 - 2 * hx * Edp.sigma(p.izquierda)) * ix2; b -= 2 * hx * g * ix2
             } else if (i == nx) {
-                // u_{n+1} = u_{n−1} + 2Δx·g  →  −(2u_{n−1} − 2u_n + 2Δx·g)/Δx²
-                val g = Edp.evaluar(p.derecha.valor, y, "la condición derecha", ctx)
-                vecino(nx - 1, j, -2 * ix2); diag += 2 * ix2; b += 2 * hx * g * ix2
+                // u_{n+1} = u_{n−1} + 2Δx·(γ − σ·u_n)  →  −(2u_{n−1} − (2 + 2Δx·σ)·u_n + 2Δx·γ)/Δx²
+                val g = Edp.gamma(p.derecha, Edp.evaluar(p.derecha.valor, y, "la condición derecha", ctx))
+                vecino(nx - 1, j, -2 * ix2); diag += (2 + 2 * hx * Edp.sigma(p.derecha)) * ix2; b += 2 * hx * g * ix2
             } else {
                 vecino(i - 1, j, -ix2); vecino(i + 1, j, -ix2); diag += 2 * ix2
             }
             if (j == 0) {
-                val g = Edp.evaluar(p.abajo.valor, x, "la condición de abajo", ctx)
-                vecino(i, 1, -2 * iy2); diag += 2 * iy2; b -= 2 * hy * g * iy2
+                val g = Edp.gamma(p.abajo, Edp.evaluar(p.abajo.valor, x, "la condición de abajo", ctx))
+                vecino(i, 1, -2 * iy2); diag += (2 - 2 * hy * Edp.sigma(p.abajo)) * iy2; b -= 2 * hy * g * iy2
             } else if (j == ny) {
-                val g = Edp.evaluar(p.arriba.valor, x, "la condición de arriba", ctx)
-                vecino(i, ny - 1, -2 * iy2); diag += 2 * iy2; b += 2 * hy * g * iy2
+                val g = Edp.gamma(p.arriba, Edp.evaluar(p.arriba.valor, x, "la condición de arriba", ctx))
+                vecino(i, ny - 1, -2 * iy2); diag += (2 + 2 * hy * Edp.sigma(p.arriba)) * iy2; b += 2 * hy * g * iy2
             } else {
                 vecino(i, j - 1, -iy2); vecino(i, j + 1, -iy2); diag += 2 * iy2
             }
@@ -175,10 +189,18 @@ object Poisson {
      * Ensambla y resuelve. NOTA sobre los «b −= 2Δx·g/Δx²»: en un nodo de Neumann (i = 0) la ecuación es −(u_{−1} − 2u_0 + u_1)/Δx² − … = −f, con
      * u_{−1} = u_1 − 2Δx·g; el término conocido +2Δx·g/Δx² pasa al otro lado restando.
      */
-    private fun integrar(p: ProblemaPoisson, nx: Int, ny: Int, tolerancia: Double, ctx: ContextoCalculo): Integrada {
+    private fun integrar(p: ProblemaPoisson, nx: Int, ny: Int, tolerancia: Double, indefinida: Boolean, ctx: ContextoCalculo): Integrada {
         val s = ensamblar(p, nx, ny, ctx)
         val a = s.coo.aCsr(ctx).let { it.csr ?: throw FalloInterno(it.error!!) }
-        val r = Pcg.resolver(a, s.rhs, OpcionesDispersas(tolerancia = tolerancia, maxIteraciones = maxOf(1000, 4 * (nx + ny) * 10), precondicionador = TipoPrecondicionador.IC0), ctx)
+        val maxIter = maxOf(1000, 4 * (nx + ny) * 10)
+        val r = if (indefinida) {
+            // MINRES admite una matriz simétrica indefinida; el precondicionador de Jacobi solo si la diagonal es positiva (debe ser SPD)
+            val diagonalPositiva = s.coo.fila.indices.all { s.coo.fila[it] != s.coo.columna[it] || s.coo.valor[it] > 0 }
+            val prec = if (diagonalPositiva) TipoPrecondicionador.JACOBI else TipoPrecondicionador.NINGUNO
+            Minres.resolver(a, s.rhs, OpcionesDispersas(tolerancia = tolerancia, maxIteraciones = 10 * maxIter, precondicionador = prec), ctx)
+        } else {
+            Pcg.resolver(a, s.rhs, OpcionesDispersas(tolerancia = tolerancia, maxIteraciones = maxIter, precondicionador = TipoPrecondicionador.IC0), ctx)
+        }
         val sol = when (r) {
             is Resultado.Fallo -> throw FalloInterno(r.error)
             is Resultado.Exito -> r.valor

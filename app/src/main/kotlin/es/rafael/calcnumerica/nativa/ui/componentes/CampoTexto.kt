@@ -39,6 +39,8 @@ fun CampoTexto(
     ayuda: String? = null,
     /** Líneas visibles: con más de 1 el campo es de varias líneas (Intro añade una línea). */
     lineas: Int = 1,
+    /** Fase 18C: el campo admite derivadas (y′): el teclado de la app ofrece la tecla ′. */
+    prima: Boolean = false,
     alCambiar: (String) -> Unit,
 ) {
     val (campo, alEscribir) = rememberCampoSincrono(valor, alCambiar)
@@ -48,7 +50,7 @@ fun CampoTexto(
     }
     Column(modifier) {
         // fase 18B: con el teclado de la app en los módulos, el campo se escribe con él
-        CampoConTecladoApp(campo, alEscribir, variasLineas = lineas > 1) { registro ->
+        CampoConTecladoApp(campo, alEscribir, variasLineas = lineas > 1, prima = prima) { registro ->
         OutlinedTextField(
             value = campo,
             onValueChange = alEscribir,

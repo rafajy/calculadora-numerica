@@ -40,12 +40,14 @@ object EdicionCampo {
 
 /**
  * Un campo que se escribe con el teclado de la app. [leer] da su valor ACTUAL (no el de la última recomposición: dos pulsaciones seguidas no deben
- * perder la primera) y [escribir] lo cambia; [variasLineas] habilita la tecla ↵.
+ * perder la primera) y [escribir] lo cambia; [variasLineas] habilita la tecla ↵ y [prima] la tecla ′ (fase 18C: los campos donde se escribe una
+ * derivada, como y'' = -y).
  */
 class DestinoTeclado(
     val variasLineas: Boolean,
     var leer: () -> TextoConSeleccion,
     var escribir: (TextoConSeleccion) -> Unit,
+    val prima: Boolean = false,
 ) {
     /** Dónde está el campo en la pantalla (coordenadas de la raíz): un toque fuera de él oculta el teclado. */
     var limites: androidx.compose.ui.geometry.Rect? = null
@@ -80,6 +82,9 @@ class ControlTecladoApp {
     val tecladoVisible: Boolean get() = destino != null && !android
 
     val admiteSaltoDeLinea: Boolean get() = destino?.variasLineas == true
+
+    /** La barra ofrece la tecla ′ (campo con derivadas y escrito con el teclado de la app). */
+    val admitePrima: Boolean get() = destino?.prima == true && !android
 
     fun enfocado(d: DestinoTeclado) {
         if (destino !== d) {
@@ -130,6 +135,17 @@ class ControlTecladoApp {
     fun saltoDeLinea() {
         val d = destino ?: return
         if (d.variasLineas) d.escribir(EdicionCampo.aplicar(d.leer(), AccionTecla.Insertar("\n")))
+    }
+
+    /** La tecla ′ de la barra: escribe `'` (el lector de EDO acepta `'` y `′`; dos seguidas, y″). Solo en los campos que la admiten. */
+    fun prima() {
+        val d = destino ?: return
+        if (d.prima) d.escribir(EdicionCampo.aplicar(d.leer(), AccionTecla.Insertar(PRIMA)))
+    }
+
+    companion object {
+        /** Lo que escribe la tecla ′: el apóstrofo ASCII, el de los ejemplos y la ayuda (y'' = -y). */
+        const val PRIMA = "'"
     }
 }
 

@@ -243,6 +243,13 @@ private fun BarraTecladoApp(control: ControlTecladoApp, ocultar: () -> Unit, mod
                 Text(stringResource(R.string.teclado_app_salto), fontSize = 14.sp, maxLines = 1)
             }
         }
+        // fase 18C: la prima de las derivadas (y′), en los campos de EDO y contorno
+        if (control.admitePrima) {
+            val descripcion = stringResource(R.string.teclado_app_prima_desc)
+            OutlinedButton(onClick = control::prima, contentPadding = compacto, modifier = Modifier.testTag("teclado_app_prima").semantics { contentDescription = descripcion }) {
+                Text(stringResource(R.string.teclado_app_prima), fontSize = 18.sp, maxLines = 1)
+            }
+        }
         Spacer(Modifier.weight(1f))
         TextButton(onClick = { foco.moveFocus(FocusDirection.Next) }, contentPadding = compacto, modifier = Modifier.testTag("teclado_app_siguiente")) {
             Text(stringResource(R.string.teclado_app_siguiente), fontSize = 12.sp, maxLines = 1)
@@ -260,7 +267,7 @@ private fun BarraTecladoApp(control: ControlTecladoApp, ocultar: () -> Unit, mod
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun CampoConTecladoApp(valor: TextFieldValue, alEscribir: (TextFieldValue) -> Unit, variasLineas: Boolean, content: @Composable (Modifier) -> Unit) {
+fun CampoConTecladoApp(valor: TextFieldValue, alEscribir: (TextFieldValue) -> Unit, variasLineas: Boolean, prima: Boolean = false, content: @Composable (Modifier) -> Unit) {
     val control = LocalTecladoApp.current
     if (control == null) {
         content(Modifier)
@@ -270,9 +277,10 @@ fun CampoConTecladoApp(valor: TextFieldValue, alEscribir: (TextFieldValue) -> Un
     // el valor más reciente: el de la composición o el último que escribió el teclado (dos pulsaciones antes de recomponer no pierden la primera)
     val ultimo = remember { arrayOf(valor) }
     ultimo[0] = valor
-    val destino = remember(variasLineas) {
+    val destino = remember(variasLineas, prima) {
         DestinoTeclado(
             variasLineas,
+            prima = prima,
             leer = { ultimo[0].let { TextoConSeleccion(it.text, it.selection.start, it.selection.end) } },
             escribir = { t ->
                 val nuevo = TextFieldValue(t.texto, TextRange(t.inicio, t.fin))

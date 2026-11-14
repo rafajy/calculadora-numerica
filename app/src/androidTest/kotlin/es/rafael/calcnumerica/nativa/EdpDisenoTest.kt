@@ -24,6 +24,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import es.rafael.calcnumerica.core.pde.EsquemaCalor
 import es.rafael.calcnumerica.nativa.ui.edp.EdpContenido
 import es.rafael.calcnumerica.nativa.ui.edp.EntradaEdp
+import es.rafael.calcnumerica.nativa.ui.edp.TipoFrontera
 import es.rafael.calcnumerica.nativa.ui.edp.EstadoEdp
 import es.rafael.calcnumerica.nativa.ui.edp.TipoEdp
 import es.rafael.calcnumerica.nativa.ui.theme.CalculadoraTheme
@@ -56,12 +57,14 @@ class EdpDisenoTest {
             }
         }
         for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
-            for (tipo in TipoEdp.entries) {
+            // fase 18C: también con Robin en todos los lados (c_u y c_d a la vista)
+            for (tipo in TipoEdp.entries) for (robin in listOf(false, true)) {
                 ancho = w
                 alto = h
-                estado = EstadoEdp(EntradaEdp(tipo = tipo, esquema = EsquemaCalor.EXPLICITO))
+                val lado = if (robin) TipoFrontera.ROBIN else TipoFrontera.DIRICHLET
+                estado = EstadoEdp(EntradaEdp(tipo = tipo, esquema = EsquemaCalor.EXPLICITO, tipoIzq = lado, tipoDer = lado, tipoAbajo = lado, tipoArriba = lado))
                 regla.waitForIdle()
-                val donde = "${w}x$h, $tipo"
+                val donde = "${w}x$h, $tipo${if (robin) ", Robin" else ""}"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
                 val etiquetas = listOf(
@@ -71,7 +74,8 @@ class EdpDisenoTest {
                     TipoEdp.CALOR -> listOf("pd_coeficiente", "pd_t", "pd_inicial", "pd_fuente", "pd_esquema_explicito", "pd_esquema_implicito", "pd_esquema_crank_nicolson", "pd_nt", "pd_estabilidad")
                     TipoEdp.ONDA -> listOf("pd_coeficiente", "pd_t", "pd_inicial", "pd_velocidad", "pd_nt", "pd_estabilidad")
                     TipoEdp.POISSON -> listOf("pd_f_poisson", "pd_c", "pd_d", "pd_abajo", "pd_arriba", "pd_abajo_tipo_neumann", "pd_ny")
-                }
+                } + (if (robin) listOf("pd_izq_tipo_robin", "pd_izq_cu", "pd_izq_cd", "pd_der_cu", "pd_der_cd") else emptyList()) +
+                    (if (robin && tipo == TipoEdp.POISSON) listOf("pd_abajo_cu", "pd_abajo_cd", "pd_arriba_cu", "pd_arriba_cd", "pd_arriba_tipo_robin") else emptyList())
                 for (tag in etiquetas) {
                     val nodo = regla.onNodeWithTag(tag)
                     nodo.performScrollTo()

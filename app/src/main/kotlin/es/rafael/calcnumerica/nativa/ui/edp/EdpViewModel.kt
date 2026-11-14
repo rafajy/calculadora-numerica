@@ -36,13 +36,16 @@ import kotlinx.coroutines.launch
 /** Los tres problemas del módulo EDP (fase 17G). */
 enum class TipoEdp { CALOR, ONDA, POISSON }
 
-enum class TipoFrontera { DIRICHLET, NEUMANN }
+/** Robin (fase 18C): c_u·u + c_d·∂u/∂x = g (∂u/∂y abajo y arriba). */
+enum class TipoFrontera { DIRICHLET, NEUMANN, ROBIN }
 
 enum class CampoEdp(@StringRes val nombre: Int) {
     COEFICIENTE(R.string.pd_campo_coeficiente), A(R.string.pd_campo_a), B(R.string.pd_campo_b), C(R.string.pd_campo_c), D(R.string.pd_campo_d),
     T(R.string.pd_campo_t), INICIAL(R.string.pd_campo_inicial), VELOCIDAD(R.string.pd_campo_velocidad), FUENTE(R.string.pd_campo_fuente),
     F_POISSON(R.string.pd_campo_f_poisson), VALOR_IZQ(R.string.pd_campo_izq), VALOR_DER(R.string.pd_campo_der), VALOR_ABAJO(R.string.pd_campo_abajo),
     VALOR_ARRIBA(R.string.pd_campo_arriba), NX(R.string.pd_campo_nx), NY(R.string.pd_campo_ny), NT(R.string.pd_campo_nt),
+    CU_IZQ(R.string.pd_campo_cu_izq), CD_IZQ(R.string.pd_campo_cd_izq), CU_DER(R.string.pd_campo_cu_der), CD_DER(R.string.pd_campo_cd_der),
+    CU_ABAJO(R.string.pd_campo_cu_abajo), CD_ABAJO(R.string.pd_campo_cd_abajo), CU_ARRIBA(R.string.pd_campo_cu_arriba), CD_ARRIBA(R.string.pd_campo_cd_arriba),
 }
 
 data class EntradaEdp(
@@ -70,6 +73,18 @@ data class EntradaEdp(
     val valorAbajo: String = "0",
     val tipoArriba: TipoFrontera = TipoFrontera.DIRICHLET,
     val valorArriba: String = "sin(pi*x)",
+    /**
+     * Coeficientes de Robin de cada lado (solo se leen con Robin). Por omisión, los que disipan con la derivada respecto al eje: c_u/c_d < 0 en el
+     * extremo inicial (izquierda, abajo) y > 0 en el final (derecha, arriba).
+     */
+    val cuIzq: String = "1",
+    val cdIzq: String = "-1",
+    val cuDer: String = "1",
+    val cdDer: String = "1",
+    val cuAbajo: String = "1",
+    val cdAbajo: String = "-1",
+    val cuArriba: String = "1",
+    val cdArriba: String = "1",
     val nx: String = "40",
     val ny: String = "32",
     val nt: String = "40",
@@ -121,10 +136,22 @@ object InterpreteEdp {
                 }
                 return { p, q -> f.evaluar(doubleArrayOf(p, q)) }
             }
-            fun frontera(tipo: TipoFrontera, campo: CampoEdp, texto: String, variable: String): Frontera {
+            /** Una condición; [cu] y [cd] son los coeficientes de Robin (campo y texto), que solo se leen con Robin. */
+            fun frontera(tipo: TipoFrontera, campo: CampoEdp, texto: String, variable: String, cu: Pair<CampoEdp, String>, cd: Pair<CampoEdp, String>): Frontera {
                 val f = funcion1(campo, texto, variable)
-                return if (tipo == TipoFrontera.DIRICHLET) Frontera.Dirichlet(f) else Frontera.Neumann(f)
+                return when (tipo) {
+                    TipoFrontera.DIRICHLET -> Frontera.Dirichlet(f)
+                    TipoFrontera.NEUMANN -> Frontera.Neumann(f)
+                    TipoFrontera.ROBIN -> {
+                        val vu = numero(cu.first, cu.second)
+                        val vd = numero(cd.first, cd.second)
+                        if (vu == 0.0 && vd == 0.0) throw FalloCampo(cd.first, Motivo.Texto("c_u y c_d no pueden ser los dos 0"))
+                        Frontera.Robin(vu, vd, f)
+                    }
+                }
             }
+            fun izquierda(variable: String) = frontera(e.tipoIzq, CampoEdp.VALOR_IZQ, e.valorIzq, variable, CampoEdp.CU_IZQ to e.cuIzq, CampoEdp.CD_IZQ to e.cdIzq)
+            fun derecha(variable: String) = frontera(e.tipoDer, CampoEdp.VALOR_DER, e.valorDer, variable, CampoEdp.CU_DER to e.cuDer, CampoEdp.CD_DER to e.cdDer)
             val a = numero(CampoEdp.A, e.a)
             val b = numero(CampoEdp.B, e.b)
             if (!(a < b)) throw FalloCampo(CampoEdp.B, Motivo.Texto("debe ser mayor que a"))
@@ -138,8 +165,9 @@ object InterpreteEdp {
                 if (e.fPoisson.isBlank()) throw FalloCampo(CampoEdp.F_POISSON, Motivo.Falta)
                 val p = ProblemaPoisson(
                     a, b, c, d, funcion2(CampoEdp.F_POISSON, e.fPoisson, "x", "y"),
-                    frontera(e.tipoIzq, CampoEdp.VALOR_IZQ, e.valorIzq, "y"), frontera(e.tipoDer, CampoEdp.VALOR_DER, e.valorDer, "y"),
-                    frontera(e.tipoAbajo, CampoEdp.VALOR_ABAJO, e.valorAbajo, "x"), frontera(e.tipoArriba, CampoEdp.VALOR_ARRIBA, e.valorArriba, "x"),
+                    izquierda("y"), derecha("y"),
+                    frontera(e.tipoAbajo, CampoEdp.VALOR_ABAJO, e.valorAbajo, "x", CampoEdp.CU_ABAJO to e.cuAbajo, CampoEdp.CD_ABAJO to e.cdAbajo),
+                    frontera(e.tipoArriba, CampoEdp.VALOR_ARRIBA, e.valorArriba, "x", CampoEdp.CU_ARRIBA to e.cuArriba, CampoEdp.CD_ARRIBA to e.cdArriba),
                 )
                 return PlanEdp(TipoEdp.POISSON, { ctx -> Poisson.resolver(p, nx, ny, ctx) }, (nx + 1L) * (ny + 1)) to null
             }
@@ -150,8 +178,8 @@ object InterpreteEdp {
             val nt = entero(CampoEdp.NT, e.nt, 1, 10_000_000)
             if ((nx + 1L) * nt > Calor.MAX_TRABAJO) throw FalloCampo(CampoEdp.NT, Motivo.Texto("(intervalos + 1) × pasos no puede pasar de ${Calor.MAX_TRABAJO}"))
             val inicial = funcion1(CampoEdp.INICIAL, e.inicial, "x")
-            val izq = frontera(e.tipoIzq, CampoEdp.VALOR_IZQ, e.valorIzq, "t")
-            val der = frontera(e.tipoDer, CampoEdp.VALOR_DER, e.valorDer, "t")
+            val izq = izquierda("t")
+            val der = derecha("t")
             return when (e.tipo) {
                 TipoEdp.CALOR -> {
                     val fuente = if (e.fuente.isBlank()) null else funcion2(CampoEdp.FUENTE, e.fuente, "x", "t")

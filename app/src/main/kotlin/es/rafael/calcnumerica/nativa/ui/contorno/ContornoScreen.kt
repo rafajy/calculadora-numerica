@@ -92,7 +92,8 @@ fun ContornoContenido(
         CampoTexto(
             etiqueta = stringResource(etiqueta), valor = valor, etiquetaTest = tag, modifier = mod,
             mensajeError = error?.takeIf { it.campo == culpable }?.let { textoDelError(it) }, etiquetaError = "ct_error_entrada",
-            ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
+            // fase 18C: la tecla ′ en g(t, y, y′) del disparo
+            ayuda = ayuda?.let { stringResource(it) }, prima = culpable == CampoContorno.G, alCambiar = alCambiar,
         )
     }
     @Composable

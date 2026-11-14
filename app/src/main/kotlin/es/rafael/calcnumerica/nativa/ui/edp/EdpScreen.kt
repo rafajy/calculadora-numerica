@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.pde.EsquemaCalor
+import es.rafael.calcnumerica.core.pde.Frontera
+import es.rafael.calcnumerica.core.pde.factorEstabilidadRobin
 import es.rafael.calcnumerica.core.pde.SolucionEvolucion
 import es.rafael.calcnumerica.core.pde.SolucionPoisson
 import es.rafael.calcnumerica.core.plot.GraficosEdp
@@ -66,6 +68,15 @@ fun EdpScreen(onVolver: () -> Unit, viewModel: EdpViewModel = viewModelConSesion
         estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, onVolver,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
     )
+}
+
+/** Coeficientes de Robin de un lado (fase 18C): los textos, sus campos para los errores y cómo cambiarlos. */
+private class CoefRobin(val cu: String, val cd: String, val campoCu: CampoEdp, val campoCd: CampoEdp, val alCu: (String) -> Unit, val alCd: (String) -> Unit)
+
+internal fun TipoFrontera.nombreRes(): Int = when (this) {
+    TipoFrontera.DIRICHLET -> R.string.pd_dirichlet
+    TipoFrontera.NEUMANN -> R.string.pd_neumann
+    TipoFrontera.ROBIN -> R.string.pd_robin
 }
 
 internal fun TipoEdp.nombreRes(): Int = when (this) {
@@ -121,13 +132,27 @@ fun EdpContenido(
             for (o in opciones) FilterChip(selected = o == elegido, onClick = { alElegir(o) }, label = { Text(stringResource(nombre(o))) }, modifier = Modifier.testTag("${tag}_${o.toString().lowercase()}"))
         }
     }
-    /** Una condición de contorno: Dirichlet o Neumann y su valor. */
+    /**
+     * Una condición de contorno: Dirichlet, Neumann o Robin y su valor; con Robin, también c_u y c_d. [inicial]: el lado x = a o y = c (cambia
+     * el signo de c_u/c_d que disipa); [ayudaRobin], la explicación de c_u·u + c_d·u′ = g para ese lado.
+     */
     @Composable
-    fun frontera(titulo: Int, tag: String, tipo: TipoFrontera, valor: String, culpable: CampoEdp, ayuda: String, alTipo: (TipoFrontera) -> Unit, alValor: (String) -> Unit) {
+    fun frontera(titulo: Int, tag: String, tipo: TipoFrontera, valor: String, culpable: CampoEdp, ayuda: String, ayudaRobin: Int, coef: CoefRobin, alTipo: (TipoFrontera) -> Unit, alValor: (String) -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(titulo), style = MaterialTheme.typography.titleSmall)
-            chips(TipoFrontera.entries, tipo, "${tag}_tipo", { if (it == TipoFrontera.DIRICHLET) R.string.pd_dirichlet else R.string.pd_neumann }, alTipo)
-            campo(if (tipo == TipoFrontera.DIRICHLET) R.string.pd_valor_u else R.string.pd_valor_derivada, valor, tag, culpable, ayuda = ayuda, alCambiar = alValor)
+            chips(TipoFrontera.entries, tipo, "${tag}_tipo", { it.nombreRes() }, alTipo)
+            if (tipo == TipoFrontera.ROBIN) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    campo(R.string.pd_cu, coef.cu, "${tag}_cu", coef.campoCu, Modifier.weight(1f), alCambiar = coef.alCu)
+                    campo(R.string.pd_cd, coef.cd, "${tag}_cd", coef.campoCd, Modifier.weight(1f), alCambiar = coef.alCd)
+                }
+            }
+            val etiqueta = when (tipo) {
+                TipoFrontera.DIRICHLET -> R.string.pd_valor_u
+                TipoFrontera.NEUMANN -> R.string.pd_valor_derivada
+                TipoFrontera.ROBIN -> R.string.pd_valor_robin
+            }
+            campo(etiqueta, valor, tag, culpable, ayuda = if (tipo == TipoFrontera.ROBIN) stringResource(ayudaRobin) + " " + ayuda else ayuda, alCambiar = alValor)
         }
     }
     Scaffold(
@@ -162,12 +187,24 @@ fun EdpContenido(
                 if (e.tipo == TipoEdp.CALOR) campo(R.string.pd_fuente, e.fuente, "pd_fuente", CampoEdp.FUENTE, ayuda = stringResource(R.string.pd_fuente_ayuda)) { onEntrada(e.copy(fuente = it)) }
             }
             val ayudaLado = stringResource(if (es2d) R.string.pd_ayuda_lado_y else R.string.pd_ayuda_extremo)
-            frontera(if (es2d) R.string.pd_lado_izq else R.string.pd_extremo_izq, "pd_izq", e.tipoIzq, e.valorIzq, CampoEdp.VALOR_IZQ, ayudaLado, { onEntrada(e.copy(tipoIzq = it)) }) { onEntrada(e.copy(valorIzq = it)) }
-            frontera(if (es2d) R.string.pd_lado_der else R.string.pd_extremo_der, "pd_der", e.tipoDer, e.valorDer, CampoEdp.VALOR_DER, ayudaLado, { onEntrada(e.copy(tipoDer = it)) }) { onEntrada(e.copy(valorDer = it)) }
+            frontera(
+                if (es2d) R.string.pd_lado_izq else R.string.pd_extremo_izq, "pd_izq", e.tipoIzq, e.valorIzq, CampoEdp.VALOR_IZQ, ayudaLado, R.string.pd_robin_ayuda_x_inicial,
+                CoefRobin(e.cuIzq, e.cdIzq, CampoEdp.CU_IZQ, CampoEdp.CD_IZQ, { onEntrada(e.copy(cuIzq = it)) }, { onEntrada(e.copy(cdIzq = it)) }), { onEntrada(e.copy(tipoIzq = it)) },
+            ) { onEntrada(e.copy(valorIzq = it)) }
+            frontera(
+                if (es2d) R.string.pd_lado_der else R.string.pd_extremo_der, "pd_der", e.tipoDer, e.valorDer, CampoEdp.VALOR_DER, ayudaLado, R.string.pd_robin_ayuda_x_final,
+                CoefRobin(e.cuDer, e.cdDer, CampoEdp.CU_DER, CampoEdp.CD_DER, { onEntrada(e.copy(cuDer = it)) }, { onEntrada(e.copy(cdDer = it)) }), { onEntrada(e.copy(tipoDer = it)) },
+            ) { onEntrada(e.copy(valorDer = it)) }
             if (es2d) {
                 val ayudaX = stringResource(R.string.pd_ayuda_lado_x)
-                frontera(R.string.pd_lado_abajo, "pd_abajo", e.tipoAbajo, e.valorAbajo, CampoEdp.VALOR_ABAJO, ayudaX, { onEntrada(e.copy(tipoAbajo = it)) }) { onEntrada(e.copy(valorAbajo = it)) }
-                frontera(R.string.pd_lado_arriba, "pd_arriba", e.tipoArriba, e.valorArriba, CampoEdp.VALOR_ARRIBA, ayudaX, { onEntrada(e.copy(tipoArriba = it)) }) { onEntrada(e.copy(valorArriba = it)) }
+                frontera(
+                    R.string.pd_lado_abajo, "pd_abajo", e.tipoAbajo, e.valorAbajo, CampoEdp.VALOR_ABAJO, ayudaX, R.string.pd_robin_ayuda_y_inicial,
+                    CoefRobin(e.cuAbajo, e.cdAbajo, CampoEdp.CU_ABAJO, CampoEdp.CD_ABAJO, { onEntrada(e.copy(cuAbajo = it)) }, { onEntrada(e.copy(cdAbajo = it)) }), { onEntrada(e.copy(tipoAbajo = it)) },
+                ) { onEntrada(e.copy(valorAbajo = it)) }
+                frontera(
+                    R.string.pd_lado_arriba, "pd_arriba", e.tipoArriba, e.valorArriba, CampoEdp.VALOR_ARRIBA, ayudaX, R.string.pd_robin_ayuda_y_final,
+                    CoefRobin(e.cuArriba, e.cdArriba, CampoEdp.CU_ARRIBA, CampoEdp.CD_ARRIBA, { onEntrada(e.copy(cuArriba = it)) }, { onEntrada(e.copy(cdArriba = it)) }), { onEntrada(e.copy(tipoArriba = it)) },
+                ) { onEntrada(e.copy(valorArriba = it)) }
             }
 
             TituloParte(ParteFormulario.METODO)
@@ -216,12 +253,27 @@ private fun textoEstabilidad(e: EntradaEdp): String? {
     if (nx < 1 || nt < 1 || b <= a) return null
     val h = (b - a) / nx
     val dt = t / nt
+    // con Robin que disipa, el límite baja (fase 18C); unos coeficientes que aún no son números no cuentan
+    fun lado(tipo: TipoFrontera, cu: String, cd: String): Frontera {
+        val u = cu.toDoubleOrNull()
+        val d = cd.toDoubleOrNull()
+        return if (tipo == TipoFrontera.ROBIN && u != null && d != null && d != 0.0 && u.isFinite() && d.isFinite()) Frontera.Robin(u, d) { 0.0 } else Frontera.Neumann { 0.0 }
+    }
+    val factor = factorEstabilidadRobin(h, lado(e.tipoIzq, e.cuIzq, e.cdIzq), lado(e.tipoDer, e.cuDer, e.cdDer))
     return if (e.tipo == TipoEdp.CALOR) {
         val r = coef * dt / (h * h)
-        stringResource(if (e.esquema == EsquemaCalor.EXPLICITO && r > 0.5) R.string.pd_r_inestable else R.string.pd_r, corto(r))
+        when {
+            e.esquema != EsquemaCalor.EXPLICITO || r * factor <= 0.5 -> stringResource(R.string.pd_r, corto(r))
+            factor > 1 -> stringResource(R.string.pd_r_inestable_robin, corto(r), corto(0.5 / factor))
+            else -> stringResource(R.string.pd_r_inestable, corto(r))
+        }
     } else {
         val c = coef * dt / h
-        stringResource(if (c > 1) R.string.pd_courant_inestable else R.string.pd_courant, corto(c))
+        when {
+            c * c * factor <= 1 -> stringResource(R.string.pd_courant, corto(c))
+            factor > 1 -> stringResource(R.string.pd_courant_inestable_robin, corto(c), corto(1 / kotlin.math.sqrt(factor)))
+            else -> stringResource(R.string.pd_courant_inestable, corto(c))
+        }
     }
 }
 

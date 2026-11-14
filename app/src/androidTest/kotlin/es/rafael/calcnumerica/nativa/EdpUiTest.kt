@@ -70,4 +70,22 @@ class EdpUiTest {
         regla.onNodeWithTag("pd_grafica_mapa").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("pd_grafica_corte").performScrollTo().assertIsDisplayed()
     }
+
+    /** Fase 18C: Robin en un extremo, con su aviso de estabilidad del explícito y la solución con Crank–Nicolson. */
+    @Test
+    fun calorConRobinAvisaDelLimiteDelExplicitoYSeResuelve() {
+        abrir()
+        regla.onNodeWithTag("pd_ejemplo").performScrollTo().performClick()
+        regla.onNodeWithTag("pd_der_tipo_robin").performScrollTo().performClick()
+        regla.onNodeWithTag("pd_der_cu").performScrollTo().performTextReplacement("200")
+        regla.onNodeWithTag("pd_der_cd").performScrollTo().performTextReplacement("1")
+        regla.onNodeWithTag("pd_der").performScrollTo().performTextReplacement("0")
+        // explícito con r = 0,1·1600/400 = 0,4: valdría sin Robin, pero c_u/c_d = 200 con Δx = 1/40 lo baja a r ≤ 0,143
+        regla.onNodeWithTag("pd_esquema_explicito").performScrollTo().performClick()
+        regla.onNodeWithTag("pd_nt").performScrollTo().performTextReplacement("400")
+        regla.onNodeWithTag("pd_estabilidad").performScrollTo().assertTextContains("Robin", substring = true)
+        regla.onNodeWithTag("pd_esquema_crank_nicolson").performScrollTo().performClick()
+        calcular("pd_grafica_perfil")
+        regla.onNodeWithTag("pd_grafica_perfil").performScrollTo().assertIsDisplayed()
+    }
 }

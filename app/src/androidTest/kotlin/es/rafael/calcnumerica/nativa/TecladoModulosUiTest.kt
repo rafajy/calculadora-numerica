@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.geometry.Offset
@@ -223,5 +224,50 @@ class TecladoModulosUiTest {
         regla.onNodeWithTag("teclado_app_salto").performClick()
         pulsar(uno)
         assertEquals("x\n1", texto("ed_ecuaciones"))
+    }
+
+    /** Fase 18C: la tecla ′ de la barra escribe la prima de las derivadas; con ella se escribe y resuelve x'' = −x. */
+    @Test
+    fun conLaTeclaPrimaSeEscribeUnaEdoDeOrdenDosYSeResuelve() {
+        regla.onNodeWithTag("boton_modulos").performClick()
+        regla.onNodeWithTag("modulo_edo").performScrollTo().performClick()
+        regla.onNodeWithTag("ed_ecuaciones").performScrollTo().performClick()
+        regla.waitUntil(5_000) { hay("teclado_app_prima") }
+        val menos = 4 to 4
+        val igual = 6 to 4
+        pulsar(limpiar, equis)
+        regla.onNodeWithTag("teclado_app_prima").performClick()
+        regla.onNodeWithTag("teclado_app_prima").performClick()
+        pulsar(igual, menos, equis)
+        assertEquals("x''=−x", texto("ed_ecuaciones"))
+        // en un campo sin derivadas (las condiciones iniciales) no hay tecla ′
+        regla.onNodeWithTag("ed_iniciales").performScrollTo().performClick()
+        regla.waitForIdle()
+        assertTrue(enfocado("ed_iniciales"))
+        assertFalse("la tecla ′ sale en un campo sin derivadas", hay("teclado_app_prima"))
+        regla.onNodeWithTag("teclado_app_ocultar").performClick()
+        regla.waitForIdle()
+        // x(0) = 1, x′(0) = 0 hasta t = π
+        regla.onNodeWithTag("ed_iniciales").performScrollTo().performTextReplacement("1, 0")
+        regla.onNodeWithTag("ed_t0").performScrollTo().performTextReplacement("0")
+        regla.onNodeWithTag("ed_t1").performScrollTo().performTextReplacement("pi")
+        regla.onNodeWithTag("ed_calcular").performScrollTo().performClick()
+        regla.waitUntil(30_000) { hay("tarjeta_resultado_ed") || hay("ed_error_entrada") }
+        assertFalse("error de entrada con x''=−x", hay("ed_error_entrada"))
+    }
+
+    /** La tecla ′ también en g(t, y, y′) del disparo de Contorno. */
+    @Test
+    fun laTeclaPrimaSaleEnGDelDisparoDeContorno() {
+        regla.onNodeWithTag("boton_modulos").performClick()
+        regla.onNodeWithTag("modulo_contorno").performScrollTo().performClick()
+        regla.waitForIdle()
+        if (!hay("ct_g")) regla.onNodeWithTag("ct_metodo_bvp_disparo").performScrollTo().performClick()
+        regla.onNodeWithTag("ct_g").performScrollTo().performClick()
+        regla.waitUntil(5_000) { hay("teclado_app_prima") }
+        pulsar(limpiar)
+        regla.onNodeWithTag("teclado_app_prima").performClick()
+        regla.waitForIdle()
+        assertEquals("'", texto("ct_g"))
     }
 }

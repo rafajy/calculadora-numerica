@@ -1716,6 +1716,8 @@
     <string name="teclado_app_volver">⌨ App</string>
     <string name="teclado_app_salto">↵</string>
     <string name="teclado_app_salto_desc">Salto de línea</string>
+    <string name="teclado_app_prima">′</string>
+    <string name="teclado_app_prima_desc">Prima (derivada: y′)</string>
     <string name="teclado_app_siguiente">Siguiente</string>
     <string name="teclado_app_ocultar">Ocultar</string>
     <string name="aj_tamano_alternativas">Tamaño de las alternativas</string>
@@ -1950,6 +1952,22 @@
     <string name="pd_neumann">Neumann (derivada)</string>
     <string name="pd_valor_u">u =</string>
     <string name="pd_valor_derivada">Derivada respecto al eje =</string>
+    <string name="pd_robin">Robin (mixta)</string>
+    <string name="pd_cu">c_u</string>
+    <string name="pd_cd">c_d</string>
+    <string name="pd_valor_robin">g =</string>
+    <string name="pd_robin_ayuda_x_inicial">c_u·u + c_d·∂u/∂x = g, con la derivada respecto a x (no la normal exterior). Con c_u/c_d &lt; 0 este borde disipa; con c_d = 0 es Dirichlet y con c_u = 0, Neumann.</string>
+    <string name="pd_robin_ayuda_x_final">c_u·u + c_d·∂u/∂x = g, con la derivada respecto a x (no la normal exterior). Con c_u/c_d &gt; 0 este borde disipa; con c_d = 0 es Dirichlet y con c_u = 0, Neumann.</string>
+    <string name="pd_robin_ayuda_y_inicial">c_u·u + c_d·∂u/∂y = g, con la derivada respecto a y (no la normal exterior). Con c_u/c_d &lt; 0 este borde disipa; con c_d = 0 es Dirichlet y con c_u = 0, Neumann.</string>
+    <string name="pd_robin_ayuda_y_final">c_u·u + c_d·∂u/∂y = g, con la derivada respecto a y (no la normal exterior). Con c_u/c_d &gt; 0 este borde disipa; con c_d = 0 es Dirichlet y con c_u = 0, Neumann.</string>
+    <string name="pd_campo_cu_izq">c_u de la izquierda</string>
+    <string name="pd_campo_cd_izq">c_d de la izquierda</string>
+    <string name="pd_campo_cu_der">c_u de la derecha</string>
+    <string name="pd_campo_cd_der">c_d de la derecha</string>
+    <string name="pd_campo_cu_abajo">c_u de abajo</string>
+    <string name="pd_campo_cd_abajo">c_d de abajo</string>
+    <string name="pd_campo_cu_arriba">c_u de arriba</string>
+    <string name="pd_campo_cd_arriba">c_d de arriba</string>
     <string name="pd_ayuda_extremo">Función de t (o una constante).</string>
     <string name="pd_ayuda_lado_y">Función de y (o una constante). Neumann da ∂u/∂x.</string>
     <string name="pd_ayuda_lado_x">Función de x (o una constante). Neumann da ∂u/∂y.</string>
@@ -1960,13 +1978,15 @@
     <string name="pd_ayuda_implicito">θ = 1 (Euler implícito): un sistema tridiagonal por paso; estable con cualquier Δt. Orden 1 en t y 2 en x.</string>
     <string name="pd_ayuda_cn">θ = ½: estable con cualquier Δt y de orden 2 en t y en x. Con r grande puede oscilar al principio si el dato inicial tiene esquinas.</string>
     <string name="pd_ayuda_onda">Salto de rana, centrado en x y en t (orden 2). Estable si el número de Courant C = c·Δt/Δx ≤ 1; con C = 1 es exacto en los nodos.</string>
-    <string name="pd_ayuda_poisson">Fórmula de 5 puntos (orden 2) y gradiente conjugado con IC(0). Neumann con punto fantasma. Con Neumann en los cuatro lados la solución no es única.</string>
+    <string name="pd_ayuda_poisson">Fórmula de 5 puntos (orden 2) y gradiente conjugado con IC(0). Neumann y Robin con punto fantasma. Con Neumann en los cuatro lados la solución no es única; un lado de Robin o de Dirichlet la fija.</string>
     <string name="pd_nx">Intervalos en x</string>
     <string name="pd_ny">Intervalos en y</string>
     <string name="pd_nt">Pasos de tiempo</string>
     <string name="pd_r">r = α·Δt/Δx² = %1$s</string>
     <string name="pd_r_inestable">r = α·Δt/Δx² = %1$s &gt; ½: el explícito será inestable; aumente los pasos de tiempo.</string>
     <string name="pd_courant">Número de Courant C = c·Δt/Δx = %1$s</string>
+    <string name="pd_r_inestable_robin">r = α·Δt/Δx² = %1$s: con la condición de Robin el explícito exige r ≤ %2$s; aumente los pasos de tiempo.</string>
+    <string name="pd_courant_inestable_robin">Número de Courant C = c·Δt/Δx = %1$s: con la condición de Robin el salto de rana exige C ≤ %2$s; aumente los pasos de tiempo.</string>
     <string name="pd_courant_inestable">Número de Courant C = c·Δt/Δx = %1$s &gt; 1: el salto de rana será inestable; aumente los pasos de tiempo.</string>
     <string name="pd_resumen_calor">r = α·Δt/Δx² = %1$s · pasos de tiempo: %2$d · intervalos en x: %3$d</string>
     <string name="pd_resumen_onda">Courant C = %1$s · pasos de tiempo: %2$d · intervalos en x: %3$d</string>

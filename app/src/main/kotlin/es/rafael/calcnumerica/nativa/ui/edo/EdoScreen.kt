@@ -110,7 +110,8 @@ fun EdoContenido(
         CampoTexto(
             etiqueta = stringResource(etiqueta), valor = valor, etiquetaTest = tag, modifier = mod,
             mensajeError = error?.takeIf { it.campo == culpable }?.let { textoDelError(it) }, etiquetaError = "ed_error_entrada",
-            ayuda = ayuda, lineas = lineas, alCambiar = alCambiar,
+            // fase 18C: la tecla ′ en los campos donde se escriben derivadas
+            ayuda = ayuda, lineas = lineas, prima = culpable == CampoEdo.ECUACIONES || culpable == CampoEdo.EVENTO, alCambiar = alCambiar,
         )
     }
     Scaffold(

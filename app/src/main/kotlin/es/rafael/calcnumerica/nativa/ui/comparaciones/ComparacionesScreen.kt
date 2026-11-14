@@ -98,7 +98,8 @@ fun ComparacionesContenido(
     fun campo(culpable: CampoCmp, valor: String, mod: Modifier = Modifier, etiqueta: Int = culpable.nombre, ayuda: String? = null, alCambiar: (String) -> Unit) {
         CampoTexto(
             etiqueta = stringResource(etiqueta), valor = valor, etiquetaTest = "cp_${culpable.name.lowercase()}", modifier = mod, ayuda = ayuda,
-            mensajeError = error?.takeIf { it.campo == culpable }?.let { textoDelError(it) }, etiquetaError = "cp_error_entrada", alCambiar = alCambiar,
+            mensajeError = error?.takeIf { it.campo == culpable }?.let { textoDelError(it) }, etiquetaError = "cp_error_entrada",
+            prima = culpable == CampoCmp.ECUACION, alCambiar = alCambiar, // fase 18C: la tecla ′ en la ecuación de la EDO
         )
     }
     Scaffold(

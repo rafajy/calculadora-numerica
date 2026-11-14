@@ -45,8 +45,8 @@ class ControlTecladoAppTest {
     }
 
     /** Un campo de prueba: guarda lo que se le escribe. */
-    private class Campo(var valor: TextoConSeleccion = TextoConSeleccion("", 0, 0), variasLineas: Boolean = false) {
-        val destino = DestinoTeclado(variasLineas, leer = { valor }, escribir = { valor = it })
+    private class Campo(var valor: TextoConSeleccion = TextoConSeleccion("", 0, 0), variasLineas: Boolean = false, prima: Boolean = false) {
+        val destino = DestinoTeclado(variasLineas, leer = { valor }, escribir = { valor = it }, prima = prima)
     }
 
     @Test
@@ -127,5 +127,26 @@ class ControlTecladoAppTest {
         assertTrue(control.admiteSaltoDeLinea)
         control.saltoDeLinea()
         assertEquals("a\n", varias.valor.texto)
+    }
+
+    /** Fase 18C: la tecla prima, solo en los campos donde se escribe una derivada (EDO, contorno). */
+    @Test
+    fun `la prima solo en los campos que la admiten`() {
+        val control = ControlTecladoApp()
+        val raiz = Campo(TextoConSeleccion("x", 1, 1))
+        val edo = Campo(TextoConSeleccion("y = -y", 1, 1), variasLineas = true, prima = true)
+        control.enfocado(raiz.destino)
+        assertFalse(control.admitePrima)
+        control.prima()
+        assertEquals("x", raiz.valor.texto)
+        control.enfocado(edo.destino)
+        assertTrue(control.admitePrima)
+        control.prima()
+        control.prima()
+        assertEquals("y'' = -y", edo.valor.texto)
+        assertEquals(3, edo.valor.inicio)
+        // con el teclado de Android pedido para ese campo, la barra no la ofrece
+        control.usarAndroid()
+        assertFalse(control.admitePrima)
     }
 }
