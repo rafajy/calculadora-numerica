@@ -38,6 +38,8 @@ object Analiticidad {
     internal val NO_ANALITICAS: Set<String> = setOf(
         "abs", "sign", "floor", "ceil", "trunc", "round", "mod", "rem", "max", "min", "hypot", "atan2",
         "re", "im", "conj", "arg", "fact", "nCr", "nPr",
+        // fase 19A: métodos numéricos reales (no admiten un argumento complejo)
+        "solve", "integral", "deriv",
     )
 
     /** Necesitan vectores o matrices (álgebra lineal, polinomios como vectores de coeficientes): no son funciones reales de variable real. */

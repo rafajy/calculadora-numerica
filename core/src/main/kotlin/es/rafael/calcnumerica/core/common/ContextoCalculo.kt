@@ -122,7 +122,28 @@ fun interface Trabajo<out V : ConSalidas> {
  * Ejecuta [trabajo] convirtiendo cancelación, límites, falta de memoria y fallos inesperados en un
  * [Resultado.Fallo] tipado. Nada escapa como excepción.
  */
-fun <V : ConSalidas> ejecutarProtegido(trabajo: Trabajo<V>, ctx: ContextoCalculo): Resultado<V> =
+fun <V : ConSalidas> ejecutarProtegido(trabajo: Trabajo<V>, ctx: ContextoCalculo): Resultado<V> {
+    val anterior = ContextoActual.local.get()
+    ContextoActual.local.set(ctx)
+    try {
+        return ejecutarSinContexto(trabajo, ctx)
+    } finally {
+        ContextoActual.local.set(anterior)
+    }
+}
+
+/**
+ * El [ContextoCalculo] del trabajo que se está ejecutando en este hilo (fase 19A), o `null` fuera de [ejecutarProtegido]. Lo usan los métodos
+ * numéricos escritos dentro de una expresión compilada (`integral(…)` en una función que se dibuja o se optimiza): la función compilada no recibe
+ * contexto, y así sus evaluaciones cuentan y se cancelan con las del trabajo que la llama.
+ */
+object ContextoActual {
+    internal val local = ThreadLocal<ContextoCalculo?>()
+
+    fun obtener(): ContextoCalculo? = local.get()
+}
+
+private fun <V : ConSalidas> ejecutarSinContexto(trabajo: Trabajo<V>, ctx: ContextoCalculo): Resultado<V> =
     try {
         trabajo.ejecutar(ctx)
     } catch (e: InterrupcionCalculo) {

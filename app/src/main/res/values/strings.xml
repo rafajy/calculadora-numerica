@@ -77,6 +77,7 @@
 
     <!-- Resultado en formato común -->
     <string name="res_exacto">Exacto: %1$s</string>
+    <string name="res_estimacion">± %1$s · %2$s</string>
     <string name="res_error_estimado">Error estimado: absoluto %1$s, relativo %2$s (%3$s)</string>
     <string name="res_residuo">Residuo: %1$s</string>
     <string name="res_sin_dato">no disponible</string>
@@ -209,6 +210,7 @@
     <string name="familia_estadistica">Estadística</string>
     <string name="pestana_estadistica">Estad.</string>
     <string name="grupo_series">Sumas y series</string>
+    <string name="grupo_metodos">Métodos numéricos</string>
     <string name="mod_optimizacion">Optimización</string>
     <string name="mod_edo">Ecuaciones diferenciales (EDO)</string>
     <string name="mod_contorno">Problemas de contorno</string>
@@ -1623,6 +1625,9 @@
     <string name="fn_poisscdf">Poisson de media λ: P(X ≤ k)</string>
     <string name="fn_sum">Suma de expr para k = desde…hasta (hasta puede ser inf: serie infinita acelerada)</string>
     <string name="fn_prod">Producto de expr para k = desde…hasta</string>
+    <string name="fn_solve">Raíz de expr = 0 en [a, b] (TOMS 748, necesita cambio de signo) o desde x0 (método automático protegido)</string>
+    <string name="fn_integral">Integral de expr para x de a a b (Gauss–Kronrod adaptativo; a o b pueden ser -inf o inf)</string>
+    <string name="fn_deriv">Derivada de orden n (1 a 4; por omisión 1) de expr en x0 (diferencias centradas con Richardson)</string>
     <string name="fn_pi">El número π</string>
     <string name="fn_e">El número e, base de los logaritmos neperianos</string>
     <string name="fn_i">La unidad imaginaria</string>

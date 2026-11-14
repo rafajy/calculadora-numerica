@@ -69,6 +69,24 @@
       ]
     },
     {
+      "id": "metodos",
+      "titulo": "Métodos numéricos en la calculadora",
+      "parrafos": [
+        "solve, integral y deriv resuelven en la propia calculadora, con la misma forma que sum: el 2.º argumento es el nombre de la variable, que solo vale dentro (no cambia una variable del proyecto con el mismo nombre).",
+        "solve(expr, x, a, b) da la raíz de expr = 0 en [a, b] con TOMS 748, que necesita un cambio de signo; solve(expr, x, x0) la busca desde un punto con el método automático protegido. integral(expr, x, a, b) usa Gauss–Kronrod adaptativo, y a o b pueden ser -inf o inf. deriv(expr, x, x0) es la derivada en x0, y deriv(expr, x, x0, n) la de orden n (de 1 a 4), con diferencias centradas y extrapolación de Richardson.",
+        "Debajo del resultado se ve su error estimado y el método («± 1,1e-16 · Gauss-Kronrod adaptativo»). Si el método no converge, sale un error que dice por qué (no hay cambio de signo, la función no está definida, la integral diverge, f no es derivable en el punto), nunca un número dudoso.",
+        "Se pueden anidar y usar dentro de funciones: integral(integral(x*y, y, 0, x), x, 0, 1), o f(a) = integral(exp(-a*t^2), t, 0, 1), que después se dibuja o se usa en los módulos como cualquier otra función. Para tablas de iteraciones, comparar métodos o elegir tolerancias están los módulos Raíces, Derivadas e Integrales."
+      ],
+      "ejemplos": [
+        { "entrada": "solve(x^3-2x-5, x, 2, 3)", "esperado": "2,0945514815423265" },
+        { "entrada": "solve(cos(x)-x, x, 1)", "esperado": "0,7390851332151607" },
+        { "entrada": "integral(exp(-x^2), x, 0, 1)", "esperado": "0,7468241328124271" },
+        { "entrada": "integral(1/(1+x^2), x, -inf, inf)", "esperado": "3,141592653589793" },
+        { "entrada": "deriv(sin(x), x, 0)", "esperado": "1" },
+        { "entrada": "integral(integral(x*y, y, 0, x), x, 0, 1)", "esperado": "0,125" }
+      ]
+    },
+    {
       "id": "exactos",
       "titulo": "Valores exactos",
       "parrafos": [

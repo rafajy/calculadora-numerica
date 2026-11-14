@@ -35,8 +35,8 @@ internal object Funciones {
     fun existe(nombre: String): Boolean = nombre in tabla
     fun nombres(): Set<String> = tabla.keys
 
-    /** Las funciones añadidas en la fase 17, además de las 46 de SPEC §3. */
-    val AMPLIACIONES: Set<String> get() = FuncionesPolinomios.NOMBRES + FuncionesEstadistica.NOMBRES + FuncionesSeries.NOMBRES
+    /** Las funciones añadidas en las fases 17 y 19, además de las 46 de SPEC §3. */
+    val AMPLIACIONES: Set<String> get() = FuncionesPolinomios.NOMBRES + FuncionesEstadistica.NOMBRES + FuncionesSeries.NOMBRES + FuncionesMetodos.NOMBRES
 
     private fun plural(k: Int) = if (k == 1) "1 argumento" else "$k argumentos"
 
@@ -491,6 +491,7 @@ internal object Funciones {
         FuncionesPolinomios.anadir(m)
         FuncionesEstadistica.anadir(m)
         FuncionesSeries.anadir(m)
+        FuncionesMetodos.anadir(m)
         return m
     }
 }

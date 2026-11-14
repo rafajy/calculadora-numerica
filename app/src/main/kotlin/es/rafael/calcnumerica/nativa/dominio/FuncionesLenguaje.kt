@@ -15,6 +15,8 @@ enum class GrupoFuncion(@StringRes val nombre: Int) {
     POLINOMIOS(R.string.familia_polinomios),
     ESTADISTICA(R.string.familia_estadistica),
     SERIES(R.string.grupo_series),
+    /** Fase 19A: solve, integral y deriv (solo en «Todas f(x)»). */
+    METODOS(R.string.grupo_metodos),
     CONSTANTES(R.string.grupo_constantes),
     FISICA(R.string.familia_fisica),
 }
@@ -109,6 +111,10 @@ object FuncionesLenguaje {
         // fase 17D: el 2.º argumento es el nombre del índice
         f("sum", GrupoFuncion.SERIES, "sum(expr, k, desde, hasta)", R.string.fn_sum, "sum(k^2, k, 1, 10)", "385"),
         f("prod", GrupoFuncion.SERIES, "prod(expr, k, desde, hasta)", R.string.fn_prod, "prod(k, k, 1, 5)", "120"),
+        // fase 19A: métodos numéricos; el 2.º argumento es el nombre de la variable
+        f("solve", GrupoFuncion.METODOS, "solve(expr, x, a, b) · solve(expr, x, x0)", R.string.fn_solve, "solve(x^3-2x-5, x, 2, 3)", "2,0945514815423265"),
+        f("integral", GrupoFuncion.METODOS, "integral(expr, x, a, b)", R.string.fn_integral, "integral(1/(1+x^2), x, -inf, inf)", "3,141592653589793"),
+        f("deriv", GrupoFuncion.METODOS, "deriv(expr, x, x0) · deriv(expr, x, x0, n)", R.string.fn_deriv, "deriv(sin(x), x, 0)", "1"),
         FuncionLenguaje("pi", GrupoFuncion.CONSTANTES, "pi · π", R.string.fn_pi, "pi", "3,141592653589793", insertar = "π"),
         FuncionLenguaje("e", GrupoFuncion.CONSTANTES, "e", R.string.fn_e, "e", "2,718281828459045", insertar = "e"),
         FuncionLenguaje("i", GrupoFuncion.CONSTANTES, "i", R.string.fn_i, "i^2", "-1", insertar = "i"),

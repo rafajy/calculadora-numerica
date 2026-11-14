@@ -168,10 +168,11 @@ internal class Evaluador(
             }
             return llamarUsuario(f, n.args.map { evaluar(it) }, n.pos)
         }
-        n.indiceLigado()?.let { k -> return sumatorio(n, k) }
+        n.indiceLigado()?.let { k -> return if (nombre in FuncionesMetodos.NOMBRES) metodo(n, k) else sumatorio(n, k) }
         if ((nombre == "sum" || nombre == "prod") && n.args.size == 4) {
             falla(n.args[1].pos, "«$nombre»: el 2.º argumento es el NOMBRE del índice, como en $nombre(k^2, k, 1, 10)")
         }
+        if (FuncionesMetodos.admite(nombre, n.args.size)) falla(n.args[1].pos, FuncionesMetodos.errorNombre(nombre))
         Funciones.buscar(nombre)?.let { f ->
             Funciones.comprobarAridad(f, n.args.size, n.pos)
             val args = n.args.map { Magnitudes.normalizar(evaluar(it), ajustes.modoAngulo) }
@@ -259,6 +260,60 @@ internal class Evaluador(
             }
         }
         return if (real) Valor.Escalar(Mat.finito(s + c, n.pos)) else general!!
+    }
+
+    // ---------- solve, integral y deriv (fase 19A) ----------
+
+    /** Lo que dio el último método de la sentencia (el más externo termina el último): el intérprete lo usa para el error estimado. */
+    var ultimaSalidaMetodo: SalidaMetodo? = null
+        private set
+
+    /** Un límite o punto de un método: un número real; en `integral`, también `inf` o `-inf`. */
+    private fun numeroDeMetodo(n: Nodo, nombre: String, que: String, infinito: Boolean): Double {
+        if (infinito) FuncionesMetodos.infinito(n, ::esConocido)?.let { return it }
+        val v = Magnitudes.normalizar(evaluar(n), ajustes.modoAngulo)
+        val x = (v as? Valor.Escalar)?.valor ?: falla(n.pos, "«$nombre»: $que debe ser un número real, no ${Tipos.nombre(v)}")
+        if (!x.isFinite()) falla(n.pos, "«$nombre»: $que debe ser un número finito")
+        return x
+    }
+
+    /**
+     * `solve`, `integral` o `deriv` con la variable ligada [k]: la expresión se evalúa con k valiendo cada punto que pide el método (además de los
+     * locales que ya hubiera) y debe dar un número real; si no, el método la trata como no definida en ese punto.
+     */
+    private fun metodo(n: Llamada, k: String): Valor {
+        val nombre = n.nombre
+        if (Nombres.esConstante(k) || Nombres.esDeSesion(k) || k == "inf") falla(n.args[1].pos, "«$k» no puede ser la variable de «$nombre»")
+        val que = when (nombre) {
+            "solve" -> if (n.args.size == 4) listOf("el extremo a", "el extremo b") else listOf("el punto inicial")
+            "integral" -> listOf("el límite inferior", "el límite superior")
+            else -> if (n.args.size == 4) listOf("el punto", "el orden") else listOf("el punto")
+        }
+        val numeros = DoubleArray(n.args.size - 2) { j -> numeroDeMetodo(n.args[j + 2], nombre, que[j], nombre == "integral") }
+        val cuerpo = n.args[0]
+        // un error de la expresión (un nombre que no existe…) se da tal cual si el método falla por él
+        var primerError: ErrorNumerico? = null
+        val guardados = locales
+        val f = es.rafael.calcnumerica.core.roots.FuncionEscalar { x ->
+            locales = guardados + (k to Valor.Escalar(x))
+            try {
+                (Magnitudes.normalizar(evaluar(cuerpo), ajustes.modoAngulo) as? Valor.Escalar)?.valor ?: Double.NaN
+            } catch (e: ErrorEvaluacion) {
+                if (primerError == null) primerError = e.error
+                Double.NaN
+            } finally {
+                locales = guardados
+            }
+        }
+        val (salida, fallo) = FuncionesMetodos.calcular(nombre, f, numeros, ctx)
+        if (salida == null) {
+            // un nombre que no existe o una expresión mal escrita se dicen tal cual; un punto fuera del dominio, con el mensaje del método
+            val e = primerError
+            if (fallo!!.noDefinida && (e is ErrorNumerico.NombreNoDefinido || e is ErrorNumerico.DependenciaCircular)) throw ErrorEvaluacion(e)
+            falla(n.pos, "«$nombre»: ${fallo.texto}")
+        }
+        ultimaSalidaMetodo = salida
+        return Valor.Escalar(Mat.finito(salida.valor, n.pos))
     }
 
     /** `x(2)` con `x` variable: es el producto x·2. */

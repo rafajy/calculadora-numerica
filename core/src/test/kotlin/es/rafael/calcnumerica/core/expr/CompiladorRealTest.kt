@@ -130,7 +130,7 @@ class CompiladorRealTest {
             val f = Funciones.buscar(nombre)!!
             val argumentos = (1..maxOf(f.minArgs, 1)).joinToString(",") { "0.5" }
             val r = CompiladorReal.compilar("$nombre($argumentos)", emptyList())
-            if (nombre in matrices || nombre == "sum" || nombre == "prod") { // sum y prod piden un índice: se prueban en SumasEnLenguajeTest
+            if (nombre in matrices || nombre == "sum" || nombre == "prod" || nombre in FuncionesMetodos.NOMBRES) { // sum, prod y los métodos piden un nombre de variable: se prueban en SumasEnLenguajeTest y MetodosEnExpresionTest
                 assertIs<Analizado.Error>(r, nombre)
             } else {
                 val fr = (assertIs<Analizado.Ok<FuncionReal>>(r, nombre)).valor

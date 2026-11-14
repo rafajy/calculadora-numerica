@@ -45,7 +45,8 @@ class DisposicionTecladoTest {
             val teclas = FamiliaTeclas.entries.flatMap { DisposicionTeclado.filas(it, alternativas = alternativas).flatten() }.flatMap { listOfNotNull(it, it.alternativa) }
             val funciones = teclas.mapNotNull { it.funcion }.toSet()
             val faltan = es.rafael.calcnumerica.nativa.dominio.FuncionesLenguaje.TODAS
-                .filter { it.grupo != es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.CONSTANTES && it.grupo != es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.FISICA }
+                // los métodos numéricos (fase 19A) están solo en «Todas f(x)», como pide el plan
+                .filter { it.grupo !in setOf(es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.CONSTANTES, es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.FISICA, es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.METODOS) }
                 .map { it.nombre }.filter { it !in funciones }
             assertTrue("funciones sin tecla (alternativas = $alternativas): $faltan", faltan.isEmpty())
             // y las constantes: π y e entre las fijas, i en Complejos o como alternativa de π

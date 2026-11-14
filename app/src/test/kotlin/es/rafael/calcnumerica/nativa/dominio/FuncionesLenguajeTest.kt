@@ -36,6 +36,12 @@ class FuncionesLenguajeTest {
     }
 
     @Test
+    fun losMetodosNumericosTienenSuGrupo() {
+        // fase 19A: solve, integral y deriv, en «Todas f(x)» → «Métodos numéricos»
+        assertEquals(listOf("solve", "integral", "deriv"), FuncionesLenguaje.de(GrupoFuncion.METODOS).map { it.nombre })
+    }
+
+    @Test
     fun cadaGrupoTieneFuncionesYLasFuncionesSeInsertanConParentesis() {
         for (g in GrupoFuncion.entries) assertTrue("$g vacío", FuncionesLenguaje.de(g).isNotEmpty())
         for (f in FuncionesLenguaje.TODAS.filter { it.grupo != GrupoFuncion.CONSTANTES && it.grupo != GrupoFuncion.FISICA }) assertEquals("${f.nombre}(", f.insertar)

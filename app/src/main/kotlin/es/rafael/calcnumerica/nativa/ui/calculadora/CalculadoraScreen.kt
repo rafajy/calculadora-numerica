@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.calculadora
 
+import es.rafael.calcnumerica.nativa.ui.conCifras
+import es.rafael.calcnumerica.nativa.ui.nombreRes
 import es.rafael.calcnumerica.nativa.ui.teclado.PaletaFunciones
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material3.LocalContentColor
@@ -389,7 +391,7 @@ private fun ZonaSalida(estado: EstadoCalculadora, acciones: AccionesCalculadora,
             }
         }
         when (estado.modo) {
-            ModoCalculadora.SIMPLE -> estado.salidaSimple?.let { SalidaSimple(it, acciones.guardar != null, onGuardar) }
+            ModoCalculadora.SIMPLE -> estado.salidaSimple?.let { SalidaSimple(it, estado.estimacionSimple, acciones.guardar != null, onGuardar) }
             ModoCalculadora.HISTORIAL -> for (entrada in estado.historial) EntradaVista(entrada, acciones.onInsertarSesion, onGuardar)
         }
         estado.error?.let { ErrorDeCalculo(it) }
@@ -397,7 +399,7 @@ private fun ZonaSalida(estado: EstadoCalculadora, acciones: AccionesCalculadora,
 }
 
 @Composable
-private fun SalidaSimple(valor: Valor, puedeGuardar: Boolean, onGuardar: (Valor) -> Unit) {
+private fun SalidaSimple(valor: Valor, estimacion: Estimacion?, puedeGuardar: Boolean, onGuardar: (Valor) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(end = 4.dp), horizontalAlignment = androidx.compose.ui.Alignment.End) {
         Text(
             valor.comoTexto(),
@@ -408,10 +410,24 @@ private fun SalidaSimple(valor: Valor, puedeGuardar: Boolean, onGuardar: (Valor)
         valor.exactoComoTexto()?.let {
             Text(stringResource(R.string.res_exacto, it), style = EstiloNumerico, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("salida_exacta"))
         }
+        estimacion?.let { TextoEstimacion(it, EstiloNumerico, "salida_estimacion") }
         if (puedeGuardar && valor !is Valor.FuncionDefinida) {
             TextButton(onClick = { onGuardar(valor) }, modifier = Modifier.testTag("boton_guardar_salida")) { Text(stringResource(R.string.guardar_boton)) }
         }
     }
+}
+
+/** Fase 19A: «± 3,1e-15 · TOMS 748» bajo un resultado de `solve`, `integral` o `deriv` (sin el «±» si el método no da error estimado). */
+@Composable
+private fun TextoEstimacion(e: Estimacion, estilo: androidx.compose.ui.text.TextStyle, etiqueta: String) {
+    val metodo = stringResource(e.metodo.nombreRes())
+    Text(
+        e.errorAbsoluto?.let { stringResource(R.string.res_estimacion, it.conCifras(2), metodo) } ?: metodo,
+        style = estilo,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.End,
+        modifier = Modifier.testTag(etiqueta),
+    )
 }
 
 /** Expresiones y resultados del historial, con la misma letra y pequeña: cabe más información en pantalla. */
@@ -439,6 +455,7 @@ private fun EntradaVista(entrada: EntradaHistorial, onInsertar: (Int) -> Unit, o
             textAlign = TextAlign.End,
             modifier = Modifier.testTag(if (k != null) "historial_e$k" else "historial_valor"),
         )
+        entrada.estimacion?.let { TextoEstimacion(it, EstiloNumerico.copy(fontSize = TAMANO_HISTORIAL), "historial_estimacion_${k ?: "f"}") }
     }
 }
 

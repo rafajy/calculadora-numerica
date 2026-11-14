@@ -103,8 +103,9 @@ class NavegacionUiTest {
 
     @Test
     fun loDeNivelesSuperioresSeVeAparteYLaAyudaSeAbreEnSuSeccion() {
-        buscar("toms")
-        assertTrue("con nivel Simple, TOMS 748 no sale de entrada", !existe("bus_resultado_0"))
+        // Filon (no TOMS 748, que desde la fase 19A también nombran solve y su sección de la Ayuda, visibles en Simple)
+        buscar("filon")
+        assertTrue("con nivel Simple, Filon no sale de entrada", !existe("bus_resultado_0"))
         regla.onNodeWithTag("bus_mas_niveles").performClick()
         regla.onNodeWithTag("bus_resultado_0").assertIsDisplayed()
         // una sección de la Ayuda

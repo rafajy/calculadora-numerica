@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -86,6 +87,27 @@ class TecladoPropioUiTest {
         regla.onNodeWithTag("boton_calcular_arriba").performClick()
         regla.waitUntil(5_000) { regla.onAllNodesWithTag("texto_error_expr").fetchSemanticsNodes().isEmpty() && regla.onAllNodesWithTag("editor_texto").fetchSemanticsNodes().isNotEmpty() }
         assertTrue("la matriz no da error", regla.onAllNodesWithTag("texto_error_expr").fetchSemanticsNodes().isEmpty())
+    }
+
+    /**
+     * Fase 19A: `integral` se elige en «Todas f(x)» → «Métodos numéricos», el resto se escribe con ABC y, al calcular, el error estimado y el
+     * método salen debajo del resultado.
+     */
+    @Test
+    fun unaIntegralSeEligeEnMetodosYMuestraSuErrorEstimado() {
+        regla.onNodeWithTag("familia_todas").performClick()
+        regla.onNodeWithTag("paleta_grupo_metodos").performClick()
+        assertTrue("con el grupo Métodos salen solve, integral y deriv", existe("paleta_fn_solve") && existe("paleta_fn_deriv") && !existe("paleta_fn_sin"))
+        regla.onNodeWithTag("paleta_fn_integral").performScrollTo().performClick()
+        regla.onNodeWithTag("editor_texto").assertTextEquals("integral(")
+        regla.onNodeWithTag("familia_abc").performClick()
+        for (c in "exp(−x^2), x, 0, 1)") tecla(FamiliaTeclas.ABC, c.toString())
+        regla.onNodeWithTag("editor_texto").assertTextEquals("integral(exp(−x^2), x, 0, 1)")
+        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.waitUntil(10_000) { existe("salida_estimacion") }
+        regla.onNodeWithTag("salida_simple").assertTextContains("0,746824132812427", substring = true)
+        regla.onNodeWithTag("salida_estimacion", useUnmergedTree = true).assertTextContains("±", substring = true)
+        regla.onNodeWithTag("salida_estimacion", useUnmergedTree = true).assertTextContains("Gauss", substring = true)
     }
 
     private fun etiqueta(i: Int, j: Int) = regla.onNodeWithTag("tecla_${i}_${j}_texto", useUnmergedTree = true)

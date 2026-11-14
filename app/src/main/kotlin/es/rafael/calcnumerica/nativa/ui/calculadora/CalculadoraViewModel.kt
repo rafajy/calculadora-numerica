@@ -36,7 +36,16 @@ import kotlinx.coroutines.withContext
 enum class ModoCalculadora { SIMPLE, HISTORIAL }
 
 /** Una línea del historial: la expresión (`null` si es un resultado traído del modo simple) y su resultado `eN` (`null` si no es un resultado, p. ej. definir `f(x)=…`). */
-data class EntradaHistorial(val expresion: String?, val valor: Valor, val k: Int?)
+data class EntradaHistorial(val expresion: String?, val valor: Valor, val k: Int?, val estimacion: Estimacion? = null)
+
+/** Fase 19A: el error estimado y el método de un resultado que es un `solve`, `integral` o `deriv`. */
+data class Estimacion(val errorAbsoluto: Double?, val metodo: es.rafael.calcnumerica.core.common.MetodoId) {
+    companion object {
+        /** La del resultado, si lo calculó un método (no la simple evaluación de una expresión). */
+        fun de(r: Resultado.Exito<*>): Estimacion? =
+            if (r.metodo == es.rafael.calcnumerica.core.common.MetodoId.EVALUAR_EXPRESION) null else Estimacion(r.errorEstimado?.absoluto, r.metodo)
+    }
+}
 
 /** Todo lo que la pantalla de la calculadora necesita pintar. */
 data class EstadoCalculadora(
@@ -50,6 +59,8 @@ data class EstadoCalculadora(
     val modo: ModoCalculadora = ModoCalculadora.SIMPLE,
     /** Modo simple: el resultado que queda en pantalla. */
     val salidaSimple: Valor? = null,
+    /** Fase 19A: el error estimado y el método de [salidaSimple], si es un `solve`, `integral` o `deriv`. */
+    val estimacionSimple: Estimacion? = null,
     /** Modo historial: las expresiones calculadas con sus resultados (no persistente). */
     val historial: List<EntradaHistorial> = emptyList(),
     /** El último error (con el texto tal como se evaluó, para señalar el carácter); se borra al editar. */
@@ -111,7 +122,7 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
                 visto = p.id
                 if (cambio) pendienteSimple = false
                 _estado.update {
-                    if (cambio) it.copy(historial = emptyList(), salidaSimple = null, error = null, ans = null, modoAngulo = p.modoAngulo)
+                    if (cambio) it.copy(historial = emptyList(), salidaSimple = null, estimacionSimple = null, error = null, ans = null, modoAngulo = p.modoAngulo)
                     else it.copy(modoAngulo = p.modoAngulo)
                 }
             }
@@ -261,7 +272,10 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
             ModoCalculadora.SIMPLE -> {
                 pendienteSimple = false
                 // el último resultado del historial se muestra como salida, sin «e»
-                _estado.update { it.copy(modo = nuevo, salidaSimple = it.historial.lastOrNull()?.valor ?: it.salidaSimple) }
+                _estado.update {
+                    val ultima = it.historial.lastOrNull()
+                    it.copy(modo = nuevo, salidaSimple = ultima?.valor ?: it.salidaSimple, estimacionSimple = if (ultima != null) ultima.estimacion else it.estimacionSimple)
+                }
             }
         }
     }
@@ -291,14 +305,16 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
             val vista = withContext(Dispatchers.Default) { vistaSesion() }
             if (resultado is Resultado.Exito) {
                 val valor = resultado.valor
+                val estimacion = Estimacion.de(resultado)
                 if (modo == ModoCalculadora.SIMPLE) pendienteSimple = true
                 cambiar(TextoEditable()) // la expresión desaparece (deshacer la recupera)
                 _estado.update {
                     it.copy(
                         error = null,
                         salidaSimple = if (modo == ModoCalculadora.SIMPLE) valor else it.salidaSimple,
+                        estimacionSimple = if (modo == ModoCalculadora.SIMPLE) estimacion else it.estimacionSimple,
                         historial = if (modo == ModoCalculadora.HISTORIAL) {
-                            it.historial + EntradaHistorial(texto, valor, if (vista.numero > antes) vista.numero else null)
+                            it.historial + EntradaHistorial(texto, valor, if (vista.numero > antes) vista.numero else null, estimacion)
                         } else {
                             it.historial
                         },

@@ -105,11 +105,20 @@ internal fun Nodo.recorrer(accion: (Nodo) -> Unit) {
     }
 }
 
-/** En `sum(cuerpo, k, desde, hasta)` y `prod(…)`, el nombre del índice ligado `k` (fase 17D); `null` en cualquier otra llamada. */
-internal fun Llamada.indiceLigado(): String? = if ((nombre == "sum" || nombre == "prod") && args.size == 4) (args[1] as? Identificador)?.nombre else null
+/**
+ * En `sum(cuerpo, k, desde, hasta)` y `prod(…)` (fase 17D), y en `solve(expr, x, …)`, `integral(expr, x, a, b)` y `deriv(expr, x, x0[, n])`
+ * (fase 19A), el nombre de la variable ligada (el 2.º argumento), que solo vale dentro del 1.º; `null` en cualquier otra llamada.
+ */
+internal fun Llamada.indiceLigado(): String? {
+    val admite = when (nombre) {
+        "sum", "prod" -> args.size == 4
+        else -> FuncionesMetodos.admite(nombre, args.size)
+    }
+    return if (admite) (args[1] as? Identificador)?.nombre else null
+}
 
 /**
- * Como [recorrer], pero dice a [accion] qué índices ligados (de los `sum`/`prod` que rodean al nodo) están en vigor: dentro del cuerpo de un sumatorio
+ * Como [recorrer], pero dice a [accion] qué índices ligados (de los `sum`/`prod`/`solve`/`integral`/`deriv` que rodean al nodo) están en vigor: dentro del cuerpo de un sumatorio
  * su índice NO es una referencia a una variable. El propio índice (el 2.º argumento) no se visita.
  */
 internal fun Nodo.recorrerConLigadas(accion: (Nodo, Set<String>) -> Unit) {
@@ -119,7 +128,7 @@ internal fun Nodo.recorrerConLigadas(accion: (Nodo, Set<String>) -> Unit) {
         val (n, ligadas) = pila.removeAt(pila.size - 1)
         accion(n, ligadas)
         val k = (n as? Llamada)?.indiceLigado()
-        val hijos = if (k != null) listOf(n.args[0] to ligadas + k, n.args[2] to ligadas, n.args[3] to ligadas) else n.hijos().map { it to ligadas }
+        val hijos = if (k != null) listOf(n.args[0] to ligadas + k) + n.args.drop(2).map { it to ligadas } else n.hijos().map { it to ligadas }
         for (i in hijos.indices.reversed()) pila.add(hijos[i])
     }
 }

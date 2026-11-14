@@ -38,6 +38,7 @@ import es.rafael.calcnumerica.nativa.ui.calculadora.AccionesCalculadora
 import es.rafael.calcnumerica.nativa.ui.calculadora.CalculadoraContenido
 import es.rafael.calcnumerica.nativa.ui.calculadora.EntradaHistorial
 import es.rafael.calcnumerica.nativa.ui.calculadora.EstadoCalculadora
+import es.rafael.calcnumerica.nativa.ui.calculadora.Estimacion
 import es.rafael.calcnumerica.nativa.ui.calculadora.ModoCalculadora
 import es.rafael.calcnumerica.nativa.ui.calculadora.TextoEditable
 import es.rafael.calcnumerica.nativa.ui.diagnostico.SalidaExpresion
@@ -77,6 +78,11 @@ class CalculadoraDisenoTest {
             error = SalidaExpresion("2+*3", Resultado.fallo(ErrorNumerico.ExpresionInvalida(2, "no se esperaba «*»"))),
         ),
         EstadoCalculadora(salidaSimple = Valor.Matriz(2, 2, doubleArrayOf(1.0, 2.0, 3.0, 4.0)), funcionesUsuario = listOf("f", "g", "area")),
+        // fase 19A: un resultado de integral con su error estimado y su método debajo
+        EstadoCalculadora(
+            salidaSimple = Valor.Escalar(0.7468241328124271),
+            estimacionSimple = Estimacion(1.1e-16, es.rafael.calcnumerica.core.common.MetodoId.INTEG_GK_ADAPTATIVO),
+        ),
     )
 
     private fun cruza(a: DpRect, b: DpRect): Boolean {

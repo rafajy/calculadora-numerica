@@ -53,6 +53,29 @@ class CalculadoraViewModelTest {
 
     private fun numero(v: Valor?) = (v as Valor.Escalar).valor
 
+    // ---------- métodos numéricos en la calculadora (fase 19A) ----------
+
+    @Test
+    fun `una integral en la calculadora muestra su error estimado y su metodo, y un calculo normal no`() = runBlocking {
+        val vm = CalculadoraViewModel()
+        val e = vm.escribirYCalcular("integral(exp(-x^2), x, 0, 1)")
+        assertEquals(0.7468241328124270, numero(e.salidaSimple), 1e-15)
+        val estimacion = e.estimacionSimple
+        assertEquals(es.rafael.calcnumerica.core.common.MetodoId.INTEG_GK_ADAPTATIVO, estimacion?.metodo)
+        assertTrue("error: ${estimacion?.errorAbsoluto}", (estimacion?.errorAbsoluto ?: 1.0) < 1e-12)
+        // un cálculo sin método borra la estimación
+        assertNull(vm.escribirYCalcular("2+3").estimacionSimple)
+        // en el historial, cada entrada lleva la suya
+        vm.cambiarModo(ModoCalculadora.HISTORIAL)
+        val h = vm.escribirYCalcular("solve(x^3-2x-5, x, 2, 3)")
+        assertEquals(es.rafael.calcnumerica.core.common.MetodoId.TOMS748, h.historial.last().estimacion?.metodo)
+        val sin = vm.escribirYCalcular("1+1")
+        assertNull(sin.historial.last().estimacion)
+        // un fallo del método es un error con su motivo, no un número
+        val fallo = vm.escribirYCalcular("solve(x^2+1, x, 0, 1)")
+        assertTrue(fallo.error != null)
+    }
+
     // ---------- teclado de letras (fase 16B) ----------
 
     @Test

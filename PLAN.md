@@ -1671,7 +1671,7 @@ Pedida el 2026-11-14 (`correcciones.txt`): rediseñar el teclado ABC para escrib
 ## Fase 19 · Funciones nuevas (pedidas el 2026-11-13)
 Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A–19C), de la 1 a la 6 de la segunda (19D–19I), la 1, la 3 y la 5 de la tercera (19J–19L) y la 7 de la cuarta (19M). Unas 40–48 h en trece subfases, después de la fase 18. **Arquitectura:** se añaden a `:core` los paquetes `special` (funciones especiales) y `transform` (Laplace); lo demás va en los paquetes que ya existen (`expr`, `quad`, `multi`, `ode`, `roots`, `opt`, `interp`).
 
-### [ ] 19A · Métodos numéricos en la calculadora (4-5 h)
+### [x] 19A · Métodos numéricos en la calculadora (4-5 h) — hecha el 2026-11-14
 - **Funciones**, con la misma forma que `sum(expr, k, a, b)` de la 17D (la variable es local y no cambia una variable del proyecto con el mismo nombre):
   - `solve(expr, x, a, b)`: raíz en [a, b] con TOMS 748 (exige cambio de signo); `solve(expr, x, x0)`: desde un punto, con el método automático protegido de la 3A.
   - `integral(expr, x, a, b)`: Gauss–Kronrod adaptativo; con `inf` o `-inf` en un límite, el cambio de variable de la 4C.
@@ -1680,6 +1680,27 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
 - **Anidables y en funciones**: `integral(integral(x*y, y, 0, x), x, 0, 1)`, `f(a) = integral(exp(-a*t^2), t, 0, 1)`, y también en las gráficas y los métodos (cuentan evaluaciones y se pueden cancelar).
 - **Teclado y ayuda**: grupo «Métodos» en «Todas f(x)», con un ejemplo comprobado de cada una, y sección en la Ayuda.
 - **Referencias**: `solve(x^3-2x-5, x, 2, 3)` = 2,0945514815423265; `integral(exp(-x^2), x, 0, 1)` = 0,7468241328124270; `integral(1/(1+x^2), x, -inf, inf)` = π; `deriv(sin(x), x, 0)` = 1; `deriv(x^4, x, 1, 4)` = 24; la doble anidada = 1/8; `solve(x^2+1, x, 0, 1)`, error de encierro.
+
+**Resultado de la fase 19A**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2032 pruebas en `:core` y 476 en `:app`; lint sin avisos; en dispositivo 348 de 348 en API 37 y en API 24 (4 saltadas en API 24: las de píxeles), tras corregir una prueba de navegación que buscaba «toms» para comprobar que lo de nivel Avanzado no sale en Simple (ahora `solve` y su sección de la Ayuda también nombran TOMS 748 y sí salen: busca «filon»; repetida en las dos, 4 de 4); flujo completo con R8 6 de 6 en las dos; Basilea 10⁹ en 10,3 s (API 37) y 10,4 s (API 24).
+- **Núcleo** (`expr/FuncionesMetodos.kt`): `solve`, `integral` y `deriv` son nombres reservados con su aridad (3–4, 4 y 3–4) y, como `sum`, su 2.º argumento es una variable ligada (`Llamada.indiceLigado`): las referencias, la detección de ciclos, la fusión de proyectos y la sustitución no la toman por una variable del proyecto.
+  - `solve(expr, x, a, b)`: TOMS 748 (tolerancia relativa 4·10⁻¹⁶); `solve(expr, x, x0)`: el automático protegido de la 3A.
+  - `integral(expr, x, a, b)`: Gauss–Kronrod adaptativo (tolerancia relativa 10⁻¹³); con `inf` o `-inf` en un límite (si `inf` no es un nombre del proyecto), los cambios de variable de la 4C. Límites al revés cambian el signo.
+  - `deriv(expr, x, x0[, n])`: Richardson sobre diferencias centradas con paso automático (4A), n entero de 1 a 4. Después se comprueba el punto con la detección de esquinas de la 4A: si f tiene una esquina, un salto, una tangente vertical o no tiene límite, es un error que lo dice (las diferencias centradas darían 0 en |x|).
+  - **Evaluador**: la expresión se evalúa con la variable valiendo cada punto que pide el método; lo que no es un número real cuenta como «no definida». Los errores llevan delante el nombre de la función (««solve»: No hay cambio de signo en [0.0, 1.0] …»); un nombre que no existe se dice tal cual.
+  - **Compilador real**: dentro de una función que se dibuja o que usa un módulo, el método usa el contexto del trabajo en curso (`ContextoActual`, que pone `ejecutarProtegido`), así que sus evaluaciones cuentan y se cancelan con él; donde falla, la función no está definida (NaN), nunca un número dudoso.
+  - **Intérprete**: si la sentencia es la propia llamada (`integral(…)` o `r = solve(…)`), el resultado lleva el error estimado y el método; si el método es solo una parte (`1 + integral(…)`), no se le atribuye.
+- **Calculadora**: debajo del resultado, «± 1,1e-16 · Gauss-Kronrod adaptativo» (en el modo simple y en cada entrada del historial).
+- **Catálogo y Ayuda**: grupo «Métodos numéricos» en «Todas f(x)» con las tres funciones y un ejemplo comprobado de cada una; sección «Métodos numéricos en la calculadora» en la Ayuda con 6 ejemplos comprobados.
+- **Pruebas nuevas**:
+  - JVM: `MetodosEnExpresionTest` (9: las referencias del plan; solve desde un punto, límites infinitos, deriv de orden 2 y límites al revés; la variable es local y las variables vivas se recalculan; en funciones, anidadas y compiladas, con NaN donde el método falla; error estimado, método y evaluaciones; errores claros —sin nombre, orden fuera de 1..4, divergente, fuera del dominio, esquina, salto, tangente vertical, nombre inexistente—; escala 10⁻⁸ y 10⁸ en f y en x; cancelación y límite de evaluaciones; referencias sin la variable ligada), +1 en `CalculadoraViewModelTest` (estimación en el modo simple y en el historial) y +1 en `FuncionesLenguajeTest`.
+  - En dispositivo: `TecladoPropioUiTest` (+1: `integral` desde «Todas f(x)» → «Métodos numéricos», el resto con ABC, y el «± … · Gauss-Kronrod» bajo el resultado) y `CalculadoraDisenoTest` (un resultado con su estimación, sin solapes en los tres tamaños).
+
+**Decisiones y desviaciones de 19A** (si alguna no te vale, se cambia aquí)
+1. **Sin tecla propia**: las tres funciones están solo en «Todas f(x)» (como pide el plan) y se escriben enteras con el teclado ABC. Si las quieres en una pestaña, irían como alternativas (⇧) de alguna tecla.
+2. **Tolerancias fijas** (no se eligen en la calculadora): las más finas que alcanza cada método. Para elegirlas, o ver la tabla de iteraciones, están los módulos. Por eso el resultado puede diferir en la última cifra del valor redondeado correcto (√2 sale 1,414213562373095 y la gaussiana 0,7468241328124271), siempre dentro del error estimado que se muestra.
+3. **deriv comprueba que f sea derivable** en el punto (detección de esquinas de la 4A), aunque cuesta unas 100 evaluaciones más: sin ella, `deriv(abs(x), x, 0)` daría 0 sin aviso.
+4. **El error estimado solo se muestra si la expresión entera es el método**: en `1 + integral(…)` o `2*solve(…)` no se propaga.
 
 ### [ ] 19B · Comparar con el valor exacto (2 h)
 - **Campo opcional «Valor exacto»** en las Opciones de los módulos con resultado numérico: raíces, derivadas, integrales 1D y múltiples, EDO (valor final), contorno (en un punto), sistemas lineales y no lineales, optimización e interpolación. Admite expresiones (`sqrt(2)`, `pi/4`, `[2, 3, -1]`).

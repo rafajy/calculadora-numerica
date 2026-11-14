@@ -146,9 +146,14 @@ class Interprete(val contexto: Contexto = Contexto()) {
         }
         val evaluacionesIniciales = ctx.evaluaciones
         var ultimo: Valor? = null
+        var salida: SalidaMetodo? = null
         for (s in sentencias) {
             try {
+                salidaMetodo = null
                 ultimo = ejecutarSentencia(s, ctx, enSesion)
+                // fase 19A: si la sentencia ES un método (`solve(…)` o `r = integral(…)`), su error estimado y su método van con el resultado
+                val nodo = (s as? SentenciaExpresion)?.nodo ?: (s as? SentenciaAsignacion)?.nodo
+                salida = if (nodo is Llamada && nodo.nombre in FuncionesMetodos.NOMBRES) salidaMetodo else null
             } catch (e: ErrorEvaluacion) {
                 return Resultado.fallo(e.error, evaluaciones = ctx.evaluaciones - evaluacionesIniciales)
             }
@@ -156,14 +161,20 @@ class Interprete(val contexto: Contexto = Contexto()) {
         return Resultado.exito(
             valor = ultimo!!,
             criterioParada = CriterioParada.MetodoDirecto,
-            metodo = MetodoId.EVALUAR_EXPRESION,
+            metodo = salida?.metodo ?: MetodoId.EVALUAR_EXPRESION,
+            errorEstimado = salida?.error,
             evaluaciones = ctx.evaluaciones - evaluacionesIniciales,
         )
     }
 
+    /** Lo que dio el método más externo de la última sentencia evaluada (fase 19A). */
+    private var salidaMetodo: SalidaMetodo? = null
+
     private fun ejecutarSentencia(s: Sentencia, ctx: ContextoCalculo, enSesion: Boolean): Valor = when (s) {
         is SentenciaExpresion -> {
-            val v = Evaluador(contexto, ctx).evaluar(s.nodo)
+            val evaluador = Evaluador(contexto, ctx)
+            val v = evaluador.evaluar(s.nodo)
+            salidaMetodo = evaluador.ultimaSalidaMetodo
             if (v !is Valor.FuncionDefinida) contexto.registrar(v, enSesion)
             v
         }
@@ -175,7 +186,9 @@ class Interprete(val contexto: Contexto = Contexto()) {
         contexto.validarNombreNuevo(s.nombre, s.posNombre, esFuncion = false)?.let { throw ErrorEvaluacion(it) }
         val referencias = s.nodo.referencias()
         contexto.rutaCircular(s.nombre, referencias)?.let { throw ErrorEvaluacion(ErrorNumerico.DependenciaCircular(it)) }
-        val valor = Evaluador(contexto, ctx).evaluar(s.nodo) // valida la expresión antes de guardar nada
+        val evaluador = Evaluador(contexto, ctx)
+        val valor = evaluador.evaluar(s.nodo) // valida la expresión antes de guardar nada
+        salidaMetodo = evaluador.ultimaSalidaMetodo
         if (valor is Valor.FuncionDefinida) falla(s.nodo.pos, "una función no se puede guardar en una variable")
         val instantanea = referencias.any { Nombres.esDeSesion(it) }
         contexto.guardarVariable(

@@ -200,7 +200,8 @@ private class Compilador(private val contexto: Contexto, modo: ModoAngulo) {
         val nombre = n.nombre
         if (nombre in locales) return producto(identificador(Identificador(n.pos, nombre), locales), n, locales)
         contexto.funcion(nombre)?.let { return usuario(it, n, locales) }
-        n.indiceLigado()?.let { k -> return sumatorio(n, k, locales) }
+        n.indiceLigado()?.let { k -> return if (nombre in FuncionesMetodos.NOMBRES) metodo(n, k, locales) else sumatorio(n, k, locales) }
+        if (FuncionesMetodos.admite(nombre, n.args.size)) falla(n.args[1].pos, FuncionesMetodos.errorNombre(nombre))
         Funciones.buscar(nombre)?.let { f ->
             Funciones.comprobarAridad(f, n.args.size, n.pos)
             return incorporada(nombre, n.args.map { compilar(it, locales) }, n.pos)
@@ -247,6 +248,33 @@ private class Compilador(private val contexto: Contexto, modo: ModoAngulo) {
                 kk += 1.0
             }
             fin(s + c)
+        }
+    }
+
+    /**
+     * `solve`, `integral` y `deriv` compilados (fase 19A): la variable ligada ocupa una casilla más del vector de variables. El método usa el
+     * [ContextoActual] del trabajo que llama a la función (así sus evaluaciones cuentan y se cancelan con él); donde el método falla, NaN (no definida).
+     */
+    private fun metodo(n: Llamada, k: String, locales: Map<String, Int>): NodoReal {
+        val nombre = n.nombre
+        if (Nombres.esConstante(k) || k == "inf") falla(n.args[1].pos, "«$k» no puede ser la variable de «$nombre»")
+        val indice = (locales.values.maxOrNull() ?: -1) + 1
+        val cuerpo = compilar(n.args[0], locales + (k to indice))
+        val conocido = { m: String -> m in locales || contexto.variable(m) != null }
+        val argumentos = n.args.drop(2).map { a ->
+            val inf = if (nombre == "integral") FuncionesMetodos.infinito(a, conocido) else null
+            if (inf != null) NodoReal { inf } else compilar(a, locales)
+        }
+        return NodoReal { x ->
+            val numeros = DoubleArray(argumentos.size) { j -> argumentos[j].ev(x) }
+            if (numeros.any { it.isNaN() }) return@NodoReal Double.NaN
+            val f = es.rafael.calcnumerica.core.roots.FuncionEscalar { t ->
+                val y = x.copyOf(indice + 1)
+                y[indice] = t
+                cuerpo.ev(y)
+            }
+            val ctx = es.rafael.calcnumerica.core.common.ContextoActual.obtener() ?: ContextoLimitado(Limites.Predeterminados)
+            fin(FuncionesMetodos.calcular(nombre, f, numeros, ctx).first?.valor ?: Double.NaN)
         }
     }
 
