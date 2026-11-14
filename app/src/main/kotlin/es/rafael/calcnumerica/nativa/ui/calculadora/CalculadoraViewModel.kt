@@ -60,6 +60,10 @@ data class EstadoCalculadora(
     val variablesUsuario: List<String> = emptyList(),
     /** El teclado de letras está en mayúsculas. */
     val mayusculas: Boolean = false,
+    /** Fase 18A: el teclado tiene la tecla ⇧ (ajuste de la app). */
+    val tecladoAlternativo: Boolean = true,
+    /** La ⇧ está pulsada: la siguiente tecla da su alternativa. */
+    val alternativa: Boolean = false,
     val favoritas: Set<String> = emptySet(),
     /** Panel de recientes/fijados (fijados primero). */
     val recientes: List<Reciente> = emptyList(),
@@ -90,7 +94,10 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
         viewModelScope.launch {
             sesion.ajustes.collect { a ->
                 val perfil = PerfilTeclado.entries.firstOrNull { it.name == a.perfilTeclado } ?: PerfilTeclado.GENERAL
-                _estado.update { e -> if (e.perfil != perfil) e.copy(perfil = perfil, familia = perfil.inicial, favoritas = a.favoritas) else e.copy(favoritas = a.favoritas) }
+                _estado.update { e ->
+                    val conAjustes = e.copy(favoritas = a.favoritas, tecladoAlternativo = a.tecladoAlternativo, alternativa = e.alternativa && a.tecladoAlternativo)
+                    if (e.perfil != perfil) conAjustes.copy(perfil = perfil, familia = perfil.inicial, alternativa = false) else conAjustes
+                }
             }
         }
         // al abrir otro proyecto la pantalla empieza limpia (Ans, e1… y el historial son de la sesión, no del proyecto) y toma su unidad de ángulo
@@ -135,9 +142,17 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
 
     /** Pulsa una tecla del teclado propio. */
     fun pulsar(accion: AccionTecla) {
-        if (accion == AccionTecla.Mayusculas) {
-            _estado.update { it.copy(mayusculas = !it.mayusculas) }
-            return
+        when (accion) {
+            AccionTecla.Mayusculas -> {
+                _estado.update { it.copy(mayusculas = !it.mayusculas, alternativa = false) }
+                return
+            }
+            // la ⇧ vale para una pulsación: otra ⇧ la apaga (fase 18A)
+            AccionTecla.Alternativa -> {
+                _estado.update { it.copy(alternativa = !it.alternativa && it.tecladoAlternativo) }
+                return
+            }
+            else -> if (_estado.value.alternativa) _estado.update { it.copy(alternativa = false) }
         }
         val e = _estado.value.editor
         cambiar(
@@ -147,7 +162,9 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
                 AccionTecla.Limpiar -> e.vaciar()
                 AccionTecla.Izquierda -> e.izquierda()
                 AccionTecla.Derecha -> e.derecha()
-                AccionTecla.Mayusculas -> e
+                AccionTecla.Inicio -> e.colocar(0)
+                AccionTecla.Fin -> e.colocar(e.texto.length)
+                AccionTecla.Mayusculas, AccionTecla.Alternativa -> e
             },
         )
     }
@@ -207,9 +224,9 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
         _estado.update { it.copy(editor = siguiente, puedeDeshacer = historial.puedeDeshacer, puedeRehacer = historial.puedeRehacer) }
     }
 
-    fun cambiarFamilia(f: FamiliaTeclas) = _estado.update { it.copy(familia = f) }
+    fun cambiarFamilia(f: FamiliaTeclas) = _estado.update { it.copy(familia = f, alternativa = false) }
     fun cambiarPerfil(p: PerfilTeclado) {
-        _estado.update { it.copy(perfil = p, familia = p.inicial) }
+        _estado.update { it.copy(perfil = p, familia = p.inicial, alternativa = false) }
         viewModelScope.launch { sesion.cambiarAjustes { it.copy(perfilTeclado = p.name) } }
     }
     fun alternarTecladoSistema() = _estado.update { it.copy(tecladoSistema = !it.tecladoSistema) }

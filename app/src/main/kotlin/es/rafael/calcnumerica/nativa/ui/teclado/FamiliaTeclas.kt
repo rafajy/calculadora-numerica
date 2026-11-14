@@ -13,11 +13,19 @@ sealed interface AccionTecla {
 
     /** Cambia entre minúsculas y mayúsculas en el teclado de letras. */
     data object Mayusculas : AccionTecla
+
+    /** La tecla ⇧ (fase 18A): la siguiente pulsación da la alternativa de la tecla; pulsada otra vez, vuelve al teclado normal. */
+    data object Alternativa : AccionTecla
+
+    /** El cursor al principio o al final del texto (las alternativas de ← y →). */
+    data object Inicio : AccionTecla
+    data object Fin : AccionTecla
 }
 
 /**
  * Una tecla: [etiqueta] es lo que se ve (notación matemática, no texto de interfaz) y [descripcion] el texto
- * de accesibilidad (`null` = se lee la etiqueta). [marcada]: un interruptor encendido (las mayúsculas).
+ * de accesibilidad (`null` = se lee la etiqueta). [marcada]: un interruptor encendido (las mayúsculas, la ⇧).
+ * [alternativa]: lo que da con la tecla ⇧ (fase 18A), que se dibuja en pequeño en una esquina.
  */
 data class Tecla(
     val etiqueta: String,
@@ -25,10 +33,14 @@ data class Tecla(
     @StringRes val descripcion: Int? = null,
     val activa: Boolean = true,
     val marcada: Boolean = false,
+    val alternativa: Tecla? = null,
 ) {
     /** El nombre de función que inserta (`sin`), para marcarla como favorita; `null` si no inserta una función. */
     val funcion: String?
         get() = (accion as? AccionTecla.Insertar)?.texto?.takeIf { it.endsWith("(") && it.length > 1 }?.dropLast(1)
+
+    /** La tecla que vale al pulsarla: su alternativa si la ⇧ está [activa] y la tiene; si no, ella misma. */
+    fun efectiva(activa: Boolean): Tecla = if (activa) alternativa ?: this else this
 }
 
 /**
@@ -74,7 +86,52 @@ object DisposicionTeclado {
         ";" to R.string.tecla_punto_y_coma, "[[" to R.string.tecla_abre_matriz, "]]" to R.string.tecla_cierra_matriz, "^-1" to R.string.tecla_inversa,
         "^2" to R.string.tecla_cuadrado, "_" to R.string.tecla_guion_bajo,
         "{" to R.string.tecla_abre_llave, "}" to R.string.tecla_cierra_llave, "→{" to R.string.tecla_convertir,
+        "^3" to R.string.tecla_cubo, "10^" to R.string.tecla_diez_elevado, "2^" to R.string.tecla_dos_elevado,
     )
+
+    /**
+     * Fase 18A: la alternativa de cada tecla científica, por su etiqueta (vale en todas las familias en que aparezca): la función inversa o la
+     * pareja natural. Las que no están no tienen alternativa.
+     */
+    private val ALTERNATIVAS_CIENTIFICAS: Map<String, Tecla> by lazy {
+        buildMap {
+            fun par(a: String, b: String) {
+                put(a, f(b))
+                put(b, f(a))
+            }
+            for (t in listOf("sin", "cos", "tan")) {
+                par(t, "a$t")
+                par("${t}h", "a${t}h")
+            }
+            for ((a, b) in listOf(
+                "exp" to "ln", "deg" to "rad", "floor" to "ceil", "round" to "trunc", "mod" to "rem", "max" to "min", "nCr" to "nPr", "re" to "im",
+                "abs" to "arg", "root" to "pow", "mean" to "median", "std" to "var", "normcdf" to "norminv", "tcdf" to "tinv", "polyder" to "polyint",
+                "polymul" to "polydiv", "sum" to "prod",
+            )) par(a, b)
+            put("log", s("10^"))
+            put("log2", s("2^"))
+            put("sqrt", s("^2"))
+            put("cbrt", s("^3"))
+            put("^2", RAIZ)
+            // fase 17H: las constantes que no tienen tecla, junto a la que las define (R = N_A·k_B, F = N_A·e, u = (1 g/mol)/N_A)
+            put("_kB", s("_R"))
+            put("_e", s("_F"))
+            put("_NA", s("_u"))
+            put("_me", s("_mp"))
+        }
+    }
+
+    /** La raíz cuadrada como alternativa de ^ y de ^2: se ve √ y escribe `sqrt(`. */
+    private val RAIZ = Tecla("√", AccionTecla.Insertar("sqrt("), R.string.tecla_raiz)
+
+    /** Fase 18A: las alternativas de las teclas fijas (las cifras, C, ⌫, el punto, la coma, e y = no tienen). */
+    private val ALTERNATIVAS_FIJAS: Map<String, Tecla> by lazy {
+        mapOf(
+            "(" to s("["), ")" to s("]"), "×" to s("{"), "÷" to s("}"), "+" to s(";"), "−" to s("_"), "Ans" to s("→{"), "^" to RAIZ,
+            "π" to s("i"), "!" to s("%"), "x" to s("y"),
+            "←" to Tecla("⇤", AccionTecla.Inicio, R.string.tecla_inicio), "→" to Tecla("⇥", AccionTecla.Fin, R.string.tecla_fin),
+        )
+    }
 
     private val familias: Map<FamiliaTeclas, List<List<Tecla>>> = mapOf(
         FamiliaTeclas.TRIG to listOf(
@@ -122,8 +179,8 @@ object DisposicionTeclado {
     /** Cuántas teclas «Mis f/x» o «Mis variables» caben (2 filas de 6). */
     const val MAX_MIS_FUNCIONES = FILAS_CIENTIFICAS * COLUMNAS
 
-    /** Las teclas fijas (filas 2 a 6). */
-    private val fijas: List<List<Tecla>> = listOf(
+    /** Las teclas fijas (filas 2 a 6), sin alternativas: como antes de la fase 18A. */
+    private val fijasSimples: List<List<Tecla>> = listOf(
         listOf(s("7"), s("8"), s("9"), s("("), s(")"), Tecla("C", AccionTecla.Limpiar, R.string.tecla_limpiar)),
         listOf(s("4"), s("5"), s("6"), s("×"), s("÷"), Tecla("⌫", AccionTecla.Borrar, R.string.tecla_borrar)),
         listOf(s("1"), s("2"), s("3"), s("+"), s("−"), s("Ans")),
@@ -135,6 +192,21 @@ object DisposicionTeclado {
         ),
     )
 
+    /** La tecla ⇧, encendida o no. */
+    private fun teclaAlternativa(activa: Boolean) =
+        Tecla("⇧", AccionTecla.Alternativa, if (activa) R.string.tecla_alternativas_activadas else R.string.tecla_alternativas, marcada = activa)
+
+    /** Las teclas fijas con el teclado alternativo: ⇧ en lugar de % (que pasa a ser la alternativa de !) y las alternativas de cada tecla. */
+    private fun fijasConAlternativas(activa: Boolean): List<List<Tecla>> = fijasSimples.map { fila ->
+        fila.map { t -> if (t.etiqueta == "%") teclaAlternativa(activa) else t.copy(alternativa = ALTERNATIVAS_FIJAS[t.etiqueta]) }
+    }
+
+    private fun fijas(alternativas: Boolean, activa: Boolean) = if (alternativas) fijasConAlternativas(activa) else fijasSimples
+
+    /** Las filas científicas de una familia, con sus alternativas si el teclado alternativo está activado. */
+    private fun conAlternativas(filas: List<List<Tecla>>, alternativas: Boolean) =
+        if (!alternativas) filas else filas.map { fila -> fila.map { t -> t.copy(alternativa = ALTERNATIVAS_CIENTIFICAS[t.etiqueta]) } }
+
     /** Las 27 letras (con la ñ) y el guion bajo, en el orden del teclado ABC. */
     private const val LETRAS = "abcdefghijklmnñopqrstuvwxyz"
 
@@ -142,7 +214,8 @@ object DisposicionTeclado {
     private fun letras(mayusculas: Boolean): List<List<Tecla>> {
         val teclas = LETRAS.map { c -> (if (mayusculas) c.uppercaseChar() else c).toString().let { Tecla(it, AccionTecla.Insertar(it)) } } +
             s("_") +
-            Tecla("⇧", AccionTecla.Mayusculas, if (mayusculas) R.string.tecla_mayusculas_activadas else R.string.tecla_mayusculas, marcada = mayusculas) +
+            // ⇪ (bloqueo de mayúsculas), para no confundirla con la ⇧ de las alternativas (fase 18A)
+            Tecla("⇪", AccionTecla.Mayusculas, if (mayusculas) R.string.tecla_mayusculas_activadas else R.string.tecla_mayusculas, marcada = mayusculas) +
             Tecla("⌫", AccionTecla.Borrar, R.string.tecla_borrar)
         return teclas.chunked(COLUMNAS)
     }
@@ -155,14 +228,24 @@ object DisposicionTeclado {
     }
 
     /**
-     * Las 7 filas de la [familia]; [misFunciones] y [misVariables] son los nombres definidos en el proyecto (familias «Mis f/x» y «Mis variables») y
-     * [mayusculas], si el teclado de letras está en mayúsculas.
+     * Las 7 filas de la [familia]; [misFunciones] y [misVariables] son los nombres definidos en el proyecto (familias «Mis f/x» y «Mis variables»),
+     * [mayusculas], si el teclado de letras está en mayúsculas, [alternativas], si está activado el teclado alternativo de Ajustes (con la tecla ⇧,
+     * fase 18A), y [alternativaActiva], si la ⇧ está pulsada (solo cambia cómo se ve la propia ⇧).
      */
-    fun filas(familia: FamiliaTeclas, misFunciones: List<String> = emptyList(), misVariables: List<String> = emptyList(), mayusculas: Boolean = false): List<List<Tecla>> =
-        when (familia) {
+    fun filas(
+        familia: FamiliaTeclas,
+        misFunciones: List<String> = emptyList(),
+        misVariables: List<String> = emptyList(),
+        mayusculas: Boolean = false,
+        alternativas: Boolean = true,
+        alternativaActiva: Boolean = false,
+    ): List<List<Tecla>> {
+        val fijas = fijas(alternativas, alternativaActiva && alternativas)
+        return when (familia) {
             FamiliaTeclas.ABC -> letras(mayusculas) + fijas.takeLast(FILAS - FILAS_LETRAS)
             FamiliaTeclas.MIS_FX -> propias(misFunciones.map { f(it) }, R.string.tecla_sin_funcion) + fijas
             FamiliaTeclas.MIS_VAR -> propias(misVariables.map { Tecla(it, AccionTecla.Insertar(it)) }, R.string.tecla_sin_variable) + fijas
-            else -> familias.getValue(familia) + fijas
+            else -> conAlternativas(familias.getValue(familia), alternativas) + fijas
         }
+    }
 }

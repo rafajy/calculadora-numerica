@@ -94,4 +94,12 @@ class SesionNivelesTest {
         assertEquals(AjustesApp(favoritas = setOf("sin", "cos")), a)
         assertEquals(AjustesApp.desde(AjustesApp(tema = Tema.CLARO, escala = 0.85f, perfilTeclado = "ALGEBRA").aClaves()), AjustesApp(tema = Tema.CLARO, escala = 0.85f, perfilTeclado = "ALGEBRA"))
     }
+
+    @Test
+    fun `el teclado alternativo esta activado por omision, se guarda y lo ilegible vuelve a activado`() {
+        assertTrue(AjustesApp().tecladoAlternativo)
+        val sin = AjustesApp(tecladoAlternativo = false)
+        assertEquals(sin, AjustesApp.desde(sin.aClaves()))
+        assertTrue(AjustesApp.desde(mapOf(AjustesApp.TECLADO_ALTERNATIVO to "quizá")).tecladoAlternativo)
+    }
 }

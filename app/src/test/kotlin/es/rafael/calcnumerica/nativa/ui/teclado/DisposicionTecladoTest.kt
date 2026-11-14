@@ -82,11 +82,115 @@ class DisposicionTecladoTest {
 
     @Test
     fun `las teclas fijas cubren cifras e operadores parentesis edicion Ans y pi`() {
-        val etiquetas = DisposicionTeclado.filas(FamiliaTeclas.TRIG).drop(2).flatten().map { it.etiqueta }
-        assertEquals("no hay teclas repetidas en las filas fijas", etiquetas.size, etiquetas.toSet().size)
-        assertEquals(30, etiquetas.size)
-        assertTrue(etiquetas.containsAll(("0123456789").map { it.toString() }))
-        assertTrue(etiquetas.containsAll(listOf("e", "+", "−", "×", "÷", "^", "(", ")", ".", ",", "⌫", "C", "←", "→", "Ans", "π", "!", "%", "=", "x")))
+        for (alternativas in listOf(true, false)) {
+            val etiquetas = DisposicionTeclado.filas(FamiliaTeclas.TRIG, alternativas = alternativas).drop(2).flatten().map { it.etiqueta }
+            assertEquals("no hay teclas repetidas en las filas fijas", etiquetas.size, etiquetas.toSet().size)
+            assertEquals(30, etiquetas.size)
+            assertTrue(etiquetas.containsAll(("0123456789").map { it.toString() }))
+            assertTrue(etiquetas.containsAll(listOf("e", "+", "−", "×", "÷", "^", "(", ")", ".", ",", "⌫", "C", "←", "→", "Ans", "π", "!", "=", "x")))
+            // fase 18A: con el teclado alternativo, ⇧ ocupa el sitio de % (que pasa a ser la alternativa de !)
+            assertEquals(if (alternativas) "⇧" else "%", DisposicionTeclado.filas(FamiliaTeclas.TRIG, alternativas = alternativas).last()[3].etiqueta)
+        }
+    }
+
+    // ---------- fase 18A: tecla ⇧ y alternativas ----------
+
+    private fun tecla(familia: FamiliaTeclas, etiqueta: String, alternativas: Boolean = true) =
+        DisposicionTeclado.filas(familia, alternativas = alternativas).flatten().first { it.etiqueta == etiqueta }
+
+    @Test
+    fun `la tecla shift ocupa el sitio del porcentaje, que es la alternativa de la exclamacion`() {
+        val ultima = DisposicionTeclado.filas(FamiliaTeclas.TRIG).last()
+        assertEquals(listOf("←", "→", "!", "⇧", "=", "x"), ultima.map { it.etiqueta })
+        assertEquals(AccionTecla.Alternativa, ultima[3].accion)
+        assertEquals(AccionTecla.Insertar("%"), ultima[2].alternativa?.accion)
+        // en todas las familias (también en ABC, que conserva las dos últimas filas)
+        for (f in FamiliaTeclas.entries) assertEquals("⇧ en $f", AccionTecla.Alternativa, DisposicionTeclado.filas(f, listOf("f")).last()[3].accion)
+        // sin el teclado alternativo, todo como antes de la fase 18A: % en su sitio y ninguna alternativa
+        val sin = DisposicionTeclado.filas(FamiliaTeclas.TRIG, alternativas = false)
+        assertEquals(listOf("←", "→", "!", "%", "=", "x"), sin.last().map { it.etiqueta })
+        for (f in FamiliaTeclas.entries) {
+            val teclas = DisposicionTeclado.filas(f, listOf("f"), alternativas = false).flatten()
+            assertTrue("alternativas en $f sin el teclado alternativo", teclas.all { it.alternativa == null })
+            assertTrue("⇧ en $f sin el teclado alternativo", teclas.none { it.accion == AccionTecla.Alternativa })
+        }
+    }
+
+    @Test
+    fun `alternativas de las teclas fijas`() {
+        val esperadas = mapOf(
+            "(" to AccionTecla.Insertar("["), ")" to AccionTecla.Insertar("]"), "×" to AccionTecla.Insertar("{"), "÷" to AccionTecla.Insertar("}"),
+            "+" to AccionTecla.Insertar(";"), "−" to AccionTecla.Insertar("_"), "Ans" to AccionTecla.Insertar("→{"), "^" to AccionTecla.Insertar("sqrt("),
+            "π" to AccionTecla.Insertar("i"), "!" to AccionTecla.Insertar("%"), "x" to AccionTecla.Insertar("y"),
+            "←" to AccionTecla.Inicio, "→" to AccionTecla.Fin,
+        )
+        val fijas = DisposicionTeclado.filas(FamiliaTeclas.TRIG).drop(2).flatten()
+        for (t in fijas) {
+            assertEquals("alternativa de «${t.etiqueta}»", esperadas[t.etiqueta], t.alternativa?.accion)
+        }
+        // el √ se ve como √ y escribe sqrt(
+        assertEquals("√", tecla(FamiliaTeclas.TRIG, "^").alternativa?.etiqueta)
+    }
+
+    @Test
+    fun `las alternativas de las cientificas son la inversa o la pareja natural`() {
+        fun alt(f: FamiliaTeclas, etiqueta: String) = DisposicionTeclado.filas(f).take(2).flatten().first { it.etiqueta == etiqueta }.alternativa?.accion
+        val esperadas = listOf(
+            Triple(FamiliaTeclas.TRIG, "sin", "asin("), Triple(FamiliaTeclas.TRIG, "asin", "sin("), Triple(FamiliaTeclas.TRIG, "cos", "acos("),
+            Triple(FamiliaTeclas.TRIG, "tan", "atan("), Triple(FamiliaTeclas.TRIG, "deg", "rad("), Triple(FamiliaTeclas.TRIG, "sqrt", "^2"),
+            Triple(FamiliaTeclas.HIPERB, "sinh", "asinh("), Triple(FamiliaTeclas.HIPERB, "acosh", "cosh("), Triple(FamiliaTeclas.HIPERB, "exp", "ln("),
+            Triple(FamiliaTeclas.HIPERB, "ln", "exp("), Triple(FamiliaTeclas.HIPERB, "log", "10^"), Triple(FamiliaTeclas.HIPERB, "log2", "2^"),
+            Triple(FamiliaTeclas.HIPERB, "cbrt", "^3"), Triple(FamiliaTeclas.POT_LOG, "^2", "sqrt("), Triple(FamiliaTeclas.POT_LOG, "root", "pow("),
+            Triple(FamiliaTeclas.COMPLEJOS, "re", "im("), Triple(FamiliaTeclas.COMPLEJOS, "abs", "arg("), Triple(FamiliaTeclas.ENTEROS, "floor", "ceil("),
+            Triple(FamiliaTeclas.ENTEROS, "mod", "rem("), Triple(FamiliaTeclas.ENTEROS, "max", "min("), Triple(FamiliaTeclas.ENTEROS, "nCr", "nPr("),
+            Triple(FamiliaTeclas.ESTAD, "mean", "median("), Triple(FamiliaTeclas.ESTAD, "std", "var("), Triple(FamiliaTeclas.ESTAD, "normcdf", "norminv("),
+            Triple(FamiliaTeclas.ESTAD, "tinv", "tcdf("), Triple(FamiliaTeclas.POLINOMIOS, "polyder", "polyint("), Triple(FamiliaTeclas.POLINOMIOS, "polymul", "polydiv("),
+            Triple(FamiliaTeclas.POLINOMIOS, "sum", "prod("), Triple(FamiliaTeclas.FISICA, "_kB", "_R"), Triple(FamiliaTeclas.FISICA, "_e", "_F"),
+            Triple(FamiliaTeclas.FISICA, "_NA", "_u"), Triple(FamiliaTeclas.FISICA, "_me", "_mp"),
+        )
+        for ((f, etiqueta, texto) in esperadas) assertEquals("$etiqueta en $f", AccionTecla.Insertar(texto), alt(f, etiqueta))
+        // Mis f/x, Mis variables y las letras de ABC no tienen alternativas (ABC ya tiene sus mayúsculas)
+        assertTrue(DisposicionTeclado.filas(FamiliaTeclas.MIS_FX, listOf("f", "g")).take(2).flatten().all { it.alternativa == null })
+        assertTrue(DisposicionTeclado.filas(FamiliaTeclas.MIS_VAR, misVariables = listOf("a")).take(2).flatten().all { it.alternativa == null })
+        assertTrue(DisposicionTeclado.filas(FamiliaTeclas.ABC).take(DisposicionTeclado.FILAS_LETRAS).flatten().all { it.alternativa == null })
+    }
+
+    @Test
+    fun `toda alternativa es distinta de su tecla y se acepta en el lenguaje`() {
+        val interprete = Interprete()
+        var cuantas = 0
+        for (f in FamiliaTeclas.entries) for (t in DisposicionTeclado.filas(f, listOf("f")).flatten()) {
+            val a = t.alternativa ?: continue
+            cuantas++
+            assertNotEquals("la alternativa de «${t.etiqueta}» en $f es la misma tecla", t.accion, a.accion)
+            assertTrue(a.etiqueta.isNotBlank())
+            assertEquals("una alternativa no tiene a su vez alternativa", null, a.alternativa)
+            val nombre = a.funcion ?: continue
+            val error = (interprete.ejecutar(nombre) as? Resultado.Fallo)?.error as? ErrorNumerico.EvaluacionFallida
+            assertTrue("«$nombre» (alternativa de «${t.etiqueta}») no es una función del lenguaje", error != null && "es una función" in error.detalle)
+        }
+        assertTrue("pocas alternativas: $cuantas", cuantas >= 60)
+        // las alternativas que no son funciones, en una expresión
+        val ejemplos = mapOf(
+            "[" to "[1,2]", "{" to "3{m}", ";" to "[1;2]", "_" to "_c", "→{" to "3{km} →{m}", "i" to "2i", "%" to "50%", "y" to "y=2",
+            "10^" to "10^2", "2^" to "2^3", "^3" to "2^3", "^2" to "3^2", "_R" to "_R", "_F" to "_F", "_u" to "_u", "_mp" to "_mp",
+        )
+        for ((_, expresion) in ejemplos) assertTrue(expresion, interprete.ejecutar(expresion) is Resultado.Exito<*>)
+    }
+
+    @Test
+    fun `en ABC las mayusculas son la tecla ⇪, para no confundirla con ⇧`() {
+        val letras = DisposicionTeclado.filas(FamiliaTeclas.ABC).take(DisposicionTeclado.FILAS_LETRAS).flatten()
+        assertEquals("⇪", letras.first { it.accion == AccionTecla.Mayusculas }.etiqueta)
+    }
+
+    @Test
+    fun `efectiva elige la alternativa solo si la hay y la tecla ⇧ esta activa`() {
+        val sin = tecla(FamiliaTeclas.TRIG, "sin")
+        assertEquals(sin, sin.efectiva(false))
+        assertEquals(AccionTecla.Insertar("asin("), sin.efectiva(true).accion)
+        val siete = tecla(FamiliaTeclas.TRIG, "7")
+        assertEquals(siete, siete.efectiva(true))
     }
 
     @Test

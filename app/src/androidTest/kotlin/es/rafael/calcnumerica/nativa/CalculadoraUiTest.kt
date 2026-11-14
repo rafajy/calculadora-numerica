@@ -235,7 +235,8 @@ class CalculadoraUiTest {
             regla.waitForIdle()
             val filas = DisposicionTeclado.filas(f)
             for (i in 0 until 2) for (j in 0 until 5) {
-                tecla(i, j).assertTextEquals(filas[i][j].etiqueta)
+                // fase 18A: la etiqueta principal (la tecla también lleva en pequeño su alternativa)
+                regla.onNodeWithTag("tecla_${i}_${j}_texto", useUnmergedTree = true).assertTextEquals(filas[i][j].etiqueta)
             }
         }
     }

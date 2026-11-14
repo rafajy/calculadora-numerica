@@ -75,6 +75,77 @@ class CalculadoraViewModelTest {
         assertFalse(vm.estado.value.mayusculas)
     }
 
+    // ---------- fase 18A: tecla ⇧ ----------
+
+    /** La tecla [etiqueta] de [familia], tal como la manda el teclado según esté o no activa la ⇧. */
+    private fun CalculadoraViewModel.pulsarTecla(familia: FamiliaTeclas, etiqueta: String) {
+        val t = es.rafael.calcnumerica.nativa.ui.teclado.DisposicionTeclado.filas(familia).flatten().first { it.etiqueta == etiqueta }
+        pulsar(t.efectiva(estado.value.alternativa).accion)
+    }
+
+    @Test
+    fun `la tecla shift da una alternativa y vuelve sola al teclado normal`() {
+        val vm = CalculadoraViewModel()
+        assertFalse(vm.estado.value.alternativa)
+        vm.pulsar(AccionTecla.Alternativa)
+        assertTrue(vm.estado.value.alternativa)
+        assertEquals("pulsar ⇧ no escribe nada", "", vm.texto())
+        vm.pulsarTecla(FamiliaTeclas.TRIG, "sin")
+        assertEquals("asin(", vm.texto())
+        assertFalse("tras una alternativa vuelve al teclado normal", vm.estado.value.alternativa)
+        vm.pulsarTecla(FamiliaTeclas.TRIG, "sin")
+        assertEquals("asin(sin(", vm.texto())
+        // ⇧ dos veces: vuelve al teclado normal sin escribir
+        vm.pulsar(AccionTecla.Alternativa)
+        vm.pulsar(AccionTecla.Alternativa)
+        assertFalse(vm.estado.value.alternativa)
+        assertEquals("asin(sin(", vm.texto())
+        // corchetes y llaves
+        vm.pulsar(AccionTecla.Limpiar)
+        for (etiqueta in listOf("(", ")", "×", "÷")) {
+            vm.pulsar(AccionTecla.Alternativa)
+            vm.pulsarTecla(FamiliaTeclas.TRIG, etiqueta)
+        }
+        assertEquals("[]{}", vm.texto())
+        // una tecla sin alternativa escribe lo suyo y también apaga la ⇧
+        vm.pulsar(AccionTecla.Alternativa)
+        vm.pulsarTecla(FamiliaTeclas.TRIG, "7")
+        assertEquals("[]{}7", vm.texto())
+        assertFalse(vm.estado.value.alternativa)
+        // cambiar de familia la apaga
+        vm.pulsar(AccionTecla.Alternativa)
+        vm.cambiarFamilia(FamiliaTeclas.HIPERB)
+        assertFalse(vm.estado.value.alternativa)
+    }
+
+    @Test
+    fun `las alternativas de las flechas llevan el cursor al principio y al final`() {
+        val vm = CalculadoraViewModel()
+        vm.teclear("1+2")
+        vm.pulsar(AccionTecla.Alternativa)
+        vm.pulsarTecla(FamiliaTeclas.TRIG, "←")
+        assertEquals(0, vm.estado.value.editor.cursor)
+        vm.pulsarTecla(FamiliaTeclas.TRIG, "→")
+        assertEquals(1, vm.estado.value.editor.cursor)
+        vm.pulsar(AccionTecla.Alternativa)
+        vm.pulsarTecla(FamiliaTeclas.TRIG, "→")
+        assertEquals(3, vm.estado.value.editor.cursor)
+    }
+
+    @Test
+    fun `el ajuste del teclado alternativo llega a la calculadora y apaga la tecla shift`() = runBlocking<Unit> {
+        val sesion = es.rafael.calcnumerica.nativa.sesion.SesionCalculo()
+        val vm = CalculadoraViewModel(sesion)
+        assertTrue("activado por omisión", vm.estado.value.tecladoAlternativo)
+        vm.pulsar(AccionTecla.Alternativa)
+        sesion.cambiarAjustes { it.copy(tecladoAlternativo = false) }
+        assertFalse(vm.estado.value.tecladoAlternativo)
+        assertFalse(vm.estado.value.alternativa)
+        // sin el teclado alternativo, ⇧ no se puede activar (no hay tecla, y una acción suelta no hace nada)
+        vm.pulsar(AccionTecla.Alternativa)
+        assertFalse(vm.estado.value.alternativa)
+    }
+
     // ---------- modo simple ----------
 
     @Test

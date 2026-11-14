@@ -29,6 +29,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 
 /**
@@ -50,6 +57,10 @@ fun Teclado(
     misVariables: List<String> = emptyList(),
     mayusculas: Boolean = false,
     onPaleta: () -> Unit = {},
+    /** Fase 18A: el teclado alternativo de Ajustes (tecla ⇧ y alternativas en pequeño). */
+    alternativas: Boolean = true,
+    /** La ⇧ está pulsada: cada tecla muestra en grande su alternativa, y la principal en pequeño. */
+    alternativaActiva: Boolean = false,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(ESPACIO)) {
         // las 10 familias y «Todas f(x)» a la vez, en dos filas de 6: nada que desplazar
@@ -70,7 +81,7 @@ fun Teclado(
                 }
             }
         }
-        val filas = DisposicionTeclado.filas(familia, misFunciones, misVariables, mayusculas)
+        val filas = DisposicionTeclado.filas(familia, misFunciones, misVariables, mayusculas, alternativas, alternativaActiva)
         val conColorCientifico = if (familia == FamiliaTeclas.ABC) DisposicionTeclado.FILAS_LETRAS else DisposicionTeclado.FILAS_CIENTIFICAS
         Column(
             Modifier.fillMaxWidth().then(if (alturaFila == null) Modifier.weight(1f) else Modifier),
@@ -85,8 +96,10 @@ fun Teclado(
                         TeclaVista(
                             tecla = tecla,
                             cientifica = i < conColorCientifico,
+                            alternativaActiva = alternativaActiva,
                             onTecla = onTecla,
                             onFavorita = onFavorita,
+                            etiquetaTest = "tecla_${i}_$j",
                             modifier = Modifier.weight(1f).fillMaxSize().testTag("tecla_${i}_$j"),
                         )
                     }
@@ -128,8 +141,10 @@ private fun PestanaFamilia(seleccionada: Boolean, nombre: String, onClick: () ->
 private fun TeclaVista(
     tecla: Tecla,
     cientifica: Boolean,
+    alternativaActiva: Boolean,
     onTecla: (AccionTecla) -> Unit,
     onFavorita: (String) -> Unit,
+    etiquetaTest: String,
     modifier: Modifier,
 ) {
     val colores = MaterialTheme.colorScheme
@@ -148,7 +163,20 @@ private fun TeclaVista(
         esCifra -> colores.onSurfaceVariant
         else -> colores.onSecondaryContainer
     }
-    val descripcion = tecla.descripcion?.let { stringResource(it) } ?: tecla.etiqueta
+    // fase 18A: con la ⇧ pulsada vale (y se ve en grande) la alternativa; la otra etiqueta va en pequeño en la esquina
+    val alternativa = tecla.alternativa
+    val efectiva = tecla.efectiva(alternativaActiva)
+    val pequena = when {
+        alternativa == null -> null
+        alternativaActiva -> tecla.etiqueta
+        else -> alternativa.etiqueta
+    }
+    val propia = tecla.descripcion?.let { stringResource(it) } ?: tecla.etiqueta
+    val descripcion = when {
+        alternativa == null -> propia
+        alternativaActiva -> alternativa.descripcion?.let { stringResource(it) } ?: alternativa.etiqueta
+        else -> stringResource(R.string.tecla_con_alternativa, propia, alternativa.descripcion?.let { stringResource(it) } ?: alternativa.etiqueta)
+    }
     val haptico = LocalHapticFeedback.current
     Surface(
         color = fondo,
@@ -158,8 +186,8 @@ private fun TeclaVista(
             .combinedClickable(
                 enabled = tecla.activa,
                 role = Role.Button,
-                onClick = { onTecla(tecla.accion) },
-                onLongClick = tecla.funcion?.let { nombre ->
+                onClick = { onTecla(efectiva.accion) },
+                onLongClick = efectiva.funcion?.let { nombre ->
                     {
                         haptico.performHapticFeedback(HapticFeedbackType.LongPress)
                         onFavorita(nombre)
@@ -167,23 +195,59 @@ private fun TeclaVista(
                 },
             ),
     ) {
+        EtiquetasTecla(efectiva.etiqueta, pequena, texto, etiquetaTest)
+    }
+}
+
+/** El tamaño de la etiqueta principal según su longitud. */
+private fun tamanoEtiqueta(etiqueta: String): TextUnit = when {
+    etiqueta.length <= 3 -> 16.sp
+    etiqueta.length <= 5 -> 12.sp
+    else -> 9.sp
+}
+
+/**
+ * Las etiquetas de una tecla (fase 18A): la [grande] centrada y, si hay, la [pequena] arriba a la derecha. La grande baja lo justo para no tocar la
+ * pequeña y, si no cabe en lo que queda (teclas bajas: 30 dp en 320×640), se encoge; así nunca se tapan, en ningún tamaño de pantalla.
+ * Sus nodos son `<etiquetaTest>_texto` y `<etiquetaTest>_alt` (las pruebas de diseño comprueban que no se solapan).
+ */
+@Composable
+private fun EtiquetasTecla(grande: String, pequena: String?, color: Color, etiquetaTest: String) {
+    val tamano = tamanoEtiqueta(grande)
+    // sin TextAlign: lo centra el contenedor (con Center el párrafo ocupa todo el ancho permitido y se mide como desbordado)
+    val estilo = EstiloNumerico.copy(color = color, fontSize = tamano)
+    if (pequena == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                tecla.etiqueta,
-                color = texto,
-                style = EstiloNumerico,
-                fontSize = when {
-                    tecla.etiqueta.length <= 3 -> 16.sp
-                    tecla.etiqueta.length <= 5 -> 12.sp
-                    else -> 9.sp
-                },
-                maxLines = 1,
-                softWrap = false,
-                textAlign = TextAlign.Center,
+            BasicText(grande, Modifier.testTag("${etiquetaTest}_texto"), style = estilo, maxLines = 1, softWrap = false)
+        }
+        return
+    }
+    Layout(
+        content = {
+            BasicText(
+                grande, Modifier.testTag("${etiquetaTest}_texto"), style = estilo, maxLines = 1, softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = tamano, stepSize = 0.5.sp),
             )
+            BasicText(
+                pequena, Modifier.testTag("${etiquetaTest}_alt"), style = estilo.copy(fontSize = TAMANO_ALTERNATIVA, color = color.copy(alpha = 0.7f)), maxLines = 1, softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = TAMANO_ALTERNATIVA, stepSize = 0.5.sp),
+            )
+        },
+        modifier = Modifier.fillMaxSize().padding(horizontal = 3.dp, vertical = 1.dp),
+    ) { medibles, c ->
+        val w = c.maxWidth
+        val h = c.maxHeight
+        val alt = medibles[1].measure(Constraints(maxWidth = w, maxHeight = h / 2))
+        val principal = medibles[0].measure(Constraints(maxWidth = w, maxHeight = (h - alt.height).coerceAtLeast(1)))
+        layout(w, h) {
+            alt.place(w - alt.width, 0)
+            // centrada si cabe por debajo de la pequeña; si no, justo debajo
+            principal.place((w - principal.width) / 2, maxOf(alt.height, (h - principal.height) / 2))
         }
     }
 }
+
+private val TAMANO_ALTERNATIVA = 9.sp
 
 private val ESPACIO = 3.dp
 private val ALTURA_PESTANA = 30.dp

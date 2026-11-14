@@ -1259,11 +1259,11 @@ Decidido contigo: la barra fija SUSTITUYE a la cabecera de la calculadora; icono
 
 
 ## Fase 17 · Funciones nuevas (pedidas el 2026-11-12)
-Pedidas: 1, 2, 3, 4, 7, 8, 9, 10, 11 y 15 de las sugerencias. Unas 50 h en 10 subfases. **Decidido contigo:**
-- **Arquitectura:** se añaden a `:core` los paquetes `stats`, `poly`, `series`, `approx`, `signal`, `pde` e `interval`. Siguen siendo Kotlin puro, sin librerías nuevas.
-- **Punto 11:** las dos variantes, aritmética de intervalos y precisión alta.
+Pedidas: 1, 2, 3, 4, 7, 8, 9, 10, 11 y 15 de las sugerencias. Quedan 8 subfases (eran 10; ver «Descartadas»). **Decidido contigo:**
+- **Arquitectura:** se añaden a `:core` los paquetes `stats`, `poly`, `series`, `approx`, `signal` y `pde`. Siguen siendo Kotlin puro, sin librerías nuevas.
 - **Unidades en expresiones:** con llaves, `3{km/h} → {m/s}` (también con «en»); se puede operar con ellas, como en `2{m}*3{s}`.
-- **Orden:** por dependencias, de 17A a 17J.
+- **Orden:** por dependencias, de 17A a 17H.
+- **Descartadas el 2026-11-13** (decisión tuya): 17I (intervalos y precisión alta, el punto 11) y 17J (plantillas de problemas). La fase 17 termina en la 17H, y el paquete `interval` no se crea.
 
 ### [x] 17A · Formato de números configurable (2-3 h) — hecha el 2026-11-12
 - **Ajustes:** cifras significativas mostradas, notación (automática, normal, científica o de ingeniería) y separador decimal (coma o punto).
@@ -1513,15 +1513,183 @@ Pedidas: 1, 2, 3, 4, 7, 8, 9, 10, 11 y 15 de las sugerencias. Unas 50 h en 10 su
 5. **Emulador API 37 «gastado»**: en la primera pasada fallaron dos pruebas de diseño (calculadora en horizontal y Gráficos en 320×640) por falta de alto; fallaban igual con el código de la 17G, así que no era esta fase. Era el estado guardado del emulador (sus datos sobreviven aunque no se guarde la instantánea; seguramente lo dejaron así las pruebas a mano con el teclado de Android de la 17F). Con el emulador borrado (`-wipe-data`) pasan, y la tanda entera de API 37 da 330 de 330. Si vuelve a pasar, la primera sospecha es el emulador.
 6. **Perfiles de teclado**: hay 4 (General, Álgebra, Complejos y Ciencias); las pruebas de la calculadora recorren las familias del perfil activo, no las 12.
 
-### [ ] 17I · Intervalos y precisión alta (9-11 h)
-- **Intervalos:** aritmética con redondeo hacia fuera y funciones elementales con cota; da un intervalo que contiene seguro el valor exacto.
-- **Precisión alta:** 30–50 cifras con BigDecimal; π, e, exp, ln, sin, cos, atan y sqrt propios.
-- **En la calculadora:** «Comprobar precisión» muestra el resultado en doble, su intervalo y el valor con 40 cifras.
-- **Referencias:** mpmath; casos de cancelación como (1+1e-15)−1 y la función de Rump.
 
-### [ ] 17J · Plantillas de problemas (3-4 h)
-- **Plantillas** de problemas habituales: tiro parabólico, circuito RC, interés compuesto, péndulo, enfriamiento de Newton, desintegración radiactiva, catenaria, ajuste de datos, onda cuadrada (Fourier), barra que se enfría (EDP), lata de volumen fijo (optimización)…
-- **Uso:** cada una abre su módulo con el formulario rellenado y una explicación. Se pueden buscar con «Buscar» y aparecen en el catálogo.
+## Fase 18 · Correcciones (pedidas el 2026-11-13, `correcciones.txt`)
+Tres correcciones en tres subfases, unas 16–20 h. **Decidido contigo:** la tecla ⇧ va en lugar de `%` (que pasa a ser la alternativa de `!`), y en los módulos sale por omisión el teclado de la app.
+
+### [x] 18A · Tecla ⇧ con funciones alternativas (4-5 h) — hecha el 2026-11-14
+- **Tecla ⇧** en la última fila, en lugar de `%`. Cada tecla con alternativa la muestra en pequeño arriba a la derecha, sin tapar la principal. Con ⇧ activa se invierte el dibujo: la alternativa en grande y la principal en pequeño en la esquina. La ⇧ se ve marcada.
+- **Una sola pulsación**: al insertar una alternativa se vuelve al teclado normal; pulsar ⇧ otra vez también vuelve. Cambiar de familia la desactiva.
+- **Alternativas de las teclas fijas**: `(`→`[`, `)`→`]`, `×`→`{`, `÷`→`}`, `+`→`;`, `−`→`_`, `Ans`→`→{`, `^`→`sqrt(`, `π`→`i`, `!`→`%`, `x`→`y`, `←`→inicio, `→`→fin. Las cifras, `C`, `⌫`, `.`, `,`, `e` y `=` no tienen alternativa.
+- **Alternativas de las científicas** (la inversa o la pareja natural): sin↔asin, cos↔acos, tan↔atan (igual en las hiperbólicas), `exp`↔`ln`, `log`→`10^`, `log2`→`2^`, `sqrt`→`^2`, `cbrt`→`^3`, `normcdf`↔`norminv`, `tcdf`↔`tinv`… En «Mis f/x», «Mis variables» y ABC (que ya tiene sus mayúsculas), ninguna.
+- **Ajustes → Teclado**: interruptor «Teclado alternativo (⇧)», activado por omisión. Desactivado, vuelve `%` a su sitio y no se dibujan las alternativas.
+- **TalkBack**: la tecla dice la principal y la alternativa («seno; con mayúsculas, arcoseno»).
+- **Pruebas**: tabla de alternativas sin duplicados ni teclas vacías en todas las familias; ⇧ + tecla inserta la alternativa y vuelve al estado normal; ⇧ dos veces vuelve; el ajuste quita la ⇧; las pruebas de diseño en los tres tamaños (la etiqueta pequeña no se sale de la tecla ni la tapa).
+
+**Resultado de la fase 18A**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2015 pruebas en `:core` y 456 en `:app`; lint sin avisos; en dispositivo 332 de 332 en API 37 y en API 24 (4 saltadas: las de píxeles); flujo completo con R8 6 de 6 en las dos; Basilea 10⁹ en 10,2–10,3 s en el emulador.
+- **Tecla ⇧** en el sitio de `%` en todas las familias (también en ABC, que conserva las dos últimas filas). Encendida, se ve marcada y cada tecla muestra en grande su alternativa y en pequeño la principal. Vale para UNA pulsación: cualquier tecla (con alternativa o sin ella), otra ⇧, cambiar de familia o de perfil la apagan.
+- **Alternativas** (`DisposicionTeclado`):
+  - Teclas fijas: las 13 de la tabla de arriba; `←` y `→` llevan al principio y al final del texto (acciones nuevas `Inicio` y `Fin`).
+  - Científicas, por etiqueta y en todas las familias donde aparezcan: trigonométricas e hiperbólicas con su inversa, y parejas `exp`/`ln`, `deg`/`rad`, `floor`/`ceil`, `round`/`trunc`, `mod`/`rem`, `max`/`min`, `nCr`/`nPr`, `re`/`im`, `abs`/`arg`, `root`/`pow`, `mean`/`median`, `std`/`var`, `normcdf`/`norminv`, `tcdf`/`tinv`, `polyder`/`polyint`, `polymul`/`polydiv` y `sum`/`prod`.
+  - Más `log`→`10^`, `log2`→`2^`, `sqrt`→`^2`, `cbrt`→`^3` y `^2`→√.
+  - En Física, las constantes sin tecla junto a la que las define: `_kB`→`_R`, `_e`→`_F`, `_NA`→`_u`, `_me`→`_mp`.
+- **Dibujo** (`EtiquetasTecla`): la alternativa arriba a la derecha (9 sp) y la principal centrada; si no cabe por debajo de la pequeña, baja lo justo y se encoge (tamaño automático de Compose, mínimo 7 sp). Así no se tocan ni en las teclas de 30 dp de alto de 320×640.
+- **Ajustes → Teclado**: «Teclado alternativo (⇧)», activado por omisión; desactivado, todo queda como antes de esta fase. «Restablecer» no lo toca (como el perfil y las favoritas).
+- **TalkBack**: «sin; con alternativas, asin»; con la ⇧ encendida dice la alternativa. La ⇧ dice si está activada.
+- Ayuda: un párrafo sobre la ⇧; de paso se corrige la lista de pestañas (decía «Combin.», que es «Estad.» desde la 17C, y faltaban Polin. y Física).
+- **Pruebas nuevas**:
+  - JVM: 6 de disposición (tabla de alternativas, toda alternativa existe en el lenguaje, sin el ajuste no hay ninguna), 3 del ViewModel (una pulsación, ⇧ dos veces, familia, flechas, ajuste) y 1 del ajuste guardado.
+  - En dispositivo: el uso real (corchetes, llaves, `asin`, el dibujo invertido y quitarla en Ajustes) y el diseño de las etiquetas en las 12 familias, los tres tamaños y con la ⇧ suelta y pulsada (más de 500 teclas: dentro de la tecla, sin recortarse y sin tocarse). Esta última se comprobó con una mutación: con la principal siempre centrada, falla («las etiquetas se tocan en la tecla 0,0»).
+
+**Decisiones y desviaciones de 18A** (si alguna no te vale, se cambia aquí)
+1. **Las mayúsculas de ABC pasan a ser ⇪** (bloqueo de mayúsculas), para no tener dos ⇧ con significados distintos en la misma pantalla. Las letras no tienen alternativa: para eso está ⇪.
+2. **Una tecla sin alternativa también apaga la ⇧** (escribe lo suyo); así nunca queda encendida sin querer.
+3. **Las alternativas se repiten si la pareja ya está a la vista** (en Trig, `asin` es alternativa de `sin` y también tecla propia): se ha preferido una regla uniforme («la inversa») a huecos según la familia.
+4. **Pulsación larga con la ⇧ encendida** marca como favorita la función que se ve en grande (la alternativa).
+5. En las pruebas de diseño el recorte se mide con la anchura de la línea dibujada: el indicador `hasVisualOverflow` de Compose da falsos positivos con `softWrap = false` (el párrafo toma todo el ancho permitido).
+6. La prueba `lasOchoFamiliasCambianLasTeclasCientificas` compara ahora la etiqueta principal (`tecla_i_j_texto`), porque la tecla lleva también la alternativa.
+
+### [ ] 18B · Teclado de la app en los formularios de los módulos (7-9 h)
+- **Comportamiento**: al tocar un campo de un módulo, el teclado de Android NO se abre (se intercepta la petición de entrada de texto); el campo conserva el foco y el cursor, y abajo aparece el teclado de la calculadora (familias, ⇧, ABC, «Todas f(x)») que escribe en ese campo.
+- **Barra del teclado**: «⌨ Android» (cambia a ese teclado para el campo), «↵» (salto de línea, solo en los campos de varias líneas: sistemas de EDO, datos), «Siguiente» (pasa al campo siguiente) y «Ocultar».
+- **Ajustes → Teclado**: «Teclado en los módulos: el de la app / el de Android», con el de la app por omisión.
+- **Alcance**: todos los campos de los formularios (`CampoTexto`, unas 45 llamadas), el editor de matrices, las variables, las funciones, el cuaderno y el conversor. La búsqueda y los nombres de proyecto o de variable siguen con el de Android (son texto, no expresiones).
+- **Pantalla**: en vertical, el formulario se encoge por encima del teclado y el campo con el foco se desplaza a la vista; en horizontal, el teclado ocupa la mitad derecha (como en la calculadora).
+- **Pruebas**: en varios módulos, escribir con las teclas en el campo con el foco (inserción en el cursor, borrar, flechas, ⇧); que no se abre el teclado de Android; «⌨ Android» lo abre; «Siguiente» pasa de campo; el campo con el foco queda visible encima del teclado en 320×640, 360×780 y horizontal. Las pruebas de interfaz que ya escriben en los campos deben seguir pasando.
+
+### [ ] 18C · Condiciones de Robin en las EDP (5-6 h)
+- **Condición**: `c_u·u + c_d·∂u/∂x = g(t)` en cada extremo en 1D, y `c_u·u + c_d·∂u/∂y = g(x)` (o `∂u/∂x`, `g(y)`) en cada lado de Poisson. La derivada es respecto a la variable del eje, como en la Neumann que ya hay y en los problemas de contorno de la fase 11.
+- **Discretización**: punto fantasma de orden 2, igual que Neumann, en calor (explícito, implícito y Crank–Nicolson), onda y Poisson. Con `c_d` = 0 equivale a Dirichlet; con los dos coeficientes nulos, error claro. En el explícito, el límite de estabilidad tiene en cuenta el término de Robin.
+- **Módulo**: «Robin» en el selector de cada extremo o lado, con los campos `c_u`, `c_d` y g, que solo se habilitan con Robin. Ejemplos, fichas docentes y Ayuda.
+- **Pruebas**: soluciones fabricadas con Robin en cada esquema y en Poisson con orden 2 observado; el caso `c_d` = 0 coincide con Dirichlet; Robin en los cuatro lados de Poisson da solución única; aviso de estabilidad del explícito con Robin.
+
+
+## Fase 19 · Funciones nuevas (pedidas el 2026-11-13)
+Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A–19C), de la 1 a la 6 de la segunda (19D–19I), la 1, la 3 y la 5 de la tercera (19J–19L) y la 7 de la cuarta (19M). Unas 40–48 h en trece subfases, después de la fase 18. **Arquitectura:** se añaden a `:core` los paquetes `special` (funciones especiales) y `transform` (Laplace); lo demás va en los paquetes que ya existen (`expr`, `quad`, `multi`, `ode`, `roots`, `opt`, `interp`).
+
+### [ ] 19A · Métodos numéricos en la calculadora (4-5 h)
+- **Funciones**, con la misma forma que `sum(expr, k, a, b)` de la 17D (la variable es local y no cambia una variable del proyecto con el mismo nombre):
+  - `solve(expr, x, a, b)`: raíz en [a, b] con TOMS 748 (exige cambio de signo); `solve(expr, x, x0)`: desde un punto, con el método automático protegido de la 3A.
+  - `integral(expr, x, a, b)`: Gauss–Kronrod adaptativo; con `inf` o `-inf` en un límite, el cambio de variable de la 4C.
+  - `deriv(expr, x, x0)` y `deriv(expr, x, x0, n)` con n de 1 a 4: diferencias centradas con Richardson y paso automático (4A).
+- **Rigor**: si el método no converge, error en español con el motivo (sin encierro, no converge, función no definida), nunca un número dudoso. El resultado es un escalar; el error estimado se ve debajo del resultado («± 3·10⁻¹⁵, TOMS 748»).
+- **Anidables y en funciones**: `integral(integral(x*y, y, 0, x), x, 0, 1)`, `f(a) = integral(exp(-a*t^2), t, 0, 1)`, y también en las gráficas y los métodos (cuentan evaluaciones y se pueden cancelar).
+- **Teclado y ayuda**: grupo «Métodos» en «Todas f(x)», con un ejemplo comprobado de cada una, y sección en la Ayuda.
+- **Referencias**: `solve(x^3-2x-5, x, 2, 3)` = 2,0945514815423265; `integral(exp(-x^2), x, 0, 1)` = 0,7468241328124270; `integral(1/(1+x^2), x, -inf, inf)` = π; `deriv(sin(x), x, 0)` = 1; `deriv(x^4, x, 1, 4)` = 24; la doble anidada = 1/8; `solve(x^2+1, x, 0, 1)`, error de encierro.
+
+### [ ] 19B · Comparar con el valor exacto (2 h)
+- **Campo opcional «Valor exacto»** en las Opciones de los módulos con resultado numérico: raíces, derivadas, integrales 1D y múltiples, EDO (valor final), contorno (en un punto), sistemas lineales y no lineales, optimización e interpolación. Admite expresiones (`sqrt(2)`, `pi/4`, `[2, 3, -1]`).
+- **En la tarjeta del resultado**: el error real (absoluto y relativo) junto al estimado, y si la estimación es honesta («el error real es 0,8 veces el estimado»). Si el error real supera claramente al estimado, un aviso lo dice: es lo que interesa enseñar.
+- **Pruebas**: el error real coincide con |aproximado − exacto| en varios módulos; un valor exacto con otro tamaño (vector frente a escalar) da un error claro; el campo vacío no cambia nada.
+
+### [ ] 19C · Tabla de valores (2 h)
+- **Módulo «Tabla de valores»** (nivel Simple): hasta 4 funciones de x, desde a hasta b con paso h o con un número de puntos.
+- **Tabla**: x y una columna por función; un punto donde la función no está definida sale como «—» con el motivo, nunca NaN. Se puede guardar en una variable, exportar a CSV y a PDF, y abrir como gráfica.
+- **Pruebas**: los extremos se incluyen exactos (sin 0,30000000000000004 por acumular el paso: x = a + k·h); el límite de filas da un error claro; puntos no definidos (`ln(x)` desde −1); guardar y exportar.
+
+### [ ] 19D · Funciones especiales (4-5 h)
+- **`core/special`**, todas reales y también en las gráficas y los métodos:
+  - `gamma` (Lanczos con reflexión para x < ½; enteros exactos), `lgamma`, `beta`.
+  - `erf`, `erfc` (sin cancelación en la cola) y `erfinv`.
+  - Bessel de orden entero `besselj`, `bessely`, `besseli` y `besselk`: recurrencia de Miller hacia atrás y desarrollo asintótico para x grande.
+  - `zeta(s)` (algoritmo de Borwein, ecuación funcional para s < 0, polo en 1), W de Lambert `lambertw(x)` y `lambertw(x, -1)` (Halley), integrales elípticas completas `ellipk(m)` y `ellipe(m)` (media aritmético-geométrica).
+- **Calculadora**: grupo «Especiales» en «Todas f(x)» con un ejemplo de cada una; sección en la Ayuda.
+- **Pruebas**: referencias de mpmath a 50 dígitos (`tools/referencia/especiales.py`), con error relativo ≤ 1e-14; cerca de los ceros de Bessel, absoluto. Polos y dominios con error claro (`gamma(-2)`, `zeta(1)`, `lambertw(-1)`). Identidades: Γ(½) = √π, Γ(x+1) = x·Γ(x), erf + erfc = 1, ζ(2) = π²/6, W(x)·e^W(x) = x. Evaluar frente a compilar, ≤ 4 ulp.
+
+### [ ] 19E · Vectores y datos (2-3 h)
+- **Funciones** de la calculadora sobre vectores: `dot`, `cross` (3 componentes), `norm(v)` y `norm(v, p)` con p = 1, 2 o `inf`, `angle(u, v)` (en el modo de ángulo actual), `proj(u, v)`, `linspace(a, b, n)`, `cumsum`, `diff` y `trapz(y)` o `trapz(x, y)` (suma compensada).
+- **Pruebas**: identidades (u × v ⟂ u, |u × v|² + (u·v)² = |u|²|v|²); `norm` sin desbordamiento con componentes de 1e200; `linspace` con los extremos exactos; `trapz` exacta en rectas; errores de tamaño claros.
+
+### [ ] 19F · Números aleatorios y Monte Carlo (3-4 h)
+- **Calculadora**: `rand()`, `rand(n)` (vector), `randn()`, `randn(mu, sigma)`, `randi(a, b)` y `seed(k)` para fijar la semilla; usa el generador propio de la 14B, reproducible en JVM y en el móvil. No valen en las gráficas ni en los métodos (error claro).
+- **Integración por Monte Carlo**: método nuevo en Integrales (1D) e Integrales múltiples (también con límites variables), aleatorio o cuasialeatorio (Halton). Su error estimado es el intervalo de confianza del 95 % (1,96·σ/√N); con Halton, el error entre dos tamaños de muestra.
+- **Pruebas**: con semilla fija, uniformidad (χ²) y normalidad (Kolmogorov–Smirnov); la misma semilla da los mismos números; el error de Monte Carlo baja como N^(−½) y el de Halton más deprisa; el valor exacto cae dentro del intervalo en ~95 % de 200 repeticiones.
+
+### [ ] 19G · Propagación de incertidumbres (4-5 h)
+- **Lenguaje**: `9.81±0.02` (también `+-`) es un valor con incertidumbre típica. Se propaga a primer orden con derivadas exactas (números duales), **siguiendo las dependencias**: `x - x` da 0 ± 0 y `x*x` lo mismo que `x^2`. Las entradas distintas se suponen independientes.
+- **Con unidades**: `(9.81±0.02){m/s^2}` funciona con la aritmética de la 17H.
+- **Presentación**: la incertidumbre con 2 cifras significativas y el valor redondeado a la misma posición (`9,810 ± 0,020`); en la tarjeta, la contribución de cada entrada al total.
+- **Comprobación con Monte Carlo**: `mc(expr)` o un botón en la tarjeta repite el cálculo con muestras normales de cada entrada (19F) y avisa si la aproximación lineal se aparta más de un 10 % (funciones muy no lineales, como `1/x` con x cerca de 0).
+- **Persistencia**: las variables con incertidumbre se guardan sin perder precisión ni dependencias.
+- **Pruebas**: ejemplos de la guía GUM (JCGM 100:2008); las dependencias (x − x, x/x); que coincida con Monte Carlo en casos lineales; aviso no lineal; con unidades.
+
+### [ ] 19H · Sucesiones e iteraciones (4-5 h)
+- **Módulo «Iteraciones»** (nivel Intermedio): xₙ₊₁ = g(xₙ), opcionalmente con un parámetro r.
+- **Salidas**:
+  - tabla de iterados;
+  - diagrama de telaraña sobre y = g(x) e y = x;
+  - puntos fijos con su estabilidad (|g′|) y ciclos detectados con su período;
+  - diagrama de bifurcación (r en un intervalo, iteraciones transitorias y puntos dibujados);
+  - exponente de Lyapunov λ(r).
+- **Cálculo**: cancelable y con límite de celdas; fichas docentes y Ayuda.
+- **Referencias**: logística con r = 3,2 → ciclo 2 en 0,5130 y 0,7995; primera bifurcación en r = 3 y la segunda en 1 + √6; con r = 4, λ = ln 2; con r = 2,5 el punto fijo 0,6 es estable.
+
+### [ ] 19I · Campo de direcciones y puntos de equilibrio (3 h)
+- **En el módulo EDO**:
+  - Una ecuación y′ = f(t, y): campo de pendientes e isoclinas f = c.
+  - Un sistema autónomo de 2 ecuaciones: campo vectorial, nulclinas y puntos de equilibrio, hallados con el Newton de la 7C desde una malla de semillas.
+  - Cada equilibrio se clasifica por los valores propios del jacobiano: nodo estable o inestable, silla, foco o centro. Un aviso dice que un centro del sistema linealizado no demuestra un centro del no lineal.
+  - Al tocar la gráfica se traza la solución por ese punto (RK45 hacia delante y hacia atrás).
+- **Referencias**:
+  - Lotka–Volterra: equilibrio (c/d, a/b), centro lineal.
+  - Péndulo amortiguado: foco estable.
+  - x′ = x, y′ = −y: silla.
+  - y′ = y − t: isoclinas rectas y la solución y = t + 1.
+
+### [ ] 19J · Programación lineal y entera (4-5 h)
+- **`opt/ProgramacionLineal`**: símplex de dos fases con la regla de Bland (no cicla) y escalado previo de filas y columnas; **`opt/RamificacionYPoda`** para variables enteras, con límite de nodos y la diferencia entre la mejor solución y la cota a la vista.
+- **Entrada**: maximizar o minimizar una función lineal, con una restricción por línea (`2x + 3y <= 12`, `>=`, `=`). Las variables son ≥ 0 salvo que se declaren libres, y se pueden marcar como enteras.
+- **Salidas**:
+  - óptimo y valor;
+  - holguras y precios sombra (las variables duales);
+  - costes reducidos y rangos de sensibilidad de los coeficientes y de los términos independientes.
+- **Avisos y errores**: problema infactible o no acotado (error tipado), y aviso de óptimos múltiples o degeneración. Con 2 variables, gráfica de la región factible, las rectas, la curva de nivel óptima y el punto.
+- **Interfaz**: operaciones nuevas en el módulo Optimización (nivel Intermedio); fichas docentes y Ayuda.
+- **Referencias**:
+  - Wyndor Glass (Hillier–Lieberman): max 3x + 5y con x ≤ 4, 2y ≤ 12, 3x + 2y ≤ 18 → (2, 6), z = 36, precios sombra (0; 1,5; 1).
+  - El ejemplo de ciclado de Beale termina con Bland.
+  - Problemas infactible y no acotado.
+  - Mochila entera pequeña con su óptimo conocido.
+  - Igualdad primal-dual del valor óptimo; escala 1e-8 y 1e8.
+
+### [ ] 19K · Suavizado de datos con ruido (3 h)
+- **En el módulo Interpolación y ajuste**, sección «Suavizado»:
+  - media móvil centrada;
+  - Savitzky–Golay (ventana y grado, con la derivada suavizada; reutiliza el ajuste local de `DerivadaDatos` de la 4A);
+  - spline de suavizado de Reinsch con λ elegido por validación cruzada generalizada (GCV) o a mano.
+- **Salidas**: tabla, gráfica de los datos frente a lo suavizado y residuos. Se puede guardar como función tabulada o spline, y exportar a CSV.
+- **Pruebas**:
+  - coeficientes de Savitzky–Golay de 5 puntos y grado 2: (−3, 12, 17, 12, −3)/35;
+  - un polinomio de grado ≤ al elegido no cambia;
+  - con λ → 0 el spline interpola y con λ → ∞ tiende a la recta de regresión;
+  - un seno con ruido de semilla fija se recupera dentro de la tolerancia;
+  - los bordes no se desplazan.
+
+### [ ] 19L · Transformada de Laplace numérica (3 h)
+- **`core/transform`**:
+  - Directa: F(s) = ∫₀^∞ e^(−st)·f(t) dt con la cuadratura de intervalo infinito de la 4C.
+  - Inversa por dos métodos: **Talbot** (contorno fijo de Abate–Whitt; evalúa F en complejos con el evaluador completo) y **Stehfest** (solo valores reales de s; N ≤ 16 en doble precisión).
+  - La diferencia entre los dos es el error estimado.
+- **Interfaz**: módulo «Transformada de Laplace» (nivel Avanzado), con F(s) → f(t) en un punto, en una tabla o en una gráfica, y f(t) → F(s). Funciones de la calculadora `laplace(expr, t, s)` e `ilaplace(expr, s, t)`.
+- **Avisos**: una f(t) discontinua (escalón retardado) da un aviso, porque Stehfest y Talbot oscilan cerca del salto.
+- **Referencias**: 1/(s+1) → e^(−t); 1/(s²+1) → sin t; 1/s² → t; 1/√s → 1/√(πt); e^(−s)/s → escalón en t = 1, con el aviso. Error ≤ 1e-8 con Talbot y ≤ 1e-4 con Stehfest en funciones suaves.
+
+### [ ] 19M · Ajuste con funciones base elegidas (2-3 h)
+- **Modelo**: y = a₁·φ₁(x) + a₂·φ₂(x) + … + aₘ·φₘ(x), con las funciones base escritas una por línea (`sin(x)`, `exp(x)`, `1`…). Es lineal en los coeficientes, así que **no hay que dar valores iniciales y siempre converge**, a diferencia de Levenberg–Marquardt.
+- **Cálculo** (`interp/AjusteBase`): mínimos cuadrados por QR de Householder sobre la matriz de diseño con las columnas escaladas, nunca por las ecuaciones normales. Usa las mismas piezas que la regresión polinómica de la 9B:
+  - pesos;
+  - robusta de Huber o Soft-L1 por IRLS;
+  - errores estándar e intervalos de confianza del 90, 95 y 99 % con la t de Student;
+  - R² y residuos.
+- **Rigor**: unas bases linealmente dependientes en los datos (`sin(x)^2`, `cos(x)^2` y `1`) dan un error que nombra la base sobrante, a partir del rango numérico de la QR con pivoteo de la 6A; nunca coeficientes enormes que se cancelan. Si la matriz de diseño está mal condicionada, sale un aviso con su número de condición.
+- **Interfaz**: método «Funciones base» en el módulo Interpolación y ajuste, con datos manuales o CSV. Fórmula legible término a término y copia a precisión completa (como la 9B), gráfica de datos y ajuste, guardado como función, ficha docente y Ayuda.
+- **Referencias**:
+  - datos sin ruido de 2·sin x + 0,5·eˣ − 1 → (2; 0,5; −1) a 1e-12;
+  - con las bases 1, x, x², el mismo resultado que la regresión polinómica de la 9B;
+  - los datos Wampler1 de NIST con la base de potencias;
+  - bases dependientes, error claro;
+  - escala de los datos 1e-8 y 1e8.
 
 ---
 

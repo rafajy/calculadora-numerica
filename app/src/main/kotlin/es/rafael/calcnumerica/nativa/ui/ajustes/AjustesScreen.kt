@@ -7,6 +7,11 @@ import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,7 +54,7 @@ fun AjustesScreen(onVolver: () -> Unit, viewModel: AjustesViewModel = viewModelC
     val estado by viewModel.estado.collectAsState()
     AjustesContenido(
         estado = estado,
-        acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato),
+        acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato, viewModel::tecladoAlternativo),
         onVolver = onVolver,
     )
 }
@@ -62,6 +67,7 @@ class AccionesAjustes(
     val onEvaluaciones: (Long) -> Unit = {},
     val onRestablecer: () -> Unit = {},
     val onFormato: (FormatoNumeros) -> Unit = {},
+    val onTecladoAlternativo: (Boolean) -> Unit = {},
 )
 
 /** Ajustes (SPEC §2): nivel de uso del proyecto, tema, escala de la interfaz, formato de los números y límites de cada cálculo. */
@@ -123,6 +129,18 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
             }
             val aplicada = LocalEscalaAplicada.current
             if (aplicada < a.escala) Nota(stringResource(R.string.aj_escala_limitada, (aplicada * 100).roundToInt()), "aj_escala_nota")
+            HorizontalDivider()
+
+            // teclado (fase 18A)
+            Titulo(stringResource(R.string.aj_teclado))
+            Row(
+                Modifier.fillMaxWidth().toggleable(value = a.tecladoAlternativo, role = Role.Switch, onValueChange = acciones.onTecladoAlternativo).testTag("aj_teclado_alternativo"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.aj_teclado_alternativo), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Switch(checked = a.tecladoAlternativo, onCheckedChange = null)
+            }
+            Nota(stringResource(R.string.aj_teclado_alternativo_nota), "aj_teclado_alternativo_nota")
             HorizontalDivider()
 
             // formato de los números (fase 17A)

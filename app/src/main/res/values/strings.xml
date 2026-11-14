@@ -1699,6 +1699,19 @@
     <string name="tecla_convertir">convertir a la unidad</string>
     <string name="tecla_mayusculas">mayúsculas</string>
     <string name="tecla_mayusculas_activadas">mayúsculas activadas</string>
+    <!-- fase 18A: tecla ⇧ y alternativas -->
+    <string name="tecla_alternativas">teclas alternativas</string>
+    <string name="tecla_alternativas_activadas">teclas alternativas activadas</string>
+    <string name="tecla_con_alternativa">%1$s; con alternativas, %2$s</string>
+    <string name="tecla_raiz">raíz cuadrada</string>
+    <string name="tecla_cubo">al cubo</string>
+    <string name="tecla_diez_elevado">diez elevado a</string>
+    <string name="tecla_dos_elevado">dos elevado a</string>
+    <string name="tecla_inicio">Cursor al principio</string>
+    <string name="tecla_fin">Cursor al final</string>
+    <string name="aj_teclado">Teclado</string>
+    <string name="aj_teclado_alternativo">Teclado alternativo (⇧)</string>
+    <string name="aj_teclado_alternativo_nota">La tecla ⇧, en lugar de %, da la alternativa de cada tecla: la que se ve en pequeño en su esquina (corchetes, llaves, inversas…). Vale para una pulsación; pulsada otra vez, vuelve al teclado normal. El % pasa a ser la alternativa de !.</string>
     <string name="tecla_sin_variable">sin variable</string>
     <string name="paleta_titulo">Todas las funciones</string>
     <string name="paleta_cerrar">Cerrar</string>

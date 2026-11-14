@@ -42,6 +42,8 @@ class AjustesViewModel(private val sesion: SesionCalculo) : ViewModel() {
 
     fun formato(f: FormatoNumeros) = cambiar { it.copy(formato = f) }
 
+    fun tecladoAlternativo(activado: Boolean) = cambiar { it.copy(tecladoAlternativo = activado) }
+
     /** Vuelve a los ajustes por omisión de tema, escala, límites y formato de los números (el teclado y el nivel de los proyectos no se tocan). */
-    fun restablecer() = cambiar { AjustesApp(perfilTeclado = it.perfilTeclado, favoritas = it.favoritas) }
+    fun restablecer() = cambiar { AjustesApp(perfilTeclado = it.perfilTeclado, favoritas = it.favoritas, tecladoAlternativo = it.tecladoAlternativo) }
 }

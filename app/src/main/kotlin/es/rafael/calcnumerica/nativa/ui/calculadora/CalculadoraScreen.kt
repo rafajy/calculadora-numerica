@@ -250,6 +250,8 @@ private fun TecladoDe(estado: EstadoCalculadora, acciones: AccionesCalculadora, 
         misVariables = estado.variablesUsuario,
         mayusculas = estado.mayusculas,
         onPaleta = { paleta = true },
+        alternativas = estado.tecladoAlternativo,
+        alternativaActiva = estado.alternativa,
     )
     if (paleta) {
         PaletaFunciones(

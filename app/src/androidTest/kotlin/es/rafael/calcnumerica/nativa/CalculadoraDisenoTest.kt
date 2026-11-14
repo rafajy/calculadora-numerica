@@ -84,6 +84,72 @@ class CalculadoraDisenoTest {
         return a.left < b.right - tolerancia && b.left < a.right - tolerancia && a.top < b.bottom - tolerancia && b.top < a.bottom - tolerancia
     }
 
+    /** El texto de [etiqueta] (sin fusionar con la tecla) cabe sin recortarse. */
+    private fun sinRecorte(etiqueta: String): Boolean = recorte(etiqueta) == null
+
+    /**
+     * `null` si el texto de [etiqueta] cabe en su nodo; si no, sus medidas (para el mensaje de la prueba). Se mide la LÍNEA dibujada, no
+     * `hasVisualOverflow`: con `softWrap = false` el párrafo toma el ancho máximo permitido y ese indicador sale verdadero aunque el texto quepa.
+     */
+    private fun recorte(etiqueta: String): String? {
+        val nodo = regla.onNodeWithTag(etiqueta, useUnmergedTree = true).fetchSemanticsNode()
+        val resultados = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
+        nodo.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(resultados)
+        val r = resultados.firstOrNull() ?: return "sin medidas"
+        val anchoLinea = r.getLineRight(0) - r.getLineLeft(0)
+        val cabe = r.lineCount == 1 && anchoLinea <= nodo.size.width + 1f && r.getLineBottom(0) <= nodo.size.height + 1f
+        return if (cabe) null else "nodo ${nodo.size}, línea de $anchoLinea × ${r.getLineBottom(0)}, ${r.lineCount} líneas, letra ${r.layoutInput.style.fontSize}"
+    }
+
+    /**
+     * Fase 18A: en cada tecla con alternativa, la etiqueta pequeña (arriba a la derecha) y la grande caben dentro de la tecla, sin recortarse y sin
+     * tocarse, con la ⇧ suelta y pulsada, en todas las familias y en los tres tamaños (en 320×640 las teclas miden unos 30 dp de alto).
+     */
+    @Test
+    fun lasAlternativasNoTapanLaEtiquetaEnTresTamanos() {
+        var ancho by mutableStateOf(320)
+        var alto by mutableStateOf(640)
+        var estado by mutableStateOf(EstadoCalculadora())
+        regla.setContent {
+            val ventana = LocalWindowInfo.current.containerSize
+            val actual = LocalDensity.current
+            val densidad = minOf(ventana.width / ancho.toFloat(), ventana.height / alto.toFloat())
+            CompositionLocalProvider(LocalDensity provides Density(densidad, actual.fontScale)) {
+                CalculadoraTheme {
+                    Box(Modifier.requiredSize(ancho.dp, alto.dp).consumeWindowInsets(WindowInsets.systemBars).testTag("marco")) {
+                        CalculadoraContenido(estado, AccionesCalculadora.Vacias)
+                    }
+                }
+            }
+        }
+        var comprobadas = 0
+        for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) for (activa in listOf(false, true)) for (familia in FamiliaTeclas.entries) {
+            ancho = w
+            alto = h
+            val perfil = PerfilTeclado.entries.first { familia in it.orden }
+            estado = EstadoCalculadora(familia = familia, perfil = perfil, alternativa = activa, funcionesUsuario = listOf("f"), variablesUsuario = listOf("a"))
+            regla.waitForIdle()
+            val filas = DisposicionTeclado.filas(familia, listOf("f"), listOf("a"), alternativaActiva = activa)
+            for ((i, fila) in filas.withIndex()) for ((j, t) in fila.withIndex()) {
+                val donde = "tecla $i,$j («${t.etiqueta}») en ${w}x$h, familia $familia, ⇧ ${if (activa) "pulsada" else "suelta"}"
+                val base = "tecla_${i}_$j"
+                recorte("${base}_texto")?.let { throw AssertionError("la etiqueta se recorta: $donde: $it") }
+                if (t.alternativa == null) continue
+                val caja = regla.onNodeWithTag(base).getUnclippedBoundsInRoot()
+                val grande = regla.onNodeWithTag("${base}_texto", useUnmergedTree = true).getUnclippedBoundsInRoot()
+                val pequena = regla.onNodeWithTag("${base}_alt", useUnmergedTree = true).getUnclippedBoundsInRoot()
+                for ((nombre, b) in listOf("grande" to grande, "pequeña" to pequena)) {
+                    assertTrue("la etiqueta $nombre se sale de la $donde: $b en $caja", b.left >= caja.left - 0.5.dp && b.right <= caja.right + 0.5.dp && b.top >= caja.top - 0.5.dp && b.bottom <= caja.bottom + 0.5.dp)
+                }
+                assertFalse("las etiquetas se tocan en la $donde: $grande y $pequena", cruza(grande, pequena))
+                assertTrue("la pequeña no está arriba a la derecha en la $donde", pequena.top <= grande.top && pequena.right >= grande.right - 0.5.dp)
+                assertTrue("la etiqueta pequeña se recorta: $donde", sinRecorte("${base}_alt"))
+                comprobadas++
+            }
+        }
+        assertTrue("pocas teclas con alternativa comprobadas: $comprobadas", comprobadas > 500)
+    }
+
     @Test
     fun cuarentaYDosTeclasEnSieteFilasSeVenEnTresTamanos() {
         var ancho by mutableStateOf(320)

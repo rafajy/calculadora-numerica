@@ -9,7 +9,7 @@ enum class Tema { SISTEMA, CLARO, OSCURO }
 
 /**
  * Los ajustes de la APLICACIÓN (no de un proyecto): tema, escala de la interfaz, límites de los cálculos (PLAN, decisión 5: «30 s y 10⁷
- * evaluaciones, configurables en Ajustes») y el teclado de la calculadora (perfil y funciones favoritas). El nivel de uso NO está aquí: va con
+ * evaluaciones, configurables en Ajustes») y el teclado de la calculadora (perfil, funciones favoritas y teclado alternativo). El nivel de uso NO está aquí: va con
  * cada proyecto.
  *
  * Se guardan como pares clave/valor en la tabla `ajustes` (sin migración). Un valor ilegible o fuera de las opciones se lee como el de por omisión.
@@ -28,6 +28,8 @@ data class AjustesApp(
     val favoritas: Set<String> = emptySet(),
     /** Cómo se muestran los números: cifras, notación y separador decimal (fase 17A). */
     val formato: FormatoNumeros = FormatoNumeros(),
+    /** Fase 18A: el teclado tiene la tecla ⇧ con las alternativas de cada tecla (en lugar de %). */
+    val tecladoAlternativo: Boolean = true,
 ) {
     /** Los límites que aplican los módulos a cada cálculo (las celdas no se configuran: protegen la memoria). */
     val limites: Limites get() = Limites(evaluacionesMaximas, tiempoMaximoS * 1000L, Limites.Predeterminados.maxCeldas)
@@ -43,6 +45,7 @@ data class AjustesApp(
         CIFRAS to formato.cifras.toString(),
         NOTACION to formato.notacion.name,
         SEPARADOR to if (formato.comaDecimal) "coma" else "punto",
+        TECLADO_ALTERNATIVO to tecladoAlternativo.toString(),
     )
 
     companion object {
@@ -55,9 +58,10 @@ data class AjustesApp(
         const val CIFRAS = "formato_cifras"
         const val NOTACION = "formato_notacion"
         const val SEPARADOR = "formato_separador"
+        const val TECLADO_ALTERNATIVO = "teclado_alternativo"
 
         /** Las claves de los ajustes de la app (las demás de la tabla, como el proyecto activo, no son de aquí). */
-        val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS, CIFRAS, NOTACION, SEPARADOR)
+        val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS, CIFRAS, NOTACION, SEPARADOR, TECLADO_ALTERNATIVO)
 
         val ESCALAS: List<Float> = listOf(0.85f, 1f, 1.15f, 1.3f)
         val TIEMPOS: List<Int> = listOf(10, 30, 60, 120, 300)
@@ -78,6 +82,7 @@ data class AjustesApp(
                     notacion = Notacion.entries.firstOrNull { it.name == claves[NOTACION] } ?: d.formato.notacion,
                     comaDecimal = when (claves[SEPARADOR]) { "punto" -> false; "coma" -> true; else -> d.formato.comaDecimal },
                 ),
+                tecladoAlternativo = claves[TECLADO_ALTERNATIVO]?.toBooleanStrictOrNull() ?: d.tecladoAlternativo,
             )
         }
     }

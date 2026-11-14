@@ -42,7 +42,7 @@ class TecladoPropioUiTest {
         regla.onNodeWithTag("familia_abc").performClick()
         for (c in "precio") tecla(FamiliaTeclas.ABC, c.toString())
         tecla(FamiliaTeclas.ABC, "_")
-        tecla(FamiliaTeclas.ABC, "⇧")
+        tecla(FamiliaTeclas.ABC, "⇪")
         tecla(FamiliaTeclas.ABC, "A", mayusculas = true)
         tecla(FamiliaTeclas.ABC, "=")
         regla.onNodeWithTag("familia_trig").performClick()
@@ -54,6 +54,45 @@ class TecladoPropioUiTest {
         regla.onNodeWithTag("familia_mis_var").performClick()
         regla.onNodeWithTag("tecla_0_0").performClick()
         regla.onNodeWithTag("editor_texto").assertTextEquals("precio_A")
+    }
+
+    private fun etiqueta(i: Int, j: Int) = regla.onNodeWithTag("tecla_${i}_${j}_texto", useUnmergedTree = true)
+
+    private fun alternativa(i: Int, j: Int) = regla.onNodeWithTag("tecla_${i}_${j}_alt", useUnmergedTree = true)
+
+    /** Fase 18A: ⇧ da la alternativa de la siguiente tecla y vuelve sola al teclado normal; en Ajustes se quita. */
+    @Test
+    fun conLaTeclaShiftSeEscribenCorchetesYLlavesYSeQuitaEnAjustes() {
+        // ( está en la fila 2, columna 3: muestra ( en grande y [ en pequeño
+        etiqueta(2, 3).assertTextEquals("(")
+        alternativa(2, 3).assertTextEquals("[")
+        tecla(FamiliaTeclas.TRIG, "⇧")
+        // con la ⇧ se invierten: [ en grande y ( en pequeño
+        etiqueta(2, 3).assertTextEquals("[")
+        alternativa(2, 3).assertTextEquals("(")
+        etiqueta(0, 0).assertTextEquals("asin")
+        tecla(FamiliaTeclas.TRIG, "(")
+        // ya ha vuelto al teclado normal
+        etiqueta(2, 3).assertTextEquals("(")
+        tecla(FamiliaTeclas.TRIG, "7")
+        tecla(FamiliaTeclas.TRIG, "⇧")
+        tecla(FamiliaTeclas.TRIG, "×")
+        tecla(FamiliaTeclas.TRIG, "⇧")
+        tecla(FamiliaTeclas.TRIG, "sin")
+        regla.onNodeWithTag("editor_texto").assertTextEquals("[7{asin(")
+        // ⇧ dos veces: no escribe nada y vuelve al teclado normal
+        tecla(FamiliaTeclas.TRIG, "⇧")
+        tecla(FamiliaTeclas.TRIG, "⇧")
+        etiqueta(0, 0).assertTextEquals("sin")
+        regla.onNodeWithTag("editor_texto").assertTextEquals("[7{asin(")
+        // en Ajustes se quita: vuelve el % a su sitio y no hay alternativas
+        regla.onNodeWithTag("boton_perfil").performClick()
+        regla.onNodeWithTag("menu_ajustes").performClick()
+        regla.onNodeWithTag("aj_teclado_alternativo").performScrollTo().performClick()
+        regla.waitUntil(5_000) { !sesion.ajustes.value.tecladoAlternativo }
+        regla.onNodeWithTag("boton_volver").performClick()
+        etiqueta(6, 3).assertTextEquals("%")
+        assertTrue("sin el teclado alternativo no se dibujan alternativas", !existe("tecla_2_3_alt"))
     }
 
     @Test
