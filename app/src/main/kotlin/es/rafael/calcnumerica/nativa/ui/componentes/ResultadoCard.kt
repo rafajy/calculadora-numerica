@@ -106,6 +106,8 @@ fun ResultadoCard(
     informe: DatosInforme? = null,
     /** Al aparecer un resultado NUEVO la pantalla baja sola hasta él (fase 16D); no al girar el móvil ni al volver a la pantalla. */
     desplazarAlAparecer: Boolean = true,
+    /** Fase 19B: «Comparar con el valor exacto» (no en el diagnóstico, que ya tiene su [referencia]). */
+    compararExacto: Boolean = referencia == null,
 ) {
     var guardando by remember { mutableStateOf<Valor?>(null) }
     val traer = remember { BringIntoViewRequester() }
@@ -212,6 +214,7 @@ fun ResultadoCard(
                         Dato(stringResource(R.string.res_dato_criterio), resultado.criterioParada.descripcion, ancho = true, numerico = false)
                         duracionMs?.let { Dato(stringResource(R.string.res_dato_tiempo), stringResource(R.string.res_tiempo_valor, (it / 1000.0).conDecimales(2))) }
                     }
+                    if (compararExacto) CompararConExacto(resultado, sufijo)
                 }
                 is Resultado.Fallo -> {
                     Text(resultado.error.mensaje.conIndices(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("texto_error$sufijo"))

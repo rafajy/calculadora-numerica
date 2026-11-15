@@ -1702,10 +1702,29 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
 3. **deriv comprueba que f sea derivable** en el punto (detección de esquinas de la 4A), aunque cuesta unas 100 evaluaciones más: sin ella, `deriv(abs(x), x, 0)` daría 0 sin aviso.
 4. **El error estimado solo se muestra si la expresión entera es el método**: en `1 + integral(…)` o `2*solve(…)` no se propaga.
 
-### [ ] 19B · Comparar con el valor exacto (2 h)
+### [x] 19B · Comparar con el valor exacto (2 h) — hecha el 2026-11-15
 - **Campo opcional «Valor exacto»** en las Opciones de los módulos con resultado numérico: raíces, derivadas, integrales 1D y múltiples, EDO (valor final), contorno (en un punto), sistemas lineales y no lineales, optimización e interpolación. Admite expresiones (`sqrt(2)`, `pi/4`, `[2, 3, -1]`).
 - **En la tarjeta del resultado**: el error real (absoluto y relativo) junto al estimado, y si la estimación es honesta («el error real es 0,8 veces el estimado»). Si el error real supera claramente al estimado, un aviso lo dice: es lo que interesa enseñar.
 - **Pruebas**: el error real coincide con |aproximado − exacto| en varios módulos; un valor exacto con otro tamaño (vector frente a escalar) da un error claro; el campo vacío no cambia nada.
+- **Añadido (petición del 2026-11-15) · la flecha Atrás del sistema con un teclado abierto**: si en un módulo está abierto el teclado de la app (el de la calculadora o el ABC) para escribir en un campo (una función, un número, una celda de matriz…), Atrás cierra el teclado y deja el módulo abierto; con el teclado ya cerrado, Atrás sale del módulo como siempre. También en los diálogos con teclado (el de una variable nueva): se cierra el teclado, no el diálogo.
+
+**Resultado de la fase 19B**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2039 pruebas en `:core` y 479 en `:app`; lint sin avisos; en dispositivo 351 de 351 en API 37 y en API 24 (4 saltadas en API 24: las de píxeles); flujo completo con R8 6 de 6 en las dos; Basilea 10⁹ en 10,2 s (API 37) y 10,3 s (API 24).
+- **Atrás cierra el teclado**: cada campo con el teclado de la app (`CampoConTecladoApp`) registra un `BackHandler` activo solo mientras tiene el foco, que oculta el teclado como «Ocultar». Va en el campo y no en el contenedor del teclado, porque así se registra después que la navegación y que el diálogo, y se atiende antes. Prueba en dispositivo (`TecladoModulosUiTest.atrasCierraElTecladoYNoElModulo`): en Raíces, en una celda de Matrices y en el diálogo de una variable nueva, Atrás cierra el teclado y el módulo (o el diálogo) sigue; el segundo Atrás sí sale. La prueba falló antes del arreglo (salía de Raíces) y pasa con él.
+- **Comparar con el valor exacto** (`core/common/ComparacionExacta`): error real ‖aprox − exacto‖∞, absoluto y relativo (sin relativo si el exacto es 0), frente al estimado del método (el absoluto, o el relativo × ‖exacto‖∞). Se compara con la primera salida que tenga la forma del exacto: un número, un vector de su longitud o una matriz de sus dimensiones. Así, en Optimización, `[1, 1]` se compara con x del mínimo y `0` con f(mínimo); un vector de un elemento vale como número. El veredicto puede ser:
+  - **honesta**: el real no pasa del estimado, o es del orden del redondeo del exacto (8 ulp);
+  - **cercana**: lo pasa por menos del doble;
+  - **optimista**: lo pasa por más del doble, y sale como aviso.
+
+  Un exacto de otra forma, complejo, no finito o mal escrito da un mensaje claro («el valor exacto es un vector de 2 y ninguna salida tiene esa forma (x: un vector de 3)»).
+- **Pruebas**: en JVM, la bisección de √2, el trapecio de ∫sin con estimados inventados (optimista ×10, cercana, estimado 0), Gauss–Kronrod al nivel del redondeo, la optimización (vector y escalar), el estado final de una EDO, una matriz inversa, el valor del contorno en su punto, los errores de forma y la escala 1e-8 y 1e8 (`ComparacionExactaTest`, 7). También el exacto leído con las variables del proyecto, guardado por módulo, y el campo vacío y los fallos, que no comparan (`ValoresExactosTest`, 3). En dispositivo, en Raíces, el exacto de Cardano es honesto, 2.1 da el aviso, al recalcular se vuelve a comparar, `[1, 2]` da el error y «Quitar» deja la tarjeta como estaba (`ValorExactoUiTest`). La sección cabe con el aviso y con un error largo en 320×640, 360×780 y horizontal (`ValorExactoDisenoTest`).
+
+**Decisiones y desviaciones de 19B**
+1. **El campo está en la tarjeta del resultado, no en las Opciones de cada módulo**: un botón «Comparar con el valor exacto» lo abre. Así se escribe al ver el resultado, sin recalcular, y vale en TODOS los módulos con tarjeta de resultado, no solo en los once de la lista; queda fuera el diagnóstico, que ya tiene su referencia. El texto se guarda por módulo mientras la app está abierta (no en el proyecto) y se vuelve a comparar cada vez que se recalcula.
+2. **«Claramente supera» = más del doble del estimado**. Entre 1 y 2 veces se dice «algo mayor que el estimado», sin aviso.
+3. **Suelo del redondeo**: un error real de hasta 8 ulp de ‖exacto‖∞ nunca se tacha de optimista, aunque el método estime 0. Por debajo de eso no se puede medir nada en doble precisión.
+4. **Norma ∞** para vectores y matrices, y relativo frente a ‖exacto‖∞ (no componente a componente: un componente exacto 0 no hace infinito el relativo).
+5. Matrices y Sistemas comparten la tarjeta (`_mt`), así que también comparten el valor exacto escrito.
 
 ### [ ] 19C · Tabla de valores (2 h)
 - **Módulo «Tabla de valores»** (nivel Simple): hasta 4 funciones de x, desde a hasta b con paso h o con un número de puntos.

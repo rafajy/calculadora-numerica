@@ -202,6 +202,44 @@ class TecladoModulosUiTest {
         regla.waitUntil(5_000) { hay("variable_insertar_k") }
     }
 
+    /** Fase 19B: la flecha Atrás del sistema cierra el teclado de la app (no el módulo); con el teclado ya cerrado, sí sale. */
+    @Test
+    fun atrasCierraElTecladoYNoElModulo() {
+        abrirRaices()
+        regla.onNodeWithTag("rz_funcion").performScrollTo().performClick()
+        regla.waitUntil(5_000) { hay("teclado_app") }
+        atras()
+        assertFalse("Atrás no ha cerrado el teclado", hay("teclado_app"))
+        assertTrue("Atrás ha salido de Raíces", hay("pantalla_raices"))
+        assertFalse(enfocado("rz_funcion"))
+        atras()
+        regla.waitUntil(5_000) { hay("pantalla_catalogo") }
+        // en una celda de matriz
+        regla.onNodeWithTag("modulo_matrices").performScrollTo().performClick()
+        regla.onNodeWithTag("mt_a_celda_0_0").performScrollTo().performClick()
+        regla.waitUntil(5_000) { hay("teclado_app") }
+        atras()
+        assertFalse(hay("teclado_app"))
+        assertTrue(hay("pantalla_matrices"))
+        // y en un diálogo con su propio teclado: se cierra el teclado, el diálogo sigue
+        atras()
+        regla.waitUntil(5_000) { hay("pantalla_catalogo") }
+        regla.onNodeWithTag("modulo_variables_funciones").performScrollTo().performClick()
+        regla.onNodeWithTag("boton_nueva_variable").performClick()
+        regla.onNodeWithTag("campo_variable_expresion").performClick()
+        regla.waitUntil(5_000) { hay("teclado_app") }
+        atras()
+        assertFalse(hay("teclado_app"))
+        assertTrue("Atrás ha cerrado el diálogo", hay("dialogo_variable"))
+        atras()
+        regla.waitUntil(5_000) { !hay("dialogo_variable") }
+    }
+
+    private fun atras() {
+        androidx.test.espresso.Espresso.pressBack()
+        regla.waitForIdle()
+    }
+
     @Test
     fun unaCeldaDeLaMatrizSeEscribeConElTecladoDeLaApp() {
         regla.onNodeWithTag("boton_modulos").performClick()

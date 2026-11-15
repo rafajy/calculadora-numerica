@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.teclado
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -116,6 +117,7 @@ fun HostTecladoApp(
     // primer elemento enfocable, que es el primer campo del formulario (y el teclado volvía a salir en él)
     val sumidero = remember { FocusRequester() }
     val ocultar: () -> Unit = remember(foco) { { if (!sumidero.requestFocus()) foco.clearFocus() } }
+    control.ocultar = ocultar
     CompositionLocalProvider(LocalTecladoApp provides activo) {
         Column(modifier.fillMaxSize()) {
             Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -290,6 +292,9 @@ fun CampoConTecladoApp(valor: TextFieldValue, alEscribir: (TextFieldValue) -> Un
         )
     }
     DisposableEffect(control, destino) { onDispose { control.desenfocado(destino) } }
+    // fase 19B: la flecha Atrás del sistema, con el foco en este campo, cierra el teclado (el de la app o su barra con el de Android), no la pantalla.
+    // Va en el campo y no en el contenedor: así se registra después que la navegación (y que el diálogo) y se atiende antes
+    BackHandler(enabled = control.destino === destino) { control.ocultar() }
     // al aparecer el teclado el formulario se encoge: el campo con el foco vuelve a la vista (por encima del teclado), con un margen debajo para
     // el botón que suele seguirle («Aplicar» en el cuaderno, «Calcular» en los formularios)
     val traer = remember { BringIntoViewRequester() }

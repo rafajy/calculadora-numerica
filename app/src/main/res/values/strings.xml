@@ -1745,6 +1745,23 @@
     <string name="res_estado_dudoso">⚠ Resultado sin confirmar</string>
     <string name="res_estado_fallo">✗ Sin resultado</string>
     <string name="res_dato_error">Error estimado</string>
+    <!-- fase 19B: comparar con el valor exacto -->
+    <string name="exacto_comparar">Comparar con el valor exacto</string>
+    <string name="exacto_campo">Valor exacto</string>
+    <string name="exacto_ayuda">Un número, un vector o una matriz; admite expresiones y las variables del proyecto: sqrt(2), pi/4, [2, 3, -1]</string>
+    <string name="exacto_boton">Comparar</string>
+    <string name="exacto_quitar">Quitar</string>
+    <string name="exacto_error_real">Error real</string>
+    <string name="exacto_error_real_valor">abs. %1$s · rel. %2$s</string>
+    <string name="exacto_salida">Comparado con «%1$s»</string>
+    <string name="exacto_cociente">El error real es %1$s veces el estimado</string>
+    <string name="exacto_honesta">la estimación es honesta (no se queda corta)</string>
+    <string name="exacto_redondeo">es del orden del redondeo del propio valor exacto, así que no hay más que medir</string>
+    <string name="exacto_cercana">algo mayor que el estimado, pero menos del doble</string>
+    <string name="exacto_sin_estimado">El método no da un error estimado con el que comparar</string>
+    <string name="exacto_optimista">El error real es %1$s veces el estimado: la estimación es optimista y el método promete más precisión de la que da</string>
+    <string name="exacto_optimista_cero">El método estimó un error 0 y el real no lo es: la estimación es optimista</string>
+    <string name="exacto_no_valido">Valor exacto: %1$s</string>
     <string name="res_error_valor">abs. %1$s · rel. %2$s</string>
     <string name="res_dato_residuo">Residuo</string>
     <string name="res_dato_comprobacion">Comprobación</string>

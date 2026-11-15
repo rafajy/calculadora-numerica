@@ -83,6 +83,9 @@ class SesionCalculo(
 ) {
     private val repositorio = ProyectoRepositorio(almacen)
 
+    /** Fase 19B: el valor exacto escrito en cada módulo para compararlo con su resultado. */
+    val valoresExactos = ValoresExactos { interprete.evaluar(it) }
+
     private val _definiciones = MutableStateFlow(Definiciones())
     val definiciones: StateFlow<Definiciones> = _definiciones
 

@@ -75,6 +75,9 @@ class ControlTecladoApp {
     var alternativa: Boolean by mutableStateOf(false)
         private set
 
+    /** Oculta el teclado (lo da el contenedor: «Ocultar», tocar fuera y, desde la fase 19B, la flecha Atrás del sistema). */
+    var ocultar: () -> Unit = {}
+
     /** El ajuste «Teclado alternativo (⇧)»: sin él la ⇧ no se enciende. */
     var tecladoAlternativo: Boolean by mutableStateOf(true)
 
