@@ -40,7 +40,7 @@ object Analiticidad {
         "re", "im", "conj", "arg", "fact", "nCr", "nPr",
         // fase 19A: métodos numéricos reales (no admiten un argumento complejo)
         "solve", "integral", "deriv",
-    )
+    ) + FuncionesEspeciales.NOMBRES // fase 19D: reales, sin extensión compleja en la app (el paso complejo no las admite)
 
     /** Necesitan vectores o matrices (álgebra lineal, polinomios como vectores de coeficientes): no son funciones reales de variable real. */
     internal val DE_MATRICES: Set<String> = setOf("det", "rank", "trace", "cond", "matnorm") + FuncionesPolinomios.NOMBRES + FuncionesEstadistica.NOMBRES

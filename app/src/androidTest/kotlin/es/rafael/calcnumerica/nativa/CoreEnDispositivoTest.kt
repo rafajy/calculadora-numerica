@@ -594,4 +594,31 @@ class CoreEnDispositivoTest {
         ) as Resultado.Exito).valor
         for (j in 0..8) for (i in 0..8) assertEquals(poisson.x[i] * poisson.x[i] + poisson.y[j] * poisson.y[j], poisson.u[j][i], 1e-10)
     }
+
+    /** Fase 19D: las funciones especiales en ART frente a mpmath, con la misma tolerancia que en la JVM (1e-14 relativo; absoluto cerca de los ceros). */
+    @Test
+    fun lasFuncionesEspecialesDanLasReferenciasEnArt() {
+        val r = es.rafael.calcnumerica.core.testutil.ReferenciasEspeciales
+        val tablas = listOf(
+            Triple("gamma", 1, r.GAMMA), Triple("lgamma", 1, r.LGAMMA), Triple("beta", 2, r.BETA), Triple("erf", 1, r.ERF), Triple("erfc", 1, r.ERFC),
+            Triple("erfinv", 1, r.ERFINV), Triple("besselj", 2, r.BESSEL_J), Triple("bessely", 2, r.BESSEL_Y), Triple("besseli", 2, r.BESSEL_I),
+            Triple("besselk", 2, r.BESSEL_K), Triple("zeta", 1, r.ZETA), Triple("ellipk", 1, r.ELLIP_K), Triple("ellipe", 1, r.ELLIP_E),
+        )
+        var puntos = 0
+        for ((nombre, aridad, filas) in tablas) for (fila in filas) {
+            val args = fila.copyOfRange(0, aridad)
+            val v = es.rafael.calcnumerica.core.special.Especiales.evaluar(nombre, args)
+            assertCercano(fila[aridad], v, tolRel = 1e-14, tolAbs = 2e-15 * fila[aridad + 1], mensaje = "$nombre(${args.joinToString()}) en ART")
+            puntos++
+        }
+        for ((rama, filas) in listOf(0 to r.LAMBERT_W0, -1 to r.LAMBERT_WM1)) for (fila in filas) {
+            assertCercano(fila[1], es.rafael.calcnumerica.core.special.LambertW.w(fila[0], rama), tolRel = 1e-14, tolAbs = 2e-15 * fila[2], mensaje = "lambertw(${fila[0]}, $rama) en ART")
+            puntos++
+        }
+        assertTrue(puntos > 450)
+        // y por el intérprete, con el error del polo
+        val i = Interprete()
+        assertCercano(2.404825557695773, (i.ejecutar("solve(besselj(0, x), x, 2, 3)") as Resultado.Exito).valor.let { (it as Valor.Escalar).valor }, tolRel = 1e-15)
+        assertTrue("polo" in (i.ejecutar("gamma(-2)") as Resultado.Fallo).error.mensaje)
+    }
 }

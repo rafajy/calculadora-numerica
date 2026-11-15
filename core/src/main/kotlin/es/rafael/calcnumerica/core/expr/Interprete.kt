@@ -97,7 +97,8 @@ class Interprete(val contexto: Contexto = Contexto()) {
         for (d in definiciones) {
             val ok = when (d) {
                 is DefinicionGuardada.VariableFija -> {
-                    val valido = Nombres.esIdentificador(d.nombre) && Nombres.motivoReservado(d.nombre) == null
+                    // un nombre que una fase posterior ha hecho función del lenguaje (gamma, beta, zeta… en la 19D) se conserva: al guardarse era válido
+                    val valido = contexto.motivoNombreGuardadoInvalido(d.nombre) == null
                     if (valido) contexto.guardarVariable(d.nombre, Contexto.Constante(d.valor))
                     valido
                 }

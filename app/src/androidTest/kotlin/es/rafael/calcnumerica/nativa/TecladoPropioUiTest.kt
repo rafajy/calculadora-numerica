@@ -110,6 +110,26 @@ class TecladoPropioUiTest {
         regla.onNodeWithTag("salida_estimacion", useUnmergedTree = true).assertTextContains("Gauss", substring = true)
     }
 
+    /** Fase 19D: `gamma` se elige en «Todas f(x)» → «Funciones especiales», y un polo da un error en español, no un número. */
+    @Test
+    fun lasFuncionesEspecialesSeEligenEnSuGrupoYUnPoloDaUnError() {
+        regla.onNodeWithTag("familia_todas").performClick()
+        regla.onNodeWithTag("paleta_grupo_especiales").performClick()
+        assertTrue("con el grupo Especiales salen gamma, besselj y lambertw", existe("paleta_fn_gamma") && existe("paleta_fn_besselj") && existe("paleta_fn_lambertw") && !existe("paleta_fn_sin"))
+        regla.onNodeWithTag("paleta_fn_gamma").performScrollTo().performClick()
+        regla.onNodeWithTag("editor_texto").assertTextEquals("gamma(")
+        regla.onNodeWithTag("familia_abc").performClick()
+        for (c in "0.5)") tecla(FamiliaTeclas.ABC, c.toString())
+        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.waitUntil(5_000) { existe("salida_simple") }
+        regla.onNodeWithTag("salida_simple").assertTextContains("1,77245385090551", substring = true)
+        // Γ(−2): polo
+        for (c in "gamma(−2)") tecla(FamiliaTeclas.ABC, c.toString())
+        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.waitUntil(5_000) { existe("texto_error_expr") }
+        regla.onNodeWithTag("texto_error_expr").assertTextContains("polo", substring = true)
+    }
+
     private fun etiqueta(i: Int, j: Int) = regla.onNodeWithTag("tecla_${i}_${j}_texto", useUnmergedTree = true)
 
     private fun alternativa(i: Int, j: Int) = regla.onNodeWithTag("tecla_${i}_${j}_alt", useUnmergedTree = true)

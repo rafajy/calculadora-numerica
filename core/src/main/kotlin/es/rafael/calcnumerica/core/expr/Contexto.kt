@@ -100,6 +100,14 @@ class Contexto {
     fun motivoNombreInvalido(nombre: String): String? =
         if (!Nombres.esIdentificador(nombre)) "«$nombre» no es un nombre válido" else Nombres.motivoReservado(nombre)
 
+    /**
+     * Como [motivoNombreInvalido], pero para una definición YA GUARDADA (al abrir un proyecto, importar un JSON o restaurar una copia): un nombre que
+     * una fase posterior convirtió en función del lenguaje (las ampliadas: `mean` en la 17C, `gamma`, `beta` o `zeta` en la 19D…) se conserva, porque
+     * cuando se guardó era válido; rechazarlo perdería datos. Los nombres de SPEC (`sin`…) y las constantes siguen siendo inválidos.
+     */
+    fun motivoNombreGuardadoInvalido(nombre: String): String? =
+        if (Nombres.esIdentificador(nombre) && nombre in Funciones.AMPLIACIONES) null else motivoNombreInvalido(nombre)
+
     /** Borra todo (variables, funciones, `Ans` y `e1…`): es lo que pasa al cambiar de proyecto. El modo de ángulo no se toca. */
     @Synchronized
     fun vaciar() {

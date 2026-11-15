@@ -17,6 +17,8 @@ enum class GrupoFuncion(@StringRes val nombre: Int) {
     SERIES(R.string.grupo_series),
     /** Fase 19A: solve, integral y deriv (solo en «Todas f(x)»). */
     METODOS(R.string.grupo_metodos),
+    /** Fase 19D: gamma, erf, Bessel, zeta, W de Lambert y elípticas (solo en «Todas f(x)»). */
+    ESPECIALES(R.string.grupo_especiales),
     CONSTANTES(R.string.grupo_constantes),
     FISICA(R.string.familia_fisica),
 }
@@ -115,6 +117,21 @@ object FuncionesLenguaje {
         f("solve", GrupoFuncion.METODOS, "solve(expr, x, a, b) · solve(expr, x, x0)", R.string.fn_solve, "solve(x^3-2x-5, x, 2, 3)", "2,0945514815423265"),
         f("integral", GrupoFuncion.METODOS, "integral(expr, x, a, b)", R.string.fn_integral, "integral(1/(1+x^2), x, -inf, inf)", "3,141592653589793"),
         f("deriv", GrupoFuncion.METODOS, "deriv(expr, x, x0) · deriv(expr, x, x0, n)", R.string.fn_deriv, "deriv(sin(x), x, 0)", "1"),
+        // fase 19D: funciones especiales (reales; el orden de las de Bessel es un entero)
+        f("gamma", GrupoFuncion.ESPECIALES, "gamma(x)", R.string.fn_gamma, "gamma(5)", "24"),
+        f("lgamma", GrupoFuncion.ESPECIALES, "lgamma(x)", R.string.fn_lgamma, "lgamma(100)", "359,1342053695754"),
+        f("beta", GrupoFuncion.ESPECIALES, "beta(a, b)", R.string.fn_beta, "beta(2, 3)", "0,08333333333333333"),
+        f("erf", GrupoFuncion.ESPECIALES, "erf(x)", R.string.fn_erf, "erf(1)", "0,842700792949715"),
+        f("erfc", GrupoFuncion.ESPECIALES, "erfc(x)", R.string.fn_erfc, "erfc(3)", "2,2090496998585448E-5"),
+        f("erfinv", GrupoFuncion.ESPECIALES, "erfinv(y)", R.string.fn_erfinv, "erfinv(0.5)", "0,4769362762044698"),
+        f("besselj", GrupoFuncion.ESPECIALES, "besselj(n, x)", R.string.fn_besselj, "besselj(1, 1)", "0,4400505857449335"),
+        f("bessely", GrupoFuncion.ESPECIALES, "bessely(n, x)", R.string.fn_bessely, "bessely(0, 1)", "0,08825696421567697"),
+        f("besseli", GrupoFuncion.ESPECIALES, "besseli(n, x)", R.string.fn_besseli, "besseli(0, 1)", "1,2660658777520082"),
+        f("besselk", GrupoFuncion.ESPECIALES, "besselk(n, x)", R.string.fn_besselk, "besselk(0, 1)", "0,42102443824070834"),
+        f("zeta", GrupoFuncion.ESPECIALES, "zeta(s)", R.string.fn_zeta, "zeta(2)", "1,6449340668482264"),
+        f("lambertw", GrupoFuncion.ESPECIALES, "lambertw(x) · lambertw(x, -1)", R.string.fn_lambertw, "lambertw(1)", "0,5671432904097838"),
+        f("ellipk", GrupoFuncion.ESPECIALES, "ellipk(m)", R.string.fn_ellipk, "ellipk(0.5)", "1,8540746773013717"),
+        f("ellipe", GrupoFuncion.ESPECIALES, "ellipe(m)", R.string.fn_ellipe, "ellipe(0.5)", "1,3506438810476753"),
         FuncionLenguaje("pi", GrupoFuncion.CONSTANTES, "pi · π", R.string.fn_pi, "pi", "3,141592653589793", insertar = "π"),
         FuncionLenguaje("e", GrupoFuncion.CONSTANTES, "e", R.string.fn_e, "e", "2,718281828459045", insertar = "e"),
         FuncionLenguaje("i", GrupoFuncion.CONSTANTES, "i", R.string.fn_i, "i^2", "-1", insertar = "i"),

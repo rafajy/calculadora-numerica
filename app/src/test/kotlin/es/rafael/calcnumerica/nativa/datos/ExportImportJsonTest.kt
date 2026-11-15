@@ -73,6 +73,19 @@ class ExportImportJsonTest {
     }
 
     @Test
+    fun `un archivo de antes de la 19D con nombres que ahora son funciones especiales se sigue leyendo`() {
+        // «gamma», «beta» y «zeta» eran nombres libres hasta la fase 19D: un proyecto exportado (o una copia de recuperación) de antes no se pierde
+        val viejo = json(
+            variables = """[{"nombre":"gamma","tipo":"viva","fuente":"0.5772"},{"nombre":"g2","tipo":"viva","fuente":"2*gamma"}]""",
+            funciones = """[{"nombre":"zeta","parametros":["beta"],"cuerpo":"beta^2"}]""",
+        )
+        val leido = ExportImportJson.decodificar(viejo)
+        assertEquals(listOf("gamma", "g2", "zeta"), leido.definiciones.map { it.nombre })
+        // los de SPEC siguen sin valer (no pueden venir de una versión anterior)
+        assertTrue("nombre" in invalido(json(variables = """[{"nombre":"sin","tipo":"viva","fuente":"1"}]""")))
+    }
+
+    @Test
     fun `rechaza expresiones ilegibles, ciclos y valores corruptos`() {
         assertTrue("a" in invalido(json(variables = """[{"nombre":"a","tipo":"viva","fuente":"2+*"}]""")))
         val ciclo = """[{"nombre":"a","tipo":"viva","fuente":"b+1"},{"nombre":"b","tipo":"viva","fuente":"a+1"}]"""

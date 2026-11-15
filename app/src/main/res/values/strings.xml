@@ -212,6 +212,7 @@
     <string name="pestana_estadistica">Estad.</string>
     <string name="grupo_series">Sumas y series</string>
     <string name="grupo_metodos">Métodos numéricos</string>
+    <string name="grupo_especiales">Funciones especiales</string>
     <string name="mod_optimizacion">Optimización</string>
     <string name="mod_edo">Ecuaciones diferenciales (EDO)</string>
     <string name="mod_contorno">Problemas de contorno</string>
@@ -1630,6 +1631,20 @@
     <string name="fn_prod">Producto de expr para k = desde…hasta</string>
     <string name="fn_solve">Raíz de expr = 0 en [a, b] (TOMS 748, necesita cambio de signo) o desde x0 (método automático protegido)</string>
     <string name="fn_integral">Integral de expr para x de a a b (Gauss–Kronrod adaptativo; a o b pueden ser -inf o inf)</string>
+    <string name="fn_gamma">Función gamma Γ(x): Γ(n) = (n − 1)! en los enteros; polos en 0, −1, −2…</string>
+    <string name="fn_lgamma">ln|Γ(x)|, sin desbordarse cuando Γ(x) ya no cabe (x > 171)</string>
+    <string name="fn_beta">Función beta B(a, b) = Γ(a)·Γ(b)/Γ(a + b)</string>
+    <string name="fn_erf">Función error: erf(x) = (2/√π)·∫ de 0 a x de e^(−t²)</string>
+    <string name="fn_erfc">Función error complementaria 1 − erf(x), con todas sus cifras también en la cola (erfc(10) ≈ 2·10⁻⁴⁵)</string>
+    <string name="fn_erfinv">Inversa de la función error: el x con erf(x) = y, para −1 &lt; y &lt; 1</string>
+    <string name="fn_besselj">Bessel de primera especie Jₙ(x), con orden n entero</string>
+    <string name="fn_bessely">Bessel de segunda especie Yₙ(x), n entero y x &gt; 0</string>
+    <string name="fn_besseli">Bessel modificada de primera especie Iₙ(x), n entero</string>
+    <string name="fn_besselk">Bessel modificada de segunda especie Kₙ(x), n entero y x &gt; 0</string>
+    <string name="fn_zeta">Zeta de Riemann ζ(s), real; polo en s = 1</string>
+    <string name="fn_lambertw">W de Lambert, el w con w·eʷ = x: rama principal (x ≥ −1/e) o rama −1 (−1/e ≤ x &lt; 0)</string>
+    <string name="fn_ellipk">Integral elíptica completa de primera especie K(m), con el parámetro m = k² &lt; 1</string>
+    <string name="fn_ellipe">Integral elíptica completa de segunda especie E(m), con el parámetro m = k² ≤ 1</string>
     <string name="fn_deriv">Derivada de orden n (1 a 4; por omisión 1) de expr en x0 (diferencias centradas con Richardson)</string>
     <string name="fn_pi">El número π</string>
     <string name="fn_e">El número e, base de los logaritmos neperianos</string>

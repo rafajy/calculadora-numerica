@@ -42,6 +42,15 @@ class FuncionesLenguajeTest {
     }
 
     @Test
+    fun lasFuncionesEspecialesTienenSuGrupo() {
+        // fase 19D: las 14, en «Todas f(x)» → «Funciones especiales», con un ejemplo comprobado de cada una (cadaEjemploDaSuResultado)
+        assertEquals(
+            listOf("gamma", "lgamma", "beta", "erf", "erfc", "erfinv", "besselj", "bessely", "besseli", "besselk", "zeta", "lambertw", "ellipk", "ellipe"),
+            FuncionesLenguaje.de(GrupoFuncion.ESPECIALES).map { it.nombre },
+        )
+    }
+
+    @Test
     fun cadaGrupoTieneFuncionesYLasFuncionesSeInsertanConParentesis() {
         for (g in GrupoFuncion.entries) assertTrue("$g vacío", FuncionesLenguaje.de(g).isNotEmpty())
         for (f in FuncionesLenguaje.TODAS.filter { it.grupo != GrupoFuncion.CONSTANTES && it.grupo != GrupoFuncion.FISICA }) assertEquals("${f.nombre}(", f.insertar)

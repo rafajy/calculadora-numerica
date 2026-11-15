@@ -169,7 +169,7 @@ object ExportImportJson {
             val o = e.jsonObject
             val n = nombreValido(o)
             val parametros = o.getValue("parametros").jsonArray.map { it.jsonPrimitive.content }
-            for (p in parametros) Contexto().motivoNombreInvalido(p)?.let { throw ImportacionInvalida("la función «$n» tiene un parámetro no válido: $it") }
+            for (p in parametros) Contexto().motivoNombreGuardadoInvalido(p)?.let { throw ImportacionInvalida("la función «$n» tiene un parámetro no válido: $it") }
             if (parametros.toSet().size != parametros.size) throw ImportacionInvalida("la función «$n» repite parámetros")
             definiciones.add(DefinicionGuardada.Funcion(n, parametros, texto(o, "cuerpo", n)))
         }
@@ -212,7 +212,8 @@ object ExportImportJson {
 
     private fun nombreValido(o: JsonObject): String {
         val n = o["nombre"]?.jsonPrimitive?.contentOrNull ?: throw ImportacionInvalida("hay una definición sin nombre")
-        Contexto().motivoNombreInvalido(n)?.let { throw ImportacionInvalida("nombre no válido «$n»: $it") }
+        // un nombre que después se hizo función del lenguaje (gamma, beta… en la 19D) se acepta: el archivo puede ser de antes
+        Contexto().motivoNombreGuardadoInvalido(n)?.let { throw ImportacionInvalida("nombre no válido «$n»: $it") }
         return n
     }
 

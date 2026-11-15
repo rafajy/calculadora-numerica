@@ -33,6 +33,15 @@ class AyudaTest {
     }
 
     @Test
+    fun lasFuncionesEspecialesTienenSuSeccion() {
+        // fase 19D: una sección que nombra las 14, con ejemplos comprobados (cadaEjemploDaLoQueLaAyudaDice)
+        val s = secciones.first { it.id == "especiales" }
+        val texto = s.parrafos.joinToString(" ")
+        for (f in FuncionesLenguaje.de(GrupoFuncion.ESPECIALES)) assertTrue("la sección no nombra «${f.nombre}»", f.nombre in texto)
+        assertTrue(s.ejemplos.size >= 6)
+    }
+
+    @Test
     fun lasFuncionesDeLaCalculadoraEstanTodasNombradas() {
         val texto = secciones.first { it.id == "funciones" }.parrafos.joinToString(" ")
         val spec = (

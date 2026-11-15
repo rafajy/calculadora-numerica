@@ -396,6 +396,7 @@ private class Compilador(private val contexto: Contexto, modo: ModoAngulo) {
             "re", "conj" -> a0
             "im" -> u(a0) { 0.0 }
             "arg" -> u(a0) { if (it < 0.0) (if (grados) 180.0 else Math.PI) else 0.0 }
+            in FuncionesEspeciales.NOMBRES -> FuncionesEspeciales.compilar(nombre, a)
             else -> falla(pos, "«$nombre» no está disponible en una función real (necesita el módulo de matrices)")
         }
     }

@@ -87,6 +87,27 @@
       ]
     },
     {
+      "id": "especiales",
+      "titulo": "Funciones especiales",
+      "parrafos": [
+        "gamma(x) es la función Γ (en los enteros, gamma(n) = (n − 1)!), lgamma(x) es ln|Γ(x)|, que no se desborda cuando Γ ya no cabe en un número (x > 171), y beta(a, b) = Γ(a)Γ(b)/Γ(a + b). Γ tiene polos en 0, −1, −2…: allí da un error, no un número.",
+        "erf(x) es la función error, erfc(x) = 1 − erf(x) (calculada aparte: erfc(10) ≈ 2·10⁻⁴⁵ sale con todas sus cifras) y erfinv(y) su inversa, para −1 < y < 1.",
+        "besselj(n, x), bessely(n, x), besseli(n, x) y besselk(n, x) son las funciones de Bessel Jₙ, Yₙ, Iₙ y Kₙ con el orden n entero (de −10000 a 10000); bessely y besselk solo existen para x > 0.",
+        "zeta(s) es la zeta de Riemann (real, con un polo en s = 1); lambertw(x) es la W de Lambert, el w con w·eʷ = x (x ≥ −1/e), y lambertw(x, -1) su otra rama real, para −1/e ≤ x < 0; ellipk(m) y ellipe(m) son las integrales elípticas completas de primera y segunda especie con el parámetro m = k² (no el módulo k).",
+        "Todas son reales: se pueden dibujar y usar en los métodos (solve(besselj(0, x), x, 2, 3) da el primer cero de J₀, 2,40482555769577…), y su error frente a valores de referencia de 50 cifras es menor que 10⁻¹⁴ en relativo (en absoluto cerca de los ceros de las de Bessel). En la última cifra pueden diferir del valor redondeado correcto."
+      ],
+      "ejemplos": [
+        { "entrada": "gamma(5)", "esperado": "24" },
+        { "entrada": "beta(2, 3)", "esperado": "0,08333333333333333" },
+        { "entrada": "zeta(2)", "esperado": "1,6449340668482264" },
+        { "entrada": "erf(2) + erfc(2)", "esperado": "1" },
+        { "entrada": "lambertw(-exp(-1))", "esperado": "-1" },
+        { "entrada": "besselj(0, 0)", "esperado": "1" },
+        { "entrada": "zeta(-2)", "esperado": "0" },
+        { "entrada": "ellipe(1)", "esperado": "1" }
+      ]
+    },
+    {
       "id": "exactos",
       "titulo": "Valores exactos",
       "parrafos": [

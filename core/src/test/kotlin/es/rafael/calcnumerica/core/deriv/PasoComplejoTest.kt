@@ -104,7 +104,7 @@ class PasoComplejoTest {
 
     @Test
     fun `un nombre sin definir o una sintaxis mala se senalan y no se calcula`() {
-        assertIs<ErrorNumerico.NombreNoDefinido>(assertIs<Resultado.Fallo>(derivar("zeta*x", 1.0)).error)
+        assertIs<ErrorNumerico.NombreNoDefinido>(assertIs<Resultado.Fallo>(derivar("qwerty*x", 1.0)).error) // «zeta» es una función desde la 19D: aquí hace falta un nombre sin definir
         assertIs<ErrorNumerico.ExpresionInvalida>(assertIs<Resultado.Fallo>(derivar("x^", 1.0)).error)
     }
 
