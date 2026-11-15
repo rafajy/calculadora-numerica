@@ -5347,6 +5347,44 @@
     ],
     "tolerancia": 1e-12
    }
+  },
+  {
+   "metodo": "TABLA_VALORES",
+   "idea": "Evalúa cada función en las abscisas x = a + k·h, calculadas en decimal y redondeadas una sola vez (sin acumular el paso); donde no está definida pone «—» y dice por qué.",
+   "formula": "x_k = a + k·h (k = 0, 1, …, mientras x_k ≤ b)  o  x_k = a + k·(b − a)/(n − 1), k = 0…n − 1",
+   "hipotesis": [
+    "como mucho 4 funciones y 10 000 filas",
+    "un punto no definido no se rellena ni se inventa: es un hueco"
+   ],
+   "convergencia": "No es iterativo: n·m evaluaciones (n filas, m funciones).",
+   "cuando": [
+    "Ver cómo se comporta una función punto a punto, comparar varias o preparar datos para exportar a CSV."
+   ],
+   "referencia": "Goldberg, «What every computer scientist should know about floating-point arithmetic» (1991): por qué 0,1 + 0,1 + 0,1 ≠ 0,3.",
+   "ejemplo": {
+    "modulo": "tabla",
+    "descripcion": "x² de 0 a 1 con paso 0,25: 0, 0,0625, 0,25, 0,5625 y 1.",
+    "campos": {
+     "funciones": "x^2",
+     "desde": "0",
+     "hasta": "1",
+     "modo": "PASO",
+     "paso": "0.25"
+    },
+    "esperado": [
+     0.0,
+     0.0,
+     0.25,
+     0.0625,
+     0.5,
+     0.25,
+     0.75,
+     0.5625,
+     1.0,
+     1.0
+    ],
+    "tolerancia": 0
+   }
   }
  ]
 }

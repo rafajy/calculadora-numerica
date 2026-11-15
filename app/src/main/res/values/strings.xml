@@ -204,6 +204,7 @@
     <string name="mod_aproximacion">Aproximación de funciones</string>
     <string name="mod_fourier">Fourier y señales</string>
     <string name="mod_edp">Ecuaciones en derivadas parciales</string>
+    <string name="mod_tabla_valores">Tabla de valores</string>
     <string name="familia_polinomios">Polinomios</string>
     <string name="familia_fisica">Física</string>
     <string name="pestana_polinomios">Polin.</string>
@@ -245,6 +246,7 @@
     <string name="mod_aproximacion_desc">Polinomio de Taylor, interpolación de Chebyshev y aproximantes de Padé, con su error</string>
     <string name="mod_fourier_desc">Espectro de amplitud y fase con ventanas, transformada discreta y filtros paso bajo, alto y banda</string>
     <string name="mod_edp_desc">Calor 1D (explícito, implícito y Crank–Nicolson), onda 1D (salto de rana) y Poisson o Laplace 2D, con animación y mapa de calor</string>
+    <string name="mod_tabla_valores_desc">Valores de hasta cuatro funciones de x, con un paso o un número de puntos; guardar, CSV, PDF y gráfica</string>
     <string name="mod_optimizacion_desc">Mínimos con y sin restricciones, multinicio y frente de Pareto</string>
     <string name="mod_edo_desc">Problemas de valor inicial: explícitos, implícitos, eventos y rigidez</string>
     <string name="mod_contorno_desc">Disparo y diferencias finitas con Dirichlet, Neumann o Robin</string>
@@ -1245,6 +1247,7 @@
     <string name="metodo_aprox_taylor">Polinomio de Taylor (fórmula de Cauchy)</string>
     <string name="metodo_aprox_chebyshev">Interpolación de Chebyshev</string>
     <string name="metodo_aprox_pade">Aproximante de Padé</string>
+    <string name="metodo_tabla_valores">Tabla de valores (x = a + k·h en decimal)</string>
     <string name="metodo_senal_espectro">Espectro de amplitud y fase (FFT con ventana)</string>
     <string name="metodo_senal_dft">Transformada discreta de Fourier (FFT)</string>
     <string name="metodo_senal_filtro">Filtro ideal por FFT</string>
@@ -2126,4 +2129,39 @@
     <string name="aj_separador_coma">Coma (3,14)</string>
     <string name="aj_separador_punto">Punto (3.14)</string>
     <string name="aj_numeros_ejemplo">Así se verán: π = %1$s · %2$s · %3$s</string>
+    <!-- Fase 19C: tabla de valores -->
+    <string name="tv_titulo">Tabla de valores</string>
+    <string name="tv_funcion">Función %1$d de x</string>
+    <string name="tv_funcion_ayuda">Una expresión en x: x^2, ln(x), f(x)… Valen tus variables y funciones.</string>
+    <string name="tv_anadir">+ Añadir función</string>
+    <string name="tv_quitar">Quitar</string>
+    <string name="tv_desde">Desde x =</string>
+    <string name="tv_hasta">Hasta x =</string>
+    <string name="tv_modo_paso">Con un paso</string>
+    <string name="tv_modo_puntos">Con un número de puntos</string>
+    <string name="tv_paso">Paso h</string>
+    <string name="tv_puntos">Número de puntos</string>
+    <string name="tv_ayuda_paso">x = a + k·h, calculado en decimal (0,3 y no 0,30000000000000004). La x final b solo entra si b − a es múltiplo de h. Como mucho 10 000 filas.</string>
+    <string name="tv_ayuda_puntos">n puntos igualmente espaciados de a a b, los dos incluidos. Como mucho 10 000.</string>
+    <string name="tv_campo_funcion">Función</string>
+    <string name="tv_campo_funcion_n">Función %1$d</string>
+    <string name="tv_campo_desde">Desde</string>
+    <string name="tv_campo_hasta">Hasta</string>
+    <string name="tv_campo_paso">Paso</string>
+    <string name="tv_campo_puntos">Número de puntos</string>
+    <string name="tv_campo_modo">Abscisas</string>
+    <string name="tv_tabla">Tabla</string>
+    <string name="tv_no_definidos">Puntos no definidos («—»)</string>
+    <string name="tv_hueco_punto">%1$s, en x = %2$s: %3$s</string>
+    <string name="tv_hueco_tramo">%1$s, de x = %2$s a %3$s: %4$s</string>
+    <string name="tv_grafica">Gráfica de la tabla</string>
+    <string name="tv_abrir_graficos">Abrir en Gráficos</string>
+    <plurals name="tv_filas">
+        <item quantity="one">%1$d fila</item>
+        <item quantity="other">%1$d filas</item>
+    </plurals>
+    <plurals name="tv_huecos_mas">
+        <item quantity="one">… y %1$d tramo más sin definir</item>
+        <item quantity="other">… y %1$d tramos más sin definir</item>
+    </plurals>
 </resources>

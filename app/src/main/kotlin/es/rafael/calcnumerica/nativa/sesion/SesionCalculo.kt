@@ -43,8 +43,16 @@ data class FuncionVista(val nombre: String, val parametros: List<String>, val cu
  * Lo que el editor de funciones pide al módulo Gráficos con «Gráfica»: la [expresion] a dibujar (`f(x)`, `g(x, a)`) y si es una función de dos
  * variables [contorno] (`h(x, y)`, que se dibuja como curvas de nivel). [deslizadores] son los parámetros que llevan deslizador aunque exista una
  * variable con su nombre.
+ *
+ * Fase 19C: la tabla de valores pide además [otras] curvas cartesianas y el [intervalo] de x que se ve al ajustar.
  */
-data class SolicitudGrafica(val expresion: String, val contorno: Boolean = false, val deslizadores: List<String> = emptyList()) {
+data class SolicitudGrafica(
+    val expresion: String,
+    val contorno: Boolean = false,
+    val deslizadores: List<String> = emptyList(),
+    val otras: List<String> = emptyList(),
+    val intervalo: Pair<Double, Double>? = null,
+) {
     companion object {
         /** La solicitud para la función [f]: 1 parámetro → `f(x)`; (x, y) → contorno; si no, `f(x, a, b…)` con los demás como deslizadores. */
         fun de(f: FuncionVista): SolicitudGrafica {

@@ -8,6 +8,9 @@ import es.rafael.calcnumerica.nativa.ui.edp.InterpreteEdp
 import es.rafael.calcnumerica.nativa.ui.fourier.EntradaFourier
 import es.rafael.calcnumerica.nativa.ui.fourier.InterpreteFourier
 import es.rafael.calcnumerica.nativa.ui.series.EntradaSeries
+import es.rafael.calcnumerica.nativa.ui.tabla.EntradaTabla
+import es.rafael.calcnumerica.nativa.ui.tabla.InterpreteTabla
+import es.rafael.calcnumerica.core.plot.TablaValores
 import es.rafael.calcnumerica.nativa.ui.series.InterpreteSeries
 import es.rafael.calcnumerica.nativa.ui.estadistica.InterpreteEstad
 import es.rafael.calcnumerica.nativa.ui.polinomios.EntradaPolinomios
@@ -265,6 +268,15 @@ object EjecutorEjemplos {
                     tipoFiltro = c.enum("tipoFiltro", d.tipoFiltro), f1 = c("f1", d.f1), f2 = c("f2", d.f2),
                 )
                 plan(InterpreteFourier.planear(e, interprete).let { it.first to it.second?.motivo }, metodo).ejecutar(ctx)
+            }
+            "tabla" -> EntradaTabla().let { d ->
+                // las funciones van separadas por «;» en la ficha
+                val e = EntradaTabla(
+                    funciones = c("funciones", "").split(';').map { it.trim() }, desde = c("desde", d.desde), hasta = c("hasta", d.hasta),
+                    modo = c.enum("modo", d.modo), paso = c("paso", d.paso), puntos = c("puntos", d.puntos),
+                )
+                val p = plan(InterpreteTabla.planear(e, contexto).let { it.first to it.second?.motivo }, metodo)
+                TablaValores.tabular(p.columnas, p.xs, ctx)
             }
             "series" -> EntradaSeries().let { d ->
                 val e = EntradaSeries(

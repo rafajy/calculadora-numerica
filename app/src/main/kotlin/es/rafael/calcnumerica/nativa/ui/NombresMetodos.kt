@@ -183,5 +183,6 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.EDP_CALOR_IMPLICITO -> R.string.metodo_edp_calor_implicito
     MetodoId.EDP_CALOR_CRANK_NICOLSON -> R.string.metodo_edp_calor_crank_nicolson
     MetodoId.EDP_ONDA -> R.string.metodo_edp_onda
+    MetodoId.TABLA_VALORES -> R.string.metodo_tabla_valores
     MetodoId.EDP_POISSON -> R.string.metodo_edp_poisson
 }

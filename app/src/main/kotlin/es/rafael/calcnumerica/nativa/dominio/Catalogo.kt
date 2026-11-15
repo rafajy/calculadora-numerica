@@ -29,6 +29,7 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     INTERPOLACION(Nivel.SIMPLE, R.string.mod_interpolacion, RUTA_INTERPOLACION, R.string.mod_interpolacion_desc),
     POLINOMIOS(Nivel.SIMPLE, R.string.mod_polinomios, RUTA_POLINOMIOS, R.string.mod_polinomios_desc),
     ESTADISTICA(Nivel.SIMPLE, R.string.mod_estadistica, RUTA_ESTADISTICA, R.string.mod_estadistica_desc),
+    TABLA_VALORES(Nivel.SIMPLE, R.string.mod_tabla_valores, RUTA_TABLA_VALORES, R.string.mod_tabla_valores_desc),
     EXPLORADOR(Nivel.SIMPLE, R.string.mod_explorador, RUTA_GRAFICOS, R.string.mod_explorador_desc),
     CONVERSOR(Nivel.SIMPLE, R.string.mod_conversor, RUTA_CONVERSOR, R.string.mod_conversor_desc),
     OPTIMIZACION(Nivel.INTERMEDIO, R.string.mod_optimizacion, RUTA_OPTIMIZACION, R.string.mod_optimizacion_desc),
@@ -78,6 +79,7 @@ const val RUTA_CONVERSOR = "conversor"
 const val RUTA_POLINOMIOS = "polinomios"
 const val RUTA_ESTADISTICA = "estadistica"
 const val RUTA_SERIES = "series"
+const val RUTA_TABLA_VALORES = "tabla_valores"
 const val RUTA_APROXIMACION = "aproximacion"
 const val RUTA_FOURIER = "fourier"
 const val RUTA_EDP = "edp_parciales"

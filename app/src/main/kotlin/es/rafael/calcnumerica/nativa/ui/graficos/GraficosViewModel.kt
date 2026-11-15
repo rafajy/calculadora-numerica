@@ -263,10 +263,10 @@ internal object Muestreo {
     private fun valores(plan: PlanGrafico, params: DoubleArray, fijas: Int): DoubleArray = DoubleArray(fijas + plan.parametros.size).also { a -> params.copyInto(a, fijas) }
 
     /** La vista que se ve «entera» la primera vez (o con «Ajustar»). [proporcion] = ancho/alto de la zona de dibujo en píxeles. */
-    fun vistaAjustada(plan: PlanGrafico, params: DoubleArray, proporcion: Double): Vista = when (plan.modo) {
+    fun vistaAjustada(plan: PlanGrafico, params: DoubleArray, proporcion: Double, intervalo: Pair<Double, Double>? = null): Vista = when (plan.modo) {
         ModoGrafico.CARTESIANAS -> {
             val fs = plan.funciones.map { fr -> val a = valores(plan, params, 1); { x: Double -> a[0] = x; fr.evaluar(a) } }
-            Vistas.ajustarCartesianas(fs, -10.0, 10.0)
+            Vistas.ajustarCartesianas(fs, intervalo?.first ?: -10.0, intervalo?.second ?: 10.0)
         }
         ModoGrafico.PARAMETRICAS, ModoGrafico.POLARES -> {
             val n = 1000
@@ -378,13 +378,22 @@ class GraficosViewModel(
         sesion.tomarSolicitudGrafica()?.let { aplicarSolicitud(it) }
     }
 
+    /** Fase 19C: el intervalo de x que se ajusta en cartesianas (el de la tabla de valores que abrió el módulo); `null` = de −10 a 10. */
+    private var intervaloAjuste: Pair<Double, Double>? = null
+
     private fun aplicarSolicitud(s: SolicitudGrafica) {
-        val entrada = EntradaGraficos(modo = if (s.contorno) ModoGrafico.CONTORNO else ModoGrafico.CARTESIANAS, curvas = listOf(s.expresion), deslizar = s.deslizadores.joinToString(", "))
+        val curvas = (listOf(s.expresion) + s.otras).take(EntradaGraficos.MAX_CURVAS)
+        val entrada = EntradaGraficos(modo = if (s.contorno) ModoGrafico.CONTORNO else ModoGrafico.CARTESIANAS, curvas = curvas, deslizar = s.deslizadores.joinToString(", "))
+        intervaloAjuste = s.intervalo
         _estado.update { it.copy(entrada = entrada) }
         graficar()
     }
 
-    fun cambiar(entrada: EntradaGraficos) = _estado.update { it.copy(entrada = entrada) }
+    fun cambiar(entrada: EntradaGraficos) {
+        // otras curvas: el intervalo de la tabla ya no es el suyo
+        if (entrada.curvas != _estado.value.entrada.curvas || entrada.modo != _estado.value.entrada.modo) intervaloAjuste = null
+        _estado.update { it.copy(entrada = entrada) }
+    }
 
     /** La interfaz avisa del tamaño en píxeles de la zona de dibujo (fija la proporción 1:1 y las celdas de las mallas). */
     fun fijarTamano(ancho: Int, alto: Int) {
@@ -549,7 +558,7 @@ class GraficosViewModel(
             val muestra = try {
                 withContext(despachador) {
                     val ctx = ContextoLimitado(sesion.limites, cancelado = { job?.isActive == false })
-                    val vista = if (ajustar) Muestreo.vistaAjustada(p, params, prop) else vistaActual
+                    val vista = if (ajustar) Muestreo.vistaAjustada(p, params, prop, intervaloAjuste) else vistaActual
                     Muestreo.muestrear(p, params, vista, ancho, alto, ctx)
                 }
             } catch (e: InterrupcionCalculo) {

@@ -15,6 +15,8 @@ import es.rafael.calcnumerica.core.pde.EsquemaCalor
 import es.rafael.calcnumerica.core.signal.TipoFiltro
 import es.rafael.calcnumerica.core.signal.Ventana
 import es.rafael.calcnumerica.nativa.ui.series.EntradaSeries
+import es.rafael.calcnumerica.nativa.ui.tabla.EntradaTabla
+import es.rafael.calcnumerica.nativa.ui.tabla.ModoPaso
 import es.rafael.calcnumerica.nativa.ui.series.OperacionSeries
 import es.rafael.calcnumerica.core.stats.TipoDistribucion
 import es.rafael.calcnumerica.nativa.ui.estadistica.EntradaEstad
@@ -255,6 +257,15 @@ object Formularios {
         texto("exitos", { it.exitos }) { e, v -> e.copy(exitos = v) }
         texto("n", { it.n }) { e, v -> e.copy(n = v) }
         texto("esperados", { it.esperados }) { e, v -> e.copy(esperados = v) }
+    }
+
+    val TABLA_VALORES = formulario(EntradaTabla()) {
+        textos("funciones", { it.funciones }) { e, v -> e.copy(funciones = v.ifEmpty { listOf("") }.take(4)) }
+        texto("desde", { it.desde }) { e, v -> e.copy(desde = v) }
+        texto("hasta", { it.hasta }) { e, v -> e.copy(hasta = v) }
+        enumerado("modo", ModoPaso.entries, { it.modo }) { e, v -> e.copy(modo = v) }
+        texto("paso", { it.paso }) { e, v -> e.copy(paso = v) }
+        texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
     }
 
     val SERIES = formulario(EntradaSeries()) {

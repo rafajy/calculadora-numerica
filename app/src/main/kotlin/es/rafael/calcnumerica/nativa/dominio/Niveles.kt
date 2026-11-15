@@ -79,6 +79,7 @@ object Niveles {
         MetodoId.MATRICES_THOMAS to Modulo.MATRICES,
         MetodoId.CONVERSOR_UNIDADES to Modulo.CONVERSOR,
         MetodoId.CUADERNO to Modulo.CUADERNO,
+        MetodoId.TABLA_VALORES to Modulo.TABLA_VALORES,
     )
 
     /** El módulo donde se usa [metodo] (el primero cuyo menú lo tiene). */

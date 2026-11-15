@@ -760,6 +760,9 @@ enum class MetodoId(
 
     /** Poisson y Laplace 2D en un rectángulo: 5 puntos y gradiente conjugado con IC(0) (fase 17G). */
     EDP_POISSON(Area.PDE, Nivel.AVANZADO),
+
+    /** Tabla de valores de hasta 4 funciones de x en abscisas a + k·h calculadas en decimal (fase 19C). */
+    TABLA_VALORES(Area.COMUN, Nivel.SIMPLE),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

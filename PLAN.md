@@ -1726,10 +1726,26 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
 4. **Norma ∞** para vectores y matrices, y relativo frente a ‖exacto‖∞ (no componente a componente: un componente exacto 0 no hace infinito el relativo).
 5. Matrices y Sistemas comparten la tarjeta (`_mt`), así que también comparten el valor exacto escrito.
 
-### [ ] 19C · Tabla de valores (2 h)
+### [x] 19C · Tabla de valores (2 h) — hecha el 2026-11-15
 - **Módulo «Tabla de valores»** (nivel Simple): hasta 4 funciones de x, desde a hasta b con paso h o con un número de puntos.
 - **Tabla**: x y una columna por función; un punto donde la función no está definida sale como «—» con el motivo, nunca NaN. Se puede guardar en una variable, exportar a CSV y a PDF, y abrir como gráfica.
 - **Pruebas**: los extremos se incluyen exactos (sin 0,30000000000000004 por acumular el paso: x = a + k·h); el límite de filas da un error claro; puntos no definidos (`ln(x)` desde −1); guardar y exportar.
+
+**Resultado de la fase 19C**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2046 pruebas en `:core` y 482 en `:app`; lint sin avisos; en dispositivo 354 de 354 en API 37 y 350 + 4 omitidas en API 24; flujo completo con R8 6 de 6 en API 37 y 5 + 1 omitida en API 24; Basilea 10⁹ en 10,8 s (API 37) y 10,3 s (API 24).
+- **Motor** (`core/plot/TablaValores.kt`): las abscisas x_k = a + k·h se calculan en **decimal** (`BigDecimal` con los dígitos más cortos de a y de h) y se redondean una sola vez: x₃ = 0,3 y no 0,30000000000000004. Con un número de puntos, h = (b − a)/(n − 1) en 34 cifras y la última es b exacta. El número de filas se cuenta en decimal antes de generarlas: más de 10 000 es un error que dice cuántas saldrían («con este paso salen 100 001 filas y el máximo es 10 000: usa un paso mayor»), y un paso absurdo (1e-300 en ±1e300) no cuelga. Paso 0, paso hacia el lado contrario o menos de 2 puntos: error en su campo.
+- **Puntos no definidos**: la función compilada solo da NaN; `expr/Indefinicion` repite la evaluación con el evaluador completo y da el motivo («el resultado es un número complejo, no real», «división por cero», «el resultado excede el rango…»). Cada racha de puntos seguidos sin definir es un hueco con el motivo del primero (como mucho 50 con motivo; el resto se cuenta). Si ninguna función está definida en ningún punto es un fallo `FuncionNoDefinida`, no una tabla vacía.
+- **Lo que sale**: la tabla entera va como traza (la pantalla y el PDF muestran «—» en el hueco; el CSV lo deja vacío y lleva los números a precisión completa); lo que se guarda en una variable es un `Valor.Tabla` con las filas completas (un valor nunca lleva NaN) y un aviso dice cuántas filas se quedan fuera. Gráfica de la tabla (cada función como línea cortada en los huecos y sus puntos) y **«Abrir en Gráficos»**, que abre el módulo Gráficos con las funciones como curvas cartesianas y el intervalo de la tabla como ventana de x.
+- **Módulo «Tabla de valores»** (nivel Simple): de 1 a 4 funciones (añadir y quitar), desde y hasta (admiten expresiones: `pi`, `2*a`), con paso o con número de puntos; ejemplo x² y ln(x) de −1 a 2 con paso 0,25; ficha docente (`TABLA_VALORES`) con su ejemplo ejecutable; el formulario se recuerda tras un cierre en segundo plano.
+- **Pruebas**: `TablaValoresTest` (7 en `:core`: abscisas exactas con paso, puntos, paso negativo, a = b y π/4; escala 1e-8 y 1e8; errores y límite de filas; huecos con su motivo, lo guardado, el CSV, la traza y la gráfica; motivos; huecos separados y nada definido; 5 funciones y cancelación), `TablaValoresViewModelTest` (3: errores por campo y por función, el ejemplo de punta a punta con «Abrir en Gráficos», 1 a 4 funciones), `TablaValoresUiTest` (2 en dispositivo: el ejemplo con el hueco, guardar en una variable de 8 filas, Gráficos con las dos curvas y Atrás; el error de demasiadas filas y el modo de puntos) y `TablaValoresDisenoTest` (1: formulario con 1 y 4 funciones y resultado con huecos, en tres tamaños).
+
+**Decisiones y desviaciones de 19C** (si alguna no te vale, se cambia aquí)
+1. **Con paso, b solo entra si b − a es múltiplo de h** (en decimal, salvo 8ε relativo: un paso como `pi/4` llega redondeado y 4·h se pasa de π en 10⁻¹⁷; sin esa tolerancia faltaba la última fila, lo detectó una prueba). Si no es múltiplo, la última fila es la última x antes de b; no se añade b con un paso más corto.
+2. **Lo guardado en una variable son las filas completas**: una tabla no puede guardar huecos (sería un NaN). El CSV y el PDF sí llevan todas las filas.
+3. **Como mucho 10 000 filas** (el plan no fijaba el número): una tabla de valores más larga no se lee; para eso están la función acumulada o el CSV de Gráficos.
+4. **El paso no se puede escribir como «n subintervalos»**: el número de puntos ya lo cubre (n puntos = n − 1 subintervalos).
+5. «Abrir en Gráficos» usa el intervalo de la tabla como ventana de x mientras no se cambien las curvas en Gráficos; lo demás de Gráficos (zoom, explorador) queda igual.
+6. La tabla no ofrece «Comparar con el valor exacto» (19B): no hay un único valor que comparar.
 
 ### [ ] 19D · Funciones especiales (4-5 h)
 - **`core/special`**, todas reales y también en las gráficas y los métodos:

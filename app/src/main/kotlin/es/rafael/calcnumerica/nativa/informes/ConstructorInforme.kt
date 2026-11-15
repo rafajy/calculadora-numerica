@@ -35,6 +35,10 @@ class DatosInforme(
     val entradas: List<Pair<Int, String>> = emptyList(),
     val graficos: List<Pair<Int, PlotScene>> = emptyList(),
     val notas: List<String> = emptyList(),
+    /** Fase 19C: el título de la tabla de la traza si no es de iteraciones («Tabla» en la tabla de valores). */
+    @param:StringRes val tituloTraza: Int? = null,
+    /** Fase 19C: `false` si la traza ya es el resultado (la tabla de valores): no se repiten las salidas guardables. */
+    val conSalidas: Boolean = true,
 )
 
 /**
@@ -62,7 +66,7 @@ object ConstructorInforme {
         when (resultado) {
             is Resultado.Exito -> {
                 bloques.add(BloqueInforme.Seccion(t.texto(R.string.inf_resultado)))
-                salidas(resultado.valor, t, bloques)
+                if (datos?.conSalidas != false) salidas(resultado.valor, t, bloques)
                 datos?.notas?.forEach { bloques.add(BloqueInforme.Parrafo(it)) }
                 bloques.add(BloqueInforme.Seccion(t.texto(R.string.inf_fiabilidad)))
                 val sinDato = t.texto(R.string.res_sin_dato)
@@ -95,7 +99,7 @@ object ConstructorInforme {
             for (a in resultado.avisos) bloques.add(BloqueInforme.Parrafo("• " + a.mensaje, EstiloTexto.AVISO))
         }
         resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
-            bloques.add(BloqueInforme.Seccion(t.texto(R.string.inf_traza)))
+            bloques.add(BloqueInforme.Seccion(t.texto(datos?.tituloTraza ?: R.string.inf_traza)))
             tabla(traza.columnas, traza.filas.size, { i -> traza.filas[i].map { it.cifras() } }, null, t, bloques)
         }
         val graficos = datos?.graficos.orEmpty()
