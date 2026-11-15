@@ -60,6 +60,12 @@ class FuncionesLenguajeTest {
     }
 
     @Test
+    fun mcTieneSuGrupoDeIncertidumbres() {
+        // fase 19G: «Todas f(x)» → «Incertidumbres»; su ejemplo se comprueba como los demás (Monte Carlo con semilla interna fija)
+        assertEquals(listOf("mc"), FuncionesLenguaje.de(GrupoFuncion.INCERTIDUMBRE).map { it.nombre })
+    }
+
+    @Test
     fun lasFuncionesAleatoriasTienenSuGrupo() {
         // fase 19F: las 4, en «Todas f(x)» → «Números aleatorios»; sus ejemplos fijan la semilla, así que se comprueban como los demás
         assertEquals(listOf("rand", "randn", "randi", "seed"), FuncionesLenguaje.de(GrupoFuncion.ALEATORIOS).map { it.nombre })

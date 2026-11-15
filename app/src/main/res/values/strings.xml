@@ -218,6 +218,7 @@
     <string name="grupo_especiales">Funciones especiales</string>
     <string name="grupo_vectores">Vectores y datos</string>
     <string name="grupo_aleatorios">Números aleatorios</string>
+    <string name="grupo_incertidumbre">Incertidumbres</string>
     <string name="mod_optimizacion">Optimización</string>
     <string name="mod_edo">Ecuaciones diferenciales (EDO)</string>
     <string name="mod_contorno">Problemas de contorno</string>
@@ -1680,6 +1681,7 @@
     <string name="fn_randn">Número al azar con distribución normal: estándar, o de media μ y desviación σ</string>
     <string name="fn_randi">Entero al azar entre a y b, ambos incluidos, todos con la misma probabilidad</string>
     <string name="fn_seed">Fija la semilla del generador: después, rand, randn y randi dan siempre la misma secuencia (también en otro móvil)</string>
+    <string name="fn_mc">Comprueba con Monte Carlo la incertidumbre de una expresión con valores ±: la repite con muestras normales de cada entrada (100 000, o n) y avisa si la aproximación lineal se aparta más de un 10 %</string>
     <string name="fn_ellipe">Integral elíptica completa de segunda especie E(m), con el parámetro m = k² ≤ 1</string>
     <string name="fn_deriv">Derivada de orden n (1 a 4; por omisión 1) de expr en x0 (diferencias centradas con Richardson)</string>
     <string name="fn_pi">El número π</string>
@@ -1764,6 +1766,7 @@
     <string name="tecla_con_alternativa">%1$s; con alternativas, %2$s</string>
     <string name="tecla_raiz">raíz cuadrada</string>
     <string name="tecla_cubo">al cubo</string>
+    <string name="tecla_mas_menos">más menos (valor con incertidumbre)</string>
     <string name="tecla_diez_elevado">diez elevado a</string>
     <string name="tecla_dos_elevado">dos elevado a</string>
     <string name="tecla_inicio">Cursor al principio</string>
@@ -2215,4 +2218,14 @@
         <item quantity="one">… y %1$d tramo más sin definir</item>
         <item quantity="other">… y %1$d tramos más sin definir</item>
     </plurals>
+    <!-- fase 19G: propagación de incertidumbres -->
+    <string name="inc_contribuciones">Contribución de cada entrada</string>
+    <string name="inc_contribucion">%1$s: %2$s (%3$d %%)</string>
+    <string name="inc_monte_carlo_boton">Comprobar con Monte Carlo</string>
+    <string name="inc_monte_carlo_calculando">Monte Carlo en marcha…</string>
+    <string name="inc_mc_resumen">Monte Carlo (%1$s muestras): %2$s</string>
+    <string name="inc_mc_intervalo">Intervalo del 95 %%: [%1$s; %2$s]</string>
+    <string name="inc_mc_coincide">Coincide con la aproximación lineal (dentro del 10 %)</string>
+    <string name="inc_mc_aparta">La aproximación lineal se aparta más de un 10 %: vale más el intervalo de Monte Carlo</string>
+    <string name="inc_mc_fuera">%1$s de %2$s muestras no se pudieron calcular (fuera del dominio)</string>
 </resources>

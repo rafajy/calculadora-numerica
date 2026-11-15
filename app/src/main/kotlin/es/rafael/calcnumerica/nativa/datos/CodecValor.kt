@@ -2,6 +2,8 @@ package es.rafael.calcnumerica.nativa.datos
 
 import es.rafael.calcnumerica.core.common.Dimension
 import es.rafael.calcnumerica.core.common.Exacto
+import es.rafael.calcnumerica.core.common.Fuente
+import es.rafael.calcnumerica.core.common.ResumenMonteCarlo
 import es.rafael.calcnumerica.core.common.UnidadMostrada
 import es.rafael.calcnumerica.core.common.Valor
 import kotlinx.serialization.json.Json
@@ -73,6 +75,28 @@ object CodecValor {
             if (valor.afin) put("afin", true)
             if (valor.angulo) put("ang", true)
         }
+        // fase 19G: el valor central (un escalar o una magnitud, codificado dentro), cada entrada con su id (las dependencias se siguen por él),
+        // su valor, su incertidumbre y su nombre, la derivada respecto a cada una y, si se hizo, la comprobación de Monte Carlo
+        is Valor.Incierto -> objeto("I") {
+            put("c", codificar(valor.central))
+            put("f", JsonArray(valor.fuentes.map { f ->
+                buildJsonObject {
+                    put("id", f.id.toString())
+                    put("x", bits(f.valor))
+                    put("u", bits(f.incertidumbre))
+                    f.etiqueta?.let { put("et", it) }
+                }
+            }))
+            put("d", bits(DoubleArray(valor.fuentes.size) { valor.derivada(it) }))
+            valor.monteCarlo?.let { m ->
+                put("mc", buildJsonObject {
+                    put("n", m.muestras)
+                    put("ok", m.validas)
+                    put("r", bits(doubleArrayOf(m.media, m.desviacion, m.inferior, m.superior)))
+                    put("aparta", m.apartaLineal)
+                })
+            }
+        }
     }
 
     fun decodificar(texto: String): Valor {
@@ -102,6 +126,19 @@ object CodecValor {
                         afin = o["afin"]?.jsonPrimitive?.contentOrNull == "true", angulo = o["ang"]?.jsonPrimitive?.contentOrNull == "true",
                         enUnidad = if (o.containsKey("en")) doubles(o, "en").single() else null,
                     )
+                }
+                "I" -> {
+                    val central = decodificar(o.getValue("c").jsonPrimitive.content)
+                    val fuentes = o.getValue("f").jsonArray.map { e ->
+                        val f = e.jsonObject
+                        Fuente(f.getValue("id").jsonPrimitive.content.toLong(), doubles(f, "x").single(), doubles(f, "u").single(), f["et"]?.jsonPrimitive?.contentOrNull)
+                    }
+                    val mc = o["mc"]?.jsonObject?.let { m ->
+                        val r = doubles(m, "r")
+                        require(r.size == 4) { "Monte Carlo con ${r.size} números" }
+                        ResumenMonteCarlo(m.getValue("n").jsonPrimitive.int, m.getValue("ok").jsonPrimitive.int, r[0], r[1], r[2], r[3], m.getValue("aparta").jsonPrimitive.content == "true")
+                    }
+                    Valor.Incierto(central, fuentes, doubles(o, "d"), mc)
                 }
                 "FT" -> Valor.FuncionTabulada(doubles(o, "x"), doubles(o, "y"), if (o.containsKey("m")) doubles(o, "m") else null)
                 else -> throw IllegalArgumentException("tipo de valor desconocido «$tipo»")

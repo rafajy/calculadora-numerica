@@ -1,6 +1,6 @@
 package es.rafael.calcnumerica.core.expr
 
-internal enum class T { NUMERO, IDENT, MAS, MENOS, POR, DIV, POT, FACT, PORC, LPAR, RPAR, LCOR, RCOR, COMA, PUNTOCOMA, IGUAL, UNIDAD, FLECHA, FIN }
+internal enum class T { NUMERO, IDENT, MAS, MENOS, POR, DIV, POT, FACT, PORC, LPAR, RPAR, LCOR, RCOR, COMA, PUNTOCOMA, IGUAL, UNIDAD, FLECHA, MASMENOS, FIN }
 
 /**
  * @property espacioAntes había espacio en blanco justo antes: distingue `x[1]` (índice) de `x [1]`.
@@ -47,6 +47,12 @@ internal object Lexer {
                 c == '→' || (c == '-' && i + 1 < n && texto[i + 1] == '>') -> {
                     i += if (c == '→') 1 else 2
                     tokens.add(Token(T.FLECHA, texto.substring(inicio, i), inicio, espacio))
+                }
+                // fase 19G: un valor con incertidumbre, 9.81±0.02 o 9.81+/-0.02 («+-» ya era 1 + (−2) desde la fase 1A); con las teclas de la
+                // app, + ÷ − (sin la tecla ⇧, que es la que tiene ±)
+                c == '±' || (c == '+' && i + 2 < n && texto[i + 1] in "/÷∕" && texto[i + 2] in "-−–") -> {
+                    i += if (c == '±') 1 else 3
+                    tokens.add(Token(T.MASMENOS, texto.substring(inicio, i), inicio, espacio))
                 }
                 c.isLetter() || c == '_' -> {
                     i++

@@ -94,7 +94,7 @@ object DisposicionTeclado {
         ";" to R.string.tecla_punto_y_coma, "[[" to R.string.tecla_abre_matriz, "]]" to R.string.tecla_cierra_matriz, "^-1" to R.string.tecla_inversa,
         "^2" to R.string.tecla_cuadrado, "_" to R.string.tecla_guion_bajo,
         "{" to R.string.tecla_abre_llave, "}" to R.string.tecla_cierra_llave, "→{" to R.string.tecla_convertir,
-        "^3" to R.string.tecla_cubo, "10^" to R.string.tecla_diez_elevado, "2^" to R.string.tecla_dos_elevado,
+        "^3" to R.string.tecla_cubo, "±" to R.string.tecla_mas_menos, "10^" to R.string.tecla_diez_elevado, "2^" to R.string.tecla_dos_elevado,
     )
 
     /** Una tecla de función (`sin` → `sin(`) o de símbolo (`^2`, `_c`, `[[`), según su etiqueta. */
@@ -145,7 +145,8 @@ object DisposicionTeclado {
             // las 18 constantes: las de siempre con las que no tenían tecla (R = N_A·k_B, F = N_A·e, u = (1 g/mol)/N_A…)
             FamiliaTeclas.FISICA to listOf(
                 listOf(p("_c", "_alpha"), p("_h", "_hbar"), p("_e", "_F"), p("_kB", "_R"), p("_NA", "_u"), p("_G", "_g0")),
-                listOf(p("_me", "_mp"), p("_eps0", "_mu0"), p("_sigma", "_a0"), p("^2", "^3"), p("exp", "ln"), p("log", "10^")),
+                // fase 19G: ± para los valores con incertidumbre, (9.81±0.02){m/s^2}
+                listOf(p("_me", "_mp"), p("_eps0", "_mu0"), p("_sigma", "_a0"), p("±", "^2"), p("exp", "ln"), p("log", "10^")),
             ),
         )
     }

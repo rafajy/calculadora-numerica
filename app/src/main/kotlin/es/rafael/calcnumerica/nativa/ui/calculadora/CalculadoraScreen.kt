@@ -68,6 +68,12 @@ import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.DialogoGuardarVariable
 import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 import es.rafael.calcnumerica.nativa.ui.comoTexto
+import es.rafael.calcnumerica.nativa.ui.agrupado
+import es.rafael.calcnumerica.nativa.ui.unidadMostrada
+import es.rafael.calcnumerica.nativa.ui.valorMostrado
+import es.rafael.calcnumerica.nativa.ui.incertidumbreMostrada
+import es.rafael.calcnumerica.nativa.ui.textoALaPosicionDe
+import es.rafael.calcnumerica.nativa.ui.textoConIncertidumbre
 import es.rafael.calcnumerica.nativa.ui.diagnostico.ErrorConPosicion
 import es.rafael.calcnumerica.nativa.ui.diagnostico.SalidaExpresion
 import es.rafael.calcnumerica.nativa.ui.diagnostico.posicionDelError
@@ -102,6 +108,8 @@ class AccionesCalculadora(
     val onQuitarReciente: (Long) -> Unit = {},
     val onAjustes: () -> Unit = {},
     val onAyuda: () -> Unit = {},
+    /** Fase 19G: «Comprobar con Monte Carlo» bajo un resultado con incertidumbre. */
+    val onMonteCarlo: () -> Unit = {},
 ) {
     companion object {
         val Vacias = AccionesCalculadora()
@@ -126,6 +134,7 @@ fun CalculadoraScreen(
             onCursor = viewModel::colocarCursor,
             onTexto = viewModel::reemplazarTexto,
             onCalcular = viewModel::calcular,
+            onMonteCarlo = viewModel::comprobarMonteCarlo,
             onDeshacer = viewModel::deshacer,
             onRehacer = viewModel::rehacer,
             onFamilia = viewModel::cambiarFamilia,
@@ -391,7 +400,10 @@ private fun ZonaSalida(estado: EstadoCalculadora, acciones: AccionesCalculadora,
             }
         }
         when (estado.modo) {
-            ModoCalculadora.SIMPLE -> estado.salidaSimple?.let { SalidaSimple(it, estado.estimacionSimple, acciones.guardar != null, onGuardar) }
+            ModoCalculadora.SIMPLE -> estado.salidaSimple?.let {
+                SalidaSimple(it, estado.estimacionSimple, acciones.guardar != null, onGuardar)
+                if (it is Valor.Incierto) DetalleIncertidumbre(it, estado.monteCarloEnCurso, estado.errorMonteCarlo, acciones.onMonteCarlo.takeIf { estado.textoSimple != null })
+            }
             ModoCalculadora.HISTORIAL -> for (entrada in estado.historial) EntradaVista(entrada, acciones.onInsertarSesion, onGuardar)
         }
         estado.error?.let { ErrorDeCalculo(it) }
@@ -414,6 +426,61 @@ private fun SalidaSimple(valor: Valor, estimacion: Estimacion?, puedeGuardar: Bo
         if (puedeGuardar && valor !is Valor.FuncionDefinida) {
             TextButton(onClick = { onGuardar(valor) }, modifier = Modifier.testTag("boton_guardar_salida")) { Text(stringResource(R.string.guardar_boton)) }
         }
+    }
+}
+
+/**
+ * Fase 19G: bajo un resultado con incertidumbre, la contribución de cada entrada (si hay más de una: GUM §5.1.3, cᵢ = ∂f/∂xᵢ·u(xᵢ) y su parte de
+ * u², de la mayor a la menor) y la comprobación de Monte Carlo (botón, o su resumen si ya se hizo).
+ */
+@Composable
+private fun DetalleIncertidumbre(v: Valor.Incierto, enCurso: Boolean, error: String?, onMonteCarlo: (() -> Unit)?) {
+    val gris = MaterialTheme.colorScheme.onSurfaceVariant
+    val estilo = EstiloNumerico.copy(fontSize = 14.sp)
+    Column(Modifier.fillMaxWidth().padding(end = 4.dp).testTag("detalle_incertidumbre"), horizontalAlignment = androidx.compose.ui.Alignment.End) {
+        val u = v.incertidumbre
+        if (v.fuentes.size > 1 && u > 0) {
+            Text(stringResource(R.string.inc_contribuciones), style = MaterialTheme.typography.labelMedium, color = gris)
+            for ((k, c) in v.contribuciones().withIndex()) {
+                val f = c.fuente
+                val nombre = f.etiqueta ?: textoConIncertidumbre(f.valor, f.incertidumbre)
+                val parte = (100 * (c.valor / u) * (c.valor / u)).let { Math.round(it).toInt() }
+                Text(
+                    stringResource(R.string.inc_contribucion, nombre, kotlin.math.abs(v.incertidumbreMostrada(c.valor)).conCifras(2), parte),
+                    style = estilo, color = gris, textAlign = TextAlign.End, modifier = Modifier.testTag("contribucion_$k"),
+                )
+            }
+        }
+        val mc = v.monteCarlo
+        when {
+            mc != null -> {
+                val unidad = v.unidadMostrada()
+                val sd = v.incertidumbreMostrada(mc.desviacion)
+                Text(
+                    stringResource(R.string.inc_mc_resumen, mc.muestras.toLong().agrupado(), textoConIncertidumbre(v.valorMostrado(mc.media), sd, unidad)),
+                    style = estilo, textAlign = TextAlign.End, modifier = Modifier.testTag("mc_resumen"),
+                )
+                Text(
+                    stringResource(R.string.inc_mc_intervalo, textoALaPosicionDe(v.valorMostrado(mc.inferior), sd), textoALaPosicionDe(v.valorMostrado(mc.superior), sd)) +
+                        (unidad?.let { " $it" } ?: ""),
+                    style = estilo, color = gris, textAlign = TextAlign.End, modifier = Modifier.testTag("mc_intervalo"),
+                )
+                if (mc.validas < mc.muestras) {
+                    Text(
+                        stringResource(R.string.inc_mc_fuera, (mc.muestras - mc.validas).toLong().agrupado(), mc.muestras.toLong().agrupado()),
+                        style = estilo, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.End, modifier = Modifier.testTag("mc_fuera"),
+                    )
+                }
+                Text(
+                    stringResource(if (mc.apartaLineal) R.string.inc_mc_aparta else R.string.inc_mc_coincide),
+                    style = estilo, color = if (mc.apartaLineal) MaterialTheme.colorScheme.error else gris, textAlign = TextAlign.End,
+                    modifier = Modifier.testTag(if (mc.apartaLineal) "mc_aparta" else "mc_coincide"),
+                )
+            }
+            enCurso -> Text(stringResource(R.string.inc_monte_carlo_calculando), style = estilo, color = gris, modifier = Modifier.testTag("mc_en_curso"))
+            onMonteCarlo != null -> TextButton(onClick = onMonteCarlo, modifier = Modifier.testTag("boton_monte_carlo")) { Text(stringResource(R.string.inc_monte_carlo_boton)) }
+        }
+        error?.let { Text(it, style = estilo, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.End, modifier = Modifier.testTag("mc_error")) }
     }
 }
 

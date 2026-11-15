@@ -25,10 +25,16 @@ import kotlin.math.floor
  * Cada nodo cuenta como una evaluación y es un punto de cancelación. Las sumas y productos largos
  * (árbol profundo por la izquierda) se evalúan en bucle, sin recursión.
  */
+internal const val SIN_INCERTIDUMBRE_EN_LISTAS = "los vectores y matrices no admiten valores con incertidumbre (úsalos por separado)"
+
 internal class Evaluador(
     private val contexto: Contexto,
     private val ctx: ContextoCalculo,
     private val ajustes: Ajustes = Ajustes(contexto.modoAngulo),
+    /** Fase 19G: el valor de cada literal `a ± u` ya evaluado en esta sentencia (el mismo nodo es la misma entrada, también en un sumatorio). */
+    private val literales: java.util.IdentityHashMap<Nodo, Valor.Incierto> = java.util.IdentityHashMap(),
+    /** Fase 19G: en una muestra de Monte Carlo, el valor muestreado de cada entrada (por su id); `null` fuera de Monte Carlo. */
+    private val muestra: Map<Long, Double>? = null,
 ) {
     private var locales: Map<String, Valor> = emptyMap()
     private var profundidad = 0
@@ -38,6 +44,9 @@ internal class Evaluador(
     /** Cuántos números aleatorios (o `seed`) ha sorteado esta sentencia (fase 19F): una llamada que sortea no se memoriza y una variable que sortea guarda el valor. */
     var sorteos = 0
         private set
+
+    /** Las entradas con incertidumbre que han nacido en esta sentencia (fase 19G): una variable que las crea guarda su valor, no su expresión. */
+    val fuentesCreadas = ArrayList<es.rafael.calcnumerica.core.common.Fuente>()
 
     private class ClaveLlamada(val nombre: String, val args: List<Valor>) {
         override fun equals(other: Any?) = other is ClaveLlamada && nombre == other.nombre && args == other.args
@@ -64,19 +73,33 @@ internal class Evaluador(
             is Identificador -> identificador(n.nombre, n.pos)
             is Unario -> {
                 val v = Magnitudes.normalizar(evaluar(n.operando), ajustes.modoAngulo)
+                if (v is Valor.Incierto) return Incertidumbre.signo(n.op == OpUnario.NEG, v, n.pos)
                 if (v is Valor.Magnitud) return Magnitudes.signo(n.op == OpUnario.NEG, v, n.pos)
                 sinEtiquetasSiHaceFalta(if (n.op == OpUnario.NEG) Operaciones.negar(v, n.pos) else Operaciones.positivo(v, n.pos))
             }
             is Postfijo -> {
                 val v = Magnitudes.normalizar(evaluar(n.operando), ajustes.modoAngulo)
+                if (v is Valor.Incierto) {
+                    if (n.op == OpPostfijo.PORCENTAJE) return Incertidumbre.porcentaje(v, n.pos)
+                    falla(n.pos, "el factorial no admite valores con incertidumbre (solo tiene sentido con enteros)")
+                }
                 if (v is Valor.Magnitud) {
                     if (n.op == OpPostfijo.PORCENTAJE) return Magnitudes.porcentaje(v, n.pos)
                     falla(n.pos, "el factorial necesita un número sin unidades (${Magnitudes.texto(v)})")
                 }
                 sinEtiquetasSiHaceFalta(if (n.op == OpPostfijo.FACTORIAL) Operaciones.factorial(v, n.pos) else Operaciones.porcentaje(v, n.pos))
             }
-            is ConUnidad -> Magnitudes.literal(n.operando?.let { evaluar(it) }, Magnitudes.leer(n.unidad, n.pos), n.pos)
-            is Conversion -> Magnitudes.convertir(evaluar(n.operando), Magnitudes.leer(n.unidad, n.pos + n.longitudFlecha()), n.pos, ajustes.modoAngulo)
+            is ConUnidad -> {
+                val v = n.operando?.let { evaluar(it) }
+                val u = Magnitudes.leer(n.unidad, n.pos)
+                if (v is Valor.Incierto) Incertidumbre.conUnidad(v, u, n.pos) else Magnitudes.literal(v, u, n.pos)
+            }
+            is Conversion -> {
+                val v = evaluar(n.operando)
+                val u = Magnitudes.leer(n.unidad, n.pos + n.longitudFlecha())
+                if (v is Valor.Incierto) Incertidumbre.convertir(v, u, n.pos, ajustes.modoAngulo) else Magnitudes.convertir(v, u, n.pos, ajustes.modoAngulo)
+            }
+            is ConIncertidumbre -> literalIncierto(n)
             is Llamada -> llamada(n)
             is LiteralLista -> literal(n)
             is Indexado -> indexado(n)
@@ -99,15 +122,47 @@ internal class Evaluador(
             ctx.punto()
             val derecho = evaluar(b.der)
             acumulado = sinEtiquetasSiHaceFalta(
-                if (esExponencial(b)) Funciones.exp(derecho.soloNumero(b.pos), b.pos) else operar(b.op, acumulado, derecho, b.pos),
+                if (esExponencial(b)) exponencial(derecho, b.pos) else operar(b.op, acumulado, derecho, b.pos),
             )
         }
         return acumulado
     }
 
-    /** Un operador binario: con magnitudes, su aritmética con dimensiones; si no, la de siempre. */
-    private fun operar(op: OpBinario, a: Valor, b: Valor, pos: Int): Valor =
-        Magnitudes.aplicar(op, a, b, pos, ajustes.modoAngulo) ?: Operaciones.aplicar(op, a, b, pos)
+    /** Un operador binario: con incertidumbre, su propagación; con magnitudes, su aritmética con dimensiones; si no, la de siempre. */
+    private fun operar(op: OpBinario, a: Valor, b: Valor, pos: Int): Valor {
+        if (a is Valor.Incierto || b is Valor.Incierto) return Incertidumbre.operar(op, a, b, pos, ajustes.modoAngulo)
+        return Magnitudes.aplicar(op, a, b, pos, ajustes.modoAngulo) ?: Operaciones.aplicar(op, a, b, pos)
+    }
+
+    /** `e^x`: exp(x), también con incertidumbre. */
+    private fun exponencial(x: Valor, pos: Int): Valor {
+        val v = Incertidumbre.normalizar(x, ajustes.modoAngulo)
+        if (v is Valor.Incierto) return Incertidumbre.funcion("exp", Funciones.buscar("exp")!!, listOf(v), pos, ajustes)
+        return Funciones.exp(x.soloNumero(pos), pos)
+    }
+
+    /**
+     * `a ± u` (fase 19G): una entrada nueva la primera vez que se evalúa este nodo en la sentencia; después, la misma (en un sumatorio o una función
+     * llamada dos veces es la misma constante). En una muestra de Monte Carlo, su valor muestreado.
+     */
+    private fun literalIncierto(n: ConIncertidumbre): Valor {
+        val previo = literales[n]
+        val v = if (previo != null) previo else {
+            val a = Magnitudes.normalizar(evaluar(n.valor), ajustes.modoAngulo).let { if (it is Valor.Magnitud && it.dimension.esAdimensional && !it.angulo) Valor.Escalar(it.valor) else it }
+            val u = evaluar(n.incertidumbre)
+            val nuevo = Incertidumbre.literal(a, u, n.pos, contexto.nuevaFuente())
+            literales[n] = nuevo
+            fuentesCreadas.add(nuevo.fuentes.single())
+            nuevo
+        }
+        return muestrear(v)
+    }
+
+    /** En una muestra de Monte Carlo, un valor con incertidumbre que llega de fuera de la expresión (una variable, Ans, un parámetro) se muestrea. */
+    private fun muestrear(v: Valor): Valor {
+        val m = muestra ?: return v
+        return if (v is Valor.Incierto) Incertidumbre.enMuestra(v, m) else v
+    }
 
     /** `e^x` es exp(x): la base `e` (constante, no un parámetro) con un exponente que puede ser complejo y exacto. */
     private fun esExponencial(b: Binario): Boolean {
@@ -131,7 +186,9 @@ internal class Evaluador(
     private fun esConocido(nombre: String): Boolean =
         locales.containsKey(nombre) || contexto.variable(nombre) != null || nombre == "pi" || nombre == "e"
 
-    private fun identificador(nombre: String, pos: Int): Valor {
+    private fun identificador(nombre: String, pos: Int): Valor = muestrear(identificadorBase(nombre, pos))
+
+    private fun identificadorBase(nombre: String, pos: Int): Valor {
         locales[nombre]?.let { return it }
         if (nombre == Nombres.ANS) return contexto.ans ?: falla(pos, "todavía no hay ningún resultado (Ans)")
         if (Nombres.esResultadoSesion(nombre)) {
@@ -177,6 +234,7 @@ internal class Evaluador(
             falla(n.args[1].pos, "«$nombre»: el 2.º argumento es el NOMBRE del índice, como en $nombre(k^2, k, 1, 10)")
         }
         if (FuncionesMetodos.admite(nombre, n.args.size)) falla(n.args[1].pos, FuncionesMetodos.errorNombre(nombre))
+        if (nombre in FuncionesIncertidumbre.NOMBRES) return monteCarlo(n)
         if (nombre in FuncionesAleatorias.NOMBRES) {
             // fase 19F: rand, randn, randi y seed usan el generador de la sesión
             Funciones.comprobarAridad(Funciones.buscar(nombre)!!, n.args.size, n.pos)
@@ -190,7 +248,8 @@ internal class Evaluador(
         }
         Funciones.buscar(nombre)?.let { f ->
             Funciones.comprobarAridad(f, n.args.size, n.pos)
-            val args = n.args.map { Magnitudes.normalizar(evaluar(it), ajustes.modoAngulo) }
+            val args = n.args.map { Incertidumbre.normalizar(evaluar(it), ajustes.modoAngulo) }
+            if (args.any { it is Valor.Incierto }) return Incertidumbre.funcion(nombre, f, args, n.pos, ajustes)
             if (args.any { it is Valor.Magnitud }) return Magnitudes.funcion(nombre, args, n.pos)
             return sinEtiquetasSiHaceFalta(f.cuerpo(args, n.pos, ajustes))
         }
@@ -311,11 +370,16 @@ internal class Evaluador(
         val cuerpo = n.args[0]
         // un error de la expresión (un nombre que no existe…) se da tal cual si el método falla por él
         var primerError: ErrorNumerico? = null
+        var conIncertidumbre = false
         val guardados = locales
         val f = es.rafael.calcnumerica.core.roots.FuncionEscalar { x ->
             locales = guardados + (k to Valor.Escalar(x))
             try {
-                (Magnitudes.normalizar(evaluar(cuerpo), ajustes.modoAngulo) as? Valor.Escalar)?.valor ?: Double.NaN
+                when (val v = Magnitudes.normalizar(evaluar(cuerpo), ajustes.modoAngulo)) {
+                    is Valor.Escalar -> v.valor
+                    is Valor.Incierto -> { conIncertidumbre = true; Double.NaN }
+                    else -> Double.NaN
+                }
             } catch (e: ErrorEvaluacion) {
                 if (primerError == null) primerError = e.error
                 Double.NaN
@@ -324,6 +388,9 @@ internal class Evaluador(
             }
         }
         val (salida, fallo) = FuncionesMetodos.calcular(nombre, f, numeros, ctx)
+        if (conIncertidumbre) {
+            falla(n.args[0].pos, "«$nombre» no admite valores con incertidumbre en la expresión: el método no la propagaría (usa su valor central)")
+        }
         if (salida == null) {
             // un nombre que no existe o una expresión mal escrita se dicen tal cual; un punto fuera del dominio, con el mensaje del método
             val e = primerError
@@ -406,6 +473,7 @@ internal class Evaluador(
                     when (val x = evaluar(e)) {
                         is Valor.Escalar -> x.valor
                         is Valor.Complejo -> falla(n.pos, "$SIN_COMPLEJOS_EN_MATRICES")
+                        is Valor.Incierto -> falla(n.pos, SIN_INCERTIDUMBRE_EN_LISTAS)
                         else -> falla(n.pos, "los elementos de una matriz deben ser números")
                     }
                 }
@@ -415,6 +483,7 @@ internal class Evaluador(
         val elementos = n.filas[0].map { evaluar(it) }
         return when {
             elementos.all { it is Valor.Escalar } -> Valor.Vector(DoubleArray(elementos.size) { (elementos[it] as Valor.Escalar).valor })
+            elementos.any { it is Valor.Incierto } -> falla(n.pos, SIN_INCERTIDUMBRE_EN_LISTAS)
             elementos.any { it is Valor.Complejo } -> falla(n.pos, SIN_COMPLEJOS_EN_MATRICES)
             elementos.any { it is Valor.Matriz } -> falla(n.pos, "no se admiten listas de matrices ni matrices anidadas")
             elementos.all { it is Valor.Vector } -> {
@@ -452,6 +521,39 @@ internal class Evaluador(
             }
             else -> falla(n.pos, "no se puede indexar ${Tipos.nombre(base)} (solo vectores y matrices)")
         }
+    }
+
+    // ---------- Monte Carlo (fase 19G) ----------
+
+    /**
+     * `mc(expr[, n])`: [expr] con su propagación lineal y la comprobación de Monte Carlo ([MonteCarloIncertidumbre]): se vuelve a evaluar [expr] en
+     * cada muestra con un evaluador nuevo (sin las cachés de esta sentencia), con los mismos literales y con las entradas muestreadas.
+     */
+    private fun monteCarlo(n: Llamada): Valor {
+        Funciones.comprobarAridad(Funciones.buscar("mc")!!, n.args.size, n.pos)
+        if (muestra != null) falla(n.pos, "«mc» no se puede anidar ni usar dentro de otro «mc»")
+        var anidado = false
+        n.args[0].recorrer { if (it is Llamada && it.nombre in FuncionesIncertidumbre.NOMBRES) anidado = true }
+        if (anidado) falla(n.pos, "«mc» no se puede anidar ni usar dentro de otro «mc»")
+        val muestras = if (n.args.size == 2) {
+            val x = (evaluar(n.args[1]) as? Valor.Escalar)?.valor
+            if (x == null || x != floor(x) || x < MonteCarloIncertidumbre.MIN_MUESTRAS || x > MonteCarloIncertidumbre.MAX_MUESTRAS) {
+                falla(n.args[1].pos, "«mc»: el número de muestras debe ser un entero de ${MonteCarloIncertidumbre.MIN_MUESTRAS} a ${MonteCarloIncertidumbre.MAX_MUESTRAS}")
+            }
+            x.toInt()
+        } else {
+            MonteCarloIncertidumbre.MUESTRAS
+        }
+        val cuerpo = n.args[0]
+        val v = Incertidumbre.normalizar(evaluar(cuerpo), ajustes.modoAngulo) as? Valor.Incierto
+            ?: falla(cuerpo.pos, "«mc»: la expresión no tiene incertidumbre (escribe sus entradas como valor±u)")
+        val externos = locales
+        val resumen = MonteCarloIncertidumbre.comprobar(v, muestras, ctx) { m ->
+            val e = Evaluador(contexto, ctx, ajustes, literales, m)
+            e.locales = externos
+            Incertidumbre.normalizar(e.evaluar(cuerpo), ajustes.modoAngulo)
+        }
+        return v.conMonteCarlo(resumen)
     }
 
     private companion object {

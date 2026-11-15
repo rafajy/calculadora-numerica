@@ -679,4 +679,30 @@ class CoreEnDispositivoTest {
         ) as Resultado.Exito
         assertCercano(4.186975552470885, bola.valor.valor, tolRel = 1e-14)
     }
+
+    @Test
+    fun laPropagacionDeIncertidumbresYSuMonteCarloDanLoMismoQueEnLaJvm() {
+        // fase 19G: el péndulo con unidades, las dependencias y Monte Carlo (SplitMix64 + Marsaglia con StrictMath: las muestras son las de la JVM;
+        // pow y la división pueden diferir en el último bit, así que se compara a 1e-12)
+        val i = Interprete()
+        i.ejecutar("L = (1.000±0.002){m}; T = (2.006±0.004){s}")
+        val g = (i.ejecutar("mc(4*pi^2*L/T^2, 20000)") as Resultado.Exito).valor as Valor.Incierto
+        assertTrue(g.central is Valor.Magnitud)
+        assertCercano(9.810652192067229, g.valorSI, tolRel = 1e-14)
+        assertCercano(0.04376961786951374, g.incertidumbre, tolRel = 1e-12)
+        val m = g.monteCarlo!!
+        assertEquals(20_000, m.validas)
+        assertCercano(9.810470179874473, m.media, tolRel = 1e-12)
+        assertCercano(0.043551318848363094, m.desviacion, tolRel = 1e-9)
+        assertCercano(9.726341151284657, m.inferior, tolRel = 1e-12)
+        assertCercano(9.896179845391968, m.superior, tolRel = 1e-12)
+        assertTrue(!m.apartaLineal)
+        val z = (i.ejecutar("z = 0.1±0.05; mc(1/z, 20000)") as Resultado.Exito).valor as Valor.Incierto
+        assertEquals(5.0, z.incertidumbre)
+        assertTrue(z.monteCarlo!!.apartaLineal)
+        assertCercano(14.98524886490334, z.monteCarlo!!.media, tolRel = 1e-9)
+        // x − x es exacto
+        val d = (i.ejecutar("L - L") as Resultado.Exito).valor as Valor.Incierto
+        assertEquals(0.0, d.incertidumbre)
+    }
 }

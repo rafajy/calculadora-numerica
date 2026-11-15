@@ -116,6 +116,7 @@ private class Compilador(private val contexto: Contexto, modo: ModoAngulo) {
         is Binario -> binario(n, locales)
         is Llamada -> llamada(n, locales)
         is LiteralLista, is Indexado -> falla(n.pos, "una función real no admite vectores, matrices ni índices")
+        is ConIncertidumbre -> falla(n.pos, "los valores con incertidumbre (±) son de la calculadora: en las funciones de los métodos y las gráficas escribe su valor central")
         is ConUnidad, is Conversion -> falla(
             n.pos,
             "las magnitudes con unidad ({…}) son de la calculadora: en las funciones de los métodos y las gráficas escribe los números en unidades SI (las constantes físicas como _c sí valen, con su valor SI)",
@@ -203,6 +204,7 @@ private class Compilador(private val contexto: Contexto, modo: ModoAngulo) {
         n.indiceLigado()?.let { k -> return if (nombre in FuncionesMetodos.NOMBRES) metodo(n, k, locales) else sumatorio(n, k, locales) }
         if (FuncionesMetodos.admite(nombre, n.args.size)) falla(n.args[1].pos, FuncionesMetodos.errorNombre(nombre))
         if (nombre in FuncionesAleatorias.NOMBRES) falla(n.pos, FuncionesAleatorias.motivoNoCompilable(nombre)) // fase 19F
+        if (nombre in FuncionesIncertidumbre.NOMBRES) falla(n.pos, FuncionesIncertidumbre.MOTIVO_NO_COMPILABLE) // fase 19G
         Funciones.buscar(nombre)?.let { f ->
             Funciones.comprobarAridad(f, n.args.size, n.pos)
             return incorporada(nombre, n.args.map { compilar(it, locales) }, n.pos)

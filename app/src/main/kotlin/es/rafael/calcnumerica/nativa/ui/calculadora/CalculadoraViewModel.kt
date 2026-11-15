@@ -61,6 +61,12 @@ data class EstadoCalculadora(
     val salidaSimple: Valor? = null,
     /** Fase 19A: el error estimado y el método de [salidaSimple], si es un `solve`, `integral` o `deriv`. */
     val estimacionSimple: Estimacion? = null,
+    /** Fase 19G: el texto que dio [salidaSimple] (para la comprobación de Monte Carlo); `null` si vino del historial sin expresión. */
+    val textoSimple: String? = null,
+    /** Fase 19G: la comprobación de Monte Carlo de [salidaSimple] está en marcha. */
+    val monteCarloEnCurso: Boolean = false,
+    /** Fase 19G: por qué falló la comprobación de Monte Carlo. */
+    val errorMonteCarlo: String? = null,
     /** Modo historial: las expresiones calculadas con sus resultados (no persistente). */
     val historial: List<EntradaHistorial> = emptyList(),
     /** El último error (con el texto tal como se evaluó, para señalar el carácter); se borra al editar. */
@@ -122,7 +128,7 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
                 visto = p.id
                 if (cambio) pendienteSimple = false
                 _estado.update {
-                    if (cambio) it.copy(historial = emptyList(), salidaSimple = null, estimacionSimple = null, error = null, ans = null, modoAngulo = p.modoAngulo)
+                    if (cambio) it.copy(historial = emptyList(), salidaSimple = null, estimacionSimple = null, textoSimple = null, errorMonteCarlo = null, error = null, ans = null, modoAngulo = p.modoAngulo)
                     else it.copy(modoAngulo = p.modoAngulo)
                 }
             }
@@ -274,7 +280,10 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
                 // el último resultado del historial se muestra como salida, sin «e»
                 _estado.update {
                     val ultima = it.historial.lastOrNull()
-                    it.copy(modo = nuevo, salidaSimple = ultima?.valor ?: it.salidaSimple, estimacionSimple = if (ultima != null) ultima.estimacion else it.estimacionSimple)
+                    it.copy(
+                        modo = nuevo, salidaSimple = ultima?.valor ?: it.salidaSimple, estimacionSimple = if (ultima != null) ultima.estimacion else it.estimacionSimple,
+                        textoSimple = if (ultima != null) ultima.expresion else it.textoSimple, errorMonteCarlo = null,
+                    )
                 }
             }
         }
@@ -313,6 +322,8 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
                         error = null,
                         salidaSimple = if (modo == ModoCalculadora.SIMPLE) valor else it.salidaSimple,
                         estimacionSimple = if (modo == ModoCalculadora.SIMPLE) estimacion else it.estimacionSimple,
+                        textoSimple = if (modo == ModoCalculadora.SIMPLE) texto else it.textoSimple,
+                        errorMonteCarlo = null,
                         historial = if (modo == ModoCalculadora.HISTORIAL) {
                             it.historial + EntradaHistorial(texto, valor, if (vista.numero > antes) vista.numero else null, estimacion)
                         } else {
@@ -325,6 +336,33 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
             } else {
                 _estado.update {
                     it.copy(error = SalidaExpresion(texto, resultado), ans = vista.ans, calculos = it.calculos + 1)
+                }
+            }
+        }
+    }
+
+    /**
+     * Fase 19G: «Comprobar con Monte Carlo» bajo un resultado con incertidumbre: repite la última sentencia de su texto con muestras de cada entrada
+     * (`Interprete.monteCarlo`, sin efectos) y añade el resumen al MISMO resultado (con sus entradas, para que guardarlo conserve las dependencias).
+     */
+    fun comprobarMonteCarlo() {
+        val inicial = _estado.value
+        val texto = inicial.textoSimple ?: return
+        val actual = inicial.salidaSimple as? Valor.Incierto ?: return
+        observador?.cancel()
+        _estado.update { it.copy(monteCarloEnCurso = true, errorMonteCarlo = null) }
+        observador = viewModelScope.launch {
+            val flujo = ejecutor.lanzar(Trabajo { ctx -> interprete.monteCarlo(texto, ctx) }, sesion.limites, largo = false)
+            val r = (flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<Valor>).resultado
+            _estado.update { e ->
+                when {
+                    e.salidaSimple !== actual -> e.copy(monteCarloEnCurso = false) // mientras tanto se calculó otra cosa
+                    r is Resultado.Exito -> {
+                        val mc = (r.valor as? Valor.Incierto)?.monteCarlo
+                        e.copy(salidaSimple = actual.conMonteCarlo(mc), monteCarloEnCurso = false)
+                    }
+                    r is Resultado.Fallo -> e.copy(monteCarloEnCurso = false, errorMonteCarlo = r.error.mensaje)
+                    else -> e.copy(monteCarloEnCurso = false)
                 }
             }
         }

@@ -57,6 +57,12 @@ class Contexto {
     @Synchronized
     internal fun generador(): Rng = azar
 
+    /** Fase 19G: los identificadores de las entradas con incertidumbre (64 bits al azar: no chocan con los de un proyecto restaurado). */
+    private val ids = Rng(System.nanoTime() * 0x9E3779B97F4A7C15uL.toLong() xor System.identityHashCode(this).toLong())
+
+    @Synchronized
+    internal fun nuevaFuente(): Long = ids.siguienteLong()
+
     /** `seed(k)`: el generador vuelve a empezar con la semilla [semilla] (la misma secuencia en la JVM y en el móvil). */
     @Synchronized
     internal fun sembrar(semilla: Long) {
@@ -199,7 +205,9 @@ class Contexto {
         if (!Nombres.esIdentificador(nombre)) return ErrorNumerico.ExpresionInvalida(0, "«$nombre» no es un nombre válido")
         validarNombreNuevo(nombre, 0, esFuncion = false)?.let { return it }
         if (!valor.esFinito()) return ErrorNumerico.ResultadoNoFinito("«$nombre» no puede guardar un valor no finito")
-        variables[nombre] = Constante(valor)
+        // fase 19G: una entrada con incertidumbre sin nombre pasa a llamarse como la variable (así se ve en las contribuciones)
+        val f = (valor as? Valor.Incierto)?.fuentes?.singleOrNull()
+        variables[nombre] = Constante(if (f != null && f.etiqueta == null) valor.reetiquetar(f.id, nombre) else valor)
         return null
     }
 

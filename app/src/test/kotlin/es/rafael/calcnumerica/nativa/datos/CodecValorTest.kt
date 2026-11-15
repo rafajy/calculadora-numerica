@@ -74,6 +74,27 @@ class CodecValorTest {
     }
 
     @Test
+    fun `un valor con incertidumbre vuelve con sus entradas, sus derivadas y su Monte Carlo, bit a bit`() {
+        // fase 19G: las dependencias se siguen por el id de cada entrada, así que tiene que volver idéntico
+        val i = es.rafael.calcnumerica.core.expr.Interprete()
+        i.ejecutar("L = (1.000±0.002){m}; T = (2.006±0.004){s}")
+        val g = (i.ejecutar("mc(4*pi^2*L/T^2, 2000)") as es.rafael.calcnumerica.core.common.Resultado.Exito).valor as Valor.Incierto
+        val w = ida(g) as Valor.Incierto
+        assertEquals(g, w)
+        assertEquals(listOf("L", "T"), w.fuentes.map { it.etiqueta })
+        assertEquals(g.fuentes.map { it.id }, w.fuentes.map { it.id })
+        assertEquals(bits(g.incertidumbre), bits(w.incertidumbre))
+        assertEquals(g.monteCarlo, w.monteCarlo)
+        assertTrue(w.central is Valor.Magnitud)
+        // sin Monte Carlo, sin etiqueta y con un escalar
+        val x = (i.ejecutar("(0.1+0.2)±1e-17") as es.rafael.calcnumerica.core.common.Resultado.Exito).valor
+        assertEquals(x, ida(x))
+        // una derivada de menos (o corrupta) es un error controlado
+        assertThrows(IllegalArgumentException::class.java) { CodecValor.decodificar(CodecValor.codificar(x).replace("\"d\":\"", "\"d\":\"00")) }
+        assertThrows(IllegalArgumentException::class.java) { CodecValor.decodificar(CodecValor.codificar(x).replace(Regex("\"d\":\"[0-9a-f]+\""), "\"d\":\"\"")) }
+    }
+
+    @Test
     fun `una funcion definida no se guarda como valor`() {
         assertThrows(IllegalArgumentException::class.java) { CodecValor.codificar(Valor.FuncionDefinida("f", listOf("x"), "x^2")) }
     }

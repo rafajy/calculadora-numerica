@@ -159,7 +159,7 @@ private class Analizador(private val texto: String) {
 
     /** expresión := suma [(→ | -> | en) {unidad}]* (la conversión es lo último que se hace: 3{km}+2{m} → {m}) */
     private fun expresion(): Nodo {
-        var n = suma()
+        var n = incierto()
         while (actual.tipo == T.FLECHA || esEn()) {
             val flecha = avanzar()
             val u = actual
@@ -168,6 +168,19 @@ private class Analizador(private val texto: String) {
             n = Conversion(flecha.pos, n, u.texto, flecha.texto)
         }
         return n
+    }
+
+    /**
+     * incierto := suma [± suma] (fase 19G): el ± es lo último antes de la conversión, así que `2*3 ± 0.1` es 6 ± 0,1 y una unidad va entre
+     * paréntesis con el valor: `(9.81±0.02){m/s^2}`, o en cada lado: `9.81{m/s^2} ± 0.02{m/s^2}`.
+     */
+    private fun incierto(): Nodo {
+        val valor = suma()
+        if (actual.tipo != T.MASMENOS) return valor
+        val op = avanzar()
+        val u = suma()
+        if (actual.tipo == T.MASMENOS) errorSintaxis(actual.pos, "un valor solo lleva un «±»: para sumar dos con incertidumbre usa paréntesis, (a±u) + (b±v)")
+        return ConIncertidumbre(op.pos, valor, u)
     }
 
     /** «en» seguido de una unidad entre llaves es una conversión (si no, «en» es un nombre como cualquier otro). */

@@ -74,8 +74,59 @@ fun Valor.comoExpresion(): String? = when (this) {
         val u = unidad?.texto?.takeIf { t -> runCatching { es.rafael.calcnumerica.core.units.UnidadesTexto.leer(t) }.isSuccess }
         if (u != null) "(${enSuUnidad}{$u})" else "(${valor}{${es.rafael.calcnumerica.core.units.UnidadesTexto.textoSI(dimension)}})"
     }
+    // fase 19G: (valor±u) en su unidad, a precisión completa (al insertarlo es una entrada nueva)
+    is Valor.Incierto -> {
+        val c = central
+        if (c is Valor.Magnitud) {
+            val u = c.unidad?.texto?.takeIf { t -> runCatching { es.rafael.calcnumerica.core.units.UnidadesTexto.leer(t) }.isSuccess }
+            if (u != null) "((${c.enSuUnidad}±${incertidumbreMostrada()}){$u})" else "((${c.valor}±${incertidumbre}){${es.rafael.calcnumerica.core.units.UnidadesTexto.textoSI(c.dimension)}})"
+        } else {
+            "(${valorSI}±${incertidumbre})"
+        }
+    }
     else -> null
 }
+
+/** Fase 19G: el factor de la unidad con que se muestra un valor con incertidumbre (1 sin unidad o en SI). */
+private fun Valor.Incierto.factorMostrado(): Double = (central as? Valor.Magnitud)?.unidad?.factor ?: 1.0
+
+/** Una incertidumbre (o una desviación, o una contribución) SI en la unidad en que se muestra el valor. */
+fun Valor.Incierto.incertidumbreMostrada(si: Double = incertidumbre): Double = si / factorMostrado()
+
+/** Un valor SI (la media o un extremo de Monte Carlo) en la unidad en que se muestra (con su cero desplazado, si es °C o °F). */
+fun Valor.Incierto.valorMostrado(si: Double = valorSI): Double {
+    val c = central as? Valor.Magnitud ?: return si
+    if (si == c.valor) return c.enSuUnidad
+    val u = c.unidad ?: return si
+    return si / u.factor - u.desplazamiento
+}
+
+/** El texto de la unidad con que se muestra, o `null` si es un número. */
+fun Valor.Incierto.unidadMostrada(): String? = (central as? Valor.Magnitud)?.let { it.unidad?.texto ?: es.rafael.calcnumerica.core.units.UnidadesTexto.textoSI(it.dimension) }
+
+/**
+ * Fase 19G: «x ± u» con la incertidumbre a 2 cifras y el valor a la misma posición (GUM §7.2.6, [es.rafael.calcnumerica.core.common.RedondeoIncertidumbre]):
+ * «9,810 ± 0,020», «(9,810 ± 0,020) m/s²», «(6,67430 ± 0,00015)E-11». Con u = 0, el valor con todas sus cifras.
+ */
+fun textoConIncertidumbre(x: Double, u: Double, unidad: String? = null): String {
+    val r = es.rafael.calcnumerica.core.common.RedondeoIncertidumbre.redondear(x, u)
+    val numeros = if (u == 0.0) "${x.aTexto()} ± 0" else "${r.valor.conSeparador()} ± ${r.incertidumbre.conSeparador()}"
+    val conExponente = if (r.exponente != null) "($numeros)E${r.exponente}" else numeros
+    return when {
+        unidad == null -> conExponente
+        r.exponente != null -> "$conExponente $unidad"
+        else -> "($conExponente) $unidad"
+    }
+}
+
+/** Un número redondeado a la posición que marca la incertidumbre [u] (los extremos del intervalo de Monte Carlo), con su exponente. */
+fun textoALaPosicionDe(x: Double, u: Double): String {
+    if (u == 0.0) return x.aTexto()
+    val r = es.rafael.calcnumerica.core.common.RedondeoIncertidumbre.redondear(x, u)
+    return r.valor.conSeparador() + (r.exponente?.let { "E$it" } ?: "")
+}
+
+fun Valor.Incierto.comoTextoIncierto(): String = textoConIncertidumbre(valorMostrado(), incertidumbreMostrada(), unidadMostrada())
 
 /**
  * Como [comoTexto], pero un vector de más de [maximo] elementos se resume con sus primeros y últimos (`[1, 2, 3, …, 98, 99, 100] (100 elementos)`): los
@@ -113,6 +164,7 @@ fun Valor.comoTexto(): String = when (this) {
     is Valor.FuncionDefinida -> descripcion
     // fase 17H: el número en su unidad y la unidad («0,8333333333333334 m/s»); sin unidad elegida, la del SI (N, J, kg·m²/s³…)
     is Valor.Magnitud -> "${enSuUnidad.aTexto()} ${unidad?.texto ?: es.rafael.calcnumerica.core.units.UnidadesTexto.textoSI(dimension)}"
+    is Valor.Incierto -> comoTextoIncierto()
     is Valor.Tabla -> "tabla $numFilas×${columnas.size} (${columnas.joinToString(", ")})"
     is Valor.FuncionTabulada -> "${if (esSpline) "spline cúbico" else "función tabulada"}: $numPuntos puntos en [${dominioInicio.aTexto()}, ${dominioFin.aTexto()}]"
 }

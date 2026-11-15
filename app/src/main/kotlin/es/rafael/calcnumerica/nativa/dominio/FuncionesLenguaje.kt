@@ -15,6 +15,8 @@ enum class GrupoFuncion(@StringRes val nombre: Int) {
     /** Fase 19E: dot, cross, norm, angle, proj, linspace, cumsum, diff y trapz (solo en «Todas f(x)»). */
     VECTORES(R.string.grupo_vectores),
     ALEATORIOS(R.string.grupo_aleatorios),
+    /** Fase 19G: mc, la comprobación de Monte Carlo de un valor con incertidumbre (solo en «Todas f(x)»; el ± está en la familia Física). */
+    INCERTIDUMBRE(R.string.grupo_incertidumbre),
     POLINOMIOS(R.string.familia_polinomios),
     ESTADISTICA(R.string.familia_estadistica),
     SERIES(R.string.grupo_series),
@@ -135,6 +137,8 @@ object FuncionesLenguaje {
         f("randn", GrupoFuncion.ALEATORIOS, "randn() · randn(μ, σ)", R.string.fn_randn, "seed(7); randn(10, 2)", "9,916516953237096"),
         f("randi", GrupoFuncion.ALEATORIOS, "randi(a, b)", R.string.fn_randi, "seed(7); randi(1, 6)", "2"),
         f("seed", GrupoFuncion.ALEATORIOS, "seed(k)", R.string.fn_seed, "seed(42)", "42"),
+        // fase 19G: incertidumbres (Monte Carlo con semilla interna fija: da siempre lo mismo)
+        f("mc", GrupoFuncion.INCERTIDUMBRE, "mc(expr) · mc(expr, n)", R.string.fn_mc, "x = 2±0.1; mc(x^2)", "4,00 ± 0,40"),
         // fase 19D: funciones especiales (reales; el orden de las de Bessel es un entero)
         f("gamma", GrupoFuncion.ESPECIALES, "gamma(x)", R.string.fn_gamma, "gamma(5)", "24"),
         f("lgamma", GrupoFuncion.ESPECIALES, "lgamma(x)", R.string.fn_lgamma, "lgamma(100)", "359,1342053695754"),

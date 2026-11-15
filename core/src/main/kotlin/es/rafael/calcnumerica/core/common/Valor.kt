@@ -1,6 +1,8 @@
 package es.rafael.calcnumerica.core.common
 
 import java.util.Arrays
+import kotlin.math.abs
+import kotlin.math.sqrt
 
 /** Una salida con nombre que el usuario puede guardar en una variable ("Guardar en variable"). */
 data class Salida(val nombre: String, val valor: Valor)
@@ -62,6 +64,62 @@ sealed interface Valor : ConSalidas {
         val enSuUnidad: Double get() = enUnidad ?: unidad?.let { valor / it.factor - it.desplazamiento } ?: valor
         override fun esFinito() = valor.isFinite()
         override fun tieneNaN() = valor.isNaN()
+    }
+
+    /**
+     * Un número real o una magnitud con **incertidumbre típica** (fase 19G; JCGM 100:2008, la «GUM»). [central] es el valor (un [Escalar] o una
+     * [Magnitud]); [fuentes] son las entradas independientes de las que depende (cada `9.81±0.02` escrito es una), y [derivada] (i) la
+     * sensibilidad ∂y/∂xᵢ del valor SI respecto al valor de la entrada i. La incertidumbre se propaga a primer orden:
+     * u(y) = √Σ (∂y/∂xᵢ · u(xᵢ))² (GUM §5.1.2). Como se guardan las derivadas respecto a CADA entrada, las dependencias se siguen: x − x = 0 ± 0.
+     * Una entrada con derivada nula se conserva (para que Monte Carlo la muestree: (x − 1)² en x = 1).
+     *
+     * [monteCarlo]: la comprobación con muestras (fase 19G), si se pidió.
+     */
+    class Incierto(val central: Valor, fuentes: List<Fuente>, derivadas: DoubleArray, val monteCarlo: ResumenMonteCarlo? = null) : Valor {
+        init {
+            require(central is Escalar || central is Magnitud) { "el valor central de un incierto es un número real o una magnitud" }
+            require(fuentes.size == derivadas.size) { "una derivada por entrada" }
+            require(fuentes.map { it.id }.toSet().size == fuentes.size) { "entradas repetidas" }
+        }
+
+        private val entradas: List<Fuente> = fuentes.toList()
+        private val sensibilidades: DoubleArray = derivadas.copyOf()
+        val fuentes: List<Fuente> get() = entradas
+        fun derivada(i: Int): Double = sensibilidades[i]
+
+        /** El valor central en unidades SI (el número, si no tiene unidad). */
+        val valorSI: Double get() = (central as? Escalar)?.valor ?: (central as Magnitud).valor
+
+        /** u(y) en unidades SI: la suma en cuadratura de las contribuciones, reescalada para que no desborde. */
+        val incertidumbre: Double
+            get() {
+                var maximo = 0.0
+                for (i in entradas.indices) maximo = maxOf(maximo, abs(sensibilidades[i] * entradas[i].incertidumbre))
+                if (maximo == 0.0 || !maximo.isFinite()) return maximo
+                var s = 0.0
+                for (i in entradas.indices) {
+                    val c = sensibilidades[i] * entradas[i].incertidumbre / maximo
+                    s += c * c
+                }
+                return maximo * sqrt(s)
+            }
+
+        /** La contribución cᵢ = ∂y/∂xᵢ·u(xᵢ) (SI, con signo) de cada entrada, de la mayor a la menor en valor absoluto. */
+        fun contribuciones(): List<Contribucion> =
+            entradas.indices.map { Contribucion(entradas[it], sensibilidades[it] * entradas[it].incertidumbre) }.sortedByDescending { abs(it.valor) }
+
+        /** El mismo valor con la entrada [id] llamada [etiqueta] (el nombre de la variable que la guarda). */
+        fun reetiquetar(id: Long, etiqueta: String): Incierto =
+            Incierto(central, entradas.map { if (it.id == id) it.copy(etiqueta = etiqueta) else it }, sensibilidades, monteCarlo)
+
+        fun conMonteCarlo(r: ResumenMonteCarlo?): Incierto = Incierto(central, entradas, sensibilidades, r)
+
+        override fun esFinito() = central.esFinito() && sensibilidades.all { it.isFinite() } && entradas.all { it.valor.isFinite() && it.incertidumbre.isFinite() }
+        override fun tieneNaN() = central.tieneNaN() || sensibilidades.any { it.isNaN() }
+        override fun equals(other: Any?) =
+            other is Incierto && central == other.central && entradas == other.entradas && Arrays.equals(sensibilidades, other.sensibilidades) && monteCarlo == other.monteCarlo
+        override fun hashCode() = 31 * (31 * central.hashCode() + entradas.hashCode()) + Arrays.hashCode(sensibilidades)
+        override fun toString() = "Incierto($central ± $incertidumbre; ${entradas.size} entradas)"
     }
 
     /** Vector real. */
@@ -227,3 +285,28 @@ sealed interface Valor : ConSalidas {
         }
     }
 }
+
+/**
+ * Una entrada independiente con incertidumbre típica (fase 19G): lo escrito como `valor±incertidumbre` (en la unidad en que se escribió).
+ * [id] la identifica (las dependencias se siguen por él, también tras guardarla); [etiqueta] es el nombre de la variable que la guarda, si lo hay.
+ */
+data class Fuente(val id: Long, val valor: Double, val incertidumbre: Double, val etiqueta: String? = null)
+
+/** La contribución de una entrada a la incertidumbre de un resultado: cᵢ = ∂y/∂xᵢ·u(xᵢ), en SI y con signo. */
+data class Contribucion(val fuente: Fuente, val valor: Double)
+
+/**
+ * La comprobación de una propagación lineal con **Monte Carlo** (fase 19G; JCGM 101:2008, el suplemento 1 de la GUM): [muestras] evaluaciones con
+ * cada entrada muestreada de su normal, de las que [validas] se pudieron calcular. [media], [desviacion] y el intervalo del 95 % [[inferior],
+ * [superior]] (cuantiles 2,5 % y 97,5 %) están en SI. [apartaLineal]: los extremos del intervalo lineal y ± 1,96·u se apartan de los de Monte Carlo
+ * más de un 10 % de su semiancho (JCGM 101, §8), o alguna muestra no se pudo calcular.
+ */
+data class ResumenMonteCarlo(
+    val muestras: Int,
+    val validas: Int,
+    val media: Double,
+    val desviacion: Double,
+    val inferior: Double,
+    val superior: Double,
+    val apartaLineal: Boolean,
+)

@@ -245,6 +245,24 @@
       ]
     },
     {
+      "id": "incertidumbres",
+      "titulo": "Incertidumbres",
+      "parrafos": [
+        "Un valor medido se escribe con su incertidumbre típica: 9.81±0.02 (o 9.81+/-0.02: la tecla ± es la alternativa ⇧ de la familia Física; sin ⇧, + ÷ − también vale). Al operar, la incertidumbre se propaga a primer orden con la derivada de cada operación, como indica la GUM (JCGM 100:2008): u²(y) = Σ (∂y/∂xᵢ · u(xᵢ))², con las entradas independientes.",
+        "Se siguen las dependencias: con x = 2±0.1, x − x da 0 ± 0 y x·x lo mismo que x². Cada ± escrito es una entrada nueva e independiente: (2±0.1) − (2±0.1) da 0,00 ± 0,14. Por eso una variable con ± guarda su valor (no su expresión) con su nombre, que es el que sale en la contribución de cada entrada debajo del resultado.",
+        "El resultado se muestra con la incertidumbre a 2 cifras y el valor redondeado a la misma posición (9,810 ± 0,020); por dentro se guarda con todas sus cifras, también en el proyecto. Con unidades: (9.81±0.02){m/s^2}, o 9.81{m/s^2} ± 0.02 con la incertidumbre en la misma unidad; la de una temperatura en °C es una diferencia.",
+        "La aproximación lineal falla si la función se curva mucho dentro de la incertidumbre (1/x con x = 0,1 ± 0,05). «Comprobar con Monte Carlo», debajo del resultado, o mc(expr), repiten el cálculo con 100 000 muestras normales de cada entrada (mc(expr, n) con otras n) y dan su media, su desviación y el intervalo del 95 %; si sus extremos se apartan más de un 10 % de los lineales, lo avisa.",
+        "No valen en las gráficas ni en los métodos (solve, integral, deriv y los módulos), ni dentro de vectores o matrices: allí escribe el valor central."
+      ],
+      "ejemplos": [
+        { "entrada": "9.81±0.02", "esperado": "9,810 ± 0,020" },
+        { "entrada": "x = 2±0.1; x - x", "esperado": "0 ± 0" },
+        { "entrada": "V = 5±0.01; R = 10±0.05; V^2/R", "esperado": "2,500 ± 0,016" },
+        { "entrada": "(100±2){km/h} → {m/s}", "esperado": "(27,78 ± 0,56) m/s" },
+        { "entrada": "x = 2±0.1; mc(x^2)", "esperado": "4,00 ± 0,40" }
+      ]
+    },
+    {
       "id": "resultados",
       "titulo": "Cómo leer un resultado",
       "parrafos": [

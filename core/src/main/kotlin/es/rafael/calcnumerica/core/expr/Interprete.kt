@@ -53,6 +53,32 @@ class Interprete(val contexto: Contexto = Contexto()) {
     }
 
     /**
+     * Fase 19G: la comprobación de Monte Carlo de la ÚLTIMA sentencia de [texto] (su expresión, o la de la derecha si es una asignación), sin efectos:
+     * es `mc(…)` sobre ella, lo que hace el botón «Comprobar con Monte Carlo» de la calculadora. Las sentencias anteriores ya se ejecutaron al calcular.
+     */
+    fun monteCarlo(texto: String, ctx: ContextoCalculo = ContextoLimitado(Limites.Predeterminados)): Resultado<Valor> = synchronized(contexto) {
+        val nodo = when (val parseo = Parser.parsear(texto)) {
+            is Parseo.Error -> return@synchronized Resultado.fallo(parseo.error)
+            is Parseo.Ok -> when (val s = parseo.sentencias.last()) {
+                is SentenciaExpresion -> s.nodo
+                is SentenciaAsignacion -> s.nodo
+                is SentenciaFuncion -> return@synchronized Resultado.fallo(ErrorNumerico.ExpresionInvalida(s.pos, "Monte Carlo comprueba un cálculo, no la definición de una función"))
+            }
+        }
+        val llamada = if (nodo is Llamada && nodo.nombre in FuncionesIncertidumbre.NOMBRES) nodo else Llamada(nodo.pos, "mc", listOf(nodo))
+        ejecutarProtegido(
+            Trabajo { c ->
+                try {
+                    Resultado.exito(Evaluador(contexto, c).evaluar(llamada), CriterioParada.MetodoDirecto, MetodoId.EVALUAR_EXPRESION)
+                } catch (e: ErrorEvaluacion) {
+                    Resultado.fallo(e.error)
+                }
+            },
+            ctx,
+        )
+    }
+
+    /**
      * Ejecuta SOLO definiciones (`nombre = expresión` o `f(x) = …`, separadas por `;`) sin tocar `Ans` ni `e1, e2…`:
      * es lo que usa el gestor de variables y funciones. Devuelve el error (con su posición) o `null` si fue bien.
      */
@@ -188,11 +214,16 @@ class Interprete(val contexto: Contexto = Contexto()) {
         val referencias = s.nodo.referencias()
         contexto.rutaCircular(s.nombre, referencias)?.let { throw ErrorEvaluacion(ErrorNumerico.DependenciaCircular(it)) }
         val evaluador = Evaluador(contexto, ctx)
-        val valor = evaluador.evaluar(s.nodo) // valida la expresión antes de guardar nada
+        val valor0 = evaluador.evaluar(s.nodo) // valida la expresión antes de guardar nada
         salidaMetodo = evaluador.ultimaSalidaMetodo
-        if (valor is Valor.FuncionDefinida) falla(s.nodo.pos, "una función no se puede guardar en una variable")
-        // con Ans o eN, o si ha sorteado números aleatorios (x = rand()), se guarda el valor del momento: si no, cada uso volvería a sortear
-        val instantanea = referencias.any { Nombres.esDeSesion(it) } || evaluador.sorteos > 0
+        if (valor0 is Valor.FuncionDefinida) falla(s.nodo.pos, "una función no se puede guardar en una variable")
+        // fase 19G: si la expresión crea UNA entrada con incertidumbre (x = 9.81±0.02), la entrada se llama como la variable
+        val creadas = evaluador.fuentesCreadas
+        val valor = if (valor0 is Valor.Incierto && creadas.size == 1) valor0.reetiquetar(creadas[0].id, s.nombre) else valor0
+        // con Ans o eN, o si ha sorteado números aleatorios (x = rand()), se guarda el valor del momento: si no, cada uso volvería a sortear; igual si
+        // crea entradas con incertidumbre (cada evaluación sería una entrada nueva e independiente: x − x no daría 0) o si es un Monte Carlo
+        val instantanea = referencias.any { Nombres.esDeSesion(it) } || evaluador.sorteos > 0 || creadas.isNotEmpty() ||
+            (valor as? Valor.Incierto)?.monteCarlo != null
         contexto.guardarVariable(
             s.nombre,
             if (instantanea) Contexto.Constante(valor) else Contexto.Viva(s.nodo, s.fuente, referencias),

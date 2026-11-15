@@ -62,6 +62,16 @@ class AyudaTest {
     }
 
     @Test
+    fun lasIncertidumbresTienenSuSeccionConEjemplos() {
+        // fase 19G: ±, las dependencias, las unidades y Monte Carlo (mc y el botón); los ejemplos se comprueban con todos los demás
+        val s = secciones.first { it.id == "incertidumbres" }
+        val texto = s.parrafos.joinToString(" ")
+        for (t in listOf("±", "+/-", "GUM", "x − x", "mc(expr)", "Comprobar con Monte Carlo", "10 %", "{m/s^2}")) assertTrue("la sección no dice «$t»", t in texto)
+        assertTrue(s.ejemplos.size >= 4 && s.ejemplos.count { "±" in it.entrada } >= 4)
+        assertTrue(s.ejemplos.any { it.entrada.contains("mc(") })
+    }
+
+    @Test
     fun lasFuncionesDeLaCalculadoraEstanTodasNombradas() {
         val texto = secciones.first { it.id == "funciones" }.parrafos.joinToString(" ")
         val spec = (

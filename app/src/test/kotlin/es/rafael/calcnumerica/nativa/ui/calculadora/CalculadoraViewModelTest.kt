@@ -76,6 +76,29 @@ class CalculadoraViewModelTest {
         assertTrue(fallo.error != null)
     }
 
+    // ---------- incertidumbres (fase 19G) ----------
+
+    @Test
+    fun `Comprobar con Monte Carlo anade el resumen al mismo resultado sin cambiar sus entradas`() = runBlocking<Unit> {
+        val vm = CalculadoraViewModel()
+        val e = vm.escribirYCalcular("z = 0.1±0.05; 1/z")
+        val v = assertIs<Valor.Incierto>(e.salidaSimple)
+        assertEquals("z = 0.1±0.05; 1/z", e.textoSimple)
+        assertNull(v.monteCarlo)
+        vm.comprobarMonteCarlo()
+        val fin = withTimeout(30_000) { vm.estado.first { !it.monteCarloEnCurso && (it.salidaSimple as? Valor.Incierto)?.monteCarlo != null } }
+        val w = fin.salidaSimple as Valor.Incierto
+        assertTrue("1/z con z = 0,1 ± 0,05 no es lineal", w.monteCarlo!!.apartaLineal)
+        // las mismas entradas (guardarlo conserva la dependencia con z)
+        assertEquals(v.fuentes, w.fuentes)
+        assertNull(fin.errorMonteCarlo)
+        // otro cálculo quita el resumen; sin incertidumbre el botón no hace nada
+        val otra = vm.escribirYCalcular("2+3")
+        assertNull(otra.errorMonteCarlo)
+        vm.comprobarMonteCarlo()
+        assertFalse(vm.estado.value.monteCarloEnCurso)
+    }
+
     // ---------- teclado de letras (fase 16B) ----------
 
     @Test

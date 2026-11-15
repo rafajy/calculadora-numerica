@@ -17,6 +17,7 @@ internal object Tipos {
         is Valor.FuncionDefinida -> "una función"
         is Valor.FuncionTabulada -> "una función tabulada"
         is Valor.Magnitud -> "una magnitud con unidad"
+        is Valor.Incierto -> "un valor con incertidumbre"
         else -> "un valor de otro tipo"
     }
 }

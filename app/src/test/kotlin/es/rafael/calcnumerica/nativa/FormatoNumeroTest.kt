@@ -4,6 +4,7 @@ import es.rafael.calcnumerica.core.common.Exacto
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.nativa.ui.comoTexto
 import es.rafael.calcnumerica.nativa.ui.comoTextoResumido
+import es.rafael.calcnumerica.nativa.ui.comoExpresion
 import es.rafael.calcnumerica.nativa.ui.exactoComoTexto
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -39,5 +40,26 @@ class FormatoNumeroTest {
         assertEquals("0 + 2i", Valor.Complejo(0.0, 2.0, Exacto.CERO, Exacto.Racional(2, 1)).comoTexto())
         assertNull(Valor.Complejo(0.0, 2.0, Exacto.CERO, Exacto.Racional(2, 1)).exactoComoTexto())
         assertEquals("1/2 − π/3i", Valor.Complejo(0.5, -1.0471975511965976, Exacto.Racional(1, 2), Exacto.MultiploDePi(-1, 3)).exactoComoTexto())
+    }
+
+    private fun incierto(texto: String): Valor.Incierto {
+        val r = es.rafael.calcnumerica.core.expr.Interprete().ejecutar(texto)
+        return (r as es.rafael.calcnumerica.core.common.Resultado.Exito).valor as Valor.Incierto
+    }
+
+    @Test
+    fun `un valor con incertidumbre con 2 cifras y en su unidad`() {
+        // fase 19G (GUM §7.2.6)
+        assertEquals("9,810 ± 0,020", incierto("9.81±0.02").comoTexto())
+        assertEquals("100,02147 ± 0,00035", incierto("100.02147±0.00035").comoTexto())
+        assertEquals("(9,810 ± 0,020) m/s^2", incierto("(9.81±0.02){m/s^2}").comoTexto())
+        assertEquals("(27,78 ± 0,56) m/s", incierto("(100±2){km/h} → {m/s}").comoTexto())
+        // una temperatura: el valor en su escala y la incertidumbre como diferencia (0,5 K = 0,9 °F)
+        assertEquals("(77,00 ± 0,90) °F", incierto("(25±0.5){°C} → {°F}").comoTexto())
+        assertEquals("(6,67430 ± 0,00015)E-11", incierto("6.6743e-11±1.5e-15").comoTexto())
+        assertEquals("0 ± 0", incierto("x = 2±0.1; x - x").comoTexto())
+        // como expresión, a precisión completa (al insertarlo es una entrada nueva)
+        assertEquals("(9.81±0.02)", incierto("9.81±0.02").comoExpresion())
+        assertEquals("((9.81±0.02){m/s^2})", incierto("(9.81±0.02){m/s^2}").comoExpresion())
     }
 }

@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -260,6 +261,41 @@ class CalculadoraUiTest {
         regla.onNodeWithTag("boton_teclado_sistema").performClick()
         regla.waitUntil(10_000) { regla.onAllNodesWithTag("editor_texto").fetchSemanticsNodes().isNotEmpty() }
         textoDelEditor().assertTextContains("3", substring = true)
+    }
+
+    /** Escribe [texto] con el teclado del sistema (para el ± y las letras) y vuelve al teclado propio. */
+    private fun escribirConElSistema(texto: String) {
+        regla.onNodeWithTag("boton_teclado_sistema").performClick()
+        regla.waitUntil(10_000) { regla.onAllNodesWithTag("editor_sistema").fetchSemanticsNodes().isNotEmpty() }
+        regla.onNodeWithTag("editor_sistema").performTextInput(texto)
+        regla.waitForIdle()
+        regla.onNodeWithTag("boton_teclado_sistema").performClick()
+        regla.waitUntil(10_000) { regla.onAllNodesWithTag("editor_texto").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun esperarEtiqueta(etiqueta: String, ms: Long = 60_000) =
+        regla.waitUntil(ms) { regla.onAllNodesWithTag(etiqueta, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test
+    fun unValorConIncertidumbreMuestraLaContribucionDeCadaEntradaYSuMonteCarlo() {
+        // fase 19G: P = V²/R con V = 5 ± 0,01 y R = 10 ± 0,05
+        escribirConElSistema("V = 5±0.01; R = 10±0.05; V^2/R")
+        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        esperarSalidaSimple("2,500 ± 0,016")
+        regla.onNodeWithTag("contribucion_0", useUnmergedTree = true).assertTextContains("R: ", substring = true).assertTextContains("61 %", substring = true)
+        regla.onNodeWithTag("contribucion_1", useUnmergedTree = true).assertTextContains("V: ", substring = true).assertTextContains("39 %", substring = true)
+        regla.onNodeWithTag("boton_monte_carlo").performScrollTo().performClick()
+        esperarEtiqueta("mc_resumen")
+        regla.onNodeWithTag("mc_resumen", useUnmergedTree = true).assertTextContains("100.000 muestras", substring = true)
+        regla.onNodeWithTag("mc_coincide", useUnmergedTree = true).assertExists()
+        // 1/z con z = 0,1 ± 0,05: la aproximación lineal no vale
+        escribirConElSistema("z = 0.1±0.05; 1/z")
+        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        esperarSalidaSimple("10,0 ± 5,0")
+        assertEquals("con una sola entrada no hay contribuciones", 0, regla.onAllNodesWithTag("contribucion_0", useUnmergedTree = true).fetchSemanticsNodes().size)
+        regla.onNodeWithTag("boton_monte_carlo").performScrollTo().performClick()
+        esperarEtiqueta("mc_aparta")
+        regla.onNodeWithTag("mc_intervalo", useUnmergedTree = true).assertExists()
     }
 
     @Test

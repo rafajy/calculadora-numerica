@@ -46,6 +46,9 @@ class Conversion(override val pos: Int, val operando: Nodo, val unidad: String, 
     internal fun longitudFlecha(): Int = flecha.length + 1
 }
 
+/** `valor ± incertidumbre` (fase 19G): un valor con incertidumbre típica; cada uno escrito es una entrada independiente. [pos] es la del «±». */
+class ConIncertidumbre(override val pos: Int, val valor: Nodo, val incertidumbre: Nodo) : Nodo
+
 enum class OpUnario(val simbolo: String) { NEG("neg"), POS("pos") }
 enum class OpBinario(val simbolo: String) { SUMA("+"), RESTA("-"), MULT("*"), DIV("/"), POT("^") }
 enum class OpPostfijo(val simbolo: String) { FACTORIAL("!"), PORCENTAJE("%") }
@@ -88,6 +91,7 @@ internal fun Nodo.hijos(): List<Nodo> = when (this) {
     is Indexado -> listOf(base) + indices
     is ConUnidad -> listOfNotNull(operando)
     is Conversion -> listOf(operando)
+    is ConIncertidumbre -> listOf(valor, incertidumbre)
 }
 
 /**
@@ -162,6 +166,7 @@ fun Nodo.sexpr(): String = when (this) {
     is Indexado -> "${base.sexpr()}[${indices.joinToString(", ") { it.sexpr() }}]"
     is ConUnidad -> "(unidad ${operando?.sexpr() ?: "1"} {$unidad})"
     is Conversion -> "(→ ${operando.sexpr()} {$unidad})"
+    is ConIncertidumbre -> "(± ${valor.sexpr()} ${incertidumbre.sexpr()})"
 }
 
 fun Sentencia.sexpr(): String = when (this) {
