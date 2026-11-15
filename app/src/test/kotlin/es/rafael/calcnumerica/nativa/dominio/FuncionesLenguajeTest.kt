@@ -51,6 +51,15 @@ class FuncionesLenguajeTest {
     }
 
     @Test
+    fun lasFuncionesDeVectoresTienenSuGrupo() {
+        // fase 19E: las 9, en «Todas f(x)» → «Vectores y datos», con un ejemplo comprobado de cada una (cadaEjemploDaSuResultado)
+        assertEquals(
+            listOf("dot", "cross", "norm", "angle", "proj", "linspace", "cumsum", "diff", "trapz"),
+            FuncionesLenguaje.de(GrupoFuncion.VECTORES).map { it.nombre },
+        )
+    }
+
+    @Test
     fun cadaGrupoTieneFuncionesYLasFuncionesSeInsertanConParentesis() {
         for (g in GrupoFuncion.entries) assertTrue("$g vacío", FuncionesLenguaje.de(g).isNotEmpty())
         for (f in FuncionesLenguaje.TODAS.filter { it.grupo != GrupoFuncion.CONSTANTES && it.grupo != GrupoFuncion.FISICA }) assertEquals("${f.nombre}(", f.insertar)

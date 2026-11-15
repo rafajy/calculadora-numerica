@@ -12,6 +12,8 @@ enum class GrupoFuncion(@StringRes val nombre: Int) {
     ENTEROS(R.string.familia_enteros),
     COMBIN(R.string.familia_combin),
     MATRICES(R.string.grupo_matrices),
+    /** Fase 19E: dot, cross, norm, angle, proj, linspace, cumsum, diff y trapz (solo en «Todas f(x)»). */
+    VECTORES(R.string.grupo_vectores),
     POLINOMIOS(R.string.familia_polinomios),
     ESTADISTICA(R.string.familia_estadistica),
     SERIES(R.string.grupo_series),
@@ -117,6 +119,16 @@ object FuncionesLenguaje {
         f("solve", GrupoFuncion.METODOS, "solve(expr, x, a, b) · solve(expr, x, x0)", R.string.fn_solve, "solve(x^3-2x-5, x, 2, 3)", "2,0945514815423265"),
         f("integral", GrupoFuncion.METODOS, "integral(expr, x, a, b)", R.string.fn_integral, "integral(1/(1+x^2), x, -inf, inf)", "3,141592653589793"),
         f("deriv", GrupoFuncion.METODOS, "deriv(expr, x, x0) · deriv(expr, x, x0, n)", R.string.fn_deriv, "deriv(sin(x), x, 0)", "1"),
+        // fase 19E: vectores y datos
+        f("dot", GrupoFuncion.VECTORES, "dot(u, v)", R.string.fn_dot, "dot([1, 2, 3], [4, 5, 6])", "32"),
+        f("cross", GrupoFuncion.VECTORES, "cross(u, v)", R.string.fn_cross, "cross([1, 0, 0], [0, 1, 0])", "[0, 0, 1]"),
+        f("norm", GrupoFuncion.VECTORES, "norm(v) · norm(v, p)", R.string.fn_norm, "norm([3, -4])", "5"),
+        f("angle", GrupoFuncion.VECTORES, "angle(u, v)", R.string.fn_angle, "angle([1, 0], [1, 1])", "0,7853981633974483"),
+        f("proj", GrupoFuncion.VECTORES, "proj(u, v)", R.string.fn_proj, "proj([2, 3], [5, 0])", "[2, 0]"),
+        f("linspace", GrupoFuncion.VECTORES, "linspace(a, b, n)", R.string.fn_linspace, "linspace(0, 1, 5)", "[0, 0,25, 0,5, 0,75, 1]"),
+        f("cumsum", GrupoFuncion.VECTORES, "cumsum(v)", R.string.fn_cumsum, "cumsum([1, 2, 3, 4])", "[1, 3, 6, 10]"),
+        f("diff", GrupoFuncion.VECTORES, "diff(v)", R.string.fn_diff, "diff([1, 4, 9, 16])", "[3, 5, 7]"),
+        f("trapz", GrupoFuncion.VECTORES, "trapz(y) · trapz(x, y)", R.string.fn_trapz, "trapz([0, 1, 2], [0, 1, 4])", "3"),
         // fase 19D: funciones especiales (reales; el orden de las de Bessel es un entero)
         f("gamma", GrupoFuncion.ESPECIALES, "gamma(x)", R.string.fn_gamma, "gamma(5)", "24"),
         f("lgamma", GrupoFuncion.ESPECIALES, "lgamma(x)", R.string.fn_lgamma, "lgamma(100)", "359,1342053695754"),

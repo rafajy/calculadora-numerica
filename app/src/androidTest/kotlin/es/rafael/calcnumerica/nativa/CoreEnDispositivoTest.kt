@@ -621,4 +621,27 @@ class CoreEnDispositivoTest {
         assertCercano(2.404825557695773, (i.ejecutar("solve(besselj(0, x), x, 2, 3)") as Resultado.Exito).valor.let { (it as Valor.Escalar).valor }, tolRel = 1e-15)
         assertTrue("polo" in (i.ejecutar("gamma(-2)") as Resultado.Fallo).error.mensaje)
     }
+
+    /** Fase 19E: vectores y datos en ART (producto exacto de Dekker, escalado por potencias de 2, ángulo de Kahan y sumas compensadas). */
+    @Test
+    fun lasFuncionesDeVectoresDanLoMismoEnArt() {
+        val i = Interprete()
+        fun numero(t: String) = ((i.ejecutar(t) as Resultado.Exito).valor as Valor.Escalar).valor
+        fun vector(t: String) = ((i.ejecutar(t) as Resultado.Exito).valor as Valor.Vector).aArray()
+        assertEquals(1.0, numero("dot([1e16, 1, -1e16], [1, 1, 1])"))
+        assertEquals(2.0, numero("dot([1e300, 1, -1e300], [1, 2, 1])"))
+        assertEquals(listOf(-3.0, 6.0, -3.0), vector("cross([1, 2, 3], [4, 5, 6])").toList())
+        assertCercano(1e200 * Math.sqrt(2.0), numero("norm([1e200, 1e200])"), tolRel = 2.3e-16)
+        assertEquals(5e-320, numero("norm([3e-320, 4e-320])"), 1e-323)
+        assertEquals(4.0, numero("norm([3, -4], inf)"))
+        assertEquals(Math.PI / 2, numero("angle([1, 0, 0], [0, 3, 0])"))
+        assertCercano(1e-10, numero("angle([1, 0], [1, 1e-10])"), tolRel = 1e-15)
+        assertEquals(listOf(-1.0, -0.5, 0.0, 0.5, 1.0), vector("linspace(-1, 1, 5)").toList())
+        val x = vector("linspace(0.1, 0.7, 7)")
+        assertEquals(0.1, x.first())
+        assertEquals(0.7, x.last())
+        assertEquals(1.0, vector("cumsum([0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1])").last())
+        assertCercano(3.5, numero("x = linspace(0, 1, 10001); trapz(x, 3x + linspace(2, 2, 10001))"), tolRel = 4.5e-16)
+        assertTrue("longitud" in (i.ejecutar("dot([1, 2], [1, 2, 3])") as Resultado.Fallo).error.mensaje)
+    }
 }

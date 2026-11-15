@@ -173,6 +173,10 @@ internal class Evaluador(
             falla(n.args[1].pos, "«$nombre»: el 2.º argumento es el NOMBRE del índice, como en $nombre(k^2, k, 1, 10)")
         }
         if (FuncionesMetodos.admite(nombre, n.args.size)) falla(n.args[1].pos, FuncionesMetodos.errorNombre(nombre))
+        if (nombre == "norm" && n.args.size == 2 && FuncionesMetodos.infinito(n.args[1], ::esConocido) == Double.POSITIVE_INFINITY) {
+            // norm(v, inf): el 2.º argumento es la norma ∞ (si «inf» no es un nombre del proyecto)
+            return Valor.Escalar(FuncionesVectores.norma(evaluar(n.args[0]), Double.POSITIVE_INFINITY, n.pos))
+        }
         Funciones.buscar(nombre)?.let { f ->
             Funciones.comprobarAridad(f, n.args.size, n.pos)
             val args = n.args.map { Magnitudes.normalizar(evaluar(it), ajustes.modoAngulo) }

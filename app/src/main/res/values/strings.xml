@@ -213,6 +213,7 @@
     <string name="grupo_series">Sumas y series</string>
     <string name="grupo_metodos">Métodos numéricos</string>
     <string name="grupo_especiales">Funciones especiales</string>
+    <string name="grupo_vectores">Vectores y datos</string>
     <string name="mod_optimizacion">Optimización</string>
     <string name="mod_edo">Ecuaciones diferenciales (EDO)</string>
     <string name="mod_contorno">Problemas de contorno</string>
@@ -1644,6 +1645,15 @@
     <string name="fn_zeta">Zeta de Riemann ζ(s), real; polo en s = 1</string>
     <string name="fn_lambertw">W de Lambert, el w con w·eʷ = x: rama principal (x ≥ −1/e) o rama −1 (−1/e ≤ x &lt; 0)</string>
     <string name="fn_ellipk">Integral elíptica completa de primera especie K(m), con el parámetro m = k² &lt; 1</string>
+    <string name="fn_dot">Producto escalar u·v (suma compensada); u y v de la misma longitud</string>
+    <string name="fn_cross">Producto vectorial u × v de dos vectores de 3 componentes</string>
+    <string name="fn_norm">Norma de un vector: euclídea sin p; p = 1 (suma de |vᵢ|), 2 o inf (máx |vᵢ|)</string>
+    <string name="fn_angle">Ángulo entre dos vectores, de 0 a π (o de 0° a 180° en grados)</string>
+    <string name="fn_proj">Proyección ortogonal de u sobre la recta de v: (u·v / v·v)·v</string>
+    <string name="fn_linspace">Vector de n puntos equiespaciados de a a b, con los extremos exactos</string>
+    <string name="fn_cumsum">Sumas acumuladas: v₁, v₁ + v₂, v₁ + v₂ + v₃…</string>
+    <string name="fn_diff">Diferencias entre elementos consecutivos: v₂ − v₁, v₃ − v₂… (uno menos)</string>
+    <string name="fn_trapz">Integral de unos datos por la regla del trapecio: con paso 1, o con sus abscisas x</string>
     <string name="fn_ellipe">Integral elíptica completa de segunda especie E(m), con el parámetro m = k² ≤ 1</string>
     <string name="fn_deriv">Derivada de orden n (1 a 4; por omisión 1) de expr en x0 (diferencias centradas con Richardson)</string>
     <string name="fn_pi">El número π</string>

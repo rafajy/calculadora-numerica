@@ -50,6 +50,7 @@ class DisposicionTecladoTest {
                     it.grupo !in setOf(
                         es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.CONSTANTES, es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.FISICA,
                         es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.METODOS, es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.ESPECIALES,
+                        es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.VECTORES,
                     )
                 }
                 .map { it.nombre }.filter { it !in funciones }

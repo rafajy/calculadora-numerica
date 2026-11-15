@@ -1783,9 +1783,32 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
 8. **Sin tecla propia**: como los métodos de la 19A, solo están en «Todas f(x)» y se escriben con ABC.
 9. Una prueba antigua de la 4A (`PasoComplejoTest`) usaba `zeta` como ejemplo de nombre sin definir; ahora usa otro.
 
-### [ ] 19E · Vectores y datos (2-3 h)
+### [x] 19E · Vectores y datos (2-3 h) — hecha el 2026-11-15
 - **Funciones** de la calculadora sobre vectores: `dot`, `cross` (3 componentes), `norm(v)` y `norm(v, p)` con p = 1, 2 o `inf`, `angle(u, v)` (en el modo de ángulo actual), `proj(u, v)`, `linspace(a, b, n)`, `cumsum`, `diff` y `trapz(y)` o `trapz(x, y)` (suma compensada).
 - **Pruebas**: identidades (u × v ⟂ u, |u × v|² + (u·v)² = |u|²|v|²); `norm` sin desbordamiento con componentes de 1e200; `linspace` con los extremos exactos; `trapz` exacta en rectas; errores de tamaño claros.
+
+**Resultado de la fase 19E**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2072 pruebas en `:core` y 487 en `:app`; lint sin avisos; en dispositivo 357 pruebas en API 37 y 357 en API 24 (4 omitidas, como antes), sin fallos; flujo completo con R8 6/6 en API 37 y 6/6 en API 24 (1 omitida); Basilea 10⁹ en 12,0 s (API 37) y 10,2 s (API 24).
+- **Núcleo** (`linalg/Vectores.kt`, sin dependencias nuevas):
+  - producto escalar **Dot2** de Ogita, Rump y Oishi (TwoProduct de Dekker + TwoSum, sin `Math.fma`, que no existe en API 24): `dot([1e16, 1, −1e16], [1, 1, 1])` = 1 y `dot([1e300, 1, −1e300], [1, 2, 1])` = 2 exactos;
+  - producto vectorial con cada a·d − b·c calculado con los dos productos exactos;
+  - norma 2 escalando por una potencia de 2 (exacto): `norm([1e200, 1e200])` = √2·10²⁰⁰ y `norm([3e-320, 4e-320])` = 5e-320, sin desbordar ni perder los subnormales; normas 1 (suma compensada) e ∞;
+  - ángulo con la fórmula de Kahan 2·atan2(‖û − v̂‖, ‖û + v̂‖): exacto (0, π/2 o π) si los vectores son ortogonales o exactamente proporcionales, y preciso también con ángulos de 1e-10 o casi llanos, donde acos pierde la mitad de las cifras;
+  - `linspace` con los dos extremos exactos (la primera mitad se cuenta desde a y la segunda desde b: `linspace(−1, 1, 5)` tiene el 0 exacto; `linspace(−1e308, 1e308, 3)` no desborda);
+  - `cumsum` y `trapz` con la suma compensada de Neumaier (la de `common`): diez veces 0,1 suman 1 exacto y el trapecio es exacto en rectas salvo redondeo (también con abscisas irregulares). Un desbordamiento da el error de rango, no un NaN.
+- **Calculadora**: `dot`, `cross`, `norm(v)`/`norm(v, p)` con p = 1, 2 o `inf`, `angle(u, v)` (en radianes o grados según la unidad; en grados, 90 y 180 exactos), `proj(u, v)`, `linspace(a, b, n)`, `cumsum`, `diff` y `trapz(y)`/`trapz(x, y)`. Una matriz de una fila o de una columna vale como vector. Errores claros: longitudes distintas, `cross` sin 3 componentes, p no válida, vector nulo en `angle` y `proj`, menos de 2 elementos, n no entero o mayor que 10⁶, una matriz en `norm` (remite a `matnorm`), complejos.
+- **«Todas f(x)»**: grupo nuevo «Vectores y datos» con las 9 y un ejemplo comprobado de cada una; la sección de Ayuda «Vectores y matrices» gana dos párrafos y cinco ejemplos.
+- **Pruebas**: `VectoresEnLenguajeTest` (8 en `:core`: ejemplos, ángulo y modo de grados, identidades con 200 pares aleatorios en las escalas 1, 1e-8 y 1e8 — u × v ⟂ u y v, |u × v|² + (u·v)² = |u|²|v|², θ(u, v) + θ(u, −v) = π, residuo de la proyección —, norma y producto sin desbordamiento, extremos exactos de `linspace`, sumas compensadas, errores y que no compilan como funciones reales); `FuncionesLenguajeTest` y `AyudaTest` (+1 cada una); y una prueba nueva en `CoreEnDispositivoTest` con los mismos casos delicados en ART.
+
+**Decisiones y desviaciones de 19E**
+1. **Sin operaciones elemento a elemento**: `v + 2` y `sin(v)` siguen sin estar definidas (la fase no lo pide). Un vector constante se escribe `linspace(c, c, n)`. Si se quieren, son una ampliación aparte.
+2. **`norm(v, inf)`**: `inf` se reconoce como en los límites de `integral`, solo si no es un nombre del proyecto (con una variable `inf`, el segundo argumento es su valor). `matnorm` sigue usando 0 para la norma ∞, por compatibilidad con la 6B.
+3. **`angle` exacto solo en los casos que se pueden demostrar**: producto escalar exactamente 0 (π/2) o vectores exactamente proporcionales (0 o π), comprobado con productos exactos. Así, en grados, `angle([1, 0], [0, 1])` = 90 y `sin(angle(…))` = 1 exactos; los demás ángulos son IEEE (45° puede salir con 1 ulp de diferencia).
+4. **`proj(u, v)` proyecta u sobre la recta de v**: (u·v̂)·v̂ con v̂ = v/‖v‖, sin calcular v·v (que desbordaría con componentes de 1e200).
+5. **`linspace` exige n ≥ 2** (con n = 1 no hay paso: error claro, aunque NumPy daría [a]) y como mucho 10⁶ puntos. Los resultados intermedios están a ≤ 2 ulp de a + k·h.
+6. **`trapz(x, y)` no exige x creciente**: con x decreciente da la integral cambiada de signo, como NumPy.
+7. **Nombres reservados**: los 9 nombres ya no valen para variables nuevas; las variables guardadas con esos nombres en proyectos anteriores se conservan, con el mismo mecanismo que en la 19D.
+8. **Sin tecla propia ni sección de Ayuda nueva**: las funciones están en «Todas f(x)» y en la sección «Vectores y matrices», que es donde se buscan.
 
 ### [ ] 19F · Números aleatorios y Monte Carlo (3-4 h)
 - **Calculadora**: `rand()`, `rand(n)` (vector), `randn()`, `randn(mu, sigma)`, `randi(a, b)` y `seed(k)` para fijar la semilla; usa el generador propio de la 14B, reproducible en JVM y en el móvil. No valen en las gráficas ni en los métodos (error claro).

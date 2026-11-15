@@ -42,6 +42,16 @@ class AyudaTest {
     }
 
     @Test
+    fun lasFuncionesDeVectoresEstanEnLaSeccionDeVectoresYMatrices() {
+        // fase 19E: la sección «Vectores y matrices» nombra las 9 y tiene ejemplos comprobados de ellas
+        val s = secciones.first { it.id == "matrices" }
+        val texto = s.parrafos.joinToString(" ")
+        val nombres = FuncionesLenguaje.de(GrupoFuncion.VECTORES).map { it.nombre }
+        for (n in nombres) assertTrue("la sección no nombra «$n»", n in texto)
+        assertTrue(s.ejemplos.count { e -> nombres.any { e.entrada.startsWith("$it(") } } >= 4)
+    }
+
+    @Test
     fun lasFuncionesDeLaCalculadoraEstanTodasNombradas() {
         val texto = secciones.first { it.id == "funciones" }.parrafos.joinToString(" ")
         val spec = (
