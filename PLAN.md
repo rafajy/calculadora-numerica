@@ -1810,10 +1810,53 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
 7. **Nombres reservados**: los 9 nombres ya no valen para variables nuevas; las variables guardadas con esos nombres en proyectos anteriores se conservan, con el mismo mecanismo que en la 19D.
 8. **Sin tecla propia ni sección de Ayuda nueva**: las funciones están en «Todas f(x)» y en la sección «Vectores y matrices», que es donde se buscan.
 
-### [ ] 19F · Números aleatorios y Monte Carlo (3-4 h)
+### [x] 19F · Números aleatorios y Monte Carlo (3-4 h) — hecha el 2026-11-15
 - **Calculadora**: `rand()`, `rand(n)` (vector), `randn()`, `randn(mu, sigma)`, `randi(a, b)` y `seed(k)` para fijar la semilla; usa el generador propio de la 14B, reproducible en JVM y en el móvil. No valen en las gráficas ni en los métodos (error claro).
 - **Integración por Monte Carlo**: método nuevo en Integrales (1D) e Integrales múltiples (también con límites variables), aleatorio o cuasialeatorio (Halton). Su error estimado es el intervalo de confianza del 95 % (1,96·σ/√N); con Halton, el error entre dos tamaños de muestra.
 - **Pruebas**: con semilla fija, uniformidad (χ²) y normalidad (Kolmogorov–Smirnov); la misma semilla da los mismos números; el error de Monte Carlo baja como N^(−½) y el de Halton más deprisa; el valor exacto cae dentro del intervalo en ~95 % de 200 repeticiones.
+
+**Resultado de la fase 19F**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2095 pruebas en `:core` y 491 en `:app`; lint sin avisos; en dispositivo 360 pruebas en API 37 y 360 en API 24 (4 omitidas, como antes), sin fallos; flujo completo con R8 6/6 en API 37 y 6/6 en API 24 (1 omitida); Basilea 10⁹ en 10,3 s (API 37) y 10,3 s (API 24).
+- **Generador** (`common/Rng`, el SplitMix64 de la 14B, con las secuencias de antes intactas): la normal por el método polar de Marsaglia con `StrictMath.log`, enteros uniformes sin sesgo de módulo (por rechazo) y la uniforme en el intervalo abierto (0, 1).
+  - Pruebas con semilla fija: χ² de 2·10⁵ uniformes en 100 casillas, Kolmogorov–Smirnov de 5·10⁴ normales (D < 1,628/√n), media, varianza y colas, y χ² de los enteros.
+  - Python reproduce los uniformes bit a bit, y en ART la normal y los enteros dan los mismos bits que en la JVM (API 37 y 24).
+- **Calculadora** (`expr/FuncionesAleatorias.kt`): `rand()`, `rand(n)` (un vector de hasta 10⁶), `randn()`, `randn(μ, σ)`, `randi(a, b)` y `seed(k)`.
+  - El generador es de la sesión (`Contexto`): `seed(7); rand()` da siempre 0,3898297483912715.
+  - Errores en español: n no entero o fuera de rango, σ < 0, a > b, ±2⁵³, un complejo, `randn` con un solo argumento.
+  - El compilador real los rechaza con su motivo («da un número aleatorio distinto en cada evaluación: no vale en gráficas ni en métodos»), también a través de una función del usuario; `solve`, `integral` y `deriv` rechazan una expresión aleatoria.
+- **Integración por Monte Carlo** (`quad/MonteCarlo.kt` y `multi/MonteCarloMultiple.kt`, con un núcleo común):
+  - Media y varianza por Welford. La tabla guarda la estimación con N, N/2, N/4… puntos, y de ella sale la curva de convergencia en log-log.
+  - Error estimado:
+    - con puntos pseudoaleatorios, el intervalo de confianza del 95 % (1,96·s/√N);
+    - con Halton (bases 2, 3, 5), el doble de la diferencia con la mitad de los puntos.
+  - Comprobación posterior con el otro muestreo y los mismos N.
+  - En varias variables, la región (con límites variables y en polares, cilíndricas o esféricas) se lleva al cubo unidad con el cambio iterado y su jacobiano Π(bⱼ − aⱼ).
+- **Pruebas del plan**:
+  - el valor exacto cae dentro del intervalo en 180–199 de 200 repeticiones, en 1D y en una doble;
+  - la pendiente del error estimado es −0,5 ± 0,06;
+  - el error real de Halton tiene pendiente < −0,85, y con el mismo N es más de 50 veces menor;
+  - la misma semilla da los mismos bits; Halton no depende de la semilla;
+  - escala 10⁻⁸ y 10⁸ en f y en x; límites al revés;
+  - errores tipados: N fuera de rango, extremo infinito, función no definida, límite de evaluaciones;
+  - xy, la pirámide con límites variables, el disco en polares y en cartesianas y la bola en esféricas.
+- **Integrales 1D**: método nº 17, «Monte Carlo (o Halton)», con N, puntos (pseudoaleatorios o Halton) y semilla, más su ejemplo, su tabla y su curva de convergencia. **Integrales múltiples**: selector «Gauss-Legendre / Monte Carlo», con los mismos campos.
+- **Catálogo, Ayuda y fichas**: grupo «Números aleatorios» en «Todas f(x)» (4 funciones con ejemplo comprobado), sección nueva «Números aleatorios» en la Ayuda (5 ejemplos con semilla) y dos fichas docentes con su ejemplo ejecutado (`INTEG_MONTE_CARLO` y `MULTI_MONTE_CARLO`).
+- **Pruebas nuevas**:
+  - JVM: `AzarTest` (5), `AleatoriosEnLenguajeTest` (7), `MonteCarloTest` (7), `MonteCarloMultipleTest` (4); +1 en `IntegralesViewModelTest`, `MultiplesViewModelTest`, `FuncionesLenguajeTest` y `AyudaTest`.
+  - En dispositivo: +1 en `CoreEnDispositivoTest`, `IntegralesUiTest` y `MultiplesUiTest`; los formularios nuevos pasan las pruebas de diseño en los tres tamaños.
+
+**Decisiones y desviaciones de 19F** (si alguna no te vale, se cambia aquí)
+1. **El generador es de la sesión y no se guarda**: sin `seed`, cada sesión empieza con una semilla distinta (del reloj). `seed(k)` devuelve k; k es un entero de −2⁵³ a 2⁵³.
+2. **Cada llamada es un sorteo nuevo**, también dentro de una función: una llamada que sortea no se memoriza (`f(1) − f(1)` no es 0). Pero **`x = rand()` guarda el número sorteado**, como las variables que usan `Ans`: si no, cada uso de x volvería a sortear. Igual con `s = seed(3)`: usar s no vuelve a fijar la semilla.
+3. **No valen en gráficas, en los métodos de los módulos ni dentro de `solve`, `integral` o `deriv`**, que darían otro valor en cada evaluación; **sí en `sum` y `prod`** (`sum(randi(1, 6), k, 1, 100)` es la suma de 100 dados). Para los métodos cuentan como no analíticas.
+4. **Normal por Marsaglia con `StrictMath.log`**, no Box–Muller con `sin`/`cos`: así da los mismos bits en la JVM y en ART (comprobado). Los enteros de `randi` no tienen sesgo de módulo.
+5. **Los puntos de Monte Carlo están en el intervalo abierto (0, 1)**: nunca se evalúa en un extremo (1/√x en [0, 1] funciona). Los límites infinitos no se admiten: el error remite a «Límites infinitos».
+6. **N entre 100 y 5·10⁶** (con la comprobación son 2N evaluaciones, el límite por omisión de 10⁷). La semilla por omisión es 1: el resultado es reproducible; cambiarla da otra muestra.
+7. **El error de Halton es el doble de |I_N − I_{N/2}|.** Medido, la diferencia sola es justo el error real o algo menos (cociente 0,97–1 en 1D, 0,68 en 3D), como corresponde a una convergencia ≈ 1/N; el factor 2 cubre una convergencia de hasta N^(−0,58). Halton sin aleatorizar: con las bases 2, 3 y 5 no hace falta.
+8. **Comprobación posterior con el otro muestreo y los mismos N**: cuesta el doble de evaluaciones. Pasa si |Δ| ≤ 3σ + 3·e_Halton, así que, con un integrando razonable, solo falla por azar un 0,3 % de las veces.
+9. **Niveles**: Monte Carlo 1D es Simple (como Integrales 1D) y el múltiple, Intermedio (el módulo). Un solo `MULTI_MONTE_CARLO` para dobles y triples.
+10. **Los campos de Monte Carlo solo aparecen con ese método**, en vez de tres líneas «no se usa» en los otros 16.
+11. **Sin tecla**: las funciones están en «Todas f(x)» → «Números aleatorios» y en la sección nueva de la Ayuda. El ejemplo de la media de la Ayuda usa la semilla 2: con la 1, las primeras 10⁴ uniformes tienen media 0,4895 (−3,6 σ), una fluctuación (con 10⁵ ya está a 0,56 σ) que despistaría en un ejemplo.
 
 ### [ ] 19G · Propagación de incertidumbres (4-5 h)
 - **Lenguaje**: `9.81±0.02` (también `+-`) es un valor con incertidumbre típica. Se propaga a primer orden con derivadas exactas (números duales), **siguiendo las dependencias**: `x - x` da 0 ± 0 y `x*x` lo mismo que `x^2`. Las entradas distintas se suponen independientes.

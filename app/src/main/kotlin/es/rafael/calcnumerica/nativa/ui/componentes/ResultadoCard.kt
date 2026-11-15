@@ -296,4 +296,6 @@ internal fun OrigenError.textoRes(): Int = when (this) {
     OrigenError.COTA_ENCIERRO -> R.string.origen_cota_encierro
     OrigenError.COTA_TEORICA -> R.string.origen_cota_teorica
     OrigenError.ERROR_ESTANDAR -> R.string.origen_error_estandar
+    OrigenError.INTERVALO_CONFIANZA -> R.string.origen_intervalo_confianza
+    OrigenError.DIFERENCIA_ENTRE_MUESTRAS -> R.string.origen_diferencia_entre_muestras
 }

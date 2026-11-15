@@ -61,4 +61,22 @@ class MultiplesUiTest {
         regla.onNodeWithTag("mu_ej_xy").performScrollTo().performClick()
         assertEquals(0.25, integrar(), 1e-14)
     }
+
+    @Test
+    fun laBolaPorMonteCarloYPorHalton() {
+        // fase 19F: el método «Monte Carlo» con su N, su semilla y los puntos de Halton
+        abrir()
+        regla.onNodeWithTag("mu_ej_bola").performScrollTo().performClick()
+        regla.onNodeWithTag("mu_metodo_monte_carlo").performScrollTo().performClick()
+        assertTrue(existe("mu_muestras") && existe("mu_semilla") && !existe("mu_puntos_5"))
+        regla.onNodeWithTag("mu_muestras").performScrollTo().performTextReplacement("20000")
+        assertEquals(4 * Math.PI / 3, integrar(), 0.05)
+        regla.onNodeWithTag("mu_mallas").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("mu_mc_halton").performScrollTo().performClick()
+        assertTrue(existe("mu_semilla_motivo"))
+        assertEquals(4 * Math.PI / 3, integrar(), 5e-3)
+        // vuelta a Gauss-Legendre
+        regla.onNodeWithTag("mu_metodo_gauss").performScrollTo().performClick()
+        assertEquals(4 * Math.PI / 3, integrar(), 1e-9)
+    }
 }

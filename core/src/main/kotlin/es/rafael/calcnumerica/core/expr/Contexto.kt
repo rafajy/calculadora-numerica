@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.core.expr
 
 import es.rafael.calcnumerica.core.common.ErrorNumerico
+import es.rafael.calcnumerica.core.common.Rng
 import es.rafael.calcnumerica.core.common.Valor
 
 /**
@@ -49,6 +50,18 @@ class Contexto {
     private val funciones = LinkedHashMap<String, FuncionUsuario>()
     private val sesion = ArrayList<Valor>()
     private var ultimoResultado: Valor? = null
+
+    /** El generador de `rand`, `randn` y `randi` (fase 19F): de la sesión, no se guarda; sin `seed(k)` empieza con una semilla distinta cada vez. */
+    private var azar = Rng(System.nanoTime() xor (System.identityHashCode(this).toLong() shl 32))
+
+    @Synchronized
+    internal fun generador(): Rng = azar
+
+    /** `seed(k)`: el generador vuelve a empezar con la semilla [semilla] (la misma secuencia en la JVM y en el móvil). */
+    @Synchronized
+    internal fun sembrar(semilla: Long) {
+        azar = Rng(semilla)
+    }
 
     // ---------- lectura ----------
 

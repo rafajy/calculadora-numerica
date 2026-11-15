@@ -108,6 +108,9 @@ internal fun EntradaInteg.paraInforme(t: (Int) -> String): List<Pair<Int, String
         si(ParametroId.TOLERANCIA_RELATIVA in usa, CampoInteg.TOL_ABS.nombre, tolAbs), si(ParametroId.TOLERANCIA_RELATIVA in usa, CampoInteg.TOL_REL.nombre, tolRel),
         si(ParametroId.MAX_SUBDIVISIONES in usa, CampoInteg.MAX_SUB.nombre, maxSubdivisiones),
         si(ParametroId.NIVELES_RICHARDSON in usa, CampoInteg.NIVELES.nombre, niveles),
+        si(ParametroId.NUM_MUESTRAS in usa, CampoInteg.MUESTRAS.nombre, muestras),
+        si(ParametroId.TIPO_MUESTREO in usa, R.string.inf_muestreo, t(if (halton) R.string.mc_halton else R.string.mc_aleatorio)),
+        si(ParametroId.SEMILLA in usa && !halton, CampoInteg.SEMILLA.nombre, semilla),
     )
 }
 
@@ -142,6 +145,12 @@ internal fun EntradaContorno.paraInforme(t: (Int) -> String): List<Pair<Int, Str
 internal fun EntradaMultiple.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
     val nombres = coordenadas.variables(dimension)
     val limitesTexto = nombres.indices.joinToString("; ") { i -> "${nombres[i]} de ${limites[i].first} a ${limites[i].second}" }
+    if (montecarlo) {
+        return listOfNotNull(
+            R.string.mu_integrando to integrando, R.string.mu_limites to limitesTexto, R.string.mc_muestras to muestras,
+            R.string.inf_muestreo to t(if (halton) R.string.mc_halton else R.string.mc_aleatorio), si(!halton, R.string.mc_semilla, semilla),
+        )
+    }
     return listOf(R.string.mu_integrando to integrando, R.string.mu_limites to limitesTexto, R.string.inf_puntos_gauss to "$puntos", R.string.inf_tolerancia_relativa to tolRel)
 }
 

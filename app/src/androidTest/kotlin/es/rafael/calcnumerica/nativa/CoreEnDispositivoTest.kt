@@ -644,4 +644,39 @@ class CoreEnDispositivoTest {
         assertCercano(3.5, numero("x = linspace(0, 1, 10001); trapz(x, 3x + linspace(2, 2, 10001))"), tolRel = 4.5e-16)
         assertTrue("longitud" in (i.ejecutar("dot([1, 2], [1, 2, 3])") as Resultado.Fallo).error.mensaje)
     }
+
+    @Test
+    fun losNumerosAleatoriosYMonteCarloDanLosMismosBitsQueEnLaJvm() {
+        // fase 19F: SplitMix64 con la normal de Marsaglia (StrictMath.log) y los enteros sin sesgo: las referencias son las de la JVM, bit a bit
+        val r = es.rafael.calcnumerica.core.common.Rng(7)
+        assertEquals(listOf(0.3898297483912715, 0.01678829452815611, 0.9007606806068834), List(3) { r.siguienteDouble() })
+        val n = es.rafael.calcnumerica.core.common.Rng(7)
+        var s = 0.0
+        repeat(10_000) { s += n.siguienteNormal() }
+        assertEquals(-4583671281094679325L, s.toRawBits())
+        val q = es.rafael.calcnumerica.core.common.Rng(7)
+        var e = 0L
+        repeat(10_000) { e += q.siguienteEntre(-1000, 1000) }
+        assertEquals(-41598L, e)
+        val i = Interprete()
+        fun numero(t: String) = ((i.ejecutar(t) as Resultado.Exito).valor as Valor.Escalar).valor
+        assertEquals(0.3898297483912715, numero("seed(7); rand()"))
+        assertEquals(-0.04174152338145233, numero("seed(7); randn()"))
+        assertEquals(2.0, numero("seed(7); randi(1, 6)"))
+        assertTrue("aleatori" in ((es.rafael.calcnumerica.core.expr.CompiladorReal.compilar("x + rand()", listOf("x"), i.contexto)) as es.rafael.calcnumerica.core.expr.Analizado.Error).error.mensaje)
+        // Monte Carlo 1D con semilla y la bola con Halton
+        val ctx = es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados)
+        val mc = es.rafael.calcnumerica.core.quad.MonteCarlo.integrar(
+            es.rafael.calcnumerica.core.roots.FuncionEscalar { Math.exp(-it * it) }, 0.0, 1.0, es.rafael.calcnumerica.core.quad.OpcionesMonteCarlo(10_000, 3), ctx,
+        ) as Resultado.Exito
+        // exp es de la biblioteca (no StrictMath): ART y la JVM pueden diferir en el último bit de alguna evaluación, así que no se exigen los bits
+        assertCercano(0.7502220457715325, mc.valor.valor, tolRel = 1e-14)
+        val c = es.rafael.calcnumerica.core.deriv.FuncionMultivariable { 1.0 }
+        fun k(v: Double) = es.rafael.calcnumerica.core.deriv.FuncionMultivariable { v }
+        val bola = es.rafael.calcnumerica.core.multi.MonteCarloMultiple.integrar(
+            c, listOf(es.rafael.calcnumerica.core.multi.Limite(k(0.0), k(2 * Math.PI)), es.rafael.calcnumerica.core.multi.Limite(k(0.0), k(Math.PI)), es.rafael.calcnumerica.core.multi.Limite(k(0.0), k(1.0))),
+            es.rafael.calcnumerica.core.multi.Coordenadas.ESFERICAS, es.rafael.calcnumerica.core.quad.OpcionesMonteCarlo(10_000, 3, es.rafael.calcnumerica.core.quad.Muestreo.HALTON), ctx,
+        ) as Resultado.Exito
+        assertCercano(4.186975552470885, bola.valor.valor, tolRel = 1e-14)
+    }
 }

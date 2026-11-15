@@ -52,6 +52,16 @@ class AyudaTest {
     }
 
     @Test
+    fun losNumerosAleatoriosTienenSuSeccionConEjemplosReproducibles() {
+        // fase 19F: la sección nombra las 4 funciones y Monte Carlo; sus ejemplos fijan la semilla (se comprueban con todos los demás)
+        val s = secciones.first { it.id == "aleatorios" }
+        val texto = s.parrafos.joinToString(" ")
+        for (f in FuncionesLenguaje.de(GrupoFuncion.ALEATORIOS)) assertTrue("la sección no nombra «${f.nombre}»", f.nombre in texto)
+        assertTrue("Monte Carlo" in texto && "Halton" in texto)
+        assertTrue(s.ejemplos.size >= 4 && s.ejemplos.all { it.entrada.startsWith("seed(") })
+    }
+
+    @Test
     fun lasFuncionesDeLaCalculadoraEstanTodasNombradas() {
         val texto = secciones.first { it.id == "funciones" }.parrafos.joinToString(" ")
         val spec = (

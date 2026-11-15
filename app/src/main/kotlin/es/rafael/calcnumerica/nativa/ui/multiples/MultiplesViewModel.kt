@@ -18,8 +18,11 @@ import es.rafael.calcnumerica.core.expr.Contexto
 import es.rafael.calcnumerica.core.multi.Coordenadas
 import es.rafael.calcnumerica.core.multi.IntegralMultiple
 import es.rafael.calcnumerica.core.multi.Limite
+import es.rafael.calcnumerica.core.multi.MonteCarloMultiple
 import es.rafael.calcnumerica.core.multi.OpcionesMultiple
 import es.rafael.calcnumerica.core.multi.ResultadoMultiple
+import es.rafael.calcnumerica.core.quad.Muestreo
+import es.rafael.calcnumerica.core.quad.OpcionesMonteCarlo
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ejecucion.EjecutorCalculos
 import es.rafael.calcnumerica.nativa.ejecucion.EstadoTrabajo
@@ -56,12 +59,19 @@ data class EntradaMultiple(
     val limites: List<Pair<String, String>> = List(3) { "" to "" },
     val puntos: Int = 5,
     val tolRel: String = "1e-10",
+    /** Fase 19F: Monte Carlo (o Halton) en lugar de Gauss-Legendre, con N puntos y la semilla. */
+    val montecarlo: Boolean = false,
+    val muestras: String = "100000",
+    val semilla: String = "1",
+    val halton: Boolean = false,
 )
 
 /** El campo culpable de un error: el integrando, la tolerancia o un límite (variable [indice], inferior o superior). */
 sealed interface CampoMultiple {
     data object Integrando : CampoMultiple
     data object Tolerancia : CampoMultiple
+    data object Muestras : CampoMultiple
+    data object Semilla : CampoMultiple
     data class LimiteDe(val indice: Int, val superior: Boolean) : CampoMultiple
 }
 
@@ -73,9 +83,17 @@ sealed interface SalidaMultiple {
 
 data class EstadoMultiple(val entrada: EntradaMultiple = EntradaMultiple(), val salida: SalidaMultiple = SalidaMultiple.Nada, val enCurso: Boolean = false)
 
-internal class PlanMultiple(val integrando: FuncionMultivariable, val limites: List<Limite>, val coordenadas: Coordenadas, val opciones: OpcionesMultiple) {
-    val metodo: MetodoId get() = if (limites.size == 2) MetodoId.MULTI_DOBLE else MetodoId.MULTI_TRIPLE
-    fun ejecutar(ctx: ContextoCalculo): Resultado<ResultadoMultiple> = IntegralMultiple.integrar(integrando, limites, coordenadas, opciones, ctx)
+internal class PlanMultiple(
+    val integrando: FuncionMultivariable,
+    val limites: List<Limite>,
+    val coordenadas: Coordenadas,
+    val opciones: OpcionesMultiple,
+    val montecarlo: OpcionesMonteCarlo? = null,
+) {
+    val metodo: MetodoId get() = if (montecarlo != null) MetodoId.MULTI_MONTE_CARLO else if (limites.size == 2) MetodoId.MULTI_DOBLE else MetodoId.MULTI_TRIPLE
+    fun ejecutar(ctx: ContextoCalculo): Resultado<ResultadoMultiple> =
+        if (montecarlo != null) MonteCarloMultiple.integrar(integrando, limites, coordenadas, montecarlo, ctx)
+        else IntegralMultiple.integrar(integrando, limites, coordenadas, opciones, ctx)
 }
 
 internal object InterpreteMultiple {
@@ -113,6 +131,18 @@ internal object InterpreteMultiple {
                     return FuncionMultivariable { v -> h.evaluar(v) }
                 }
                 Limite(limite(e.limites[j].first, false), limite(e.limites[j].second, true))
+            }
+            if (e.montecarlo) {
+                if (e.muestras.isBlank()) throw FalloCampo(CampoMultiple.Muestras, Motivo.Falta)
+                val k = e.muestras.trim().toIntOrNull() ?: throw FalloCampo(CampoMultiple.Muestras, Motivo.NoEsEntero)
+                if (k !in OpcionesMonteCarlo.MIN_MUESTRAS..OpcionesMonteCarlo.MAX_MUESTRAS) {
+                    throw FalloCampo(CampoMultiple.Muestras, Motivo.Texto("debe estar entre ${OpcionesMonteCarlo.MIN_MUESTRAS} y ${OpcionesMonteCarlo.MAX_MUESTRAS}"))
+                }
+                val semilla = if (e.halton) 1L else {
+                    if (e.semilla.isBlank()) throw FalloCampo(CampoMultiple.Semilla, Motivo.Falta)
+                    e.semilla.trim().toLongOrNull() ?: throw FalloCampo(CampoMultiple.Semilla, Motivo.NoEsEntero)
+                }
+                return PlanMultiple(f, limites, c, OpcionesMultiple(), OpcionesMonteCarlo(k, semilla, if (e.halton) Muestreo.HALTON else Muestreo.ALEATORIO)) to null
             }
             val tol = InterpreteRaices.escalar(e.tolRel, contexto) ?: throw FalloCampo(CampoMultiple.Tolerancia, if (e.tolRel.isBlank()) Motivo.Falta else Motivo.NoEsNumero)
             if (!(tol >= 1e-15 && tol < 1)) throw FalloCampo(CampoMultiple.Tolerancia, Motivo.Texto("debe estar entre 1e-15 y 1"))
@@ -158,7 +188,7 @@ class MultiplesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
         }
         val inicio = System.nanoTime()
         _estado.update { it.copy(salida = SalidaMultiple.Nada, enCurso = true) }
-        val flujo = ejecutor.lanzar(Trabajo<ConSalidas> { ctx -> plan.ejecutar(ctx) }, sesion.limites, largo = plan.limites.size == 3)
+        val flujo = ejecutor.lanzar(Trabajo<ConSalidas> { ctx -> plan.ejecutar(ctx) }, sesion.limites, largo = plan.limites.size == 3 || plan.montecarlo != null)
         observador?.cancel()
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>

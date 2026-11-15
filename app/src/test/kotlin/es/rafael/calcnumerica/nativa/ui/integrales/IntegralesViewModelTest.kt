@@ -102,6 +102,7 @@ class IntegralesViewModelTest {
                 MetodoId.INTEG_RECT_IZQUIERDO, MetodoId.INTEG_RECT_DERECHO -> 0.05
                 MetodoId.INTEG_PUNTO_MEDIO, MetodoId.INTEG_TRAPECIO -> 1e-3
                 MetodoId.INTEG_SIMPSON_13, MetodoId.INTEG_SIMPSON_38 -> 1e-5
+                MetodoId.INTEG_MONTE_CARLO -> 5e-3 // 10⁵ puntos al azar: ±1,96·σ/√N ≈ 1,2·10⁻³
                 else -> 1e-9
             }
             assertEquals(0.7468241328124270, valor(s), tolerancia, m.name)
@@ -121,6 +122,30 @@ class IntegralesViewModelTest {
         assertEquals(listOf("ig_grafica_funcion"), gk.graficos.map { it.etiqueta })
         vm.cambiar(base.copy(metodo = MetodoId.INTEG_ROMBERG))
         assertEquals(listOf("ig_grafica_convergencia", "ig_grafica_funcion"), assertIs<SalidaInteg.Terminada>(vm.calcularYEsperar()).graficos.map { it.etiqueta })
+    }
+
+    @Test
+    fun `Monte Carlo lee N, la semilla y Halton, y es reproducible`() = runBlocking<Unit> {
+        // fase 19F
+        val mc = base.copy(metodo = MetodoId.INTEG_MONTE_CARLO, muestras = "20000", semilla = "5")
+        assertEquals(CampoInteg.MUESTRAS, fallo(mc.copy(muestras = "10")).campo)
+        assertEquals(CampoInteg.MUESTRAS, fallo(mc.copy(muestras = "1e5")).campo)
+        assertEquals(CampoInteg.SEMILLA, fallo(mc.copy(semilla = "1.5")).campo)
+        assertEquals(CampoInteg.A, fallo(mc.copy(a = "-inf")).campo)
+        // con Halton la semilla no se lee; los campos de los demás métodos tampoco
+        assertNull(planear(mc.copy(halton = true, semilla = "basura", n = "x", tolRel = "?")).second)
+        val vm = IntegralesViewModel(SesionCalculo())
+        vm.cambiar(mc)
+        val a = assertIs<SalidaInteg.Terminada>(vm.calcularYEsperar())
+        val b = assertIs<SalidaInteg.Terminada>(vm.calcularYEsperar())
+        assertEquals(valor(a), valor(b), 0.0)
+        assertEquals(0.7468241328124270, valor(a), 0.01)
+        assertEquals(listOf("muestras", "integral", "error estimado"), a.resultado.traza!!.columnas)
+        assertEquals(listOf("ig_grafica_convergencia", "ig_grafica_funcion"), a.graficos.map { it.etiqueta })
+        vm.cambiar(mc.copy(halton = true))
+        assertEquals(0.7468241328124270, valor(vm.calcularYEsperar()), 1e-4)
+        vm.cambiar(mc.copy(semilla = "6"))
+        assertTrue(valor(vm.calcularYEsperar()) != valor(a))
     }
 
     @Test
@@ -154,8 +179,8 @@ class IntegralesViewModelTest {
     }
 
     @Test
-    fun `el menu ofrece los dieciseis metodos de integracion`() {
-        assertEquals(16, METODOS_INTEGRACION.size)
+    fun `el menu ofrece los diecisiete metodos de integracion (Monte Carlo en la 19F)`() {
+        assertEquals(17, METODOS_INTEGRACION.size)
         assertEquals(MetodoId.INTEG_GK_ADAPTATIVO, METODOS_INTEGRACION[0])
         assertTrue(METODOS_INTEGRACION.all { it.area == es.rafael.calcnumerica.core.common.Area.QUAD })
     }

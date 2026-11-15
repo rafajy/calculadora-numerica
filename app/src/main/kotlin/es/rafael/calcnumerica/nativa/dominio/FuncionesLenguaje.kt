@@ -14,6 +14,7 @@ enum class GrupoFuncion(@StringRes val nombre: Int) {
     MATRICES(R.string.grupo_matrices),
     /** Fase 19E: dot, cross, norm, angle, proj, linspace, cumsum, diff y trapz (solo en «Todas f(x)»). */
     VECTORES(R.string.grupo_vectores),
+    ALEATORIOS(R.string.grupo_aleatorios),
     POLINOMIOS(R.string.familia_polinomios),
     ESTADISTICA(R.string.familia_estadistica),
     SERIES(R.string.grupo_series),
@@ -129,6 +130,11 @@ object FuncionesLenguaje {
         f("cumsum", GrupoFuncion.VECTORES, "cumsum(v)", R.string.fn_cumsum, "cumsum([1, 2, 3, 4])", "[1, 3, 6, 10]"),
         f("diff", GrupoFuncion.VECTORES, "diff(v)", R.string.fn_diff, "diff([1, 4, 9, 16])", "[3, 5, 7]"),
         f("trapz", GrupoFuncion.VECTORES, "trapz(y) · trapz(x, y)", R.string.fn_trapz, "trapz([0, 1, 2], [0, 1, 4])", "3"),
+        // fase 19F: números aleatorios (los ejemplos fijan la semilla: dan siempre lo mismo)
+        f("rand", GrupoFuncion.ALEATORIOS, "rand() · rand(n)", R.string.fn_rand, "seed(7); rand()", "0,3898297483912715"),
+        f("randn", GrupoFuncion.ALEATORIOS, "randn() · randn(μ, σ)", R.string.fn_randn, "seed(7); randn(10, 2)", "9,916516953237096"),
+        f("randi", GrupoFuncion.ALEATORIOS, "randi(a, b)", R.string.fn_randi, "seed(7); randi(1, 6)", "2"),
+        f("seed", GrupoFuncion.ALEATORIOS, "seed(k)", R.string.fn_seed, "seed(42)", "42"),
         // fase 19D: funciones especiales (reales; el orden de las de Bessel es un entero)
         f("gamma", GrupoFuncion.ESPECIALES, "gamma(x)", R.string.fn_gamma, "gamma(5)", "24"),
         f("lgamma", GrupoFuncion.ESPECIALES, "lgamma(x)", R.string.fn_lgamma, "lgamma(100)", "359,1342053695754"),

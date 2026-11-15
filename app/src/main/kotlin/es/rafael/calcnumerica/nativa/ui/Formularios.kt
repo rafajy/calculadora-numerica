@@ -234,6 +234,9 @@ object Formularios {
         texto("puntosEspeciales", { it.puntosEspeciales }) { e, v -> e.copy(puntosEspeciales = v) }
         texto("puntosSalida", { it.puntosSalida }) { e, v -> e.copy(puntosSalida = v) }
         booleano("reglaSimple", { it.reglaSimple }) { e, v -> e.copy(reglaSimple = v) }
+        texto("muestras", { it.muestras }) { e, v -> e.copy(muestras = v) }
+        texto("semilla", { it.semilla }) { e, v -> e.copy(semilla = v) }
+        booleano("halton", { it.halton }) { e, v -> e.copy(halton = v) }
     }
 
     val POLINOMIOS = formulario(EntradaPolinomios()) {
@@ -497,6 +500,10 @@ object Formularios {
         )
         entero("puntos", { it.puntos }, { e, v -> e.copy(puntos = v) }) { if (it == 5) 3 else 5 }
         texto("tolRel", { it.tolRel }) { e, v -> e.copy(tolRel = v) }
+        booleano("montecarlo", { it.montecarlo }) { e, v -> e.copy(montecarlo = v) }
+        texto("muestras", { it.muestras }) { e, v -> e.copy(muestras = v) }
+        texto("semilla", { it.semilla }) { e, v -> e.copy(semilla = v) }
+        booleano("halton", { it.halton }) { e, v -> e.copy(halton = v) }
     }
 
     val TRES_D = formulario(EntradaTresD()) {

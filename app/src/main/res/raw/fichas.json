@@ -1168,6 +1168,37 @@
    "paso": "F({x}) = {F(x)}, con un error acumulado de {error acumulado}."
   },
   {
+   "metodo": "INTEG_MONTE_CARLO",
+   "idea": "La integral es (b − a) por la media de f en el intervalo: se estima con la media en N puntos al azar (con semilla, reproducible) o de la sucesión de Halton, que reparte los puntos sin huecos.",
+   "formula": "∫ₐᵇ f(x) dx ≈ (b − a)·(1/N)·Σ f(a + (b − a)·uᵢ),   error ≈ 1,96·σ/√N (95 %)",
+   "hipotesis": [
+    "f integrable en [a, b] con varianza finita (para el intervalo de confianza)",
+    "a y b finitos"
+   ],
+   "convergencia": "El error baja como N^(−½) sea cual sea la suavidad de f (para una cifra más, 100 veces más puntos); con Halton y f suave, casi como 1/N. El intervalo del 95 % falla, por definición, 1 de cada 20 veces.",
+   "cuando": [
+    "Entender la idea de Monte Carlo y ver la ley N^(−½) en la tabla de convergencia.",
+    "En 1D es mucho peor que Gauss-Kronrod: su terreno son las integrales de muchas variables."
+   ],
+   "referencia": "Metropolis y Ulam, J. Amer. Statist. Assoc. 44 (1949) 335–341; Halton, Numer. Math. 2 (1960) 84–90; Press et al., Numerical Recipes, 3.ª ed., §7.7.",
+   "ejemplo": {
+    "modulo": "integrales",
+    "descripcion": "∫₀¹ e^(−x²) dx = 0,746824… con 10⁵ puntos de Halton (error ≈ 10⁻⁵).",
+    "campos": {
+     "funcion": "exp(-x^2)",
+     "a": "0",
+     "b": "1",
+     "muestras": "100000",
+     "halton": "true"
+    },
+    "esperado": [
+     0.746824132812427
+    ],
+    "tolerancia": 0.0001
+   },
+   "paso": "Con {muestras} puntos: integral {integral}, error estimado {error estimado}."
+  },
+  {
    "metodo": "EDO_EULER",
    "idea": "Avanza con la pendiente del principio del paso: la recta tangente a la solución.",
    "formula": "yₙ₊₁ = yₙ + h·f(tₙ, yₙ)",
@@ -1785,6 +1816,40 @@
     "tolerancia": 1e-10
    },
    "paso": "Malla de {subdivisiones} subdivisiones ({nodos} nodos): integral {integral}; cambia {diferencia} respecto a la anterior."
+  },
+  {
+   "metodo": "MULTI_MONTE_CARLO",
+   "idea": "La región (con límites variables y en cualquier sistema de coordenadas) se lleva al cubo unidad, cada variable de su límite inferior al superior, y la integral es la media del integrando transformado, estimada en N puntos al azar o de Halton.",
+   "formula": "vⱼ = aⱼ(v₁…vⱼ₋₁) + (bⱼ − aⱼ)·uⱼ;   I = ∫_(0,1)^d f(v(u))·J(v)·Π(bⱼ − aⱼ) du ≈ media en N puntos",
+   "hipotesis": [
+    "integrando con varianza finita en la región",
+    "límites finitos y definidos"
+   ],
+   "convergencia": "Error ∝ N^(−½) en CUALQUIER dimensión (Gauss-Legendre en producto tensorial necesita (k·m)^d nodos); con Halton (bases 2, 3, 5) y un integrando suave, casi ∝ 1/N.",
+   "cuando": [
+    "Regiones complicadas o integrandos poco suaves, donde las mallas tensoriales crecen demasiado.",
+    "Comparar con Gauss-Legendre: en 2D y 3D suaves, Gauss gana; Monte Carlo no se resiente con la dimensión."
+   ],
+   "referencia": "Press et al., Numerical Recipes, 3.ª ed., §7.7; Niederreiter, Random Number Generation and Quasi-Monte Carlo Methods (SIAM, 1992).",
+   "ejemplo": {
+    "modulo": "multiples",
+    "descripcion": "El disco unidad en polares, con 10⁵ puntos de Halton: π.",
+    "campos": {
+     "halton": "true",
+     "muestras": "100000",
+     "coordenadas": "POLARES",
+     "integrando": "1",
+     "inf1": "0",
+     "sup1": "2*pi",
+     "inf2": "0",
+     "sup2": "1"
+    },
+    "esperado": [
+     3.141592653589793
+    ],
+    "tolerancia": 0.001
+   },
+   "paso": "Con {muestras} puntos: integral {integral}, error estimado {error estimado}."
   },
   {
    "metodo": "INTERP_NEWTON",

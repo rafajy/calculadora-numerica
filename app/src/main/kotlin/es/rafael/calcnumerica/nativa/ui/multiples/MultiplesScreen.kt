@@ -44,6 +44,8 @@ import es.rafael.calcnumerica.core.multi.Coordenadas
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
+import es.rafael.calcnumerica.core.common.MetodoId
+import es.rafael.calcnumerica.nativa.ui.integrales.SelectorMuestreo
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
 import es.rafael.calcnumerica.nativa.ui.componentes.TablaTraza
 import es.rafael.calcnumerica.nativa.ui.raices.Motivo
@@ -140,14 +142,32 @@ fun MultiplesContenido(
             }
             Text(stringResource(R.string.mu_limites_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             TituloParte(ParteFormulario.METODO)
+            // fase 19F: Gauss-Legendre en producto tensorial o Monte Carlo
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (p in intArrayOf(3, 5)) FilterChip(selected = e.puntos == p, onClick = { onEntrada(e.copy(puntos = p)) }, label = { Text(pluralStringResource(R.plurals.mu_puntos, p, p), fontSize = 12.sp) }, modifier = Modifier.testTag("mu_puntos_$p"))
+                FilterChip(selected = !e.montecarlo, onClick = { onEntrada(e.copy(montecarlo = false)) }, label = { Text(stringResource(R.string.mu_metodo_gauss), fontSize = 12.sp) }, modifier = Modifier.testTag("mu_metodo_gauss"))
+                FilterChip(selected = e.montecarlo, onClick = { onEntrada(e.copy(montecarlo = true)) }, label = { Text(stringResource(R.string.mu_metodo_monte_carlo), fontSize = 12.sp) }, modifier = Modifier.testTag("mu_metodo_monte_carlo"))
             }
-            OpcionesPlegables(resumenOpciones(stringResource(R.string.mu_tolerancia) to e.tolRel), abrir = error?.campo == CampoMultiple.Tolerancia) {
+            if (e.montecarlo) {
+                Text(stringResource(R.string.mu_ayuda_monte_carlo), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("mu_ayuda_monte_carlo"))
                 CampoTexto(
-                    etiqueta = stringResource(R.string.mu_tolerancia), valor = e.tolRel, etiquetaTest = "mu_tolerancia",
-                    mensajeError = mensaje(CampoMultiple.Tolerancia, stringResource(R.string.mu_tolerancia)), etiquetaError = "mu_error_entrada",
-                ) { onEntrada(e.copy(tolRel = it)) }
+                    etiqueta = stringResource(R.string.mc_muestras), valor = e.muestras, etiquetaTest = "mu_muestras", ayuda = stringResource(R.string.mc_ayuda_muestras),
+                    mensajeError = mensaje(CampoMultiple.Muestras, stringResource(R.string.mc_muestras)), etiquetaError = "mu_error_entrada",
+                ) { onEntrada(e.copy(muestras = it)) }
+                SelectorMuestreo(e.halton, "mu") { onEntrada(e.copy(halton = it)) }
+                CampoTexto(
+                    etiqueta = stringResource(R.string.mc_semilla), valor = e.semilla, etiquetaTest = "mu_semilla", habilitado = !e.halton, motivoNo = stringResource(R.string.mc_no_semilla),
+                    mensajeError = mensaje(CampoMultiple.Semilla, stringResource(R.string.mc_semilla)), etiquetaError = "mu_error_entrada",
+                ) { onEntrada(e.copy(semilla = it)) }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (p in intArrayOf(3, 5)) FilterChip(selected = e.puntos == p, onClick = { onEntrada(e.copy(puntos = p)) }, label = { Text(pluralStringResource(R.plurals.mu_puntos, p, p), fontSize = 12.sp) }, modifier = Modifier.testTag("mu_puntos_$p"))
+                }
+                OpcionesPlegables(resumenOpciones(stringResource(R.string.mu_tolerancia) to e.tolRel), abrir = error?.campo == CampoMultiple.Tolerancia) {
+                    CampoTexto(
+                        etiqueta = stringResource(R.string.mu_tolerancia), valor = e.tolRel, etiquetaTest = "mu_tolerancia",
+                        mensajeError = mensaje(CampoMultiple.Tolerancia, stringResource(R.string.mu_tolerancia)), etiquetaError = "mu_error_entrada",
+                    ) { onEntrada(e.copy(tolRel = it)) }
+                }
             }
             Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("mu_calcular")) { Text(stringResource(R.string.mu_calcular), maxLines = 1) }
             if (estado.enCurso) {
@@ -157,7 +177,7 @@ fun MultiplesContenido(
             (estado.salida as? SalidaMultiple.Terminada)?.let { s ->
                 ResultadoCard(s.resultado, s.duracionMs, sufijo = "_mu", guardar = guardar, informe = DatosInforme(R.string.mod_integrales_multiples, s.entrada?.paraInforme(textosRecursos()).orEmpty()))
                 s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let {
-                    SeccionResultado(stringResource(R.string.mu_tabla_mallas)) {
+                    SeccionResultado(stringResource(if (s.metodo == MetodoId.MULTI_MONTE_CARLO) R.string.mc_tabla else R.string.mu_tabla_mallas)) {
                         TablaTraza(it, Modifier.testTag("mu_mallas"), primeraEntera = true, maxFilas = 30)
                     }
                 }

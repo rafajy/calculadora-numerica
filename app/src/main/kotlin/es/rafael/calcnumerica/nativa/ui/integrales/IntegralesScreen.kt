@@ -191,6 +191,12 @@ fun IntegralesContenido(
             campo(R.string.ig_singular, e.singular, "ig_singular", CampoInteg.SINGULAR, habilitado = ParametroId.PUNTO_SINGULAR in usa, motivoNo = R.string.ig_no_singular) { onEntrada(e.copy(singular = it)) }
             campo(R.string.ig_puntos_especiales, e.puntosEspeciales, "ig_puntos_especiales", CampoInteg.PUNTOS_ESPECIALES, habilitado = ParametroId.PUNTOS_ESPECIALES in usa, motivoNo = R.string.ig_no_puntos_especiales, ayuda = if (ParametroId.PUNTOS_ESPECIALES in usa) R.string.ig_ayuda_puntos_especiales else null) { onEntrada(e.copy(puntosEspeciales = it)) }
             campo(R.string.ig_puntos_salida, e.puntosSalida, "ig_puntos_salida", CampoInteg.PUNTOS_SALIDA, habilitado = ParametroId.NUM_PUNTOS_SALIDA in usa, motivoNo = R.string.ig_no_puntos_salida) { onEntrada(e.copy(puntosSalida = it)) }
+            if (ParametroId.NUM_MUESTRAS in usa) {
+                // fase 19F: solo con Monte Carlo (en los demás métodos serían tres líneas «no se usa» más)
+                campo(R.string.mc_muestras, e.muestras, "ig_muestras", CampoInteg.MUESTRAS, ayuda = R.string.mc_ayuda_muestras) { onEntrada(e.copy(muestras = it)) }
+                SelectorMuestreo(e.halton, "ig") { onEntrada(e.copy(halton = it)) }
+                campo(R.string.mc_semilla, e.semilla, "ig_semilla", CampoInteg.SEMILLA, habilitado = !e.halton, motivoNo = R.string.mc_no_semilla) { onEntrada(e.copy(semilla = it)) }
+            }
             // 3 · opciones finas, plegadas
             val textos = LocalResources.current
             val resumen = resumenOpciones(
@@ -239,6 +245,7 @@ private fun ayudaDe(m: MetodoId): Int = when (m) {
     MetodoId.INTEG_FILON -> R.string.ig_ayuda_filon
     MetodoId.INTEG_VALOR_PRINCIPAL -> R.string.ig_ayuda_valor_principal
     MetodoId.INTEG_ACUMULADA -> R.string.ig_ayuda_acumulada
+    MetodoId.INTEG_MONTE_CARLO -> R.string.ig_ayuda_monte_carlo
     else -> R.string.ig_ayuda_gk_global
 }
 
@@ -261,7 +268,7 @@ private fun Resultados(s: SalidaInteg.Terminada, guardar: AccionGuardar?, onExpo
         OutlinedButton(onClick = onExportarCsv, modifier = Modifier.fillMaxWidth().testTag("ig_exportar_csv")) { Text(stringResource(R.string.ig_exportar_csv)) }
     }
     s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
-        val enteros = traza.columnas.firstOrNull().let { it == "n" || it == "k" || it == "subdivisión" || it == "nivel" || it == "subintervalos" }
+        val enteros = traza.columnas.firstOrNull().let { it == "n" || it == "k" || it == "subdivisión" || it == "nivel" || it == "subintervalos" || it == "muestras" }
         val porTramos = traza.columnas.size == 5 && traza.columnas[0] == "a" && traza.columnas[4] == "evaluaciones" // los tramos de los puntos especiales
         SeccionResultado(stringResource(if (porTramos) R.string.ig_tabla_tramos else tituloTabla(s.metodo))) {
             TablaTraza(traza, primeraEntera = enteros, maxFilas = 60)
@@ -283,6 +290,7 @@ private fun tituloTabla(m: MetodoId): Int = when (m) {
     MetodoId.INTEG_FILON -> R.string.ig_tabla_filon
     MetodoId.INTEG_VALOR_PRINCIPAL -> R.string.ig_tabla_particion
     MetodoId.INTEG_ACUMULADA -> R.string.ig_tabla_acumulada
+    MetodoId.INTEG_MONTE_CARLO -> R.string.mc_tabla
     else -> R.string.ig_tabla_convergencia
 }
 
@@ -311,3 +319,16 @@ private val ORDEN_REGLAS = listOf(
     MetodoId.INTEG_RECT_IZQUIERDO, MetodoId.INTEG_RECT_DERECHO, MetodoId.INTEG_PUNTO_MEDIO, MetodoId.INTEG_TRAPECIO,
     MetodoId.INTEG_SIMPSON_13, MetodoId.INTEG_SIMPSON_38, MetodoId.INTEG_GAUSS_LEGENDRE5,
 )
+
+/** Puntos pseudoaleatorios (con semilla) o de Halton (fase 19F): lo comparten Integrales 1D e Integrales múltiples ([prefijo] de las etiquetas de prueba). */
+@Composable
+internal fun SelectorMuestreo(halton: Boolean, prefijo: String, onElegir: (Boolean) -> Unit) {
+    Column {
+        Text(stringResource(R.string.mc_muestreo), style = MaterialTheme.typography.labelMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !halton, onClick = { onElegir(false) }, label = { Text(stringResource(R.string.mc_aleatorio)) }, modifier = Modifier.testTag("${prefijo}_mc_aleatorio"))
+            FilterChip(selected = halton, onClick = { onElegir(true) }, label = { Text(stringResource(R.string.mc_halton)) }, modifier = Modifier.testTag("${prefijo}_mc_halton"))
+        }
+        Text(stringResource(if (halton) R.string.mc_ayuda_halton else R.string.mc_ayuda_aleatorio), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}

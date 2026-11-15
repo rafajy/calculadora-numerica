@@ -11,6 +11,12 @@ enum class OrigenError {
 
     /** Error estándar de un ajuste por mínimos cuadrados (derivación de datos, regresión). */
     ERROR_ESTANDAR,
+
+    /** Semiancho del intervalo de confianza del 95 % de una media muestral: 1,96·σ/√N (Monte Carlo, fase 19F). */
+    INTERVALO_CONFIANZA,
+
+    /** El doble de la diferencia entre la estimación con N puntos y con N/2 (Monte Carlo cuasialeatorio de Halton, fase 19F). */
+    DIFERENCIA_ENTRE_MUESTRAS,
 }
 
 /** Error absoluto y/o relativo estimado. `null` significa "no disponible"; nunca NaN. */

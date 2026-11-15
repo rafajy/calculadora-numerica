@@ -195,6 +195,12 @@ enum class ParametroId {
 
     /** Los valores iniciales de los estados en t₀, en el orden en que aparecen (y, y′, …). */
     CONDICIONES_INICIALES,
+
+    /** El número N de puntos de una integral por Monte Carlo (fase 19F). */
+    NUM_MUESTRAS,
+
+    /** Puntos pseudoaleatorios (con semilla) o cuasialeatorios de Halton (fase 19F). */
+    TIPO_MUESTREO,
 }
 
 private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTOS_ESPECIALES)
@@ -334,6 +340,9 @@ enum class MetodoId(
 
     /** Función acumulada F(x) = ∫ₐˣ f: tabla, gráfica, CSV y función tabulada. */
     INTEG_ACUMULADA(Area.QUAD, Nivel.SIMPLE, setOf(ParametroId.INTERVALO, ParametroId.NUM_PUNTOS_SALIDA, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA)),
+
+    /** Monte Carlo (fase 19F): la media de f en N puntos pseudoaleatorios (con semilla) o de Halton, con su intervalo de confianza del 95 %. */
+    INTEG_MONTE_CARLO(Area.QUAD, Nivel.SIMPLE, setOf(ParametroId.INTERVALO, ParametroId.NUM_MUESTRAS, ParametroId.TIPO_MUESTREO, ParametroId.SEMILLA)),
 
     // ---------- mínimo 1D y explorador de gráficos (fase 5B) ----------
     /** Sección áurea (Kiefer, 1953): mínimo de una función unimodal en [a, b] sin derivadas. */
@@ -664,6 +673,12 @@ enum class MetodoId(
 
     /** Integral triple por Gauss-Legendre en producto tensorial con duplicación de subdivisiones. */
     MULTI_TRIPLE(Area.MULTI, Nivel.INTERMEDIO, MULTIPLE),
+
+    /** Integral doble o triple por Monte Carlo o Halton (fase 19F), también con límites variables y cambio de coordenadas. */
+    MULTI_MONTE_CARLO(
+        Area.MULTI, Nivel.INTERMEDIO,
+        setOf(ParametroId.INTEGRANDO_MULTIPLE, ParametroId.LIMITES_VARIABLES, ParametroId.SISTEMA_COORDENADAS, ParametroId.NUM_MUESTRAS, ParametroId.TIPO_MUESTREO, ParametroId.SEMILLA),
+    ),
 
     // ---------- gráficos 3D (fase 12B) ----------
     /** Superficie z = f(x, y) en una malla, con orden del pintor y sombreado. */

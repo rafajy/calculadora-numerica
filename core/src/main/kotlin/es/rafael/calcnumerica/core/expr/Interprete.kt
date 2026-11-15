@@ -191,7 +191,8 @@ class Interprete(val contexto: Contexto = Contexto()) {
         val valor = evaluador.evaluar(s.nodo) // valida la expresión antes de guardar nada
         salidaMetodo = evaluador.ultimaSalidaMetodo
         if (valor is Valor.FuncionDefinida) falla(s.nodo.pos, "una función no se puede guardar en una variable")
-        val instantanea = referencias.any { Nombres.esDeSesion(it) }
+        // con Ans o eN, o si ha sorteado números aleatorios (x = rand()), se guarda el valor del momento: si no, cada uso volvería a sortear
+        val instantanea = referencias.any { Nombres.esDeSesion(it) } || evaluador.sorteos > 0
         contexto.guardarVariable(
             s.nombre,
             if (instantanea) Contexto.Constante(valor) else Contexto.Viva(s.nodo, s.fuente, referencias),

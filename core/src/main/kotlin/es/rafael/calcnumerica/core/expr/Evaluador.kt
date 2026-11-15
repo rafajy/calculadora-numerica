@@ -35,6 +35,10 @@ internal class Evaluador(
     private val cacheVariables = HashMap<String, Valor>()
     private val cacheLlamadas = HashMap<ClaveLlamada, Valor>()
 
+    /** Cuántos números aleatorios (o `seed`) ha sorteado esta sentencia (fase 19F): una llamada que sortea no se memoriza y una variable que sortea guarda el valor. */
+    var sorteos = 0
+        private set
+
     private class ClaveLlamada(val nombre: String, val args: List<Valor>) {
         override fun equals(other: Any?) = other is ClaveLlamada && nombre == other.nombre && args == other.args
         override fun hashCode() = 31 * nombre.hashCode() + args.hashCode()
@@ -173,6 +177,13 @@ internal class Evaluador(
             falla(n.args[1].pos, "«$nombre»: el 2.º argumento es el NOMBRE del índice, como en $nombre(k^2, k, 1, 10)")
         }
         if (FuncionesMetodos.admite(nombre, n.args.size)) falla(n.args[1].pos, FuncionesMetodos.errorNombre(nombre))
+        if (nombre in FuncionesAleatorias.NOMBRES) {
+            // fase 19F: rand, randn, randi y seed usan el generador de la sesión
+            Funciones.comprobarAridad(Funciones.buscar(nombre)!!, n.args.size, n.pos)
+            val args = n.args.map { evaluar(it) }
+            sorteos++
+            return FuncionesAleatorias.llamar(nombre, args, n.pos, contexto)
+        }
         if (nombre == "norm" && n.args.size == 2 && FuncionesMetodos.infinito(n.args[1], ::esConocido) == Double.POSITIVE_INFINITY) {
             // norm(v, inf): el 2.º argumento es la norma ∞ (si «inf» no es un nombre del proyecto)
             return Valor.Escalar(FuncionesVectores.norma(evaluar(n.args[0]), Double.POSITIVE_INFINITY, n.pos))
@@ -293,6 +304,9 @@ internal class Evaluador(
             "integral" -> listOf("el límite inferior", "el límite superior")
             else -> if (n.args.size == 4) listOf("el punto", "el orden") else listOf("el punto")
         }
+        if (FuncionesAleatorias.usaAzar(n.args[0], contexto)) {
+            falla(n.args[0].pos, "«$nombre»: la expresión usa números aleatorios (rand, randn, randi…): cada evaluación daría otro valor")
+        }
         val numeros = DoubleArray(n.args.size - 2) { j -> numeroDeMetodo(n.args[j + 2], nombre, que[j], nombre == "integral") }
         val cuerpo = n.args[0]
         // un error de la expresión (un nombre que no existe…) se da tal cual si el método falla por él
@@ -344,8 +358,10 @@ internal class Evaluador(
     private fun llamarUsuario(f: Contexto.FuncionUsuario, args: List<Valor>, pos: Int): Valor {
         val clave = ClaveLlamada(f.nombre, args)
         cacheLlamadas[clave]?.let { return it }
+        val antes = sorteos
         val resultado = enMarco(f.nombre, pos, f.parametros.zip(args).toMap()) { evaluar(f.cuerpo) }
-        if (cacheLlamadas.size < MAX_CACHE) cacheLlamadas[clave] = resultado
+        // una función que sortea (f(t) = t + rand()) da otro valor en cada llamada: no se memoriza
+        if (cacheLlamadas.size < MAX_CACHE && sorteos == antes) cacheLlamadas[clave] = resultado
         return resultado
     }
 

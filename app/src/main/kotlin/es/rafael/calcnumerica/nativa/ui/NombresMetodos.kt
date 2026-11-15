@@ -50,6 +50,7 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.INTEG_FILON -> R.string.metodo_integ_filon
     MetodoId.INTEG_VALOR_PRINCIPAL -> R.string.metodo_integ_valor_principal
     MetodoId.INTEG_ACUMULADA -> R.string.metodo_integ_acumulada
+    MetodoId.INTEG_MONTE_CARLO -> R.string.metodo_integ_monte_carlo
     MetodoId.OPT_SECCION_AUREA -> R.string.metodo_opt_seccion_aurea
     MetodoId.OPT_BRENT_1D -> R.string.metodo_opt_brent_1d
     MetodoId.EXPLORADOR_RAICES -> R.string.metodo_explorador_raices
@@ -153,6 +154,7 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.BVP_DIFERENCIAS -> R.string.metodo_bvp_diferencias
     MetodoId.MULTI_DOBLE -> R.string.metodo_multi_doble
     MetodoId.MULTI_TRIPLE -> R.string.metodo_multi_triple
+    MetodoId.MULTI_MONTE_CARLO -> R.string.metodo_multi_monte_carlo
     MetodoId.GRAF3D_SUPERFICIE -> R.string.metodo_graf3d_superficie
     MetodoId.GRAF3D_CURVA -> R.string.metodo_graf3d_curva
     MetodoId.CONVERSOR_UNIDADES -> R.string.metodo_conversor_unidades

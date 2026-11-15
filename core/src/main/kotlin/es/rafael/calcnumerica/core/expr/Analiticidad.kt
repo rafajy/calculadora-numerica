@@ -44,7 +44,9 @@ object Analiticidad {
 
     /** Necesitan vectores o matrices (álgebra lineal, polinomios como vectores de coeficientes): no son funciones reales de variable real. */
     internal val DE_MATRICES: Set<String> = setOf("det", "rank", "trace", "cond", "matnorm") + FuncionesPolinomios.NOMBRES + FuncionesEstadistica.NOMBRES +
-        FuncionesVectores.NOMBRES
+        FuncionesVectores.NOMBRES +
+        // fase 19F: números aleatorios (cada evaluación da otro valor: no son funciones; el compilador los rechaza con su propio motivo)
+        FuncionesAleatorias.NOMBRES
 
     fun analizar(fuente: String, variables: List<String>, contexto: Contexto = Contexto()): Analizado<InformeAnaliticidad> {
         val nodo = when (val parseo = Parser.parsear(fuente)) {

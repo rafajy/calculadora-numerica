@@ -101,6 +101,29 @@ class IntegralesUiTest {
     }
 
     @Test
+    fun monteCarloConSemillaYConHaltonMuestraSuTablaYSuCurva() {
+        // fase 19F: N, puntos (pseudoaleatorios o Halton) y semilla solo con Monte Carlo
+        abrir()
+        assertEquals(false, existe("ig_muestras"))
+        elegir(MetodoId.INTEG_MONTE_CARLO)
+        regla.onNodeWithTag("ig_muestras").performScrollTo().assertIsEnabled()
+        regla.onNodeWithTag("ig_semilla").performScrollTo().assertIsEnabled()
+        regla.onNodeWithTag("ig_funcion").performTextReplacement("exp(-x^2)")
+        regla.onNodeWithTag("ig_a").performTextReplacement("0")
+        regla.onNodeWithTag("ig_b").performTextReplacement("1")
+        regla.onNodeWithTag("ig_muestras").performScrollTo().performTextReplacement("50000")
+        calcular()
+        regla.onNodeWithTag("texto_valor_ig").performScrollTo().assertTextContains("0,7", substring = true)
+        regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("ig_grafica_convergencia").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("ig_mc_halton").performScrollTo().performClick()
+        regla.onNodeWithTag("ig_semilla").performScrollTo().assertIsNotEnabled()
+        regla.onNodeWithTag("ig_semilla_motivo").assertIsDisplayed()
+        calcular()
+        regla.onNodeWithTag("texto_valor_ig").performScrollTo().assertTextContains("0,7468", substring = true)
+    }
+
+    @Test
     fun simpsonConNImparSeSenalaYNoSeCalcula() {
         abrir()
         elegir(MetodoId.INTEG_SIMPSON_13)

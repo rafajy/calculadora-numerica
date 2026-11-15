@@ -143,6 +143,7 @@ object EjecutorEjemplos {
                     tolRel = c("tolRel", d.tolRel), maxSubdivisiones = c("maxSubdivisiones", d.maxSubdivisiones), niveles = c("niveles", d.niveles),
                     omega = c("omega", d.omega), seno = c("seno", "${d.seno}") == "true", singular = c("singular", d.singular),
                     puntosEspeciales = c("puntosEspeciales", d.puntosEspeciales), puntosSalida = c("puntosSalida", d.puntosSalida),
+                    muestras = c("muestras", d.muestras), semilla = c("semilla", d.semilla), halton = c("halton", "${d.halton}") == "true",
                 )
                 plan(InterpreteInteg.planear(e, contexto), metodo).ejecutar(ctx)
             }
@@ -167,10 +168,13 @@ object EjecutorEjemplos {
                 plan(InterpreteContorno.planear(e, contexto), metodo).ejecutar(ctx)
             }
             "multiples" -> EntradaMultiple().let { d ->
-                val dim = if (metodo == MetodoId.MULTI_TRIPLE) 3 else 2
+                // Monte Carlo (fase 19F) sirve para dobles y triples: la dimensión es la de los límites del ejemplo
+                val dim = if (metodo == MetodoId.MULTI_TRIPLE || (metodo == MetodoId.MULTI_MONTE_CARLO && ejemplo.campos.containsKey("inf3"))) 3 else 2
                 val e = EntradaMultiple(
                     dimension = dim, coordenadas = c.enum("coordenadas", Coordenadas.CARTESIANAS), integrando = c("integrando", d.integrando),
                     limites = List(3) { i -> c("inf${i + 1}", "") to c("sup${i + 1}", "") }, puntos = c("puntos", "${d.puntos}").toInt(), tolRel = c("tolRel", d.tolRel),
+                    montecarlo = metodo == MetodoId.MULTI_MONTE_CARLO, muestras = c("muestras", d.muestras), semilla = c("semilla", d.semilla),
+                    halton = c("halton", "${d.halton}") == "true",
                 )
                 plan(InterpreteMultiple.planear(e, contexto), metodo).ejecutar(ctx)
             }

@@ -60,6 +60,13 @@ class FuncionesLenguajeTest {
     }
 
     @Test
+    fun lasFuncionesAleatoriasTienenSuGrupo() {
+        // fase 19F: las 4, en «Todas f(x)» → «Números aleatorios»; sus ejemplos fijan la semilla, así que se comprueban como los demás
+        assertEquals(listOf("rand", "randn", "randi", "seed"), FuncionesLenguaje.de(GrupoFuncion.ALEATORIOS).map { it.nombre })
+        for (f in FuncionesLenguaje.de(GrupoFuncion.ALEATORIOS).filter { it.nombre != "seed" }) assertTrue(f.ejemplo, f.ejemplo.startsWith("seed("))
+    }
+
+    @Test
     fun cadaGrupoTieneFuncionesYLasFuncionesSeInsertanConParentesis() {
         for (g in GrupoFuncion.entries) assertTrue("$g vacío", FuncionesLenguaje.de(g).isNotEmpty())
         for (f in FuncionesLenguaje.TODAS.filter { it.grupo != GrupoFuncion.CONSTANTES && it.grupo != GrupoFuncion.FISICA }) assertEquals("${f.nombre}(", f.insertar)

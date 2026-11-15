@@ -55,6 +55,33 @@ class MultiplesViewModelTest {
     }
 
     @Test
+    fun `Monte Carlo con los cinco ejemplos, y sus campos`() = runBlocking<Unit> {
+        // fase 19F: el mismo formulario con «Monte Carlo»; la semilla fija da siempre lo mismo y Halton se acerca mucho más
+        val vm = MultiplesViewModel(SesionCalculo())
+        vm.cambiar(vm.estado.value.entrada.copy(montecarlo = true, muestras = "20000"))
+        val esperados = mapOf(
+            EjemploMultiple.XY to 0.25, EjemploMultiple.DISCO to Math.PI, EjemploMultiple.PIRAMIDE to 1.0 / 6,
+            EjemploMultiple.CILINDRO to 2 * Math.PI, EjemploMultiple.BOLA to 4 * Math.PI / 3,
+        )
+        for ((ej, esperado) in esperados) {
+            vm.ejemplo(ej)
+            val s = assertIs<SalidaMultiple.Terminada>(vm.resolver(vm.estado.value.entrada))
+            assertEquals(es.rafael.calcnumerica.core.common.MetodoId.MULTI_MONTE_CARLO, s.metodo)
+            val e = assertIs<Resultado.Exito<ConSalidas>>(s.resultado).errorEstimado!!.absoluto!!
+            assertEquals(esperado, valor(s), 2 * e, "$ej")
+            val h = vm.resolver(vm.estado.value.entrada.copy(halton = true))
+            assertEquals(esperado, valor(h), 2e-3 * esperado, "$ej con Halton")
+        }
+        val a = valor(vm.resolver(vm.estado.value.entrada.copy(halton = false, semilla = "3")))
+        assertEquals(a, valor(vm.resolver(vm.estado.value.entrada)), 0.0)
+        val f = assertIs<SalidaMultiple.ErrorEntrada>(vm.resolver(vm.estado.value.entrada.copy(muestras = "50")))
+        assertEquals(CampoMultiple.Muestras, f.campo)
+        assertEquals(CampoMultiple.Semilla, assertIs<SalidaMultiple.ErrorEntrada>(vm.resolver(vm.estado.value.entrada.copy(muestras = "1000", semilla = "x"))).campo)
+        // la tolerancia de Gauss no se lee con Monte Carlo
+        assertIs<SalidaMultiple.Terminada>(vm.resolver(vm.estado.value.entrada.copy(semilla = "1", tolRel = "basura")))
+    }
+
+    @Test
     fun `el integrando puede usar x y z y las variables del sistema`() = runBlocking<Unit> {
         val vm = MultiplesViewModel(SesionCalculo())
         vm.ejemplo(EjemploMultiple.DISCO)

@@ -108,6 +108,23 @@
       ]
     },
     {
+      "id": "aleatorios",
+      "titulo": "Números aleatorios",
+      "parrafos": [
+        "rand() da un número al azar uniforme en [0, 1) y rand(n) un vector de n; randn() una normal estándar y randn(μ, σ) una normal de media μ y desviación σ; randi(a, b) un entero entre a y b, ambos incluidos, todos con la misma probabilidad.",
+        "seed(k) fija la semilla: después, rand, randn y randi dan siempre la misma secuencia, también en otro móvil (el generador es propio de la app, SplitMix64). Sin seed, cada sesión empieza con una semilla distinta.",
+        "Cada llamada es un sorteo nuevo (rand() − rand() no es 0), también dentro de una función: f(t) = t + rand() da otro valor cada vez. Pero x = rand() guarda el número sorteado: usar x no vuelve a sortear.",
+        "No valen en las gráficas, en los métodos de los módulos ni dentro de solve, integral o deriv: cada evaluación daría otro valor. Sí en sum: sum(randi(1, 6), k, 1, 100) es la suma de 100 dados. Para integrar por Monte Carlo están los módulos Integrales 1D e Integrales múltiples (método «Monte Carlo», con su semilla o con los puntos de Halton)."
+      ],
+      "ejemplos": [
+        { "entrada": "seed(7); rand()", "esperado": "0,3898297483912715" },
+        { "entrada": "seed(7); rand(3)", "esperado": "[0,3898297483912715, 0,01678829452815611, 0,9007606806068834]" },
+        { "entrada": "seed(7); randn()", "esperado": "-0,04174152338145233" },
+        { "entrada": "seed(7); randi(1, 6)", "esperado": "2" },
+        { "entrada": "seed(2); mean(rand(10000))", "esperado": "0,4998758899499201" }
+      ]
+    },
+    {
       "id": "exactos",
       "titulo": "Valores exactos",
       "parrafos": [

@@ -29,6 +29,11 @@ object GraficosInteg {
                 val d = c.indexOf("diferencia")
                 if (n < 0 || d < 0) null else serie(traza, n, d, "subintervalos", "cambio al duplicar", "Convergencia de Filon", logX = true)
             }
+            MetodoId.INTEG_MONTE_CARLO -> {
+                val n = c.indexOf("muestras")
+                val e = c.indexOf("error estimado")
+                if (n < 0 || e < 0) null else serie(traza, n, e, "puntos N", "error estimado", "Convergencia de Monte Carlo (pendiente −½ al azar; Halton, casi −1)", logX = true)
+            }
             MetodoId.INTEG_GK_GLOBAL, MetodoId.INTEG_INFINITOS -> {
                 val e = c.indexOf("error estimado")
                 val v = c.indexOf("evaluaciones")

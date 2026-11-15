@@ -23,6 +23,9 @@ import es.rafael.calcnumerica.core.quad.GaussKronrodAdaptativo
 import es.rafael.calcnumerica.core.quad.GaussKronrodGlobal
 import es.rafael.calcnumerica.core.quad.Integral
 import es.rafael.calcnumerica.core.quad.LimitesInfinitos
+import es.rafael.calcnumerica.core.quad.MonteCarlo
+import es.rafael.calcnumerica.core.quad.Muestreo
+import es.rafael.calcnumerica.core.quad.OpcionesMonteCarlo
 import es.rafael.calcnumerica.core.quad.ParametrosIntegral
 import es.rafael.calcnumerica.core.quad.PuntosEspeciales
 import es.rafael.calcnumerica.core.quad.Romberg
@@ -51,6 +54,7 @@ internal val METODOS_INTEGRACION: List<MetodoId> = listOf(
     MetodoId.INTEG_GAUSS_LEGENDRE5, MetodoId.INTEG_SIMPSON_13, MetodoId.INTEG_SIMPSON_38, MetodoId.INTEG_TRAPECIO,
     MetodoId.INTEG_PUNTO_MEDIO, MetodoId.INTEG_RECT_IZQUIERDO, MetodoId.INTEG_RECT_DERECHO,
     MetodoId.INTEG_TANH_SINH, MetodoId.INTEG_INFINITOS, MetodoId.INTEG_FILON, MetodoId.INTEG_VALOR_PRINCIPAL, MetodoId.INTEG_ACUMULADA,
+    MetodoId.INTEG_MONTE_CARLO, // fase 19F
 )
 
 /** Las reglas de cuadratura de n paneles (SPEC §6): cada una puede usarse SIMPLE (un panel) o COMPUESTA (n subintervalos). */
@@ -100,12 +104,17 @@ data class EntradaInteg(
     val puntosSalida: String = "101",
     /** En las reglas: `true` = regla simple (un panel, n no se usa); `false` = compuesta con n subintervalos. */
     val reglaSimple: Boolean = false,
+    /** Monte Carlo (fase 19F): número de puntos, semilla y si los puntos son de Halton (si no, pseudoaleatorios con la semilla). */
+    val muestras: String = "100000",
+    val semilla: String = "1",
+    val halton: Boolean = false,
 )
 
 enum class CampoInteg(@StringRes val nombre: Int) {
     FUNCION(R.string.ig_campo_funcion), A(R.string.ig_campo_a), B(R.string.ig_campo_b), N(R.string.ig_campo_n),
     TOL_ABS(R.string.rz_campo_tol_abs), TOL_REL(R.string.rz_campo_tol_rel), MAX_SUB(R.string.ig_campo_max_sub), NIVELES(R.string.ig_campo_niveles),
     OMEGA(R.string.ig_campo_omega), SINGULAR(R.string.ig_campo_singular), PUNTOS_ESPECIALES(R.string.ig_campo_puntos_especiales), PUNTOS_SALIDA(R.string.ig_campo_puntos_salida),
+    MUESTRAS(R.string.ig_campo_muestras), SEMILLA(R.string.ig_campo_semilla),
 }
 
 class GraficoInteg(@StringRes val titulo: Int, val escena: PlotScene, val etiqueta: String)
@@ -131,8 +140,10 @@ internal class PlanInteg(
     val singular: Double = 0.0,
     val puntosEspeciales: DoubleArray = DoubleArray(0),
     val puntosSalida: Int = 0,
+    val montecarlo: OpcionesMonteCarlo? = null,
 ) {
     fun ejecutar(ctx: ContextoCalculo): Resultado<ConSalidas> = when {
+        montecarlo != null -> MonteCarlo.integrar(f, a, b, montecarlo, ctx)
         metodo == MetodoId.INTEG_ACUMULADA -> FuncionAcumulada.calcular(f, a, b, puntosSalida, parametros, ctx)
         metodo == MetodoId.INTEG_INFINITOS -> LimitesInfinitos.integrar(f, a, b, parametros, ctx)
         metodo == MetodoId.INTEG_FILON -> Filon.integrar(f, a, b, omega, seno, n, parametros, ctx)
@@ -225,7 +236,18 @@ internal object InterpreteInteg {
                 if (a >= b) throw FalloCampo(CampoInteg.B, Motivo.Texto("debe ser mayor que a (la tabla va de a hacia b)"))
                 k
             } else 0
-            return PlanInteg(e.metodo, f, a, b, n, parametros, omega, e.seno, singular, puntos, salida) to null
+            val montecarlo = if (ParametroId.NUM_MUESTRAS in usa) {
+                val k = entero(CampoInteg.MUESTRAS, e.muestras)
+                if (k !in OpcionesMonteCarlo.MIN_MUESTRAS..OpcionesMonteCarlo.MAX_MUESTRAS) {
+                    throw FalloCampo(CampoInteg.MUESTRAS, Motivo.Texto("debe estar entre ${OpcionesMonteCarlo.MIN_MUESTRAS} y ${OpcionesMonteCarlo.MAX_MUESTRAS}"))
+                }
+                val semilla = if (e.halton) 1L else {
+                    if (e.semilla.isBlank()) throw FalloCampo(CampoInteg.SEMILLA, Motivo.Falta)
+                    e.semilla.trim().toLongOrNull() ?: throw FalloCampo(CampoInteg.SEMILLA, Motivo.NoEsEntero)
+                }
+                OpcionesMonteCarlo(k, semilla, if (e.halton) Muestreo.HALTON else Muestreo.ALEATORIO)
+            } else null
+            return PlanInteg(e.metodo, f, a, b, n, parametros, omega, e.seno, singular, puntos, salida, montecarlo) to null
         } catch (x: FalloCampo) {
             return null to Fallo(x.campo, x.motivo)
         }
@@ -259,6 +281,7 @@ class IntegralesViewModel(private val sesion: SesionCalculo = SesionCalculo()) :
                 MetodoId.INTEG_FILON -> e.copy(funcion = "exp(x)", a = "0", b = "1", omega = "1000", seno = false, n = "16")
                 MetodoId.INTEG_VALOR_PRINCIPAL -> e.copy(funcion = "exp(x)", a = "-1", b = "1", singular = "0")
                 MetodoId.INTEG_ACUMULADA -> e.copy(funcion = "cos(x)", a = "0", b = "2*pi", puntosSalida = "101")
+                MetodoId.INTEG_MONTE_CARLO -> e.copy(funcion = "exp(-x^2)", a = "0", b = "1", muestras = "100000", semilla = "1")
                 else -> e.copy(funcion = "exp(-x^2)", a = "0", b = "1", n = n, puntosEspeciales = "")
             },
         )

@@ -43,6 +43,7 @@
     <string name="metodo_integ_filon">Filon (integrando oscilante)</string>
     <string name="metodo_integ_valor_principal">Valor principal de Cauchy</string>
     <string name="metodo_integ_acumulada">Función acumulada F(x)</string>
+    <string name="metodo_integ_monte_carlo">Monte Carlo (o Halton)</string>
     <string name="metodo_regiones_atraccion">Regiones de atracción</string>
     <string name="metodo_sensibilidad_raiz">Sensibilidad de la raíz a un parámetro</string>
 
@@ -98,6 +99,8 @@
     <string name="origen_cota_encierro">cota del encierro</string>
     <string name="origen_cota_teorica">cota teórica</string>
     <string name="origen_error_estandar">error estándar del ajuste</string>
+    <string name="origen_intervalo_confianza">intervalo de confianza del 95 % (1,96·σ/√N)</string>
+    <string name="origen_diferencia_entre_muestras">el doble de la diferencia entre N y N/2 puntos</string>
 
     <!-- Pantalla Entorno -->
     <string name="entorno_titulo">Entorno</string>
@@ -214,6 +217,7 @@
     <string name="grupo_metodos">Métodos numéricos</string>
     <string name="grupo_especiales">Funciones especiales</string>
     <string name="grupo_vectores">Vectores y datos</string>
+    <string name="grupo_aleatorios">Números aleatorios</string>
     <string name="mod_optimizacion">Optimización</string>
     <string name="mod_edo">Ecuaciones diferenciales (EDO)</string>
     <string name="mod_contorno">Problemas de contorno</string>
@@ -574,11 +578,25 @@
     <string name="ig_ayuda_filon">Para f(x)·sin(ωx) o f(x)·cos(ωx) con ω grande y f suave: integra la parábola de f contra el seno o coseno de forma exacta, con precisión independiente de ω.</string>
     <string name="ig_ayuda_valor_principal">Valor principal de Cauchy de ∫ g(x)/(x − c) dx con c dentro de (a, b): la integral ordinaria diverge y se toma el límite simétrico.</string>
     <string name="ig_ayuda_acumulada">Calcula F(x) = ∫ₐˣ f en una tabla de puntos (de a hacia b). Se guarda como función tabulada que puedes llamar en la calculadora, y se exporta a CSV.</string>
+    <string name="ig_ayuda_monte_carlo">Promedia f en N puntos de [a, b] y multiplica por b − a. Con puntos pseudoaleatorios (una semilla fija da siempre el mismo resultado) el error estimado es el intervalo de confianza del 95 %, que baja como 1/√N; con Halton los puntos cubren el intervalo de forma regular y el error baja casi como 1/N. En una dimensión es mucho menos preciso que Gauss-Kronrod: brilla en integrales de muchas variables.</string>
     <string name="ig_ayuda_puntos_especiales">Puntos donde el integrando tiene una esquina, un salto o una singularidad: dividen la integral en tramos. Para saltos usa un método de regla abierta (Gauss-Kronrod, tanh-sinh).</string>
     <string name="ig_campo_omega">La frecuencia ω</string>
     <string name="ig_campo_singular">El punto singular c</string>
     <string name="ig_campo_puntos_especiales">Los puntos especiales</string>
     <string name="ig_campo_puntos_salida">Los puntos de la tabla</string>
+    <string name="ig_campo_muestras">El número de puntos</string>
+    <string name="ig_campo_semilla">La semilla</string>
+    <string name="mc_muestras">Número de puntos N</string>
+    <string name="mc_ayuda_muestras">Entre 100 y 5 000 000. El error baja como 1/√N: para ganar una cifra hacen falta 100 veces más puntos.</string>
+    <string name="mc_muestreo">Puntos</string>
+    <string name="mc_aleatorio">Pseudoaleatorios</string>
+    <string name="mc_halton">Halton (cuasialeatorios)</string>
+    <string name="mc_ayuda_aleatorio">Al azar con la semilla: la misma semilla da el mismo resultado; cambiarla da otra muestra.</string>
+    <string name="mc_ayuda_halton">La sucesión de Halton reparte los puntos sin huecos ni grumos: con un integrando suave, mucho más precisa con los mismos puntos.</string>
+    <string name="mc_semilla">Semilla</string>
+    <string name="mc_no_semilla">Halton no usa semilla: sus puntos son siempre los mismos.</string>
+    <string name="mc_tabla">Convergencia (puntos N, integral, error estimado)</string>
+    <string name="inf_muestreo">Puntos</string>
     <string name="ig_grafica_acumulada">La acumulada F(x) (azul) y el integrando (naranja)</string>
     <string name="ig_exportar_csv">Exportar la tabla (x, F(x)) a CSV</string>
     <string name="ig_tabla_acumulada">Tabla de la función acumulada (x, F(x), error acumulado)</string>
@@ -1198,6 +1216,7 @@
     <!-- Integrales múltiples (fase 12A) -->
     <string name="metodo_multi_doble">Integral doble (Gauss-Legendre tensorial)</string>
     <string name="metodo_multi_triple">Integral triple (Gauss-Legendre tensorial)</string>
+    <string name="metodo_multi_monte_carlo">Integral doble o triple por Monte Carlo</string>
     <string name="mu_titulo">Integrales múltiples</string>
     <string name="mu_ayuda">Gauss-Legendre en producto tensorial: se duplican las subdivisiones de cada variable hasta que dos mallas seguidas coinciden a la tolerancia; esa diferencia es el error estimado.</string>
     <string name="mu_ejemplos">Ejemplos</string>
@@ -1225,6 +1244,9 @@
     <string name="mu_tolerancia">Tolerancia relativa</string>
     <string name="mu_calcular">Integrar</string>
     <string name="mu_tabla_mallas">Mallas (subdivisiones por variable, nodos, integral, diferencia)</string>
+    <string name="mu_metodo_gauss">Gauss-Legendre</string>
+    <string name="mu_metodo_monte_carlo">Monte Carlo</string>
+    <string name="mu_ayuda_monte_carlo">La región se lleva al cubo unidad (cada variable de su límite inferior al superior, con los límites variables y el jacobiano) y se promedia en N puntos. El error baja como 1/√N sea cual sea la dimensión; con Halton, casi como 1/N si el integrando es suave.</string>
     <!-- Gráficos 3D (fase 12B) -->
     <string name="metodo_graf3d_superficie">Superficie z = f(x, y)</string>
     <string name="metodo_graf3d_curva">Curva (x(t), y(t), z(t))</string>
@@ -1654,6 +1676,10 @@
     <string name="fn_cumsum">Sumas acumuladas: v₁, v₁ + v₂, v₁ + v₂ + v₃…</string>
     <string name="fn_diff">Diferencias entre elementos consecutivos: v₂ − v₁, v₃ − v₂… (uno menos)</string>
     <string name="fn_trapz">Integral de unos datos por la regla del trapecio: con paso 1, o con sus abscisas x</string>
+    <string name="fn_rand">Número al azar uniforme en [0, 1); rand(n) da un vector de n. Con seed(k) antes, siempre los mismos</string>
+    <string name="fn_randn">Número al azar con distribución normal: estándar, o de media μ y desviación σ</string>
+    <string name="fn_randi">Entero al azar entre a y b, ambos incluidos, todos con la misma probabilidad</string>
+    <string name="fn_seed">Fija la semilla del generador: después, rand, randn y randi dan siempre la misma secuencia (también en otro móvil)</string>
     <string name="fn_ellipe">Integral elíptica completa de segunda especie E(m), con el parámetro m = k² ≤ 1</string>
     <string name="fn_deriv">Derivada de orden n (1 a 4; por omisión 1) de expr en x0 (diferencias centradas con Richardson)</string>
     <string name="fn_pi">El número π</string>
