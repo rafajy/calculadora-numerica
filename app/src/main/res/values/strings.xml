@@ -208,6 +208,7 @@
     <string name="mod_fourier">Fourier y señales</string>
     <string name="mod_edp">Ecuaciones en derivadas parciales</string>
     <string name="mod_tabla_valores">Tabla de valores</string>
+    <string name="mod_iteraciones">Iteraciones</string>
     <string name="familia_polinomios">Polinomios</string>
     <string name="familia_fisica">Física</string>
     <string name="pestana_polinomios">Polin.</string>
@@ -254,6 +255,7 @@
     <string name="mod_fourier_desc">Espectro de amplitud y fase con ventanas, transformada discreta y filtros paso bajo, alto y banda</string>
     <string name="mod_edp_desc">Calor 1D (explícito, implícito y Crank–Nicolson), onda 1D (salto de rana) y Poisson o Laplace 2D, con animación y mapa de calor</string>
     <string name="mod_tabla_valores_desc">Valores de hasta cuatro funciones de x, con un paso o un número de puntos; guardar, CSV, PDF y gráfica</string>
+    <string name="mod_iteraciones_desc">Sucesiones x → g(x): tabla, telaraña, puntos fijos y ciclos con su estabilidad, diagrama de bifurcación y exponente de Lyapunov</string>
     <string name="mod_optimizacion_desc">Mínimos con y sin restricciones, multinicio y frente de Pareto</string>
     <string name="mod_edo_desc">Problemas de valor inicial: explícitos, implícitos, eventos y rigidez</string>
     <string name="mod_contorno_desc">Disparo y diferencias finitas con Dirichlet, Neumann o Robin</string>
@@ -1273,6 +1275,8 @@
     <string name="metodo_aprox_chebyshev">Interpolación de Chebyshev</string>
     <string name="metodo_aprox_pade">Aproximante de Padé</string>
     <string name="metodo_tabla_valores">Tabla de valores (x = a + k·h en decimal)</string>
+    <string name="metodo_iteracion_orbita">Órbita de x → g(x): puntos fijos, ciclos y Lyapunov</string>
+    <string name="metodo_iteracion_bifurcacion">Diagrama de bifurcación y λ(r)</string>
     <string name="metodo_senal_espectro">Espectro de amplitud y fase (FFT con ventana)</string>
     <string name="metodo_senal_dft">Transformada discreta de Fourier (FFT)</string>
     <string name="metodo_senal_filtro">Filtro ideal por FFT</string>
@@ -2228,4 +2232,56 @@
     <string name="inc_mc_coincide">Coincide con la aproximación lineal (dentro del 10 %)</string>
     <string name="inc_mc_aparta">La aproximación lineal se aparta más de un 10 %: vale más el intervalo de Monte Carlo</string>
     <string name="inc_mc_fuera">%1$s de %2$s muestras no se pudieron calcular (fuera del dominio)</string>
+    <!-- Fase 19H: iteraciones -->
+    <string name="it_titulo">Iteraciones</string>
+    <string name="it_op_orbita">Órbita</string>
+    <string name="it_op_bifurcacion">Bifurcación y Lyapunov</string>
+    <string name="it_ayuda_orbita">Itera xₙ₊₁ = g(xₙ) desde x₀: tabla, telaraña sobre y = g(x) e y = x, los puntos fijos de la ventana con su estabilidad (|g′| &lt; 1: estable), el ciclo al que llega la órbita y el exponente de Lyapunov λ (negativo: periódica; positivo: caos).</string>
+    <string name="it_ayuda_bifurcacion">Para cada r del intervalo itera desde x₀, descarta el transitorio y dibuja los puntos siguientes: se ven el punto fijo, los ciclos 2, 4, 8… y el caos. Además, λ(r) y entre qué valores de r cambia el período.</string>
+    <string name="it_funcion">g(x) o g(x, r)</string>
+    <string name="it_funcion_ayuda">Una expresión en x y, si quieres, el parámetro r: r*x*(1-x), cos(x), x/2 + 1/x… Valen tus variables y funciones (r tapa a una variable que se llame r).</string>
+    <string name="it_r">r</string>
+    <string name="it_x0">x₀</string>
+    <string name="it_n">Iteraciones</string>
+    <string name="it_desde">Ventana desde</string>
+    <string name="it_hasta">hasta</string>
+    <string name="it_r_desde">r desde</string>
+    <string name="it_r_hasta">r hasta</string>
+    <string name="it_valores_r">Valores de r</string>
+    <string name="it_transitorio">Transitorio</string>
+    <string name="it_puntos">Puntos por r</string>
+    <string name="it_ventana_ayuda">La ventana es el intervalo de la telaraña y donde se buscan los puntos fijos; deja los dos vacíos para que abarque los iterados. r solo se usa si g lo lleva. Como mucho 10 000 iteraciones en la tabla; el ciclo y λ se calculan con 101 000.</string>
+    <string name="it_bifurcacion_campos_ayuda">El transitorio son las iteraciones que no se dibujan (lo que tarda la órbita en asentarse); λ(r) se promedia sobre los puntos dibujados. Hasta 2000 valores de r y 2000 puntos por r.</string>
+    <string name="it_campo_operacion">Cálculo</string>
+    <string name="it_campo_funcion">Función g</string>
+    <string name="it_campo_r">r</string>
+    <string name="it_campo_x0">x₀</string>
+    <string name="it_campo_n">Iteraciones</string>
+    <string name="it_campo_desde">Ventana desde</string>
+    <string name="it_campo_hasta">Ventana hasta</string>
+    <string name="it_campo_r_desde">r desde</string>
+    <string name="it_campo_r_hasta">r hasta</string>
+    <string name="it_campo_valores_r">Valores de r</string>
+    <string name="it_campo_transitorio">Transitorio</string>
+    <string name="it_campo_puntos">Puntos por r</string>
+    <string name="it_estable">estable</string>
+    <string name="it_inestable">inestable</string>
+    <string name="it_indiferente">indiferente (|g′| = 1: el criterio lineal no decide)</string>
+    <string name="it_desconocida">sin determinar (g′ no se pudo calcular)</string>
+    <string name="it_linea_fijo">Punto fijo x* = %1$s · g′(x*) = %2$s · %3$s</string>
+    <string name="it_linea_converge">La órbita converge al punto fijo %1$s (g′ = %2$s, %3$s)</string>
+    <string name="it_linea_ciclo">Ciclo de período %1$d: %2$s · multiplicador μ = %3$s · %4$s</string>
+    <string name="it_linea_lyapunov_periodico">Exponente de Lyapunov λ = %1$s (negativo: órbita periódica o que converge)</string>
+    <string name="it_linea_lyapunov_caos">Exponente de Lyapunov λ = %1$s (positivo: dependencia sensible de x₀, caos)</string>
+    <string name="it_linea_lyapunov_menos_infinito">Exponente de Lyapunov λ = −∞ (g′ = 0 en la órbita: superestable)</string>
+    <string name="it_linea_cambio">Entre r = %3$s y %4$s el período pasa de %1$d a %2$d</string>
+    <string name="it_analisis">Puntos fijos, ciclo y Lyapunov</string>
+    <string name="it_cambios">Cambios de período</string>
+    <string name="it_sin_cambios">No se detecta ningún cambio de período en este intervalo de r.</string>
+    <string name="it_grafica_telarana">Telaraña</string>
+    <string name="it_grafica_serie">Iterados frente a n</string>
+    <string name="it_grafica_bifurcacion">Diagrama de bifurcación</string>
+    <string name="it_grafica_lyapunov">Exponente de Lyapunov λ(r)</string>
+    <string name="it_tabla_orbita">Tabla de iterados</string>
+    <string name="it_tabla_bifurcacion">Tabla por valor de r</string>
 </resources>

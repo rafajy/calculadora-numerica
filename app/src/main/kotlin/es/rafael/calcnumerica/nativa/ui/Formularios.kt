@@ -17,6 +17,8 @@ import es.rafael.calcnumerica.core.signal.Ventana
 import es.rafael.calcnumerica.nativa.ui.series.EntradaSeries
 import es.rafael.calcnumerica.nativa.ui.tabla.EntradaTabla
 import es.rafael.calcnumerica.nativa.ui.tabla.ModoPaso
+import es.rafael.calcnumerica.nativa.ui.iteraciones.EntradaIteraciones
+import es.rafael.calcnumerica.nativa.ui.iteraciones.OperacionIteracion
 import es.rafael.calcnumerica.nativa.ui.series.OperacionSeries
 import es.rafael.calcnumerica.core.stats.TipoDistribucion
 import es.rafael.calcnumerica.nativa.ui.estadistica.EntradaEstad
@@ -268,6 +270,21 @@ object Formularios {
         texto("hasta", { it.hasta }) { e, v -> e.copy(hasta = v) }
         enumerado("modo", ModoPaso.entries, { it.modo }) { e, v -> e.copy(modo = v) }
         texto("paso", { it.paso }) { e, v -> e.copy(paso = v) }
+        texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+    }
+
+    val ITERACIONES = formulario(EntradaIteraciones()) {
+        enumerado("operacion", OperacionIteracion.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("funcion", { it.funcion }) { e, v -> e.copy(funcion = v) }
+        texto("r", { it.r }) { e, v -> e.copy(r = v) }
+        texto("x0", { it.x0 }) { e, v -> e.copy(x0 = v) }
+        texto("n", { it.n }) { e, v -> e.copy(n = v) }
+        texto("desde", { it.desde }) { e, v -> e.copy(desde = v) }
+        texto("hasta", { it.hasta }) { e, v -> e.copy(hasta = v) }
+        texto("rDesde", { it.rDesde }) { e, v -> e.copy(rDesde = v) }
+        texto("rHasta", { it.rHasta }) { e, v -> e.copy(rHasta = v) }
+        texto("valoresR", { it.valoresR }) { e, v -> e.copy(valoresR = v) }
+        texto("transitorio", { it.transitorio }) { e, v -> e.copy(transitorio = v) }
         texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
     }
 

@@ -263,6 +263,19 @@
       ]
     },
     {
+      "id": "iteraciones",
+      "titulo": "Iteraciones y caos",
+      "parrafos": [
+        "El módulo Iteraciones (nivel Intermedio) estudia la sucesión x₀, x₁ = g(x₀), x₂ = g(x₁)…, con g escrita en x y, si quieres, un parámetro r: r*x*(1-x) es la logística. «Órbita» da la tabla de iterados, la telaraña (escalones entre y = g(x) e y = x), los puntos fijos de la ventana con g′ y su estabilidad (|g′| < 1 atrae, > 1 repele, = 1 no decide), el ciclo al que llega la órbita con su multiplicador μ y el exponente de Lyapunov λ: negativo si la órbita es periódica, positivo si es caótica (ln 2 en la logística con r = 4).",
+        "«Bifurcación y Lyapunov» repite la órbita para cada r de un intervalo, descarta el transitorio y dibuja lo que queda: en la logística, un punto fijo hasta r = 3, un ciclo 2 hasta 1 + √6 ≈ 3,449, luego 4, 8… y el caos, con ventanas periódicas (el ciclo 3 hacia r = 3,83). Debajo se dice entre qué valores de r cambia el período y se dibuja λ(r).",
+        "Una órbita que escapa a infinito o sale del dominio de g no se da como resultado: si pasa dentro de las iteraciones pedidas es un error, y si pasa después, un aviso. En la calculadora puedes comprobar un punto fijo (cos x = x en 0,7390851332151607, el que da Órbita con g = cos(x)) y un ciclo componiendo g: g(g(x)) vuelve a x en un ciclo 2."
+      ],
+      "ejemplos": [
+        { "entrada": "cos(0.7390851332151607)", "esperado": "0,7390851332151607" },
+        { "entrada": "g(x) = 3.2*x*(1-x); g(g(0.5130445095326298))", "esperado": "0,5130445095326298" }
+      ]
+    },
+    {
       "id": "resultados",
       "titulo": "Cómo leer un resultado",
       "parrafos": [

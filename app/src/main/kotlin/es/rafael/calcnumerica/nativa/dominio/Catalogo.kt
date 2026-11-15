@@ -37,6 +37,7 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     CONTORNO(Nivel.INTERMEDIO, R.string.mod_contorno, RUTA_CONTORNO, R.string.mod_contorno_desc),
     INTEGRALES_MULTIPLES(Nivel.INTERMEDIO, R.string.mod_integrales_multiples, RUTA_MULTIPLES, R.string.mod_integrales_multiples_desc),
     SERIES(Nivel.INTERMEDIO, R.string.mod_series, RUTA_SERIES, R.string.mod_series_desc),
+    ITERACIONES(Nivel.INTERMEDIO, R.string.mod_iteraciones, RUTA_ITERACIONES, R.string.mod_iteraciones_desc),
     APROXIMACION(Nivel.INTERMEDIO, R.string.mod_aproximacion, RUTA_APROXIMACION, R.string.mod_aproximacion_desc),
     FOURIER(Nivel.INTERMEDIO, R.string.mod_fourier, RUTA_FOURIER, R.string.mod_fourier_desc),
     EDP(Nivel.AVANZADO, R.string.mod_edp, RUTA_EDP, R.string.mod_edp_desc),
@@ -80,6 +81,7 @@ const val RUTA_POLINOMIOS = "polinomios"
 const val RUTA_ESTADISTICA = "estadistica"
 const val RUTA_SERIES = "series"
 const val RUTA_TABLA_VALORES = "tabla_valores"
+const val RUTA_ITERACIONES = "iteraciones"
 const val RUTA_APROXIMACION = "aproximacion"
 const val RUTA_FOURIER = "fourier"
 const val RUTA_EDP = "edp_parciales"

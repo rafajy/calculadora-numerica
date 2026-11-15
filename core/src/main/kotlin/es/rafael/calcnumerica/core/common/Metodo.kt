@@ -778,6 +778,12 @@ enum class MetodoId(
 
     /** Tabla de valores de hasta 4 funciones de x en abscisas a + k·h calculadas en decimal (fase 19C). */
     TABLA_VALORES(Area.COMUN, Nivel.SIMPLE),
+
+    /** Órbita de xₙ₊₁ = g(xₙ): tabla, telaraña, puntos fijos con su estabilidad, ciclos y exponente de Lyapunov (fase 19H). */
+    ITERACION_ORBITA(Area.SERIES, Nivel.INTERMEDIO),
+
+    /** Diagrama de bifurcación de xₙ₊₁ = g(xₙ, r) y exponente de Lyapunov λ(r) (fase 19H). */
+    ITERACION_BIFURCACION(Area.SERIES, Nivel.INTERMEDIO),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

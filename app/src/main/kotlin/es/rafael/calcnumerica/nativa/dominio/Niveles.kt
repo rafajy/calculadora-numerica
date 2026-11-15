@@ -80,6 +80,8 @@ object Niveles {
         MetodoId.CONVERSOR_UNIDADES to Modulo.CONVERSOR,
         MetodoId.CUADERNO to Modulo.CUADERNO,
         MetodoId.TABLA_VALORES to Modulo.TABLA_VALORES,
+        MetodoId.ITERACION_ORBITA to Modulo.ITERACIONES,
+        MetodoId.ITERACION_BIFURCACION to Modulo.ITERACIONES,
     )
 
     /** El módulo donde se usa [metodo] (el primero cuyo menú lo tiene). */

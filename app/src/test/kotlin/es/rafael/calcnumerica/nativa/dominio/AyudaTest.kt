@@ -72,6 +72,15 @@ class AyudaTest {
     }
 
     @Test
+    fun lasIteracionesTienenSuSeccion() {
+        // fase 19H: el módulo, la telaraña, la estabilidad, Lyapunov y la bifurcación; los ejemplos componen g en la calculadora
+        val s = secciones.first { it.id == "iteraciones" }
+        val texto = s.parrafos.joinToString(" ")
+        for (t in listOf("Iteraciones", "telaraña", "|g′| < 1", "Lyapunov", "ln 2", "1 + √6", "Bifurcación")) assertTrue("la sección no dice «$t»", t in texto)
+        assertTrue(s.ejemplos.size >= 2 && s.ejemplos.any { "g(g(" in it.entrada })
+    }
+
+    @Test
     fun lasFuncionesDeLaCalculadoraEstanTodasNombradas() {
         val texto = secciones.first { it.id == "funciones" }.parrafos.joinToString(" ")
         val spec = (

@@ -1892,7 +1892,7 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
 9. **No valen en gráficas, en los métodos (`solve`, `integral`, `deriv` y los módulos) ni dentro de vectores y matrices**: los métodos no propagarían la incertidumbre (se dice «usa su valor central»).
 10. **Tecla**: ± es la alternativa ⇧ de la familia Física (donde estaba ^3, que sigue en las demás); sin la ⇧ la fila de constantes no cambia (las 9 de siempre).
 
-### [ ] 19H · Sucesiones e iteraciones (4-5 h)
+### [x] 19H · Sucesiones e iteraciones (4-5 h) — hecha el 2026-11-15
 - **Módulo «Iteraciones»** (nivel Intermedio): xₙ₊₁ = g(xₙ), opcionalmente con un parámetro r.
 - **Salidas**:
   - tabla de iterados;
@@ -1902,6 +1902,65 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
   - exponente de Lyapunov λ(r).
 - **Cálculo**: cancelable y con límite de celdas; fichas docentes y Ayuda.
 - **Referencias**: logística con r = 3,2 → ciclo 2 en 0,5130 y 0,7995; primera bifurcación en r = 3 y la segunda en 1 + √6; con r = 4, λ = ln 2; con r = 2,5 el punto fijo 0,6 es estable.
+
+**Resultado de la fase 19H**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2124 pruebas en `:core` y 500 en `:app`; lint sin avisos; en dispositivo 366 pruebas en API 37 y 366 en API 24 (4 omitidas, como antes), sin fallos; flujo completo con R8 6/6 en API 37 y 6/6 en API 24 (1 omitida); Basilea 10⁹ en 10,8 s (API 37) y 10,3 s (API 24).
+- **Motor** (`core/series/Iteraciones.kt`):
+  - **órbita** de xₙ₊₁ = g(xₙ, r): la tabla de n iterados, y una órbita fija de 1000 + 100 000 iteraciones para el ciclo y el exponente de Lyapunov;
+  - **puntos fijos** de la ventana: raíces de g(x) − x con «todas las raíces» (3B), con g′ por diferencias centradas de 5 puntos. Son estables con |g′| < 1, inestables con |g′| > 1 e indiferentes si |g′| está a 1e-7 de 1;
+  - **ciclos** hasta período 64: el candidato sale de la repetición de la cola, se afina con Newton sobre gᵖ(x) − x ((gᵖ)′ = Π g′) y se reduce al período mínimo. Una órbita que se acerca alternando y despacio a un punto fijo parecía un ciclo 2 hasta que Newton la lleva al punto fijo; lo detectó una prueba del diagrama. El multiplicador μ = Π g′(cᵢ) da su estabilidad;
+  - **λ** = (1/N)·Σ ln|g′(xₖ)| con suma compensada, o −∞ (superestable) si algún g′ es 0 exacto;
+  - **diagrama de bifurcación**: valores de r × (transitorio + puntos), con λ(r) y el período de cada r, y los **cambios de período** encerrados entre dos r de la malla.
+- **Referencias de la logística**, todas analíticas:
+  - con r = 2,5, el punto fijo 0,6 es estable (g′ = −0,5) y λ = ln 0,5;
+  - en r = 3, g′(2/3) = −1, indiferente (primera bifurcación): con 2,99 es estable y con 3,01 aparece el ciclo 2;
+  - con r = 3,2, el **ciclo 2 en 0,5130 y 0,7995** (a 1e-13 de la fórmula), con μ = 4 + 2r − r² = 0,16 y λ = ln(0,16)/2;
+  - antes de 1 + √6, ciclo 2 con μ > −1; después, ciclo 4. Con r = 3,83, el ciclo 3;
+  - **con r = 4, λ = ln 2**: sale 0,693145, frente a ln 2 = 0,693147 (la prueba admite 0,01);
+  - el **diagrama** de r = 2,5 a 3,6 (paso 0,005) encierra cada cambio entre dos r de la malla: 1 → 2 entre 2,995 y 3,005, 2 → 4 entre 3,445 y 3,450, 4 → 8 entre 3,540 y 3,545 y 8 → 16 entre 3,560 y 3,565. Los valores teóricos son 3, 1 + √6 ≈ 3,4495, 3,5441 y 3,5644;
+  - en el ejemplo (r de 2,5 a 4) salen además las ventanas periódicas: período 5 hacia 3,74, el 3 hacia 3,83 y su duplicación a 6;
+  - cos x llega al punto fijo de Dottie 0,7390851332151607 con la ventana automática;
+  - escala 1e-8 y 1e8: logística r·x·(1 − x/s), con la órbita y el diagrama.
+- **Lo que no se da por bueno**:
+  - una órbita que escapa (|x| > 1e150) o sale del dominio de g dentro de las n iteraciones es un fallo tipado, con la tabla hasta ese punto; después de las n iteraciones, un aviso, y ni ciclo ni λ;
+  - en el diagrama, los r que escapan se cuentan en un aviso, y si escapan todos es un fallo;
+  - un parámetro fuera de rango es un error;
+  - el límite de celdas, el de evaluaciones y la cancelación cortan el cálculo con su error tipado.
+- **Gráficas** (`plot/GraficosIteraciones`):
+  - la **telaraña**: y = g(x), y = x y el camino de los primeros 200 pasos, con los puntos fijos (verde los estables) y el ciclo en naranja;
+  - los iterados frente a n;
+  - el diagrama de bifurcación (un punto por cada (r, x));
+  - λ(r) con la línea λ = 0.
+- **Módulo «Iteraciones»** (nivel Intermedio):
+  - las operaciones «Órbita» y «Bifurcación y Lyapunov»;
+  - g en x y el parámetro r, en el que valen las variables y funciones de la sesión; los números admiten expresiones;
+  - un ejemplo de la logística en cada operación;
+  - el análisis («Punto fijo x* = … · g′(x*) = … · estable», «Ciclo de período 2: … · μ = … · estable», «λ = … (negativo: …)» o «Entre r = … y … el período pasa de 1 a 2»);
+  - las gráficas, la tabla con su CSV y el informe PDF;
+  - «Guardar en variable» del último iterado, los iterados, el ciclo, los puntos fijos y λ, o de las tablas λ(r) y (r, x);
+  - dos fichas docentes (`ITERACION_ORBITA`, con su paso a paso, e `ITERACION_BIFURCACION`), cuyos ejemplos se comprueban en la JVM y en ART;
+  - una sección de Ayuda, «Iteraciones y caos», con dos ejemplos comprobados;
+  - el formulario se recuerda tras un cierre en segundo plano.
+- **Pruebas**:
+  - `IteracionesTest`: 12 en `:core`;
+  - `IteracionesViewModelTest`: 3, los errores por campo y los dos ejemplos de punta a punta;
+  - `AyudaTest`: +1;
+  - `IteracionesUiTest`: 2 en dispositivo. El ciclo 2 se guarda como vector, una órbita que escapa da un error, el diagrama dice «de 1 a 2» y sin r da el error de la función;
+  - `IteracionesDisenoTest`: 1, con los dos formularios, un error y los dos resultados en tres tamaños;
+  - `CoreEnDispositivoTest`: +1, las referencias en ART.
+
+**Decisiones y desviaciones de 19H** (si alguna no te vale, se cambia aquí)
+1. **El parámetro se llama siempre r**, porque el plan hablaba de «un parámetro r». Si g no lo usa, el campo r se ignora en la órbita y el diagrama da un error que lo pide. r tapa a una variable de la sesión que se llame r.
+2. **El ciclo y λ no dependen de n**: se calculan siempre con 1000 iteraciones de transitorio y 100 000 de muestra (unas 3·10⁵ evaluaciones, muy por debajo del límite de 10⁷), y n solo decide la tabla y la telaraña (hasta 10 000). Así el ciclo de r = 3,2 sale igual con n = 5 que con n = 5000. El período máximo es 64; un período mayor, el caos o una convergencia muy lenta salen como «sin ciclo detectado», con un aviso.
+3. **Derivadas numéricas** (el plan no tiene derivación simbólica: decisión 10): 5 puntos (≈ 1e-12) para la estabilidad y μ, y la centrada de 2 puntos (≈ 1e-10) para λ, que es un promedio. El umbral de «indiferente» es de 1e-7.
+4. **Tolerancia del período**: 1e-9 relativa en la órbita y 1e-6 en el diagrama, que tiene menos iteraciones por r. La escala es la de la ventana o la de los iterados, así que funciona con datos de 1e-8 y de 1e8.
+5. **Los cambios de período se localizan entre dos r de la malla**, no con más precisión. Junto a una bifurcación la órbita converge muy despacio y ese r queda «sin período»: se salta y el cambio se encierra entre los r detectados a cada lado. Un aviso lo dice siempre. Para afinar, se estrecha el intervalo de r o se sube el transitorio.
+6. **λ(r) del diagrama** se promedia sobre los puntos dibujados (100 por omisión), así que es más ruidoso que el de la órbita (100 000). λ = −∞ queda bajo el borde inferior de la gráfica y no entra en la tabla guardada.
+7. **La ventana** (telaraña y puntos fijos) viene como [0, 1] y, si se dejan los dos campos vacíos, abarca los iterados con un 10 % de margen; con uno solo vacío es un error.
+8. **Límites**: tabla de hasta 10 000 iteraciones; diagrama de hasta 2000 valores de r, 2000 puntos por r y 10⁵ de transitorio. Las celdas (2 × valores de r × puntos) se reservan antes de empezar. El ejemplo (400 × 600) son unas 3·10⁵ evaluaciones.
+9. **Tablas y gráficas con «x(n)»** en vez de «xₙ», porque la ₙ es de las letras índice que el Xiaomi no dibuja en el lienzo de las gráficas; también queda más clara en el CSV y el PDF. En la tarjeta y en el análisis, que pasan por `conIndices()`, sí se usan los índices.
+10. **La Ayuda no puede iterar en la calculadora** (no hay una función «iterar»): sus dos ejemplos comprueban un punto fijo (cos x = x en 0,7390851332151607) y un ciclo 2 (g(g(c)) = c).
+11. Prueba de diseño: en horizontal la tarjeta del diagrama mide más que la pantalla, y la comprobación vertical se cambió para que un elemento más alto que el marco solo tenga que caber a lo ancho (se recorre desplazando).
 
 ### [ ] 19I · Campo de direcciones y puntos de equilibrio (3 h)
 - **En el módulo EDO**:

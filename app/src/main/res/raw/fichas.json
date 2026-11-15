@@ -5450,6 +5450,76 @@
     ],
     "tolerancia": 0
    }
+  },
+  {
+   "metodo": "ITERACION_ORBITA",
+   "idea": "Aplica g una y otra vez desde x₀ y mira a dónde va la órbita: un punto fijo x* = g(x*) atrae si |g′(x*)| < 1 y repele si |g′(x*)| > 1; si no se asienta en un punto puede caer en un ciclo, o no repetirse nunca (caos).",
+   "formula": "xₙ₊₁ = g(xₙ, r);  estable si |g′(x*)| < 1;  ciclo de período p: μ = g′(c₁)·…·g′(cₚ), estable si |μ| < 1;  λ = (1/N)·Σ ln|g′(xₖ)|",
+   "hipotesis": [
+    "g está definida y es derivable en la órbita (si escapa a infinito o sale del dominio, se dice)",
+    "el ciclo se busca hasta período 64 tras 101 000 iteraciones; un período mayor, o una convergencia muy lenta, sale «sin ciclo»",
+    "|g′| = 1 (dentro de 1e-7) es indiferente: el criterio lineal no decide"
+   ],
+   "convergencia": "Cerca de un punto fijo estable el error se multiplica por g′(x*) en cada paso (lineal); si g′(x*) = 0, cuadrática. λ converge como 1/√N en el caos.",
+   "cuando": [
+    "Estudiar la estabilidad de un punto fijo o de un ciclo, ver una telaraña o estimar si una órbita es caótica (λ > 0)."
+   ],
+   "referencia": "Strogatz, Nonlinear Dynamics and Chaos (2015), §10.1–10.5; May, «Simple mathematical models with very complicated dynamics», Nature 261 (1976).",
+   "ejemplo": {
+    "modulo": "iteraciones",
+    "descripcion": "Logística r·x·(1 − x) con r = 3,2 desde 0,1: la órbita acaba en el ciclo 2 de 0,5130 y 0,7995 (μ = 0,16, estable).",
+    "campos": {
+     "operacion": "ORBITA",
+     "funcion": "r*x*(1-x)",
+     "r": "3.2",
+     "x0": "0.1",
+     "n": "50",
+     "desde": "0",
+     "hasta": "1"
+    },
+    "salida": 2,
+    "esperado": [
+     0.5130445095326299,
+     0.7994554904673701
+    ],
+    "tolerancia": 1e-12
+   },
+   "paso": "Iteración {n}: x(n) = {x(n)}; cambia {x(n) − x(n−1)} respecto a la anterior."
+  },
+  {
+   "metodo": "ITERACION_BIFURCACION",
+   "idea": "Para cada valor de r se itera desde x₀, se descartan las primeras iteraciones (el transitorio) y se dibujan las siguientes: un punto fijo da un punto, un ciclo de período p da p puntos y el caos, una nube. λ(r) mide si las órbitas cercanas se separan.",
+   "formula": "x₀ → g(x₀, r) → … (transitorio) → x_T+1, …, x_T+P dibujados;  λ(r) = (1/P)·Σ ln|g′(xₖ, r)|",
+   "hipotesis": [
+    "el transitorio basta para que la órbita se asiente (cerca de una bifurcación converge despacio y puede quedar sin período)",
+    "el cambio de período se localiza entre dos valores de r de la malla, no con más precisión"
+   ],
+   "convergencia": "No es iterativo en r: valores de r × (transitorio + puntos) evaluaciones de g, más dos por punto para λ.",
+   "cuando": [
+    "Ver la cascada de duplicaciones de período (r = 3 y 1 + √6 en la logística), las ventanas periódicas y dónde empieza el caos."
+   ],
+   "referencia": "Feigenbaum, «Quantitative universality for a class of nonlinear transformations», J. Stat. Phys. 19 (1978); Strogatz (2015), §10.2 y §10.5.",
+   "ejemplo": {
+    "modulo": "iteraciones",
+    "descripcion": "Logística con r = 3,1 y 3,2: los dos tienen un ciclo 2 y λ(r) = ln|μ|/2, con μ = 4 + 2r − r² (−0,2638 y −0,9163).",
+    "campos": {
+     "operacion": "BIFURCACION",
+     "funcion": "r*x*(1-x)",
+     "x0": "0.2",
+     "rDesde": "3.1",
+     "rHasta": "3.2",
+     "valoresR": "2",
+     "transitorio": "2000",
+     "puntos": "100"
+    },
+    "esperado": [
+     3.1,
+     -0.2638163710411876,
+     3.2,
+     -0.9162907318741602
+    ],
+    "tolerancia": 1e-09
+   }
   }
  ]
 }

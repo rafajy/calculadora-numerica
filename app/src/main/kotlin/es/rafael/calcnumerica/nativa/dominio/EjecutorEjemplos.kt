@@ -8,6 +8,8 @@ import es.rafael.calcnumerica.nativa.ui.edp.InterpreteEdp
 import es.rafael.calcnumerica.nativa.ui.fourier.EntradaFourier
 import es.rafael.calcnumerica.nativa.ui.fourier.InterpreteFourier
 import es.rafael.calcnumerica.nativa.ui.series.EntradaSeries
+import es.rafael.calcnumerica.nativa.ui.iteraciones.EntradaIteraciones
+import es.rafael.calcnumerica.nativa.ui.iteraciones.InterpreteIteraciones
 import es.rafael.calcnumerica.nativa.ui.tabla.EntradaTabla
 import es.rafael.calcnumerica.nativa.ui.tabla.InterpreteTabla
 import es.rafael.calcnumerica.core.plot.TablaValores
@@ -281,6 +283,14 @@ object EjecutorEjemplos {
                 )
                 val p = plan(InterpreteTabla.planear(e, contexto).let { it.first to it.second?.motivo }, metodo)
                 TablaValores.tabular(p.columnas, p.xs, ctx)
+            }
+            "iteraciones" -> EntradaIteraciones().let { d ->
+                val e = EntradaIteraciones(
+                    operacion = c.enum("operacion", d.operacion), funcion = c("funcion", d.funcion), r = c("r", d.r), x0 = c("x0", d.x0), n = c("n", d.n),
+                    desde = c("desde", d.desde), hasta = c("hasta", d.hasta), rDesde = c("rDesde", d.rDesde), rHasta = c("rHasta", d.rHasta),
+                    valoresR = c("valoresR", d.valoresR), transitorio = c("transitorio", d.transitorio), puntos = c("puntos", d.puntos),
+                )
+                plan(InterpreteIteraciones.planear(e, contexto).let { it.first to it.second?.motivo }, metodo).ejecutar(ctx)
             }
             "series" -> EntradaSeries().let { d ->
                 val e = EntradaSeries(

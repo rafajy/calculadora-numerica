@@ -681,6 +681,27 @@ class CoreEnDispositivoTest {
     }
 
     @Test
+    fun lasIteracionesDeLaLogisticaDanLasReferenciasAnaliticas() {
+        // fase 19H: el ciclo 2 con r = 3,2, su multiplicador, λ = ln 2 con r = 4 y los cambios de período 1 → 2 → 4 (en ART)
+        val g = es.rafael.calcnumerica.core.series.Aplicacion { x, r -> r * x * (1 - x) }
+        val ctx = { ContextoLimitado(Limites.Predeterminados) }
+        val o = (es.rafael.calcnumerica.core.series.Iteraciones.orbita(g, 3.2, 0.1, 50, 0.0, 1.0, ctx()) as Resultado.Exito).valor
+        val raiz = Math.sqrt(0.2 * 4.2)
+        assertEquals(2, o.ciclo!!.periodo)
+        assertCercano((4.2 - raiz) / 6.4, o.ciclo!!.puntos[0], tolRel = 1e-13)
+        assertCercano((4.2 + raiz) / 6.4, o.ciclo!!.puntos[1], tolRel = 1e-13)
+        assertCercano(0.16, o.ciclo!!.multiplicador!!, tolRel = 1e-8)
+        assertCercano(Math.log(0.16) / 2, o.lyapunov!!, tolRel = 1e-7)
+        val caos = (es.rafael.calcnumerica.core.series.Iteraciones.orbita(g, 4.0, 0.3, 50, 0.0, 1.0, ctx()) as Resultado.Exito).valor
+        assertCercano(Math.log(2.0), caos.lyapunov!!, tolRel = 0.0, tolAbs = 0.01)
+        val b = (es.rafael.calcnumerica.core.series.Iteraciones.bifurcacion(g, 2.5, 3.6, 221, 0.2, 2000, 200, ctx()) as Resultado.Exito).valor
+        val c12 = b.cambios.first { it.de == 1 && it.a == 2 }
+        assertTrue(c12.rDesde < 3.0 && 3.0 < c12.rHasta)
+        val c24 = b.cambios.first { it.de == 2 && it.a == 4 }
+        assertTrue(c24.rDesde < 1 + Math.sqrt(6.0) && 1 + Math.sqrt(6.0) < c24.rHasta)
+    }
+
+    @Test
     fun laPropagacionDeIncertidumbresYSuMonteCarloDanLoMismoQueEnLaJvm() {
         // fase 19G: el péndulo con unidades, las dependencias y Monte Carlo (SplitMix64 + Marsaglia con StrictMath: las muestras son las de la JVM;
         // pow y la división pueden diferir en el último bit, así que se compara a 1e-12)
