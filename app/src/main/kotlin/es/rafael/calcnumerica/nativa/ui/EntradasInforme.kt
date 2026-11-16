@@ -25,6 +25,7 @@ import es.rafael.calcnumerica.nativa.ui.dispersos.TipoEntradaDispersa
 import es.rafael.calcnumerica.nativa.ui.dispersos.TipoGeneradorDisperso
 import es.rafael.calcnumerica.nativa.ui.edo.CampoEdo
 import es.rafael.calcnumerica.nativa.ui.edo.EntradaEdo
+import es.rafael.calcnumerica.nativa.ui.edo.esCampo
 import es.rafael.calcnumerica.nativa.ui.edo.esIntegrador
 import es.rafael.calcnumerica.nativa.ui.edo.pideH
 import es.rafael.calcnumerica.nativa.ui.edo.pideTolerancia
@@ -114,7 +115,10 @@ internal fun EntradaInteg.paraInforme(t: (Int) -> String): List<Pair<Int, String
     )
 }
 
-internal fun EntradaEdo.paraInforme(t: (Int) -> String): List<Pair<Int, String>> = listOfNotNull(
+internal fun EntradaEdo.paraInforme(t: (Int) -> String): List<Pair<Int, String>> = if (metodo.esCampo()) listOf(
+    CampoEdo.ECUACIONES.nombre to ecuaciones, CampoEdo.X_DESDE.nombre to xDesde, CampoEdo.X_HASTA.nombre to xHasta, CampoEdo.Y_DESDE.nombre to yDesde,
+    CampoEdo.Y_HASTA.nombre to yHasta, CampoEdo.MALLA.nombre to malla, CampoEdo.ISOCLINAS.nombre to isoclinas, CampoEdo.TIEMPO.nombre to tiempo,
+) else listOfNotNull(
     CampoEdo.ECUACIONES.nombre to ecuaciones, CampoEdo.INICIALES.nombre to iniciales, CampoEdo.T0.nombre to t0, CampoEdo.T1.nombre to t1,
     si(metodo.pideH(), CampoEdo.PASO.nombre, paso),
     si(metodo.pideTolerancia(), CampoEdo.RTOL.nombre, rtol), si(metodo.pideTolerancia(), CampoEdo.ATOL.nombre, atol),

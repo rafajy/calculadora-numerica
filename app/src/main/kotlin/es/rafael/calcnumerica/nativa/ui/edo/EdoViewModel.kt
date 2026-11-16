@@ -13,7 +13,12 @@ import es.rafael.calcnumerica.core.common.Trabajo
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.expr.Analizado
 import es.rafael.calcnumerica.core.expr.Contexto
+import es.rafael.calcnumerica.core.ode.CampoDirecciones
+import es.rafael.calcnumerica.core.ode.CampoPendientes
 import es.rafael.calcnumerica.core.ode.Comparativa
+import es.rafael.calcnumerica.core.ode.PlanoFases
+import es.rafael.calcnumerica.core.ode.Trayectoria
+import es.rafael.calcnumerica.core.ode.VentanaPlano
 import es.rafael.calcnumerica.core.ode.ComparativaEdo
 import es.rafael.calcnumerica.core.ode.FuncionEvento
 import es.rafael.calcnumerica.core.ode.Integrador
@@ -40,7 +45,10 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicReference
 
 /** Los métodos en el orden del menú (SPEC §13): los integradores y, al final, el refinamiento de malla y la comparativa. */
-internal val METODOS_EDO: List<MetodoId> = Integrador.METODOS + listOf(MetodoId.EDO_REFINAMIENTO, MetodoId.EDO_COMPARATIVA)
+internal val METODOS_EDO: List<MetodoId> = Integrador.METODOS + listOf(MetodoId.EDO_REFINAMIENTO, MetodoId.EDO_COMPARATIVA, MetodoId.EDO_CAMPO_DIRECCIONES)
+
+/** Si es el campo de direcciones (fase 19I): no pide condiciones iniciales ni intervalo, sino una ventana. */
+internal fun MetodoId.esCampo(): Boolean = this == MetodoId.EDO_CAMPO_DIRECCIONES
 
 /** Los integradores de paso fijo (los que admite el refinamiento de malla). */
 internal val METODOS_PASO_FIJO: List<MetodoId> = Integrador.METODOS.filter { !Integrador.esAdaptativo(it) }
@@ -58,12 +66,19 @@ internal fun MetodoId.esIntegrador(): Boolean = this in Integrador.METODOS
 internal fun MetodoId.esPasoFijo(): Boolean = this in METODOS_PASO_FIJO
 
 /** Los ejemplos que rellenan el formulario. */
-enum class EjemploEdo(@StringRes val nombre: Int, val ecuaciones: String, val iniciales: String, val t0: String, val t1: String, val evento: String = "", val metodo: MetodoId? = null) {
+enum class EjemploEdo(
+    @StringRes val nombre: Int, val ecuaciones: String, val iniciales: String, val t0: String, val t1: String, val evento: String = "", val metodo: MetodoId? = null,
+    /** La ventana (x desde, x hasta, y desde, y hasta) de los ejemplos del campo de direcciones. */
+    val ventana: List<String>? = null,
+) {
     EXPONENCIAL(R.string.ed_ej_exponencial, "y' = y", "1", "0", "1", evento = "y - 2"),
     OSCILADOR(R.string.ed_ej_oscilador, "y'' = -y", "1, 0", "0", "pi"),
     LOTKA_VOLTERRA(R.string.ed_ej_lotka, "x' = x - x*y\ny' = x*y - y", "2, 1", "0", "20"),
     VAN_DER_POL(R.string.ed_ej_van_der_pol, "x'' = 2*(1 - x^2)*x' - x", "2, 0", "0", "20"),
     RIGIDA(R.string.ed_ej_rigida, "y' = -1000*y + 3000 - 2000*exp(-t)", "0", "0", "1", metodo = MetodoId.EDO_BDF2_ADAPTATIVO),
+    PENDIENTES(R.string.ed_ej_pendientes, "y' = y - t", "", "0", "1", metodo = MetodoId.EDO_CAMPO_DIRECCIONES, ventana = listOf("-2", "2", "-2", "3")),
+    FASES_LOTKA(R.string.ed_ej_fases_lotka, "x' = 2/3*x - 4/3*x*y\ny' = x*y - y", "", "0", "1", metodo = MetodoId.EDO_CAMPO_DIRECCIONES, ventana = listOf("-0.25", "3", "-0.25", "2")),
+    PENDULO(R.string.ed_ej_pendulo, "x'' = -sin(x) - 0.5*x'", "", "0", "1", metodo = MetodoId.EDO_CAMPO_DIRECCIONES, ventana = listOf("-4", "4", "-3", "3")),
 }
 
 /** Los textos del formulario (se interpretan al calcular). */
@@ -85,12 +100,24 @@ data class EntradaEdo(
     val niveles: String = "5",
     /** Los esquemas de la comparativa (2 a 4). */
     val esquemas: List<MetodoId> = listOf(MetodoId.EDO_EULER, MetodoId.EDO_RK4, MetodoId.EDO_RK45),
+    /** El campo de direcciones (fase 19I): la ventana, las flechas por eje, las isoclinas (una ecuación) y el tiempo de cada trayectoria (sistema). */
+    val xDesde: String = "-3",
+    val xHasta: String = "3",
+    val yDesde: String = "-3",
+    val yHasta: String = "3",
+    val malla: String = "20",
+    val isoclinas: String = "-1, 0, 1",
+    val tiempo: String = "20",
+    /** El punto por el que trazar una trayectoria escribiéndolo (la alternativa a tocar la gráfica). */
+    val punto: String = "",
 )
 
 enum class CampoEdo(@StringRes val nombre: Int) {
     ECUACIONES(R.string.ed_campo_ecuaciones), INICIALES(R.string.ed_campo_iniciales), T0(R.string.ed_campo_t0), T1(R.string.ed_campo_t1),
     PASO(R.string.ed_campo_paso), RTOL(R.string.ed_campo_rtol), ATOL(R.string.ed_campo_atol), PUNTOS(R.string.ed_campo_puntos),
     EVENTO(R.string.ed_campo_evento), NIVELES(R.string.ed_campo_niveles), ESQUEMAS(R.string.ed_campo_esquemas),
+    X_DESDE(R.string.ed_campo_x_desde), X_HASTA(R.string.ed_campo_x_hasta), Y_DESDE(R.string.ed_campo_y_desde), Y_HASTA(R.string.ed_campo_y_hasta),
+    MALLA(R.string.ed_campo_malla), ISOCLINAS(R.string.ed_campo_isoclinas), TIEMPO(R.string.ed_campo_tiempo), PUNTO(R.string.ed_campo_punto),
 }
 
 /** Lo que se muestra, preparado en segundo plano: la solución (gráfica, tabla, eventos y lo necesario para el diagrama de fases) o una tabla. */
@@ -104,6 +131,9 @@ class PresentacionEdo(
     val solucion: SolucionEdo? = null,
     val eventos: Valor.Tabla? = null,
     val comparativa: ComparativaEdo? = null,
+    /** El campo de direcciones (fase 19I): el de pendientes de una ecuación o el plano de fases de un sistema. */
+    val pendientes: CampoPendientes? = null,
+    val fases: PlanoFases? = null,
 )
 
 sealed interface SalidaEdo {
@@ -113,7 +143,16 @@ sealed interface SalidaEdo {
 }
 
 /** [estados]: los estados que salen de las ecuaciones escritas (para saber en qué orden van las condiciones iniciales), o `null`. */
-data class EstadoEdo(val entrada: EntradaEdo = EntradaEdo(), val salida: SalidaEdo = SalidaEdo.Nada, val enCurso: Boolean = false, val estados: List<String>? = null)
+data class EstadoEdo(
+    val entrada: EntradaEdo = EntradaEdo(),
+    val salida: SalidaEdo = SalidaEdo.Nada,
+    val enCurso: Boolean = false,
+    val estados: List<String>? = null,
+    /** Las trayectorias trazadas sobre el campo de direcciones (la más reciente al final) y el error del último trazado, si falló. */
+    val trayectorias: List<Trayectoria> = emptyList(),
+    val errorTrazo: String? = null,
+    val trazando: Boolean = false,
+)
 
 internal class PlanEdo(
     val metodo: MetodoId,
@@ -125,8 +164,12 @@ internal class PlanEdo(
     val base: MetodoId = MetodoId.EDO_RK4,
     val niveles: Int = 5,
     val esquemas: List<MetodoId> = emptyList(),
+    val campo: PlanCampo? = null,
 ) {
     fun ejecutar(ctx: ContextoCalculo): Resultado<ConSalidas> = when (metodo) {
+        MetodoId.EDO_CAMPO_DIRECCIONES -> checkNotNull(campo).let { c ->
+            if (sistema.dimension == 1) CampoDirecciones.pendientes(sistema, c.ventana, c.malla, c.isoclinas, ctx) else CampoDirecciones.fases(sistema, c.ventana, c.malla, ctx)
+        }
         MetodoId.EDO_REFINAMIENTO -> Refinamiento.refinar(base, sistema, t0, t1, y0, checkNotNull(opciones.paso), niveles, ctx)
         MetodoId.EDO_COMPARATIVA -> Comparativa.comparar(esquemas, sistema, t0, t1, y0, opciones, ctx)
         else -> Integrador.resolver(metodo, sistema, t0, t1, y0, opciones, ctx)
@@ -135,6 +178,8 @@ internal class PlanEdo(
     fun presentar(v: ConSalidas): PresentacionEdo? = when (v) {
         is SolucionEdo -> PresentacionEdo(GraficosEdo.estados(v), v.tabla(), v.nombres, v.pasosAceptados, v.pasosRechazados, v, v.tablaEventos().takeIf { v.eventos.isNotEmpty() })
         is RefinamientoEdo -> PresentacionEdo(null, v.tabla(), v.nombres, v.filas.last().pasos.toLong(), 0)
+        is CampoPendientes -> PresentacionEdo(null, Valor.Tabla(listOf("t"), emptyList()), v.nombres, 0, 0, pendientes = v)
+        is PlanoFases -> PresentacionEdo(null, Valor.Tabla(listOf("t"), emptyList()), v.nombres, 0, 0, fases = v)
         is ComparativaEdo -> {
             val primera = v.comparacion.filas.firstNotNullOfOrNull { (it.resultado as? Resultado.Exito)?.valor }
             PresentacionEdo(primera?.let { GraficosEdo.estados(it) }, primera?.tabla() ?: Valor.Tabla(listOf("t"), emptyList()), primera?.nombres.orEmpty(), 0, 0, comparativa = v)
@@ -142,6 +187,9 @@ internal class PlanEdo(
         else -> null
     }
 }
+
+/** Lo que pide el campo de direcciones: la ventana, las flechas por eje, las isoclinas y el tiempo de las trayectorias (solo en un sistema). */
+internal class PlanCampo(val ventana: VentanaPlano, val malla: Int, val isoclinas: DoubleArray, val tiempo: Double?)
 
 internal object InterpreteEdo {
     class Fallo(val campo: CampoEdo, val motivo: Motivo)
@@ -159,6 +207,7 @@ internal object InterpreteEdo {
                 if (texto.isBlank()) throw FalloCampo(campo, Motivo.Falta)
                 return InterpreteRaices.escalar(texto, contexto) ?: throw FalloCampo(campo, Motivo.NoEsNumero)
             }
+            if (e.metodo.esCampo()) return PlanEdo(e.metodo, sistema, 0.0, 1.0, DoubleArray(sistema.dimension), OpcionesEdo(), campo = planCampo(e, sistema, contexto, ::numero)) to null
             val valores = e.iniciales.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }
             if (valores.isEmpty()) throw FalloCampo(CampoEdo.INICIALES, Motivo.Falta)
             if (valores.size != sistema.dimension) {
@@ -203,6 +252,31 @@ internal object InterpreteEdo {
         }
     }
 
+    private fun planCampo(e: EntradaEdo, sistema: SistemaEdo, contexto: Contexto, numero: (CampoEdo, String) -> Double): PlanCampo {
+        if (sistema.dimension > 2) {
+            throw FalloCampo(CampoEdo.ECUACIONES, Motivo.Texto("el campo de direcciones es de una ecuación y′ = f(t, y) o de un sistema de 2 estados; hay ${sistema.dimension} (${sistema.nombres.joinToString(", ")})"))
+        }
+        if (sistema.dimension == 2 && !sistema.autonomo) throw FalloCampo(CampoEdo.ECUACIONES, Motivo.Texto("el plano de fases necesita un sistema autónomo: las ecuaciones no pueden usar t"))
+        val x0 = numero(CampoEdo.X_DESDE, e.xDesde)
+        val x1 = numero(CampoEdo.X_HASTA, e.xHasta)
+        if (!(x1 > x0)) throw FalloCampo(CampoEdo.X_HASTA, Motivo.Texto("debe ser mayor que «desde»"))
+        val y0 = numero(CampoEdo.Y_DESDE, e.yDesde)
+        val y1 = numero(CampoEdo.Y_HASTA, e.yHasta)
+        if (!(y1 > y0)) throw FalloCampo(CampoEdo.Y_HASTA, Motivo.Texto("debe ser mayor que «desde»"))
+        val ventana = VentanaPlano(x0, x1, y0, y1)
+        ventana.motivoInvalida()?.let { throw FalloCampo(CampoEdo.X_DESDE, Motivo.Texto(it)) }
+        if (e.malla.isBlank()) throw FalloCampo(CampoEdo.MALLA, Motivo.Falta)
+        val malla = e.malla.trim().toIntOrNull() ?: throw FalloCampo(CampoEdo.MALLA, Motivo.NoEsEntero)
+        if (malla !in CampoDirecciones.MIN_MALLA..CampoDirecciones.MAX_MALLA) throw FalloCampo(CampoEdo.MALLA, Motivo.Texto("debe estar entre ${CampoDirecciones.MIN_MALLA} y ${CampoDirecciones.MAX_MALLA}"))
+        val isoclinas = if (sistema.dimension == 1) {
+            val textos = e.isoclinas.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }
+            if (textos.size > CampoDirecciones.MAX_ISOCLINAS) throw FalloCampo(CampoEdo.ISOCLINAS, Motivo.Texto("como mucho ${CampoDirecciones.MAX_ISOCLINAS} valores (hay ${textos.size})"))
+            DoubleArray(textos.size) { i -> InterpreteRaices.escalar(textos[i], contexto) ?: throw FalloCampo(CampoEdo.ISOCLINAS, Motivo.Texto("«${textos[i]}» no es un número")) }
+        } else DoubleArray(0)
+        val tiempo = if (sistema.dimension == 2) numero(CampoEdo.TIEMPO, e.tiempo).also { if (!(it > 0)) throw FalloCampo(CampoEdo.TIEMPO, Motivo.Texto("debe ser positivo")) } else null
+        return PlanCampo(ventana, malla, isoclinas, tiempo)
+    }
+
     /** Los estados de unas ecuaciones (sin errores: `null` si no se leen). */
     fun estados(ecuaciones: String, contexto: Contexto): List<String>? =
         if (ecuaciones.isBlank()) null else (ParserSistema.analizar(ecuaciones, contexto) as? Analizado.Ok)?.valor?.nombres
@@ -222,8 +296,49 @@ class EdoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewMo
 
     fun ejemplo(e: EjemploEdo) {
         val actual = _estado.value.entrada
-        cambiar(actual.copy(ecuaciones = e.ecuaciones, iniciales = e.iniciales, t0 = e.t0, t1 = e.t1, evento = e.evento, eventoTerminal = false, metodo = e.metodo ?: actual.metodo))
+        var nueva = actual.copy(ecuaciones = e.ecuaciones, iniciales = e.iniciales, t0 = e.t0, t1 = e.t1, evento = e.evento, eventoTerminal = false, metodo = e.metodo ?: actual.metodo)
+        e.ventana?.let { (a, b, c, d) -> nueva = nueva.copy(xDesde = a, xHasta = b, yDesde = c, yHasta = d) }
+        cambiar(nueva)
     }
+
+    /** El problema del último campo de direcciones calculado (para trazar trayectorias sobre él). */
+    private var ultimoCampo: PlanEdo? = null
+    private val ejecutorTrazo = EjecutorCalculos(viewModelScope)
+    private var observadorTrazo: Job? = null
+
+    /**
+     * Traza la trayectoria por (x, y) sobre el último campo de direcciones (fase 19I): RK45 hacia delante y hacia atrás. Se guardan como mucho
+     * [MAX_TRAYECTORIAS] (la más antigua sale).
+     */
+    fun trazar(x: Double, y: Double) {
+        val plan = ultimoCampo ?: return
+        val c = checkNotNull(plan.campo)
+        _estado.update { it.copy(trazando = true, errorTrazo = null) }
+        val flujo = ejecutorTrazo.lanzar(Trabajo { ctx -> CampoDirecciones.trayectoria(plan.sistema, c.ventana, x, y, c.tiempo, ctx) }, sesion.limites, largo = false)
+        observadorTrazo?.cancel()
+        observadorTrazo = viewModelScope.launch {
+            val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<Trayectoria>
+            _estado.update {
+                when (val r = fin.resultado) {
+                    is Resultado.Exito -> it.copy(trayectorias = (it.trayectorias + r.valor).takeLast(MAX_TRAYECTORIAS), trazando = false)
+                    is Resultado.Fallo -> it.copy(errorTrazo = r.error.mensaje, trazando = false)
+                }
+            }
+        }
+    }
+
+    /** Traza por el punto escrito en el campo «punto» («x, y»); un texto que no son dos números deja el error junto al campo. */
+    fun trazarPuntoEscrito() {
+        val partes = _estado.value.entrada.punto.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }
+        val valores = partes.map { InterpreteRaices.escalar(it, sesion.interprete.contexto) }
+        if (valores.size != 2 || valores.any { it == null }) {
+            _estado.update { it.copy(errorTrazo = "escribe el punto como «x, y», por ejemplo 1, 0.5") }
+            return
+        }
+        trazar(checkNotNull(valores[0]), checkNotNull(valores[1]))
+    }
+
+    fun borrarTrayectorias() = _estado.update { it.copy(trayectorias = emptyList(), errorTrazo = null) }
 
     /** Pone o quita un esquema de la comparativa (como mucho 4). */
     fun alternarEsquema(m: MetodoId) {
@@ -240,6 +355,10 @@ class EdoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewMo
 
     fun cancelar() = ejecutor.cancelar()
 
+    companion object {
+        const val MAX_TRAYECTORIAS = 12
+    }
+
     fun calcular() {
         val entradaCalculo = _estado.value.entrada
         val (plan, fallo) = InterpreteEdo.planear(entradaCalculo, sesion.interprete.contexto)
@@ -249,7 +368,8 @@ class EdoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewMo
             return
         }
         val inicio = System.nanoTime()
-        _estado.update { it.copy(salida = SalidaEdo.Nada, enCurso = true) }
+        ultimoCampo = null
+        _estado.update { it.copy(salida = SalidaEdo.Nada, enCurso = true, trayectorias = emptyList(), errorTrazo = null) }
         val presentacion = AtomicReference<PresentacionEdo?>(null)
         val largo = plan.metodo == MetodoId.EDO_REFINAMIENTO || plan.metodo == MetodoId.EDO_COMPARATIVA
         val flujo = ejecutor.lanzar(
@@ -263,6 +383,7 @@ class EdoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewMo
         observador?.cancel()
         observador = viewModelScope.launch {
             val fin = flujo.first { it is EstadoTrabajo.Terminado } as EstadoTrabajo.Terminado<ConSalidas>
+            if (plan.metodo.esCampo() && fin.resultado is Resultado.Exito) ultimoCampo = plan
             _estado.update {
                 it.copy(salida = SalidaEdo.Terminada(plan.metodo, fin.resultado, (System.nanoTime() - inicio) / 1_000_000L, presentacion.get().takeIf { fin.resultado is Resultado.Exito }, entrada = entradaCalculo), enCurso = false)
             }

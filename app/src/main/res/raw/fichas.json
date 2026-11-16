@@ -1690,6 +1690,50 @@
    }
   },
   {
+   "metodo": "EDO_CAMPO_DIRECCIONES",
+   "idea": "Dibuja la dirección del campo en una malla para ver la forma de todas las soluciones a la vez. En una ecuación y′ = f(t, y), un segmento de pendiente f en cada punto y las isoclinas f = c. En un sistema autónomo x′ = f(x, y), y′ = g(x, y), una flecha en cada punto, las nulclinas (f = 0 y g = 0) y los equilibrios, donde se cortan, clasificados por el linealizado.",
+   "formula": "Jacobiano J = [[f_x, f_y], [g_x, g_y]] en el equilibrio; τ = traza, Δ = det:  Δ < 0 silla;  τ² ≥ 4Δ nodo;  τ² < 4Δ foco;  τ = 0 centro;  estable si τ < 0",
+   "hipotesis": [
+    "f y g derivables cerca del equilibrio (el jacobiano es numérico, centrado)",
+    "los equilibrios se buscan con Newton desde 7 × 7 semillas de la ventana: uno fuera de ella, o con una cuenca diminuta, puede faltar",
+    "un equilibrio hiperbólico (sin valores propios de parte real nula) tiene el mismo tipo que su linealizado (Hartman-Grobman); un centro del linealizado no demuestra un centro del no lineal"
+   ],
+   "convergencia": "Newton converge cuadráticamente a un equilibrio regular; si el jacobiano es singular (equilibrio múltiple) lo hace despacio, no se certifica y el equilibrio se da como no hiperbólico.",
+   "cuando": [
+    "Para ver el comportamiento cualitativo de una ecuación o de un sistema plano antes de resolverlo: dónde atrae, dónde repele y por dónde circulan las soluciones.",
+    "Toca la gráfica para trazar la solución por un punto (RK45 hacia delante y hacia atrás)."
+   ],
+   "referencia": "Strogatz, Nonlinear Dynamics and Chaos (2015), cap. 5 y 6; Boyce y DiPrima, Elementary Differential Equations, §1.1 y cap. 9.",
+   "ejemplo": {
+    "modulo": "edo",
+    "descripcion": "Lotka-Volterra x′ = (2/3)x − (4/3)xy, y′ = xy − y: silla en el origen (λ = 2/3 y −1) y, en (c/d, a/b) = (1; 0,5), un centro del linealizado con λ = ±i·√(2/3).",
+    "campos": {
+     "ecuaciones": "x' = 2/3*x - 4/3*x*y\ny' = x*y - y",
+     "xDesde": "-0.25",
+     "xHasta": "3",
+     "yDesde": "-0.25",
+     "yHasta": "2",
+     "malla": "20",
+     "tiempo": "20"
+    },
+    "esperado": [
+     0.0,
+     0.0,
+     0.6666666666666666,
+     0.0,
+     -1.0,
+     0.0,
+     1.0,
+     0.5,
+     0.0,
+     0.816496580927726,
+     0.0,
+     -0.816496580927726
+    ],
+    "tolerancia": 1e-08
+   }
+  },
+  {
    "metodo": "BVP_DIFERENCIAS",
    "idea": "Problema de contorno lineal y″ = p(t)y′ + q(t)y + r(t): sustituye las derivadas por diferencias centradas en N subintervalos y resuelve el sistema tridiagonal con Thomas.",
    "formula": "(yᵢ₊₁ − 2yᵢ + yᵢ₋₁)/h² = pᵢ(yᵢ₊₁ − yᵢ₋₁)/(2h) + qᵢyᵢ + rᵢ;  Neumann y Robin con puntos fantasma",

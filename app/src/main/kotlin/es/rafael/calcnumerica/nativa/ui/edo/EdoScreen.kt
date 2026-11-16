@@ -23,7 +23,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
 import es.rafael.calcnumerica.core.ode.Integrador
+import es.rafael.calcnumerica.core.ode.PlanoFases
 import es.rafael.calcnumerica.core.ode.SolucionEdo
+import es.rafael.calcnumerica.core.ode.TipoEquilibrio
+import es.rafael.calcnumerica.core.plot.PlotScene
+import es.rafael.calcnumerica.nativa.ui.componentes.cifras
+import kotlin.math.abs
 import es.rafael.calcnumerica.nativa.ui.componentes.TablaComparacion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -87,8 +92,12 @@ fun EdoScreen(onVolver: () -> Unit, viewModel: EdoViewModel = viewModelConSesion
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onVolver = onVolver,
         onAlternarEsquema = viewModel::alternarEsquema,
+        campo = AccionesCampo(viewModel::trazar, viewModel::trazarPuntoEscrito, viewModel::borrarTrayectorias),
     )
 }
+
+/** Lo que se puede hacer sobre el campo de direcciones (fase 19I): trazar por un punto tocado o escrito y borrar las trayectorias. */
+class AccionesCampo(val trazar: (Double, Double) -> Unit, val trazarEscrito: () -> Unit, val borrar: () -> Unit)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -102,6 +111,7 @@ fun EdoContenido(
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
     onAlternarEsquema: (MetodoId) -> Unit = {},
+    campo: AccionesCampo? = null,
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaEdo.ErrorEntrada
@@ -131,13 +141,29 @@ fun EdoContenido(
             TituloParte(ParteFormulario.PROBLEMA)
             campo(R.string.ed_ecuaciones, e.ecuaciones, "ed_ecuaciones", CampoEdo.ECUACIONES, ayuda = stringResource(R.string.ed_ecuaciones_ayuda), lineas = 3) { onEntrada(e.copy(ecuaciones = it)) }
             val estados = estado.estados
-            campo(
-                R.string.ed_iniciales, e.iniciales, "ed_iniciales", CampoEdo.INICIALES,
-                ayuda = if (estados != null) stringResource(R.string.ed_iniciales_estados, estados.joinToString(", ")) else stringResource(R.string.ed_iniciales_ayuda),
-            ) { onEntrada(e.copy(iniciales = it)) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                campo(R.string.ed_t0, e.t0, "ed_t0", CampoEdo.T0, Modifier.weight(1f)) { onEntrada(e.copy(t0 = it)) }
-                campo(R.string.ed_t1, e.t1, "ed_t1", CampoEdo.T1, Modifier.weight(1f)) { onEntrada(e.copy(t1 = it)) }
+            if (e.metodo.esCampo()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    campo(R.string.ed_x_desde, e.xDesde, "ed_x_desde", CampoEdo.X_DESDE, Modifier.weight(1f)) { onEntrada(e.copy(xDesde = it)) }
+                    campo(R.string.ed_x_hasta, e.xHasta, "ed_x_hasta", CampoEdo.X_HASTA, Modifier.weight(1f)) { onEntrada(e.copy(xHasta = it)) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    campo(R.string.ed_y_desde, e.yDesde, "ed_y_desde", CampoEdo.Y_DESDE, Modifier.weight(1f)) { onEntrada(e.copy(yDesde = it)) }
+                    campo(R.string.ed_y_hasta, e.yHasta, "ed_y_hasta", CampoEdo.Y_HASTA, Modifier.weight(1f)) { onEntrada(e.copy(yHasta = it)) }
+                }
+                Text(stringResource(R.string.ed_ventana_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                campo(R.string.ed_malla, e.malla, "ed_malla", CampoEdo.MALLA, ayuda = stringResource(R.string.ed_malla_ayuda)) { onEntrada(e.copy(malla = it)) }
+                // las isoclinas son de una ecuación y el tiempo de un sistema; sin saber cuántos estados hay, se ven los dos
+                if (estados == null || estados.size == 1) campo(R.string.ed_isoclinas, e.isoclinas, "ed_isoclinas", CampoEdo.ISOCLINAS, ayuda = stringResource(R.string.ed_isoclinas_ayuda)) { onEntrada(e.copy(isoclinas = it)) }
+                if (estados == null || estados.size == 2) campo(R.string.ed_tiempo, e.tiempo, "ed_tiempo", CampoEdo.TIEMPO, ayuda = stringResource(R.string.ed_tiempo_ayuda)) { onEntrada(e.copy(tiempo = it)) }
+            } else {
+                campo(
+                    R.string.ed_iniciales, e.iniciales, "ed_iniciales", CampoEdo.INICIALES,
+                    ayuda = if (estados != null) stringResource(R.string.ed_iniciales_estados, estados.joinToString(", ")) else stringResource(R.string.ed_iniciales_ayuda),
+                ) { onEntrada(e.copy(iniciales = it)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    campo(R.string.ed_t0, e.t0, "ed_t0", CampoEdo.T0, Modifier.weight(1f)) { onEntrada(e.copy(t0 = it)) }
+                    campo(R.string.ed_t1, e.t1, "ed_t1", CampoEdo.T1, Modifier.weight(1f)) { onEntrada(e.copy(t1 = it)) }
+                }
             }
             if (e.metodo.esIntegrador()) {
                 campo(R.string.ed_evento, e.evento, "ed_evento", CampoEdo.EVENTO, ayuda = stringResource(R.string.ed_evento_ayuda)) { onEntrada(e.copy(evento = it)) }
@@ -191,7 +217,7 @@ fun EdoContenido(
                 LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ed_progreso"))
                 OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ed_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
             }
-            (estado.salida as? SalidaEdo.Terminada)?.let { Resultados(it, guardar) }
+            (estado.salida as? SalidaEdo.Terminada)?.let { Resultados(it, guardar, estado, campo, { p -> onEntrada(e.copy(punto = p)) }) }
         }
     }
 }
@@ -202,6 +228,7 @@ private fun ayudaDe(m: MetodoId): Int = when (m) {
     MetodoId.EDO_TRAPECIO_ADAPTATIVO, MetodoId.EDO_BDF2_ADAPTATIVO -> R.string.ed_ayuda_implicito_adaptativo
     MetodoId.EDO_REFINAMIENTO -> R.string.ed_ayuda_refinamiento
     MetodoId.EDO_COMPARATIVA -> R.string.ed_ayuda_comparativa
+    MetodoId.EDO_CAMPO_DIRECCIONES -> R.string.ed_ayuda_campo
     MetodoId.EDO_AB2, MetodoId.EDO_AB4 -> R.string.ed_ayuda_adams
     MetodoId.EDO_AB2_AM2, MetodoId.EDO_AB4_AM4 -> R.string.ed_ayuda_pc
     else -> R.string.ed_ayuda_rk
@@ -220,11 +247,23 @@ private fun textoDelError(e: SalidaEdo.ErrorEntrada): String {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?) {
-    val graficos = listOfNotNull(s.presentacion?.escena?.let { R.string.ed_grafica to it }, s.presentacion?.solucion?.takeIf { it.nombres.size >= 2 }?.let { sol -> GraficosEdo.fases(sol, 0, 1)?.let { R.string.ed_fases to it } })
+private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?, estado: EstadoEdo, acciones: AccionesCampo?, onPunto: (String) -> Unit) {
+    val pc = s.presentacion
+    val escenaCampo = remember(pc, estado.trayectorias) {
+        pc?.pendientes?.let { GraficosEdo.pendientes(it, estado.trayectorias) } ?: pc?.fases?.let { GraficosEdo.planoFases(it, estado.trayectorias) }
+    }
+    val graficos = listOfNotNull(
+        s.presentacion?.escena?.let { R.string.ed_grafica to it },
+        s.presentacion?.solucion?.takeIf { it.nombres.size >= 2 }?.let { sol -> GraficosEdo.fases(sol, 0, 1)?.let { R.string.ed_fases to it } },
+        escenaCampo?.let { R.string.ed_campo_grafica to it },
+    )
     val informe = DatosInforme(R.string.mod_edo, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficos)
     ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ed", guardar = guardar, resumirVectores = true, informe = informe)
     val p = s.presentacion ?: return
+    if (escenaCampo != null) {
+        ResultadosCampo(p, escenaCampo, estado, acciones, onPunto)
+        return
+    }
     p.comparativa?.let {
         SeccionResultado(stringResource(R.string.ed_tabla_comparativa)) {
             TablaComparacion(it.comparacion, Modifier.testTag("ed_comparativa"))
@@ -259,6 +298,62 @@ private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?) {
     SeccionResultado(stringResource(R.string.ed_tabla)) {
         TablaTraza(Traza(p.tabla.columnas, List(p.tabla.numFilas) { p.tabla.fila(it) }), Modifier.testTag("ed_tabla"), primeraEntera = false, maxFilas = 60)
     }
+}
+
+/** El campo de direcciones (fase 19I): la gráfica que se toca para trazar, su leyenda, los equilibrios y el trazado por un punto escrito. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ResultadosCampo(p: PresentacionEdo, escena: PlotScene, estado: EstadoEdo, acciones: AccionesCampo?, onPunto: (String) -> Unit) {
+    SeccionResultado(stringResource(R.string.ed_campo_grafica)) {
+        Text(stringResource(R.string.ed_campo_toque), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("ed_campo_leyenda")) {
+            p.pendientes?.isoclinas?.withIndex()?.filter { it.value.xs.isNotEmpty() }?.forEach { (i, c) ->
+                Text(stringResource(R.string.ed_leyenda_isoclina, c.nivel.cifras()), color = Color(Graficos2D.color(i)), fontSize = 13.sp)
+            }
+            p.fases?.let { f ->
+                Text(stringResource(R.string.ed_leyenda_nulclina, PlanoFases.prima(f.nombres[0])).conIndices(), color = Color(GraficosEdo.COLOR_NULCLINA_X), fontSize = 13.sp)
+                Text(stringResource(R.string.ed_leyenda_nulclina, PlanoFases.prima(f.nombres[1])).conIndices(), color = Color(GraficosEdo.COLOR_NULCLINA_Y), fontSize = 13.sp)
+            }
+            if (estado.trayectorias.isNotEmpty()) Text(stringResource(R.string.ed_leyenda_trayectoria), color = Color(GraficosEdo.COLOR_TRAYECTORIA), fontSize = 13.sp)
+        }
+        LinePlot(escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_campo_grafica)), Modifier.testTag("ed_campo"), alto = 300.dp, onTocar = acciones?.trazar)
+        Text(stringResource(R.string.ed_trayectorias, estado.trayectorias.size), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ed_trayectorias"))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CampoTexto(
+                etiqueta = stringResource(R.string.ed_punto), valor = estado.entrada.punto, etiquetaTest = "ed_punto", modifier = Modifier.weight(1f),
+                ayuda = stringResource(R.string.ed_punto_ayuda), alCambiar = onPunto,
+            )
+            OutlinedButton(onClick = { acciones?.trazarEscrito?.invoke() }, enabled = !estado.trazando, modifier = Modifier.testTag("ed_trazar")) { Text(stringResource(R.string.ed_trazar), maxLines = 1) }
+        }
+        if (estado.trazando) Text(stringResource(R.string.ed_trazando), style = MaterialTheme.typography.bodySmall)
+        estado.errorTrazo?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ed_error_trazo")) }
+        if (estado.trayectorias.isNotEmpty()) {
+            TextButton(onClick = { acciones?.borrar?.invoke() }, modifier = Modifier.testTag("ed_borrar_trayectorias")) { Text(stringResource(R.string.ed_borrar_trayectorias)) }
+        }
+    }
+    p.fases?.let { f ->
+        SeccionResultado(stringResource(R.string.ed_equilibrios)) {
+            if (f.equilibrios.isEmpty()) Text(stringResource(R.string.ed_sin_equilibrios), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ed_sin_equilibrios"))
+            for ((k, q) in f.equilibrios.withIndex()) {
+                val lambda = if (q.im1 != 0.0) stringResource(R.string.ed_lambda_complejos, q.re1.cifras(), abs(q.im1).cifras()) else stringResource(R.string.ed_lambda_reales, q.re1.cifras(), q.re2.cifras())
+                Text(
+                    stringResource(R.string.ed_linea_equilibrio, q.x.cifras(), q.y.cifras(), stringResource(q.tipo.nombre()), lambda),
+                    color = Color(GraficosEdo.colorEquilibrio(q.tipo)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ed_equilibrio_$k"),
+                )
+            }
+            if (f.equilibrios.any { it.tipo == TipoEquilibrio.CENTRO }) Text(stringResource(R.string.ed_aviso_centro), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ed_aviso_centro"))
+        }
+    }
+}
+
+private fun TipoEquilibrio.nombre(): Int = when (this) {
+    TipoEquilibrio.NODO_ESTABLE -> R.string.ed_eq_nodo_estable
+    TipoEquilibrio.NODO_INESTABLE -> R.string.ed_eq_nodo_inestable
+    TipoEquilibrio.SILLA -> R.string.ed_eq_silla
+    TipoEquilibrio.FOCO_ESTABLE -> R.string.ed_eq_foco_estable
+    TipoEquilibrio.FOCO_INESTABLE -> R.string.ed_eq_foco_inestable
+    TipoEquilibrio.CENTRO -> R.string.ed_eq_centro
+    TipoEquilibrio.NO_HIPERBOLICO -> R.string.ed_eq_no_hiperbolico
 }
 
 /** El diagrama de fases: un estado frente a otro, con los ejes elegibles. */

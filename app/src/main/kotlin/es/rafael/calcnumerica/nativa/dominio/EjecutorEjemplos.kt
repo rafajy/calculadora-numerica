@@ -155,6 +155,8 @@ object EjecutorEjemplos {
                     paso = c("paso", d.paso), rtol = c("rtol", d.rtol), atol = c("atol", d.atol), puntos = c("puntos", d.puntos), evento = c("evento", d.evento),
                     eventoTerminal = c("eventoTerminal", "${d.eventoTerminal}") == "true", base = c.metodo("base", d.base), niveles = c("niveles", d.niveles),
                     esquemas = ejemplo.campos["esquemas"]?.split(',')?.map { n -> MetodoId.valueOf(n.trim()) } ?: d.esquemas,
+                    xDesde = c("xDesde", d.xDesde), xHasta = c("xHasta", d.xHasta), yDesde = c("yDesde", d.yDesde), yHasta = c("yHasta", d.yHasta),
+                    malla = c("malla", d.malla), isoclinas = c("isoclinas", d.isoclinas), tiempo = c("tiempo", d.tiempo),
                 )
                 plan(InterpreteEdo.planear(e, contexto), metodo).ejecutar(ctx)
             }

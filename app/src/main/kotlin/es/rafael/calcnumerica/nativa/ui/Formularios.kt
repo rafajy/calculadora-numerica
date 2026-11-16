@@ -478,6 +478,14 @@ object Formularios {
         metodo("base", { it.base }) { e, v -> e.copy(base = v) }
         texto("niveles", { it.niveles }) { e, v -> e.copy(niveles = v) }
         metodos("esquemas", { it.esquemas }) { e, v -> e.copy(esquemas = v) }
+        texto("xDesde", { it.xDesde }) { e, v -> e.copy(xDesde = v) }
+        texto("xHasta", { it.xHasta }) { e, v -> e.copy(xHasta = v) }
+        texto("yDesde", { it.yDesde }) { e, v -> e.copy(yDesde = v) }
+        texto("yHasta", { it.yHasta }) { e, v -> e.copy(yHasta = v) }
+        texto("malla", { it.malla }) { e, v -> e.copy(malla = v) }
+        texto("isoclinas", { it.isoclinas }) { e, v -> e.copy(isoclinas = v) }
+        texto("tiempo", { it.tiempo }) { e, v -> e.copy(tiempo = v) }
+        texto("punto", { it.punto }) { e, v -> e.copy(punto = v) }
     }
 
     private val CONDICION = formulario(EntradaCondicion()) {

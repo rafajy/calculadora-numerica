@@ -9,6 +9,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.geometry.Offset
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import es.rafael.calcnumerica.core.common.MetodoId
 import org.junit.Assert.assertTrue
@@ -113,5 +116,37 @@ class EdoUiTest {
         regla.onNodeWithTag("ed_niveles").performScrollTo().performTextReplacement("4")
         resolver("ed_refinamiento")
         regla.onNodeWithTag("ed_refinamiento").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun elPenduloDaSusEquilibriosYAlTocarLaGraficaSeTrazaLaTrayectoria() {
+        // fase 19I
+        abrir()
+        regla.onNodeWithTag("ed_ej_pendulo").performScrollTo().performClick()
+        assertTrue("sin condiciones iniciales ni intervalo", !existe("ed_iniciales") && !existe("ed_t1") && existe("ed_x_desde") && existe("ed_tiempo"))
+        resolver("ed_campo")
+        assertTrue(textoDe("ed_equilibrio_1"), textoDe("ed_equilibrio_1").contains("foco estable"))
+        assertTrue(textoDe("ed_equilibrio_0"), textoDe("ed_equilibrio_0").contains("silla"))
+        assertTrue(textoDe("ed_trayectorias"), textoDe("ed_trayectorias").endsWith("0"))
+        regla.onNodeWithTag("ed_campo").performScrollTo().performTouchInput { click(Offset(width * 0.6f, height * 0.4f)) }
+        regla.waitUntil(30_000) { textoDe("ed_trayectorias").endsWith("1") }
+        // también escribiendo el punto
+        regla.onNodeWithTag("ed_punto").performScrollTo().performTextReplacement("-1, 1")
+        regla.onNodeWithTag("ed_trazar").performScrollTo().performClick()
+        regla.waitUntil(30_000) { textoDe("ed_trayectorias").endsWith("2") }
+        regla.onNodeWithTag("ed_borrar_trayectorias").performScrollTo().performClick()
+        regla.waitUntil(5_000) { textoDe("ed_trayectorias").endsWith("0") }
+    }
+
+    @Test
+    fun lasPendientesDeUnaEcuacionPidenIsoclinasYUnSistemaConTNoSeAdmite() {
+        abrir()
+        regla.onNodeWithTag("ed_ej_pendientes").performScrollTo().performClick()
+        regla.waitUntil(5_000) { existe("ed_isoclinas") && !existe("ed_tiempo") }
+        resolver("ed_campo")
+        regla.onNodeWithTag("ed_campo_leyenda", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("ed_ecuaciones").performScrollTo().performTextReplacement("x' = y\ny' = -x + cos(t)")
+        resolver()
+        assertTrue(existe("ed_error_entrada"))
     }
 }

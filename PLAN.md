@@ -1962,7 +1962,7 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
 10. **La Ayuda no puede iterar en la calculadora** (no hay una función «iterar»): sus dos ejemplos comprueban un punto fijo (cos x = x en 0,7390851332151607) y un ciclo 2 (g(g(c)) = c).
 11. Prueba de diseño: en horizontal la tarjeta del diagrama mide más que la pantalla, y la comprobación vertical se cambió para que un elemento más alto que el marco solo tenga que caber a lo ancho (se recorre desplazando).
 
-### [ ] 19I · Campo de direcciones y puntos de equilibrio (3 h)
+### [x] 19I · Campo de direcciones y puntos de equilibrio (3 h) — hecha el 2026-11-16
 - **En el módulo EDO**:
   - Una ecuación y′ = f(t, y): campo de pendientes e isoclinas f = c.
   - Un sistema autónomo de 2 ecuaciones: campo vectorial, nulclinas y puntos de equilibrio, hallados con el Newton de la 7C desde una malla de semillas.
@@ -1973,6 +1973,36 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
   - Péndulo amortiguado: foco estable.
   - x′ = x, y′ = −y: silla.
   - y′ = y − t: isoclinas rectas y la solución y = t + 1.
+
+**Resultado de la fase 19I**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2135 pruebas en `:core` y 503 en `:app`; lint sin avisos; en dispositivo 370 pruebas en API 37 y 370 en API 24 (4 omitidas, como antes), sin fallos; flujo completo con R8 6/6 en API 37 y 6/6 en API 24 (1 omitida); Basilea 10⁹ en 10,3 s (API 37) y 10,2 s (API 24).
+- **Motor** (`core/ode/CampoDirecciones.kt`), dentro del módulo EDO como un método más («Campo de direcciones y equilibrios»):
+  - **una ecuación y′ = f(t, y)**: el campo de pendientes en una malla de n × n nodos (5 a 60 por eje) y las **isoclinas** f = c que se pidan (hasta 12), trazadas con el marching squares de la 5A sobre 100 × 100 celdas;
+  - **un sistema autónomo de 2 estados** (dos ecuaciones de primer orden, o una de orden 2): el campo vectorial, las **nulclinas** x′ = 0 e y′ = 0 y los **equilibrios**, hallados con el **Newton amortiguado de la 7C desde 7 × 7 semillas** de la ventana. Newton trabaja en las variables normalizadas u = (x − cx)/hx, así que la búsqueda y el jacobiano son los mismos con datos de 1e-8 y de 1e8;
+  - **clasificación** por la traza τ y el determinante Δ del jacobiano (central, de la 7C): silla (Δ < 0), nodo (τ² ≥ 4Δ), foco (τ² < 4Δ), centro (τ = 0 dentro de 1e-7 relativo) y no hiperbólico (Δ = 0, o un Newton sin certificar: jacobiano singular). Estable o inestable por el signo de τ. Valores propios de la fórmula cerrada, sin cancelación;
+  - **avisos**: un centro del linealizado no demuestra un centro del no lineal (Strogatz §6.3); un valor propio nulo no decide; ningún equilibrio en la ventana;
+  - **trayectoria por un punto**: RK45 (rtol 1e-9) hacia delante y hacia atrás; en una ecuación, de borde a borde de la ventana; en un sistema, de −T a T. En los dos casos se detiene con un evento terminal al salir de la ventana ampliada 1,5 veces alrededor de su centro.
+- **Referencias**, todas analíticas:
+  - **Lotka-Volterra** x′ = ax − bxy, y′ = dxy − cy con (a, b, c, d) = (2/3, 4/3, 1, 1): el equilibrio **(c/d, a/b) = (1; 0,5)** a 1e-12, **centro lineal** con λ = ±i√(ac) a 1e-8, y la silla del origen con λ = a y −c. Una trayectoria conserva V = dx − c ln x + by − a ln y a 1e-6;
+  - **péndulo amortiguado** x″ = −sin x − 0,5x′: **foco estable** en 0 (λ = −0,25 ± 0,968i, a 1e-8) y sillas en ±π. La trayectoria desde (1, 0) cae al foco;
+  - **x′ = x, y′ = −y: silla** con λ = 1 y −1; además nodo estable, nodo inestable, foco inestable y centro en sistemas lineales, y x′ = x² (valor propio nulo) como no hiperbólico;
+  - **y′ = y − t: isoclinas rectas** y = t + c (cada vértice a 1e-9) y **la solución por (0, 1) es y = t + 1** (a 1e-7) de t = −2 a t = 2;
+  - las nulclinas de Lotka-Volterra son las cuatro rectas x = 0, y = a/b, y = 0 y x = c/d;
+  - escala 1e-8 y 1e8 (Lotka-Volterra escalada y y′ = (y − t)/s).
+- **Lo que no se da por bueno**: un sistema de 3 o más estados, uno con t (el plano de fases necesita un sistema autónomo), una ventana o una malla inválidas, un campo sin definir en ningún nodo o una trayectoria desde un punto fuera de la ventana o donde f no está definida son errores tipados; la cancelación y el límite de celdas cortan el cálculo con su error.
+- **Gráficas** (`plot/GraficosEdo`): segmentos (pendientes) o flechas (campo) de la misma longitud en pantalla, isoclinas con los colores de siempre, nulclinas naranja y verde azulado, equilibrios con el color de su tipo (verde atrae, rojo repele, morado silla, naranja centro, gris no hiperbólico) y las trayectorias en rojo con su punto de partida.
+- **Interfaz** (módulo EDO, método «Campo de direcciones y equilibrios»): en lugar de condiciones iniciales e intervalo pide la ventana, las flechas por eje, las isoclinas (una ecuación) o el tiempo T (un sistema). Tres ejemplos (pendientes de y′ = y − t, plano de fases de Lotka-Volterra, péndulo amortiguado). **Al tocar la gráfica se traza la solución por ese punto**; también se puede escribir el punto («x, y») y pulsar «Trazar», y borrar las trayectorias. La lista de equilibrios da su posición, su tipo y sus valores propios. Ficha docente con el ejemplo de Lotka-Volterra.
+
+**Decisiones y desviaciones de 19I** (si alguna no te vale, se cambia aquí)
+1. **Un método más del módulo EDO** (`EDO_CAMPO_DIRECCIONES`, nivel Intermedio), no un módulo nuevo, como dice el plan («en el módulo EDO»). La ecuación o el sistema se escriben igual que en los integradores; según cuántos estados haya se dibujan las pendientes (1) o el plano de fases (2).
+2. **El sistema tiene que ser autónomo**, y eso lo decide el analizador mirando el árbol de cada ecuación (si alguna usa t). `SistemaEdo` gana el campo `autonomo`; un sistema construido a mano se da por no autónomo salvo que se diga.
+3. **Equilibrios desde 7 × 7 semillas** en la ventana: uno fuera de ella, o con una cuenca de atracción de Newton diminuta, puede faltar (un aviso lo dice si no se halla ninguno). Dos equilibrios a menos de 1e-6 de la semianchura de la ventana se toman por el mismo.
+4. **Un equilibrio que Newton no certifica** (jacobiano singular: convergencia lineal) se da como **no hiperbólico** y se agrupa con más holgura (1e-3 de la semianchura), porque solo se conoce a ≈ √ε. x′ = x² da un único equilibrio cerca de 0, no varios.
+5. **La trayectoria se detiene al salir de la ventana ampliada 1,5 veces** (un evento terminal sobre máx(|x − cx|/hx, |y − cy|/hy) = 1,5); en un sistema, además, en ±T (20 por omisión). Como mucho se guardan 12 trayectorias (la más antigua sale), y se borran al volver a calcular.
+6. **Las flechas tienen todas la misma longitud** (dan la dirección, no el módulo) medida en fracciones de la ventana, así que con una ventana muy alargada se ven algo inclinadas respecto a la pantalla si la gráfica no tiene la misma proporción.
+7. **Trazar escribiendo el punto** («x, y» y «Trazar»): no lo pedía el plan, pero sin él el trazado no sería accesible con TalkBack ni reproducible con precisión.
+8. **Sin sección de Ayuda nueva**: la explicación está en la ayuda del método, en la ficha docente y en los avisos (la Ayuda es de la calculadora, y aquí no hay nada que escribir en ella).
+9. La prueba de diseño del módulo EDO recorre ahora todos los métodos menos este, que tiene la suya (una ecuación y un sistema, en los tres tamaños).
 
 ### [ ] 19J · Programación lineal y entera (4-5 h)
 - **`opt/ProgramacionLineal`**: símplex de dos fases con la regla de Bland (no cicla) y escalado previo de filas y columnas; **`opt/RamificacionYPoda`** para variables enteras, con límite de nodos y la diferencia entre la mejor solución y la cota a la vista.

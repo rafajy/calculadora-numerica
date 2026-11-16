@@ -6,6 +6,7 @@ import es.rafael.calcnumerica.core.expr.CompiladorReal
 import es.rafael.calcnumerica.core.expr.Contexto
 import es.rafael.calcnumerica.core.expr.FuncionReal
 import es.rafael.calcnumerica.core.expr.Nombres
+import es.rafael.calcnumerica.core.expr.ReferenciasExpresion
 
 /**
  * Lee un sistema de EDO escrito una ecuación por línea (o separadas por «;»), SPEC §13: `y' = -2*t*y`, `y1' = y2`, `x'' = -x - 0.1*x'`
@@ -43,6 +44,7 @@ object ParserSistema {
         }
         val ordenDe = ecuaciones.associate { it.nombre to it.orden }
         val funciones = ArrayList<FuncionReal>()
+        var autonomo = true
         for (e in ecuaciones) {
             // y′, y″… del lado derecho → nombres internos; una derivada que no es un estado es un error claro
             var fallo: String? = null
@@ -57,6 +59,7 @@ object ParserSistema {
                 }
             }
             fallo?.let { return error("línea ${e.linea}: $it") }
+            if (ReferenciasExpresion.usa(derecha, "t") != false) autonomo = false
             when (val c = CompiladorReal.compilar(derecha, listOf("t") + internos, contexto)) {
                 is Analizado.Ok -> funciones.add(c.valor)
                 is Analizado.Error -> return error("línea ${e.linea}: ${c.error.mensaje.replace(Regex("__d(\\d)")) { primas(it.groupValues[1].toInt()) }}")
@@ -75,7 +78,7 @@ object ParserSistema {
             for (i in 0 until n) if (!esUltimo[i]) dy[i] = y[i + 1]
             for (j in ecuaciones.indices) dy[indiceEcuacion[j]] = funciones[j].evaluar(args)
         }
-        return Analizado.Ok(SistemaEdo(visibles, campo))
+        return Analizado.Ok(SistemaEdo(visibles, autonomo, campo))
     }
 
     /**

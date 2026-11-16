@@ -1138,6 +1138,7 @@
     <string name="metodo_edo_bdf2_adaptativo">BDF2 adaptativo</string>
     <string name="metodo_edo_refinamiento">Refinamiento de malla</string>
     <string name="metodo_edo_comparativa">Comparativa de esquemas</string>
+    <string name="metodo_edo_campo_direcciones">Campo de direcciones y equilibrios</string>
     <string name="ed_ej_rigida">Rígida (y′ = −1000y + …)</string>
     <string name="ed_campo_evento">Evento</string>
     <string name="ed_campo_niveles">Niveles</string>
@@ -1160,6 +1161,54 @@
     <string name="ed_fases">Diagrama de fases</string>
     <string name="ed_fases_x">Eje horizontal</string>
     <string name="ed_fases_y">Eje vertical</string>
+    <!-- campo de direcciones y puntos de equilibrio (fase 19I) -->
+    <string name="ed_ej_pendientes">Pendientes y′ = y − t</string>
+    <string name="ed_ej_fases_lotka">Plano de fases de Lotka-Volterra</string>
+    <string name="ed_ej_pendulo">Péndulo amortiguado</string>
+    <string name="ed_ayuda_campo">Una ecuación y′ = f(t, y): campo de pendientes e isoclinas f = c. Un sistema autónomo de 2 estados (o una ecuación de orden 2): campo vectorial, nulclinas y equilibrios clasificados por los valores propios del jacobiano. Toca la gráfica para trazar la solución por ese punto.</string>
+    <string name="ed_campo_x_desde">Eje horizontal desde</string>
+    <string name="ed_campo_x_hasta">Eje horizontal hasta</string>
+    <string name="ed_campo_y_desde">Eje vertical desde</string>
+    <string name="ed_campo_y_hasta">Eje vertical hasta</string>
+    <string name="ed_campo_malla">Flechas por eje</string>
+    <string name="ed_campo_isoclinas">Isoclinas</string>
+    <string name="ed_campo_tiempo">Tiempo de cada trayectoria</string>
+    <string name="ed_campo_punto">Punto</string>
+    <string name="ed_x_desde">Horizontal: desde</string>
+    <string name="ed_x_hasta">hasta</string>
+    <string name="ed_y_desde">Vertical: desde</string>
+    <string name="ed_y_hasta">hasta</string>
+    <string name="ed_ventana_ayuda">La ventana: en una ecuación el eje horizontal es t y el vertical y; en un sistema, el primer estado y el segundo.</string>
+    <string name="ed_malla">Flechas por eje</string>
+    <string name="ed_malla_ayuda">De 5 a 60: el campo se dibuja en una malla de n × n flechas.</string>
+    <string name="ed_isoclinas">Isoclinas f(t, y) = c</string>
+    <string name="ed_isoclinas_ayuda">Los valores de c separados por comas (hasta 12); vacío, ninguna. Sobre la isoclina c todas las soluciones tienen pendiente c.</string>
+    <string name="ed_tiempo">Tiempo de cada trayectoria (T)</string>
+    <string name="ed_tiempo_ayuda">Al tocar un punto se integra de t = −T a t = T (o hasta salir de la ventana).</string>
+    <string name="ed_campo_grafica">Campo de direcciones</string>
+    <string name="ed_campo_toque">Toca la gráfica para trazar la solución que pasa por ese punto (hacia delante y hacia atrás).</string>
+    <string name="ed_leyenda_isoclina">┅ f = %1$s</string>
+    <string name="ed_leyenda_nulclina">┅ %1$s = 0</string>
+    <string name="ed_leyenda_trayectoria">— trayectorias</string>
+    <string name="ed_equilibrios">Puntos de equilibrio</string>
+    <string name="ed_sin_equilibrios">No hay ningún equilibrio en la ventana.</string>
+    <string name="ed_linea_equilibrio">(%1$s, %2$s): %3$s · λ = %4$s</string>
+    <string name="ed_lambda_reales">%1$s y %2$s</string>
+    <string name="ed_lambda_complejos">%1$s ± %2$si</string>
+    <string name="ed_eq_nodo_estable">nodo estable</string>
+    <string name="ed_eq_nodo_inestable">nodo inestable</string>
+    <string name="ed_eq_silla">silla</string>
+    <string name="ed_eq_foco_estable">foco estable</string>
+    <string name="ed_eq_foco_inestable">foco inestable</string>
+    <string name="ed_eq_centro">centro (del linealizado)</string>
+    <string name="ed_eq_no_hiperbolico">no hiperbólico (el linealizado no decide)</string>
+    <string name="ed_aviso_centro">Un centro del sistema linealizado no demuestra un centro del no lineal: los términos de orden superior pueden convertirlo en un foco débil.</string>
+    <string name="ed_punto">Trazar por el punto (x, y)</string>
+    <string name="ed_punto_ayuda">Escribe «x, y» si prefieres no tocar la gráfica.</string>
+    <string name="ed_trazar">Trazar</string>
+    <string name="ed_borrar_trayectorias">Borrar trayectorias</string>
+    <string name="ed_trayectorias">Trayectorias trazadas: %d</string>
+    <string name="ed_trazando">Trazando…</string>
     <!-- Problemas de contorno (fase 11) -->
     <string name="metodo_bvp_disparo">Disparo</string>
     <string name="metodo_bvp_diferencias">Diferencias finitas</string>

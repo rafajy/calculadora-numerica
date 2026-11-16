@@ -13,6 +13,7 @@ import es.rafael.calcnumerica.core.common.Trabajo
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.common.ejecutarProtegido
 import es.rafael.calcnumerica.core.expr.Analizado
+import es.rafael.calcnumerica.core.ode.TipoEquilibrio as V
 import es.rafael.calcnumerica.core.expr.CompiladorReal
 import es.rafael.calcnumerica.core.expr.Interprete
 import es.rafael.calcnumerica.core.expr.ModoAngulo
@@ -699,6 +700,29 @@ class CoreEnDispositivoTest {
         assertTrue(c12.rDesde < 3.0 && 3.0 < c12.rHasta)
         val c24 = b.cambios.first { it.de == 2 && it.a == 4 }
         assertTrue(c24.rDesde < 1 + Math.sqrt(6.0) && 1 + Math.sqrt(6.0) < c24.rHasta)
+    }
+
+    @Test
+    fun elCampoDeDireccionesClasificaLosEquilibriosDeLasReferencias() {
+        // fase 19I: Lotka-Volterra (centro lineal en (c/d, a/b) y silla en el origen), péndulo amortiguado (foco estable y sillas en ±π),
+        // la silla x′ = x, y′ = −y y la solución y = t + 1 de y′ = y − t por (0, 1), en ART
+        val ctx = { ContextoLimitado(Limites.Predeterminados) }
+        fun sis(t: String) = (es.rafael.calcnumerica.core.ode.ParserSistema.analizar(t, es.rafael.calcnumerica.core.expr.Contexto()) as Analizado.Ok).valor
+        val cd = es.rafael.calcnumerica.core.ode.CampoDirecciones
+        val lv = (cd.fases(sis("x' = 2/3*x - 4/3*x*y\ny' = x*y - y"), es.rafael.calcnumerica.core.ode.VentanaPlano(-0.25, 3.0, -0.25, 2.0), 20, ctx()) as Resultado.Exito).valor
+        assertEquals(listOf(V.SILLA, V.CENTRO), lv.equilibrios.map { it.tipo })
+        assertCercano(1.0, lv.equilibrios[1].x, tolRel = 1e-12)
+        assertCercano(0.5, lv.equilibrios[1].y, tolRel = 1e-12)
+        assertCercano(Math.sqrt(2.0 / 3), lv.equilibrios[1].im1, tolRel = 1e-8)
+        val pe = (cd.fases(sis("x'' = -sin(x) - 0.5*x'"), es.rafael.calcnumerica.core.ode.VentanaPlano(-4.0, 4.0, -3.0, 3.0), 20, ctx()) as Resultado.Exito).valor
+        assertEquals(listOf(V.SILLA, V.FOCO_ESTABLE, V.SILLA), pe.equilibrios.map { it.tipo })
+        assertCercano(Math.PI, pe.equilibrios[2].x, tolRel = 1e-12)
+        assertCercano(-0.25, pe.equilibrios[1].re1, tolRel = 1e-8)
+        val si = (cd.fases(sis("x' = x\ny' = -y"), es.rafael.calcnumerica.core.ode.VentanaPlano(-1.0, 1.0, -1.0, 1.0), 20, ctx()) as Resultado.Exito).valor
+        assertEquals(V.SILLA, si.equilibrios.single().tipo)
+        val s1 = sis("y' = y - t")
+        val tr = (cd.trayectoria(s1, es.rafael.calcnumerica.core.ode.VentanaPlano(-2.0, 2.0, -2.0, 3.0), 0.0, 1.0, null, ctx()) as Resultado.Exito).valor
+        for (k in tr.xs.indices) assertCercano(tr.xs[k] + 1, tr.ys[k], tolRel = 1e-7, tolAbs = 1e-7)
     }
 
     @Test

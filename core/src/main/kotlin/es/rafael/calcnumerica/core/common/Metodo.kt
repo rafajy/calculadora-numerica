@@ -654,6 +654,12 @@ enum class MetodoId(
     /** Comparativa de 2 a 4 esquemas sobre el mismo problema. */
     EDO_COMPARATIVA(Area.ODE, Nivel.INTERMEDIO, EDO_BASE + setOf(ParametroId.PASO_H, ParametroId.TOLERANCIA_RELATIVA, ParametroId.ESQUEMAS_EDO)),
 
+    /**
+     * Campo de direcciones: pendientes e isoclinas de y′ = f(t, y), o el plano de fases de un sistema autónomo de 2 ecuaciones con sus nulclinas,
+     * sus equilibrios clasificados y las trayectorias por un punto (fase 19I).
+     */
+    EDO_CAMPO_DIRECCIONES(Area.ODE, Nivel.INTERMEDIO, setOf(ParametroId.ECUACIONES_EDO)),
+
     // ---------- problemas de contorno (fase 11) ----------
     /** Disparo: el parámetro libre en a se ajusta con la secante sobre un PVI integrado con Dormand-Prince. */
     BVP_DISPARO(

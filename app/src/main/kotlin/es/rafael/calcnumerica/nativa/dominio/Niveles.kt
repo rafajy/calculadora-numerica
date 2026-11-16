@@ -61,7 +61,7 @@ object Niveles {
             Modulo.ALGEBRA_DISPERSA to METODOS_DISPERSOS_PUBLICOS,
             Modulo.OPTIMIZACION to METODOS_OPTIMIZACION_PUBLICOS,
             Modulo.INTERPOLACION to METODOS_INTERPOLACION,
-            Modulo.EDO to Integrador.METODOS + listOf(MetodoId.EDO_REFINAMIENTO, MetodoId.EDO_COMPARATIVA),
+            Modulo.EDO to Integrador.METODOS + listOf(MetodoId.EDO_REFINAMIENTO, MetodoId.EDO_COMPARATIVA, MetodoId.EDO_CAMPO_DIRECCIONES),
             Modulo.CONTORNO to METODOS_CONTORNO,
             Modulo.INTEGRALES_MULTIPLES to listOf(MetodoId.MULTI_DOBLE, MetodoId.MULTI_TRIPLE),
             Modulo.GRAFICOS_3D to listOf(MetodoId.GRAF3D_SUPERFICIE, MetodoId.GRAF3D_CURVA),

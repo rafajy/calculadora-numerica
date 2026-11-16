@@ -25,8 +25,11 @@ class EventoEdo(val t: Double, y: DoubleArray, val residuo: Double) {
     override fun toString() = "EventoEdo(t=$t, |g|=$residuo)"
 }
 
-/** Un sistema de primer orden y′ = f(t, y) con sus estados nombrados (`y`, `y′`, `x`…). */
-class SistemaEdo(val nombres: List<String>, val campo: CampoEdo) {
+/**
+ * Un sistema de primer orden y′ = f(t, y) con sus estados nombrados (`y`, `y′`, `x`…). [autonomo]: se sabe que f no depende de t (lo decide
+ * [ParserSistema] mirando las expresiones; un sistema construido a mano se da por no autónomo salvo que se diga).
+ */
+class SistemaEdo(val nombres: List<String>, val autonomo: Boolean = false, val campo: CampoEdo) {
     val dimension: Int get() = nombres.size
     override fun toString() = "SistemaEdo(${nombres.joinToString()})"
 }
