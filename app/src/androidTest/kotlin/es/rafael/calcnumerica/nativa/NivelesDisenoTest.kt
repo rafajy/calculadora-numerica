@@ -19,6 +19,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -105,6 +106,36 @@ class NivelesDisenoTest {
                 Niveles.modulos(n).map { "modulo_${it.name.lowercase()}" } + (if (n != Nivel.AVANZADO) listOf("cat_mas") else emptyList())
             comprobar(etiquetas)
         }
+    }
+
+    /** Fase 20B: la lista compacta (rejilla) con el buscador, y la sección de módulos de Ajustes abierta, caben en los tres tamaños. */
+    @Test
+    fun laListaCompactaYLosModulosDeAjustesCaben() {
+        var compacta by mutableStateOf(true)
+        montar { CatalogoScreen(onVolver = {}, onAbrir = {}, nivel = Nivel.AVANZADO, compacta = compacta, ocultos = setOf(Modulo.EDO)) }
+        comprobar(listOf("cat_buscar", "boton_ayuda", "cat_ocultos") + Niveles.modulos(Nivel.AVANZADO).filter { it != Modulo.EDO }.map { "modulo_${it.name.lowercase()}" })
+        for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
+            ancho = w
+            alto = h
+            regla.waitForIdle()
+            // en la rejilla, dos módulos seguidos no se solapan y cada celda se puede pulsar (48 dp de alto)
+            val r1 = regla.onNodeWithTag("modulo_calculadora").performScrollTo().getUnclippedBoundsInRoot()
+            val r2 = regla.onNodeWithTag("modulo_variables_funciones").performScrollTo().getUnclippedBoundsInRoot()
+            assertTrue("celdas solapadas en ${w}x$h: $r1 $r2", r1.right <= r2.left + 0.5.dp || r1.bottom <= r2.top + 0.5.dp)
+            assertTrue("celda baja en ${w}x$h: $r1", r1.bottom - r1.top >= 47.5.dp)
+        }
+        regla.onNodeWithTag("modulo_edo").assertDoesNotExist()
+        // y la detallada con el mismo buscador
+        compacta = false
+        comprobar(listOf("cat_buscar", "modulo_calculadora", "modulo_raices"))
+    }
+
+    @Test
+    fun losModulosDeAjustesCaben() {
+        montar { AjustesContenido(EstadoAjustes(AjustesApp(modulosOcultos = setOf("EDO")), Proyecto(1, "P", nivel = Nivel.SIMPLE)), AccionesAjustes(), {}) }
+        regla.onNodeWithTag("aj_modulos_abrir").performScrollTo().performClick()
+        comprobar(listOf("aj_lista_detallada", "aj_lista_compacta", "aj_modulos_abrir", "aj_modulos_nota") + Modulo.entries.filter { it != Modulo.CALCULADORA }.map { "aj_modulo_${it.name.lowercase()}" })
+        regla.onNodeWithTag("aj_modulo_calculadora").assertDoesNotExist()
     }
 
     @Test

@@ -94,7 +94,7 @@ class EdoDisenoTest {
                 val donde = "${w}x$h, $m"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
-                val etiquetas = mutableListOf("ed_metodo", "ed_ayuda", "ed_ej_exponencial", "ed_ej_rigida", "ed_ecuaciones", "ed_iniciales", "ed_t0", "ed_t1", "ed_calcular", "tarjeta_resultado_ed")
+                val etiquetas = mutableListOf("ed_metodo", "ed_ayuda", "seccion_ejemplos", "ed_ecuaciones", "ed_iniciales", "ed_t0", "ed_t1", "ed_calcular", "tarjeta_resultado_ed")
                 if (m.pideH()) etiquetas += "ed_paso"
                 if (m.pideTolerancia()) etiquetas += listOf("ed_rtol", "ed_atol")
                 if (Integrador.esAdaptativo(m)) etiquetas += "ed_puntos"

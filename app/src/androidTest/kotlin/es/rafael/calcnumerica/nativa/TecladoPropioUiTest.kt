@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import es.rafael.calcnumerica.nativa.ui.teclado.DisposicionTeclado
@@ -181,5 +182,19 @@ class TecladoPropioUiTest {
         regla.onNodeWithTag("familia_matrices").performClick()
         tecla(FamiliaTeclas.MATRICES, "[[")
         regla.onNodeWithTag("editor_texto").assertTextEquals("det([[")
+    }
+
+    /** Fase 20C: «Todas f(x)» tiene un buscador, que se combina con el grupo elegido. */
+    @Test
+    fun todasFxTieneBuscador() {
+        regla.onNodeWithTag("familia_todas").performClick()
+        regla.onNodeWithTag("paleta_buscar").performTextReplacement("gamma")
+        regla.waitForIdle()
+        assertTrue("al buscar «gamma» sale gamma y no sin", existe("paleta_fn_gamma") && !existe("paleta_fn_sin"))
+        regla.onNodeWithTag("paleta_grupo_trig").performClick()
+        regla.onNodeWithTag("paleta_sin_resultados").assertIsDisplayed()
+        regla.onNodeWithTag("paleta_grupo_todas").performClick()
+        regla.onNodeWithTag("paleta_fn_gamma").performScrollTo().performClick()
+        regla.onNodeWithTag("editor_texto").assertTextEquals("gamma(")
     }
 }

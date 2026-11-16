@@ -390,6 +390,10 @@ object Formularios {
         texto("hasta", { it.hasta }) { e, v -> e.copy(hasta = v) }
         entero("curvaA", { it.curvaA }, { e, v -> e.copy(curvaA = v) })
         entero("curvaB", { it.curvaB }, { e, v -> e.copy(curvaB = v) })
+        texto("xDesde", { it.xDesde }) { e, v -> e.copy(xDesde = v) }
+        texto("xHasta", { it.xHasta }) { e, v -> e.copy(xHasta = v) }
+        texto("yDesde", { it.yDesde }) { e, v -> e.copy(yDesde = v) }
+        texto("yHasta", { it.yHasta }) { e, v -> e.copy(yHasta = v) }
     }
 
     val MATRICES = formulario(EntradaMatrices()) {

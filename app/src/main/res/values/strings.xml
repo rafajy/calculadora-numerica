@@ -169,7 +169,7 @@
     <string name="aj_un_millon">1 millón</string>
     <string name="aj_millones">%1$s millones</string>
     <string name="aj_restablecer">Restablecer tema, escala y límites</string>
-    <string name="aj_restablecer_nota">El teclado, los proyectos y sus datos no se tocan.</string>
+    <string name="aj_restablecer_nota">El teclado, los módulos activados, los proyectos y sus datos no se tocan.</string>
     <string name="ay_titulo">Ayuda</string>
     <string name="ay_abrir">▾</string>
     <string name="ay_cerrar">▴</string>
@@ -842,7 +842,6 @@
     <string name="ss_no_lineales">Sistemas no lineales F(x) = 0 →</string>
     <string name="nl_titulo">Sistemas no lineales</string>
     <string name="nl_ayuda">Resuelve F(x) = 0: escribe las ecuaciones separadas por «;» (vale «lado = lado»), las incógnitas y un punto inicial. El jacobiano se calcula por diferencias centradas. Un residuo pequeño con el jacobiano singular NO certifica una raíz, y el programa lo avisa.</string>
-    <string name="nl_ejemplos">Ejemplos</string>
     <string name="nl_ej_circulo">Círculo y recta</string>
     <string name="nl_ej_rosenbrock">Rosenbrock</string>
     <string name="nl_ej_doble">Raíz doble (aviso)</string>
@@ -886,7 +885,6 @@
     <string name="metodo_opt_comparar">Comparar métodos</string>
     <string name="ot_titulo">Optimización</string>
     <string name="ot_ayuda">Minimiza una función f sin restricciones: de una variable en un intervalo (sección áurea, Brent) o de varias desde un punto inicial. Siempre se trata de un mínimo LOCAL candidato: el programa comprueba el gradiente y la hessiana y nunca afirma que sea el mínimo global.</string>
-    <string name="ot_ejemplos">Ejemplos</string>
     <string name="ot_ej_rosenbrock">Rosenbrock</string>
     <string name="ot_ej_mal_condicionada">Cuadrática mal condicionada</string>
     <string name="ot_ej_dos_pozos">Dos mínimos locales</string>
@@ -1156,7 +1154,6 @@
     <string name="metodo_edo_ab4_am4">Predictor-corrector AB4-AM4</string>
     <string name="ed_titulo">EDO de valor inicial</string>
     <string name="ed_metodo">Método</string>
-    <string name="ed_ejemplos">Ejemplos</string>
     <string name="ed_ej_exponencial">Crecimiento y′ = y</string>
     <string name="ed_ej_oscilador">Oscilador y″ = −y</string>
     <string name="ed_ej_lotka">Lotka-Volterra</string>
@@ -1275,7 +1272,6 @@
     <string name="metodo_bvp_disparo">Disparo</string>
     <string name="metodo_bvp_diferencias">Diferencias finitas</string>
     <string name="ct_titulo">Problemas de contorno</string>
-    <string name="ct_ejemplos">Ejemplos</string>
     <string name="ct_ej_seno">y″ = −y, y(0) = 0, y(π/2) = 1</string>
     <string name="ct_ej_parabola">y″ = 2, y′(0) = 0, y(1) = 1</string>
     <string name="ct_ej_robin">y″ = 0, y(0) = 0, y(1) + y′(1) = 2</string>
@@ -1333,7 +1329,6 @@
     <string name="metodo_multi_monte_carlo">Integral doble o triple por Monte Carlo</string>
     <string name="mu_titulo">Integrales múltiples</string>
     <string name="mu_ayuda">Gauss-Legendre en producto tensorial: se duplican las subdivisiones de cada variable hasta que dos mallas seguidas coinciden a la tolerancia; esa diferencia es el error estimado.</string>
-    <string name="mu_ejemplos">Ejemplos</string>
     <string name="mu_ej_xy">xy en [0, 1]²</string>
     <string name="mu_ej_disco">Disco (polares)</string>
     <string name="mu_ej_piramide">∫₀¹∫₀ˣ∫₀ʸ 1</string>
@@ -1402,7 +1397,6 @@
     <string name="td_titulo">Gráficos 3D</string>
     <string name="td_superficie">Superficie z = f(x, y)</string>
     <string name="td_curva">Curva en el espacio</string>
-    <string name="td_ejemplos">Ejemplos</string>
     <string name="td_ej_ondas">sin(x)·cos(y)</string>
     <string name="td_ej_silla">x² − y²</string>
     <string name="td_ej_helice">Hélice (cos t, sin t, t)</string>
@@ -2439,4 +2433,31 @@
     <string name="lp_grafica_stehfest">f(t) con Stehfest y, discontinua, Talbot</string>
     <string name="lp_grafica_directa">F(s) y, discontinua, la comprobación</string>
     <string name="lp_tabla">Tabla de valores</string>
+    <!-- fase 20B: módulos activables, lista compacta y buscador del catálogo -->
+    <string name="aj_modulos">Módulos</string>
+    <string name="aj_lista_modulos">Lista de módulos</string>
+    <string name="aj_lista_detallada">Detallada</string>
+    <string name="aj_lista_compacta">Compacta</string>
+    <string name="aj_modulos_activos">Activar o desactivar módulos</string>
+    <string name="aj_modulos_todos">Todos activados</string>
+    <string name="aj_modulos_desactivados">Desactivados: %1$d</string>
+    <string name="aj_modulos_nota">Un módulo desactivado no sale en la lista de módulos ni en Buscar; sus datos no se borran. La calculadora no se puede desactivar.</string>
+    <string name="cat_buscar">Buscar un módulo</string>
+    <string name="cat_sin_resultados">Ningún módulo coincide con la búsqueda.</string>
+    <string name="cat_ocultos">Módulos desactivados en Ajustes: %1$d</string>
+    <!-- fase 20C: buscadores de funciones -->
+    <string name="paleta_buscar">Buscar una función</string>
+    <string name="paleta_sin_resultados">Ninguna función coincide con la búsqueda.</string>
+    <string name="vf_buscar_funcion">Buscar en mis funciones</string>
+    <string name="vf_sin_coincidencias">Ninguna función coincide con la búsqueda.</string>
+    <!-- fase 20D: módulos plegables en el modo docente -->
+    <string name="doc_area_n">%1$s (%2$d)</string>
+    <!-- fase 20E: ejemplos plegados -->
+    <string name="ejemplos_n">Ejemplos (%1$d)</string>
+    <!-- fase 20F: intervalo de dibujo en Gráficos 2D -->
+    <string name="gr_intervalo_ayuda">Intervalo de dibujo (opcional). Vacío: ventana automática. Con «x desde» y «x hasta», la función se dibuja solo en ese intervalo.</string>
+    <string name="gr_campo_xdesde">x desde</string>
+    <string name="gr_campo_xhasta">x hasta</string>
+    <string name="gr_campo_ydesde">y desde</string>
+    <string name="gr_campo_yhasta">y hasta</string>
 </resources>

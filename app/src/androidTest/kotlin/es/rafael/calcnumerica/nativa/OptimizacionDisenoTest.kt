@@ -126,7 +126,7 @@ class OptimizacionDisenoTest {
                 val donde = "${w}x$h, $op"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
-                val etiquetas = mutableListOf("ot_operacion", "ot_ej_rosenbrock", "ot_ej_una_variable", "ot_ej_sensibilidad", "ot_funcion", "ot_calcular")
+                val etiquetas = mutableListOf("ot_operacion", "seccion_ejemplos", "ot_funcion", "ot_calcular")
                 if (op != MetodoId.OPT_CLASIFICAR && !esLineal(op)) etiquetas += listOf("ot_tolerancia", "ot_max_iter")
                 etiquetas += if (esUnaVariable(op)) listOf("ot_a", "ot_b") else listOf("ot_variables")
                 if (!esUnaVariable(op) && op != MetodoId.OPT_MULTINICIO && !esLineal(op)) etiquetas += "ot_punto"

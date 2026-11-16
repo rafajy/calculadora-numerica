@@ -70,7 +70,7 @@ class NavegacionUiTest {
         // desde un módulo, la misma barra: a la calculadora de un toque
         regla.onNodeWithTag("barra_calculadora").performClick()
         regla.onNodeWithTag("boton_calcular_arriba").assertIsDisplayed()
-        // y «Volver» en un módulo vuelve a donde se estaba
+        // y «Volver» (en la fila del título) vuelve a donde se estaba
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_derivadas").performScrollTo().performClick()
         regla.onNodeWithTag("boton_volver").performClick()
@@ -118,5 +118,26 @@ class NavegacionUiTest {
         buscar("precio")
         elegir("precio", accion = "Insertar")
         regla.onNodeWithTag("editor_texto").assertTextEquals("precio")
+    }
+
+    /** Fase 20A: el ⋮ de un módulo es el de la calculadora: recientes (en la calculadora), Ajustes, Ayuda y perfil de teclado. */
+    @Test
+    fun elMenuDeUnModuloEsElDeLaCalculadora() {
+        regla.onNodeWithTag("boton_modulos").performClick()
+        regla.onNodeWithTag("modulo_raices").performScrollTo().performClick()
+        regla.onNodeWithTag("boton_perfil").performClick()
+        regla.onNodeWithTag("perfil_algebra").performClick()
+        regla.waitUntil(5_000) { sesion.ajustes.value.perfilTeclado == "ALGEBRA" }
+        regla.onNodeWithTag("pantalla_raices").assertIsDisplayed()
+        regla.onNodeWithTag("boton_perfil").performClick()
+        regla.onNodeWithTag("menu_ayuda").performClick()
+        regla.onNodeWithTag("pantalla_ayuda").assertIsDisplayed()
+        regla.onNodeWithTag("boton_perfil").performClick()
+        regla.onNodeWithTag("menu_ajustes").performClick()
+        regla.onNodeWithTag("pantalla_ajustes").assertIsDisplayed()
+        regla.onNodeWithTag("boton_perfil").performClick()
+        regla.onNodeWithTag("menu_recientes").performClick()
+        regla.onNodeWithTag("panel_recientes").assertIsDisplayed()
+        regla.onNodeWithTag("boton_calcular_arriba").assertExists()
     }
 }

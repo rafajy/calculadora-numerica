@@ -2175,6 +2175,119 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
 3. **Nivel Intermedio**, como la robusta y Levenberg-Marquardt. Los coeficientes se llaman a1…am (como en el plan); la tabla de coeficientes conserva la columna k desde 0, como la del ajuste no lineal.
 4. **Límite honrado**: una base que en los datos es solo ruido de redondeo sin ser 0 exacto (`sin(pi*x)` en x enteros, ≈ 1e-16) no se puede distinguir de una base pequeña de verdad: al escalar las columnas es una columna más y su coeficiente sale enorme (más de 1e10), pero su error estándar es del mismo orden y lo delata (hay una prueba que lo documenta). Solo el 0 exacto se detecta.
 
+## Fase 20 · Correcciones (pedidas el 2026-11-16, `correcciones.txt`)
+Siete peticiones en siete subfases, unas 10–12 h más la verificación desde cero. Sin cambios de arquitectura ni librerías nuevas; los ajustes nuevos van en la tabla `ajustes` (clave/valor, sin migración de Room).
+
+### [x] 20A · Barra superior única (1,5-2 h) — hecha el 2026-11-16
+- **La misma barra en todas las pantallas**, igual que la de la calculadora: Calculadora · Variables · Funciones · Módulos · Buscar · nivel · ⋮. El menú ⋮ es el mismo en todas: resultados recientes (abre la calculadora con los recientes), Ajustes, Ayuda y los perfiles de teclado.
+- **«Volver» sale de la barra de iconos** y pasa a la fila del título de cada módulo, como una flecha ← delante del título (el Atrás de Android sigue igual).
+- **Pruebas**: la barra tiene los mismos botones, en el mismo orden, en la calculadora y en cada pantalla (prueba que recorre todas las rutas); el ⋮ de un módulo abre los recientes en la calculadora y cambia el perfil de teclado; diseño en los tres tamaños.
+
+
+**Resultado de la fase 20A**
+- Verificado desde cero (con toda la fase 20): JVM 2206 pruebas en `:core` y 526 en `:app`; lint sin avisos; en dispositivo 390 en API 37 y 390 en API 24 (4 omitidas), sin fallos; flujo completo con R8 6/6 y 6/6 (1 omitida); Basilea 10⁹ en 10,4 s y 10,5 s
+- **Una sola barra** (`BarraApp`, sin parámetros de pantalla): seis secciones y el ⋮ con resultados recientes, Ajustes, Ayuda y los perfiles de teclado, igual en la calculadora y en todos los módulos (mismo sitio y tamaño de cada botón: la cabecera de los módulos deja ahora el mismo margen de 8 dp que la calculadora).
+- **«Recientes» desde un módulo** abre la calculadora con su panel de recientes (`SesionCalculo.pedirRecientes`); el perfil de teclado se cambia desde cualquier pantalla (es un ajuste de la app).
+- **«Volver»** es una flecha ← de 48 dp delante del título del módulo (misma etiqueta de prueba `boton_volver`).
+- **Pruebas nuevas**: `BarraDisenoTest` (+1: la barra de un módulo es la de la calculadora, botón a botón, en los tres tamaños; «Volver» y el título caben sin solaparse) y `NavegacionUiTest` (+1: el ⋮ de Raíces cambia el perfil, abre la Ayuda, los Ajustes y los recientes en la calculadora).
+
+**Decisiones y desviaciones de 20A** (si alguna no te vale, se cambia aquí)
+1. **«Volver» sigue existiendo**, pero en la fila del título: la barra de iconos es idéntica a la de la calculadora (que no tiene «Volver»), y en los módulos hace falta una forma visible de volver además del gesto de Android.
+2. **Los perfiles de teclado están en el ⋮ de todas las pantallas**, como en la calculadora, aunque solo afectan al teclado de la calculadora y de los campos.
+
+### [x] 20B · Catálogo: buscador, vista compacta y módulos activables (2,5-3 h) — hecha el 2026-11-16
+- **Buscador al comienzo de la lista de módulos**: filtra por nombre y descripción, sin distinguir mayúsculas ni tildes.
+- **Ajustes → Módulos**: un interruptor por módulo (todos activados por omisión; la calculadora no se puede desactivar). Un módulo desactivado no sale en el catálogo ni en Buscar. Se guarda en los ajustes de la app.
+- **Ajustes → Lista de módulos**: «Detallada» (como ahora: nombre y descripción) o «Compacta» (solo los nombres, en una rejilla de 2 columnas, 3 si cabe).
+- **Pruebas**: filtro (tildes, mayúsculas, sin resultados); desactivar oculta en catálogo y Buscar y reactivar lo devuelve; la calculadora no tiene interruptor; ida y vuelta de los ajustes; diseño de las dos vistas en los tres tamaños.
+
+
+**Resultado de la fase 20B**
+- Verificado desde cero (con toda la fase 20): JVM 2206 pruebas en `:core` y 526 en `:app`; lint sin avisos; en dispositivo 390 en API 37 y 390 en API 24 (4 omitidas), sin fallos; flujo completo con R8 6/6 y 6/6 (1 omitida); Basilea 10⁹ en 10,4 s y 10,5 s
+- **Buscador** al comienzo del catálogo (`ListaModulos.visibles`): cada palabra debe aparecer en el nombre o la descripción, sin mayúsculas ni tildes. Mientras se busca se ocultan el selector de nivel y los botones, y si no hay ninguno lo dice.
+- **Ajustes → Módulos**: «Lista de módulos» Detallada o Compacta (rejilla de 2 columnas, 3 desde 480 dp, celdas de 48 dp como mínimo) y «Activar o desactivar módulos», plegable, con un interruptor por módulo agrupado por nivel. Se guardan en la tabla `ajustes` (`modulos_ocultos`, `catalogo`); un nombre desconocido o la calculadora se ignoran al leer. «Restablecer» no los toca.
+- **Un módulo desactivado** no sale en el catálogo ni en Buscar (ni sus métodos); el catálogo dice cuántos hay desactivados.
+- **Pruebas nuevas**: JVM `ListaModulosTest` (5); en dispositivo `NivelesDisenoTest` (+2: rejilla compacta y sección de módulos de Ajustes en los tres tamaños) y `AjustesAyudaUiTest` (+1: desactivar, compacta, buscador del catálogo, Buscar y reactivar).
+
+**Decisiones y desviaciones de 20B** (si alguna no te vale, se cambia aquí)
+1. **La calculadora no se puede desactivar** (es la pantalla principal). Los botones Variables y Funciones de la barra siguen aunque se desactive «Variables y funciones».
+2. **Desactivar no borra nada** y vale para todos los proyectos (es un ajuste de la app, no del proyecto, a diferencia del nivel de uso).
+3. **La Ayuda sigue describiendo todos los módulos**, también los desactivados.
+
+### [x] 20C · Buscador en las listas de funciones (1 h) — hecha el 2026-11-16
+- **Campo de búsqueda** en «Todas f(x)» (nombre, firma y descripción; se combina con el grupo elegido) y en la lista de funciones del usuario (pestaña Funciones).
+- **Pruebas**: filtro y «sin resultados» en las dos; el teclado de la app escribe en el buscador.
+
+
+**Resultado de la fase 20C**
+- Verificado desde cero (con toda la fase 20): JVM 2206 pruebas en `:core` y 526 en `:app`; lint sin avisos; en dispositivo 390 en API 37 y 390 en API 24 (4 omitidas), sin fallos; flujo completo con R8 6/6 y 6/6 (1 omitida); Basilea 10⁹ en 10,4 s y 10,5 s
+- **«Todas f(x)»**: campo «Buscar una función» (nombre, firma, descripción y grupo), que se combina con el grupo elegido; los grupos sin coincidencias no salen.
+- **Funciones del usuario**: campo «Buscar en mis funciones» (nombre, parámetros y cuerpo) encima de la lista.
+- **Pruebas nuevas**: JVM `BusquedaFuncionesTest` (2); en dispositivo `TecladoPropioUiTest` (+1) y `VariablesUiTest` (+1).
+
+**Decisiones y desviaciones de 20C** (si alguna no te vale, se cambia aquí)
+1. **«Lista de funciones» = las dos**: «Todas f(x)» (las del lenguaje) y la pestaña Funciones (las tuyas).
+2. **En «Todas f(x)» se escribe con el teclado de Android**, como en Buscar: el de la app quedaría tapado por ese diálogo a pantalla completa (lo detectó una prueba). En la lista de funciones y en el catálogo se usa el teclado elegido en Ajustes.
+
+### [x] 20D · Modo docente plegado por módulos (1 h) — hecha el 2026-11-16
+- **Cada módulo (área) es una cabecera que se abre y se cierra** con sus métodos dentro, y empiezan cerradas: la lista inicial son solo los módulos, con el número de fichas de cada uno. Al buscar, se abren los que tienen coincidencias.
+- **Pruebas**: lista inicial cerrada; abrir y cerrar; la búsqueda abre los grupos que coinciden.
+
+
+**Resultado de la fase 20D**
+- Verificado desde cero (con toda la fase 20): JVM 2206 pruebas en `:core` y 526 en `:app`; lint sin avisos; en dispositivo 390 en API 37 y 390 en API 24 (4 omitidas), sin fallos; flujo completo con R8 6/6 y 6/6 (1 omitida); Basilea 10⁹ en 10,4 s y 10,5 s
+- **La lista del modo docente son los módulos** («Raíces de ecuaciones (N)», con su número de fichas), cerrados; un toque abre o cierra cada uno (`EstadoDocente.abiertas`, que se conserva al volver de una ficha). Al buscar se ven abiertos los que coinciden.
+- **Pruebas nuevas**: JVM `DocenteViewModelTest` (+1); en dispositivo `DocenteUiTest` (+1) y `DocenteDisenoTest` (lista cerrada y con un módulo abierto).
+
+**Decisiones y desviaciones de 20D** (si alguna no te vale, se cambia aquí)
+1. **Los grupos son las áreas de las fichas** (Raíces, Derivadas, Integración…), que coinciden con los módulos salvo en los transversales (por ejemplo, «Común» reúne el explorador y las comparaciones).
+
+### [x] 20E · Ejemplos al final del formulario y plegados (1,5 h) — hecha el 2026-11-16
+- **Los módulos con varios ejemplos** (Optimización, Sistemas no lineales, Integrales múltiples, EDO, Problemas de contorno y Gráficos 3D) los llevan en una sección «Ejemplos (N)» plegable (cerrada al empezar), después del formulario y del botón Calcular, no al comienzo. Los de un solo ejemplo ya tienen su botón «Ejemplo» junto a Calcular y no cambian.
+- **Pruebas**: en cada uno de los seis, lo primero de la pantalla es la ayuda y el formulario, no los ejemplos; abrir la sección y elegir un ejemplo rellena el formulario; diseño en los tres tamaños.
+
+
+**Resultado de la fase 20E**
+- Verificado desde cero (con toda la fase 20): JVM 2206 pruebas en `:core` y 526 en `:app`; lint sin avisos; en dispositivo 390 en API 37 y 390 en API 24 (4 omitidas), sin fallos; flujo completo con R8 6/6 y 6/6 (1 omitida); Basilea 10⁹ en 10,4 s y 10,5 s
+- **Sección «Ejemplos (N)»** (`SeccionEjemplos`), plegable y cerrada al empezar, después del botón Calcular y antes del resultado, en Optimización, Sistemas no lineales, Integrales múltiples, EDO, Problemas de contorno y Gráficos 3D. Lo primero de esas pantallas es ahora su ayuda y el formulario.
+- **Pruebas nuevas**: `EjemplosPlegadosTest` (los seis módulos: sección cerrada, debajo de Calcular, y elegir un ejemplo rellena el formulario); las pruebas de uso de esos seis módulos eligen los ejemplos con `elegirEjemplo` (abre la sección si hace falta) y las de diseño comprueban la sección cerrada en los tres tamaños.
+
+**Decisiones y desviaciones de 20E** (si alguna no te vale, se cambia aquí)
+1. **Los módulos con un solo ejemplo no cambian**: su botón «Ejemplo» ya está junto a Calcular, no al comienzo.
+2. **La sección se queda abierta** después de elegir un ejemplo, para probar otro sin volver a abrirla.
+
+### [x] 20F · Intervalo de dibujo en Gráficos 2D (2 h) — hecha el 2026-11-16
+- **Campos «x desde» y «x hasta»** en cartesianas, implícitas y contorno, y **«y desde» e «y hasta»** opcionales. Vacíos, la ventana es la automática de ahora. Con x desde/hasta, la función se dibuja solo en ese intervalo: es la ventana inicial y «Ajustar» vuelve a ella. Con y desde/hasta, la ventana vertical es esa en lugar de la ajustada.
+- **Pruebas**: el muestreo no sale de [a, b] aunque se aleje la vista; «Ajustar» vuelve al intervalo; errores claros (a ≥ b, no numérico, solo uno de los dos); escala 1e-8 y 1e8 en el intervalo; diseño en los tres tamaños.
+
+
+**Resultado de la fase 20F**
+- Verificado desde cero (con toda la fase 20): JVM 2206 pruebas en `:core` y 526 en `:app`; lint sin avisos; en dispositivo 390 en API 37 y 390 en API 24 (4 omitidas), sin fallos; flujo completo con R8 6/6 y 6/6 (1 omitida); Basilea 10⁹ en 10,4 s y 10,5 s
+- **Campos «x desde», «x hasta», «y desde» e «y hasta»** en cartesianas, implícitas y contorno (admiten expresiones: `-2*pi`), con una línea que explica que son opcionales. Se guardan con el formulario.
+- **Con x desde/hasta** la función se muestrea solo en ese intervalo, también al alejar la vista o desplazarla; es la ventana inicial y la de «Ajustar». Con y desde/hasta, la ventana vertical es esa; en implícitas y contorno, además, solo se dibuja la región pedida.
+- **Errores en su campo**: falta uno de los dos, no es un número, o «hasta» ≤ «desde».
+- **Pruebas nuevas**: JVM `GraficosViewModelTest` (+3: el intervalo limita el muestreo al alejar y «Ajustar» vuelve a él, con escala 1e-8 y 1e8; la ventana vertical y la región de una implícita; la validación); en dispositivo `GraficosUiTest` (+1) y `GraficosDisenoTest` (los cuatro campos en los tres tamaños y los tres tipos).
+
+**Decisiones y desviaciones de 20F** (si alguna no te vale, se cambia aquí)
+1. **El intervalo de x es el dominio del dibujo**, no solo la ventana inicial: fuera de él no se dibuja la función aunque se aleje la vista. La ventana inicial muestra exactamente [desde, hasta], sin margen.
+2. **En paramétricas y polares** no hay campos nuevos: manda el intervalo de t, que ya existía.
+
+### [x] 20G · Prompt general para crear apps con Claude Code (0,5-1 h) — hecha el 2026-11-16
+- Un prompt para pedir a Claude un prompt de partida para cualquier APK. Ese prompt de partida genera `SPEC.md`, `CLAUDE.md` y `PLAN.md` con el mismo flujo de este proyecto:
+  - fases con estimación y pruebas primero;
+  - «Siguiente etapa», verificación desde cero y «Qué probar en el móvil»;
+  - preguntar solo las decisiones de funcionalidad;
+  - instalar la APK en el móvil por `adb` desde Claude Code;
+  - la custodia del keystore.
+- Archivo `~/Documentos/prompt-general-apk.md` (fuera del repositorio: no es parte de la app).
+
+
+**Resultado de la fase 20G**
+- `~/Documentos/prompt-general-apk.md`:
+  - cómo se usa en tres pasos;
+  - el bloque para pegar en Claude: preguntas solo de funcionalidad, con la recomendada marcada, y después el prompt de arranque. Ese prompt pide preparar el entorno, escribir `SPEC.md`, `CLAUDE.md` y `PLAN.md` y seguir el flujo de «Siguiente etapa», «instala la apk», «commit» e «incorpora las correcciones», con los valores técnicos por omisión y las normas de este proyecto;
+  - un ejemplo con una calculadora como esta.
+
 ---
 
 ## Riesgos técnicos

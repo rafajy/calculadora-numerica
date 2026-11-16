@@ -43,22 +43,22 @@ class MultiplesUiTest {
     @Test
     fun laBolaEnEsfericasYLaTripleConLimitesVariables() {
         abrir()
-        regla.onNodeWithTag("mu_ej_bola").performScrollTo().performClick()
+        regla.elegirEjemplo("mu_ej_bola")
         assertTrue(existe("mu_inf_2") && existe("mu_jacobiano"))
         assertEquals(4 * Math.PI / 3, integrar(), 1e-9)
         regla.onNodeWithTag("mu_mallas").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("mu_ej_piramide").performScrollTo().performClick()
+        regla.elegirEjemplo("mu_ej_piramide")
         assertEquals(1.0 / 6, integrar(), 1e-12)
     }
 
     @Test
     fun elDiscoEnPolaresConUnIntegrandoEnXYYLaDobleEnCartesianas() {
         abrir()
-        regla.onNodeWithTag("mu_ej_disco").performScrollTo().performClick()
+        regla.elegirEjemplo("mu_ej_disco")
         assertTrue(!existe("mu_inf_2"))
         regla.onNodeWithTag("mu_integrando").performScrollTo().performTextReplacement("x^2 + y^2")
         assertEquals(Math.PI / 2, integrar(), 1e-9)
-        regla.onNodeWithTag("mu_ej_xy").performScrollTo().performClick()
+        regla.elegirEjemplo("mu_ej_xy")
         assertEquals(0.25, integrar(), 1e-14)
     }
 
@@ -66,7 +66,7 @@ class MultiplesUiTest {
     fun laBolaPorMonteCarloYPorHalton() {
         // fase 19F: el método «Monte Carlo» con su N, su semilla y los puntos de Halton
         abrir()
-        regla.onNodeWithTag("mu_ej_bola").performScrollTo().performClick()
+        regla.elegirEjemplo("mu_ej_bola")
         regla.onNodeWithTag("mu_metodo_monte_carlo").performScrollTo().performClick()
         assertTrue(existe("mu_muestras") && existe("mu_semilla") && !existe("mu_puntos_5"))
         regla.onNodeWithTag("mu_muestras").performScrollTo().performTextReplacement("20000")

@@ -60,7 +60,9 @@ fun BusquedaScreen(onVolver: () -> Unit, onAbrir: (String) -> Unit, onInsertar: 
     val definiciones by app.sesion.definiciones.collectAsState()
     val res = LocalResources.current
     val ayuda = remember(res) { Ayuda.cargar(res) }
-    val indice = remember(res, ayuda, definiciones) { IndiceBusqueda.construir(res::getString, ayuda, definiciones) }
+    val ajustes by app.sesion.ajustes.collectAsState()
+    val ocultos = ajustes.ocultos
+    val indice = remember(res, ayuda, definiciones, ocultos) { IndiceBusqueda.construir(res::getString, ayuda, definiciones, ocultos) }
     BusquedaContenido(indice, onVolver, onAbrir, onInsertar)
 }
 

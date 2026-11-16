@@ -151,6 +151,67 @@ class GraficosViewModelTest {
         assertEquals(1.0, d.max(), 1e-6)
     }
 
+    /** Fase 20F: con «x desde» y «x hasta» la función se dibuja solo en ese intervalo, que es la ventana inicial y la de «Ajustar». */
+    @Test
+    fun `el intervalo de x limita el dibujo y es la ventana inicial`() {
+        val v = vm().con(EntradaGraficos(curvas = listOf("sin(x)", "x/4"), xDesde = "0", xHasta = "2*pi"))
+        assertNull(v.estado.value.error)
+        val vista = v.estado.value.vista
+        assertEquals(0.0, vista.xMin, 1e-12)
+        assertEquals(2 * Math.PI, vista.xMax, 1e-12)
+        // al alejarse, la curva no sale de [0, 2π]
+        v.zoom(1.0 / 8)
+        for (p in lineas(v)) {
+            val xs = p.xs.filter { it.isFinite() }
+            assertTrue(xs.min() >= 0.0 && xs.max() <= 2 * Math.PI, "la curva sale del intervalo: ${xs.min()}…${xs.max()}")
+            assertEquals(0.0, xs.min(), 1e-9)
+            assertEquals(2 * Math.PI, xs.max(), 1e-9)
+        }
+        // «Ajustar» vuelve al intervalo
+        v.ajustar()
+        assertEquals(vista, v.estado.value.vista)
+        // escala 1e-8 y 1e8 en el intervalo
+        for (e in listOf(1e-8, 1e8)) {
+            val w = vm().con(EntradaGraficos(curvas = listOf("x^2"), xDesde = "${-3 * e}", xHasta = "${2 * e}"))
+            assertEquals(-3 * e, w.estado.value.vista.xMin, 1e-12 * e)
+            assertEquals(2 * e, w.estado.value.vista.xMax, 1e-12 * e)
+            val ys = lineas(w).single().ys.filter { it.isFinite() }
+            assertEquals(9 * e * e, ys.max(), 1e-6 * e * e)
+            assertTrue(w.estado.value.vista.yMax >= 9 * e * e)
+        }
+    }
+
+    @Test
+    fun `el intervalo de y fija la ventana vertical`() {
+        val v = vm().con(EntradaGraficos(curvas = listOf("x^3"), xDesde = "-2", xHasta = "2", yDesde = "-1", yHasta = "3"))
+        val vista = v.estado.value.vista
+        assertEquals(-2.0, vista.xMin, 1e-12); assertEquals(2.0, vista.xMax, 1e-12)
+        assertEquals(-1.0, vista.yMin, 1e-12); assertEquals(3.0, vista.yMax, 1e-12)
+        // en implícitas y contorno, la región dibujada es la de los intervalos
+        val c = vm().con(EntradaGraficos(modo = ModoGrafico.IMPLICITAS, curvas = listOf("x^2+y^2=4"), xDesde = "0", xHasta = "3", yDesde = "0", yHasta = "3"))
+        assertNull(c.estado.value.error)
+        c.zoom(1.0 / 4)
+        val p = lineas(c).single()
+        var n = 0
+        for (i in p.xs.indices) if (p.xs[i].isFinite()) {
+            assertTrue(p.xs[i] >= -1e-9 && p.ys[i] >= -1e-9, "punto fuera del cuadrante: ${p.xs[i]}, ${p.ys[i]}")
+            n++
+        }
+        assertTrue(n > 10)
+    }
+
+    @Test
+    fun `los intervalos de dibujo se validan`() {
+        assertEquals(CampoGrafico.X_HASTA, vm().con(EntradaGraficos(curvas = listOf("x"), xDesde = "3", xHasta = "1")).estado.value.error!!.campo)
+        assertEquals(ErrorGraficos(CampoGrafico.X_HASTA, 0, Motivo.Falta), vm().con(EntradaGraficos(curvas = listOf("x"), xDesde = "1")).estado.value.error)
+        assertEquals(ErrorGraficos(CampoGrafico.X_DESDE, 0, Motivo.Falta), vm().con(EntradaGraficos(curvas = listOf("x"), xHasta = "1")).estado.value.error)
+        assertEquals(ErrorGraficos(CampoGrafico.Y_DESDE, 0, Motivo.NoEsNumero), vm().con(EntradaGraficos(curvas = listOf("x"), yDesde = "abc", yHasta = "1")).estado.value.error)
+        assertEquals(CampoGrafico.Y_HASTA, vm().con(EntradaGraficos(curvas = listOf("x"), yDesde = "2", yHasta = "2")).estado.value.error!!.campo)
+        // vacíos: la ventana automática de siempre
+        val auto = vm().con(EntradaGraficos(curvas = listOf("sin(x)")))
+        assertEquals(-10.0, auto.estado.value.vista.xMin, 1e-12)
+    }
+
     @Test
     fun `el intervalo de t se valida`() {
         val v = vm().con(EntradaGraficos(modo = ModoGrafico.PARAMETRICAS, xt = "t", yt = "t", tMin = "3", tMax = "1"))

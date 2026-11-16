@@ -187,6 +187,12 @@ fun AppNav(navController: NavHostController = rememberNavController()) {
             nivel = { n -> alcance.launch { app.sesion.cambiarNivel(n) } },
             ajustes = { abrir(Rutas.AJUSTES) },
             radianes = { alcance.launch { app.sesion.cambiarModoAngulo(ModoAngulo.RADIANES) } },
+            recientes = {
+                app.sesion.pedirRecientes()
+                abrir(Rutas.CALCULADORA)
+            },
+            ayuda = { navController.navigate(Rutas.AYUDA) { launchSingleTop = true } },
+            perfil = { p -> alcance.launch { app.sesion.cambiarAjustes { it.copy(perfilTeclado = p.name) } } },
         )
     }
     val actual by navController.currentBackStackEntryAsState()
@@ -210,6 +216,7 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
             )
         }
         composable(Rutas.CATALOGO) {
+            val ajustes by app.sesion.ajustes.collectAsState()
             CatalogoScreen(
                 proyectoActivo = proyecto,
                 nivel = LocalNivel.current,
@@ -218,6 +225,8 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
                 onAbrir = abrir,
                 onAyuda = { navController.navigate(Rutas.AYUDA) },
                 onAjustes = { navController.navigate(Rutas.AJUSTES) },
+                ocultos = ajustes.ocultos,
+                compacta = ajustes.catalogoCompacto,
             )
         }
         composable(Rutas.AJUSTES) {

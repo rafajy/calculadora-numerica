@@ -48,6 +48,13 @@ import es.rafael.calcnumerica.nativa.dominio.nombreRes
 import es.rafael.calcnumerica.nativa.ui.LocalEscalaAplicada
 import es.rafael.calcnumerica.nativa.ui.SelectorNivel
 import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import es.rafael.calcnumerica.nativa.dominio.Modulo
+import es.rafael.calcnumerica.nativa.dominio.desactivable
 import kotlin.math.roundToInt
 
 @Composable
@@ -55,7 +62,7 @@ fun AjustesScreen(onVolver: () -> Unit, viewModel: AjustesViewModel = viewModelC
     val estado by viewModel.estado.collectAsState()
     AjustesContenido(
         estado = estado,
-        acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato, viewModel::tecladoAlternativo, viewModel::tamanoAlternativas, viewModel::tecladoAppEnModulos),
+        acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato, viewModel::tecladoAlternativo, viewModel::tamanoAlternativas, viewModel::tecladoAppEnModulos, viewModel::moduloActivo, viewModel::catalogoCompacto),
         onVolver = onVolver,
     )
 }
@@ -71,6 +78,10 @@ class AccionesAjustes(
     val onTecladoAlternativo: (Boolean) -> Unit = {},
     val onTamanoAlternativas: (TamanoAlternativas) -> Unit = {},
     val onTecladoAppEnModulos: (Boolean) -> Unit = {},
+    /** Fase 20B: activa (true) o desactiva un módulo. */
+    val onModuloActivo: (Modulo, Boolean) -> Unit = { _, _ -> },
+    /** Fase 20B: lista de módulos compacta (true) o detallada. */
+    val onCatalogoCompacto: (Boolean) -> Unit = {},
 )
 
 /** Ajustes (SPEC §2): nivel de uso del proyecto, tema, escala de la interfaz, formato de los números y límites de cada cálculo. */
@@ -98,6 +109,20 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
                     else stringResource(R.string.cat_mas_en, stringResource(Nivel.entries[estado.proyecto.nivel.ordinal + 1].nombreRes()), siguientes.map { stringResource(it.nombre) }.joinToString(", ")),
                 "aj_nivel_nota",
             )
+            HorizontalDivider()
+
+            // módulos (fase 20B): cómo se ve la lista y cuáles salen
+            Titulo(stringResource(R.string.aj_modulos))
+            Text(stringResource(R.string.aj_lista_modulos), style = MaterialTheme.typography.labelLarge)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_lista_modulos")) {
+                for ((i, compacta) in listOf(false, true).withIndex()) {
+                    SegmentedButton(
+                        selected = a.catalogoCompacto == compacta, onClick = { acciones.onCatalogoCompacto(compacta) },
+                        shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}, modifier = Modifier.testTag(if (compacta) "aj_lista_compacta" else "aj_lista_detallada"),
+                    ) { Text(stringResource(if (compacta) R.string.aj_lista_compacta else R.string.aj_lista_detallada), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+            }
+            ModulosActivos(a, acciones.onModuloActivo)
             HorizontalDivider()
 
             // tema
@@ -242,6 +267,42 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
             HorizontalDivider()
             OutlinedButton(onClick = acciones.onRestablecer, modifier = Modifier.fillMaxWidth().testTag("aj_restablecer")) { Text(stringResource(R.string.aj_restablecer)) }
             Nota(stringResource(R.string.aj_restablecer_nota), "aj_restablecer_nota")
+        }
+    }
+}
+
+/** Fase 20B: un interruptor por módulo (la calculadora no tiene: no se puede desactivar), en una parte plegable cerrada al empezar. */
+@Composable
+private fun ModulosActivos(a: AjustesApp, onModuloActivo: (Modulo, Boolean) -> Unit) {
+    var abierta by rememberSaveable { mutableStateOf(false) }
+    val desactivables = Modulo.entries.filter { it.desactivable }
+    val ocultos = a.ocultos.size
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button) { abierta = !abierta }.padding(vertical = 8.dp).testTag("aj_modulos_abrir"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.aj_modulos_activos), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                if (ocultos == 0) stringResource(R.string.aj_modulos_todos) else stringResource(R.string.aj_modulos_desactivados, ocultos),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("aj_modulos_resumen"),
+            )
+        }
+        Text(stringResource(if (abierta) R.string.ay_cerrar else R.string.ay_abrir), style = MaterialTheme.typography.titleMedium)
+    }
+    if (!abierta) return
+    Nota(stringResource(R.string.aj_modulos_nota), "aj_modulos_nota")
+    for (n in Nivel.entries) {
+        Text(stringResource(n.nombreRes()), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
+        for (m in desactivables.filter { it.nivel == n }) {
+            val activo = m.name !in a.modulosOcultos
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = activo, role = Role.Switch) { onModuloActivo(m, it) }.testTag("aj_modulo_${m.name.lowercase()}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(m.nombre), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Switch(checked = activo, onCheckedChange = null)
+            }
         }
     }
 }

@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import es.rafael.calcnumerica.core.common.Nivel
@@ -118,5 +120,42 @@ class AjustesAyudaUiTest {
         regla.onNodeWithTag("boton_volver").performClick()
         regla.onNodeWithTag("boton_ajustes").performClick()
         regla.onNodeWithTag("pantalla_ajustes").assertIsDisplayed()
+    }
+
+    /** Fase 20B: un módulo desactivado en Ajustes no sale en el catálogo ni en Buscar; la lista compacta y el buscador del catálogo. */
+    @Test
+    fun losModulosSeDesactivanLaListaSeCompactaYSeBuscan() {
+        menu("menu_ajustes")
+        regla.onNodeWithTag("aj_modulos_abrir").performScrollTo().performClick()
+        assertTrue("la calculadora no se puede desactivar", !existe("aj_modulo_calculadora"))
+        regla.onNodeWithTag("aj_modulo_raices").performScrollTo().performClick()
+        regla.waitUntil(5_000) { "RAICES" in sesion.ajustes.value.modulosOcultos }
+        regla.onNodeWithTag("aj_lista_compacta").performScrollTo().performClick()
+        regla.waitUntil(5_000) { sesion.ajustes.value.catalogoCompacto }
+        regla.onNodeWithTag("boton_modulos").performClick()
+        regla.onNodeWithTag("pantalla_catalogo").assertIsDisplayed()
+        assertTrue("Raíces desactivado sigue en el catálogo", !existe("modulo_raices"))
+        regla.onNodeWithTag("modulo_derivadas").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("cat_ocultos").performScrollTo().assertIsDisplayed()
+        // el buscador del catálogo
+        regla.onNodeWithTag("cat_buscar").performClick()
+        regla.onNodeWithTag("cat_buscar").performTextReplacement("integrales")
+        regla.waitForIdle()
+        regla.onNodeWithTag("modulo_integrales").assertIsDisplayed()
+        assertTrue(!existe("modulo_derivadas"))
+        regla.onNodeWithTag("cat_buscar").performTextReplacement("zzzz")
+        regla.onNodeWithTag("cat_sin_resultados").assertIsDisplayed()
+        // en Buscar tampoco sale el módulo desactivado
+        regla.onNodeWithTag("barra_buscar").performClick()
+        regla.onNodeWithTag("bus_campo").performTextReplacement("raices de ecuaciones")
+        regla.waitForIdle()
+        assertTrue("Buscar ofrece un módulo desactivado", regla.onAllNodes(androidx.compose.ui.test.hasText("Raíces de ecuaciones")).fetchSemanticsNodes().none { n ->
+            n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith("bus_resultado_") == true
+        })
+        // y al reactivarlo vuelve
+        regla.runOnIdle { kotlinx.coroutines.runBlocking { sesion.cambiarAjustes { it.copy(modulosOcultos = emptySet()) } } }
+        regla.onNodeWithTag("boton_modulos").performClick()
+        regla.onNodeWithTag("cat_buscar").performTextReplacement("")
+        regla.onNodeWithTag("modulo_raices").performScrollTo().assertIsDisplayed()
     }
 }

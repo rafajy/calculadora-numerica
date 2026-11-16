@@ -2,6 +2,8 @@ package es.rafael.calcnumerica.nativa.datos
 
 import es.rafael.calcnumerica.core.common.Limites
 import es.rafael.calcnumerica.nativa.dominio.FormatoNumeros
+import es.rafael.calcnumerica.nativa.dominio.Modulo
+import es.rafael.calcnumerica.nativa.dominio.desactivable
 import es.rafael.calcnumerica.nativa.dominio.Notacion
 
 /** Tema de color (SPEC §2: «claro/oscuro/sistema»). */
@@ -37,7 +39,14 @@ data class AjustesApp(
     val tamanoAlternativas: TamanoAlternativas = TamanoAlternativas.MEDIANO,
     /** Fase 18B: los campos de los módulos se escriben con el teclado de la app (si no, con el de Android). */
     val tecladoAppEnModulos: Boolean = true,
+    /** Fase 20B: los módulos desactivados (`Modulo.name`): no salen en el catálogo ni en la búsqueda. La calculadora no se puede desactivar. */
+    val modulosOcultos: Set<String> = emptySet(),
+    /** Fase 20B: la lista de módulos compacta (solo los nombres, en rejilla) en lugar de la detallada. */
+    val catalogoCompacto: Boolean = false,
 ) {
+    /** Los módulos desactivados. */
+    val ocultos: Set<Modulo> get() = Modulo.entries.filter { it.name in modulosOcultos }.toSet()
+
     /** Los límites que aplican los módulos a cada cálculo (las celdas no se configuran: protegen la memoria). */
     val limites: Limites get() = Limites(evaluacionesMaximas, tiempoMaximoS * 1000L, Limites.Predeterminados.maxCeldas)
 
@@ -55,6 +64,8 @@ data class AjustesApp(
         TECLADO_ALTERNATIVO to tecladoAlternativo.toString(),
         TAMANO_ALTERNATIVAS to tamanoAlternativas.name,
         TECLADO_MODULOS to if (tecladoAppEnModulos) "app" else "android",
+        MODULOS_OCULTOS to modulosOcultos.sorted().joinToString(","),
+        CATALOGO to if (catalogoCompacto) "compacto" else "detallado",
     )
 
     companion object {
@@ -70,9 +81,11 @@ data class AjustesApp(
         const val TECLADO_ALTERNATIVO = "teclado_alternativo"
         const val TAMANO_ALTERNATIVAS = "tamano_alternativas"
         const val TECLADO_MODULOS = "teclado_modulos"
+        const val MODULOS_OCULTOS = "modulos_ocultos"
+        const val CATALOGO = "catalogo"
 
         /** Las claves de los ajustes de la app (las demás de la tabla, como el proyecto activo, no son de aquí). */
-        val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS, CIFRAS, NOTACION, SEPARADOR, TECLADO_ALTERNATIVO, TAMANO_ALTERNATIVAS, TECLADO_MODULOS)
+        val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS, CIFRAS, NOTACION, SEPARADOR, TECLADO_ALTERNATIVO, TAMANO_ALTERNATIVAS, TECLADO_MODULOS, MODULOS_OCULTOS, CATALOGO)
 
         val ESCALAS: List<Float> = listOf(0.85f, 1f, 1.15f, 1.3f)
         val TIEMPOS: List<Int> = listOf(10, 30, 60, 120, 300)
@@ -96,6 +109,9 @@ data class AjustesApp(
                 tecladoAlternativo = claves[TECLADO_ALTERNATIVO]?.toBooleanStrictOrNull() ?: d.tecladoAlternativo,
                 tamanoAlternativas = TamanoAlternativas.entries.firstOrNull { it.name == claves[TAMANO_ALTERNATIVAS] } ?: d.tamanoAlternativas,
                 tecladoAppEnModulos = when (claves[TECLADO_MODULOS]) { "android" -> false; "app" -> true; else -> d.tecladoAppEnModulos },
+                modulosOcultos = claves[MODULOS_OCULTOS]?.split(',')?.map { it.trim() }
+                    ?.filter { n -> Modulo.entries.any { it.name == n && it.desactivable } }?.toSet() ?: d.modulosOcultos,
+                catalogoCompacto = when (claves[CATALOGO]) { "compacto" -> true; "detallado" -> false; else -> d.catalogoCompacto },
             )
         }
     }

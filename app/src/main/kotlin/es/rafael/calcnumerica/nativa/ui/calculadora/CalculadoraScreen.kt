@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import es.rafael.calcnumerica.nativa.ui.iconos.Iconos
 import es.rafael.calcnumerica.nativa.ui.componentes.BotonBarra
 import es.rafael.calcnumerica.nativa.ui.componentes.BarraApp
+import es.rafael.calcnumerica.nativa.ui.componentes.MenuBarra
 import es.rafael.calcnumerica.nativa.ui.EditorGuardado
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
@@ -153,6 +154,8 @@ fun CalculadoraScreen(
             onAjustes = onAjustes,
             onAyuda = onAyuda,
         ),
+        recientesPedidos = viewModel.recientesPedidos.collectAsState().value,
+        onRecientesAbiertos = viewModel::recientesAbiertos,
     )
 }
 
@@ -171,9 +174,22 @@ private val ALTO_SALIDA_COMPACTA = 120.dp
  * derecha) para que las 7 filas de teclas quepan en 320 dp de alto.
  */
 @Composable
-fun CalculadoraContenido(estado: EstadoCalculadora, acciones: AccionesCalculadora, modifier: Modifier = Modifier) {
+fun CalculadoraContenido(
+    estado: EstadoCalculadora,
+    acciones: AccionesCalculadora,
+    modifier: Modifier = Modifier,
+    /** Fase 20A: otra pantalla pidió los recientes desde su menú ⋮; se abren y se avisa con [onRecientesAbiertos]. */
+    recientesPedidos: Boolean = false,
+    onRecientesAbiertos: () -> Unit = {},
+) {
     var guardando by remember { mutableStateOf<Valor?>(null) }
     var recientesAbierto by remember { mutableStateOf(false) }
+    LaunchedEffect(recientesPedidos) {
+        if (recientesPedidos) {
+            recientesAbierto = true
+            onRecientesAbiertos()
+        }
+    }
     val abrirGuardar = { v: Valor -> if (acciones.guardar != null && v !is Valor.FuncionDefinida) guardando = v }
     Scaffold(modifier = modifier) { relleno ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(relleno)) {
@@ -283,54 +299,10 @@ private fun BotonCalcular(etiqueta: String, onCalcular: () -> Unit, modifier: Mo
     }
 }
 
-/**
- * La barra fija de la app (fase 16A) con el menú ⋮ de la calculadora al final: resultados recientes, Ajustes, Ayuda y perfiles de teclado.
- */
+/** La barra fija de la app (fase 16A), la misma de todas las pantallas (20A); aquí los recientes se abren en la propia calculadora. */
 @Composable
 private fun Cabecera(acciones: AccionesCalculadora, onRecientes: () -> Unit) {
-    BarraApp(onVolver = null, menu = { conNombres ->
-        var menu by remember { mutableStateOf(false) }
-        Box(Modifier.weight(1f).fillMaxHeight()) {
-            Row(Modifier.fillMaxHeight()) { BotonBarra(Iconos.Menu, R.string.calc_mas_opciones, "boton_perfil", false, conNombres, R.string.barra_mas) { menu = true } }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.calc_recientes)) },
-                    onClick = {
-                        menu = false
-                        onRecientes()
-                    },
-                    modifier = Modifier.testTag("menu_recientes"),
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.cat_ajustes)) },
-                    onClick = {
-                        menu = false
-                        acciones.onAjustes()
-                    },
-                    modifier = Modifier.testTag("menu_ajustes"),
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.cat_ayuda)) },
-                    onClick = {
-                        menu = false
-                        acciones.onAyuda()
-                    },
-                    modifier = Modifier.testTag("menu_ayuda"),
-                )
-                HorizontalDivider()
-                for (p in PerfilTeclado.entries) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(p.nombre)) },
-                        onClick = {
-                            menu = false
-                            acciones.onPerfil(p)
-                        },
-                        modifier = Modifier.testTag("perfil_${p.name.lowercase()}"),
-                    )
-                }
-            }
-        }
-    })
+    BarraApp(menu = MenuBarra(onRecientes, acciones.onAjustes, acciones.onAyuda, acciones.onPerfil))
 }
 
 /** «= Calcular» (arriba), unidad de ángulo, modo Simple/Historial, deshacer, rehacer y teclado del sistema, en una fila. */

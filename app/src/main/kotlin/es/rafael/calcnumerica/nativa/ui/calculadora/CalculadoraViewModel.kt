@@ -96,6 +96,11 @@ data class EstadoCalculadora(
  * solo aparecen al calcular (SPEC §3).
  */
 class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
+    /** Fase 20A: los recientes pedidos desde el menú ⋮ de otra pantalla. */
+    val recientesPedidos: kotlinx.coroutines.flow.StateFlow<Boolean> get() = sesion.recientesPedidos
+
+    fun recientesAbiertos() = sesion.consumirRecientes()
+
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val interprete = sesion.interprete
     private val historial = DeshacerRehacer<TextoEditable>(PASOS_DESHACER)

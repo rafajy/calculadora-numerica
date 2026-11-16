@@ -55,6 +55,7 @@ import es.rafael.calcnumerica.core.plot.Camara
 import es.rafael.calcnumerica.core.plot.Curva3D
 import es.rafael.calcnumerica.core.plot.Superficie3D
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionEjemplos
 import es.rafael.calcnumerica.core.interp.FormulaLegible
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
@@ -125,10 +126,6 @@ fun TresDContenido(
                     modifier = Modifier.testTag("td_tipo_${t.name.lowercase()}"),
                 )
             }
-            Text(stringResource(R.string.td_ejemplos), style = MaterialTheme.typography.labelMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (ej in EjemploTresD.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("td_ej_${ej.name.lowercase()}"))
-            }
             if (e.tipo == TipoTresD.SUPERFICIE) {
                 campo(R.string.td_funcion, e.funcion, "td_funcion", CampoTresD.FUNCION) { onEntrada(e.copy(funcion = it)) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -154,6 +151,11 @@ fun TresDContenido(
             if (estado.enCurso) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().testTag("td_progreso"))
                 OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("td_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
+            }
+            // fase 20E: los ejemplos, plegados y después del botón Calcular (no al comienzo)
+            val ejemplos = EjemploTresD.entries
+            SeccionEjemplos(ejemplos.size) {
+                for (ej in ejemplos) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("td_ej_${ej.name.lowercase()}"))
             }
             (estado.salida as? SalidaTresD.Terminada)?.let { s ->
                 val valor = (s.resultado as? Resultado.Exito)?.valor

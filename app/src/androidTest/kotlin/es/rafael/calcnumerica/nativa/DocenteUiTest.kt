@@ -64,4 +64,17 @@ class DocenteUiTest {
         regla.onNodeWithTag("doc_buscar").performTextReplacement("zzz")
         regla.waitUntil(5_000) { existe("doc_sin_resultados") }
     }
+
+    /** Fase 20D: la lista inicial son los módulos, cerrados; cada uno se abre y se cierra con sus métodos dentro. */
+    @Test
+    fun losModulosSeAbrenYSeCierran() {
+        abrir()
+        regla.onNodeWithTag("doc_area_roots").assertIsDisplayed()
+        assertFalse("la lista empieza cerrada", existe("doc_ficha_biseccion"))
+        regla.onNodeWithTag("doc_area_roots").performClick()
+        regla.waitUntil(5_000) { existe("doc_ficha_biseccion") && existe("doc_ficha_brent") }
+        assertFalse("solo se abre el módulo pulsado", existe("doc_ficha_integ_simpson_adaptativo"))
+        regla.onNodeWithTag("doc_area_roots").performClick()
+        regla.waitUntil(5_000) { !existe("doc_ficha_biseccion") }
+    }
 }

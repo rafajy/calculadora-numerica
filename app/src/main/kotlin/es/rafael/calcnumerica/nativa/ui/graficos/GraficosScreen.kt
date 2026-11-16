@@ -383,6 +383,18 @@ private fun Controles(
                 campo(stringResource(R.string.gr_campo_niveles), e.niveles, "grafico_niveles", CampoGrafico.NIVELES) { onEntrada(e.copy(niveles = it)) }
             }
         }
+        // fase 20F: el intervalo de dibujo (en paramétricas y polares manda el de t)
+        if (e.modo == ModoGrafico.CARTESIANAS || e.modo == ModoGrafico.IMPLICITAS || e.modo == ModoGrafico.CONTORNO) {
+            Text(stringResource(R.string.gr_intervalo_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("grafico_intervalo_ayuda"))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                campo(stringResource(R.string.gr_campo_xdesde), e.xDesde, "grafico_xdesde", CampoGrafico.X_DESDE, mod = Modifier.weight(1f)) { onEntrada(e.copy(xDesde = it)) }
+                campo(stringResource(R.string.gr_campo_xhasta), e.xHasta, "grafico_xhasta", CampoGrafico.X_HASTA, mod = Modifier.weight(1f)) { onEntrada(e.copy(xHasta = it)) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                campo(stringResource(R.string.gr_campo_ydesde), e.yDesde, "grafico_ydesde", CampoGrafico.Y_DESDE, mod = Modifier.weight(1f)) { onEntrada(e.copy(yDesde = it)) }
+                campo(stringResource(R.string.gr_campo_yhasta), e.yHasta, "grafico_yhasta", CampoGrafico.Y_HASTA, mod = Modifier.weight(1f)) { onEntrada(e.copy(yHasta = it)) }
+            }
+        }
         campo(stringResource(R.string.gr_campo_deslizar), e.deslizar, "grafico_deslizar", CampoGrafico.PARAMETROS) { onEntrada(e.copy(deslizar = it)) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             Button(onClick = onGraficar, modifier = Modifier.weight(1f).testTag("grafico_graficar")) { Text(stringResource(R.string.gr_graficar)) }

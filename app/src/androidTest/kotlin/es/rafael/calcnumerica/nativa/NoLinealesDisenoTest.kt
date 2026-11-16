@@ -81,7 +81,7 @@ class NoLinealesDisenoTest {
                 val donde = "${w}x$h, $op"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
-                val etiquetas = mutableListOf("nl_operacion", "nl_ej_circulo", "nl_ej_continuacion", "nl_ecuaciones", "nl_variables", "nl_punto", "nl_tolerancia", "nl_calcular")
+                val etiquetas = mutableListOf("nl_operacion", "seccion_ejemplos", "nl_ecuaciones", "nl_variables", "nl_punto", "nl_tolerancia", "nl_calcular")
                 if (op == MetodoId.NOLINEAL_CONTINUACION) etiquetas += listOf("nl_parametro", "nl_lambda0", "nl_lambda1", "nl_pasos") else etiquetas += "nl_max_iter"
                 if (op == MetodoId.NOLINEAL_COMPARAR) etiquetas += "nl_tabla"
                 if (op == MetodoId.NOLINEAL_CONTINUACION) etiquetas += "nl_rama"

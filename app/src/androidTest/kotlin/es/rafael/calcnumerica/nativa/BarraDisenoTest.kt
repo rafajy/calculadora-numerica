@@ -89,8 +89,37 @@ class BarraDisenoTest {
     @Test
     fun enUnModulo() {
         montar { Scaffold(topBar = { CabeceraModulo("Raíces de ecuaciones", onVolver = {}) }) { relleno -> Box(Modifier.padding(relleno)) } }
-        comprobar(listOf("boton_volver") + barra)
+        // fase 20A: la misma barra que la calculadora, con su ⋮; «Volver» va en la fila del título
+        comprobar(barra + "boton_perfil")
+        comprobarFila(listOf("boton_volver", "titulo_pantalla"))
+        regla.onNodeWithTag("boton_volver").assertIsDisplayed()
         regla.onNodeWithTag("titulo_pantalla").assertIsDisplayed()
+    }
+
+    /** Fase 20A: la barra de un módulo es la de la calculadora, botón a botón y en el mismo sitio. */
+    @Test
+    fun laBarraDeUnModuloEsLaDeLaCalculadora() {
+        val todos = barra + "boton_perfil"
+        var calculadora by mutableStateOf(true)
+        montar {
+            if (calculadora) CalculadoraContenido(EstadoCalculadora(), AccionesCalculadora.Vacias)
+            else Scaffold(topBar = { CabeceraModulo("Raíces de ecuaciones", onVolver = {}) }) { relleno -> Box(Modifier.padding(relleno)) }
+        }
+        for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
+            ancho = w
+            alto = h
+            calculadora = true
+            regla.waitForIdle()
+            val enCalculadora = todos.map { regla.onNodeWithTag(it).getUnclippedBoundsInRoot() }
+            calculadora = false
+            regla.waitForIdle()
+            val enModulo = todos.map { regla.onNodeWithTag(it).getUnclippedBoundsInRoot() }
+            for (i in todos.indices) {
+                val a = enCalculadora[i]
+                val b = enModulo[i]
+                assertTrue("${todos[i]} cambia de sitio o de tamaño en ${w}x$h: $a frente a $b", kotlin.math.abs((a.left - b.left).value) < 0.5f && kotlin.math.abs((a.right - b.right).value) < 0.5f)
+            }
+        }
     }
 
     private fun comprobarFila(etiquetas: List<String>) {

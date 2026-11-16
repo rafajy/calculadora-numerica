@@ -283,6 +283,19 @@ class SesionCalculo(
 
     fun consumirInsercion() = _insercion.update { null }
 
+    private val _recientesPedidos = MutableStateFlow(false)
+
+    /** Fase 20A: «Resultados recientes» del menú ⋮ de cualquier pantalla; la calculadora abre su panel y lo consume. */
+    val recientesPedidos: StateFlow<Boolean> = _recientesPedidos
+
+    fun pedirRecientes() {
+        _recientesPedidos.value = true
+    }
+
+    fun consumirRecientes() {
+        _recientesPedidos.value = false
+    }
+
     private val _grafica = MutableStateFlow<SolicitudGrafica?>(null)
 
     /** La función que el usuario quiere dibujar desde el editor de funciones; el módulo Gráficos la toma con [tomarSolicitudGrafica]. */

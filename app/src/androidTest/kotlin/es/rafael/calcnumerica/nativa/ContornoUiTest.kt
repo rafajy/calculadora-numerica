@@ -45,7 +45,7 @@ class ContornoUiTest {
     @Test
     fun elSenoConLosDosMetodosDa0707ConTablaYGrafica() {
         abrir()
-        regla.onNodeWithTag("ct_ej_seno").performScrollTo().performClick()
+        regla.elegirEjemplo("ct_ej_seno")
         resolver()
         assertTrue(textoDe("texto_valor_ct"), textoDe("texto_valor_ct").contains("0,7071"))
         regla.onNodeWithTag("ct_grafica").performScrollTo().assertIsDisplayed()
@@ -60,15 +60,15 @@ class ContornoUiTest {
     @Test
     fun robinConSusTresCoeficientesYNeumannIncompatibleEsUnError() {
         abrir()
-        regla.onNodeWithTag("ct_ej_robin").performScrollTo().performClick()
+        regla.elegirEjemplo("ct_ej_robin")
         assertTrue(existe("ct_b_cond_cy") && existe("ct_b_cond_cd") && existe("ct_b_cond_gamma"))
         resolver()
         val y = textoDe("texto_valor_ct").substringAfterLast("\n").replace(',', '.').toDouble()
         assertEquals(0.5, y, 1e-9)
-        regla.onNodeWithTag("ct_ej_incompatible").performScrollTo().performClick()
+        regla.elegirEjemplo("ct_ej_incompatible")
         resolver("texto_error_ct")
         regla.onNodeWithTag("texto_error_ct", useUnmergedTree = true).performScrollTo().assertTextContains("incompatible", substring = true)
-        regla.onNodeWithTag("ct_ej_sin_unicidad").performScrollTo().performClick()
+        regla.elegirEjemplo("ct_ej_sin_unicidad")
         resolver("texto_error_ct")
         regla.onNodeWithTag("texto_error_ct", useUnmergedTree = true).performScrollTo().assertTextContains("unicidad", substring = true)
     }

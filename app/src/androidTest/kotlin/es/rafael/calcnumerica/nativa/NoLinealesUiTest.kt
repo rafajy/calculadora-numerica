@@ -65,10 +65,10 @@ class NoLinealesUiTest {
     @Test
     fun laRaizDobleAvisaDeQueNoSeCertificaYSinRaizEsUnFallo() {
         abrir()
-        regla.onNodeWithTag("nl_ej_doble").performScrollTo().performClick()
+        regla.elegirEjemplo("nl_ej_doble")
         resolver()
         regla.onAllNodesWithText("NO certifica una raíz", substring = true, useUnmergedTree = true)[0].performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("nl_ej_sin_raiz").performScrollTo().performClick()
+        regla.elegirEjemplo("nl_ej_sin_raiz")
         resolver("texto_error_nl")
         regla.onNodeWithTag("texto_error_nl", useUnmergedTree = true).performScrollTo().assertTextContains("converge", substring = true)
     }
@@ -76,7 +76,7 @@ class NoLinealesUiTest {
     @Test
     fun laContinuacionMuestraLaRamaYUnPuntoDeRetornoLaDetieneConSuMotivo() {
         abrir()
-        regla.onNodeWithTag("nl_ej_continuacion").performScrollTo().performClick()
+        regla.elegirEjemplo("nl_ej_continuacion")
         assertTrue("la continuación pide λ₀, λ₁, el parámetro y los pasos", existe("nl_parametro") && existe("nl_lambda0") && existe("nl_lambda1") && existe("nl_pasos"))
         resolver()
         regla.onNodeWithTag("nl_rama").performScrollTo().assertIsDisplayed()

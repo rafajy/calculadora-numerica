@@ -82,13 +82,18 @@ data class EntradaGraficos(
     val hasta: String = "",
     val curvaA: Int = 0,
     val curvaB: Int = 1,
+    /** Fase 20F: el intervalo de dibujo (cartesianas, implícitas y contorno); vacíos = la ventana automática. */
+    val xDesde: String = "",
+    val xHasta: String = "",
+    val yDesde: String = "",
+    val yHasta: String = "",
 ) {
     companion object {
         const val MAX_CURVAS = 6
     }
 }
 
-enum class CampoGrafico { CURVA, XT, YT, T_MIN, T_MAX, NIVELES, PARAMETROS, DESDE, HASTA, CURVA_B }
+enum class CampoGrafico { CURVA, XT, YT, T_MIN, T_MAX, NIVELES, PARAMETROS, DESDE, HASTA, CURVA_B, X_DESDE, X_HASTA, Y_DESDE, Y_HASTA }
 
 /** Un campo del formulario que no se pudo interpretar; [indice] es la curva (en cartesianas). */
 data class ErrorGraficos(val campo: CampoGrafico, val indice: Int, val motivo: Motivo)
@@ -163,6 +168,10 @@ internal class PlanGrafico(
     val tMin: Double,
     val tMax: Double,
     val niveles: Int,
+    /** Fase 20F: el intervalo de x en el que se dibuja (y la ventana inicial); `null` = sin límite. */
+    val intervaloX: Pair<Double, Double>? = null,
+    /** Fase 20F: la ventana vertical (y, en implícitas y contorno, la región de y que se dibuja); `null` = automática. */
+    val intervaloY: Pair<Double, Double>? = null,
 )
 
 internal object InterpreteGraficos {
@@ -231,6 +240,19 @@ internal object InterpreteGraficos {
             tMax = InterpreteRaices.escalar(entrada.tMax, contexto) ?: return fallo(CampoGrafico.T_MAX, 0, Motivo.NoEsNumero)
             if (!(tMax > tMin)) return fallo(CampoGrafico.T_MAX, 0, Motivo.Texto("t máx debe ser mayor que t mín"))
         }
+        // fase 20F: el intervalo de dibujo (en paramétricas y polares manda el de t)
+        var intervaloX: Pair<Double, Double>? = null
+        var intervaloY: Pair<Double, Double>? = null
+        if (modo == ModoGrafico.CARTESIANAS || modo == ModoGrafico.IMPLICITAS || modo == ModoGrafico.CONTORNO) {
+            when (val r = intervalo(entrada.xDesde, entrada.xHasta, CampoGrafico.X_DESDE, CampoGrafico.X_HASTA, "x", contexto)) {
+                is Intervalo.Mal -> return null to r.fallo
+                is Intervalo.Bien -> intervaloX = r.valor
+            }
+            when (val r = intervalo(entrada.yDesde, entrada.yHasta, CampoGrafico.Y_DESDE, CampoGrafico.Y_HASTA, "y", contexto)) {
+                is Intervalo.Mal -> return null to r.fallo
+                is Intervalo.Bien -> intervaloY = r.valor
+            }
+        }
         var niveles = 0
         if (modo == ModoGrafico.CONTORNO) {
             niveles = entrada.niveles.trim().toIntOrNull() ?: return fallo(CampoGrafico.NIVELES, 0, if (entrada.niveles.isBlank()) Motivo.Falta else Motivo.NoEsEntero)
@@ -252,7 +274,24 @@ internal object InterpreteGraficos {
                 is Analizado.Error -> return fallo(campo, i, Motivo.Texto(r.error.mensaje))
             }
         }
-        return PlanGrafico(modo, funciones, libres, tMin, tMax, niveles) to null
+        return PlanGrafico(modo, funciones, libres, tMin, tMax, niveles, intervaloX, intervaloY) to null
+    }
+
+    private sealed interface Intervalo {
+        class Bien(val valor: Pair<Double, Double>?) : Intervalo
+        class Mal(val fallo: Fallo) : Intervalo
+    }
+
+    /** Fase 20F: «desde» y «hasta» de un eje: los dos vacíos = sin intervalo; uno solo, o «hasta» ≤ «desde», es un error en su campo. */
+    private fun intervalo(desde: String, hasta: String, campoDesde: CampoGrafico, campoHasta: CampoGrafico, eje: String, contexto: Contexto): Intervalo {
+        fun mal(c: CampoGrafico, m: Motivo) = Intervalo.Mal(Fallo(ErrorGraficos(c, 0, m)))
+        if (desde.isBlank() && hasta.isBlank()) return Intervalo.Bien(null)
+        if (desde.isBlank()) return mal(campoDesde, Motivo.Falta)
+        if (hasta.isBlank()) return mal(campoHasta, Motivo.Falta)
+        val a = InterpreteRaices.escalar(desde, contexto)?.takeIf { it.isFinite() } ?: return mal(campoDesde, Motivo.NoEsNumero)
+        val b = InterpreteRaices.escalar(hasta, contexto)?.takeIf { it.isFinite() } ?: return mal(campoHasta, Motivo.NoEsNumero)
+        if (!(b > a)) return mal(campoHasta, Motivo.Texto("«$eje hasta» debe ser mayor que «$eje desde»"))
+        return Intervalo.Bien(a to b)
     }
 }
 
@@ -266,7 +305,9 @@ internal object Muestreo {
     fun vistaAjustada(plan: PlanGrafico, params: DoubleArray, proporcion: Double, intervalo: Pair<Double, Double>? = null): Vista = when (plan.modo) {
         ModoGrafico.CARTESIANAS -> {
             val fs = plan.funciones.map { fr -> val a = valores(plan, params, 1); { x: Double -> a[0] = x; fr.evaluar(a) } }
-            Vistas.ajustarCartesianas(fs, intervalo?.first ?: -10.0, intervalo?.second ?: 10.0)
+            val x = plan.intervaloX ?: intervalo
+            val v = Vistas.ajustarCartesianas(fs, x?.first ?: -10.0, x?.second ?: 10.0)
+            plan.intervaloY?.let { (ya, yb) -> Vista(v.xMin, v.xMax, ya, yb) } ?: v
         }
         ModoGrafico.PARAMETRICAS, ModoGrafico.POLARES -> {
             val n = 1000
@@ -287,7 +328,25 @@ internal object Muestreo {
             }
             Vistas.igualar(Vistas.ajustarPuntos(xs, ys, 0.1, robusto = true) ?: Vista(-5.0, 5.0, -5.0, 5.0), proporcion)
         }
-        ModoGrafico.IMPLICITAS, ModoGrafico.CONTORNO -> Vistas.igualar(Vista(-5.0, 5.0, -5.0, 5.0), proporcion)
+        ModoGrafico.IMPLICITAS, ModoGrafico.CONTORNO -> {
+            val x = plan.intervaloX
+            val y = plan.intervaloY
+            if (x != null && y != null) {
+                Vista(x.first, x.second, y.first, y.second)
+            } else {
+                Vistas.igualar(Vista(x?.first ?: -5.0, x?.second ?: 5.0, y?.first ?: -5.0, y?.second ?: 5.0), proporcion)
+            }
+        }
+    }
+
+    /** Fase 20F: la parte de la [vista] que cae dentro de los intervalos de dibujo del [plan]; `null` si no se tocan. */
+    fun region(plan: PlanGrafico, vista: Vista): Vista? {
+        val x0 = maxOf(vista.xMin, plan.intervaloX?.first ?: vista.xMin)
+        val x1 = minOf(vista.xMax, plan.intervaloX?.second ?: vista.xMax)
+        val conY = plan.modo == ModoGrafico.IMPLICITAS || plan.modo == ModoGrafico.CONTORNO
+        val y0 = if (conY) maxOf(vista.yMin, plan.intervaloY?.first ?: vista.yMin) else vista.yMin
+        val y1 = if (conY) minOf(vista.yMax, plan.intervaloY?.second ?: vista.yMax) else vista.yMax
+        return if (x1 > x0 && y1 > y0) Vista(x0, x1, y0, y1) else null
     }
 
     fun muestrear(plan: PlanGrafico, params: DoubleArray, vista: Vista, anchoPx: Int, altoPx: Int, ctx: ContextoCalculo): Muestra {
@@ -297,9 +356,11 @@ internal object Muestreo {
             ModoGrafico.CARTESIANAS -> {
                 val prim = ArrayList<Primitiva>()
                 val lineas = ArrayList<Polilinea>()
+                // fase 20F: solo dentro del intervalo de x (si lo hay)
+                val r = region(plan, vista) ?: return Muestra(emptyList(), emptyList(), vista, plan.funciones.size, null)
                 for ((k, fr) in plan.funciones.withIndex()) {
                     val a = valores(plan, params, 1)
-                    val c: Curva = MuestreoAdaptativo.muestrear({ x -> a[0] = x; fr.evaluar(a) }, vista.xMin, vista.xMax, vista.yMin, vista.yMax, muestras = (anchoPx / 2).coerceIn(200, 800), ctx = ctx)
+                    val c: Curva = MuestreoAdaptativo.muestrear({ x -> a[0] = x; fr.evaluar(a) }, r.xMin, r.xMax, vista.yMin, vista.yMax, muestras = (anchoPx / 2).coerceIn(200, 800), ctx = ctx)
                     val p = Graficos2D.primitivas(c, Graficos2D.color(k))
                     prim.addAll(p)
                     lineas.add(p.last() as Polilinea)
@@ -320,13 +381,15 @@ internal object Muestreo {
             }
             ModoGrafico.IMPLICITAS -> {
                 val a = valores(plan, params, 2)
-                val t = Contorno.implicita({ x, y -> a[0] = x; a[1] = y; plan.funciones[0].evaluar(a) }, vista, celdasX, celdasY, ctx)
+                val r = region(plan, vista) ?: return Muestra(emptyList(), emptyList(), vista, 1, R.string.gr_aviso_sin_curva)
+                val t = Contorno.implicita({ x, y -> a[0] = x; a[1] = y; plan.funciones[0].evaluar(a) }, r, celdasX, celdasY, ctx)
                 val linea = Polilinea(t.xs, t.ys, Graficos2D.color(0), 1.8f)
                 return Muestra(listOf(linea), listOf(linea), vista, 1, if (t.vacio) R.string.gr_aviso_sin_curva else null)
             }
             ModoGrafico.CONTORNO -> {
                 val a = valores(plan, params, 2)
-                val niveles = Contorno.niveles({ x, y -> a[0] = x; a[1] = y; plan.funciones[0].evaluar(a) }, vista, plan.niveles, celdasX, celdasY, ctx)
+                val r = region(plan, vista) ?: return Muestra(emptyList(), emptyList(), vista, 1, R.string.gr_aviso_sin_curva)
+                val niveles = Contorno.niveles({ x, y -> a[0] = x; a[1] = y; plan.funciones[0].evaluar(a) }, r, plan.niveles, celdasX, celdasY, ctx)
                 val prim = ArrayList<Primitiva>()
                 val lineas = ArrayList<Polilinea>()
                 for ((k, n) in niveles.withIndex()) {

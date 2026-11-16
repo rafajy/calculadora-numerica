@@ -68,6 +68,7 @@ import es.rafael.calcnumerica.core.opt.ResultadoOptimizacion
 import es.rafael.calcnumerica.core.opt.TipoPunto
 import es.rafael.calcnumerica.core.plot.GraficosRaiz
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionEjemplos
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
@@ -121,10 +122,6 @@ fun OptimizacionContenido(
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.ot_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ot_ayuda"))
-            Text(stringResource(R.string.ot_ejemplos), style = MaterialTheme.typography.labelMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (ej in EjemploOptimizacion.entries.filter { ej -> Niveles.ve(LocalNivel.current, ej.entrada.operacion) }) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ot_ej_${ej.name.lowercase()}"))
-            }
             TituloParte(ParteFormulario.PROBLEMA)
             fun errorDe(c: CampoOptimizacion) = error?.takeIf { it.campo == c }
             val op = e.operacion
@@ -189,6 +186,11 @@ fun OptimizacionContenido(
                 if (estado.enCurso) OutlinedButton(onClick = onCancelar, modifier = Modifier.weight(1f).testTag("ot_cancelar")) { Text(stringResource(R.string.accion_cancelar)) }
             }
             Box(Modifier.fillMaxWidth().height(4.dp)) { if (estado.enCurso) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ot_progreso")) }
+            // fase 20E: los ejemplos, plegados y después del botón Calcular (no al comienzo)
+            val ejemplos = EjemploOptimizacion.entries.filter { ej -> Niveles.ve(LocalNivel.current, ej.entrada.operacion) }
+            SeccionEjemplos(ejemplos.size) {
+                for (ej in ejemplos) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ot_ej_${ej.name.lowercase()}"))
+            }
             (estado.salida as? SalidaOptimizacion.Terminada)?.let { Resultados(it, guardar) }
         }
     }

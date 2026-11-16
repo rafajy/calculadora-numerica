@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa.dominio
 
 import es.rafael.calcnumerica.core.common.Nivel
+import es.rafael.calcnumerica.nativa.sesion.FuncionVista
 import java.text.Normalizer
 
 /** Qué es lo que se ha encontrado (el orden es el de las secciones de resultados). */
@@ -40,6 +41,17 @@ object Buscador {
     /** Minúsculas y sin marcas diacríticas (la ñ queda como n: «ano» encuentra «año»). */
     fun normalizar(s: String): String =
         Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").replace(Regex("\\s+"), " ").trim()
+
+    /** Fase 20B/20C: cada palabra de [consulta] (sin mayúsculas ni tildes) aparece en alguno de los [textos]; una consulta vacía coincide siempre. */
+    fun coincide(consulta: String, vararg textos: String): Boolean {
+        val palabras = normalizar(consulta).split(' ').filter { it.isNotEmpty() }
+        if (palabras.isEmpty()) return true
+        val todo = normalizar(textos.joinToString(" "))
+        return palabras.all { it in todo }
+    }
+
+    /** Fase 20C: las funciones del usuario cuyo nombre, parámetros o cuerpo contienen la [consulta]. */
+    fun filtrarFunciones(funciones: List<FuncionVista>, consulta: String): List<FuncionVista> = funciones.filter { coincide(consulta, it.descripcion) }
 
     fun buscar(consulta: String, indice: List<Hallazgo>, nivel: Nivel, todosLosNiveles: Boolean = false): Busqueda {
         val q = normalizar(consulta)

@@ -27,6 +27,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -60,6 +61,7 @@ import es.rafael.calcnumerica.nativa.dominio.nombreRes
 import es.rafael.calcnumerica.nativa.ui.LocalNivel
 import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.iconos.Iconos
+import es.rafael.calcnumerica.nativa.ui.teclado.PerfilTeclado
 
 /** Las secciones a las que lleva la barra (la actual se marca). */
 enum class SeccionApp { CALCULADORA, VARIABLES, FUNCIONES, MODULOS, BUSCAR, OTRA }
@@ -75,6 +77,18 @@ class Navegacion(
     val ajustes: () -> Unit = {},
     /** Pasa el proyecto a radianes (aviso de grados de la cabecera de los módulos). */
     val radianes: () -> Unit = {},
+    /** Fase 20A: el menú ⋮, el mismo en todas las pantallas. */
+    val recientes: () -> Unit = {},
+    val ayuda: () -> Unit = {},
+    val perfil: (PerfilTeclado) -> Unit = {},
+)
+
+/** Lo que hace el menú ⋮ de la barra; por omisión, lo de [Navegacion] (la calculadora pone lo suyo: sus recientes se abren ahí mismo). */
+class MenuBarra(
+    val onRecientes: () -> Unit,
+    val onAjustes: () -> Unit,
+    val onAyuda: () -> Unit,
+    val onPerfil: (PerfilTeclado) -> Unit,
 )
 
 val LocalNavegacion = staticCompositionLocalOf { Navegacion() }
@@ -89,26 +103,47 @@ val LocalSeccion = compositionLocalOf { SeccionApp.OTRA }
 private val ANCHO_CON_NOMBRE = 50.dp
 
 /**
- * La barra fija de la app (fase 16A, pedida por ti): Calculadora · Variables · Funciones · Módulos · Buscar · nivel de uso, y [onVolver] delante en los
- * módulos o un [menu] al final en la calculadora. Iconos propios con su nombre debajo si caben (en 320 dp, solo iconos). Etiquetas de prueba:
- * `boton_volver`, `barra_calculadora`, `barra_variables`, `barra_funciones`, `boton_modulos`, `barra_buscar` y `barra_nivel`.
+ * La barra fija de la app (fase 16A, pedida por ti), la MISMA en todas las pantallas (fase 20A): Calculadora · Variables · Funciones · Módulos ·
+ * Buscar · nivel de uso · ⋮ (recientes, Ajustes, Ayuda y perfiles de teclado). Iconos propios con su nombre debajo si caben (en 320 dp, solo
+ * iconos). Etiquetas de prueba: `barra_calculadora`, `barra_variables`, `barra_funciones`, `boton_modulos`, `barra_buscar`, `barra_nivel` y
+ * `boton_perfil` (el ⋮, con `menu_recientes`, `menu_ajustes`, `menu_ayuda` y `perfil_…`).
  */
 @Composable
-fun BarraApp(onVolver: (() -> Unit)?, modifier: Modifier = Modifier, menu: (@Composable RowScope.(conNombres: Boolean) -> Unit)? = null) {
+fun BarraApp(modifier: Modifier = Modifier, menu: MenuBarra? = null) {
     val nav = LocalNavegacion.current
     val seccion = LocalSeccion.current
+    val acciones = menu ?: MenuBarra(nav.recientes, nav.ajustes, nav.ayuda, nav.perfil)
     BoxWithConstraints(modifier.fillMaxWidth().testTag("barra_app")) {
-        val botones = 6 + (if (onVolver != null) 1 else 0) + (if (menu != null) 1 else 0)
-        val conNombres = maxWidth / botones >= ANCHO_CON_NOMBRE
+        val conNombres = maxWidth / BOTONES_BARRA >= ANCHO_CON_NOMBRE
         Row(Modifier.fillMaxWidth().height(if (conNombres) 54.dp else 46.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (onVolver != null) BotonBarra(Iconos.Volver, R.string.barra_volver, "boton_volver", false, conNombres, onClick = onVolver)
             BotonBarra(Iconos.Calculadora, R.string.barra_calculadora, "barra_calculadora", seccion == SeccionApp.CALCULADORA, conNombres, corto = R.string.barra_calculadora_corto, onClick = nav.calculadora)
             BotonBarra(Iconos.Variables, R.string.barra_variables, "barra_variables", seccion == SeccionApp.VARIABLES, conNombres, onClick = nav.variables)
             BotonBarra(Iconos.Funciones, R.string.barra_funciones, "barra_funciones", seccion == SeccionApp.FUNCIONES, conNombres, onClick = nav.funciones)
             BotonBarra(Iconos.Modulos, R.string.barra_modulos, "boton_modulos", seccion == SeccionApp.MODULOS, conNombres, onClick = nav.modulos)
             BotonBarra(Iconos.Buscar, R.string.barra_buscar, "barra_buscar", seccion == SeccionApp.BUSCAR, conNombres, onClick = nav.buscar)
             BotonNivel(LocalNivel.current, conNombres, nav.nivel, nav.ajustes)
-            menu?.invoke(this, conNombres)
+            MenuMas(acciones, conNombres)
+        }
+    }
+}
+
+/** Los botones de la barra: seis secciones y el ⋮. */
+private const val BOTONES_BARRA = 7
+
+/** El ⋮ de la barra: resultados recientes, Ajustes, Ayuda y los perfiles de teclado. */
+@Composable
+private fun RowScope.MenuMas(acciones: MenuBarra, conNombres: Boolean) {
+    var abierto by remember { mutableStateOf(false) }
+    Box(Modifier.weight(1f).fillMaxHeight()) {
+        Row(Modifier.fillMaxHeight()) { BotonBarra(Iconos.Menu, R.string.calc_mas_opciones, "boton_perfil", false, conNombres, R.string.barra_mas) { abierto = true } }
+        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.calc_recientes)) }, onClick = { abierto = false; acciones.onRecientes() }, modifier = Modifier.testTag("menu_recientes"))
+            DropdownMenuItem(text = { Text(stringResource(R.string.cat_ajustes)) }, onClick = { abierto = false; acciones.onAjustes() }, modifier = Modifier.testTag("menu_ajustes"))
+            DropdownMenuItem(text = { Text(stringResource(R.string.cat_ayuda)) }, onClick = { abierto = false; acciones.onAyuda() }, modifier = Modifier.testTag("menu_ayuda"))
+            HorizontalDivider()
+            for (p in PerfilTeclado.entries) {
+                DropdownMenuItem(text = { Text(stringResource(p.nombre)) }, onClick = { abierto = false; acciones.onPerfil(p) }, modifier = Modifier.testTag("perfil_${p.name.lowercase()}"))
+            }
         }
     }
 }
@@ -210,8 +245,16 @@ fun CabeceraModulo(
 ) {
     Surface(tonalElevation = 2.dp) {
         Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-            BarraApp(onVolver)
-            Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            // con el mismo margen que en la calculadora (8 dp a los lados y 4 dp arriba): la barra no se mueve al cambiar de pantalla
+            BarraApp(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp))
+            // fase 20A: «Volver» no está en la barra (que es la de la calculadora), sino delante del título
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = if (onVolver != null) 0.dp else 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (onVolver != null) {
+                    val volver = stringResource(R.string.barra_volver)
+                    IconButton(onClick = onVolver, modifier = Modifier.size(48.dp).semantics { contentDescription = volver }.testTag("boton_volver")) {
+                        Icon(Iconos.Volver, contentDescription = null, modifier = Modifier.size(22.dp))
+                    }
+                }
                 Text(titulo.conIndices(), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("titulo_pantalla"))
                 acciones()
                 if (onCalcular != null) {

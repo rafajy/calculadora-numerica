@@ -40,6 +40,22 @@ class DocenteViewModelTest {
     private suspend fun DocenteViewModel.esperarEjemplo() =
         withTimeout(20_000) { estado.first { it.ejecucion is EjecucionEjemplo.Terminado } }.ejecucion as EjecucionEjemplo.Terminado
 
+    /** Fase 20D: los módulos (áreas) empiezan cerrados y se abren y cierran; volver de una ficha los deja como estaban. */
+    @Test
+    fun lasAreasSeAbrenYSeCierran() = runBlocking<Unit> {
+        val v = vm()
+        v.esperarCarga()
+        assertTrue(v.estado.value.abiertas.isEmpty())
+        v.alternarArea(Area.ROOTS)
+        v.alternarArea(Area.QUAD)
+        assertEquals(setOf(Area.ROOTS, Area.QUAD), v.estado.value.abiertas)
+        v.alternarArea(Area.QUAD)
+        assertEquals(setOf(Area.ROOTS), v.estado.value.abiertas)
+        v.abrir(MetodoId.BISECCION)
+        v.cerrar()
+        assertEquals(setOf(Area.ROOTS), v.estado.value.abiertas)
+    }
+
     @Test
     fun laBusquedaFiltraSinDistinguirTildesNiMayusculasYAgrupaPorArea() {
         val nombres = mapOf(MetodoId.BISECCION to "Bisección", MetodoId.NEWTON to "Newton-Raphson", MetodoId.NOLINEAL_NEWTON to "Newton para sistemas")

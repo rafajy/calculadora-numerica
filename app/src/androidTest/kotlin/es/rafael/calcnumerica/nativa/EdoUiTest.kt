@@ -54,7 +54,7 @@ class EdoUiTest {
     @Test
     fun elOsciladorConRk45LlegaAMenosUnoEnPiConTablaYGrafica() {
         abrir()
-        regla.onNodeWithTag("ed_ej_oscilador").performScrollTo().performClick()
+        regla.elegirEjemplo("ed_ej_oscilador")
         resolver()
         assertTrue(textoDe("texto_valor_ed"), Regex("""\[(−1|-1|−0,99999999\d*|-0,99999999\d*|−1,0000000\d*|-1,0000000\d*),""").containsMatchIn(textoDe("texto_valor_ed")))
         regla.onNodeWithTag("ed_grafica").performScrollTo().assertIsDisplayed()
@@ -91,13 +91,13 @@ class EdoUiTest {
     @Test
     fun elEventoDelEjemploYLaRigidaConBdf2YElDiagramaDeFases() {
         abrir()
-        regla.onNodeWithTag("ed_ej_exponencial").performScrollTo().performClick()
+        regla.elegirEjemplo("ed_ej_exponencial")
         resolver()
         regla.onNodeWithTag("ed_eventos").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("ed_ej_rigida").performScrollTo().performClick()
+        regla.elegirEjemplo("ed_ej_rigida")
         resolver()
         assertTrue(textoDe("texto_valor_ed"), textoDe("texto_valor_ed").contains("2,2635"))
-        regla.onNodeWithTag("ed_ej_lotka_volterra").performScrollTo().performClick()
+        regla.elegirEjemplo("ed_ej_lotka_volterra")
         elegir(MetodoId.EDO_RK45)
         resolver()
         regla.onNodeWithTag("ed_fases").performScrollTo().assertIsDisplayed()
@@ -108,7 +108,7 @@ class EdoUiTest {
     @Test
     fun laComparativaYElRefinamientoMuestranSusTablas() {
         abrir()
-        regla.onNodeWithTag("ed_ej_oscilador").performScrollTo().performClick()
+        regla.elegirEjemplo("ed_ej_oscilador")
         elegir(MetodoId.EDO_COMPARATIVA)
         resolver("ed_comparativa")
         regla.onNodeWithTag("ed_comparativa").performScrollTo().assertIsDisplayed()
@@ -122,7 +122,7 @@ class EdoUiTest {
     fun elPenduloDaSusEquilibriosYAlTocarLaGraficaSeTrazaLaTrayectoria() {
         // fase 19I
         abrir()
-        regla.onNodeWithTag("ed_ej_pendulo").performScrollTo().performClick()
+        regla.elegirEjemplo("ed_ej_pendulo")
         assertTrue("sin condiciones iniciales ni intervalo", !existe("ed_iniciales") && !existe("ed_t1") && existe("ed_x_desde") && existe("ed_tiempo"))
         resolver("ed_campo")
         assertTrue(textoDe("ed_equilibrio_1"), textoDe("ed_equilibrio_1").contains("foco estable"))
@@ -141,7 +141,7 @@ class EdoUiTest {
     @Test
     fun lasPendientesDeUnaEcuacionPidenIsoclinasYUnSistemaConTNoSeAdmite() {
         abrir()
-        regla.onNodeWithTag("ed_ej_pendientes").performScrollTo().performClick()
+        regla.elegirEjemplo("ed_ej_pendientes")
         regla.waitUntil(5_000) { existe("ed_isoclinas") && !existe("ed_tiempo") }
         resolver("ed_campo")
         regla.onNodeWithTag("ed_campo_leyenda", useUnmergedTree = true).performScrollTo().assertIsDisplayed()

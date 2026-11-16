@@ -77,7 +77,7 @@ class TresDDisenoTest {
                 val donde = "${w}x$h, $tipo"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
-                val etiquetas = mutableListOf("td_tipo_superficie", "td_tipo_curva", "td_ej_ondas", "td_ej_helice", "td_dibujar")
+                val etiquetas = mutableListOf("td_tipo_superficie", "td_tipo_curva", "seccion_ejemplos", "td_dibujar")
                 etiquetas += if (tipo == TipoTresD.SUPERFICIE) listOf("td_funcion", "td_x_min", "td_x_max", "td_y_min", "td_y_max", "td_malla") else listOf("td_fx", "td_fy", "td_fz", "td_t0", "td_t1", "td_puntos")
                 etiquetas += listOf("td_lienzo", "td_vista_inicial", "td_acercar", "td_alejar", "tarjeta_resultado_td")
                 for (tag in etiquetas) {

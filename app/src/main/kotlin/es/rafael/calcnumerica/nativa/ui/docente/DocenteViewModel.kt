@@ -46,6 +46,8 @@ data class EstadoDocente(
     val ejecucion: EjecucionEjemplo = EjecucionEjemplo.Nada,
     val paso: Int = 0,
     val errorCarga: String? = null,
+    /** Fase 20D: los módulos (áreas) abiertos en la lista; empiezan cerrados. Al buscar se ven abiertos todos los que coinciden. */
+    val abiertas: Set<Area> = emptySet(),
 )
 
 /** El orden de las áreas en la lista (el del catálogo). */
@@ -78,6 +80,9 @@ class DocenteViewModel(private val sesion: SesionCalculo, private val cargar: ()
     }
 
     fun buscar(texto: String) = _estado.update { it.copy(busqueda = texto) }
+
+    /** Fase 20D: abre o cierra un módulo de la lista. */
+    fun alternarArea(area: Area) = _estado.update { it.copy(abiertas = if (area in it.abiertas) it.abiertas - area else it.abiertas + area) }
 
     fun abrir(id: MetodoId) {
         cancelar()

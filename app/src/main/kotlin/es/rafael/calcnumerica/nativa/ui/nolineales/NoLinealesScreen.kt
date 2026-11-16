@@ -56,6 +56,7 @@ import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.nonlinear.ComparacionNoLineales
 import es.rafael.calcnumerica.core.plot.GraficosRaiz
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionEjemplos
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
@@ -110,10 +111,6 @@ fun NoLinealesContenido(
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.nl_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("nl_ayuda"))
-            Text(stringResource(R.string.nl_ejemplos), style = MaterialTheme.typography.labelMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (ej in EjemploNoLineal.entries.filter { ej -> Niveles.ve(LocalNivel.current, ej.entrada.operacion) }) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("nl_ej_${ej.name.lowercase()}"))
-            }
             fun errorDe(c: CampoNoLineal) = error?.takeIf { it.campo == c }
             TituloParte(ParteFormulario.PROBLEMA)
             Campo(stringResource(R.string.nl_ecuaciones), e.ecuaciones, "nl_ecuaciones", errorDe(CampoNoLineal.ECUACIONES), lineas = 3) { onEntrada(e.copy(ecuaciones = it)) }
@@ -141,6 +138,11 @@ fun NoLinealesContenido(
                 if (estado.enCurso) OutlinedButton(onClick = onCancelar, modifier = Modifier.weight(1f).testTag("nl_cancelar")) { Text(stringResource(R.string.accion_cancelar)) }
             }
             Box(Modifier.fillMaxWidth().height(4.dp)) { if (estado.enCurso) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("nl_progreso")) }
+            // fase 20E: los ejemplos, plegados y después del botón Calcular (no al comienzo)
+            val ejemplos = EjemploNoLineal.entries.filter { ej -> Niveles.ve(LocalNivel.current, ej.entrada.operacion) }
+            SeccionEjemplos(ejemplos.size) {
+                for (ej in ejemplos) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("nl_ej_${ej.name.lowercase()}"))
+            }
             (estado.salida as? SalidaNoLineal.Terminada)?.let { Resultados(it, guardar) }
         }
     }

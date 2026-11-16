@@ -185,4 +185,8 @@ object FuncionesLenguaje {
 
     /** Las de un grupo, en orden. */
     fun de(grupo: GrupoFuncion): List<FuncionLenguaje> = TODAS.filter { it.grupo == grupo }
+
+    /** Fase 20C: el buscador de «Todas f(x)»: por nombre, firma, descripción y grupo ([texto] da el texto de un recurso), y del [grupo] elegido si lo hay. */
+    fun buscar(consulta: String, texto: (Int) -> String, grupo: GrupoFuncion? = null): List<FuncionLenguaje> =
+        TODAS.filter { f -> (grupo == null || f.grupo == grupo) && Buscador.coincide(consulta, f.nombre, f.firma, texto(f.descripcion), texto(f.grupo.nombre)) }
 }

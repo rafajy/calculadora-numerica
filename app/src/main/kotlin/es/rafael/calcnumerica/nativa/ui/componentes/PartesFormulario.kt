@@ -3,6 +3,9 @@ package es.rafael.calcnumerica.nativa.ui.componentes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -83,3 +86,35 @@ const val ETIQUETA_OPCIONES = "opciones_metodo"
 
 /** «Nombre: valor · nombre: valor» para el resumen de las opciones plegadas. */
 fun resumenOpciones(vararg pares: Pair<String, String>): String = pares.filter { it.second.isNotBlank() }.joinToString(" · ") { (n, v) -> "$n: ${v.trim()}" }
+
+/**
+ * Fase 20E: los ejemplos de un módulo que tiene varios, en una parte plegable «Ejemplos (N)», cerrada al empezar, que va DESPUÉS del formulario y del
+ * botón Calcular (no al comienzo de la pantalla). Etiquetas de prueba: `seccion_ejemplos` (el encabezado) y las de cada ejemplo.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SeccionEjemplos(numero: Int, modifier: Modifier = Modifier, contenido: @Composable FlowRowScope.() -> Unit) {
+    var abierta by rememberSaveable { mutableStateOf(false) }
+    val estado = stringResource(if (abierta) R.string.seccion_abierta else R.string.seccion_cerrada)
+    OutlinedCard(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button) { abierta = !abierta }
+                .semantics { stateDescription = estado }
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .testTag("seccion_ejemplos"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.ejemplos_n, numero), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(stringResource(if (abierta) R.string.ay_cerrar else R.string.ay_abrir), style = MaterialTheme.typography.titleMedium)
+        }
+        if (abierta) {
+            FlowRow(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 10.dp).testTag("lista_ejemplos"),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                content = contenido,
+            )
+        }
+    }
+}

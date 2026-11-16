@@ -87,7 +87,7 @@ class ContornoDisenoTest {
                     val donde = "${w}x$h, $m, $tipo"
                     val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                     val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
-                    val etiquetas = mutableListOf("ct_metodo_bvp_diferencias", "ct_metodo_bvp_disparo", "ct_ayuda", "ct_ej_seno", "ct_ej_no_lineal", "ct_a", "ct_b", "ct_a_cond_robin", "ct_b_cond_cy", "ct_b_cond_cd", "ct_b_cond_gamma", "ct_n", "ct_evaluar", "ct_calcular")
+                    val etiquetas = mutableListOf("ct_metodo_bvp_diferencias", "ct_metodo_bvp_disparo", "ct_ayuda", "seccion_ejemplos", "ct_a", "ct_b", "ct_a_cond_robin", "ct_b_cond_cy", "ct_b_cond_cd", "ct_b_cond_gamma", "ct_n", "ct_evaluar", "ct_calcular")
                     etiquetas += if (m == MetodoId.BVP_DISPARO) listOf("ct_g", "ct_rtol", "ct_estimacion") else listOf("ct_p", "ct_q", "ct_r")
                     etiquetas += if (tipo == TipoCondicion.ROBIN) listOf("ct_a_cond_cy", "ct_a_cond_gamma") else listOf("ct_a_cond_valor")
                     etiquetas += listOf("tarjeta_resultado_ct", "ct_leyenda", "ct_grafica", "ct_tabla")

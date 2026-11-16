@@ -264,4 +264,24 @@ class VariablesUiTest {
         assertNotNull(reabierta.interprete.valorDe("g"))
         assertEquals(listOf("g"), reabierta.definiciones.value.funciones.map { it.nombre })
     }
+
+    /** Fase 20C: la lista de funciones tiene un buscador (por nombre o cuerpo). */
+    @Test
+    fun laListaDeFuncionesTieneBuscador() {
+        regla.runOnIdle {
+            kotlinx.coroutines.runBlocking {
+                app.sesion.definir("area(r) = pi*r^2")
+                app.sesion.definir("onda(t) = sin(t)")
+            }
+        }
+        regla.onNodeWithTag("barra_funciones").performClick()
+        regla.waitUntil(5_000) { existe("funcion_texto_area") && existe("funcion_texto_onda") }
+        regla.onNodeWithTag("funciones_buscar").performTextReplacement("ÁREA")
+        regla.waitForIdle()
+        assertTrue("al buscar «área» sale area y no onda", existe("funcion_texto_area") && !existe("funcion_texto_onda"))
+        regla.onNodeWithTag("funciones_buscar").performTextReplacement("sin")
+        regla.waitUntil(5_000) { existe("funcion_texto_onda") && !existe("funcion_texto_area") }
+        regla.onNodeWithTag("funciones_buscar").performTextReplacement("zzz")
+        regla.onNodeWithTag("funciones_sin_resultados").assertIsDisplayed()
+    }
 }

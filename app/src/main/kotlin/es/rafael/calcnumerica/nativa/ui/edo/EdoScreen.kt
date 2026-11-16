@@ -69,6 +69,7 @@ import es.rafael.calcnumerica.core.common.Traza
 import es.rafael.calcnumerica.core.plot.Graficos2D
 import es.rafael.calcnumerica.core.plot.GraficosEdo
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionEjemplos
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
@@ -134,10 +135,6 @@ fun EdoContenido(
             Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.ed_ejemplos), style = MaterialTheme.typography.labelMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (ej in EjemploEdo.entries.filter { ej -> ej.metodo == null || Niveles.ve(LocalNivel.current, ej.metodo) }) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ed_ej_${ej.name.lowercase()}"))
-            }
             TituloParte(ParteFormulario.PROBLEMA)
             campo(R.string.ed_ecuaciones, e.ecuaciones, "ed_ecuaciones", CampoEdo.ECUACIONES, ayuda = stringResource(R.string.ed_ecuaciones_ayuda), lineas = 3) { onEntrada(e.copy(ecuaciones = it)) }
             val estados = estado.estados
@@ -216,6 +213,11 @@ fun EdoContenido(
             if (estado.enCurso) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ed_progreso"))
                 OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ed_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
+            }
+            // fase 20E: los ejemplos, plegados y después del botón Calcular (no al comienzo)
+            val ejemplos = EjemploEdo.entries.filter { ej -> ej.metodo == null || Niveles.ve(LocalNivel.current, ej.metodo) }
+            SeccionEjemplos(ejemplos.size) {
+                for (ej in ejemplos) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ed_ej_${ej.name.lowercase()}"))
             }
             (estado.salida as? SalidaEdo.Terminada)?.let { Resultados(it, guardar, estado, campo, { p -> onEntrada(e.copy(punto = p)) }) }
         }

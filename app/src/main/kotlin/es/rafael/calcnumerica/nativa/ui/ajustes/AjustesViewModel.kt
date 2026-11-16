@@ -6,6 +6,8 @@ import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.nativa.datos.AjustesApp
 import es.rafael.calcnumerica.nativa.datos.TamanoAlternativas
 import es.rafael.calcnumerica.nativa.dominio.FormatoNumeros
+import es.rafael.calcnumerica.nativa.dominio.Modulo
+import es.rafael.calcnumerica.nativa.dominio.desactivable
 import es.rafael.calcnumerica.nativa.datos.Proyecto
 import es.rafael.calcnumerica.nativa.datos.Tema
 import es.rafael.calcnumerica.nativa.sesion.SesionCalculo
@@ -49,11 +51,20 @@ class AjustesViewModel(private val sesion: SesionCalculo) : ViewModel() {
 
     fun tecladoAppEnModulos(app: Boolean) = cambiar { it.copy(tecladoAppEnModulos = app) }
 
+    /** Fase 20B: activa o desactiva un módulo (la calculadora no se puede desactivar). */
+    fun moduloActivo(m: Modulo, activo: Boolean) {
+        if (!m.desactivable) return
+        cambiar { it.copy(modulosOcultos = if (activo) it.modulosOcultos - m.name else it.modulosOcultos + m.name) }
+    }
+
+    fun catalogoCompacto(compacto: Boolean) = cambiar { it.copy(catalogoCompacto = compacto) }
+
     /** Vuelve a los ajustes por omisión de tema, escala, límites y formato de los números (el teclado y el nivel de los proyectos no se tocan). */
     fun restablecer() = cambiar {
         AjustesApp(
             perfilTeclado = it.perfilTeclado, favoritas = it.favoritas, tecladoAlternativo = it.tecladoAlternativo,
             tamanoAlternativas = it.tamanoAlternativas, tecladoAppEnModulos = it.tecladoAppEnModulos,
+            modulosOcultos = it.modulosOcultos, catalogoCompacto = it.catalogoCompacto,
         )
     }
 }

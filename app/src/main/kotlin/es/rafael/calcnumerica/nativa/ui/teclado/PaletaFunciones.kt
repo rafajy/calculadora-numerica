@@ -13,13 +13,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,6 +39,7 @@ import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.dominio.FuncionLenguaje
 import es.rafael.calcnumerica.nativa.dominio.FuncionesLenguaje
 import es.rafael.calcnumerica.nativa.dominio.GrupoFuncion
+import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
 import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 
@@ -45,6 +51,9 @@ import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 @Composable
 fun PaletaFunciones(onElegir: (String) -> Unit, onCerrar: () -> Unit) {
     var grupo by rememberSaveable { mutableStateOf<GrupoFuncion?>(null) }
+    var consulta by rememberSaveable { mutableStateOf("") }
+    val t = textosRecursos()
+    val encontradas = remember(consulta, grupo) { FuncionesLenguaje.buscar(consulta, t, grupo) }
     Dialog(onDismissRequest = onCerrar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize().padding(8.dp).testTag("paleta_funciones"), shape = MaterialTheme.shapes.large, tonalElevation = 6.dp) {
             Column(Modifier.padding(12.dp)) {
@@ -52,6 +61,16 @@ fun PaletaFunciones(onElegir: (String) -> Unit, onCerrar: () -> Unit) {
                     Text(stringResource(R.string.paleta_titulo), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     TextButton(onClick = onCerrar, modifier = Modifier.testTag("paleta_cerrar")) { Text(stringResource(R.string.paleta_cerrar)) }
                 }
+                // fase 20C: buscador por nombre, firma o descripción (se combina con el grupo elegido)
+                // con el teclado de Android, como Buscar: el de la app quedaría detrás de este diálogo a pantalla completa
+                OutlinedTextField(
+                    value = consulta,
+                    onValueChange = { consulta = it },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.paleta_buscar)) },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search),
+                    modifier = Modifier.fillMaxWidth().testTag("paleta_buscar"),
+                )
                 // todos los grupos a la vista (en varias filas si hace falta): nada escondido que haya que desplazar
                 FlowRow(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(grupo == null, { grupo = null }, label = { Text(stringResource(R.string.paleta_todas)) }, modifier = Modifier.testTag("paleta_grupo_todas"))
@@ -61,9 +80,12 @@ fun PaletaFunciones(onElegir: (String) -> Unit, onCerrar: () -> Unit) {
                 }
                 HorizontalDivider()
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("paleta_lista")) {
+                    if (encontradas.isEmpty()) Text(stringResource(R.string.paleta_sin_resultados), Modifier.padding(top = 12.dp).testTag("paleta_sin_resultados"))
                     for (g in GrupoFuncion.entries.filter { grupo == null || it == grupo }) {
+                        val delGrupo = encontradas.filter { it.grupo == g }
+                        if (delGrupo.isEmpty()) continue
                         if (grupo == null) Text(stringResource(g.nombre), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
-                        for (f in FuncionesLenguaje.de(g)) Entrada(f) { onElegir(f.insertar) }
+                        for (f in delGrupo) Entrada(f) { onElegir(f.insertar) }
                     }
                 }
             }

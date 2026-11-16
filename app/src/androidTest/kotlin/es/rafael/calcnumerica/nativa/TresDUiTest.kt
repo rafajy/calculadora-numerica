@@ -44,7 +44,7 @@ class TresDUiTest {
     @Test
     fun laSuperficieSeDibujaYGiraConElDedo() {
         abrir()
-        regla.onNodeWithTag("td_ej_ondas").performScrollTo().performClick()
+        regla.elegirEjemplo("td_ej_ondas")
         dibujar()
         regla.onNodeWithTag("td_lienzo").performScrollTo().assertIsDisplayed()
         val antes = vista()
@@ -63,10 +63,10 @@ class TresDUiTest {
     @Test
     fun laHeliceYLaSillaSeDibujan() {
         abrir()
-        regla.onNodeWithTag("td_ej_helice").performScrollTo().performClick()
+        regla.elegirEjemplo("td_ej_helice")
         dibujar()
         regla.onNodeWithTag("td_lienzo").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("td_ej_silla").performScrollTo().performClick()
+        regla.elegirEjemplo("td_ej_silla")
         dibujar()
         regla.onNodeWithTag("td_lienzo").performScrollTo().assertIsDisplayed()
     }

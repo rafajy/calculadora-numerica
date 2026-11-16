@@ -63,10 +63,10 @@ class OptimizacionUiTest {
     @Test
     fun laSillaSeAvisaYLaNoAcotadaEsUnFallo() {
         abrir()
-        regla.onNodeWithTag("ot_ej_silla").performScrollTo().performClick()
+        regla.elegirEjemplo("ot_ej_silla")
         minimizar()
         regla.onNodeWithTag("ot_clasificacion").performScrollTo().assertTextContains("silla", substring = true, ignoreCase = true)
-        regla.onNodeWithTag("ot_ej_no_acotada").performScrollTo().performClick()
+        regla.elegirEjemplo("ot_ej_no_acotada")
         minimizar("texto_error_ot")
         regla.onNodeWithTag("texto_error_ot", useUnmergedTree = true).performScrollTo().assertTextContains("acotada", substring = true)
     }
@@ -75,11 +75,11 @@ class OptimizacionUiTest {
     fun unaVariablePideElIntervaloYNoLasVariablesNiElPuntoYCompararMuestraCincoFilas() {
         abrir()
         assertTrue("varias variables: variables y punto, sin intervalo", existe("ot_variables") && existe("ot_punto") && !existe("ot_a"))
-        regla.onNodeWithTag("ot_ej_una_variable").performScrollTo().performClick()
+        regla.elegirEjemplo("ot_ej_una_variable")
         assertTrue("una variable: intervalo, sin variables ni punto", existe("ot_a") && existe("ot_b") && !existe("ot_variables") && !existe("ot_punto"))
         minimizar()
         assertTrue("x = 2: ${textoDe("texto_valor_ot")}", textoDe("texto_valor_ot").contains("2"))
-        regla.onNodeWithTag("ot_ej_rosenbrock").performScrollTo().performClick()
+        regla.elegirEjemplo("ot_ej_rosenbrock")
         elegir(MetodoId.OPT_COMPARAR)
         regla.opcion("ot_max_iter").performScrollTo().performTextReplacement("5000")
         minimizar("ot_tabla")
@@ -100,16 +100,16 @@ class OptimizacionUiTest {
     fun conRestriccionesLosEjemplosDanLasReferenciasYCumplenKktYElInfactibleEsUnError() {
         abrir()
         assertTrue("sin restricciones no se piden ni restricciones ni cotas", !existe("ot_restricciones") && !existe("ot_inferiores"))
-        regla.onNodeWithTag("ot_ej_igualdad").performScrollTo().performClick()
+        regla.elegirEjemplo("ot_ej_igualdad")
         assertTrue("el Lagrangiano pide restricciones y cotas", existe("ot_restricciones") && existe("ot_inferiores") && existe("ot_superiores"))
         minimizar()
         assertTrue("x = (½, ½): ${textoDe("texto_valor_ot")}", Regex("""\[(0,5|0,4999\d*|0,5000\d*), (0,5|0,4999\d*|0,5000\d*)]""").containsMatchIn(textoDe("texto_valor_ot")))
         regla.onNodeWithTag("ot_kkt").performScrollTo().assertTextContains("Cumple KKT", substring = true)
-        regla.onNodeWithTag("ot_ej_caja").performScrollTo().performClick()
+        regla.elegirEjemplo("ot_ej_caja")
         assertTrue("L-BFGS-B pide cotas pero no restricciones generales", existe("ot_inferiores") && !existe("ot_restricciones"))
         minimizar()
         regla.onNodeWithTag("ot_kkt").performScrollTo().assertTextContains("Cumple KKT", substring = true)
-        regla.onNodeWithTag("ot_ej_infactible").performScrollTo().performClick()
+        regla.elegirEjemplo("ot_ej_infactible")
         minimizar("texto_error_ot")
         regla.onNodeWithTag("texto_error_ot", useUnmergedTree = true).performScrollTo().assertTextContains("infactible", substring = true)
     }
@@ -117,7 +117,7 @@ class OptimizacionUiTest {
     @Test
     fun compararConRestriccionesMuestraCincoFilasYUnaRestriccionMalEscritaSeSenala() {
         abrir()
-        regla.onNodeWithTag("ot_ej_desigualdad").performScrollTo().performClick()
+        regla.elegirEjemplo("ot_ej_desigualdad")
         elegir(MetodoId.OPT_COMPARAR_RESTRINGIDO)
         minimizar("ot_tabla_r")
         regla.onNodeWithTag("ot_tabla_r").performScrollTo().assertIsDisplayed()
@@ -131,13 +131,13 @@ class OptimizacionUiTest {
     @Test
     fun himmelblauDaCuatroMinimosConSuGraficaYElFrenteDeParetoSeDibuja() {
         abrir()
-        regla.onNodeWithTag("ot_ej_himmelblau").performScrollTo().performClick()
+        regla.elegirEjemplo("ot_ej_himmelblau")
         assertTrue("el multinicio pide la caja y los arranques, no el punto inicial", existe("ot_arranques") && existe("ot_semilla") && !existe("ot_punto"))
         minimizar("ot_minimos")
         regla.onNodeWithTag("ot_minimos").performScrollTo().assertIsDisplayed()
         assertTrue("cuatro mínimos: ${textoDe("texto_valor_ot")}", regla.onAllNodesWithTag("ot_minimos", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         regla.onNodeWithTag("ot_grafica").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("ot_ej_pareto").performScrollTo().performClick()
+        regla.elegirEjemplo("ot_ej_pareto")
         assertTrue("Pareto pide la segunda función y los puntos", existe("ot_funcion2") && existe("ot_puntos"))
         minimizar()
         regla.onNodeWithTag("ot_grafica").performScrollTo().assertIsDisplayed()
@@ -146,7 +146,7 @@ class OptimizacionUiTest {
     @Test
     fun laSillaSeClasificaComoSillaYSobreLaRectaComoMinimoYLaSensibilidadDibujaFDeP() {
         abrir()
-        regla.onNodeWithTag("ot_ej_clasificar").performScrollTo().performClick()
+        regla.elegirEjemplo("ot_ej_clasificar")
         regla.abrirOpciones()
         assertTrue("clasificar no pide tolerancia ni iteraciones", !existe("ot_tolerancia") && existe("ot_restricciones"))
         minimizar()
@@ -155,7 +155,7 @@ class OptimizacionUiTest {
         minimizar()
         regla.waitUntil(30_000) { existe("ot_clasificacion") }
         regla.onNodeWithTag("ot_clasificacion").performScrollTo().assertTextContains("Mínimo local candidato", substring = true)
-        regla.onNodeWithTag("ot_ej_sensibilidad").performScrollTo().performClick()
+        regla.elegirEjemplo("ot_ej_sensibilidad")
         assertTrue("la sensibilidad pide el parámetro y su intervalo", existe("ot_parametro") && existe("ot_p0") && existe("ot_p1"))
         minimizar()
         regla.onNodeWithTag("ot_grafica").performScrollTo().assertIsDisplayed()
@@ -171,7 +171,7 @@ class OptimizacionUiTest {
     @Test
     fun laProgramacionLinealDaPreciosSombraYRangosYLaEnteraSuOptimoConocido() {
         abrir()
-        regla.onNodeWithTag("ot_ej_wyndor").performScrollTo().performClick()
+        regla.elegirEjemplo("ot_ej_wyndor")
         assertTrue("la programación lineal no pide punto inicial ni tolerancia", !existe("ot_punto") && existe("ot_libres") && !existe("ot_enteras"))
         minimizar()
         assertTrue(textoDe("texto_valor_ot"), Regex("""\[2, 6]""").containsMatchIn(textoDe("texto_valor_ot")))
@@ -188,7 +188,7 @@ class OptimizacionUiTest {
         regla.onNodeWithTag("ot_funcion").performScrollTo().performTextReplacement("x*y")
         minimizar()
         regla.onNodeWithTag("ot_error_entrada").performScrollTo().assertTextContains("no es lineal", substring = true)
-        regla.onNodeWithTag("ot_ej_entera").performScrollTo().performClick()
+        regla.elegirEjemplo("ot_ej_entera")
         assertTrue("la entera pide las enteras y el máximo de nodos", existe("ot_enteras") && existe("ot_max_nodos"))
         minimizar()
         assertTrue(textoDe("texto_valor_ot"), Regex("""\[0, 5]""").containsMatchIn(textoDe("texto_valor_ot")))

@@ -30,6 +30,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import es.rafael.calcnumerica.nativa.dominio.Buscador
+import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -165,6 +168,7 @@ fun VariablesFuncionesContenido(
     pestanaInicial: Int = 0,
 ) {
     var pestana by remember { mutableIntStateOf(pestanaInicial) }
+    var consultaFunciones by rememberSaveable { mutableStateOf("") }
     var dialogo by remember { mutableStateOf<Dialogo?>(null) }
     Scaffold(
         modifier = modifier.testTag("pantalla_variables"),
@@ -198,8 +202,14 @@ fun VariablesFuncionesContenido(
                 } else {
                     Button(onClick = { dialogo = Dialogo.Funcion(null) }, modifier = Modifier.fillMaxWidth().testTag("boton_nueva_funcion")) { Text(stringResource(R.string.vf_nueva_funcion)) }
                     if (definiciones.funciones.isEmpty()) Text(stringResource(R.string.vf_sin_funciones), modifier = Modifier.testTag("sin_funciones"))
+                    // fase 20C: buscador en la lista de funciones
+                    if (definiciones.funciones.isNotEmpty()) {
+                        CampoTexto(etiqueta = stringResource(R.string.vf_buscar_funcion), valor = consultaFunciones, etiquetaTest = "funciones_buscar", modifier = Modifier.fillMaxWidth()) { consultaFunciones = it }
+                    }
+                    val funciones = Buscador.filtrarFunciones(definiciones.funciones, consultaFunciones)
+                    if (definiciones.funciones.isNotEmpty() && funciones.isEmpty()) Text(stringResource(R.string.vf_sin_coincidencias), modifier = Modifier.testTag("funciones_sin_resultados"))
                     FuncionesLista(
-                        definiciones.funciones,
+                        funciones,
                         onInsertar = { onInsertar("$it(") },
                         onEditar = { dialogo = Dialogo.Funcion(it) },
                         onDuplicar = { onDuplicar(it.nombre) },

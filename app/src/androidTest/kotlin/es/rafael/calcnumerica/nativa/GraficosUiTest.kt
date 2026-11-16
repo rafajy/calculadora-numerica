@@ -273,4 +273,29 @@ class GraficosUiTest {
         esperar()
         regla.onNodeWithTag("grafico_exp_solo_cartesianas").performScrollTo().assertIsDisplayed()
     }
+
+    /** Fase 20F: «x desde» y «x hasta» fijan el intervalo de dibujo y la ventana; «Ajustar» vuelve a él. */
+    @Test
+    fun elIntervaloDeDibujoFijaLaVentana() {
+        abrir()
+        regla.onNodeWithTag("grafico_curva_0").performTextReplacement("sin(x)")
+        regla.onNodeWithTag("grafico_xdesde").performScrollTo().performTextReplacement("0")
+        regla.onNodeWithTag("grafico_xhasta").performScrollTo().performTextReplacement("3")
+        graficar()
+        esperar()
+        val v = vista()
+        assertEquals(0.0, v[0], 1e-6)
+        assertEquals(3.0, v[1], 1e-6)
+        regla.onNodeWithTag("grafico_zoom_menos").performClick()
+        esperar()
+        regla.onNodeWithTag("grafico_ajustar").performClick()
+        esperar()
+        val w = vista()
+        assertEquals(0.0, w[0], 1e-6)
+        assertEquals(3.0, w[1], 1e-6)
+        // un intervalo al revés se señala en su campo
+        regla.onNodeWithTag("grafico_xhasta").performScrollTo().performTextReplacement("-1")
+        graficar()
+        regla.onNodeWithTag("gr_error_grafico_xhasta", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+    }
 }

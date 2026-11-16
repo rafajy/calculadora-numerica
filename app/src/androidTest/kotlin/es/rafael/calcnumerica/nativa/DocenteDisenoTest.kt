@@ -24,6 +24,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.Limites
+import es.rafael.calcnumerica.core.common.Area
 import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.expr.Contexto
 import es.rafael.calcnumerica.nativa.dominio.EjecutorEjemplos
@@ -70,7 +71,9 @@ class DocenteDisenoTest {
         val conPasos = listOf("doc_idea", "doc_formula", "doc_hipotesis", "doc_convergencia", "doc_cuando", "doc_referencia", "doc_ejemplo", "doc_ejecutar",
             "tarjeta_resultado_doc", "doc_paso_numero", "doc_paso_texto", "doc_paso_valores", "doc_paso_primero", "doc_paso_anterior", "doc_paso_siguiente", "doc_paso_ultimo", "doc_ver_tabla")
         val casos = listOf(
-            EstadoDocente(cargando = false, fichas = fichas) to listOf("doc_buscar", "doc_lista", "doc_ficha_evaluar_expresion"),
+            // fase 20D: la lista empieza con los módulos cerrados; uno abierto muestra sus fichas
+            EstadoDocente(cargando = false, fichas = fichas) to listOf("doc_buscar", "doc_lista", "doc_area_expr", "doc_area_roots"),
+            EstadoDocente(cargando = false, fichas = fichas, abiertas = setOf(Area.EXPR)) to listOf("doc_area_expr", "doc_ficha_evaluar_expresion"),
             detalle(MetodoId.BISECCION) to conPasos,
             // la de fórmula más larga, con un sistema y una tabla de iteraciones ancha
             detalle(MetodoId.OPT_NEWTON) to conPasos,

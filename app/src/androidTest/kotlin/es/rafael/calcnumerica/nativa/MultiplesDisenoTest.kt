@@ -79,7 +79,7 @@ class MultiplesDisenoTest {
                 val donde = "${w}x$h, $d, $c"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
-                val etiquetas = mutableListOf("mu_ayuda", "mu_ej_xy", "mu_ej_bola", "mu_dim_2", "mu_dim_3", "mu_coord_${c.name.lowercase()}", "mu_jacobiano", "mu_integrando")
+                val etiquetas = mutableListOf("mu_ayuda", "seccion_ejemplos", "mu_dim_2", "mu_dim_3", "mu_coord_${c.name.lowercase()}", "mu_jacobiano", "mu_integrando")
                 for (j in 0 until d) etiquetas += listOf("mu_inf_$j", "mu_sup_$j")
                 etiquetas += listOf("mu_puntos_3", "mu_puntos_5", "mu_tolerancia", "mu_calcular", "tarjeta_resultado_mu", "mu_mallas")
                 for (tag in etiquetas) {

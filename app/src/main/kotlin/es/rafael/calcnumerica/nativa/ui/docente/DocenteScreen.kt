@@ -37,6 +37,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import es.rafael.calcnumerica.core.common.Area
 import es.rafael.calcnumerica.core.common.MetodoId
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.dominio.Ficha
 import es.rafael.calcnumerica.nativa.dominio.Fichas
@@ -68,6 +73,7 @@ fun DocenteScreen(onVolver: () -> Unit) {
         onPaso = viewModel::irAPaso,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onVolver = onVolver,
+        onArea = viewModel::alternarArea,
     )
 }
 
@@ -84,6 +90,7 @@ fun DocenteContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    onArea: (Area) -> Unit = {},
 ) {
     val abierta = estado.abierta?.let { estado.fichas[it] }
     BackHandler(enabled = abierta != null) { onCerrar() }
@@ -98,7 +105,7 @@ fun DocenteContenido(
             estado.cargando -> Column(base.padding(12.dp)) { LinearProgressIndicator(Modifier.fillMaxWidth().testTag("doc_cargando")) }
             estado.errorCarga != null -> Text(stringResource(R.string.doc_error_carga, estado.errorCarga), base.padding(12.dp))
             abierta != null -> DetalleFicha(abierta, estado, onEjecutar, onCancelar, onPaso, guardar, base)
-            else -> ListaFichas(estado, onBuscar, onAbrir, base)
+            else -> ListaFichas(estado, onBuscar, onAbrir, onArea, base)
         }
     }
 }
@@ -126,24 +133,46 @@ private fun Area.nombre(): Int = when (this) {
     Area.PDE -> R.string.doc_area_pde
 }
 
+/**
+ * La lista de fichas (fase 20D): un encabezado por módulo (área) con el número de fichas, que se abre y se cierra con sus métodos dentro. Empiezan
+ * cerrados; al buscar se ven abiertos todos los que tienen coincidencias.
+ */
 @Composable
-private fun ListaFichas(estado: EstadoDocente, onBuscar: (String) -> Unit, onAbrir: (MetodoId) -> Unit, modifier: Modifier) {
+private fun ListaFichas(estado: EstadoDocente, onBuscar: (String) -> Unit, onAbrir: (MetodoId) -> Unit, onArea: (Area) -> Unit, modifier: Modifier) {
     val t = textosRecursos()
     val grupos = remember(estado.fichas, estado.busqueda) { fichasFiltradas(estado.fichas, estado.busqueda) { t(it.nombreRes()) } }
+    val buscando = estado.busqueda.isNotBlank()
     Column(modifier.padding(horizontal = 12.dp)) {
         CampoTexto(etiqueta = stringResource(R.string.doc_buscar), valor = estado.busqueda, etiquetaTest = "doc_buscar", ayuda = stringResource(R.string.doc_ayuda)) { onBuscar(it) }
         if (grupos.isEmpty()) Text(stringResource(R.string.doc_sin_resultados), Modifier.padding(top = 12.dp).testTag("doc_sin_resultados"))
         LazyColumn(Modifier.fillMaxSize().testTag("doc_lista")) {
             for ((area, ids) in grupos) {
+                val abierta = buscando || area in estado.abiertas
                 item(key = "area_$area") {
-                    Text(stringResource(area.nombre()), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
-                }
-                items(ids, key = { it.name }) { id ->
-                    Text(
-                        stringResource(id.nombreRes()).conIndices(),
-                        Modifier.fillMaxWidth().clickable { onAbrir(id) }.padding(vertical = 10.dp, horizontal = 4.dp).testTag("doc_ficha_${id.name.lowercase()}"),
-                    )
+                    val estadoTexto = stringResource(if (abierta) R.string.seccion_abierta else R.string.seccion_cerrada)
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable(enabled = !buscando, role = Role.Button) { onArea(area) }
+                            .semantics { stateDescription = estadoTexto }
+                            .padding(top = 6.dp, bottom = 6.dp, start = 4.dp)
+                            .testTag("doc_area_${area.name.lowercase()}"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(R.string.doc_area_n, stringResource(area.nombre()), ids.size), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                        if (!buscando) Text(stringResource(if (abierta) R.string.ay_cerrar else R.string.ay_abrir), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    }
                     HorizontalDivider()
+                }
+                if (abierta) {
+                    items(ids, key = { it.name }) { id ->
+                        Text(
+                            stringResource(id.nombreRes()).conIndices(),
+                            Modifier.fillMaxWidth().clickable { onAbrir(id) }.padding(vertical = 10.dp, horizontal = 16.dp).testTag("doc_ficha_${id.name.lowercase()}"),
+                        )
+                        HorizontalDivider()
+                    }
                 }
             }
         }

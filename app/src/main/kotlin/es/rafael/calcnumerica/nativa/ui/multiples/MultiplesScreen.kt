@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import es.rafael.calcnumerica.core.multi.Coordenadas
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionEjemplos
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
 import es.rafael.calcnumerica.core.common.MetodoId
@@ -109,10 +110,6 @@ fun MultiplesContenido(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(stringResource(R.string.mu_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("mu_ayuda"))
-            Text(stringResource(R.string.mu_ejemplos), style = MaterialTheme.typography.labelMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (ej in EjemploMultiple.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("mu_ej_${ej.name.lowercase()}"))
-            }
             TituloParte(ParteFormulario.PROBLEMA)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (d in 2..3) FilterChip(selected = e.dimension == d, onClick = { onEntrada(e.copy(dimension = d)) }, label = { Text(stringResource(if (d == 2) R.string.mu_doble else R.string.mu_triple), fontSize = 12.sp) }, modifier = Modifier.testTag("mu_dim_$d"))
@@ -173,6 +170,11 @@ fun MultiplesContenido(
             if (estado.enCurso) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().testTag("mu_progreso"))
                 OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("mu_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
+            }
+            // fase 20E: los ejemplos, plegados y después del botón Calcular (no al comienzo)
+            val ejemplos = EjemploMultiple.entries
+            SeccionEjemplos(ejemplos.size) {
+                for (ej in ejemplos) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("mu_ej_${ej.name.lowercase()}"))
             }
             (estado.salida as? SalidaMultiple.Terminada)?.let { s ->
                 ResultadoCard(s.resultado, s.duracionMs, sufijo = "_mu", guardar = guardar, informe = DatosInforme(R.string.mod_integrales_multiples, s.entrada?.paraInforme(textosRecursos()).orEmpty()))

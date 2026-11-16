@@ -47,6 +47,7 @@ import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.Traza
 import es.rafael.calcnumerica.core.plot.Graficos2D
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionEjemplos
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
@@ -131,10 +132,6 @@ fun ContornoContenido(
             Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.ct_ejemplos), style = MaterialTheme.typography.labelMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (ej in EjemploContorno.entries.filter { ej -> ej.metodo == null || Niveles.ve(LocalNivel.current, ej.metodo) }) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ct_ej_${ej.name.lowercase()}"))
-            }
             TituloParte(ParteFormulario.PROBLEMA)
             if (disparo) {
                 campo(R.string.ct_g, e.g, "ct_g", CampoContorno.G, ayuda = R.string.ct_g_ayuda) { onEntrada(e.copy(g = it)) }
@@ -175,6 +172,11 @@ fun ContornoContenido(
             if (estado.enCurso) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ct_progreso"))
                 OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ct_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
+            }
+            // fase 20E: los ejemplos, plegados y después del botón Calcular (no al comienzo)
+            val ejemplos = EjemploContorno.entries.filter { ej -> ej.metodo == null || Niveles.ve(LocalNivel.current, ej.metodo) }
+            SeccionEjemplos(ejemplos.size) {
+                for (ej in ejemplos) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ct_ej_${ej.name.lowercase()}"))
             }
             (estado.salida as? SalidaContorno.Terminada)?.let { Resultados(it, guardar) }
         }
