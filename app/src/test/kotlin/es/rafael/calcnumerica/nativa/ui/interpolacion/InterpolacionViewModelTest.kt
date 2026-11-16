@@ -212,4 +212,60 @@ class InterpolacionViewModelTest {
         for (k in 0..2) assertEquals(repetido.coeficientes[k], con.coeficientes[k], 1e-12)
         assertEquals(CampoInterp.GRADO, assertIs<SalidaInterp.ErrorEntrada>(vm.resolver(EntradaInterp(metodo = MetodoId.AJUSTE_POLINOMICO, grado = "dos", puntos = "0, 1\n1, 2"))).campo)
     }
+
+    private fun suavizado(s: SalidaInterp): es.rafael.calcnumerica.core.interp.ResultadoSuavizado =
+        assertIs<Resultado.Exito<ConSalidas>>(terminada(s).resultado, terminada(s).resultado.toString()).valor as es.rafael.calcnumerica.core.interp.ResultadoSuavizado
+
+    @Test
+    fun `los tres suavizados del ejemplo dan tabla, graficas y se guardan como funcion tabulada`() = runBlocking<Unit> {
+        val sesion = SesionCalculo()
+        val vm = InterpolacionViewModel(sesion)
+        for (m in listOf(MetodoId.SUAVIZADO_MEDIA_MOVIL, MetodoId.SUAVIZADO_SAVITZKY_GOLAY, MetodoId.SUAVIZADO_SPLINE)) {
+            vm.cambiar(EntradaInterp(metodo = m))
+            vm.ejemplo()
+            val s = vm.resolver(vm.estado.value.entrada)
+            val r = suavizado(s)
+            assertEquals(41, r.x.size)
+            // el ruido baja: lo suavizado se parece más a sin x que los datos
+            val errDatos = r.x.indices.sumOf { (r.y[it] - kotlin.math.sin(r.x[it])).let { e -> e * e } }
+            val errSuave = r.x.indices.sumOf { (r.suavizado[it] - kotlin.math.sin(r.x[it])).let { e -> e * e } }
+            assertTrue(errSuave < 0.6 * errDatos, "$m: $errSuave frente a $errDatos")
+            val p = assertNotNull(terminada(s).presentacion)
+            assertTrue(p.esSuavizado)
+            assertNotNull(p.escena)
+            assertNotNull(p.escenaResiduos)
+            assertEquals(41, assertNotNull(p.suavizado).numFilas)
+            val nombre = "s_${m.ordinal}"
+            assertNull(vm.guardarFuncion(nombre))
+            val v = sesion.interprete.ejecutar("$nombre(2.25)")
+            assertEquals(r.suavizado[9], (assertIs<Resultado.Exito<Valor>>(v).valor as Valor.Escalar).valor, 1e-15)
+        }
+        // el spline por GCV dice su λ y sus grados de libertad
+        vm.cambiar(EntradaInterp(metodo = MetodoId.SUAVIZADO_SPLINE))
+        vm.ejemplo()
+        val p = assertNotNull(terminada(vm.resolver(vm.estado.value.entrada)).presentacion)
+        assertTrue(p.estadisticos!!.contains("λ"), p.estadisticos)
+    }
+
+    @Test
+    fun `los campos del suavizado se validan`() = runBlocking<Unit> {
+        val vm = InterpolacionViewModel(SesionCalculo())
+        vm.cambiar(EntradaInterp(metodo = MetodoId.SUAVIZADO_SAVITZKY_GOLAY))
+        vm.ejemplo()
+        val e = vm.estado.value.entrada
+        assertEquals(CampoInterp.VENTANA, assertIs<SalidaInterp.ErrorEntrada>(vm.resolver(e.copy(ventana = "cinco"))).campo)
+        assertEquals(CampoInterp.VENTANA, assertIs<SalidaInterp.ErrorEntrada>(vm.resolver(e.copy(ventana = "1"))).campo)
+        assertEquals(CampoInterp.GRADO, assertIs<SalidaInterp.ErrorEntrada>(vm.resolver(e.copy(grado = ""))).campo)
+        // una ventana par es un fallo del método con su motivo
+        val par = terminada(vm.resolver(e.copy(ventana = "6"))).resultado
+        assertTrue(par is Resultado.Fallo && par.error.mensaje.contains("impar"), "$par")
+        // el spline a mano: λ obligatorio y ≥ 0; λ = 0 interpola
+        val sp = EntradaInterp(metodo = MetodoId.SUAVIZADO_SPLINE, puntos = "0, 1\n1, 3\n2, 2\n3, 5", lambdaAuto = false)
+        assertEquals(CampoInterp.LAMBDA, assertIs<SalidaInterp.ErrorEntrada>(vm.resolver(sp)).campo)
+        assertEquals(CampoInterp.LAMBDA, assertIs<SalidaInterp.ErrorEntrada>(vm.resolver(sp.copy(lambda = "-1"))).campo)
+        val r = suavizado(vm.resolver(sp.copy(lambda = "0")))
+        for (i in 0 until 4) assertEquals(r.y[i], r.suavizado[i], 1e-12)
+        // el punto de evaluación no se usa en el suavizado (aunque tenga basura)
+        assertTrue(terminada(vm.resolver(sp.copy(lambda = "0.1", evaluar = "basura"))).resultado is Resultado.Exito)
+    }
 }

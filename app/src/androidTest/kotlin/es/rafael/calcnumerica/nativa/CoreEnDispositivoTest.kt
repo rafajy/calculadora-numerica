@@ -377,6 +377,32 @@ class CoreEnDispositivoTest {
     }
 
     @Test
+    fun losSuavizadosDanEnARTLosCoeficientesDeSavitzkyGolayYLosLimitesDelSpline() {
+        val sg = es.rafael.calcnumerica.core.interp.Suavizado
+        val c = sg.coeficientesSavitzkyGolay(5, 2)
+        for ((k, v) in listOf(-3.0, 12.0, 17.0, 12.0, -3.0).withIndex()) assertEquals(v / 35, c[k], 1e-14, "coeficiente $k")
+        val x = DoubleArray(41) { it * 0.25 }
+        val rnd = es.rafael.calcnumerica.core.common.Rng(19L)
+        val y = DoubleArray(41) { Math.sin(x[it]) + 0.1 * (rnd.siguienteDouble() - 0.5) }
+        // un polinomio del grado elegido pasa sin cambios
+        val p = DoubleArray(41) { 1 - x[it] + 0.2 * x[it] * x[it] }
+        val r = (sg.savitzkyGolay(x, p, 7, 2) as Resultado.Exito).valor
+        for (i in 0 until 41) assertEquals(p[i], r.suavizado[i], 1e-12)
+        // λ → 0 interpola y λ → ∞ da la recta de regresión
+        val cero = (sg.splineSuavizado(x, y, 1e-14) as Resultado.Exito).valor
+        for (i in 0 until 41) assertEquals(y[i], cero.suavizado[i], 1e-8)
+        val inf = (sg.splineSuavizado(x, y, 1e14) as Resultado.Exito).valor
+        val recta = (es.rafael.calcnumerica.core.interp.RegresionPolinomica.ajustar(x, y, 1) as Resultado.Exito).valor
+        for (i in 0 until 41) assertEquals(recta.modelo.evaluar(x[i]), inf.suavizado[i], 1e-7)
+        val gcv = sg.splineSuavizado(x, y, null) as Resultado.Exito
+        assertTrue(gcv.comprobacion!!.superada)
+        assertTrue(gcv.valor.gradosEfectivos!! in 2.0..41.0)
+        val mm = (sg.mediaMovil(x, y, 5) as Resultado.Exito).valor
+        assertEquals(y[0], mm.suavizado[0], 0.0)
+        assertEquals((y[3] + y[4] + y[5] + y[6] + y[7]) / 5, mm.suavizado[5], 1e-15)
+    }
+
+    @Test
     fun laOptimizacionConRestriccionesDaEnARTLasReferenciasDelPlanYCumpleKkt() {
         val inf = Double.POSITIVE_INFINITY
         val igualdad = es.rafael.calcnumerica.core.opt.ProblemaRestringido(

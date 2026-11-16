@@ -201,6 +201,12 @@ enum class ParametroId {
 
     /** Puntos pseudoaleatorios (con semilla) o cuasialeatorios de Halton (fase 19F). */
     TIPO_MUESTREO,
+
+    /** El número (impar) de puntos de la ventana de un suavizado local: media móvil o Savitzky–Golay (fase 19K). */
+    VENTANA_SUAVIZADO,
+
+    /** El parámetro λ del spline de suavizado: elegido por validación cruzada generalizada (GCV) o a mano (fase 19K). */
+    PARAMETRO_SUAVIZADO,
 }
 
 private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTOS_ESPECIALES)
@@ -606,6 +612,16 @@ enum class MetodoId(
         Area.INTERP, Nivel.INTERMEDIO,
         setOf(ParametroId.PUNTOS_DATOS, ParametroId.PESOS_DATOS, ParametroId.MODELO_AJUSTE, ParametroId.PARAMETROS_MODELO, ParametroId.PUNTO_EVALUACION, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_ITERACIONES),
     ),
+
+    // ---------- suavizado de datos con ruido (fase 19K) ----------
+    /** Media móvil centrada de una ventana impar (en los bordes la ventana se acorta de forma simétrica). */
+    SUAVIZADO_MEDIA_MOVIL(Area.INTERP, Nivel.INTERMEDIO, setOf(ParametroId.PUNTOS_DATOS, ParametroId.VENTANA_SUAVIZADO)),
+
+    /** Savitzky–Golay: ajuste polinómico local por mínimos cuadrados en cada ventana, con la derivada suavizada. */
+    SUAVIZADO_SAVITZKY_GOLAY(Area.INTERP, Nivel.INTERMEDIO, setOf(ParametroId.PUNTOS_DATOS, ParametroId.VENTANA_SUAVIZADO, ParametroId.GRADO_POLINOMIO)),
+
+    /** Spline cúbico de suavizado de Reinsch con λ por validación cruzada generalizada (GCV) o a mano. */
+    SUAVIZADO_SPLINE(Area.INTERP, Nivel.INTERMEDIO, setOf(ParametroId.PUNTOS_DATOS, ParametroId.PARAMETRO_SUAVIZADO)),
 
     // ---------- EDO de valor inicial: explícitos y multipaso (fase 10A) ----------
     /** Euler explícito (orden 1). */

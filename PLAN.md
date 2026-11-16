@@ -2068,7 +2068,7 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
 6. **Ramificación y poda sin planos de corte ni heurísticas**: la búsqueda va por mejor cota y el límite de nodos por omisión es 10 000. En un problema entero no se dan precios sombra ni rangos (se avisa).
 7. **Sin sección nueva en la Ayuda** (como en la 19I): la Ayuda es la de la calculadora y esto no se escribe en ella. La explicación está en el texto de ayuda de la operación, en las fichas y en los avisos.
 
-### [ ] 19K · Suavizado de datos con ruido (3 h)
+### [x] 19K · Suavizado de datos con ruido (3 h) — hecha el 2026-11-16
 - **En el módulo Interpolación y ajuste**, sección «Suavizado»:
   - media móvil centrada;
   - Savitzky–Golay (ventana y grado, con la derivada suavizada; reutiliza el ajuste local de `DerivadaDatos` de la 4A);
@@ -2080,6 +2080,24 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
   - con λ → 0 el spline interpola y con λ → ∞ tiende a la recta de regresión;
   - un seno con ruido de semilla fija se recupera dentro de la tolerancia;
   - los bordes no se desplazan.
+
+**Resultado de la fase 19K**
+- Verificado desde cero: JVM 2174 pruebas en `:core` y 507 en `:app`; lint sin avisos; en dispositivo 374 pruebas en API 37 y 374 en API 24 (4 omitidas, como antes), sin fallos; flujo completo con R8 6/6 en API 37 y 6/6 en API 24 (1 omitida); Basilea 10⁹ en 10,3 s (API 37) y 10,6 s (API 24).
+- **Tres suavizados** (`interp/Suavizado.kt`), en el módulo Interpolación y ajuste, bajo la cabecera «Suavizado» del menú (nivel Intermedio). Los tres son lineales en y y dan la tabla (x, y, suavizado, residuo y, en Savitzky–Golay y el spline, la derivada), la gráfica de los datos con lo suavizado, la de residuos y la función tabulada que pasa por lo suavizado.
+  - **Media móvil centrada** (ventana impar): en los bordes la ventana se acorta por los dos lados a la vez, así que los extremos quedan como están y una recta equiespaciada pasa sin cambios (es su comprobación).
+  - **Savitzky–Golay** (ventana impar y grado 0–10): ajuste local por QR sobre las abscisas reales, reutilizando los mínimos cuadrados de la derivación de datos de la 4A. En los bordes, ventana desplazada evaluada en el punto. Coeficientes de 5 puntos y grado 2 = (−3, 12, 17, 12, −3)/35 (y los de 7 puntos y la derivada); un polinomio de grado ≤ al elegido pasa sin cambios también en los bordes y con abscisas irregulares (es su comprobación).
+  - **Spline de suavizado de Reinsch**: sistema pentadiagonal (R + λQᵀQ)γ = Qᵀy por LDLᵀ en O(n). λ a mano o por **GCV**, con la traza de la matriz sombrero por la recurrencia de Hutchinson y de Hoog (O(n)): rejilla en log λ y sección áurea. La traza y GCV coinciden a 1e-9 con la matriz sombrero completa, y el λ elegido es un mínimo. λ → 0 interpola, λ → ∞ da la recta de regresión y una recta no cambia con ningún λ. La comprobación es la condición de spline natural Qᵀg = Rγ.
+- **Pruebas** (21 en `:core`): un seno con ruido de semilla fija se recupera con los tres (error cuadrático medio menor que la mitad del ruido, y la derivada con Savitzky–Golay y con el spline); los bordes no se desplazan; escala 1e-8 y 1e8 en x y en y; datos y parámetros no válidos como error tipado; cancelación; y la gráfica. En la app: el ejemplo de cada método guardado como función que la calculadora evalúa igual, la validación de los campos, el diseño en tres tamaños, la interfaz en el emulador, ART y tres fichas nuevas.
+- **Guardar y exportar**: «Guardar como función» guarda el spline de suavizado como función tabulada spline (con sus segundas derivadas) y los otros dos como función tabulada lineal por tramos. La tabla se exporta a CSV con su botón y se guarda en una variable desde la tarjeta.
+
+**Decisiones y desviaciones de 19K** (si alguna no te vale, se cambia aquí)
+1. **Sin módulo nuevo**: son tres métodos más del menú de Interpolación y ajuste, bajo una cabecera «Suavizado». Los datos se escriben, se toman de una variable o se importan de un CSV, como en el resto del módulo. No piden puntos de evaluación: para evaluar está la función guardada.
+2. **λ en las unidades de x**: el término es λ·∫g″(x)²dx, así que λ escala como x³. Por eso conviene GCV, y la pantalla muestra el λ elegido y los grados de libertad efectivos (n = interpola, 2 = recta). Si el mínimo de GCV cae en un extremo de la búsqueda, se avisa: datos casi sin ruido o casi una recta.
+3. **El λ de GCV se fija con la tolerancia de la búsqueda** (10⁻⁶ en log₁₀ λ). Con datos escalados por potencias de 10, el redondeo puede mover el óptimo dentro de esa tolerancia, así que la prueba de escala de GCV compara a 1e-4 en λ y a 1e-6 en lo suavizado. Con un λ fijo, a 1e-9.
+4. **La media móvil supone abscisas equiespaciadas**: si no lo son, lo avisa y no hay comprobación. Savitzky–Golay y el spline usan las abscisas reales.
+5. **Sin pesos** en ningún suavizado (el plan no los pedía); la tercera columna de los datos no se usa.
+6. **El spline también da la derivada** en la tabla (no se pedía; sale de las mismas γ). Savitzky–Golay de grado 0 no la da.
+7. **Ajuste de una prueba**: la derivada de Savitzky–Golay con el ruido de σ = 0,1 se comprueba con una ventana de 21 puntos. Con 15 puntos y grado 3, el error de la derivada llegaba a 0,57, porque derivar amplifica el ruido; no era un fallo del método.
 
 ### [ ] 19L · Transformada de Laplace numérica (3 h)
 - **`core/transform`**:

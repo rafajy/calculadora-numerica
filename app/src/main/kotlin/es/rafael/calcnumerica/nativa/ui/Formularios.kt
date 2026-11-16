@@ -465,6 +465,9 @@ object Formularios {
         texto("parametros", { it.parametros }) { e, v -> e.copy(parametros = v) }
         texto("tolerancia", { it.tolerancia }) { e, v -> e.copy(tolerancia = v) }
         texto("maxIteraciones", { it.maxIteraciones }) { e, v -> e.copy(maxIteraciones = v) }
+        texto("ventana", { it.ventana }) { e, v -> e.copy(ventana = v) }
+        booleano("lambdaAuto", { it.lambdaAuto }) { e, v -> e.copy(lambdaAuto = v) }
+        texto("lambda", { it.lambda }) { e, v -> e.copy(lambda = v) }
     }
 
     val EDO = formulario(EntradaEdo()) {

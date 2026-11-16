@@ -1114,6 +1114,25 @@
     <string name="ip_tabla_residuos">Residuos</string>
     <string name="ip_grafica_ajuste">Datos y ajuste</string>
     <string name="ip_grafica_residuos">Residuos</string>
+    <!-- Suavizado de datos con ruido (fase 19K) -->
+    <string name="metodo_suavizado_media_movil">Media móvil centrada</string>
+    <string name="metodo_suavizado_savitzky_golay">Savitzky–Golay</string>
+    <string name="metodo_suavizado_spline">Spline de suavizado (Reinsch)</string>
+    <string name="ip_seccion_suavizado">Suavizado</string>
+    <string name="ip_ayuda_media_movil">Cada punto pasa a ser la media de los puntos de su ventana, centrada en él. En los bordes la ventana se acorta por los dos lados a la vez: los extremos quedan como están y no hay retraso. Supone abscisas equiespaciadas.</string>
+    <string name="ip_ayuda_savitzky_golay">En cada punto se ajusta un polinomio del grado elegido a los puntos de su ventana y se toma su valor y su derivada. Conserva mejor los picos que la media móvil y un polinomio de ese grado pasa sin cambios, también en los bordes.</string>
+    <string name="ip_ayuda_spline_suavizado">El spline cúbico que equilibra pasar cerca de los datos y ser poco curvo: λ pequeño casi interpola y λ grande tiende a la recta de regresión. Por omisión λ se elige por validación cruzada generalizada (GCV).</string>
+    <string name="ip_ventana">Puntos de la ventana (impar)</string>
+    <string name="ip_campo_ventana">Ventana</string>
+    <string name="ip_campo_lambda">λ</string>
+    <string name="ip_lambda_gcv">λ por GCV</string>
+    <string name="ip_lambda_manual">λ a mano</string>
+    <string name="ip_lambda">λ (unidades de x³; 0 interpola)</string>
+    <string name="ip_estadisticos_suavizado">Suavizado</string>
+    <string name="ip_tabla_suavizado">Datos y suavizado</string>
+    <string name="ip_grafica_suavizado">Datos y suavizado</string>
+    <string name="ip_suavizado_como_funcion">Se guarda como función tabulada (el spline de suavizado, como spline; los demás, lineal por tramos): se llama igual, s(x), dentro del intervalo de los datos.</string>
+    <string name="inf_lambda">λ del spline</string>
     <!-- EDO de valor inicial (fase 10A) -->
     <string name="metodo_edo_euler">Euler explícito</string>
     <string name="metodo_edo_ralston">Ralston (RK2)</string>

@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.core.plot
 
 import es.rafael.calcnumerica.core.interp.Interpolante
+import es.rafael.calcnumerica.core.interp.ResultadoSuavizado
 import es.rafael.calcnumerica.core.interp.SplineCubico
 import kotlin.math.max
 import kotlin.math.min
@@ -54,5 +55,27 @@ object GraficosInterp {
             listOf(LineaHorizontal(0.0, COLOR_CURVA, 1f, true), Puntos(DoubleArray(ix.size) { x[ix[it]] }, DoubleArray(ix.size) { r[ix[it]] }, COLOR_DATOS, 3.5f)),
             EjeSpec("x"), EjeSpec("residuo"),
         )
+    }
+
+    /**
+     * Los datos (puntos) y lo suavizado (línea): el spline de suavizado muestreado entre los nodos; la media móvil y Savitzky–Golay, la poligonal
+     * por los valores suavizados (es lo que guarda su función tabulada).
+     */
+    fun suavizado(r: ResultadoSuavizado): PlotScene? {
+        val x = r.x
+        if (x.size < 2) return null
+        val f = r.funcion
+        val linea = if (f.esSpline) {
+            val a = x.first()
+            val b = x.last()
+            val muestras = min(8000, max(600, 8 * x.size))
+            val cx = DoubleArray(muestras + 1) { if (it == muestras) b else a + (b - a) * it / muestras }
+            Polilinea(cx, DoubleArray(cx.size) { f.evaluar(cx[it]) ?: Double.NaN }, COLOR_CURVA, 2f)
+        } else {
+            Polilinea(x.copyOf(), r.suavizado.copyOf(), COLOR_CURVA, 2f)
+        }
+        val paso = max(1, (x.size + MAX_PUNTOS_DIBUJADOS - 1) / MAX_PUNTOS_DIBUJADOS)
+        val ix = x.indices.filter { it % paso == 0 }
+        return PlotScene(listOf(Puntos(DoubleArray(ix.size) { x[ix[it]] }, DoubleArray(ix.size) { r.y[ix[it]] }, COLOR_DATOS, 3f), linea), EjeSpec("x"), EjeSpec("y"))
     }
 }

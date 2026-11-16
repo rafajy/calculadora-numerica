@@ -29,6 +29,8 @@ import es.rafael.calcnumerica.core.interp.Newton
 import es.rafael.calcnumerica.core.interp.ResultadoInterpolacion
 import es.rafael.calcnumerica.core.interp.SplineCubico
 import es.rafael.calcnumerica.core.interp.SplineNatural
+import es.rafael.calcnumerica.core.interp.ResultadoSuavizado
+import es.rafael.calcnumerica.core.interp.Suavizado
 import es.rafael.calcnumerica.core.plot.GraficosInterp
 import es.rafael.calcnumerica.core.plot.PlotScene
 import es.rafael.calcnumerica.nativa.R
@@ -45,11 +47,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicReference
 
-/** Los métodos del módulo en el orden del menú: interpolación (9A) y ajuste (9B). */
+/** Los métodos del módulo en el orden del menú: interpolación (9A), ajuste (9B) y suavizado (19K). */
 internal val METODOS_INTERPOLACION: List<MetodoId> = listOf(
     MetodoId.INTERP_NEWTON, MetodoId.INTERP_LAGRANGE, MetodoId.INTERP_HERMITE, MetodoId.INTERP_SPLINE,
     MetodoId.AJUSTE_POLINOMICO, MetodoId.AJUSTE_ROBUSTO, MetodoId.AJUSTE_NO_LINEAL,
+    MetodoId.SUAVIZADO_MEDIA_MOVIL, MetodoId.SUAVIZADO_SAVITZKY_GOLAY, MetodoId.SUAVIZADO_SPLINE,
 )
+
+/** Si el método es un suavizado (sección «Suavizado» del menú; no evalúa en puntos). */
+internal fun MetodoId.esSuavizado(): Boolean = this == MetodoId.SUAVIZADO_MEDIA_MOVIL || this == MetodoId.SUAVIZADO_SAVITZKY_GOLAY || this == MetodoId.SUAVIZADO_SPLINE
 
 /** Si el método es un ajuste (no pasa por los puntos; admite pesos). */
 internal fun MetodoId.esAjuste(): Boolean = this == MetodoId.AJUSTE_POLINOMICO || this == MetodoId.AJUSTE_ROBUSTO || this == MetodoId.AJUSTE_NO_LINEAL
@@ -76,11 +82,17 @@ data class EntradaInterp(
     val parametros: String = "",
     val tolerancia: String = "1e-10",
     val maxIteraciones: String = "200",
+    /** Suavizado: los puntos (impares) de la ventana de la media móvil y de Savitzky–Golay. */
+    val ventana: String = "5",
+    /** Spline de suavizado: λ por validación cruzada generalizada (GCV) o el escrito en [lambda]. */
+    val lambdaAuto: Boolean = true,
+    val lambda: String = "",
 )
 
 enum class CampoInterp(@StringRes val nombre: Int) {
     PUNTOS(R.string.ip_campo_puntos), VARIABLE(R.string.ip_campo_variable), EVALUAR(R.string.ip_campo_evaluar), GRADO(R.string.ip_campo_grado),
     MODELO(R.string.ip_campo_modelo), PARAMETROS(R.string.ip_campo_parametros), TOLERANCIA(R.string.ip_campo_tolerancia), ITERACIONES(R.string.ip_campo_iteraciones),
+    VENTANA(R.string.ip_campo_ventana), LAMBDA(R.string.ip_campo_lambda),
 }
 
 /** Lo que se muestra de un interpolante o de un ajuste, preparado en segundo plano. */
@@ -103,6 +115,9 @@ class PresentacionInterp(
     val escenaResiduos: PlotScene? = null,
     /** «σ = …   R² = …   n − p = …». */
     val estadisticos: String? = null,
+    /** Suavizado: la tabla (x, y, suavizado, residuo[, derivada]); la función tabulada va en [funcionSpline]. */
+    val esSuavizado: Boolean = false,
+    val suavizado: Valor.Tabla? = null,
 )
 
 sealed interface SalidaInterp {
@@ -128,6 +143,9 @@ internal class PlanInterp(
     val nombres: List<String> = emptyList(),
     val iniciales: DoubleArray = DoubleArray(0),
     val opciones: OpcionesAjuste = OpcionesAjuste(),
+    val ventana: Int = 5,
+    /** `null`: por GCV. */
+    val lambda: Double? = null,
 ) {
     fun ejecutar(ctx: ContextoCalculo): Resultado<ConSalidas> = when (metodo) {
         MetodoId.INTERP_NEWTON -> Newton.interpolar(x, y, puntos, ctx)
@@ -137,6 +155,9 @@ internal class PlanInterp(
         MetodoId.AJUSTE_POLINOMICO -> RegresionPolinomica.ajustar(x, y, grado, pesos, puntos, ctx)
         MetodoId.AJUSTE_ROBUSTO -> RegresionRobusta.ajustar(x, y, grado, perdida, pesos, puntos, opciones, ctx)
         MetodoId.AJUSTE_NO_LINEAL -> AjusteNoLineal.ajustar(fuenteModelo, checkNotNull(modelo), nombres, iniciales, x, y, pesos, puntos, opciones, ctx)
+        MetodoId.SUAVIZADO_MEDIA_MOVIL -> Suavizado.mediaMovil(x, y, ventana, ctx)
+        MetodoId.SUAVIZADO_SAVITZKY_GOLAY -> Suavizado.savitzkyGolay(x, y, ventana, grado, ctx)
+        MetodoId.SUAVIZADO_SPLINE -> Suavizado.splineSuavizado(x, y, lambda, ctx)
         else -> throw IllegalArgumentException("$metodo no es un método de interpolación ni de ajuste")
     }
 
@@ -144,7 +165,24 @@ internal class PlanInterp(
     fun presentar(valor: ConSalidas, ctx: ContextoCalculo): PresentacionInterp? = when (valor) {
         is ResultadoInterpolacion -> presentarInterpolacion(valor, ctx)
         is ResultadoAjuste -> presentarAjuste(valor, ctx)
+        is ResultadoSuavizado -> presentarSuavizado(valor, ctx)
         else -> null
+    }
+
+    private fun presentarSuavizado(r: ResultadoSuavizado, ctx: ContextoCalculo): PresentacionInterp {
+        ctx.punto()
+        val escena = GraficosInterp.suavizado(r)
+        val escenaResiduos = GraficosInterp.residuos(r.x, r.residuos)
+        val rms = kotlin.math.sqrt(r.residuos.sumOf { it * it } / r.residuos.size)
+        val est = listOfNotNull(
+            r.lambda?.let { "λ = ${comaDecimal(it)}" + if (r.porGcv) " (GCV)" else "" },
+            r.gradosEfectivos?.let { "gl = ${FormulaLegible.corto(it).conSeparador()}" },
+            "rms(y − s) = ${comaDecimal(rms)}",
+        ).joinToString("    ")
+        return PresentacionInterp(
+            escena, emptyList(), null, null, null, false, r.funcion, null,
+            escenaResiduos = escenaResiduos, estadisticos = est, esSuavizado = true, suavizado = r.tabla(),
+        )
     }
 
     private fun presentarInterpolacion(r: ResultadoInterpolacion, ctx: ContextoCalculo): PresentacionInterp {
@@ -206,17 +244,18 @@ internal object InterpreteInterp {
             val y = DoubleArray(filas.size) { filas[it][1] }
             val dy = if (hermite) DoubleArray(filas.size) { filas[it][2] } else null
             val pesos = if (conPesos) DoubleArray(filas.size) { filas[it][2] } else null
-            val textos = e.evaluar.split(',').map { it.trim() }.filter { it.isNotEmpty() }
-            val puntos = DoubleArray(textos.size) { k ->
-                InterpreteRaices.escalar(textos[k], contexto) ?: throw FalloCampo(CampoInterp.EVALUAR, Motivo.Texto("«${textos[k]}» no es un número"))
-            }
-            if (!e.metodo.esAjuste()) return PlanInterp(e.metodo, x, y, dy, puntos) to null
             fun entero(campo: CampoInterp, texto: String, min: Int, max: Int): Int {
                 if (texto.isBlank()) throw FalloCampo(campo, Motivo.Falta)
                 val v = texto.trim().toIntOrNull() ?: throw FalloCampo(campo, Motivo.NoEsEntero)
                 if (v !in min..max) throw FalloCampo(campo, Motivo.Texto("debe estar entre $min y $max"))
                 return v
             }
+            if (e.metodo.esSuavizado()) return planearSuavizado(e, x, y, contexto, ::entero) to null
+            val textos = e.evaluar.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+            val puntos = DoubleArray(textos.size) { k ->
+                InterpreteRaices.escalar(textos[k], contexto) ?: throw FalloCampo(CampoInterp.EVALUAR, Motivo.Texto("«${textos[k]}» no es un número"))
+            }
+            if (!e.metodo.esAjuste()) return PlanInterp(e.metodo, x, y, dy, puntos) to null
             val iterativo = e.metodo != MetodoId.AJUSTE_POLINOMICO
             val opciones = if (iterativo) {
                 if (e.tolerancia.isBlank()) throw FalloCampo(CampoInterp.TOLERANCIA, Motivo.Falta)
@@ -251,6 +290,27 @@ internal object InterpreteInterp {
             return PlanInterp(e.metodo, x, y, null, puntos, pesos, fuenteModelo = fuente, modelo = modelo, nombres = nombresP, iniciales = pares.map { it.second }.toDoubleArray(), opciones = opciones) to null
         } catch (f: FalloCampo) {
             return null to Fallo(f.campo, f.motivo)
+        }
+    }
+
+    /** El suavizado: la ventana (media móvil, Savitzky–Golay), el grado (Savitzky–Golay) y λ (spline; vacío = GCV). Sin puntos de evaluación. */
+    private fun planearSuavizado(e: EntradaInterp, x: DoubleArray, y: DoubleArray, contexto: Contexto, entero: (CampoInterp, String, Int, Int) -> Int): PlanInterp {
+        val sinPuntos = DoubleArray(0)
+        return when (e.metodo) {
+            MetodoId.SUAVIZADO_SPLINE -> {
+                val lambda = if (e.lambdaAuto) null else {
+                    if (e.lambda.isBlank()) throw FalloCampo(CampoInterp.LAMBDA, Motivo.Falta)
+                    val l = InterpreteRaices.escalar(e.lambda, contexto) ?: throw FalloCampo(CampoInterp.LAMBDA, Motivo.NoEsNumero)
+                    if (!(l >= 0.0)) throw FalloCampo(CampoInterp.LAMBDA, Motivo.Texto("debe ser ≥ 0"))
+                    l
+                }
+                PlanInterp(e.metodo, x, y, null, sinPuntos, lambda = lambda)
+            }
+            else -> {
+                val ventana = entero(CampoInterp.VENTANA, e.ventana, 3, Suavizado.MAX_VENTANA)
+                val grado = if (e.metodo == MetodoId.SUAVIZADO_SAVITZKY_GOLAY) entero(CampoInterp.GRADO, e.grado, 0, Suavizado.MAX_GRADO) else 0
+                PlanInterp(e.metodo, x, y, null, sinPuntos, grado = grado, ventana = ventana)
+            }
         }
     }
 
@@ -299,6 +359,9 @@ internal const val EJEMPLO_RECTA = "1, 2.9\n2, 5.2\n3, 6.8\n4, 9.4\n5, 11.1\n6, 
 /** y ≈ 2 + 3x con tres valores atípicos (los puntos 4, 9 y 13). */
 internal const val EJEMPLO_ATIPICOS = "0, 2.0\n1, 5.1\n2, 7.9\n3, 41.0\n4, 14.1\n5, 16.9\n6, 20.0\n7, 23.1\n8, -1.0\n9, 29.0\n10, 32.1\n11, 34.9\n12, 70.0\n13, 41.1\n14, 43.9"
 
+/** sin x con ruido gaussiano (σ = 0,15, semilla fija) en 41 puntos de [0, 10]: el ejemplo del suavizado. */
+internal const val EJEMPLO_RUIDO = "0, -0.116\n0.25, 0.012\n0.5, 0.301\n0.75, 0.659\n1, 0.442\n1.25, 1.264\n1.5, 0.977\n1.75, 1.066\n2, 0.901\n2.25, 0.894\n2.5, 0.543\n2.75, 0.486\n3, 0.245\n3.25, -0.025\n3.5, -0.424\n3.75, -0.391\n4, -0.740\n4.25, -0.840\n4.5, -0.922\n4.75, -0.820\n5, -1.145\n5.25, -0.702\n5.5, -0.655\n5.75, -0.655\n6, -0.083\n6.25, 0.108\n6.5, 0.220\n6.75, 0.299\n7, 0.588\n7.25, 0.717\n7.5, 1.183\n7.75, 0.850\n8, 1.086\n8.25, 0.563\n8.5, 0.819\n8.75, 0.812\n9, 0.381\n9.25, -0.094\n9.5, -0.138\n9.75, -0.267\n10, -0.593"
+
 /** y ≈ 2·e^(0,5x) con ruido (la referencia exponencial de mpmath). */
 internal const val EJEMPLO_EXPONENCIAL = "0, 2.05\n0.5, 2.53\n1, 3.31\n1.5, 4.18\n2, 5.39\n2.5, 7.04\n3, 8.92\n3.5, 11.63\n4, 14.71\n4.5, 19.05\n5, 24.41"
 
@@ -320,6 +383,9 @@ class InterpolacionViewModel(private val sesion: SesionCalculo = SesionCalculo()
                 MetodoId.AJUSTE_POLINOMICO -> e.copy(fuente = FuenteDatos.MANUAL, conPesos = false, grado = "1", puntos = EJEMPLO_RECTA, evaluar = "11")
                 MetodoId.AJUSTE_ROBUSTO -> e.copy(fuente = FuenteDatos.MANUAL, conPesos = false, grado = "1", perdida = Perdida.HUBER, puntos = EJEMPLO_ATIPICOS, evaluar = "")
                 MetodoId.AJUSTE_NO_LINEAL -> e.copy(fuente = FuenteDatos.MANUAL, conPesos = false, modelo = "a*exp(b*x)", parametros = "a = 1, b = 1", puntos = EJEMPLO_EXPONENCIAL, evaluar = "6")
+                MetodoId.SUAVIZADO_MEDIA_MOVIL -> e.copy(fuente = FuenteDatos.MANUAL, ventana = "5", puntos = EJEMPLO_RUIDO)
+                MetodoId.SUAVIZADO_SAVITZKY_GOLAY -> e.copy(fuente = FuenteDatos.MANUAL, ventana = "9", grado = "2", puntos = EJEMPLO_RUIDO)
+                MetodoId.SUAVIZADO_SPLINE -> e.copy(fuente = FuenteDatos.MANUAL, lambdaAuto = true, puntos = EJEMPLO_RUIDO)
                 else -> e.copy(fuente = FuenteDatos.MANUAL, puntos = "0, 1\n1, 3\n2, 7", evaluar = "1.5")
             },
         )
@@ -341,8 +407,8 @@ class InterpolacionViewModel(private val sesion: SesionCalculo = SesionCalculo()
     }
 
     /**
-     * «Guardar como función»: un polinomio se define como `nombre(x) = <expresión a precisión completa>`; el spline se guarda como función
-     * tabulada (spline), que se llama igual, `nombre(x)`.
+     * «Guardar como función»: un polinomio se define como `nombre(x) = <expresión a precisión completa>`; el spline y lo suavizado se guardan
+     * como función tabulada (spline o lineal por tramos), que se llama igual, `nombre(x)`.
      */
     fun guardarComoFuncion(nombre: String, alTerminar: (ErrorNumerico?) -> Unit) {
         val p = (_estado.value.salida as? SalidaInterp.Terminada)?.presentacion ?: return alTerminar(ErrorNumerico.ParametroInvalido("función", "no hay ningún interpolante calculado"))

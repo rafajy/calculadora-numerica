@@ -156,4 +156,38 @@ class InterpolacionUiTest {
         val a1 = linea.substringAfter("a1 = ").substringBefore(" ").replace(',', '.').toDouble()
         assertEquals("la pendiente robusta ($linea)", 3.0, a1, 0.05)
     }
+
+    @Test
+    fun losTresSuavizadosConSuEjemploSeccionTablaGraficasYGuardadoComoFuncion() {
+        abrir()
+        regla.onNodeWithTag("ip_metodo").performScrollTo().performClick()
+        regla.onNodeWithTag("ip_seccion_suavizado").assertExists()
+        regla.onNodeWithTag("ip_metodo_suavizado_savitzky_golay").performClick()
+        assertTrue(existe("ip_ventana") && existe("ip_grado") && !existe("ip_evaluar") && !existe("ip_lambda_gcv"))
+        regla.onNodeWithTag("ip_ejemplo").performScrollTo().performClick()
+        interpolar()
+        regla.onNodeWithTag("ip_tabla_suavizado").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("ip_grafica").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("ip_grafica_residuos").performScrollTo().assertIsDisplayed()
+        guardarComoFuncion("sg")
+        assertTrue(sesion.interprete.valorDe("sg") is Valor.FuncionTabulada)
+        // el spline por GCV dice su λ y se guarda como spline
+        elegir(MetodoId.SUAVIZADO_SPLINE)
+        assertTrue(existe("ip_lambda_gcv") && !existe("ip_ventana") && !existe("ip_lambda"))
+        regla.onNodeWithTag("ip_ejemplo").performScrollTo().performClick()
+        interpolar("ip_estadisticos")
+        assertTrue(textoDe("ip_estadisticos"), textoDe("ip_estadisticos").contains("(GCV)"))
+        guardarComoFuncion("ss")
+        assertTrue((sesion.interprete.valorDe("ss") as Valor.FuncionTabulada).esSpline)
+        // λ a mano: el campo aparece y vacío es un error de entrada
+        regla.onNodeWithTag("ip_lambda_manual").performScrollTo().performClick()
+        interpolar()
+        assertTrue(existe("ip_error_entrada"))
+        // la media móvil
+        elegir(MetodoId.SUAVIZADO_MEDIA_MOVIL)
+        assertTrue(existe("ip_ventana") && !existe("ip_grado"))
+        regla.onNodeWithTag("ip_ejemplo").performScrollTo().performClick()
+        interpolar("ip_tabla_suavizado")
+        regla.onNodeWithTag("ip_tabla_suavizado").performScrollTo().assertIsDisplayed()
+    }
 }

@@ -28,6 +28,7 @@ import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.interp.ModeloParametrico
 import es.rafael.calcnumerica.nativa.ui.interpolacion.esAjuste
+import es.rafael.calcnumerica.nativa.ui.interpolacion.esSuavizado
 import es.rafael.calcnumerica.nativa.ui.interpolacion.AccionesInterp
 import es.rafael.calcnumerica.nativa.ui.interpolacion.EntradaInterp
 import es.rafael.calcnumerica.nativa.ui.interpolacion.EstadoInterp
@@ -90,9 +91,16 @@ class InterpolacionDisenoTest {
                     val donde = "${w}x$h, $m, $fuente"
                     val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                     val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
-                    val etiquetas = mutableListOf("ip_metodo", "ip_ayuda", "ip_fuente_manual", "ip_fuente_variable", "ip_importar_csv", "ip_evaluar", "ip_calcular", "ip_ejemplo")
+                    val etiquetas = mutableListOf("ip_metodo", "ip_ayuda", "ip_fuente_manual", "ip_fuente_variable", "ip_importar_csv", "ip_calcular", "ip_ejemplo")
                     etiquetas += if (fuente == FuenteDatos.MANUAL) "ip_puntos" else "ip_variable"
-                    etiquetas += listOf("tarjeta_resultado_ip", "ip_formula", "ip_copiar", "ip_guardar_funcion", "ip_grafica")
+                    etiquetas += listOf("tarjeta_resultado_ip", "ip_guardar_funcion", "ip_grafica")
+                    if (m.esSuavizado()) {
+                        etiquetas += listOf("ip_estadisticos", "ip_tabla_suavizado", "ip_grafica_residuos")
+                        etiquetas += if (m == MetodoId.SUAVIZADO_SPLINE) listOf("ip_lambda_gcv", "ip_lambda_manual") else listOf("ip_ventana")
+                        if (m == MetodoId.SUAVIZADO_SAVITZKY_GOLAY) etiquetas += "ip_grado"
+                    } else {
+                        etiquetas += listOf("ip_evaluar", "ip_formula", "ip_copiar")
+                    }
                     if (m == MetodoId.INTERP_SPLINE) etiquetas += "rz_tabla_traza"
                     if (m.esAjuste()) etiquetas += listOf("ip_con_pesos", "ip_parametros_ajustados", "ip_estadisticos", "ip_tabla_coeficientes", "ip_grafica_residuos", "ip_tabla_residuos")
                     if (m == MetodoId.AJUSTE_POLINOMICO || m == MetodoId.AJUSTE_ROBUSTO) etiquetas += "ip_grado"

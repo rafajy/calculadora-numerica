@@ -30,6 +30,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -147,6 +148,7 @@ fun InterpolacionContenido(
     val error = estado.salida as? SalidaInterp.ErrorEntrada
     val hermite = e.metodo == MetodoId.INTERP_HERMITE
     val ajuste = e.metodo.esAjuste()
+    val suavizado = e.metodo.esSuavizado()
     val pesos = ajuste && e.conPesos
     @Composable
     fun campo(etiqueta: Int, valor: String, tag: String, culpable: CampoInterp, ayuda: Int? = null, lineas: Int = 1, alCambiar: (String) -> Unit) {
@@ -183,7 +185,9 @@ fun InterpolacionContenido(
                 OutlinedButton(onClick = acciones.onImportarCsv, modifier = Modifier.fillMaxWidth().testTag("ip_importar_csv")) { Text(stringResource(R.string.ip_importar_csv), maxLines = 1) }
             }
             errorArchivo?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ip_error_archivo")) }
-            campo(R.string.ip_evaluar, e.evaluar, "ip_evaluar", CampoInterp.EVALUAR, when { e.metodo == MetodoId.INTERP_SPLINE -> R.string.ip_evaluar_ayuda_spline; ajuste -> R.string.ip_evaluar_ayuda_ajuste; else -> R.string.ip_evaluar_ayuda }) { onEntrada(e.copy(evaluar = it)) }
+            if (!suavizado) {
+                campo(R.string.ip_evaluar, e.evaluar, "ip_evaluar", CampoInterp.EVALUAR, when { e.metodo == MetodoId.INTERP_SPLINE -> R.string.ip_evaluar_ayuda_spline; ajuste -> R.string.ip_evaluar_ayuda_ajuste; else -> R.string.ip_evaluar_ayuda }) { onEntrada(e.copy(evaluar = it)) }
+            }
             TituloParte(ParteFormulario.METODO)
             SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
             Text(stringResource(ayudaDe(e.metodo)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ip_ayuda"))
@@ -204,6 +208,20 @@ fun InterpolacionContenido(
                         for (p in Perdida.entries) {
                             FilterChip(selected = e.perdida == p, onClick = { onEntrada(e.copy(perdida = p)) }, label = { Text(stringResource(if (p == Perdida.HUBER) R.string.ip_perdida_huber else R.string.ip_perdida_soft_l1), fontSize = 12.sp) }, modifier = Modifier.testTag("ip_perdida_${p.name.lowercase()}"))
                         }
+                    }
+                }
+            }
+            if (suavizado) {
+                if (e.metodo == MetodoId.SUAVIZADO_SPLINE) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(selected = e.lambdaAuto, onClick = { onEntrada(e.copy(lambdaAuto = true)) }, label = { Text(stringResource(R.string.ip_lambda_gcv), fontSize = 12.sp) }, modifier = Modifier.testTag("ip_lambda_gcv"))
+                        FilterChip(selected = !e.lambdaAuto, onClick = { onEntrada(e.copy(lambdaAuto = false)) }, label = { Text(stringResource(R.string.ip_lambda_manual), fontSize = 12.sp) }, modifier = Modifier.testTag("ip_lambda_manual"))
+                    }
+                    if (!e.lambdaAuto) campo(R.string.ip_lambda, e.lambda, "ip_lambda", CampoInterp.LAMBDA) { onEntrada(e.copy(lambda = it)) }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f)) { campo(R.string.ip_ventana, e.ventana, "ip_ventana", CampoInterp.VENTANA) { onEntrada(e.copy(ventana = it)) } }
+                        if (e.metodo == MetodoId.SUAVIZADO_SAVITZKY_GOLAY) Column(Modifier.weight(1f)) { campo(R.string.ip_grado, e.grado, "ip_grado", CampoInterp.GRADO) { onEntrada(e.copy(grado = it)) } }
                     }
                 }
             }
@@ -238,6 +256,9 @@ private fun ayudaDe(m: MetodoId): Int = when (m) {
     MetodoId.AJUSTE_POLINOMICO -> R.string.ip_ayuda_polinomico
     MetodoId.AJUSTE_ROBUSTO -> R.string.ip_ayuda_robusto
     MetodoId.AJUSTE_NO_LINEAL -> R.string.ip_ayuda_no_lineal
+    MetodoId.SUAVIZADO_MEDIA_MOVIL -> R.string.ip_ayuda_media_movil
+    MetodoId.SUAVIZADO_SAVITZKY_GOLAY -> R.string.ip_ayuda_savitzky_golay
+    MetodoId.SUAVIZADO_SPLINE -> R.string.ip_ayuda_spline_suavizado
     else -> R.string.ip_ayuda_spline
 }
 
@@ -255,7 +276,8 @@ private fun textoDelError(e: SalidaInterp.ErrorEntrada): String {
 @Composable
 private fun Resultados(s: SalidaInterp.Terminada, guardar: AccionGuardar?, acciones: AccionesInterp?) {
     val pr = s.presentacion
-    val graficos = listOfNotNull(pr?.escena?.let { (if (pr.parametros.isEmpty()) R.string.ip_grafica else R.string.ip_grafica_ajuste) to it }, pr?.escenaResiduos?.let { R.string.ip_grafica_residuos to it })
+    val tituloGrafica = when { pr?.esSuavizado == true -> R.string.ip_grafica_suavizado; pr?.parametros.isNullOrEmpty() -> R.string.ip_grafica; else -> R.string.ip_grafica_ajuste }
+    val graficos = listOfNotNull(pr?.escena?.let { tituloGrafica to it }, pr?.escenaResiduos?.let { R.string.ip_grafica_residuos to it })
     val informe = DatosInforme(R.string.mod_interpolacion, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficos, pr?.formula.orEmpty())
     ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ip", guardar = guardar, resumirVectores = true, informe = informe)
     val p = s.presentacion ?: return
@@ -269,7 +291,20 @@ private fun Resultados(s: SalidaInterp.Terminada, guardar: AccionGuardar?, accio
             p.estadisticos?.let { Text(it.conIndices(), style = EstiloNumerico.copy(fontSize = 13.sp), modifier = Modifier.testTag("ip_estadisticos")) }
         }
     }
-    SeccionResultado(stringResource(if (p.esSpline) R.string.ip_formula_tramos else R.string.ip_formula)) {
+    if (p.esSuavizado) {
+        p.estadisticos?.let { est ->
+            SeccionResultado(stringResource(R.string.ip_estadisticos_suavizado)) {
+                Text(est.conIndices(), style = EstiloNumerico.copy(fontSize = 13.sp), modifier = Modifier.testTag("ip_estadisticos"))
+                if (acciones != null) {
+                    Button(onClick = { guardandoFuncion = true }, enabled = p.funcionSpline != null, modifier = Modifier.fillMaxWidth().testTag("ip_guardar_funcion")) { Text(stringResource(R.string.ip_guardar_funcion), maxLines = 2, fontSize = 13.sp) }
+                    Text(stringResource(R.string.ip_suavizado_como_funcion), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (guardandoFuncion) {
+                        DialogoGuardarVariable(sugerencia = remember { acciones.nombreFuncion(true) }, onGuardar = acciones.onGuardarFuncion, onCerrar = { guardandoFuncion = false })
+                    }
+                }
+            }
+        }
+    } else SeccionResultado(stringResource(if (p.esSpline) R.string.ip_formula_tramos else R.string.ip_formula)) {
         Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("ip_formula")) {
             for (linea in p.formula) Text(linea.conIndices(), style = EstiloNumerico.copy(fontSize = 13.sp))
         }
@@ -308,13 +343,18 @@ private fun Resultados(s: SalidaInterp.Terminada, guardar: AccionGuardar?, accio
         }
     }
     p.escena?.let {
-        SeccionResultado(stringResource(if (p.parametros.isEmpty()) R.string.ip_grafica else R.string.ip_grafica_ajuste)) {
-            LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ip_grafica)), Modifier.testTag("ip_grafica"))
+        SeccionResultado(stringResource(tituloGrafica)) {
+            LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(tituloGrafica)), Modifier.testTag("ip_grafica"))
         }
     }
     p.escenaResiduos?.let {
         SeccionResultado(stringResource(R.string.ip_grafica_residuos)) {
             LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ip_grafica_residuos)), Modifier.testTag("ip_grafica_residuos"), alto = 160.dp)
+        }
+    }
+    p.suavizado?.let { t ->
+        SeccionResultado(stringResource(R.string.ip_tabla_suavizado)) {
+            TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), Modifier.testTag("ip_tabla_suavizado"), primeraEntera = false, maxFilas = 60, exportar = "suavizado.csv")
         }
     }
     p.residuos?.let { t ->
@@ -331,7 +371,13 @@ private fun SelectorMetodo(metodo: MetodoId, onElegir: (MetodoId) -> Unit) {
         Text(stringResource(R.string.ip_metodo), style = MaterialTheme.typography.labelMedium)
         OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("ip_metodo")) { Text(stringResource(metodo.nombreRes()) + "  ▾", maxLines = 1) }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            var seccion = false
             for (m in METODOS_INTERPOLACION.delNivel()) {
+                if (m.esSuavizado() && !seccion) {
+                    seccion = true
+                    HorizontalDivider()
+                    Text(stringResource(R.string.ip_seccion_suavizado), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp).testTag("ip_seccion_suavizado"))
+                }
                 DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; onElegir(m) }, modifier = Modifier.testTag("ip_metodo_${m.name.lowercase()}"))
             }
         }

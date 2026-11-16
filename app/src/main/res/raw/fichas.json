@@ -2079,6 +2079,110 @@
    }
   },
   {
+   "metodo": "SUAVIZADO_MEDIA_MOVIL",
+   "idea": "Cada valor se sustituye por la media de los de su ventana, centrada en él: el ruido de media cero se promedia y la tendencia queda.",
+   "formula": "sᵢ = (yᵢ₋ₖ + … + yᵢ₊ₖ)/(2k + 1);  en los bordes k = min(k, i, n − 1 − i)",
+   "hipotesis": [
+    "abscisas equiespaciadas",
+    "ruido de media cero y tendencia suave a la escala de la ventana"
+   ],
+   "convergencia": "Directa, O(n·ventana). La desviación del ruido baja como 1/√ventana; una curvatura se aplana (sesgo ∝ ventana²·y″).",
+   "cuando": [
+    "Una primera limpieza rápida de una serie de medidas.",
+    "Si hay picos que conservar, mejor Savitzky–Golay."
+   ],
+   "referencia": "Hamming, Digital Filters (1989), cap. 3; Press y otros, Numerical Recipes (2007), §14.9.",
+   "ejemplo": {
+    "modulo": "interpolacion",
+    "descripcion": "Media de 3 puntos: los extremos quedan como están.",
+    "campos": {
+     "puntos": "0, 1\n1, 3\n2, 2\n3, 4\n4, 3",
+     "ventana": "3"
+    },
+    "columnas": [
+     2
+    ],
+    "esperado": [
+     1.0,
+     2.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "SUAVIZADO_SAVITZKY_GOLAY",
+   "idea": "En cada punto se ajusta por mínimos cuadrados un polinomio de grado d a los puntos de su ventana y se toma su valor (y su derivada) en el punto.",
+   "formula": "5 puntos y grado 2: sᵢ = (−3yᵢ₋₂ + 12yᵢ₋₁ + 17yᵢ + 12yᵢ₊₁ − 3yᵢ₊₂)/35",
+   "hipotesis": [
+    "ventana impar mayor que el grado",
+    "la señal parece un polinomio de grado d dentro de cada ventana"
+   ],
+   "convergencia": "Directa, O(n·ventana·d²). Un polinomio de grado ≤ d pasa sin cambios, también en los bordes (ventana desplazada).",
+   "cuando": [
+    "Espectros y señales con picos: los conserva mejor que la media móvil.",
+    "Derivar datos con ruido (la derivada suavizada)."
+   ],
+   "referencia": "Savitzky y Golay, Anal. Chem. 36 (1964) 1627–1639.",
+   "ejemplo": {
+    "modulo": "interpolacion",
+    "descripcion": "5 puntos, ventana 5 y grado 2: es la parábola de mínimos cuadrados evaluada en cada x; en el centro, 106/35.",
+    "campos": {
+     "puntos": "0, 1\n1, 3\n2, 2\n3, 4\n4, 3",
+     "ventana": "5",
+     "grado": "2"
+    },
+    "columnas": [
+     2
+    ],
+    "esperado": [
+     1.1714285714285715,
+     2.3142857142857145,
+     3.0285714285714285,
+     3.3142857142857145,
+     3.1714285714285713
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "SUAVIZADO_SPLINE",
+   "idea": "El spline cúbico natural g que minimiza Σ(yᵢ − g(xᵢ))² + λ∫g″²: equilibra pasar cerca de los datos y curvarse poco.",
+   "formula": "(R + λQᵀQ)γ = Qᵀy,  g = y − λQγ;  GCV(λ) = n·RSS/(n − tr A)²",
+   "hipotesis": [
+    "abscisas crecientes",
+    "ruido independiente de varianza constante (para que GCV elija bien λ)"
+   ],
+   "convergencia": "Directa, O(n) por λ (sistema pentadiagonal). λ → 0 interpola; λ → ∞ da la recta de regresión.",
+   "cuando": [
+    "Suavizar sin elegir una ventana: GCV elige λ.",
+    "Cuando se quiere una función suave que se pueda evaluar en cualquier x."
+   ],
+   "referencia": "Reinsch, Numer. Math. 10 (1967) 177–183; Craven y Wahba, Numer. Math. 31 (1979) 377–403.",
+   "ejemplo": {
+    "modulo": "interpolacion",
+    "descripcion": "Con λ = 10⁹ el spline es la recta de regresión y = 1,6 + 0,5x.",
+    "campos": {
+     "puntos": "0, 1\n1, 3\n2, 2\n3, 4\n4, 3",
+     "lambdaAuto": "false",
+     "lambda": "1e9"
+    },
+    "columnas": [
+     2
+    ],
+    "esperado": [
+     1.6,
+     2.1,
+     2.6,
+     3.1,
+     3.6
+    ],
+    "tolerancia": 1e-06
+   }
+  },
+  {
    "metodo": "MATRICES_SUMA",
    "idea": "Suma elemento a elemento de dos matrices del mismo tamaño.",
    "formula": "(A + B)ᵢⱼ = aᵢⱼ + bᵢⱼ",

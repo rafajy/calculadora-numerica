@@ -163,12 +163,14 @@ internal fun EntradaInterp.paraInforme(t: (Int) -> String): List<Pair<Int, Strin
     val ajuste = metodo == MetodoId.AJUSTE_POLINOMICO || metodo == MetodoId.AJUSTE_ROBUSTO || metodo == MetodoId.AJUSTE_NO_LINEAL
     return listOfNotNull(
         si(fuente == FuenteDatos.MANUAL, CampoInterp.PUNTOS.nombre, puntos), si(fuente != FuenteDatos.MANUAL, CampoInterp.VARIABLE.nombre, variable),
-        si(metodo == MetodoId.AJUSTE_POLINOMICO || metodo == MetodoId.AJUSTE_ROBUSTO, CampoInterp.GRADO.nombre, grado),
+        si(metodo == MetodoId.AJUSTE_POLINOMICO || metodo == MetodoId.AJUSTE_ROBUSTO || metodo == MetodoId.SUAVIZADO_SAVITZKY_GOLAY, CampoInterp.GRADO.nombre, grado),
+        si(metodo == MetodoId.SUAVIZADO_MEDIA_MOVIL || metodo == MetodoId.SUAVIZADO_SAVITZKY_GOLAY, CampoInterp.VENTANA.nombre, ventana),
+        si(metodo == MetodoId.SUAVIZADO_SPLINE, R.string.inf_lambda, if (lambdaAuto) t(R.string.ip_lambda_gcv) else lambda),
         si(metodo == MetodoId.AJUSTE_ROBUSTO, R.string.inf_perdida, t(if (perdida == Perdida.HUBER) R.string.ip_perdida_huber else R.string.ip_perdida_soft_l1)),
         si(metodo == MetodoId.AJUSTE_NO_LINEAL, CampoInterp.MODELO.nombre, modelo), si(metodo == MetodoId.AJUSTE_NO_LINEAL, CampoInterp.PARAMETROS.nombre, parametros),
         si(ajuste && metodo != MetodoId.AJUSTE_POLINOMICO, CampoInterp.TOLERANCIA.nombre, tolerancia),
         si(ajuste && metodo != MetodoId.AJUSTE_POLINOMICO, CampoInterp.ITERACIONES.nombre, maxIteraciones),
-        CampoInterp.EVALUAR.nombre to evaluar,
+        si(metodo != MetodoId.SUAVIZADO_MEDIA_MOVIL && metodo != MetodoId.SUAVIZADO_SAVITZKY_GOLAY && metodo != MetodoId.SUAVIZADO_SPLINE, CampoInterp.EVALUAR.nombre, evaluar),
     )
 }
 

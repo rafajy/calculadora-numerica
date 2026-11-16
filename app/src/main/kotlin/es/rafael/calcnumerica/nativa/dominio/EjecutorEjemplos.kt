@@ -187,6 +187,7 @@ object EjecutorEjemplos {
                     metodo = metodo, fuente = FuenteDatos.MANUAL, puntos = c("puntos", d.puntos), evaluar = c("evaluar", d.evaluar),
                     conPesos = c("conPesos", "${d.conPesos}") == "true", grado = c("grado", d.grado), perdida = c.enum("perdida", Perdida.HUBER),
                     modelo = c("modelo", d.modelo), parametros = c("parametros", d.parametros), tolerancia = c("tolerancia", d.tolerancia), maxIteraciones = c("maxIteraciones", d.maxIteraciones),
+                    ventana = c("ventana", d.ventana), lambdaAuto = c("lambdaAuto", "${d.lambdaAuto}") == "true", lambda = c("lambda", d.lambda),
                 )
                 plan(InterpreteInterp.planear(e, contexto, interprete::valorDe), metodo).ejecutar(ctx)
             }
