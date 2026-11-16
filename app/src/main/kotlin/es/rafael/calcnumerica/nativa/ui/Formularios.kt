@@ -19,6 +19,9 @@ import es.rafael.calcnumerica.nativa.ui.tabla.EntradaTabla
 import es.rafael.calcnumerica.nativa.ui.tabla.ModoPaso
 import es.rafael.calcnumerica.nativa.ui.iteraciones.EntradaIteraciones
 import es.rafael.calcnumerica.nativa.ui.iteraciones.OperacionIteracion
+import es.rafael.calcnumerica.nativa.ui.laplace.EntradaLaplace
+import es.rafael.calcnumerica.nativa.ui.laplace.ModoLaplace
+import es.rafael.calcnumerica.nativa.ui.laplace.OperacionLaplace
 import es.rafael.calcnumerica.nativa.ui.series.OperacionSeries
 import es.rafael.calcnumerica.core.stats.TipoDistribucion
 import es.rafael.calcnumerica.nativa.ui.estadistica.EntradaEstad
@@ -286,6 +289,18 @@ object Formularios {
         texto("valoresR", { it.valoresR }) { e, v -> e.copy(valoresR = v) }
         texto("transitorio", { it.transitorio }) { e, v -> e.copy(transitorio = v) }
         texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+    }
+
+    val LAPLACE = formulario(EntradaLaplace()) {
+        enumerado("operacion", OperacionLaplace.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        enumerado("modo", ModoLaplace.entries, { it.modo }) { e, v -> e.copy(modo = v) }
+        texto("funcion", { it.funcion }) { e, v -> e.copy(funcion = v) }
+        texto("punto", { it.punto }) { e, v -> e.copy(punto = v) }
+        texto("desde", { it.desde }) { e, v -> e.copy(desde = v) }
+        texto("hasta", { it.hasta }) { e, v -> e.copy(hasta = v) }
+        texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+        texto("sigma", { it.sigma }) { e, v -> e.copy(sigma = v) }
+        texto("n", { it.n }) { e, v -> e.copy(n = v) }
     }
 
     val SERIES = formulario(EntradaSeries()) {

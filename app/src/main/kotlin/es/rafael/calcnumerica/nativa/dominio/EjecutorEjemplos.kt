@@ -10,6 +10,9 @@ import es.rafael.calcnumerica.nativa.ui.fourier.InterpreteFourier
 import es.rafael.calcnumerica.nativa.ui.series.EntradaSeries
 import es.rafael.calcnumerica.nativa.ui.iteraciones.EntradaIteraciones
 import es.rafael.calcnumerica.nativa.ui.iteraciones.InterpreteIteraciones
+import es.rafael.calcnumerica.nativa.ui.laplace.EntradaLaplace
+import es.rafael.calcnumerica.nativa.ui.laplace.InterpreteLaplace
+import es.rafael.calcnumerica.nativa.ui.laplace.OperacionLaplace
 import es.rafael.calcnumerica.nativa.ui.tabla.EntradaTabla
 import es.rafael.calcnumerica.nativa.ui.tabla.InterpreteTabla
 import es.rafael.calcnumerica.core.plot.TablaValores
@@ -295,6 +298,14 @@ object EjecutorEjemplos {
                     valoresR = c("valoresR", d.valoresR), transitorio = c("transitorio", d.transitorio), puntos = c("puntos", d.puntos),
                 )
                 plan(InterpreteIteraciones.planear(e, contexto).let { it.first to it.second?.motivo }, metodo).ejecutar(ctx)
+            }
+            "laplace" -> EntradaLaplace().let { d ->
+                val e = EntradaLaplace(
+                    operacion = OperacionLaplace.entries.firstOrNull { it.metodo == metodo } ?: c.invalido("método de Laplace"), modo = c.enum("modo", d.modo),
+                    funcion = c("funcion", d.funcion), punto = c("punto", d.punto), desde = c("desde", d.desde), hasta = c("hasta", d.hasta),
+                    puntos = c("puntos", d.puntos), sigma = c("sigma", d.sigma), n = c("n", d.n),
+                )
+                plan(InterpreteLaplace.planear(e, contexto).let { it.first to it.second?.motivo }, metodo).ejecutar(ctx)
             }
             "series" -> EntradaSeries().let { d ->
                 val e = EntradaSeries(

@@ -2099,7 +2099,7 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
 6. **El spline también da la derivada** en la tabla (no se pedía; sale de las mismas γ). Savitzky–Golay de grado 0 no la da.
 7. **Ajuste de una prueba**: la derivada de Savitzky–Golay con el ruido de σ = 0,1 se comprueba con una ventana de 21 puntos. Con 15 puntos y grado 3, el error de la derivada llegaba a 0,57, porque derivar amplifica el ruido; no era un fallo del método.
 
-### [ ] 19L · Transformada de Laplace numérica (3 h)
+### [x] 19L · Transformada de Laplace numérica (3 h) — hecha el 2026-11-16
 - **`core/transform`**:
   - Directa: F(s) = ∫₀^∞ e^(−st)·f(t) dt con la cuadratura de intervalo infinito de la 4C.
   - Inversa por dos métodos: **Talbot** (contorno fijo de Abate–Whitt; evalúa F en complejos con el evaluador completo) y **Stehfest** (solo valores reales de s; N ≤ 16 en doble precisión).
@@ -2107,6 +2107,38 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
 - **Interfaz**: módulo «Transformada de Laplace» (nivel Avanzado), con F(s) → f(t) en un punto, en una tabla o en una gráfica, y f(t) → F(s). Funciones de la calculadora `laplace(expr, t, s)` e `ilaplace(expr, s, t)`.
 - **Avisos**: una f(t) discontinua (escalón retardado) da un aviso, porque Stehfest y Talbot oscilan cerca del salto.
 - **Referencias**: 1/(s+1) → e^(−t); 1/(s²+1) → sin t; 1/s² → t; 1/√s → 1/√(πt); e^(−s)/s → escalón en t = 1, con el aviso. Error ≤ 1e-8 con Talbot y ≤ 1e-4 con Stehfest en funciones suaves.
+
+**Resultado de la fase 19L**
+- Verificado desde cero: JVM 2196 pruebas en `:core` y 512 en `:app`; lint sin avisos; en dispositivo 378 pruebas en API 37 y 378 en API 24 (4 omitidas, como antes), sin fallos (en API 37, 4 pruebas de calculadora, integrales y laboratorio no encontraron la pantalla en la pasada completa, «No compose hierarchies found»; repetidas aisladas, sus 23 pruebas pasan); flujo completo con R8 6/6 en API 37 y 6/6 en API 24 (1 omitida); Basilea 10⁹ en 10,4 s (API 37) y 10,4 s (API 24).
+- **Núcleo `core/transform`** (`Laplace`, `TransformadaLaplace`, gráfica en `plot/GraficosLaplace`):
+  - **Directa**: F(s) = ∫₀^∞ e^(−st)·f(t) dt con la cuadratura de intervalo infinito de la 4C. Con s > 0 se integra en τ = s·t, lo que no depende de la escala de s. Se comprueba con la misma integral partida en [0, 1] y [1, ∞).
+  - **Talbot** con el contorno fijo de Abate y Whitt: M sube (16, 20 … 64) hasta que dos valores seguidos coinciden a 1e-10 relativo (o al redondeo 64·ε·Σ|términos|), con desplazamiento σ opcional.
+  - **Stehfest** con N par ≤ 16; sus coeficientes Vₖ son los enteros conocidos.
+  - Siempre se calcula el otro método como comparación.
+- **Referencias del plan**:
+  - 1/(s+1) → e^(−t), 1/(s²+1) → sin t, 1/s² → t y 1/√s → 1/√(πt): error ≤ 1e-8 con Talbot en t = 0,1…5 (12-13 cifras) y ≤ 1e-4 con Stehfest.
+  - e^(−s)/s: antes del salto no hay valor (hueco con su motivo, o error en un punto). Después del salto, 1 a 1e-8. Lleva el aviso «salto» y ningún valor falso.
+  - La directa da e^(−t), sin t, t, 1, 1/√t, e^t, el escalón y s ≤ 0 a 1e-9. Por debajo de la abscisa de convergencia es un fallo que lo dice.
+  - Escala 1e-8 y 1e8 en el tiempo, con las dos direcciones.
+- **Calculadora**: `laplace(f, t, s)` e `ilaplace(F, s, t)`, con la variable ligada como en `integral`.
+  - Valen en funciones de usuario y compiladas (gráficas).
+  - `ilaplace` evalúa F con el evaluador complejo y rechaza lo no analítico.
+  - El resultado lleva el método y el error estimado.
+  - Están en «Todas f(x)» → «Métodos numéricos» y en la Ayuda.
+- **Módulo «Transformada de Laplace»** (nivel Avanzado):
+  - Inversa con Talbot o con Stehfest, y directa.
+  - En un punto, o en una tabla de hasta 500 puntos con su gráfica: el método en línea continua con huecos y la comparación discontinua.
+  - Opciones σ y N; un ejemplo por operación; tabla exportable a CSV.
+  - Tres fichas docentes y una sección de la Ayuda.
+
+**Decisiones y desviaciones de 19L** (si alguna no te vale, se cambia aquí)
+1. **El error estimado de Talbot es la diferencia entre dos M seguidos, no la diferencia con Stehfest** como decía el plan. Stehfest da 4 o 5 cifras y enterraría las 12 o 13 de Talbot. Stehfest va como comprobación: se supera si difieren menos de un 0,1 %, y si no, un aviso explica que es lo esperable con oscilaciones o saltos.
+2. **Límite honrado del contorno fijo (riesgo R1)**: Talbot solo ve las singularidades de F con parte real menor que σ + r, con r ≈ 0,4·M/t. Para t grande con f oscilante o creciente puede dar un valor equivocado sin detectarlo: con 1/(s²+1) en t = 50 da ≈ 0 en vez de sin 50, y Stehfest coincide en el error, así que la comparación no lo delata. No hay detección automática; lo dicen la ficha, la Ayuda y la ayuda del campo σ. Con σ ≥ a se invierte una f que crece como e^(at), a costa de cifras (e^(20) a 1e-7). M no pasa de 64 por el redondeo.
+3. **Un salto no se rellena con Stehfest**: donde Talbot no converge no hay valor (hueco con su motivo; en un punto, error). Stehfest difumina el salto (0,3 en vez de 0 en t = 0,9 para el escalón en 1), y darlo como resultado sería un valor falso. Se ve en la gráfica como curva de comparación.
+4. **La calculadora usa solo Talbot** (σ = 0), con la comparación de Stehfest calculada pero no mostrada. Una F no analítica es un error que remite al módulo, donde Stehfest la acepta sin comparación.
+5. **Las últimas cifras de Talbot no son de fiar**: `ilaplace(1/s^2, s, 3)` da 3,000000000000025. Los ejemplos de la Ayuda y del catálogo muestran el valor que sale en la JVM, y en el móvil podrían cambiar las dos últimas cifras.
+6. Los `MetodoId` nuevos van en `Area.SIGNAL` («Fourier y señales» en el modo docente) y en un módulo propio. La tabla que se guarda en una variable lleva solo las filas con valor; los huecos los dice un aviso.
+7. Ajuste de una prueba: Stehfest con 1/(s+1)² en [0,1; 5] se compara a 5e-4 (llega a 1,6e-4 en t = 4).
 
 ### [ ] 19M · Ajuste con funciones base elegidas (2-3 h)
 - **Modelo**: y = a₁·φ₁(x) + a₂·φ₂(x) + … + aₘ·φₘ(x), con las funciones base escritas una por línea (`sin(x)`, `exp(x)`, `1`…). Es lineal en los coeficientes, así que **no hay que dar valores iniciales y siempre converge**, a diferencia de Levenberg–Marquardt.

@@ -81,6 +81,17 @@ class AyudaTest {
     }
 
     @Test
+    fun laTransformadaDeLaplaceTieneSuSeccion() {
+        // fase 19L: el módulo, los dos métodos de la inversa, sus límites (σ, el salto) y las funciones de la calculadora
+        val s = secciones.first { it.id == "laplace" }
+        val texto = s.parrafos.joinToString(" ")
+        for (t in listOf("Transformada de Laplace", "Talbot", "Stehfest", "Desplazamiento σ", "e^(−s)/s", "salto")) assertTrue("la sección no dice «$t»", t in texto)
+        assertTrue(s.ejemplos.size >= 2 && s.ejemplos.all { "ilaplace(" in it.entrada })
+        val metodos = secciones.first { it.id == "metodos" }
+        assertTrue(metodos.parrafos.any { "laplace(f, t, s)" in it && "ilaplace(F, s, t)" in it })
+    }
+
+    @Test
     fun lasFuncionesDeLaCalculadoraEstanTodasNombradas() {
         val texto = secciones.first { it.id == "funciones" }.parrafos.joinToString(" ")
         val spec = (

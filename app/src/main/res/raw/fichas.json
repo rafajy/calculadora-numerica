@@ -5734,6 +5734,92 @@
     ],
     "tolerancia": 1e-09
    }
+  },
+  {
+   "metodo": "LAPLACE_DIRECTA",
+   "idea": "La transformada de Laplace es una integral de 0 a ∞: con s > 0 se integra en τ = s·t, y la cuadratura de intervalo infinito lleva [0, ∞) a [0, 1) y usa Gauss–Kronrod global.",
+   "formula": "F(s) = ∫₀^∞ e^(−st)·f(t) dt = (1/s)·∫₀^∞ e^(−τ)·f(τ/s) dτ",
+   "hipotesis": [
+    "s mayor que la abscisa de convergencia (el ritmo de crecimiento de f): si no, la integral diverge y no se da valor",
+    "f integrable en cada [0, T]: puede tener saltos o una singularidad integrable en 0 (1/√t)"
+   ],
+   "convergencia": "La de Gauss–Kronrod global (tolerancia relativa 1e-12); se comprueba con la misma integral partida en [0, 1] y [1, ∞).",
+   "cuando": [
+    "Obtener F(s) de una f que no está en las tablas, o comprobar una transformada.",
+    "Ver F en un intervalo de s (tabla y gráfica)."
+   ],
+   "referencia": "Davis y Rabinowitz, Methods of Numerical Integration (1984), §2.12 y §3.9; Piessens et al., QUADPACK (1983).",
+   "ejemplo": {
+    "modulo": "laplace",
+    "descripcion": "f(t) = e^(−t) en s = 1: F(1) = 1/(1 + 1) = 0,5.",
+    "campos": {
+     "modo": "PUNTO",
+     "funcion": "exp(-t)",
+     "punto": "1"
+    },
+    "esperado": [
+     0.5
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "LAPLACE_TALBOT",
+   "idea": "La inversa es la integral de Bromwich de e^(st)·F(s). Talbot deforma la recta vertical en un contorno que rodea las singularidades de F y se abre hacia la izquierda, donde e^(st) decae: con la regla del trapecio en θ bastan unas decenas de nodos.",
+   "formula": "f(t) ≈ (r/M)·[½·F(r)·e^(rt) + Σₖ Re(e^(t·sₖ)·F(sₖ)·(1 + i·σₖ))],  r = 2M/(5t),  θₖ = kπ/M,  sₖ = r·θₖ·(cot θₖ + i),  σₖ = θₖ + (θₖ·cot θₖ − 1)·cot θₖ",
+   "hipotesis": [
+    "F analítica (sin abs, floor, max…): se evalúa en s complejos",
+    "las singularidades de F quedan dentro del contorno: parte real menor que σ + r (con «Desplazamiento σ» si f crece como e^(at))",
+    "f suave cerca de t: con un salto o un retraso (e^(−as)/s) no converge cerca del salto, y se dice"
+   ],
+   "convergencia": "Unas 0,6·M cifras con M nodos, hasta que el redondeo, que crece como e^(0,4·M)·ε, lo impide: se sube M (16, 20 … 64) hasta que dos valores seguidos coinciden, y esa diferencia es el error estimado.",
+   "cuando": [
+    "Invertir una F(s) analítica con 12 o 13 cifras.",
+    "Cuando F solo se conoce como fórmula (no como fracción simple que se descomponga a mano)."
+   ],
+   "referencia": "Talbot, J. Inst. Maths. Applics. 23 (1979) 97–120; Abate y Whitt, «A unified framework for numerically inverting Laplace transforms», INFORMS J. Comput. 18 (2006) 408–421.",
+   "ejemplo": {
+    "modulo": "laplace",
+    "descripcion": "F(s) = 1/(s² + 1) en t = 1: f(1) = sin 1.",
+    "campos": {
+     "modo": "PUNTO",
+     "funcion": "1/(s^2+1)",
+     "punto": "1"
+    },
+    "esperado": [
+     0.8414709848078965
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "LAPLACE_STEHFEST",
+   "idea": "Gaver: f(t) se parece a una combinación de valores de F en puntos reales s = k·ln 2/t; Stehfest elige los pesos Vₖ para cancelar los errores de orden bajo (extrapolación). Solo necesita F en s reales.",
+   "formula": "f(t) ≈ (ln 2/t)·Σₖ₌₁ᴺ Vₖ·F(k·ln 2/t),  Vₖ = (−1)^(k + N/2)·Σⱼ j^(N/2)·(2j)!/((N/2 − j)!·j!·(j − 1)!·(k − j)!·(2j − k)!)",
+   "hipotesis": [
+    "N par; los Vₖ alternan de signo y crecen como 10^(N/2): en doble precisión N ≤ 16",
+    "f suave y sin oscilar: con sin t para t grande o con un salto, Stehfest pierde la precisión"
+   ],
+   "convergencia": "No es iterativo: 4 o 5 cifras en funciones suaves con N = 14. El error estimado es la diferencia con N − 2.",
+   "cuando": [
+    "Cuando F no es analítica o solo se puede evaluar en s reales.",
+    "Como comparación rápida de Talbot."
+   ],
+   "referencia": "Stehfest, «Algorithm 368: Numerical inversion of Laplace transforms», Comm. ACM 13 (1970) 47–49; Gaver, Oper. Res. 14 (1966) 444–459.",
+   "ejemplo": {
+    "modulo": "laplace",
+    "descripcion": "F(s) = 1/(s + 1) en t = 1 con N = 14: f(1) = e^(−1) con 5 cifras.",
+    "campos": {
+     "modo": "PUNTO",
+     "funcion": "1/(s+1)",
+     "punto": "1",
+     "n": "14"
+    },
+    "esperado": [
+     0.36787944117144233
+    ],
+    "tolerancia": 1e-05
+   }
   }
  ]
 }

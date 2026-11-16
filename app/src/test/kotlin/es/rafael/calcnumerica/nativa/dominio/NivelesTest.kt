@@ -25,6 +25,7 @@ class NivelesTest {
     private val modulosAvanzado = setOf(
         Modulo.LABORATORIOS, Modulo.ALGEBRA_MAS, Modulo.ALGEBRA_DISPERSA, Modulo.GRAFICOS_3D, Modulo.ESPECIALIZADOS, Modulo.PRACTICAS,
         Modulo.MODO_DOCENTE, Modulo.DIAGNOSTICO, Modulo.EDP, // fase 17G
+        Modulo.LAPLACE, // fase 19L
     )
 
     private val metodosIntermedio = setOf(
@@ -46,6 +47,7 @@ class NivelesTest {
         "SPARSE_GMRES", "SPARSE_BICGSTAB", "SPARSE_COMPARAR", "SPARSE_COMPARAR_PREC", "NOLINEAL_CONTINUACION", "OPT_LBFGSB", "OPT_SQP",
         "OPT_PARETO_PONDERADA", "OPT_PARETO_EPSILON", "GRAF3D_SUPERFICIE", "GRAF3D_CURVA", "LABORATORIO_CONVERGENCIA",
         "EDP_CALOR_EXPLICITO", "EDP_CALOR_IMPLICITO", "EDP_CALOR_CRANK_NICOLSON", "EDP_ONDA", "EDP_POISSON", // fase 17G
+        "LAPLACE_DIRECTA", "LAPLACE_TALBOT", "LAPLACE_STEHFEST", // fase 19L
     )
 
     @Test

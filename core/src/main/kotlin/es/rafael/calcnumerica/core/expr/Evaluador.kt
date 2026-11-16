@@ -361,8 +361,11 @@ internal class Evaluador(
         val que = when (nombre) {
             "solve" -> if (n.args.size == 4) listOf("el extremo a", "el extremo b") else listOf("el punto inicial")
             "integral" -> listOf("el límite inferior", "el límite superior")
+            "laplace" -> listOf("s")
+            "ilaplace" -> listOf("t")
             else -> if (n.args.size == 4) listOf("el punto", "el orden") else listOf("el punto")
         }
+        if (nombre == "ilaplace") noAnaliticaParaTalbot(n, k)
         if (FuncionesAleatorias.usaAzar(n.args[0], contexto)) {
             falla(n.args[0].pos, "«$nombre»: la expresión usa números aleatorios (rand, randn, randi…): cada evaluación daría otro valor")
         }
@@ -387,7 +390,24 @@ internal class Evaluador(
                 locales = guardados
             }
         }
-        val (salida, fallo) = FuncionesMetodos.calcular(nombre, f, numeros, ctx)
+        // ilaplace: F en s complejos (Talbot) y reales (Stehfest, la comparación)
+        val fc = if (nombre != "ilaplace") null else es.rafael.calcnumerica.core.transform.FuncionDeS { re, im ->
+            locales = guardados + (k to Valor.Complejo(re, im))
+            try {
+                when (val v = Magnitudes.normalizar(evaluar(cuerpo), ajustes.modoAngulo)) {
+                    is Valor.Escalar -> if (v.valor.isFinite()) doubleArrayOf(v.valor, 0.0) else null
+                    is Valor.Complejo -> if (v.re.isFinite() && v.im.isFinite()) doubleArrayOf(v.re, v.im) else null
+                    is Valor.Incierto -> { conIncertidumbre = true; null }
+                    else -> null
+                }
+            } catch (e: ErrorEvaluacion) {
+                if (primerError == null) primerError = e.error
+                null
+            } finally {
+                locales = guardados
+            }
+        }
+        val (salida, fallo) = FuncionesMetodos.calcular(nombre, f, numeros, ctx, fc)
         if (conIncertidumbre) {
             falla(n.args[0].pos, "«$nombre» no admite valores con incertidumbre en la expresión: el método no la propagaría (usa su valor central)")
         }
@@ -399,6 +419,14 @@ internal class Evaluador(
         }
         ultimaSalidaMetodo = salida
         return Valor.Escalar(Mat.finito(salida.valor, n.pos))
+    }
+
+    /** `ilaplace` evalúa F en s complejos: si F usa algo que no es analítico (`abs`, `floor`…), Talbot no vale y se dice antes de calcular. */
+    private fun noAnaliticaParaTalbot(n: Llamada, k: String) {
+        val informe = Analiticidad.analizarNodo(n.args[0], locales.keys + k, contexto)
+        if (!informe.analitica) {
+            falla(n.args[0].pos, "«ilaplace»: F(s) usa ${informe.noAnaliticas.joinToString(", ")}, que no es analítica; Talbot evalúa F en s complejos (el módulo Transformada de Laplace tiene Stehfest, que solo usa s reales)")
+        }
     }
 
     /** `x(2)` con `x` variable: es el producto x·2. */

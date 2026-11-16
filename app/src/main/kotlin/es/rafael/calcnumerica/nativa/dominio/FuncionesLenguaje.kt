@@ -20,7 +20,7 @@ enum class GrupoFuncion(@StringRes val nombre: Int) {
     POLINOMIOS(R.string.familia_polinomios),
     ESTADISTICA(R.string.familia_estadistica),
     SERIES(R.string.grupo_series),
-    /** Fase 19A: solve, integral y deriv (solo en «Todas f(x)»). */
+    /** Fase 19A: solve, integral y deriv; fase 19L: laplace e ilaplace (solo en «Todas f(x)»). */
     METODOS(R.string.grupo_metodos),
     /** Fase 19D: gamma, erf, Bessel, zeta, W de Lambert y elípticas (solo en «Todas f(x)»). */
     ESPECIALES(R.string.grupo_especiales),
@@ -122,6 +122,9 @@ object FuncionesLenguaje {
         f("solve", GrupoFuncion.METODOS, "solve(expr, x, a, b) · solve(expr, x, x0)", R.string.fn_solve, "solve(x^3-2x-5, x, 2, 3)", "2,0945514815423265"),
         f("integral", GrupoFuncion.METODOS, "integral(expr, x, a, b)", R.string.fn_integral, "integral(1/(1+x^2), x, -inf, inf)", "3,141592653589793"),
         f("deriv", GrupoFuncion.METODOS, "deriv(expr, x, x0) · deriv(expr, x, x0, n)", R.string.fn_deriv, "deriv(sin(x), x, 0)", "1"),
+        // fase 19L: la transformada de Laplace y su inversa; el 2.º argumento es el nombre de la variable
+        f("laplace", GrupoFuncion.METODOS, "laplace(f, t, s)", R.string.fn_laplace, "laplace(exp(-t), t, 1)", "0,5"),
+        f("ilaplace", GrupoFuncion.METODOS, "ilaplace(F, s, t)", R.string.fn_ilaplace, "ilaplace(1/(s+1), s, 1)", "0,36787944117159377"),
         // fase 19E: vectores y datos
         f("dot", GrupoFuncion.VECTORES, "dot(u, v)", R.string.fn_dot, "dot([1, 2, 3], [4, 5, 6])", "32"),
         f("cross", GrupoFuncion.VECTORES, "cross(u, v)", R.string.fn_cross, "cross([1, 0, 0], [0, 1, 0])", "[0, 0, 1]"),

@@ -82,6 +82,9 @@ object Niveles {
         MetodoId.TABLA_VALORES to Modulo.TABLA_VALORES,
         MetodoId.ITERACION_ORBITA to Modulo.ITERACIONES,
         MetodoId.ITERACION_BIFURCACION to Modulo.ITERACIONES,
+        MetodoId.LAPLACE_DIRECTA to Modulo.LAPLACE,
+        MetodoId.LAPLACE_TALBOT to Modulo.LAPLACE,
+        MetodoId.LAPLACE_STEHFEST to Modulo.LAPLACE,
     )
 
     /** El módulo donde se usa [metodo] (el primero cuyo menú lo tiene). */

@@ -194,5 +194,8 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.TABLA_VALORES -> R.string.metodo_tabla_valores
     MetodoId.ITERACION_ORBITA -> R.string.metodo_iteracion_orbita
     MetodoId.ITERACION_BIFURCACION -> R.string.metodo_iteracion_bifurcacion
+    MetodoId.LAPLACE_DIRECTA -> R.string.metodo_laplace_directa
+    MetodoId.LAPLACE_TALBOT -> R.string.metodo_laplace_talbot
+    MetodoId.LAPLACE_STEHFEST -> R.string.metodo_laplace_stehfest
     MetodoId.EDP_POISSON -> R.string.metodo_edp_poisson
 }

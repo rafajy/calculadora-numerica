@@ -75,7 +75,8 @@
         "solve, integral y deriv resuelven en la propia calculadora, con la misma forma que sum: el 2.º argumento es el nombre de la variable, que solo vale dentro (no cambia una variable del proyecto con el mismo nombre).",
         "solve(expr, x, a, b) da la raíz de expr = 0 en [a, b] con TOMS 748, que necesita un cambio de signo; solve(expr, x, x0) la busca desde un punto con el método automático protegido. integral(expr, x, a, b) usa Gauss–Kronrod adaptativo, y a o b pueden ser -inf o inf. deriv(expr, x, x0) es la derivada en x0, y deriv(expr, x, x0, n) la de orden n (de 1 a 4), con diferencias centradas y extrapolación de Richardson.",
         "Debajo del resultado se ve su error estimado y el método («± 1,1e-16 · Gauss-Kronrod adaptativo»). Si el método no converge, sale un error que dice por qué (no hay cambio de signo, la función no está definida, la integral diverge, f no es derivable en el punto), nunca un número dudoso.",
-        "Se pueden anidar y usar dentro de funciones: integral(integral(x*y, y, 0, x), x, 0, 1), o f(a) = integral(exp(-a*t^2), t, 0, 1), que después se dibuja o se usa en los módulos como cualquier otra función. Para tablas de iteraciones, comparar métodos o elegir tolerancias están los módulos Raíces, Derivadas e Integrales."
+        "Se pueden anidar y usar dentro de funciones: integral(integral(x*y, y, 0, x), x, 0, 1), o f(a) = integral(exp(-a*t^2), t, 0, 1), que después se dibuja o se usa en los módulos como cualquier otra función. Para tablas de iteraciones, comparar métodos o elegir tolerancias están los módulos Raíces, Derivadas e Integrales.",
+        "laplace(f, t, s) es la transformada de Laplace F(s) = ∫₀^∞ e^(−st)·f(t) dt, con la cuadratura de intervalo infinito; ilaplace(F, s, t) es la inversa f(t), para t > 0, con el contorno fijo de Talbot, que evalúa F en s complejos (F no puede usar abs, floor, max…). Para tablas, gráficas, Stehfest o un desplazamiento del contorno está el módulo Transformada de Laplace."
       ],
       "ejemplos": [
         { "entrada": "solve(x^3-2x-5, x, 2, 3)", "esperado": "2,0945514815423265" },
@@ -83,7 +84,9 @@
         { "entrada": "integral(exp(-x^2), x, 0, 1)", "esperado": "0,7468241328124271" },
         { "entrada": "integral(1/(1+x^2), x, -inf, inf)", "esperado": "3,141592653589793" },
         { "entrada": "deriv(sin(x), x, 0)", "esperado": "1" },
-        { "entrada": "integral(integral(x*y, y, 0, x), x, 0, 1)", "esperado": "0,125" }
+        { "entrada": "integral(integral(x*y, y, 0, x), x, 0, 1)", "esperado": "0,125" },
+        { "entrada": "laplace(sin(t), t, 2)", "esperado": "0,2" },
+        { "entrada": "ilaplace(1/(s^2+1), s, 2)", "esperado": "0,9092974268256724" }
       ]
     },
     {
@@ -273,6 +276,19 @@
       "ejemplos": [
         { "entrada": "cos(0.7390851332151607)", "esperado": "0,7390851332151607" },
         { "entrada": "g(x) = 3.2*x*(1-x); g(g(0.5130445095326298))", "esperado": "0,5130445095326298" }
+      ]
+    },
+    {
+      "id": "laplace",
+      "titulo": "Transformada de Laplace",
+      "parrafos": [
+        "El módulo Transformada de Laplace (nivel Avanzado) calcula F(s) = ∫₀^∞ e^(−st)·f(t) dt a partir de f(t) y, al revés, f(t) a partir de F(s), en un punto o en una tabla con su gráfica. La directa es una integral de intervalo infinito: solo converge si s es mayor que el ritmo de crecimiento de f (con f = e^(2t), s > 2); por debajo no se da valor.",
+        "La inversa tiene dos métodos. Talbot evalúa F en s complejos sobre un contorno que rodea las singularidades de F y sube el número de nodos M hasta que dos valores seguidos coinciden: con 1/(s+1), 1/(s²+1), 1/s² o 1/√s da 12 o 13 cifras (ilaplace(1/s^2, s, 3) da 3,000000000000025: las últimas cifras no son de fiar). Stehfest solo usa s reales y da 4 o 5 cifras en funciones suaves. Se calculan los dos y el otro sale como comparación.",
+        "El contorno de Talbot corta el eje real en r ≈ 0,4·M/t: una singularidad de F más a la derecha (f crece como e^(at) con a grande) o muy lejos en vertical (f oscila deprisa) puede quedar fuera para t grande. Con «Desplazamiento σ» ≥ a el contorno se corre a la derecha, a costa de algunas cifras. Una f con un salto o un retraso, como e^(−s)/s (el escalón en t = 1), no se puede invertir bien cerca del salto: Talbot no converge allí y se dice, en vez de dar un valor."
+      ],
+      "ejemplos": [
+        { "entrada": "ilaplace(1/s^2, s, 3)", "esperado": "3,000000000000025" },
+        { "entrada": "ilaplace(exp(-s)/s, s, 2)", "esperado": "0,9999999999999873" }
       ]
     },
     {

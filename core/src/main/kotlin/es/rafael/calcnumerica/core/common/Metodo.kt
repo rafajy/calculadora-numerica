@@ -812,6 +812,15 @@ enum class MetodoId(
 
     /** Diagrama de bifurcación de xₙ₊₁ = g(xₙ, r) y exponente de Lyapunov λ(r) (fase 19H). */
     ITERACION_BIFURCACION(Area.SERIES, Nivel.INTERMEDIO),
+
+    /** Transformada de Laplace directa F(s) = ∫₀^∞ e^(−st)·f(t) dt con la cuadratura de intervalo infinito (fase 19L). */
+    LAPLACE_DIRECTA(Area.SIGNAL, Nivel.AVANZADO),
+
+    /** Inversa de Laplace con el contorno fijo de Talbot (Abate y Whitt, 2006), comparada con Stehfest (fase 19L). */
+    LAPLACE_TALBOT(Area.SIGNAL, Nivel.AVANZADO),
+
+    /** Inversa de Laplace con Stehfest (solo s reales; N ≤ 16), comparada con Talbot (fase 19L). */
+    LAPLACE_STEHFEST(Area.SIGNAL, Nivel.AVANZADO),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

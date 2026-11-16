@@ -403,6 +403,26 @@ class CoreEnDispositivoTest {
     }
 
     @Test
+    fun laTransformadaDeLaplaceDaEnARTLasReferenciasDelPlan() {
+        val i = es.rafael.calcnumerica.core.expr.Interprete()
+        fun v(t: String) = ((i.ejecutar(t) as Resultado.Exito).valor as Valor.Escalar).valor
+        // Talbot (evaluador complejo en ART): error ≤ 1e-8
+        assertEquals(Math.exp(-1.0), v("ilaplace(1/(s+1), s, 1)"), 1e-10)
+        assertEquals(Math.sin(2.0), v("ilaplace(1/(s^2+1), s, 2)"), 1e-10)
+        assertEquals(3.0, v("ilaplace(1/s^2, s, 3)"), 1e-10)
+        assertEquals(1 / Math.sqrt(Math.PI * 0.5), v("ilaplace(1/sqrt(s), s, 0.5)"), 1e-10)
+        assertEquals(1.0, v("ilaplace(exp(-s)/s, s, 3)"), 1e-8)
+        // antes del salto del escalón retardado no hay valor
+        assertTrue(i.ejecutar("ilaplace(exp(-s)/s, s, 0.5)") is Resultado.Fallo)
+        // la directa y Stehfest (≤ 1e-4 en funciones suaves)
+        assertEquals(0.2, v("laplace(sin(t), t, 2)"), 1e-11)
+        val f = es.rafael.calcnumerica.core.transform.FuncionDeS { re, im -> val d = (re + 1) * (re + 1) + im * im; doubleArrayOf((re + 1) / d, -im / d) }
+        val st = es.rafael.calcnumerica.core.transform.Laplace.stehfest(f, 1.0, 14, es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados)).first!!
+        assertEquals(Math.exp(-1.0), st.valor, 1e-4)
+        assertEquals(-2.0, es.rafael.calcnumerica.core.transform.Laplace.coeficientesStehfest(4)[0], 0.0)
+    }
+
+    @Test
     fun laOptimizacionConRestriccionesDaEnARTLasReferenciasDelPlanYCumpleKkt() {
         val inf = Double.POSITIVE_INFINITY
         val igualdad = es.rafael.calcnumerica.core.opt.ProblemaRestringido(

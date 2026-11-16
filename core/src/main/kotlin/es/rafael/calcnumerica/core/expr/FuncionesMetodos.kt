@@ -16,6 +16,9 @@ import es.rafael.calcnumerica.core.roots.Automatico
 import es.rafael.calcnumerica.core.roots.FuncionEscalar
 import es.rafael.calcnumerica.core.roots.ParametrosRaiz
 import es.rafael.calcnumerica.core.roots.Toms748
+import es.rafael.calcnumerica.core.transform.FuncionDeS
+import es.rafael.calcnumerica.core.transform.Laplace
+import es.rafael.calcnumerica.core.transform.TransformadaLaplace
 
 /** Lo que da un método escrito en una expresión: el valor, su error estimado y el método que lo calculó. */
 internal class SalidaMetodo(val valor: Double, val error: ErrorEstimado?, val metodo: MetodoId)
@@ -33,18 +36,23 @@ internal class FalloMetodo(val texto: String, val noDefinida: Boolean)
  *   variable de la fase 4C sobre Gauss–Kronrod global.
  * - `deriv(expr, x, x0)` y `deriv(expr, x, x0, n)` con n de 1 a 4: diferencias centradas con **extrapolación de Richardson** y paso automático
  *   (Ridders, 1982; fase 4A).
+ * - `laplace(f, t, s)`: la transformada de Laplace F(s) = ∫₀^∞ e^(−st)·f(t) dt con la cuadratura de intervalo infinito; `ilaplace(F, s, t)`: la
+ *   inversa f(t) con el contorno fijo de **Talbot** (Abate y Whitt, 2006), que evalúa F en s complejos (fase 19L; ver `transform.Laplace`).
  *
  * El [Evaluador] y el compilador real las tratan aparte (`Llamada.indiceLigado`); esta entrada las registra (nombre reservado, aridad, catálogo),
  * explica el error si se escriben mal y ejecuta el método. Si el método no converge, el error dice por qué (sin encierro, no converge, función no
  * definida): nunca se devuelve un número dudoso.
  */
 internal object FuncionesMetodos {
-    val NOMBRES: Set<String> = setOf("solve", "integral", "deriv")
+    val NOMBRES: Set<String> = setOf("solve", "integral", "deriv", "laplace", "ilaplace")
 
-    private val ARIDAD = mapOf("solve" to 3..4, "integral" to 4..4, "deriv" to 3..4)
+    private val ARIDAD = mapOf("solve" to 3..4, "integral" to 4..4, "deriv" to 3..4, "laplace" to 3..3, "ilaplace" to 3..3)
 
     /** Ejemplo de cada una, para el mensaje de error. */
-    private val EJEMPLO = mapOf("solve" to "solve(x^2-2, x, 0, 2)", "integral" to "integral(x^2, x, 0, 1)", "deriv" to "deriv(sin(x), x, 0)")
+    private val EJEMPLO = mapOf(
+        "solve" to "solve(x^2-2, x, 0, 2)", "integral" to "integral(x^2, x, 0, 1)", "deriv" to "deriv(sin(x), x, 0)",
+        "laplace" to "laplace(exp(-t), t, 2)", "ilaplace" to "ilaplace(1/(s+1), s, 1)",
+    )
 
     /** Tolerancias: las más finas que el método alcanza sin pedir lo imposible (el suelo de redondeo lo pone cada método). */
     private val PARAMETROS_RAIZ = ParametrosRaiz(tolAbs = 1e-300, tolRel = 4e-16, maxIter = 500)
@@ -83,7 +91,7 @@ internal object FuncionesMetodos {
      * con el nombre de la función delante. Las interrupciones (cancelación, límites, memoria) no se convierten en error: se relanzan, para que paren
      * todo el cálculo.
      */
-    fun calcular(nombre: String, f: FuncionEscalar, numeros: DoubleArray, ctx: ContextoCalculo): Pair<SalidaMetodo?, FalloMetodo?> {
+    fun calcular(nombre: String, f: FuncionEscalar, numeros: DoubleArray, ctx: ContextoCalculo, fc: FuncionDeS? = null): Pair<SalidaMetodo?, FalloMetodo?> {
         val r: Resultado<*> = when (nombre) {
             "solve" -> {
                 if (numeros.size == 2) Toms748.resolver(f, minOf(numeros[0], numeros[1]), maxOf(numeros[0], numeros[1]), PARAMETROS_RAIZ, ctx)
@@ -99,6 +107,11 @@ internal object FuncionesMetodos {
                     ?: return null to FalloMetodo("el orden debe ser un entero de 1 a 4", false)
                 Richardson.derivar(f, numeros[0], n, null, Richardson.NIVELES_PREDETERMINADOS, ctx)
             }
+            "laplace" -> Laplace.directa(f, doubleArrayOf(numeros[0]), ctx)
+            "ilaplace" -> {
+                if (!(numeros[0] > 0.0)) return null to FalloMetodo("t debe ser mayor que 0", false)
+                Laplace.inversa(fc!!, doubleArrayOf(numeros[0]), MetodoId.LAPLACE_TALBOT, ctx = ctx)
+            }
             else -> throw IllegalArgumentException(nombre)
         }
         return when (r) {
@@ -107,6 +120,7 @@ internal object FuncionesMetodos {
                     is es.rafael.calcnumerica.core.roots.Raiz -> valor.x
                     is es.rafael.calcnumerica.core.quad.Integral -> valor.valor
                     is es.rafael.calcnumerica.core.common.Valor.Escalar -> valor.valor
+                    is TransformadaLaplace -> valor.valores[0]!!
                     else -> throw IllegalStateException("salida inesperada de $nombre: $valor")
                 }
                 // una derivada con un valor aunque f no sea derivable (|x| en 0 da 0 con diferencias centradas): se comprueba el punto (fase 4A)

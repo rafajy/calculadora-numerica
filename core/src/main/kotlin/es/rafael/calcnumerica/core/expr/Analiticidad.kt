@@ -40,6 +40,8 @@ object Analiticidad {
         "re", "im", "conj", "arg", "fact", "nCr", "nPr",
         // fase 19A: métodos numéricos reales (no admiten un argumento complejo)
         "solve", "integral", "deriv",
+        // fase 19L: la transformada de Laplace y su inversa (reales)
+        "laplace", "ilaplace",
     ) + FuncionesEspeciales.NOMBRES // fase 19D: reales, sin extensión compleja en la app (el paso complejo no las admite)
 
     /** Necesitan vectores o matrices (álgebra lineal, polinomios como vectores de coeficientes): no son funciones reales de variable real. */
@@ -65,6 +67,9 @@ object Analiticidad {
             ?: return Analizado.Error(ErrorNumerico.NombreNoDefinido(0, nombre, null))
         return Analizado.Ok(synchronized(contexto) { informe(f.cuerpo, f.parametros.toSet(), contexto) })
     }
+
+    /** Analiza el árbol [nodo] con las variables [locales] (fase 19L: el cuerpo de `ilaplace`, que se evalúa en s complejos). */
+    internal fun analizarNodo(nodo: Nodo, locales: Set<String>, contexto: Contexto): InformeAnaliticidad = synchronized(contexto) { informe(nodo, locales, contexto) }
 
     private fun informe(raiz: Nodo, locales: Set<String>, contexto: Contexto): InformeAnaliticidad {
         val no = LinkedHashSet<String>()

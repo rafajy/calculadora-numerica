@@ -38,7 +38,8 @@ class FuncionesLenguajeTest {
     @Test
     fun losMetodosNumericosTienenSuGrupo() {
         // fase 19A: solve, integral y deriv, en «Todas f(x)» → «Métodos numéricos»
-        assertEquals(listOf("solve", "integral", "deriv"), FuncionesLenguaje.de(GrupoFuncion.METODOS).map { it.nombre })
+        // fase 19L: laplace e ilaplace
+        assertEquals(listOf("solve", "integral", "deriv", "laplace", "ilaplace"), FuncionesLenguaje.de(GrupoFuncion.METODOS).map { it.nombre })
     }
 
     @Test

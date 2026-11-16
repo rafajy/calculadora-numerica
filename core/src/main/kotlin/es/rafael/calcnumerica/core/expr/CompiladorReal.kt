@@ -84,7 +84,7 @@ object CompiladorReal {
 
 private fun fin(r: Double): Double = if (r.isFinite()) (if (r == 0.0) 0.0 else r) else Double.NaN
 
-private class Compilador(private val contexto: Contexto, modo: ModoAngulo) {
+private class Compilador(private val contexto: Contexto, private val modo: ModoAngulo) {
     private val grados = modo == ModoAngulo.GRADOS
     private val ajustes = Ajustes(modo, exactos = false)
     private val compiladas = HashMap<String, NodoReal>()
@@ -268,17 +268,40 @@ private class Compilador(private val contexto: Contexto, modo: ModoAngulo) {
             val inf = if (nombre == "integral") FuncionesMetodos.infinito(a, conocido) else null
             if (inf != null) NodoReal { inf } else compilar(a, locales)
         }
+        val complejo = if (nombre == "ilaplace") funcionCompleja(n, k, locales, indice) else null
         return NodoReal { x ->
             val numeros = DoubleArray(argumentos.size) { j -> argumentos[j].ev(x) }
             if (numeros.any { it.isNaN() }) return@NodoReal Double.NaN
+            val fc = complejo?.let { g ->
+                es.rafael.calcnumerica.core.transform.FuncionDeS { re, im ->
+                    val r = x.copyOf(indice + 1)
+                    r[indice] = re
+                    val i = DoubleArray(indice + 1)
+                    i[indice] = im
+                    g.evaluar(r, i)
+                }
+            }
             val f = es.rafael.calcnumerica.core.roots.FuncionEscalar { t ->
                 val y = x.copyOf(indice + 1)
                 y[indice] = t
                 cuerpo.ev(y)
             }
             val ctx = es.rafael.calcnumerica.core.common.ContextoActual.obtener() ?: ContextoLimitado(Limites.Predeterminados)
-            fin(FuncionesMetodos.calcular(nombre, f, numeros, ctx).first?.valor ?: Double.NaN)
+            fin(FuncionesMetodos.calcular(nombre, f, numeros, ctx, fc).first?.valor ?: Double.NaN)
         }
+    }
+
+    /**
+     * El cuerpo de `ilaplace` como [FuncionCompleja] (fase 19L): sus variables son las locales en vigor (reales) más la ligada [k] en la casilla
+     * [indice]; si F no es analítica, Talbot no vale y es un error al compilar.
+     */
+    private fun funcionCompleja(n: Llamada, k: String, locales: Map<String, Int>, indice: Int): FuncionCompleja {
+        val informe = Analiticidad.analizarNodo(n.args[0], locales.keys + k, contexto)
+        if (!informe.analitica) falla(n.args[0].pos, "«ilaplace»: F(s) usa ${informe.noAnaliticas.joinToString(", ")}, que no es analítica; Talbot evalúa F en s complejos")
+        val nombres = Array(indice + 1) { "\u0000$it" }
+        for ((m, j) in locales) nombres[j] = m
+        nombres[indice] = k
+        return FuncionCompleja(nombres.toList(), n.args[0], contexto, modo)
     }
 
     /** `t(x)` con `t` una función tabulada: interpolación lineal por tramos; fuera de su dominio, NaN (no definida). */

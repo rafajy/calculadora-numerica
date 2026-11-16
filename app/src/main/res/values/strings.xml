@@ -207,6 +207,7 @@
     <string name="mod_aproximacion">Aproximación de funciones</string>
     <string name="mod_fourier">Fourier y señales</string>
     <string name="mod_edp">Ecuaciones en derivadas parciales</string>
+    <string name="mod_laplace">Transformada de Laplace</string>
     <string name="mod_tabla_valores">Tabla de valores</string>
     <string name="mod_iteraciones">Iteraciones</string>
     <string name="familia_polinomios">Polinomios</string>
@@ -254,6 +255,7 @@
     <string name="mod_aproximacion_desc">Polinomio de Taylor, interpolación de Chebyshev y aproximantes de Padé, con su error</string>
     <string name="mod_fourier_desc">Espectro de amplitud y fase con ventanas, transformada discreta y filtros paso bajo, alto y banda</string>
     <string name="mod_edp_desc">Calor 1D (explícito, implícito y Crank–Nicolson), onda 1D (salto de rana) y Poisson o Laplace 2D, con animación y mapa de calor</string>
+    <string name="mod_laplace_desc">F(s) a partir de f(t) por cuadratura y f(t) a partir de F(s) con Talbot o Stehfest, en un punto o en tabla y gráfica</string>
     <string name="mod_tabla_valores_desc">Valores de hasta cuatro funciones de x, con un paso o un número de puntos; guardar, CSV, PDF y gráfica</string>
     <string name="mod_iteraciones_desc">Sucesiones x → g(x): tabla, telaraña, puntos fijos y ciclos con su estabilidad, diagrama de bifurcación y exponente de Lyapunov</string>
     <string name="mod_optimizacion_desc">Mínimos con y sin restricciones, multinicio y frente de Pareto</string>
@@ -1378,6 +1380,9 @@
     <string name="metodo_tabla_valores">Tabla de valores (x = a + k·h en decimal)</string>
     <string name="metodo_iteracion_orbita">Órbita de x → g(x): puntos fijos, ciclos y Lyapunov</string>
     <string name="metodo_iteracion_bifurcacion">Diagrama de bifurcación y λ(r)</string>
+    <string name="metodo_laplace_directa">Transformada de Laplace directa (cuadratura)</string>
+    <string name="metodo_laplace_talbot">Inversa de Laplace: Talbot</string>
+    <string name="metodo_laplace_stehfest">Inversa de Laplace: Stehfest</string>
     <string name="metodo_senal_espectro">Espectro de amplitud y fase (FFT con ventana)</string>
     <string name="metodo_senal_dft">Transformada discreta de Fourier (FFT)</string>
     <string name="metodo_senal_filtro">Filtro ideal por FFT</string>
@@ -1791,6 +1796,8 @@
     <string name="fn_mc">Comprueba con Monte Carlo la incertidumbre de una expresión con valores ±: la repite con muestras normales de cada entrada (100 000, o n) y avisa si la aproximación lineal se aparta más de un 10 %</string>
     <string name="fn_ellipe">Integral elíptica completa de segunda especie E(m), con el parámetro m = k² ≤ 1</string>
     <string name="fn_deriv">Derivada de orden n (1 a 4; por omisión 1) de expr en x0 (diferencias centradas con Richardson)</string>
+    <string name="fn_laplace">Transformada de Laplace F(s) = ∫ e^(−st)·f(t) dt de 0 a ∞ (cuadratura de intervalo infinito)</string>
+    <string name="fn_ilaplace">Inversa de Laplace f(t) de F(s), con t &gt; 0 (contorno fijo de Talbot: evalúa F en s complejos)</string>
     <string name="fn_pi">El número π</string>
     <string name="fn_e">El número e, base de los logaritmos neperianos</string>
     <string name="fn_i">La unidad imaginaria</string>
@@ -2387,4 +2394,41 @@
     <string name="it_grafica_lyapunov">Exponente de Lyapunov λ(r)</string>
     <string name="it_tabla_orbita">Tabla de iterados</string>
     <string name="it_tabla_bifurcacion">Tabla por valor de r</string>
+    <string name="lp_titulo">Transformada de Laplace</string>
+    <string name="lp_op_talbot">Inversa: Talbot</string>
+    <string name="lp_op_stehfest">Inversa: Stehfest</string>
+    <string name="lp_op_directa">Directa</string>
+    <string name="lp_ayuda_talbot">f(t) a partir de F(s) con el contorno fijo de Talbot (Abate y Whitt): evalúa F en s complejos y sube el número de nodos M hasta que dos valores seguidos coinciden; esa diferencia es el error estimado. Stehfest se calcula a la vez como comparación. F debe ser analítica (sin abs, floor, max…). Si f tiene un salto o un retraso (un factor e^(−as)), cerca del salto no converge y lo dice.</string>
+    <string name="lp_ayuda_stehfest">f(t) a partir de F(s) con Stehfest: solo usa s reales, s = k·ln 2/t, con N términos (par, como mucho 16 en doble precisión). Da 4 o 5 cifras en funciones suaves y pierde precisión si f oscila o tiene saltos. Talbot se calcula a la vez como comparación.</string>
+    <string name="lp_ayuda_directa">F(s) = ∫ e^(−st)·f(t) dt de 0 a ∞ con la cuadratura de intervalo infinito (Gauss–Kronrod global). Solo converge si s es mayor que el ritmo de crecimiento de f (la abscisa de convergencia); por debajo no se da valor. Se comprueba partiendo la integral en dos tramos.</string>
+    <string name="lp_modo_punto">En un punto</string>
+    <string name="lp_modo_tabla">Tabla y gráfica</string>
+    <string name="lp_funcion_inversa">F(s)</string>
+    <string name="lp_funcion_directa">f(t)</string>
+    <string name="lp_funcion_inversa_ayuda">Escrita en s; puede usar las variables y funciones de la sesión. Ejemplo: 1/(s^2+1)</string>
+    <string name="lp_funcion_directa_ayuda">Escrita en t; puede usar las variables y funciones de la sesión. Ejemplo: exp(-t)*cos(2t)</string>
+    <string name="lp_t">t</string>
+    <string name="lp_s">s</string>
+    <string name="lp_t_desde">t desde</string>
+    <string name="lp_t_hasta">t hasta</string>
+    <string name="lp_s_desde">s desde</string>
+    <string name="lp_s_hasta">s hasta</string>
+    <string name="lp_puntos">Puntos</string>
+    <string name="lp_sigma">Desplazamiento σ</string>
+    <string name="lp_sigma_ayuda">Talbot ve las singularidades de F con parte real menor que σ + r, con r ≈ 0,4·M/t. Si f crece como e^(at), pon σ ≥ a; cuesta cifras (los términos pesan e^(σt)).</string>
+    <string name="lp_n">N de Stehfest</string>
+    <string name="lp_n_ayuda">Número de términos de Stehfest: par, de 2 a 16. Más términos no mejoran en doble precisión.</string>
+    <string name="lp_campo_funcion">función</string>
+    <string name="lp_campo_punto">punto</string>
+    <string name="lp_campo_desde">desde</string>
+    <string name="lp_campo_hasta">hasta</string>
+    <string name="lp_campo_puntos">puntos</string>
+    <string name="lp_campo_sigma">σ</string>
+    <string name="lp_campo_n">N</string>
+    <string name="lp_campo_operacion">operación</string>
+    <string name="lp_campo_modo">modo</string>
+    <string name="lp_grafica_talbot">f(t) con Talbot y, discontinua, Stehfest</string>
+    <string name="lp_grafica_stehfest">f(t) con Stehfest y, discontinua, Talbot</string>
+    <string name="lp_grafica_directa">F(s) y, discontinua, la comprobación</string>
+    <string name="lp_tabla">Tabla de valores</string>
 </resources>
