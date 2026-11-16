@@ -4301,6 +4301,72 @@
    }
   },
   {
+   "metodo": "OPT_PROGRAMACION_LINEAL",
+   "idea": "El óptimo de un problema lineal está en un vértice de la región factible; el símplex va de vértice en vértice mejorando z. De la base óptima salen los precios sombra (cuánto cambia z por unidad de cada b) y los rangos en que cada dato puede moverse sin cambiar la base.",
+   "formula": "máx (o mín) c·x con A·x (≤, ≥, =) b y x ≥ 0;  precios sombra yᵀ = c_Bᵀ·B⁻¹;  costes reducidos dⱼ = cⱼ − yᵀ·aⱼ;  dualidad fuerte c·x* = yᵀ·b",
+   "hipotesis": [
+    "objetivo y restricciones lineales",
+    "variables ≥ 0 salvo las declaradas libres",
+    "si hay óptimos múltiples o degeneración, se avisa: los precios sombra pueden no ser únicos"
+   ],
+   "convergencia": "Finita: la regla de Bland (menor índice) impide los ciclos; cada pivote cuesta O(m·n).",
+   "cuando": [
+    "Repartir recursos limitados (producción, dietas, transporte).",
+    "No sirve si el objetivo o una restricción no son lineales: entonces, SQP o Lagrangiano aumentado."
+   ],
+   "referencia": "Dantzig, Linear Programming and Extensions (1963); Bland, New finite pivoting rules for the simplex method (1977); Hillier y Lieberman, Introduction to Operations Research, cap. 4-7.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "Wyndor Glass: máx 3x + 5y con x ≤ 4, 2y ≤ 12, 3x + 2y ≤ 18 → (2, 6), z = 36; los precios sombra son 0; 1,5 y 1.",
+    "campos": {
+     "funcion": "3x + 5y",
+     "variables": "x, y",
+     "restricciones": "x <= 4; 2y <= 12; 3x + 2y <= 18",
+     "maximizar": "true"
+    },
+    "salida": 2,
+    "columnas": [
+     3
+    ],
+    "esperado": [
+     0.0,
+     1.5,
+     1.0
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "OPT_PROGRAMACION_ENTERA",
+   "idea": "Se resuelve la relajación lineal; si una variable entera sale fraccionaria, el problema se parte en dos (x ≤ ⌊v⌋ y x ≥ ⌈v⌉) y se descartan las ramas cuya cota no mejora la mejor solución entera hallada.",
+   "formula": "cota de cada nodo = óptimo de su relajación lineal;  se poda si cota ≤ z de la mejor solución entera (al maximizar)",
+   "hipotesis": [
+    "problema lineal con algunas o todas las variables enteras",
+    "número de nodos limitado: si se alcanza, se da la mejor solución hallada con la diferencia con la cota, no como óptimo"
+   ],
+   "convergencia": "Termina en un número finito de nodos si la región es acotada; en el peor caso crece exponencialmente con el número de variables enteras.",
+   "cuando": [
+    "Decisiones de sí o no (mochila), cantidades indivisibles.",
+    "Redondear la solución lineal NO da el óptimo entero en general (ni siquiera una solución factible)."
+   ],
+   "referencia": "Land y Doig, An automatic method of solving discrete programming problems (Econometrica, 1960); Wolsey, Integer Programming (1998).",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "máx 5x + 8y con x + y ≤ 6, 5x + 9y ≤ 45, enteras: la relajación da (2,25; 3,75) y el óptimo entero es (0, 5), z = 40.",
+    "campos": {
+     "funcion": "5x + 8y",
+     "variables": "x, y",
+     "restricciones": "x + y <= 6; 5x + 9y <= 45",
+     "maximizar": "true"
+    },
+    "esperado": [
+     0.0,
+     5.0
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
    "metodo": "EXPLORADOR_EXTREMOS",
    "idea": "Busca los máximos y mínimos locales de una curva en un intervalo: malla, encierros de cambio de pendiente y Brent en cada uno, con comprobación (se descartan polos y mesetas).",
    "formula": "Malla de 2001 puntos → encierro de cada extremo → Brent;  residuo |f′|·(b − a)/escala",

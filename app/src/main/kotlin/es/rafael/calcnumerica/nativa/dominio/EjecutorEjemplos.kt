@@ -196,7 +196,8 @@ object EjecutorEjemplos {
                     tolerancia = c("tolerancia", d.tolerancia), maxIteraciones = c("maxIteraciones", d.maxIteraciones), restricciones = c("restricciones", d.restricciones),
                     inferiores = c("inferiores", d.inferiores), superiores = c("superiores", d.superiores), segundaFuncion = c("segundaFuncion", d.segundaFuncion),
                     arranques = c("arranques", d.arranques), semilla = c("semilla", d.semilla), puntos = c("puntos", d.puntos), parametro = c("parametro", d.parametro),
-                    p0 = c("p0", d.p0), p1 = c("p1", d.p1),
+                    p0 = c("p0", d.p0), p1 = c("p1", d.p1), maximizar = c("maximizar", "${d.maximizar}") == "true", libres = c("libres", d.libres),
+                    enteras = c("enteras", d.enteras), maxNodos = c("maxNodos", d.maxNodos),
                 )
                 plan(InterpreteOptimizacion.planear(e, contexto), metodo).ejecutar(ctx)
             }

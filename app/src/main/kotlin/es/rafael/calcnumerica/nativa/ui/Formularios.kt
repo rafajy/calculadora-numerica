@@ -446,6 +446,10 @@ object Formularios {
         texto("parametro", { it.parametro }) { e, v -> e.copy(parametro = v) }
         texto("p0", { it.p0 }) { e, v -> e.copy(p0 = v) }
         texto("p1", { it.p1 }) { e, v -> e.copy(p1 = v) }
+        booleano("maximizar", { it.maximizar }) { e, v -> e.copy(maximizar = v) }
+        texto("libres", { it.libres }) { e, v -> e.copy(libres = v) }
+        texto("enteras", { it.enteras }) { e, v -> e.copy(enteras = v) }
+        texto("maxNodos", { it.maxNodos }) { e, v -> e.copy(maxNodos = v) }
     }
 
     val INTERPOLACION = formulario(EntradaInterp()) {

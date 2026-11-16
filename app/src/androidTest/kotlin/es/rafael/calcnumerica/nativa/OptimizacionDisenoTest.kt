@@ -35,6 +35,7 @@ import es.rafael.calcnumerica.core.opt.OpcionesMultinicio
 import es.rafael.calcnumerica.core.opt.OpcionesPareto
 import es.rafael.calcnumerica.core.opt.Pareto
 import es.rafael.calcnumerica.core.plot.GraficosOpt
+import es.rafael.calcnumerica.nativa.ui.optimizacion.esLineal
 import es.rafael.calcnumerica.nativa.ui.optimizacion.esPareto
 import es.rafael.calcnumerica.core.opt.ProblemaRestringido
 import es.rafael.calcnumerica.core.opt.Sqp
@@ -91,6 +92,17 @@ class OptimizacionDisenoTest {
         val multinicio = Multinicio.minimizar(himmel, doubleArrayOf(-5.0, -5.0), doubleArrayOf(5.0, 5.0), OpcionesMultinicio(arranques = 12)) as Resultado.Exito<ConSalidas>
         val frente = Pareto.epsilonRestriccion(FuncionMultivariable { (it[0] - 1.0) * (it[0] - 1.0) + it[1] * it[1] }, FuncionMultivariable { (it[0] + 1.0) * (it[0] + 1.0) + it[1] * it[1] }, doubleArrayOf(0.0, 1.0), OpcionesPareto(puntos = 9)) as Resultado.Exito<es.rafael.calcnumerica.core.opt.FrenteDePareto>
         val escenaFrente = GraficosOpt.frentePareto(frente.valor.puntos.map { it.f1 to it.f2 })
+        val wyndor = es.rafael.calcnumerica.core.opt.ProblemaLineal(
+            listOf("x", "y"), doubleArrayOf(3.0, 5.0), maximizar = true,
+            restricciones = listOf(
+                es.rafael.calcnumerica.core.opt.RestriccionLineal(doubleArrayOf(1.0, 0.0), es.rafael.calcnumerica.core.opt.SentidoRestriccion.MENOR_IGUAL, 4.0),
+                es.rafael.calcnumerica.core.opt.RestriccionLineal(doubleArrayOf(0.0, 2.0), es.rafael.calcnumerica.core.opt.SentidoRestriccion.MENOR_IGUAL, 12.0),
+                es.rafael.calcnumerica.core.opt.RestriccionLineal(doubleArrayOf(3.0, 2.0), es.rafael.calcnumerica.core.opt.SentidoRestriccion.MENOR_IGUAL, 18.0),
+            ),
+        )
+        val lineal = es.rafael.calcnumerica.core.opt.ProgramacionLineal.resolver(wyndor) as Resultado.Exito<ConSalidas>
+        val escenaLineal = GraficosOpt.programacionLineal(wyndor, doubleArrayOf(2.0, 6.0), 36.0)
+        val entera = es.rafael.calcnumerica.core.opt.RamificacionYPoda.resolver(es.rafael.calcnumerica.core.opt.ProblemaLineal(wyndor.nombres, wyndor.objetivo, true, wyndor.restricciones, enteras = setOf(0, 1))) as Resultado.Exito<ConSalidas>
         val clasif = ClasificarEstacionario.sinRestricciones(FuncionMultivariable { it[0] * it[0] - it[1] * it[1] }, doubleArrayOf(0.0, 0.0)) as Resultado.Exito<ConSalidas>
         for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
             for (op in METODOS_OPTIMIZACION_PUBLICOS) {
@@ -104,18 +116,20 @@ class OptimizacionDisenoTest {
                     MetodoId.OPT_CLASIFICAR -> SalidaOptimizacion.Terminada(op, clasif, 3)
                     MetodoId.OPT_SQP -> SalidaOptimizacion.Terminada(op, sqp, 3)
                     MetodoId.OPT_COMPARAR_RESTRINGIDO -> SalidaOptimizacion.Terminada(op, comparacionR, 3)
+                    MetodoId.OPT_PROGRAMACION_LINEAL -> SalidaOptimizacion.Terminada(op, lineal, 3, escenaLineal)
+                    MetodoId.OPT_PROGRAMACION_ENTERA -> SalidaOptimizacion.Terminada(op, entera, 3, escenaLineal)
                     else -> SalidaOptimizacion.Nada
                 }
                 estado = EstadoOptimizacion(EntradaOptimizacion(operacion = op), salida)
                 regla.waitForIdle()
-                regla.abrirOpciones() // fase 16D: las opciones van plegadas
+                if (!esLineal(op)) regla.abrirOpciones() // fase 16D: las opciones van plegadas (la programación lineal no tiene)
                 val donde = "${w}x$h, $op"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
                 val etiquetas = mutableListOf("ot_operacion", "ot_ej_rosenbrock", "ot_ej_una_variable", "ot_ej_sensibilidad", "ot_funcion", "ot_calcular")
-                if (op != MetodoId.OPT_CLASIFICAR) etiquetas += listOf("ot_tolerancia", "ot_max_iter")
+                if (op != MetodoId.OPT_CLASIFICAR && !esLineal(op)) etiquetas += listOf("ot_tolerancia", "ot_max_iter")
                 etiquetas += if (esUnaVariable(op)) listOf("ot_a", "ot_b") else listOf("ot_variables")
-                if (!esUnaVariable(op) && op != MetodoId.OPT_MULTINICIO) etiquetas += "ot_punto"
+                if (!esUnaVariable(op) && op != MetodoId.OPT_MULTINICIO && !esLineal(op)) etiquetas += "ot_punto"
                 if (esPareto(op)) etiquetas += listOf("ot_funcion2", "ot_puntos")
                 if (op == MetodoId.OPT_MULTINICIO) etiquetas += listOf("ot_arranques", "ot_semilla", "ot_minimos", "ot_grafica")
                 if (op == MetodoId.OPT_SENSIBILIDAD) etiquetas += listOf("ot_parametro", "ot_p0", "ot_p1", "ot_puntos")
@@ -126,6 +140,9 @@ class OptimizacionDisenoTest {
                 if (conCotas(op)) etiquetas += listOf("ot_inferiores", "ot_superiores")
                 if (op == MetodoId.OPT_SQP) etiquetas += "ot_kkt"
                 if (op == MetodoId.OPT_COMPARAR_RESTRINGIDO) etiquetas += "ot_tabla_r"
+                if (esLineal(op)) etiquetas += listOf("ot_ayuda_lineal", "ot_maximizar", "ot_minimizar", "ot_restricciones", "ot_libres", "ot_lp_restricciones", "ot_lp_restriccion_2", "ot_grafica")
+                if (op == MetodoId.OPT_PROGRAMACION_LINEAL) etiquetas += listOf("ot_lp_variables", "ot_lp_variable_1")
+                if (op == MetodoId.OPT_PROGRAMACION_ENTERA) etiquetas += listOf("ot_enteras", "ot_max_nodos", "ot_lp_nodos")
                 for (tag in etiquetas) {
                     val nodo = regla.onNodeWithTag(tag)
                     nodo.performScrollTo()

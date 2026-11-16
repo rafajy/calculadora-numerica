@@ -118,8 +118,8 @@ class OptimizacionViewModelTest {
     }
 
     @Test
-    fun `el menu tiene 19 operaciones del area de optimizacion y las de una variable no piden punto inicial`() {
-        assertEquals(19, METODOS_OPTIMIZACION_PUBLICOS.size)
+    fun `el menu tiene 21 operaciones del area de optimizacion y las de una variable no piden punto inicial`() {
+        assertEquals(21, METODOS_OPTIMIZACION_PUBLICOS.size)
         assertTrue(conRestricciones(MetodoId.OPT_SQP) && !conRestricciones(MetodoId.OPT_LBFGSB) && conCotas(MetodoId.OPT_LBFGSB) && !conCotas(MetodoId.OPT_BFGS))
         assertTrue(METODOS_OPTIMIZACION_PUBLICOS.all { it.area == Area.OPT })
         assertTrue(esUnaVariable(MetodoId.OPT_BRENT_1D) && !esUnaVariable(MetodoId.OPT_BFGS))
@@ -244,5 +244,54 @@ class OptimizacionViewModelTest {
         }
         // el multinicio ignora el punto inicial (no lo pide)
         assertIs<SalidaOptimizacion.Terminada>(vm.resolver(multi.copy(punto = "no es un punto", arranques = "6")))
+    }
+
+    // ---------- programación lineal y entera (fase 19J) ----------
+
+    @Test
+    fun `los ejemplos lineales dan sus referencias con precios sombra y grafica`() = runBlocking<Unit> {
+        val vm = OptimizacionViewModel(SesionCalculo())
+        vm.cargarEjemplo(EjemploOptimizacion.WYNDOR)
+        val w = vm.resolver(vm.estado.value.entrada)
+        val lw = exito(w).valor as es.rafael.calcnumerica.core.opt.ResultadoLineal
+        assertEquals(listOf(2.0, 6.0), lw.x.map { kotlin.math.round(it * 1e9) / 1e9 })
+        assertEquals(36.0, lw.z, 1e-12)
+        assertEquals(listOf(0.0, 1.5, 1.0), lw.preciosSombra.map { kotlin.math.round(it * 1e9) / 1e9 })
+        assertTrue(assertIs<SalidaOptimizacion.Terminada>(w).escena != null, "región factible")
+        vm.cargarEjemplo(EjemploOptimizacion.DIETA)
+        val d = exito(vm.resolver(vm.estado.value.entrada)).valor as es.rafael.calcnumerica.core.opt.ResultadoLineal
+        assertEquals(9.5, d.z, 1e-12)
+        vm.cargarEjemplo(EjemploOptimizacion.ENTERA)
+        val e = exito(vm.resolver(vm.estado.value.entrada)).valor as es.rafael.calcnumerica.core.opt.ResultadoEntero
+        assertEquals(40.0, e.z, 1e-12)
+        assertEquals(41.25, e.relajacion, 1e-12)
+        vm.cargarEjemplo(EjemploOptimizacion.MOCHILA)
+        val m = vm.resolver(vm.estado.value.entrada)
+        assertEquals(21.0, (exito(m).valor as es.rafael.calcnumerica.core.opt.ResultadoEntero).z, 1e-12)
+        assertTrue(assertIs<SalidaOptimizacion.Terminada>(m).escena == null, "cuatro variables: sin gráfica")
+    }
+
+    @Test
+    fun `la programacion lineal lee libres enteras y senala lo no lineal`() = runBlocking<Unit> {
+        val vm = OptimizacionViewModel(SesionCalculo())
+        val base = EntradaOptimizacion(operacion = MetodoId.OPT_PROGRAMACION_LINEAL, funcion = "x + y", variables = "x, y", restricciones = "x >= -5", maximizar = false)
+        assertEquals(0.0, (exito(vm.resolver(base)).valor as es.rafael.calcnumerica.core.opt.ResultadoLineal).z, 0.0)
+        assertEquals(-5.0, (exito(vm.resolver(base.copy(libres = "x"))).valor as es.rafael.calcnumerica.core.opt.ResultadoLineal).z, 1e-12)
+        // «a = b» con los dos lados y constantes en cualquier lado; una expresión de la sesión como coeficiente.
+        val r = exito(vm.resolver(base.copy(funcion = "2*(x + 1) + 3y - 2", restricciones = "4 - x <= y; x - y == 1"))).valor as es.rafael.calcnumerica.core.opt.ResultadoLineal
+        assertEquals(9.5, r.z, 1e-12)
+        suspend fun error(e: EntradaOptimizacion) = assertIs<SalidaOptimizacion.ErrorEntrada>(vm.resolver(e)).error
+        assertEquals(CampoOptimizacion.FUNCION, error(base.copy(funcion = "x*y")).campo)
+        assertEquals(CampoOptimizacion.RESTRICCIONES, error(base.copy(restricciones = "x^2 <= 4")).campo)
+        assertEquals(CampoOptimizacion.RESTRICCIONES, error(base.copy(restricciones = "x + y")).campo)
+        assertEquals(CampoOptimizacion.RESTRICCIONES, error(base.copy(restricciones = "3 <= 4")).campo)
+        assertEquals(CampoOptimizacion.LIBRES, error(base.copy(libres = "z")).campo)
+        val ent = base.copy(operacion = MetodoId.OPT_PROGRAMACION_ENTERA, restricciones = "2x = 1")
+        assertEquals(CampoOptimizacion.ENTERAS, error(ent.copy(enteras = "w")).campo)
+        assertEquals(CampoOptimizacion.MAX_NODOS, error(ent.copy(maxNodos = "0")).campo)
+        assertIs<ErrorNumerico.ProblemaIncompatible>(fallo(vm.resolver(ent)))
+        // Con solo y entera, x = 1/2 vale.
+        assertEquals(0.5, (exito(vm.resolver(ent.copy(enteras = "y"))).valor as es.rafael.calcnumerica.core.opt.ResultadoEntero).z, 1e-12)
+        assertIs<ErrorNumerico.NoAcotado>(fallo(vm.resolver(base.copy(maximizar = true, restricciones = "x - y <= 1"))))
     }
 }

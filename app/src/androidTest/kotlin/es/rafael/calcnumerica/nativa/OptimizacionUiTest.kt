@@ -167,4 +167,31 @@ class OptimizacionUiTest {
         minimizar()
         regla.onNodeWithTag("ot_grafica").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun laProgramacionLinealDaPreciosSombraYRangosYLaEnteraSuOptimoConocido() {
+        abrir()
+        regla.onNodeWithTag("ot_ej_wyndor").performScrollTo().performClick()
+        assertTrue("la programación lineal no pide punto inicial ni tolerancia", !existe("ot_punto") && existe("ot_libres") && !existe("ot_enteras"))
+        minimizar()
+        assertTrue(textoDe("texto_valor_ot"), Regex("""\[2, 6]""").containsMatchIn(textoDe("texto_valor_ot")))
+        assertTrue(textoDe("ot_lp_restriccion_1"), "precio sombra 1,5" in textoDe("ot_lp_restriccion_1"))
+        assertTrue(textoDe("ot_lp_rango_b_1"), "entre 6 y 18" in textoDe("ot_lp_rango_b_1"))
+        assertTrue(textoDe("ot_lp_rango_c_1"), "≥ 2" in textoDe("ot_lp_rango_c_1"))
+        assertTrue(textoDe("ot_lp_variable_0"), "x = 2" in textoDe("ot_lp_variable_0"))
+        regla.onNodeWithTag("ot_grafica").performScrollTo().assertIsDisplayed()
+        // Minimizar 3x + 5y en la misma región: el origen.
+        regla.onNodeWithTag("ot_minimizar").performScrollTo().performClick()
+        minimizar()
+        assertTrue(textoDe("texto_valor_ot"), Regex("""\[0, 0]""").containsMatchIn(textoDe("texto_valor_ot")))
+        // Un objetivo no lineal se señala en su campo.
+        regla.onNodeWithTag("ot_funcion").performScrollTo().performTextReplacement("x*y")
+        minimizar()
+        regla.onNodeWithTag("ot_error_entrada").performScrollTo().assertTextContains("no es lineal", substring = true)
+        regla.onNodeWithTag("ot_ej_entera").performScrollTo().performClick()
+        assertTrue("la entera pide las enteras y el máximo de nodos", existe("ot_enteras") && existe("ot_max_nodos"))
+        minimizar()
+        assertTrue(textoDe("texto_valor_ot"), Regex("""\[0, 5]""").containsMatchIn(textoDe("texto_valor_ot")))
+        assertTrue(textoDe("ot_lp_nodos"), "41,25" in textoDe("ot_lp_nodos"))
+    }
 }

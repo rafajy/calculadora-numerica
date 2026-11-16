@@ -32,6 +32,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -58,6 +59,8 @@ import es.rafael.calcnumerica.core.opt.ComparacionOptimizacion
 import es.rafael.calcnumerica.core.opt.ComparacionRestringida
 import es.rafael.calcnumerica.core.opt.ResultadoClasificacion
 import es.rafael.calcnumerica.core.opt.ResultadoMultinicio
+import es.rafael.calcnumerica.core.opt.ResultadoEntero
+import es.rafael.calcnumerica.core.opt.ResultadoLineal
 import es.rafael.calcnumerica.nativa.ui.conCifras
 import es.rafael.calcnumerica.nativa.ui.graficos.LinePlot
 import es.rafael.calcnumerica.core.opt.ResultadoRestringido
@@ -125,14 +128,22 @@ fun OptimizacionContenido(
             TituloParte(ParteFormulario.PROBLEMA)
             fun errorDe(c: CampoOptimizacion) = error?.takeIf { it.campo == c }
             val op = e.operacion
-            Campo(stringResource(R.string.ot_funcion), e.funcion, "ot_funcion", errorDe(CampoOptimizacion.FUNCION)) { onEntrada(e.copy(funcion = it)) }
+            val lin = esLineal(op)
+            if (lin) Text(stringResource(R.string.ot_ayuda_lineal), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ot_ayuda_lineal"))
+            Campo(stringResource(if (lin) R.string.ot_funcion_lineal else R.string.ot_funcion), e.funcion, "ot_funcion", errorDe(CampoOptimizacion.FUNCION)) { onEntrada(e.copy(funcion = it)) }
+            if (lin) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = e.maximizar, onClick = { onEntrada(e.copy(maximizar = true)) }, label = { Text(stringResource(R.string.ot_maximizar)) }, modifier = Modifier.testTag("ot_maximizar"))
+                    FilterChip(selected = !e.maximizar, onClick = { onEntrada(e.copy(maximizar = false)) }, label = { Text(stringResource(R.string.ot_minimizar)) }, modifier = Modifier.testTag("ot_minimizar"))
+                }
+            }
             if (esPareto(op)) Campo(stringResource(R.string.ot_funcion2), e.segundaFuncion, "ot_funcion2", errorDe(CampoOptimizacion.FUNCION2)) { onEntrada(e.copy(segundaFuncion = it)) }
             if (una) {
                 Campo(stringResource(R.string.ot_a), e.a, "ot_a", errorDe(CampoOptimizacion.A)) { onEntrada(e.copy(a = it)) }
                 Campo(stringResource(R.string.ot_b), e.b, "ot_b", errorDe(CampoOptimizacion.B)) { onEntrada(e.copy(b = it)) }
             } else {
                 Campo(stringResource(R.string.ot_variables), e.variables, "ot_variables", errorDe(CampoOptimizacion.VARIABLES)) { onEntrada(e.copy(variables = it)) }
-                if (op != MetodoId.OPT_MULTINICIO) {
+                if (op != MetodoId.OPT_MULTINICIO && !lin) {
                     Campo(stringResource(if (op == MetodoId.OPT_CLASIFICAR) R.string.ot_punto_clasificar else R.string.ot_punto), e.punto, "ot_punto", errorDe(CampoOptimizacion.PUNTO)) { onEntrada(e.copy(punto = it)) }
                 }
             }
@@ -141,8 +152,12 @@ fun OptimizacionContenido(
                 Campo(stringResource(R.string.ot_p0), e.p0, "ot_p0", errorDe(CampoOptimizacion.P0)) { onEntrada(e.copy(p0 = it)) }
                 Campo(stringResource(R.string.ot_p1), e.p1, "ot_p1", errorDe(CampoOptimizacion.P1)) { onEntrada(e.copy(p1 = it)) }
             }
-            if (conRestricciones(op)) {
-                Campo(stringResource(R.string.ot_restricciones), e.restricciones, "ot_restricciones", errorDe(CampoOptimizacion.RESTRICCIONES), lineas = 3) { onEntrada(e.copy(restricciones = it)) }
+            if (conRestricciones(op) || lin) {
+                Campo(stringResource(if (lin) R.string.ot_restricciones_lineales else R.string.ot_restricciones), e.restricciones, "ot_restricciones", errorDe(CampoOptimizacion.RESTRICCIONES), lineas = 3) { onEntrada(e.copy(restricciones = it)) }
+            }
+            if (lin) {
+                Campo(stringResource(R.string.ot_libres), e.libres, "ot_libres", errorDe(CampoOptimizacion.LIBRES)) { onEntrada(e.copy(libres = it)) }
+                if (op == MetodoId.OPT_PROGRAMACION_ENTERA) Campo(stringResource(R.string.ot_enteras), e.enteras, "ot_enteras", errorDe(CampoOptimizacion.ENTERAS)) { onEntrada(e.copy(enteras = it)) }
             }
             if (conCotas(op)) {
                 val multinicio = op == MetodoId.OPT_MULTINICIO
@@ -156,7 +171,8 @@ fun OptimizacionContenido(
                 Campo(stringResource(R.string.ot_semilla), e.semilla, "ot_semilla", errorDe(CampoOptimizacion.SEMILLA)) { onEntrada(e.copy(semilla = it)) }
             }
             if (esPareto(op) || op == MetodoId.OPT_SENSIBILIDAD) Campo(stringResource(R.string.ot_puntos), e.puntos, "ot_puntos", errorDe(CampoOptimizacion.PUNTOS)) { onEntrada(e.copy(puntos = it)) }
-            if (op != MetodoId.OPT_CLASIFICAR) {
+            if (op == MetodoId.OPT_PROGRAMACION_ENTERA) Campo(stringResource(R.string.ot_max_nodos), e.maxNodos, "ot_max_nodos", errorDe(CampoOptimizacion.MAX_NODOS)) { onEntrada(e.copy(maxNodos = it)) }
+            if (op != MetodoId.OPT_CLASIFICAR && !lin) {
                 OpcionesPlegables(
                     resumenOpciones(stringResource(R.string.ot_tolerancia) to e.tolerancia, stringResource(R.string.ot_max_iter) to e.maxIteraciones),
                     abrir = error?.campo == CampoOptimizacion.TOLERANCIA || error?.campo == CampoOptimizacion.MAX_ITER,
@@ -201,6 +217,7 @@ private fun Resultados(s: SalidaOptimizacion.Terminada, guardar: AccionGuardar?)
         esPareto(s.metodo) -> R.string.ot_grafica_pareto
         s.metodo == MetodoId.OPT_SENSIBILIDAD -> R.string.ot_grafica_sensibilidad
         s.metodo == MetodoId.OPT_MULTINICIO -> R.string.ot_grafica_multinicio
+        esLineal(s.metodo) -> R.string.ot_grafica_lineal
         else -> R.string.ot_grafica_curvas
     }
     val informe = DatosInforme(R.string.mod_optimizacion, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(s.escena?.let { tituloGrafica to it }))
@@ -223,6 +240,19 @@ private fun Resultados(s: SalidaOptimizacion.Terminada, guardar: AccionGuardar?)
         )
     }
     (exito.valor as? ComparacionRestringida)?.let { TablaRestringida(it, Modifier.padding(top = 4.dp)) }
+    (exito.valor as? ResultadoLineal)?.let { ResultadosLineales(it) }
+    (exito.valor as? ResultadoEntero)?.let { v ->
+        Text(stringResource(R.string.ot_lp_nodos, v.relajacion.conCifras(8), v.nodos), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_lp_nodos"))
+        if (v.actividad.isNotEmpty()) {
+            SeccionResultado(stringResource(R.string.ot_lp_restricciones)) {
+                Column(Modifier.testTag("ot_lp_restricciones")) {
+                    for (i in v.actividad.indices) {
+                        Text(stringResource(R.string.ot_lp_fila_entera, (i + 1).toString(), v.actividad[i].conCifras(8), v.terminos[i].conCifras(8), v.holguras[i].conCifras(6)), style = EstiloNumerico.copy(fontSize = 12.sp), modifier = Modifier.testTag("ot_lp_restriccion_$i"))
+                    }
+                }
+            }
+        }
+    }
     (exito.valor as? ResultadoClasificacion)?.let { c ->
         val tipo = c.tipo
         val texto = if (tipo == null) stringResource(R.string.ot_no_estacionario) else stringResource(R.string.ot_clase_titulo, stringResource(nombreTipo(tipo)))
@@ -241,6 +271,48 @@ private fun Resultados(s: SalidaOptimizacion.Terminada, guardar: AccionGuardar?)
         val descripcion = tituloGrafica
         SeccionResultado(stringResource(descripcion)) {
             LinePlot(escena, stringResource(descripcion), Modifier.fillMaxWidth().testTag("ot_grafica"), alto = 280.dp)
+        }
+    }
+}
+
+/** Un rango [lo, hi] de sensibilidad en palabras (los extremos pueden ser ±∞). */
+@Composable
+private fun rango(lo: Double, hi: Double): String = when {
+    lo.isFinite() && hi.isFinite() -> stringResource(R.string.ot_lp_rango_entre, lo.conCifras(8), hi.conCifras(8))
+    lo.isFinite() -> stringResource(R.string.ot_lp_rango_desde, lo.conCifras(8))
+    hi.isFinite() -> stringResource(R.string.ot_lp_rango_hasta, hi.conCifras(8))
+    else -> stringResource(R.string.ot_lp_rango_libre)
+}
+
+/** Programación lineal: cada restricción con a·x, su holgura, su precio sombra y el rango de b; cada variable con su coste reducido y el rango de su coeficiente. */
+@Composable
+private fun ResultadosLineales(v: ResultadoLineal) {
+    if (v.actividad.isNotEmpty()) {
+        SeccionResultado(stringResource(R.string.ot_lp_restricciones)) {
+            Column(Modifier.testTag("ot_lp_restricciones"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (i in v.actividad.indices) {
+                    Column {
+                        Text(
+                            stringResource(R.string.ot_lp_fila, (i + 1).toString(), v.actividad[i].conCifras(8), v.sentidos[i].simbolo, v.terminos[i].conCifras(8), v.holguras[i].conCifras(6), v.preciosSombra[i].conCifras(8)),
+                            style = EstiloNumerico.copy(fontSize = 12.sp), modifier = Modifier.testTag("ot_lp_restriccion_$i"),
+                        )
+                        Text(stringResource(R.string.ot_lp_rango_b, rango(v.terminoMin[i], v.terminoMax[i])), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ot_lp_rango_b_$i"))
+                    }
+                }
+            }
+        }
+    }
+    SeccionResultado(stringResource(R.string.ot_lp_variables)) {
+        Column(Modifier.testTag("ot_lp_variables"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (j in v.x.indices) {
+                Column {
+                    Text(
+                        stringResource(R.string.ot_lp_variable, v.nombres[j], v.x[j].conCifras(8), stringResource(if (v.basicas[j]) R.string.ot_lp_basica else R.string.ot_lp_no_basica), v.costesReducidos[j].conCifras(8)),
+                        style = EstiloNumerico.copy(fontSize = 12.sp), modifier = Modifier.testTag("ot_lp_variable_$j"),
+                    )
+                    Text(stringResource(R.string.ot_lp_rango_c, rango(v.coeficienteMin[j], v.coeficienteMax[j])), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ot_lp_rango_c_$j"))
+                }
+            }
         }
     }
 }

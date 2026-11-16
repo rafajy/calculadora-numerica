@@ -2004,7 +2004,7 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
 8. **Sin sección de Ayuda nueva**: la explicación está en la ayuda del método, en la ficha docente y en los avisos (la Ayuda es de la calculadora, y aquí no hay nada que escribir en ella).
 9. La prueba de diseño del módulo EDO recorre ahora todos los métodos menos este, que tiene la suya (una ecuación y un sistema, en los tres tamaños).
 
-### [ ] 19J · Programación lineal y entera (4-5 h)
+### [x] 19J · Programación lineal y entera (4-5 h) — hecha el 2026-11-16
 - **`opt/ProgramacionLineal`**: símplex de dos fases con la regla de Bland (no cicla) y escalado previo de filas y columnas; **`opt/RamificacionYPoda`** para variables enteras, con límite de nodos y la diferencia entre la mejor solución y la cota a la vista.
 - **Entrada**: maximizar o minimizar una función lineal, con una restricción por línea (`2x + 3y <= 12`, `>=`, `=`). Las variables son ≥ 0 salvo que se declaren libres, y se pueden marcar como enteras.
 - **Salidas**:
@@ -2019,6 +2019,54 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
   - Problemas infactible y no acotado.
   - Mochila entera pequeña con su óptimo conocido.
   - Igualdad primal-dual del valor óptimo; escala 1e-8 y 1e8.
+
+**Resultado de la fase 19J**
+- Verificado desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2153 pruebas en `:core` y 505 en `:app`; lint sin avisos; en dispositivo 372 pruebas en API 37 y 372 en API 24 (4 omitidas, como antes), sin fallos; flujo completo con R8 6/6 en API 37 y 6/6 en API 24 (1 omitida); Basilea 10⁹ en 10,3 s (API 37) y 9,8 s (API 24).
+- **Símplex de dos fases con la regla de Bland** (`opt/ProgramacionLineal`), sobre la tabla completa de la forma estándar:
+  - las variables libres se escriben como x⁺ − x⁻;
+  - las filas con b < 0 se cambian de signo;
+  - ≤ lleva holgura, ≥ exceso y artificial, = artificial;
+  - una igualdad redundante deja su artificial en la base a nivel 0 y se avisa.
+- **Escalado previo** de filas y columnas (equilibrado por el máximo) y normalización de b y de c: las tolerancias son absolutas sobre números de orden 1.
+  - Wyndor con las filas, el objetivo o las variables por 1e-8 y 1e8 da la misma base y los precios escalados como deben.
+- **Al final se recalcula todo con la base óptima sobre los datos SIN escalar** (LU de la base): la x, las variables duales, los costes reducidos y los rangos.
+- **Salidas**:
+  - el óptimo y z;
+  - por restricción, a·x, la holgura, el precio sombra (∂z/∂b, en el sentido del problema) y el rango de b en que la base no cambia;
+  - por variable, el coste reducido (∂z/∂x), si es básica y el rango de su coeficiente;
+  - los rangos pueden ser ±∞; en pantalla se leen «entre 6 y 18», «≥ 2» o «cualquier valor».
+- **Referencias**:
+  - Wyndor Glass da (2, 6), z = 36, precios sombra (0; 1,5; 1) y los rangos del libro: 0 ≤ c₁ ≤ 7,5, c₂ ≥ 2, b₁ ≥ 2, 6 ≤ b₂ ≤ 18, 12 ≤ b₃ ≤ 24. Una prueba comprueba que dentro del rango la solución no cambia y fuera sí, y que el precio sombra predice z.
+  - El ejemplo de ciclado de Beale termina con z = −5/4 en menos de 50 pivotes.
+  - Con ≥, = y términos negativos: (5/2, 3/2), z = 19/2, precios 5/2 y −1/2.
+  - Una variable libre baja hasta −5.
+- **Comprobación posterior**: factibilidad primal, factibilidad dual e **igualdad primal-dual** z = Σ precioᵢ·bᵢ + constante.
+  - En 40 problemas aleatorios se comprueban además la holgura complementaria (precio × holgura = 0 y coste reducido × x = 0) y los signos.
+- **Errores y avisos**:
+  - infactible: `ProblemaIncompatible` («ninguna x cumple a la vez…»);
+  - no acotado: el error nuevo `NoAcotado`;
+  - avisos de **óptimos múltiples** (solo si una no básica con coste reducido nulo puede crecer de verdad: max 3x + 2y en la región de Wyndor) y de **degeneración**.
+- **Ramificación y poda** (`opt/RamificacionYPoda`):
+  - mejor cota primero y ramificación en la variable más fraccionaria;
+  - poda por la cota; enteras todas o algunas (problema mixto);
+  - **límite de nodos**: si se alcanza, es un fallo con la mejor solución hallada, su z, la cota y la diferencia;
+  - si termina, el resultado da el número de nodos y la relajación lineal.
+  - **Referencias**: la mochila (8, 11, 6, 4)/(5, 7, 4, 3) con capacidad 14 da (0, 1, 1, 1), z = 21, cuya relajación da 22; 5x + 8y da (0, 5), z = 40 frente a la relajación 41,25; un mixto da x = 2, y = 0,75; 2x = 1 entera no tiene solución.
+- **Gráfica con dos variables** (`GraficosOpt.programacionLineal`): la región factible sombreada (rejilla de 120 × 120), cada restricción como su recta, la curva de nivel óptima discontinua y el punto.
+- **Interfaz**: dos operaciones nuevas en Optimización (nivel Intermedio), «Programación lineal (símplex)» y «Programación entera (ramificación y poda)».
+  - Campos: Maximizar/Minimizar, objetivo y restricciones lineales, variables libres, variables enteras (vacío = todas) y máximo de nodos, cada uno solo donde se usa.
+  - Las expresiones pueden usar variables de la sesión y constantes en los dos lados (`4 - x <= y`).
+  - Cuatro ejemplos: Wyndor, mínimo con ≥ y =, entera y mochila.
+  - Dos fichas docentes nuevas, con su ejemplo comprobado en la JVM y en ART.
+
+**Decisiones y desviaciones de 19J** (si alguna no te vale, se cambia aquí)
+1. **Dos operaciones**, no una con casilla: la entera tiene sus campos propios (enteras, nodos) y otro tipo de resultado (sin precios sombra).
+2. **Lo lineal se comprueba numéricamente**: los coeficientes salen de f(eⱼ) − f(0) y se exige que f coincida con la forma lineal en dos puntos más (1e-9 relativo). Así vale cualquier expresión lineal escrita como se quiera (`2*(x + 1)`, una variable de la sesión como coeficiente); `x*y`, `x^2` o `sqrt(x)` dan «no es lineal» en su campo.
+3. **Tabla completa y Bland**, no el símplex revisado: es para problemas pequeños, de hasta unas decenas de variables y restricciones. Bland no cicla pero puede dar muchos pivotes; hay un tope de 200 000 con error tipado.
+4. **Signo de los precios sombra**: es ∂z/∂b en el sentido del problema. Al maximizar con ≤ salen ≥ 0 y al minimizar con ≥ también; una igualdad puede tener cualquier signo. El coste reducido es ∂z/∂xⱼ al forzar la variable, ≤ 0 al maximizar.
+5. **Los rangos no van en las salidas guardables** (las tablas no admiten infinitos): se muestran en pantalla y en el informe. Las tablas «restricciones» (a·x, b, holgura, precio sombra) y «variables» (valor, coste reducido) sí se pueden guardar.
+6. **Ramificación y poda sin planos de corte ni heurísticas**: la búsqueda va por mejor cota y el límite de nodos por omisión es 10 000. En un problema entero no se dan precios sombra ni rangos (se avisa).
+7. **Sin sección nueva en la Ayuda** (como en la 19I): la Ayuda es la de la calculadora y esto no se escribe en ella. La explicación está en el texto de ayuda de la operación, en las fichas y en los avisos.
 
 ### [ ] 19K · Suavizado de datos con ruido (3 h)
 - **En el módulo Interpolación y ajuste**, sección «Suavizado»:

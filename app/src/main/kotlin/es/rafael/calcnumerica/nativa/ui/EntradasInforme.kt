@@ -46,6 +46,7 @@ import es.rafael.calcnumerica.nativa.ui.optimizacion.CampoOptimizacion
 import es.rafael.calcnumerica.nativa.ui.optimizacion.EntradaOptimizacion
 import es.rafael.calcnumerica.nativa.ui.optimizacion.conCotas
 import es.rafael.calcnumerica.nativa.ui.optimizacion.conRestricciones
+import es.rafael.calcnumerica.nativa.ui.optimizacion.esLineal
 import es.rafael.calcnumerica.nativa.ui.optimizacion.esPareto
 import es.rafael.calcnumerica.nativa.ui.optimizacion.esUnaVariable
 import es.rafael.calcnumerica.nativa.ui.raices.CampoLab
@@ -176,15 +177,19 @@ internal fun EntradaOptimizacion.paraInforme(t: (Int) -> String): List<Pair<Int,
     val una = esUnaVariable(op)
     return listOfNotNull(
         CampoOptimizacion.FUNCION.nombre to funcion, si(esPareto(op), CampoOptimizacion.FUNCION2.nombre, segundaFuncion),
+        si(esLineal(op), R.string.inf_sentido, t(if (maximizar) R.string.ot_maximizar else R.string.ot_minimizar)),
         si(una, CampoOptimizacion.A.nombre, a), si(una, CampoOptimizacion.B.nombre, b),
-        si(!una, CampoOptimizacion.VARIABLES.nombre, variables), si(!una && op != MetodoId.OPT_MULTINICIO, CampoOptimizacion.PUNTO.nombre, punto),
+        si(!una, CampoOptimizacion.VARIABLES.nombre, variables), si(!una && op != MetodoId.OPT_MULTINICIO && !esLineal(op), CampoOptimizacion.PUNTO.nombre, punto),
         si(op == MetodoId.OPT_SENSIBILIDAD, CampoOptimizacion.PARAMETRO.nombre, parametro),
         si(op == MetodoId.OPT_SENSIBILIDAD, CampoOptimizacion.P0.nombre, p0), si(op == MetodoId.OPT_SENSIBILIDAD, CampoOptimizacion.P1.nombre, p1),
-        si(conRestricciones(op), CampoOptimizacion.RESTRICCIONES.nombre, restricciones),
+        si(conRestricciones(op) || esLineal(op), CampoOptimizacion.RESTRICCIONES.nombre, restricciones),
+        si(esLineal(op) && libres.isNotBlank(), CampoOptimizacion.LIBRES.nombre, libres),
+        si(op == MetodoId.OPT_PROGRAMACION_ENTERA, CampoOptimizacion.ENTERAS.nombre, enteras.ifBlank { t(R.string.inf_todas) }),
+        si(op == MetodoId.OPT_PROGRAMACION_ENTERA, CampoOptimizacion.MAX_NODOS.nombre, maxNodos),
         si(conCotas(op), CampoOptimizacion.INFERIORES.nombre, inferiores), si(conCotas(op), CampoOptimizacion.SUPERIORES.nombre, superiores),
         si(op == MetodoId.OPT_MULTINICIO, CampoOptimizacion.ARRANQUES.nombre, arranques), si(op == MetodoId.OPT_MULTINICIO, CampoOptimizacion.SEMILLA.nombre, semilla),
         si(esPareto(op) || op == MetodoId.OPT_SENSIBILIDAD, CampoOptimizacion.PUNTOS.nombre, puntos),
-        si(op != MetodoId.OPT_CLASIFICAR, CampoOptimizacion.TOLERANCIA.nombre, tolerancia), si(op != MetodoId.OPT_CLASIFICAR, CampoOptimizacion.MAX_ITER.nombre, maxIteraciones),
+        si(op != MetodoId.OPT_CLASIFICAR && !esLineal(op), CampoOptimizacion.TOLERANCIA.nombre, tolerancia), si(op != MetodoId.OPT_CLASIFICAR && !esLineal(op), CampoOptimizacion.MAX_ITER.nombre, maxIteraciones),
     )
 }
 

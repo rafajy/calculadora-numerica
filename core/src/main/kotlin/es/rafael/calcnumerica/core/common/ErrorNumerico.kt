@@ -82,6 +82,11 @@ sealed class ErrorNumerico {
         override val mensaje: String get() = "El problema es incompatible: $detalle."
     }
 
+    /** El objetivo puede mejorar sin límite dentro de la región factible (programación lineal no acotada). */
+    data class NoAcotado(val detalle: String) : ErrorNumerico() {
+        override val mensaje: String get() = "El problema no está acotado: $detalle."
+    }
+
     /** El problema tiene infinitas soluciones (p. ej. un problema de contorno con Neumann en los dos extremos y q ≡ 0, o un valor propio). */
     data class SinUnicidad(val detalle: String) : ErrorNumerico() {
         override val mensaje: String get() = "El problema no tiene solución única (sin unicidad): $detalle."

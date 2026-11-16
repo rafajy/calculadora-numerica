@@ -572,6 +572,12 @@ enum class MetodoId(
     /** Sensibilidad paramétrica: cómo se mueven x*(p) y f*(p) al variar un parámetro p de f. */
     OPT_SENSIBILIDAD(Area.OPT, Nivel.INTERMEDIO, OPT_ND + setOf(ParametroId.PARAMETRO_CONTINUACION, ParametroId.INTERVALO, ParametroId.NUM_PUNTOS_SALIDA)),
 
+    /** Programación lineal: símplex de dos fases con la regla de Bland, con precios sombra, costes reducidos y rangos de sensibilidad (fase 19J). */
+    OPT_PROGRAMACION_LINEAL(Area.OPT, Nivel.INTERMEDIO, setOf(ParametroId.FUNCION_OBJETIVO, ParametroId.VARIABLES_SISTEMA, ParametroId.RESTRICCIONES)),
+
+    /** Programación entera o mixta: ramificación y poda sobre el símplex, con límite de nodos (fase 19J). */
+    OPT_PROGRAMACION_ENTERA(Area.OPT, Nivel.INTERMEDIO, setOf(ParametroId.FUNCION_OBJETIVO, ParametroId.VARIABLES_SISTEMA, ParametroId.RESTRICCIONES, ParametroId.MAX_ITERACIONES)),
+
     // ---------- interpolación (fase 9A) ----------
     /** Polinomio interpolador en la forma de Newton (diferencias divididas). */
     INTERP_NEWTON(Area.INTERP, Nivel.SIMPLE, setOf(ParametroId.PUNTOS_DATOS, ParametroId.PUNTO_EVALUACION)),

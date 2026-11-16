@@ -350,6 +350,33 @@ class CoreEnDispositivoTest {
     }
 
     @Test
+    fun laProgramacionLinealYLaEnteraDanEnARTWyndorBealeYLaMochila() {
+        val le = es.rafael.calcnumerica.core.opt.SentidoRestriccion.MENOR_IGUAL
+        fun fila(vararg a: Double, b: Double) = es.rafael.calcnumerica.core.opt.RestriccionLineal(a, le, b)
+        val wyndor = es.rafael.calcnumerica.core.opt.ProblemaLineal(listOf("x", "y"), doubleArrayOf(3.0, 5.0), true, listOf(fila(1.0, 0.0, b = 4.0), fila(0.0, 2.0, b = 12.0), fila(3.0, 2.0, b = 18.0)))
+        val w = es.rafael.calcnumerica.core.opt.ProgramacionLineal.resolver(wyndor) as Resultado.Exito
+        assertEquals(2.0, w.valor.x[0], 1e-12)
+        assertEquals(6.0, w.valor.x[1], 1e-12)
+        assertEquals(36.0, w.valor.z, 1e-12)
+        for ((i, p) in listOf(0.0, 1.5, 1.0).withIndex()) assertEquals(p, w.valor.preciosSombra[i], 1e-12, "precio $i")
+        assertEquals(7.5, w.valor.coeficienteMax[0], 1e-12)
+        assertEquals(24.0, w.valor.terminoMax[2], 1e-12)
+        assertTrue(w.comprobacion!!.superada)
+        val beale = es.rafael.calcnumerica.core.opt.ProblemaLineal(
+            listOf("a", "b", "c", "d"), doubleArrayOf(-0.75, 20.0, -0.5, 6.0), false,
+            listOf(fila(0.25, -8.0, -1.0, 9.0, b = 0.0), fila(0.5, -12.0, -0.5, 3.0, b = 0.0), fila(0.0, 0.0, 1.0, 0.0, b = 1.0)),
+        )
+        assertEquals(-1.25, (es.rafael.calcnumerica.core.opt.ProgramacionLineal.resolver(beale) as Resultado.Exito).valor.z, 1e-12)
+        val mochila = es.rafael.calcnumerica.core.opt.ProblemaLineal(
+            listOf("a", "b", "c", "d"), doubleArrayOf(8.0, 11.0, 6.0, 4.0), true,
+            listOf(fila(5.0, 7.0, 4.0, 3.0, b = 14.0)) + List(4) { j -> fila(*DoubleArray(4) { if (it == j) 1.0 else 0.0 }, b = 1.0) }, enteras = setOf(0, 1, 2, 3),
+        )
+        val m = es.rafael.calcnumerica.core.opt.RamificacionYPoda.resolver(mochila) as Resultado.Exito
+        assertEquals(21.0, m.valor.z, 1e-12)
+        assertEquals(listOf(0.0, 1.0, 1.0, 1.0), m.valor.x.toList())
+    }
+
+    @Test
     fun laOptimizacionConRestriccionesDaEnARTLasReferenciasDelPlanYCumpleKkt() {
         val inf = Double.POSITIVE_INFINITY
         val igualdad = es.rafael.calcnumerica.core.opt.ProblemaRestringido(

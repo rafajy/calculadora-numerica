@@ -16,6 +16,14 @@ import es.rafael.calcnumerica.core.expr.Analizado
 import es.rafael.calcnumerica.core.expr.CompiladorReal
 import es.rafael.calcnumerica.core.expr.Contexto
 import es.rafael.calcnumerica.core.opt.Bfgs
+import es.rafael.calcnumerica.core.opt.OpcionesEnteras
+import es.rafael.calcnumerica.core.opt.ProblemaLineal
+import es.rafael.calcnumerica.core.opt.ProgramacionLineal
+import es.rafael.calcnumerica.core.opt.RamificacionYPoda
+import es.rafael.calcnumerica.core.opt.ResultadoEntero
+import es.rafael.calcnumerica.core.opt.ResultadoLineal
+import es.rafael.calcnumerica.core.opt.RestriccionLineal
+import es.rafael.calcnumerica.core.opt.SentidoRestriccion
 import es.rafael.calcnumerica.core.opt.BrentMin
 import es.rafael.calcnumerica.core.opt.ClasificarEstacionario
 import es.rafael.calcnumerica.core.opt.CompararOptimizacion
@@ -67,7 +75,11 @@ val METODOS_OPTIMIZACION_PUBLICOS: List<MetodoId> = listOf(
     MetodoId.OPT_SECCION_AUREA, MetodoId.OPT_BRENT_1D, MetodoId.OPT_GRADIENTE, MetodoId.OPT_NEWTON, MetodoId.OPT_BFGS, MetodoId.OPT_NELDER_MEAD, MetodoId.OPT_COORDENADAS, MetodoId.OPT_COMPARAR,
     MetodoId.OPT_PENALIZACION, MetodoId.OPT_LAGRANGIANO, MetodoId.OPT_SQP, MetodoId.OPT_LBFGSB, MetodoId.OPT_REGION_CONFIANZA, MetodoId.OPT_COMPARAR_RESTRINGIDO,
     MetodoId.OPT_MULTINICIO, MetodoId.OPT_PARETO_PONDERADA, MetodoId.OPT_PARETO_EPSILON, MetodoId.OPT_CLASIFICAR, MetodoId.OPT_SENSIBILIDAD,
+    MetodoId.OPT_PROGRAMACION_LINEAL, MetodoId.OPT_PROGRAMACION_ENTERA,
 )
+
+/** ¿Es programación lineal (continua o entera)? Objetivo y restricciones lineales, sin punto inicial. */
+fun esLineal(m: MetodoId): Boolean = m == MetodoId.OPT_PROGRAMACION_LINEAL || m == MetodoId.OPT_PROGRAMACION_ENTERA
 
 fun esPareto(m: MetodoId): Boolean = m == MetodoId.OPT_PARETO_PONDERADA || m == MetodoId.OPT_PARETO_EPSILON
 
@@ -103,6 +115,11 @@ data class EntradaOptimizacion(
     val parametro: String = "p",
     val p0: String = "-1",
     val p1: String = "1",
+    /** Programación lineal: maximizar o minimizar, las variables libres (pueden ser negativas), las enteras (vacío = todas) y el máximo de nodos. */
+    val maximizar: Boolean = true,
+    val libres: String = "",
+    val enteras: String = "",
+    val maxNodos: String = "10000",
 )
 
 /** Los ejemplos de la pantalla (rellenan el formulario). */
@@ -121,6 +138,10 @@ enum class EjemploOptimizacion(@StringRes val nombre: Int, val entrada: EntradaO
     PARETO(R.string.ot_ej_pareto, EntradaOptimizacion(operacion = MetodoId.OPT_PARETO_EPSILON, funcion = "(x - 1)^2 + y^2", segundaFuncion = "(x + 1)^2 + y^2", punto = "0, 1", puntos = "11")),
     CLASIFICAR(R.string.ot_ej_clasificar, EntradaOptimizacion(operacion = MetodoId.OPT_CLASIFICAR, funcion = "x^2 - y^2", punto = "0, 0")),
     SENSIBILIDAD(R.string.ot_ej_sensibilidad, EntradaOptimizacion(operacion = MetodoId.OPT_SENSIBILIDAD, funcion = "(x - p)^2 + p^2", variables = "x", punto = "0", parametro = "p", p0 = "-1", p1 = "1", puntos = "21")),
+    WYNDOR(R.string.ot_ej_wyndor, EntradaOptimizacion(operacion = MetodoId.OPT_PROGRAMACION_LINEAL, funcion = "3x + 5y", variables = "x, y", restricciones = "x <= 4\n2y <= 12\n3x + 2y <= 18", maximizar = true)),
+    DIETA(R.string.ot_ej_dieta, EntradaOptimizacion(operacion = MetodoId.OPT_PROGRAMACION_LINEAL, funcion = "2x + 3y", variables = "x, y", restricciones = "x + y >= 4\nx - y = 1", maximizar = false)),
+    ENTERA(R.string.ot_ej_entera, EntradaOptimizacion(operacion = MetodoId.OPT_PROGRAMACION_ENTERA, funcion = "5x + 8y", variables = "x, y", restricciones = "x + y <= 6\n5x + 9y <= 45", maximizar = true)),
+    MOCHILA(R.string.ot_ej_mochila, EntradaOptimizacion(operacion = MetodoId.OPT_PROGRAMACION_ENTERA, funcion = "8a + 11b + 6c + 4d", variables = "a, b, c, d", restricciones = "5a + 7b + 4c + 3d <= 14\na <= 1; b <= 1; c <= 1; d <= 1", maximizar = true)),
 }
 
 enum class CampoOptimizacion(@StringRes val nombre: Int) {
@@ -128,6 +149,7 @@ enum class CampoOptimizacion(@StringRes val nombre: Int) {
     TOLERANCIA(R.string.ot_campo_tolerancia), MAX_ITER(R.string.ot_campo_max_iter), RESTRICCIONES(R.string.ot_campo_restricciones),
     INFERIORES(R.string.ot_campo_inferiores), SUPERIORES(R.string.ot_campo_superiores), FUNCION2(R.string.ot_campo_funcion2), ARRANQUES(R.string.ot_campo_arranques),
     SEMILLA(R.string.ot_campo_semilla), PUNTOS(R.string.ot_campo_puntos), PARAMETRO(R.string.ot_campo_parametro), P0(R.string.ot_campo_p0), P1(R.string.ot_campo_p1),
+    LIBRES(R.string.ot_campo_libres), ENTERAS(R.string.ot_campo_enteras), MAX_NODOS(R.string.ot_campo_max_nodos),
 }
 
 data class ErrorEntradaOptimizacion(val campo: CampoOptimizacion, val motivo: Motivo)
@@ -163,6 +185,9 @@ internal class PlanOptimizacion(
     val f2d: ((Double, Double) -> Double)? = null,
     val restricciones2d: List<(Double, Double) -> Double> = emptyList(),
     val nombres: List<String> = emptyList(),
+    /** Programación lineal: el problema con sus coeficientes ya extraídos y el máximo de nodos de la ramificación y poda. */
+    val lineal: ProblemaLineal? = null,
+    val maxNodos: Int = 10_000,
 ) {
     /** El resultado y su gráfica (calculada aquí, en segundo plano). */
     fun ejecutarConEscena(ctx: ContextoCalculo, alEscena: (PlotScene) -> Unit): Resultado<ConSalidas> {
@@ -171,6 +196,8 @@ internal class PlanOptimizacion(
         val etiquetaX = nombres.getOrElse(0) { "x₁" }
         val etiquetaY = nombres.getOrElse(1) { "x₂" }
         val escena = when {
+            valor is ResultadoLineal && lineal != null -> GraficosOpt.programacionLineal(lineal, valor.x, valor.z)
+            valor is ResultadoEntero && lineal != null -> GraficosOpt.programacionLineal(lineal, valor.x, valor.z)
             valor is ResultadoOptimizacion && f2d != null && valor.trayectoria.size >= 2 -> GraficosOpt.curvasConTrayectoria(f2d, valor.trayectoria, etiquetaX = etiquetaX, etiquetaY = etiquetaY)
             valor is ResultadoRestringido && f2d != null && valor.trayectoria.isNotEmpty() -> GraficosOpt.curvasConTrayectoria(f2d, valor.trayectoria, restricciones2d, etiquetaX = etiquetaX, etiquetaY = etiquetaY)
             valor is ResultadoMultinicio && f2d != null -> GraficosOpt.curvasConTrayectoria(f2d, emptyList(), marcas = valor.minimos.map { it.x }, etiquetaX = etiquetaX, etiquetaY = etiquetaY)
@@ -204,6 +231,8 @@ internal class PlanOptimizacion(
         MetodoId.OPT_PARETO_EPSILON -> Pareto.epsilonRestriccion(checkNotNull(multi), checkNotNull(segunda), x0, OpcionesPareto(puntos, opciones), ctx)
         MetodoId.OPT_CLASIFICAR -> restringido?.let { ClasificarEstacionario.conRestricciones(it, x0, ctx) } ?: ClasificarEstacionario.sinRestricciones(checkNotNull(multi), x0, ctx)
         MetodoId.OPT_SENSIBILIDAD -> SensibilidadParametrica.barrer(checkNotNull(parametrica), x0, p0, p1, OpcionesSensibilidad(puntos, opciones), ctx)
+        MetodoId.OPT_PROGRAMACION_LINEAL -> ProgramacionLineal.resolver(checkNotNull(lineal), ctx)
+        MetodoId.OPT_PROGRAMACION_ENTERA -> RamificacionYPoda.resolver(checkNotNull(lineal), OpcionesEnteras(maxNodos), ctx)
         else -> throw IllegalArgumentException("$metodo no es una operación de Optimización")
     }
 }
@@ -258,6 +287,49 @@ internal object InterpreteOptimizacion {
         }
     }
 
+    /** Una lista de nombres separados por comas, cada uno de las [variables]: sus índices. */
+    private fun indices(texto: String, variables: List<String>, campo: CampoOptimizacion): Set<Int> =
+        texto.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }.map { n ->
+            variables.indexOf(n).takeIf { it >= 0 } ?: fallo(campo, Motivo.Texto("«$n» no es una de las variables (${variables.joinToString(", ")})"))
+        }.toSet()
+
+    /** Los coeficientes de una expresión lineal en las [variables], o el fallo en [campo] con [que] si no lo es. */
+    private fun lineal(fuente: String, variables: List<String>, contexto: Contexto, campo: CampoOptimizacion, que: String): es.rafael.calcnumerica.core.opt.CoeficientesLineales {
+        val f = when (val r = CompiladorReal.compilar(fuente, variables, contexto)) {
+            is Analizado.Ok -> r.valor
+            is Analizado.Error -> fallo(campo, Motivo.Texto("$que: ${r.error.mensaje}"))
+        }
+        return ProgramacionLineal.coeficientes(FuncionMultivariable { v -> f.evaluar(v) }, variables.size)
+            ?: fallo(campo, Motivo.Texto("$que no es lineal en ${variables.joinToString(", ")} (solo se admiten sumas de constantes por variables)"))
+    }
+
+    /** La programación lineal: objetivo, restricciones «a <= b», «a >= b» o «a = b» (una por línea o con «;»), libres y enteras. */
+    private fun planearLineal(e: EntradaOptimizacion, variables: List<String>, contexto: Contexto): PlanOptimizacion {
+        val objetivo = lineal(e.funcion.trim(), variables, contexto, CampoOptimizacion.FUNCION, "la función objetivo")
+        val filas = ArrayList<RestriccionLineal>()
+        for (linea in e.restricciones.split(';', '\n').map { it.trim() }.filter { it.isNotEmpty() }) {
+            val ops = listOf("<=" to SentidoRestriccion.MENOR_IGUAL, ">=" to SentidoRestriccion.MAYOR_IGUAL, "≤" to SentidoRestriccion.MENOR_IGUAL, "≥" to SentidoRestriccion.MAYOR_IGUAL,
+                "==" to SentidoRestriccion.IGUAL, "=" to SentidoRestriccion.IGUAL, "<" to SentidoRestriccion.MENOR_IGUAL, ">" to SentidoRestriccion.MAYOR_IGUAL)
+            val (op, sentido) = ops.firstOrNull { linea.contains(it.first) } ?: fallo(CampoOptimizacion.RESTRICCIONES, Motivo.Texto("«$linea» no es una restricción: falta «<=», «>=» o «="))
+            val i = linea.indexOf(op)
+            val izq = linea.substring(0, i).trim()
+            val der = linea.substring(i + op.length).trim()
+            if (izq.isEmpty() || der.isEmpty()) fallo(CampoOptimizacion.RESTRICCIONES, Motivo.Texto("«$linea»: falta un lado de la restricción"))
+            val c = lineal("($izq)-($der)", variables, contexto, CampoOptimizacion.RESTRICCIONES, "«$linea»")
+            if (c.coeficientes.all { it == 0.0 }) fallo(CampoOptimizacion.RESTRICCIONES, Motivo.Texto("«$linea» no depende de ninguna variable"))
+            filas.add(RestriccionLineal(c.coeficientes, sentido, -c.constante))
+        }
+        val libres = indices(e.libres, variables, CampoOptimizacion.LIBRES)
+        val entera = e.operacion == MetodoId.OPT_PROGRAMACION_ENTERA
+        val enteras = if (!entera) emptySet() else indices(e.enteras, variables, CampoOptimizacion.ENTERAS).ifEmpty { variables.indices.toSet() }
+        val maxNodos = if (!entera) 10_000 else {
+            if (e.maxNodos.isBlank()) fallo(CampoOptimizacion.MAX_NODOS, Motivo.Falta)
+            (e.maxNodos.trim().toIntOrNull() ?: fallo(CampoOptimizacion.MAX_NODOS, Motivo.NoEsEntero)).also { if (it < 1) fallo(CampoOptimizacion.MAX_NODOS, Motivo.Texto("debe ser al menos 1")) }
+        }
+        val problema = ProblemaLineal(variables, objetivo.coeficientes, e.maximizar, filas, objetivo.constante, libres, enteras)
+        return PlanOptimizacion(e.operacion, null, null, DoubleArray(0), 0.0, 0.0, OpcionesOptimizacion(), ParametrosMinimo(), nombres = variables, lineal = problema, maxNodos = maxNodos)
+    }
+
     fun planear(e: EntradaOptimizacion, contexto: Contexto): Pair<PlanOptimizacion?, ErrorEntradaOptimizacion?> {
         try {
             val una = esUnaVariable(e.operacion)
@@ -266,6 +338,7 @@ internal object InterpreteOptimizacion {
             if (variables.isEmpty()) fallo(CampoOptimizacion.VARIABLES, Motivo.Falta)
             if (variables.toSet().size != variables.size) fallo(CampoOptimizacion.VARIABLES, Motivo.Texto("hay nombres repetidos"))
             for (v in variables) contexto.motivoNombreInvalido(v)?.let { fallo(CampoOptimizacion.VARIABLES, Motivo.Texto("«$v»: $it")) }
+            if (esLineal(e.operacion)) return planearLineal(e, variables, contexto) to null
             val sensibilidad = e.operacion == MetodoId.OPT_SENSIBILIDAD
             var nombres = variables
             if (sensibilidad) {

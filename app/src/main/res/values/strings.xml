@@ -972,6 +972,39 @@
     <string name="ot_no_estacionario">x no es un punto estacionario: no se clasifica</string>
     <string name="ot_grafica_curvas">Curvas de nivel de f con la trayectoria de las iteraciones (inicio en verde, final en rojo)</string>
     <string name="ot_grafica_multinicio">Curvas de nivel de f con los mínimos locales encontrados</string>
+    <!-- Fase 19J: programación lineal y entera -->
+    <string name="metodo_opt_programacion_lineal">Programación lineal (símplex)</string>
+    <string name="metodo_opt_programacion_entera">Programación entera (ramificación y poda)</string>
+    <string name="ot_ayuda_lineal">Objetivo y restricciones lineales: sumas de números por variables (3x + 5y). Una restricción por línea o separadas por «;», con «&lt;=», «&gt;=» o «=». Las variables son ≥ 0 salvo las que declares libres. Se dan las holguras, los precios sombra (cuánto cambia z por unidad de b), los costes reducidos y entre qué valores puede moverse cada dato sin que cambie la base óptima.</string>
+    <string name="ot_funcion_lineal">Función objetivo (lineal)</string>
+    <string name="ot_maximizar">Maximizar</string>
+    <string name="ot_minimizar">Minimizar</string>
+    <string name="ot_restricciones_lineales">Restricciones lineales (una por línea: 2x + 3y &lt;= 12)</string>
+    <string name="ot_libres">Variables libres (pueden ser negativas; vacío = ninguna)</string>
+    <string name="ot_enteras">Variables enteras (vacío = todas)</string>
+    <string name="ot_max_nodos">Máximo de nodos</string>
+    <string name="ot_campo_libres">Variables libres</string>
+    <string name="ot_campo_enteras">Variables enteras</string>
+    <string name="ot_campo_max_nodos">Máximo de nodos</string>
+    <string name="ot_ej_wyndor">Wyndor (máx.)</string>
+    <string name="ot_ej_dieta">Mínimo con ≥ y =</string>
+    <string name="ot_ej_entera">Entera</string>
+    <string name="ot_ej_mochila">Mochila</string>
+    <string name="ot_grafica_lineal">Región factible, restricciones, curva de nivel óptima y óptimo</string>
+    <string name="ot_lp_restricciones">Restricciones</string>
+    <string name="ot_lp_variables">Variables</string>
+    <string name="ot_lp_fila">%1$s. a·x = %2$s %3$s %4$s · holgura %5$s · precio sombra %6$s</string>
+    <string name="ot_lp_fila_entera">%1$s. a·x = %2$s (b = %3$s) · holgura %4$s</string>
+    <string name="ot_lp_variable">%1$s = %2$s (%3$s) · coste reducido %4$s</string>
+    <string name="ot_lp_basica">básica</string>
+    <string name="ot_lp_no_basica">no básica</string>
+    <string name="ot_lp_rango_b">b admisible sin cambiar la base: %s</string>
+    <string name="ot_lp_rango_c">coeficiente admisible sin cambiar la solución: %s</string>
+    <string name="ot_lp_rango_entre">entre %1$s y %2$s</string>
+    <string name="ot_lp_rango_desde">≥ %s</string>
+    <string name="ot_lp_rango_hasta">≤ %s</string>
+    <string name="ot_lp_rango_libre">cualquier valor</string>
+    <string name="ot_lp_nodos">Relajación lineal: z = %1$s · problemas lineales resueltos (nodos): %2$d</string>
     <string name="ot_grafica_pareto">Frente de Pareto: f₂ frente a f₁</string>
     <string name="ot_grafica_sensibilidad">f*(p): el valor mínimo según el parámetro</string>
     <string name="ot_minimos_titulo">Mínimos locales encontrados (de menor a mayor f)</string>
@@ -1504,6 +1537,8 @@
     <string name="inf_puntos_gauss">Puntos de Gauss por variable</string>
     <string name="inf_tolerancia_relativa">Tolerancia relativa</string>
     <string name="inf_perdida">Pérdida robusta</string>
+    <string name="inf_sentido">Sentido</string>
+    <string name="inf_todas">todas</string>
     <string name="inf_matriz">Matriz</string>
     <string name="inf_vector_b">Vector b</string>
     <string name="inf_precondicionador">Precondicionador</string>

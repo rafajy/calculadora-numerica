@@ -65,6 +65,85 @@ object GraficosOpt {
     fun serie(ps: DoubleArray, valores: DoubleArray, etiquetaX: String, etiquetaY: String): PlotScene =
         PlotScene(listOf(Polilinea(ps, valores, COLOR_SERIE, 2f), Puntos(ps, valores, COLOR_SERIE, 2.5f)), EjeSpec(etiquetaX), EjeSpec(etiquetaY))
 
+    const val COLOR_REGION = 0x402E7D32
+    const val COLOR_RECTA = 0xFF1F4E8C.toInt()
+
+    /**
+     * Programación lineal con dos variables: la **región factible** sombreada (una rejilla de 120 × 120 celdas, marcada si su centro cumple todas las restricciones y
+     * el signo de las variables no libres), cada restricción como su recta a·x = b, la **curva de nivel óptima** c·x = z (discontinua) y el punto [x]. La vista abarca
+     * los vértices factibles (intersecciones de cada par de rectas y ejes que cumplen todo), el punto y el origen. `null` si no hay dos variables.
+     */
+    fun programacionLineal(p: es.rafael.calcnumerica.core.opt.ProblemaLineal, x: DoubleArray, z: Double): PlotScene? {
+        if (p.n != 2 || x.size != 2) return null
+        // Rectas a₁x + a₂y = b: las restricciones y los ejes de las variables ≥ 0.
+        val rectas = ArrayList<DoubleArray>()
+        for (r in p.restricciones) if (r.coeficientes[0] != 0.0 || r.coeficientes[1] != 0.0) rectas.add(doubleArrayOf(r.coeficientes[0], r.coeficientes[1], r.termino))
+        if (0 !in p.libres) rectas.add(doubleArrayOf(1.0, 0.0, 0.0))
+        if (1 !in p.libres) rectas.add(doubleArrayOf(0.0, 1.0, 0.0))
+        fun factible(px: Double, py: Double, tol: Double): Boolean {
+            if (0 !in p.libres && px < -tol) return false
+            if (1 !in p.libres && py < -tol) return false
+            for (r in p.restricciones) {
+                val v = r.coeficientes[0] * px + r.coeficientes[1] * py - r.termino
+                val e = tol * (abs(r.coeficientes[0]) + abs(r.coeficientes[1]) + abs(r.termino) / max(1.0, max(abs(px), abs(py))))
+                val ok = when (r.sentido) {
+                    es.rafael.calcnumerica.core.opt.SentidoRestriccion.MENOR_IGUAL -> v <= e
+                    es.rafael.calcnumerica.core.opt.SentidoRestriccion.MAYOR_IGUAL -> v >= -e
+                    es.rafael.calcnumerica.core.opt.SentidoRestriccion.IGUAL -> abs(v) <= e
+                }
+                if (!ok) return false
+            }
+            return true
+        }
+        val pxs = arrayListOf(x[0]); val pys = arrayListOf(x[1])
+        if (0 !in p.libres) pxs.add(0.0)
+        if (1 !in p.libres) pys.add(0.0)
+        for (i in rectas.indices) for (k in i + 1 until rectas.size) {
+            val (a1, b1, c1) = rectas[i].let { Triple(it[0], it[1], it[2]) }
+            val (a2, b2, c2) = rectas[k].let { Triple(it[0], it[1], it[2]) }
+            val det = a1 * b2 - a2 * b1
+            if (abs(det) <= 1e-12 * (abs(a1 * b2) + abs(a2 * b1))) continue
+            val vx = (c1 * b2 - c2 * b1) / det
+            val vy = (a1 * c2 - a2 * c1) / det
+            if (vx.isFinite() && vy.isFinite() && factible(vx, vy, 1e-9)) { pxs.add(vx); pys.add(vy) }
+        }
+        var xMin = pxs.min(); var xMax = pxs.max(); var yMin = pys.min(); var yMax = pys.max()
+        val lado = max(max(xMax - xMin, yMax - yMin), 1e-6 * max(1.0, max(max(abs(xMin), abs(xMax)), max(abs(yMin), abs(yMax)))))
+        if (xMax - xMin < 0.2 * lado) { val c = 0.5 * (xMin + xMax); xMin = c - 0.1 * lado; xMax = c + 0.1 * lado }
+        if (yMax - yMin < 0.2 * lado) { val c = 0.5 * (yMin + yMax); yMin = c - 0.1 * lado; yMax = c + 0.1 * lado }
+        val margen = 0.15 * lado
+        val vista = Vista(xMin - margen, xMax + margen, yMin - margen, yMax + margen)
+        val prim = ArrayList<Primitiva>()
+        val celdas = 120
+        val colores = IntArray(celdas * celdas)
+        for (f in 0 until celdas) for (c in 0 until celdas) {
+            val cx = vista.xMin + (c + 0.5) / celdas * (vista.xMax - vista.xMin)
+            val cy = vista.yMin + (f + 0.5) / celdas * (vista.yMax - vista.yMin)
+            if (factible(cx, cy, 0.0)) colores[f * celdas + c] = COLOR_REGION
+        }
+        prim.add(Rejilla(vista.xMin, vista.xMax, vista.yMin, vista.yMax, celdas, celdas, colores))
+        for (r in p.restricciones) recortar(r.coeficientes[0], r.coeficientes[1], r.termino, vista)?.let { prim.add(Polilinea(it.first, it.second, COLOR_RECTA, 1.8f)) }
+        val c0 = p.objetivo[0]; val c1 = p.objetivo[1]
+        if (c0 != 0.0 || c1 != 0.0) recortar(c0, c1, z - p.constante, vista)?.let { prim.add(Polilinea(it.first, it.second, COLOR_MARCA, 2f, discontinua = true)) }
+        prim.add(Puntos(doubleArrayOf(x[0]), doubleArrayOf(x[1]), COLOR_FINAL, 5.5f))
+        return PlotScene(prim, EjeSpec(p.nombres[0], min = vista.xMin, max = vista.xMax), EjeSpec(p.nombres[1], min = vista.yMin, max = vista.yMax))
+    }
+
+    /** El segmento de la recta a·x + b·y = c dentro de la vista (dos puntos), o `null` si no la cruza. */
+    private fun recortar(a: Double, b: Double, c: Double, v: Vista): Pair<DoubleArray, DoubleArray>? {
+        val puntos = ArrayList<DoubleArray>()
+        if (b != 0.0) for (px in doubleArrayOf(v.xMin, v.xMax)) { val py = (c - a * px) / b; if (py >= v.yMin && py <= v.yMax) puntos.add(doubleArrayOf(px, py)) }
+        if (a != 0.0) for (py in doubleArrayOf(v.yMin, v.yMax)) { val px = (c - b * py) / a; if (px >= v.xMin && px <= v.xMax) puntos.add(doubleArrayOf(px, py)) }
+        if (puntos.size < 2) return null
+        var mejor = puntos[0] to puntos[1]
+        var dMax = -1.0
+        for (i in puntos.indices) for (k in i + 1 until puntos.size) {
+            val d = (puntos[i][0] - puntos[k][0]).let { it * it } + (puntos[i][1] - puntos[k][1]).let { it * it }
+            if (d > dMax) { dMax = d; mejor = puntos[i] to puntos[k] }
+        }
+        return doubleArrayOf(mejor.first[0], mejor.second[0]) to doubleArrayOf(mejor.first[1], mejor.second[1])
+    }
+
     /** Un cuadrado (misma escala en los dos ejes) que contiene los puntos con un 40 % de margen. */
     private fun vistaQueAbarca(puntos: List<DoubleArray>): Vista {
         if (puntos.isEmpty()) return Vista(-1.0, 1.0, -1.0, 1.0)
