@@ -279,6 +279,16 @@
       ]
     },
     {
+      "id": "ajuste",
+      "titulo": "Ajuste de datos",
+      "parrafos": [
+        "El módulo Interpolación y ajuste tiene cuatro formas de ajustar una curva a unos datos sin hacerla pasar por ellos: la regresión polinómica, la robusta (los valores atípicos pesan menos), el ajuste con funciones base y el no lineal de Levenberg-Marquardt. Todos admiten pesos (una tercera columna) y dan los coeficientes con su error estándar, sus intervalos de confianza al 90, 95 y 99 %, σ, R² y los residuos.",
+        "En «Ajuste con funciones base» se escribe una función de x por línea, por ejemplo sin(x), exp(x) y 1, y se ajusta y = a1·sin(x) + a2·exp(x) + a3. Como el modelo es lineal en los coeficientes no hacen falta valores iniciales: siempre sale el mejor ajuste. Si una base es combinación de las otras en esos datos (sin(x)^2, cos(x)^2 y 1, porque suman 1) se dice cuál sobra en vez de dar coeficientes enormes que se cancelan; si son casi dependientes, un aviso da el número de condición.",
+        "Cuando el modelo no es lineal en los parámetros (a·e^(b·x)) hay que usar el ajuste no lineal, que parte de unos valores iniciales y puede quedarse en un mínimo local. «Guardar como función» guarda el ajuste con todos sus dígitos para usarlo en la calculadora."
+      ],
+      "ejemplos": []
+    },
+    {
       "id": "laplace",
       "titulo": "Transformada de Laplace",
       "parrafos": [

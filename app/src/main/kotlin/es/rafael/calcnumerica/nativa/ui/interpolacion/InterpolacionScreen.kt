@@ -196,7 +196,16 @@ fun InterpolacionContenido(
                     Checkbox(checked = e.conPesos, onCheckedChange = null)
                     Text(stringResource(R.string.ip_con_pesos), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 6.dp))
                 }
-                if (e.metodo == MetodoId.AJUSTE_NO_LINEAL) {
+                if (e.metodo == MetodoId.AJUSTE_BASES) {
+                    campo(R.string.ip_bases, e.bases, "ip_bases", CampoInterp.BASES, R.string.ip_bases_ayuda, lineas = 4) { onEntrada(e.copy(bases = it)) }
+                    Text(stringResource(R.string.ip_perdida_bases), style = MaterialTheme.typography.labelMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(selected = !e.robusta, onClick = { onEntrada(e.copy(robusta = false)) }, label = { Text(stringResource(R.string.ip_perdida_cuadratica), fontSize = 12.sp) }, modifier = Modifier.testTag("ip_perdida_cuadratica"))
+                        for (p in Perdida.entries) {
+                            FilterChip(selected = e.robusta && e.perdida == p, onClick = { onEntrada(e.copy(robusta = true, perdida = p)) }, label = { Text(stringResource(if (p == Perdida.HUBER) R.string.ip_perdida_huber else R.string.ip_perdida_soft_l1), fontSize = 12.sp) }, modifier = Modifier.testTag("ip_perdida_${p.name.lowercase()}"))
+                        }
+                    }
+                } else if (e.metodo == MetodoId.AJUSTE_NO_LINEAL) {
                     campo(R.string.ip_modelo, e.modelo, "ip_modelo", CampoInterp.MODELO, R.string.ip_modelo_ayuda) { onEntrada(e.copy(modelo = it)) }
                     campo(R.string.ip_parametros, e.parametros, "ip_parametros", CampoInterp.PARAMETROS, R.string.ip_parametros_ayuda) { onEntrada(e.copy(parametros = it)) }
                 } else {
@@ -225,7 +234,7 @@ fun InterpolacionContenido(
                     }
                 }
             }
-            if (ajuste && e.metodo != MetodoId.AJUSTE_POLINOMICO) {
+            if (ajuste && e.iterativo()) {
                 OpcionesPlegables(
                     resumenOpciones(stringResource(R.string.ip_tolerancia) to e.tolerancia, stringResource(R.string.ip_iteraciones) to e.maxIteraciones),
                     abrir = error?.campo == CampoInterp.TOLERANCIA || error?.campo == CampoInterp.ITERACIONES,
@@ -256,6 +265,7 @@ private fun ayudaDe(m: MetodoId): Int = when (m) {
     MetodoId.AJUSTE_POLINOMICO -> R.string.ip_ayuda_polinomico
     MetodoId.AJUSTE_ROBUSTO -> R.string.ip_ayuda_robusto
     MetodoId.AJUSTE_NO_LINEAL -> R.string.ip_ayuda_no_lineal
+    MetodoId.AJUSTE_BASES -> R.string.ip_ayuda_bases
     MetodoId.SUAVIZADO_MEDIA_MOVIL -> R.string.ip_ayuda_media_movil
     MetodoId.SUAVIZADO_SAVITZKY_GOLAY -> R.string.ip_ayuda_savitzky_golay
     MetodoId.SUAVIZADO_SPLINE -> R.string.ip_ayuda_spline_suavizado

@@ -191,6 +191,7 @@ object EjecutorEjemplos {
                     conPesos = c("conPesos", "${d.conPesos}") == "true", grado = c("grado", d.grado), perdida = c.enum("perdida", Perdida.HUBER),
                     modelo = c("modelo", d.modelo), parametros = c("parametros", d.parametros), tolerancia = c("tolerancia", d.tolerancia), maxIteraciones = c("maxIteraciones", d.maxIteraciones),
                     ventana = c("ventana", d.ventana), lambdaAuto = c("lambdaAuto", "${d.lambdaAuto}") == "true", lambda = c("lambda", d.lambda),
+                    bases = c("bases", d.bases), robusta = c("robusta", "${d.robusta}") == "true",
                 )
                 plan(InterpreteInterp.planear(e, contexto, interprete::valorDe), metodo).ejecutar(ctx)
             }

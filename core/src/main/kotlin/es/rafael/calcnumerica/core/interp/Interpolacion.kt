@@ -75,7 +75,7 @@ class ResultadoInterpolacion internal constructor(
                 add(Salida("spline (función tabulada)", i.funcion))
                 add(Salida("tramos", i.tablaTramos()))
             }
-            is PolinomioAjustado, is ModeloAjustado -> Unit // son de un ajuste: sus salidas están en ResultadoAjuste
+            is PolinomioAjustado, is ModeloAjustado, is CombinacionBases -> Unit // son de un ajuste: sus salidas están en ResultadoAjuste
         }
     }
 

@@ -2051,6 +2051,35 @@
    }
   },
   {
+   "metodo": "AJUSTE_BASES",
+   "idea": "Ajuste y = a1·φ1(x) + … + am·φm(x) con las funciones base que se elijan: es lineal en los coeficientes, así que es un problema de mínimos cuadrados lineal sin valores iniciales, resuelto por QR.",
+   "formula": "min Σ wᵢ (yᵢ − Σ aₖ·φₖ(xᵢ))²  ⇒  Φ·a ≈ y por QR de Householder con las columnas de Φ escaladas",
+   "hipotesis": [
+    "las funciones base linealmente independientes en los datos",
+    "al menos tantos puntos como bases"
+   ],
+   "convergencia": "Directo: una factorización QR (con IRLS, unas decenas si es robusto).",
+   "cuando": [
+    "Cuando se sabe de qué funciones se compone el fenómeno (senos de frecuencias conocidas, exponenciales con ritmos fijos, polinomios en otra variable).",
+    "Si una base es combinación de las otras en esos datos, se dice cuál sobra."
+   ],
+   "referencia": "Björck, Numerical Methods for Least Squares Problems (SIAM, 1996), §1.1 y §2.7; Lawson y Hanson, Solving Least Squares Problems (1974), cap. 14.",
+   "ejemplo": {
+    "modulo": "interpolacion",
+    "descripcion": "Datos exactos de 2·sin x + 0,5·eˣ − 1 con las bases sin(x), exp(x) y 1: a = (2; 0,5; −1).",
+    "campos": {
+     "puntos": "0.0, -0.5\n0.5, 0.7832117125584701\n1.0, 2.0420828838453158\n1.5, 3.235834508377141\n2.0, 4.513122903116688\n2.5, 6.2881912685596495\n3.0, 9.325008477713569\n3.5, 14.856159523966916\n4.0, 24.78547002595626",
+     "bases": "sin(x)\nexp(x)\n1"
+    },
+    "esperado": [
+     2.0,
+     0.5,
+     -1.0
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
    "metodo": "AJUSTE_NO_LINEAL",
    "idea": "Ajuste de un modelo y = m(x; p) no lineal en los parámetros por Levenberg-Marquardt: entre Gauss-Newton (rápido) y el descenso por gradiente (seguro).",
    "formula": "(JᵀJ + λD)δ = −Jᵀr;  λ baja si el paso mejora y sube si no",

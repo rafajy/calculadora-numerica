@@ -2140,7 +2140,7 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
 6. Los `MetodoId` nuevos van en `Area.SIGNAL` («Fourier y señales» en el modo docente) y en un módulo propio. La tabla que se guarda en una variable lleva solo las filas con valor; los huecos los dice un aviso.
 7. Ajuste de una prueba: Stehfest con 1/(s+1)² en [0,1; 5] se compara a 5e-4 (llega a 1,6e-4 en t = 4).
 
-### [ ] 19M · Ajuste con funciones base elegidas (2-3 h)
+### [x] 19M · Ajuste con funciones base elegidas (2-3 h) — hecha el 2026-11-16
 - **Modelo**: y = a₁·φ₁(x) + a₂·φ₂(x) + … + aₘ·φₘ(x), con las funciones base escritas una por línea (`sin(x)`, `exp(x)`, `1`…). Es lineal en los coeficientes, así que **no hay que dar valores iniciales y siempre converge**, a diferencia de Levenberg–Marquardt.
 - **Cálculo** (`interp/AjusteBase`): mínimos cuadrados por QR de Householder sobre la matriz de diseño con las columnas escaladas, nunca por las ecuaciones normales. Usa las mismas piezas que la regresión polinómica de la 9B:
   - pesos;
@@ -2155,6 +2155,25 @@ Pedidas el 2026-11-13: la 1, la 3 y la 4 de la primera lista de sugerencias (19A
   - los datos Wampler1 de NIST con la base de potencias;
   - bases dependientes, error claro;
   - escala de los datos 1e-8 y 1e8.
+
+**Resultado de la fase 19M**
+- Verificado desde cero: JVM 2206 pruebas en `:core` y 515 en `:app`; lint sin avisos; en dispositivo 380 pruebas en API 37 y 380 en API 24 (4 omitidas, como antes), sin fallos; flujo completo con R8 6/6 en API 37 y 6/6 en API 24 (1 omitida); Basilea 10⁹ en 10,4 s (API 37) y 10,3 s (API 24).
+- **Cálculo** (`interp/AjusteBase`): la matriz de diseño Φ (una columna por base, evaluada en los datos) se resuelve por mínimos cuadrados con la QR de Householder de la 9B, sobre las columnas ponderadas y escaladas a norma unidad; nunca por las ecuaciones normales. Errores estándar de σ²(ΦᵀWΦ)⁻¹, IC al 90, 95 y 99 % con la t, σ, R², residuos y comprobación Φᵀ·W·r ≈ 0. Una base no definida en un dato o en un punto donde evaluar es `FuncionNoDefinida` con su texto y su x.
+- **Referencias**:
+  - datos sin ruido de 2·sin x + 0,5·eˣ − 1 → (2; 0,5; −1) a 1e-12, fórmula `y(x) = 2·sin(x) + 0.5·exp(x) − 1`;
+  - con 1, x, x² y pesos, lo mismo que la regresión polinómica (coeficientes a 1e-11 y errores estándar de mpmath a 1e-9), y la recta de mpmath con 1, x;
+  - **Wampler1 del NIST** con la base de potencias 1…x⁵: los seis coeficientes a 1e-8;
+  - el ejemplo del módulo (los mismos datos con ruido) contra mpmath a 50 dígitos (`tools/referencia/ajuste_bases.py`): coeficientes a 1e-12 y errores estándar a 1e-10;
+  - escala 1e-8 y 1e8 de x e y.
+- **Rigor**: `sin(x)^2`, `cos(x)^2`, `1` da «la función base «1» es combinación lineal de las anteriores en estos datos (sin(x)^2, cos(x)^2)»; `x`, `exp(x)`, `2*x` nombra solo «2*x» y «x»; una base nula en los datos (`x - x`) se dice. Unas bases casi dependientes (`x` y `x + 1e-9*x^2`) dan un aviso con κ y las cifras que se pueden perder.
+- **Robusta**: Huber o Soft-L1 por IRLS, con el mismo bucle que la regresión robusta de la 9B (ahora compartido); con 1 y x da lo mismo que la robusta de grado 1.
+- **Interfaz**: método «Ajuste con funciones base» en Interpolación y ajuste (nivel Intermedio): bases una por línea (admiten variables y funciones de la sesión y un prefijo «φ1 =»), pérdida Cuadrática, Huber o Soft-L1 (tolerancia e iteraciones solo si es robusta), pesos, puntos donde evaluar, ejemplo, fórmula término a término y copia a precisión completa (`a1*(sin(x))+…`, la misma suma que la evaluación: guardada como función da los mismos valores bit a bit), parámetros con su base («a1 (sin(x)) = 2,06761 ± 0,0424…»), gráficas y tablas de la 9B. Ficha docente y sección «Ajuste de datos» en la Ayuda.
+
+**Decisiones y desviaciones de 19M**
+1. **La base sobrante se busca con una QR en el orden escrito, no con la QR con pivoteo de la 6A**: el pivoteo elige qué columna queda fuera según su norma, así que «la que sobra» saldría arbitraria. En orden, la sobrante es la primera que es combinación de las anteriores, y sus coeficientes sobre ellas dicen de cuáles depende. El umbral (10·máx(m, p)·ε en las columnas normalizadas) solo declara dependencia exacta salvo redondeo; lo casi dependiente es el aviso de condición (κ₂ > 1e8, por la SVD de R).
+2. **Un único método con la pérdida como opción** (Cuadrática, Huber, Soft-L1) y un solo `MetodoId.AJUSTE_BASES`, en vez de un método robusto aparte como en la 9B. El bucle de IRLS se ha sacado de `RegresionRobusta` a una función común; las pruebas de la 9B siguen igual.
+3. **Nivel Intermedio**, como la robusta y Levenberg-Marquardt. Los coeficientes se llaman a1…am (como en el plan); la tabla de coeficientes conserva la columna k desde 0, como la del ajuste no lineal.
+4. **Límite honrado**: una base que en los datos es solo ruido de redondeo sin ser 0 exacto (`sin(pi*x)` en x enteros, ≈ 1e-16) no se puede distinguir de una base pequeña de verdad: al escalar las columnas es una columna más y su coeficiente sale enorme (más de 1e10), pero su error estándar es del mismo orden y lo delata (hay una prueba que lo documenta). Solo el 0 exacto se detecta.
 
 ---
 

@@ -202,6 +202,57 @@ class InterpolacionViewModelTest {
     }
 
     @Test
+    fun `el ajuste con funciones base del ejemplo da la referencia de mpmath y se guarda como funcion`() = runBlocking<Unit> {
+        val sesion = SesionCalculo()
+        val vm = InterpolacionViewModel(sesion)
+        vm.cambiar(EntradaInterp(metodo = MetodoId.AJUSTE_BASES))
+        vm.ejemplo()
+        val s = vm.resolver(vm.estado.value.entrada)
+        assertEquals(MetodoId.AJUSTE_BASES, (terminada(s).resultado as Resultado.Exito).metodo)
+        val r = ajuste(s)
+        // tools/referencia/ajuste_bases.py (50 dígitos)
+        val ref = doubleArrayOf(2.0676050521715924, 0.50309974946253332, -1.0710235419213605)
+        val se = doubleArrayOf(0.042375079272526344, 0.0014893651907546331, 0.037482964006573725)
+        for (k in 0..2) {
+            assertEquals(ref[k], r.coeficientes[k], 1e-12 * maxOf(1.0, kotlin.math.abs(ref[k])), "a${k + 1}")
+            assertEquals(se[k], assertNotNull(r.erroresEstandar)[k], 1e-10 * se[k], "se${k + 1}")
+        }
+        assertEquals(0.052214520143640878, assertNotNull(r.sigma), 1e-12)
+        assertEquals(6.295390146270688, r.valores[0], 1e-11)
+        val p = assertNotNull(terminada(s).presentacion)
+        assertEquals(listOf("y(x) = 2,06761·sin(x) + 0,5031·exp(x) − 1,07102"), p.formula)
+        assertTrue(p.parametros[0].startsWith("a1 (sin(x)) = 2,0676"), p.parametros[0])
+        assertNull(vm.guardarFuncion("q"))
+        assertEquals(r.valores[0], ((sesion.interprete.ejecutar("q(2.5)") as Resultado.Exito<Valor>).valor as Valor.Escalar).valor)
+    }
+
+    @Test
+    fun `las funciones base se validan y la robusta usa la perdida elegida`() = runBlocking<Unit> {
+        val sesion = SesionCalculo()
+        sesion.interprete.definir("g(x) = x^2")
+        val vm = InterpolacionViewModel(sesion)
+        val e = EntradaInterp(metodo = MetodoId.AJUSTE_BASES, puntos = EJEMPLO_ATIPICOS)
+        assertEquals(CampoInterp.BASES, assertIs<SalidaInterp.ErrorEntrada>(vm.resolver(e.copy(bases = "\n# nada\n"))).campo)
+        val malo = assertIs<SalidaInterp.ErrorEntrada>(vm.resolver(e.copy(bases = "1\nsin(x")))
+        assertEquals(CampoInterp.BASES, malo.campo)
+        assertTrue((malo.motivo as Motivo.Texto).mensaje.startsWith("línea 2"), malo.motivo.toString())
+        assertEquals(CampoInterp.BASES, assertIs<SalidaInterp.ErrorEntrada>(vm.resolver(e.copy(bases = "1\nq(x)"))).campo)
+        // dependientes: fallo del método que nombra la sobrante
+        val dep = assertIs<Resultado.Fallo>(terminada(vm.resolver(e.copy(bases = "x\n3*x"))).resultado)
+        assertTrue("«3*x»" in dep.error.mensaje, dep.error.mensaje)
+        // los prefijos «φ1 =» y las funciones de la sesión valen; sin robusta no hay tolerancia que validar
+        val mco = ajuste(vm.resolver(e.copy(bases = "φ1 = 1\nphi2 = x\ng(x)", tolerancia = "")))
+        assertEquals(3, mco.coeficientes.size)
+        assertNull(mco.pesosFinales)
+        // robusta: Huber deja los atípicos con poco peso y queda cerca de 2 + 3x
+        assertEquals(CampoInterp.TOLERANCIA, assertIs<SalidaInterp.ErrorEntrada>(vm.resolver(e.copy(bases = "1\nx", robusta = true, tolerancia = ""))).campo)
+        val rob = ajuste(vm.resolver(e.copy(bases = "1\nx", robusta = true, perdida = es.rafael.calcnumerica.core.interp.Perdida.HUBER)))
+        assertEquals(3.0, rob.coeficientes[1], 0.05)
+        val w = assertNotNull(rob.pesosFinales)
+        for (k in intArrayOf(3, 8, 12)) assertTrue(w[k] < 0.2, "peso $k = ${w[k]}")
+    }
+
+    @Test
     fun `los pesos son la tercera columna solo si se pide`() = runBlocking<Unit> {
         val vm = InterpolacionViewModel(SesionCalculo())
         val datos = "0, 1, 1\n1, 2.5, 2\n2, 2.9, 1\n3, 4.4, 1\n4, 6.1, 1"

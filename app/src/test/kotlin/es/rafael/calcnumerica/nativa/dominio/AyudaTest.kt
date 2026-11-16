@@ -92,6 +92,13 @@ class AyudaTest {
     }
 
     @Test
+    fun elAjusteDeDatosTieneSuSeccion() {
+        // fase 19M: los cuatro ajustes, las funciones base y la base que sobra
+        val texto = secciones.first { it.id == "ajuste" }.parrafos.joinToString(" ")
+        for (t in listOf("Ajuste con funciones base", "Levenberg-Marquardt", "robusta", "valores iniciales", "sobra", "número de condición", "Guardar como función")) assertTrue("la sección no dice «$t»", t in texto)
+    }
+
+    @Test
     fun lasFuncionesDeLaCalculadoraEstanTodasNombradas() {
         val texto = secciones.first { it.id == "funciones" }.parrafos.joinToString(" ")
         val spec = (

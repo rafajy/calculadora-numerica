@@ -37,6 +37,8 @@ import es.rafael.calcnumerica.nativa.ui.integrales.EntradaInteg
 import es.rafael.calcnumerica.nativa.ui.interpolacion.CampoInterp
 import es.rafael.calcnumerica.nativa.ui.interpolacion.EntradaInterp
 import es.rafael.calcnumerica.nativa.ui.interpolacion.FuenteDatos
+import es.rafael.calcnumerica.nativa.ui.interpolacion.esAjuste
+import es.rafael.calcnumerica.nativa.ui.interpolacion.iterativo
 import es.rafael.calcnumerica.nativa.ui.matrices.EntradaMatrices
 import es.rafael.calcnumerica.nativa.ui.matrices.GrillaMatriz
 import es.rafael.calcnumerica.nativa.ui.multiples.EntradaMultiple
@@ -160,16 +162,17 @@ internal fun EntradaMultiple.paraInforme(t: (Int) -> String): List<Pair<Int, Str
 }
 
 internal fun EntradaInterp.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
-    val ajuste = metodo == MetodoId.AJUSTE_POLINOMICO || metodo == MetodoId.AJUSTE_ROBUSTO || metodo == MetodoId.AJUSTE_NO_LINEAL
+    val ajuste = metodo.esAjuste()
     return listOfNotNull(
         si(fuente == FuenteDatos.MANUAL, CampoInterp.PUNTOS.nombre, puntos), si(fuente != FuenteDatos.MANUAL, CampoInterp.VARIABLE.nombre, variable),
         si(metodo == MetodoId.AJUSTE_POLINOMICO || metodo == MetodoId.AJUSTE_ROBUSTO || metodo == MetodoId.SUAVIZADO_SAVITZKY_GOLAY, CampoInterp.GRADO.nombre, grado),
         si(metodo == MetodoId.SUAVIZADO_MEDIA_MOVIL || metodo == MetodoId.SUAVIZADO_SAVITZKY_GOLAY, CampoInterp.VENTANA.nombre, ventana),
         si(metodo == MetodoId.SUAVIZADO_SPLINE, R.string.inf_lambda, if (lambdaAuto) t(R.string.ip_lambda_gcv) else lambda),
-        si(metodo == MetodoId.AJUSTE_ROBUSTO, R.string.inf_perdida, t(if (perdida == Perdida.HUBER) R.string.ip_perdida_huber else R.string.ip_perdida_soft_l1)),
+        si(metodo == MetodoId.AJUSTE_BASES, CampoInterp.BASES.nombre, bases),
+        si(metodo == MetodoId.AJUSTE_ROBUSTO || (metodo == MetodoId.AJUSTE_BASES && robusta), R.string.inf_perdida, t(if (perdida == Perdida.HUBER) R.string.ip_perdida_huber else R.string.ip_perdida_soft_l1)),
         si(metodo == MetodoId.AJUSTE_NO_LINEAL, CampoInterp.MODELO.nombre, modelo), si(metodo == MetodoId.AJUSTE_NO_LINEAL, CampoInterp.PARAMETROS.nombre, parametros),
-        si(ajuste && metodo != MetodoId.AJUSTE_POLINOMICO, CampoInterp.TOLERANCIA.nombre, tolerancia),
-        si(ajuste && metodo != MetodoId.AJUSTE_POLINOMICO, CampoInterp.ITERACIONES.nombre, maxIteraciones),
+        si(ajuste && iterativo(), CampoInterp.TOLERANCIA.nombre, tolerancia),
+        si(ajuste && iterativo(), CampoInterp.ITERACIONES.nombre, maxIteraciones),
         si(metodo != MetodoId.SUAVIZADO_MEDIA_MOVIL && metodo != MetodoId.SUAVIZADO_SAVITZKY_GOLAY && metodo != MetodoId.SUAVIZADO_SPLINE, CampoInterp.EVALUAR.nombre, evaluar),
     )
 }

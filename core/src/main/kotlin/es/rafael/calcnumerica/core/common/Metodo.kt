@@ -207,6 +207,9 @@ enum class ParametroId {
 
     /** El parámetro λ del spline de suavizado: elegido por validación cruzada generalizada (GCV) o a mano (fase 19K). */
     PARAMETRO_SUAVIZADO,
+
+    /** Las funciones base φ₁(x), φ₂(x)… de un ajuste lineal en los coeficientes, una por línea (fase 19M). */
+    FUNCIONES_BASE,
 }
 
 private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTOS_ESPECIALES)
@@ -821,6 +824,12 @@ enum class MetodoId(
 
     /** Inversa de Laplace con Stehfest (solo s reales; N ≤ 16), comparada con Talbot (fase 19L). */
     LAPLACE_STEHFEST(Area.SIGNAL, Nivel.AVANZADO),
+
+    /** Ajuste y = a₁·φ₁(x) + … + aₘ·φₘ(x) con funciones base elegidas: mínimos cuadrados por QR (ponderados o robustos) (fase 19M). */
+    AJUSTE_BASES(
+        Area.INTERP, Nivel.INTERMEDIO,
+        setOf(ParametroId.PUNTOS_DATOS, ParametroId.PESOS_DATOS, ParametroId.FUNCIONES_BASE, ParametroId.PERDIDA_ROBUSTA, ParametroId.PUNTO_EVALUACION, ParametroId.TOLERANCIA_RELATIVA, ParametroId.MAX_ITERACIONES),
+    ),
     ;
 
     /** Clave del recurso de texto con el nombre del método: `metodo_<id en minúsculas>`. */

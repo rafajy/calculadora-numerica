@@ -76,6 +76,10 @@ class InterpolacionDisenoTest {
             val plan = PlanInterp(
                 m, x, y, if (m == MetodoId.INTERP_HERMITE) dy else null, doubleArrayOf(2.5), grado = 3,
                 fuenteModelo = "a*sin(b*x)", modelo = modelo, nombres = listOf("a", "b"), iniciales = doubleArrayOf(0.8, 1.1),
+                bases = listOf(
+                    es.rafael.calcnumerica.core.interp.FuncionBase("1", es.rafael.calcnumerica.core.roots.FuncionEscalar { 1.0 }),
+                    es.rafael.calcnumerica.core.interp.FuncionBase("sin(x)", es.rafael.calcnumerica.core.roots.FuncionEscalar { Math.sin(it) }),
+                ),
             )
             val r = plan.ejecutar(ctx) as Resultado.Exito<ConSalidas>
             SalidaInterp.Terminada(m, r, 3, plan.presentar(r.valor, ctx))
@@ -106,6 +110,7 @@ class InterpolacionDisenoTest {
                     if (m == MetodoId.AJUSTE_POLINOMICO || m == MetodoId.AJUSTE_ROBUSTO) etiquetas += "ip_grado"
                     if (m == MetodoId.AJUSTE_ROBUSTO) etiquetas += listOf("ip_perdida_huber", "ip_perdida_soft_l1")
                     if (m == MetodoId.AJUSTE_NO_LINEAL) etiquetas += listOf("ip_modelo", "ip_parametros")
+                    if (m == MetodoId.AJUSTE_BASES) etiquetas += listOf("ip_bases", "ip_perdida_cuadratica", "ip_perdida_huber", "ip_perdida_soft_l1")
                     if (m == MetodoId.AJUSTE_ROBUSTO || m == MetodoId.AJUSTE_NO_LINEAL) etiquetas += listOf("ip_tolerancia", "ip_iteraciones")
                     for (tag in etiquetas) {
                         val nodo = regla.onNodeWithTag(tag)

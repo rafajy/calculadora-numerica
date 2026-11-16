@@ -158,6 +158,29 @@ class InterpolacionUiTest {
     }
 
     @Test
+    fun elAjusteConFuncionesBaseDelEjemploSeGuardaComoFuncionYLaRobustaPideTolerancia() {
+        abrir()
+        elegir(MetodoId.AJUSTE_BASES)
+        assertTrue(existe("ip_bases") && existe("ip_perdida_cuadratica") && !existe("ip_grado") && !existe("ip_modelo") && !existe("ip_tolerancia"))
+        regla.onNodeWithTag("ip_ejemplo").performScrollTo().performClick()
+        interpolar()
+        regla.onNodeWithTag("ip_formula").performScrollTo()
+        regla.onNodeWithText("y(x) = 2,06761·sin(x) + 0,5031·exp(x) − 1,07102", useUnmergedTree = true).assertExists()
+        regla.onNodeWithText("a1 (sin(x)) = 2,06761 ±", substring = true, useUnmergedTree = true).assertExists()
+        guardarComoFuncion("fb")
+        assertEquals(6.295390146270688, valor("fb(2.5)"), 1e-11)
+        // con Huber aparecen la tolerancia y las iteraciones
+        regla.onNodeWithTag("ip_perdida_huber").performScrollTo().performClick()
+        regla.abrirOpciones()
+        assertTrue(existe("ip_tolerancia") && existe("ip_iteraciones"))
+        // una base que sobra se explica
+        regla.onNodeWithTag("ip_perdida_cuadratica").performScrollTo().performClick()
+        regla.onNodeWithTag("ip_bases").performScrollTo().performTextReplacement("x\n2*x")
+        interpolar("texto_error_ip")
+        regla.onNodeWithTag("texto_error_ip", useUnmergedTree = true).performScrollTo().assertTextContains("«2*x»", substring = true)
+    }
+
+    @Test
     fun losTresSuavizadosConSuEjemploSeccionTablaGraficasYGuardadoComoFuncion() {
         abrir()
         regla.onNodeWithTag("ip_metodo").performScrollTo().performClick()

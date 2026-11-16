@@ -135,6 +135,7 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.AJUSTE_POLINOMICO -> R.string.metodo_ajuste_polinomico
     MetodoId.AJUSTE_ROBUSTO -> R.string.metodo_ajuste_robusto
     MetodoId.AJUSTE_NO_LINEAL -> R.string.metodo_ajuste_no_lineal
+    MetodoId.AJUSTE_BASES -> R.string.metodo_ajuste_bases
     MetodoId.SUAVIZADO_MEDIA_MOVIL -> R.string.metodo_suavizado_media_movil
     MetodoId.SUAVIZADO_SAVITZKY_GOLAY -> R.string.metodo_suavizado_savitzky_golay
     MetodoId.SUAVIZADO_SPLINE -> R.string.metodo_suavizado_spline

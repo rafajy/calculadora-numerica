@@ -504,6 +504,24 @@ class CoreEnDispositivoTest {
     }
 
     @Test
+    fun elAjusteConFuncionesBaseDaEnARTLasReferenciasDelPlan() {
+        // fase 19M: datos exactos de 2·sin x + 0,5·eˣ − 1, Wampler1 con la base de potencias y la base que sobra
+        fun bases(vararg t: String) = t.map { texto ->
+            val f = (CompiladorReal.compilar(texto, listOf("x")) as Analizado.Ok).valor
+            es.rafael.calcnumerica.core.interp.FuncionBase(texto, es.rafael.calcnumerica.core.roots.FuncionEscalar { v -> f.evaluar(doubleArrayOf(v)) })
+        }
+        val aj = es.rafael.calcnumerica.core.interp.AjusteBase
+        val x = DoubleArray(41) { it * 0.1 }
+        val r = (aj.ajustar(bases("sin(x)", "exp(x)", "1"), x, DoubleArray(41) { 2 * kotlin.math.sin(x[it]) + 0.5 * kotlin.math.exp(x[it]) - 1 }) as Resultado.Exito).valor
+        for ((k, v) in doubleArrayOf(2.0, 0.5, -1.0).withIndex()) assertCercano(v, r.coeficientes[k], tolRel = 1e-12)
+        val xw = DoubleArray(21) { it.toDouble() }
+        val w = (aj.ajustar(bases("1", "x", "x^2", "x^3", "x^4", "x^5"), xw, DoubleArray(21) { i -> (0..5).sumOf { k -> Math.pow(i.toDouble(), k.toDouble()) } }) as Resultado.Exito).valor
+        for (k in 0..5) assertCercano(1.0, w.coeficientes[k], tolRel = 1e-8)
+        val dep = aj.ajustar(bases("sin(x)^2", "cos(x)^2", "1"), x, DoubleArray(41) { x[it] }) as Resultado.Fallo
+        assertTrue("«1»" in dep.error.mensaje, dep.error.mensaje)
+    }
+
+    @Test
     fun lasEdoDanEnARTLasReferenciasYElOrdenDeRk4() {
         val c = es.rafael.calcnumerica.core.expr.Contexto()
         val exp1 = (es.rafael.calcnumerica.core.ode.ParserSistema.analizar("y' = y", c) as Analizado.Ok).valor

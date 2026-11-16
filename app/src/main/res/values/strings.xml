@@ -1116,6 +1116,14 @@
     <string name="ip_tabla_residuos">Residuos</string>
     <string name="ip_grafica_ajuste">Datos y ajuste</string>
     <string name="ip_grafica_residuos">Residuos</string>
+    <!-- Ajuste con funciones base (fase 19M) -->
+    <string name="metodo_ajuste_bases">Ajuste con funciones base</string>
+    <string name="ip_campo_bases">Funciones base</string>
+    <string name="ip_bases">Funciones base, una por línea</string>
+    <string name="ip_bases_ayuda">Cada línea es una función de x (sin(x), exp(x), 1, x^2…); el ajuste es y = a1·(1.ª) + a2·(2.ª) + … Pueden usar las variables y funciones de la sesión.</string>
+    <string name="ip_perdida_bases">Pérdida</string>
+    <string name="ip_perdida_cuadratica">Cuadrática</string>
+    <string name="ip_ayuda_bases">Combinación lineal de las funciones que escribas, por mínimos cuadrados con QR: como es lineal en los coeficientes no necesita valores iniciales y siempre da el mejor ajuste. Si una función es combinación de las anteriores en estos datos se dice cuál sobra. Con Huber o Soft-L1 es robusta frente a valores atípicos.</string>
     <!-- Suavizado de datos con ruido (fase 19K) -->
     <string name="metodo_suavizado_media_movil">Media móvil centrada</string>
     <string name="metodo_suavizado_savitzky_golay">Savitzky–Golay</string>

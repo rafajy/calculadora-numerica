@@ -15,7 +15,11 @@ import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.expr.Contexto
 import es.rafael.calcnumerica.core.expr.Analizado
 import es.rafael.calcnumerica.core.expr.CompiladorReal
+import es.rafael.calcnumerica.core.interp.AjusteBase
 import es.rafael.calcnumerica.core.interp.AjusteNoLineal
+import es.rafael.calcnumerica.core.interp.CombinacionBases
+import es.rafael.calcnumerica.core.interp.FuncionBase
+import es.rafael.calcnumerica.core.roots.FuncionEscalar
 import es.rafael.calcnumerica.core.interp.FormulaLegible
 import es.rafael.calcnumerica.core.interp.ModeloParametrico
 import es.rafael.calcnumerica.core.interp.OpcionesAjuste
@@ -47,10 +51,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicReference
 
-/** Los métodos del módulo en el orden del menú: interpolación (9A), ajuste (9B) y suavizado (19K). */
+/** Los métodos del módulo en el orden del menú: interpolación (9A), ajuste (9B y 19M) y suavizado (19K). */
 internal val METODOS_INTERPOLACION: List<MetodoId> = listOf(
     MetodoId.INTERP_NEWTON, MetodoId.INTERP_LAGRANGE, MetodoId.INTERP_HERMITE, MetodoId.INTERP_SPLINE,
-    MetodoId.AJUSTE_POLINOMICO, MetodoId.AJUSTE_ROBUSTO, MetodoId.AJUSTE_NO_LINEAL,
+    MetodoId.AJUSTE_POLINOMICO, MetodoId.AJUSTE_ROBUSTO, MetodoId.AJUSTE_BASES, MetodoId.AJUSTE_NO_LINEAL,
     MetodoId.SUAVIZADO_MEDIA_MOVIL, MetodoId.SUAVIZADO_SAVITZKY_GOLAY, MetodoId.SUAVIZADO_SPLINE,
 )
 
@@ -58,7 +62,10 @@ internal val METODOS_INTERPOLACION: List<MetodoId> = listOf(
 internal fun MetodoId.esSuavizado(): Boolean = this == MetodoId.SUAVIZADO_MEDIA_MOVIL || this == MetodoId.SUAVIZADO_SAVITZKY_GOLAY || this == MetodoId.SUAVIZADO_SPLINE
 
 /** Si el método es un ajuste (no pasa por los puntos; admite pesos). */
-internal fun MetodoId.esAjuste(): Boolean = this == MetodoId.AJUSTE_POLINOMICO || this == MetodoId.AJUSTE_ROBUSTO || this == MetodoId.AJUSTE_NO_LINEAL
+internal fun MetodoId.esAjuste(): Boolean = this == MetodoId.AJUSTE_POLINOMICO || this == MetodoId.AJUSTE_ROBUSTO || this == MetodoId.AJUSTE_NO_LINEAL || this == MetodoId.AJUSTE_BASES
+
+/** Si el ajuste itera (IRLS o Levenberg-Marquardt) y usa tolerancia e iteraciones: el de funciones base solo si es robusto. */
+internal fun EntradaInterp.iterativo(): Boolean = metodo == MetodoId.AJUSTE_ROBUSTO || metodo == MetodoId.AJUSTE_NO_LINEAL || (metodo == MetodoId.AJUSTE_BASES && robusta)
 
 /** De dónde salen los puntos: escritos a mano o de una variable de la sesión (una tabla, un CSV importado, una matriz). */
 enum class FuenteDatos { MANUAL, VARIABLE }
@@ -87,12 +94,16 @@ data class EntradaInterp(
     /** Spline de suavizado: λ por validación cruzada generalizada (GCV) o el escrito en [lambda]. */
     val lambdaAuto: Boolean = true,
     val lambda: String = "",
+    /** Ajuste con funciones base (19M): una base por línea, en x. */
+    val bases: String = "",
+    /** Ajuste con funciones base: robusto (IRLS con [perdida]) o por mínimos cuadrados. */
+    val robusta: Boolean = false,
 )
 
 enum class CampoInterp(@StringRes val nombre: Int) {
     PUNTOS(R.string.ip_campo_puntos), VARIABLE(R.string.ip_campo_variable), EVALUAR(R.string.ip_campo_evaluar), GRADO(R.string.ip_campo_grado),
     MODELO(R.string.ip_campo_modelo), PARAMETROS(R.string.ip_campo_parametros), TOLERANCIA(R.string.ip_campo_tolerancia), ITERACIONES(R.string.ip_campo_iteraciones),
-    VENTANA(R.string.ip_campo_ventana), LAMBDA(R.string.ip_campo_lambda),
+    VENTANA(R.string.ip_campo_ventana), LAMBDA(R.string.ip_campo_lambda), BASES(R.string.ip_campo_bases),
 }
 
 /** Lo que se muestra de un interpolante o de un ajuste, preparado en segundo plano. */
@@ -146,6 +157,9 @@ internal class PlanInterp(
     val ventana: Int = 5,
     /** `null`: por GCV. */
     val lambda: Double? = null,
+    val bases: List<FuncionBase> = emptyList(),
+    /** Ajuste con funciones base: la pérdida robusta, o `null` para mínimos cuadrados. */
+    val perdidaBases: Perdida? = null,
 ) {
     fun ejecutar(ctx: ContextoCalculo): Resultado<ConSalidas> = when (metodo) {
         MetodoId.INTERP_NEWTON -> Newton.interpolar(x, y, puntos, ctx)
@@ -154,6 +168,7 @@ internal class PlanInterp(
         MetodoId.INTERP_SPLINE -> SplineNatural.interpolar(x, y, puntos, ctx)
         MetodoId.AJUSTE_POLINOMICO -> RegresionPolinomica.ajustar(x, y, grado, pesos, puntos, ctx)
         MetodoId.AJUSTE_ROBUSTO -> RegresionRobusta.ajustar(x, y, grado, perdida, pesos, puntos, opciones, ctx)
+        MetodoId.AJUSTE_BASES -> AjusteBase.ajustar(bases, x, y, pesos, perdidaBases, puntos, opciones, ctx)
         MetodoId.AJUSTE_NO_LINEAL -> AjusteNoLineal.ajustar(fuenteModelo, checkNotNull(modelo), nombres, iniciales, x, y, pesos, puntos, opciones, ctx)
         MetodoId.SUAVIZADO_MEDIA_MOVIL -> Suavizado.mediaMovil(x, y, ventana, ctx)
         MetodoId.SUAVIZADO_SAVITZKY_GOLAY -> Suavizado.savitzkyGolay(x, y, ventana, grado, ctx)
@@ -206,7 +221,7 @@ internal class PlanInterp(
         val se = r.erroresEstandar
         val c = r.coeficientes
         val lineas = r.nombres.indices.map { k ->
-            val base = "${r.nombres[k]} = ${comaDecimal(c[k])}"
+            val base = "${r.nombres[k]}" + ((m as? CombinacionBases)?.let { " (${it.textos[k]})" } ?: "") + " = ${comaDecimal(c[k])}"
             if (se == null) base else {
                 val ic = r.intervalo(k, 0.95)
                 base + " ± ${comaDecimal(se[k])}" + (ic?.let { "  (IC 95 %: ${comaDecimal(it.first)} … ${comaDecimal(it.second)})" } ?: "")
@@ -256,13 +271,15 @@ internal object InterpreteInterp {
                 InterpreteRaices.escalar(textos[k], contexto) ?: throw FalloCampo(CampoInterp.EVALUAR, Motivo.Texto("«${textos[k]}» no es un número"))
             }
             if (!e.metodo.esAjuste()) return PlanInterp(e.metodo, x, y, dy, puntos) to null
-            val iterativo = e.metodo != MetodoId.AJUSTE_POLINOMICO
-            val opciones = if (iterativo) {
+            val opciones = if (e.iterativo()) {
                 if (e.tolerancia.isBlank()) throw FalloCampo(CampoInterp.TOLERANCIA, Motivo.Falta)
                 val tol = InterpreteRaices.escalar(e.tolerancia, contexto) ?: throw FalloCampo(CampoInterp.TOLERANCIA, Motivo.NoEsNumero)
                 if (!(tol > 0 && tol < 1)) throw FalloCampo(CampoInterp.TOLERANCIA, Motivo.Texto("debe estar entre 0 y 1"))
                 OpcionesAjuste(tol, entero(CampoInterp.ITERACIONES, e.maxIteraciones, 1, 100_000))
             } else OpcionesAjuste()
+            if (e.metodo == MetodoId.AJUSTE_BASES) {
+                return PlanInterp(e.metodo, x, y, null, puntos, pesos, opciones = opciones, bases = bases(e.bases, contexto), perdidaBases = e.perdida.takeIf { e.robusta }) to null
+            }
             if (e.metodo != MetodoId.AJUSTE_NO_LINEAL) {
                 val grado = entero(CampoInterp.GRADO, e.grado, 0, RegresionPolinomica.MAX_GRADO)
                 return PlanInterp(e.metodo, x, y, null, puntos, pesos, grado, e.perdida, opciones = opciones) to null
@@ -291,6 +308,25 @@ internal object InterpreteInterp {
         } catch (f: FalloCampo) {
             return null to Fallo(f.campo, f.motivo)
         }
+    }
+
+    /** Las funciones base, una por línea (las vacías y las que empiezan por `#` no cuentan; «φ =» o «y =» delante se aceptan), compiladas en x. */
+    private fun bases(texto: String, contexto: Contexto): List<FuncionBase> {
+        val lista = ArrayList<FuncionBase>()
+        texto.lines().forEachIndexed { k, bruta ->
+            var linea = bruta.trim()
+            if (linea.isEmpty() || linea.startsWith("#")) return@forEachIndexed
+            Regex("^[A-Za-zφ_][A-Za-z0-9_₀-₉]*\\s*=(?!=)").find(linea)?.let { linea = linea.substring(it.range.last + 1).trim() }
+            if (linea.isEmpty()) throw FalloCampo(CampoInterp.BASES, Motivo.Texto("línea ${k + 1}: falta la función"))
+            val f = when (val c = CompiladorReal.compilar(linea, listOf("x"), contexto)) {
+                is Analizado.Ok -> c.valor
+                is Analizado.Error -> throw FalloCampo(CampoInterp.BASES, Motivo.Texto("línea ${k + 1} («$linea»): ${c.error.mensaje}"))
+            }
+            lista.add(FuncionBase(linea, FuncionEscalar { v -> f.evaluar(doubleArrayOf(v)) }))
+        }
+        if (lista.isEmpty()) throw FalloCampo(CampoInterp.BASES, Motivo.Falta)
+        if (lista.size > AjusteBase.MAX_BASES) throw FalloCampo(CampoInterp.BASES, Motivo.Texto("como mucho ${AjusteBase.MAX_BASES} funciones base y hay ${lista.size}"))
+        return lista
     }
 
     /** El suavizado: la ventana (media móvil, Savitzky–Golay), el grado (Savitzky–Golay) y λ (spline; vacío = GCV). Sin puntos de evaluación. */
@@ -362,6 +398,9 @@ internal const val EJEMPLO_ATIPICOS = "0, 2.0\n1, 5.1\n2, 7.9\n3, 41.0\n4, 14.1\
 /** sin x con ruido gaussiano (σ = 0,15, semilla fija) en 41 puntos de [0, 10]: el ejemplo del suavizado. */
 internal const val EJEMPLO_RUIDO = "0, -0.116\n0.25, 0.012\n0.5, 0.301\n0.75, 0.659\n1, 0.442\n1.25, 1.264\n1.5, 0.977\n1.75, 1.066\n2, 0.901\n2.25, 0.894\n2.5, 0.543\n2.75, 0.486\n3, 0.245\n3.25, -0.025\n3.5, -0.424\n3.75, -0.391\n4, -0.740\n4.25, -0.840\n4.5, -0.922\n4.75, -0.820\n5, -1.145\n5.25, -0.702\n5.5, -0.655\n5.75, -0.655\n6, -0.083\n6.25, 0.108\n6.5, 0.220\n6.75, 0.299\n7, 0.588\n7.25, 0.717\n7.5, 1.183\n7.75, 0.850\n8, 1.086\n8.25, 0.563\n8.5, 0.819\n8.75, 0.812\n9, 0.381\n9.25, -0.094\n9.5, -0.138\n9.75, -0.267\n10, -0.593"
 
+/** y ≈ 2·sin x + 0,5·eˣ − 1 con ruido gaussiano (σ = 0,05, semilla fija): el ejemplo de las funciones base. */
+internal const val EJEMPLO_BASES = "0, -0.539\n0.25, 0.058\n0.5, 0.724\n0.75, 1.414\n1, 1.909\n1.25, 2.748\n1.5, 3.229\n1.75, 3.873\n2, 4.510\n2.25, 5.339\n2.5, 6.270\n2.75, 7.620\n3, 9.360\n3.25, 11.707\n3.5, 14.832\n3.75, 19.178\n4, 24.791"
+
 /** y ≈ 2·e^(0,5x) con ruido (la referencia exponencial de mpmath). */
 internal const val EJEMPLO_EXPONENCIAL = "0, 2.05\n0.5, 2.53\n1, 3.31\n1.5, 4.18\n2, 5.39\n2.5, 7.04\n3, 8.92\n3.5, 11.63\n4, 14.71\n4.5, 19.05\n5, 24.41"
 
@@ -382,6 +421,7 @@ class InterpolacionViewModel(private val sesion: SesionCalculo = SesionCalculo()
                 MetodoId.INTERP_SPLINE -> e.copy(fuente = FuenteDatos.MANUAL, puntos = "0, 0\n1, 0.8415\n2, 0.9093\n3, 0.1411\n4, -0.7568\n5, -0.9589", evaluar = "2.5")
                 MetodoId.AJUSTE_POLINOMICO -> e.copy(fuente = FuenteDatos.MANUAL, conPesos = false, grado = "1", puntos = EJEMPLO_RECTA, evaluar = "11")
                 MetodoId.AJUSTE_ROBUSTO -> e.copy(fuente = FuenteDatos.MANUAL, conPesos = false, grado = "1", perdida = Perdida.HUBER, puntos = EJEMPLO_ATIPICOS, evaluar = "")
+                MetodoId.AJUSTE_BASES -> e.copy(fuente = FuenteDatos.MANUAL, conPesos = false, robusta = false, bases = "sin(x)\nexp(x)\n1", puntos = EJEMPLO_BASES, evaluar = "2.5")
                 MetodoId.AJUSTE_NO_LINEAL -> e.copy(fuente = FuenteDatos.MANUAL, conPesos = false, modelo = "a*exp(b*x)", parametros = "a = 1, b = 1", puntos = EJEMPLO_EXPONENCIAL, evaluar = "6")
                 MetodoId.SUAVIZADO_MEDIA_MOVIL -> e.copy(fuente = FuenteDatos.MANUAL, ventana = "5", puntos = EJEMPLO_RUIDO)
                 MetodoId.SUAVIZADO_SAVITZKY_GOLAY -> e.copy(fuente = FuenteDatos.MANUAL, ventana = "9", grado = "2", puntos = EJEMPLO_RUIDO)
