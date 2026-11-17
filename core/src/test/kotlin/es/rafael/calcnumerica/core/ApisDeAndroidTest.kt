@@ -18,6 +18,13 @@ class ApisDeAndroidTest {
         "String.join(" to "API 26",
         "Math.fma(" to "Java 9 / API 30",
         "kotlin.time.Clock" to "usa Reloj (inyectable) en su lugar",
+        // fase 21C: aritmética de 64 bits sin signo y BigInteger de Java 9
+        "Math.multiplyHigh(" to "Java 9 / API 31",
+        "compareUnsigned(" to "API 26",
+        "divideUnsigned(" to "API 26",
+        "remainderUnsigned(" to "API 26",
+        "BigInteger.TWO" to "Java 9",
+        "parseUnsignedLong(" to "API 26",
     )
 
     @Test

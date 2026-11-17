@@ -32,6 +32,10 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     TABLA_VALORES(Nivel.SIMPLE, R.string.mod_tabla_valores, RUTA_TABLA_VALORES, R.string.mod_tabla_valores_desc),
     EXPLORADOR(Nivel.SIMPLE, R.string.mod_explorador, RUTA_GRAFICOS, R.string.mod_explorador_desc),
     CONVERSOR(Nivel.SIMPLE, R.string.mod_conversor, RUTA_CONVERSOR, R.string.mod_conversor_desc),
+    /** Fase 21C: teoría de números con enteros de cualquier tamaño. */
+    ENTEROS(Nivel.SIMPLE, R.string.mod_enteros, RUTA_ENTEROS, R.string.mod_enteros_desc),
+    /** Fase 21D: laboratorio de coma flotante. */
+    COMA_FLOTANTE(Nivel.SIMPLE, R.string.mod_coma_flotante, RUTA_COMA_FLOTANTE, R.string.mod_coma_flotante_desc),
     OPTIMIZACION(Nivel.INTERMEDIO, R.string.mod_optimizacion, RUTA_OPTIMIZACION, R.string.mod_optimizacion_desc),
     EDO(Nivel.INTERMEDIO, R.string.mod_edo, RUTA_EDO, R.string.mod_edo_desc),
     CONTORNO(Nivel.INTERMEDIO, R.string.mod_contorno, RUTA_CONTORNO, R.string.mod_contorno_desc),
@@ -84,6 +88,8 @@ const val RUTA_SERIES = "series"
 const val RUTA_TABLA_VALORES = "tabla_valores"
 const val RUTA_ITERACIONES = "iteraciones"
 const val RUTA_LAPLACE = "laplace"
+const val RUTA_ENTEROS = "enteros"
+const val RUTA_COMA_FLOTANTE = "coma_flotante"
 const val RUTA_APROXIMACION = "aproximacion"
 const val RUTA_FOURIER = "fourier"
 const val RUTA_EDP = "edp_parciales"

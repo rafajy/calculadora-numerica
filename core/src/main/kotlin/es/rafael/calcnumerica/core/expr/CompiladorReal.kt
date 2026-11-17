@@ -25,8 +25,29 @@ sealed interface Analizado<out T> {
  * Es IEEE puro: sin etiquetas exactas (`sin(pi)` da 1,2·10⁻¹⁶, como cualquier función evaluada en el `double`
  * más cercano a π). El modo de ángulo es el vigente al compilar.
  */
-class FuncionReal internal constructor(val variables: List<String>, private val raiz: NodoReal) {
+class FuncionReal internal constructor(
+    val variables: List<String>,
+    private val raiz: NodoReal,
+    /** Fase 21A: funciones de las variables cuyo cambio de signo es un salto (los dos lados de cada comparación, el argumento de `heaviside`…). */
+    private val indicadores: List<NodoReal> = emptyList(),
+) {
     val aridad: Int get() = variables.size
+
+    /** Fase 21A: la expresión tiene condiciones (comparaciones, `if`, `piecewise`, `heaviside`…) que pueden hacerla saltar. */
+    val tieneSaltos: Boolean get() = indicadores.isNotEmpty()
+
+    /**
+     * Fase 21A: los saltos que DECLARAN sus condiciones en (a, b) como función de la PRIMERA variable, con las demás valiendo [resto]: los ceros
+     * de cada indicador (los dos lados de una comparación restados, el argumento de `heaviside`, una condición que no es una comparación),
+     * hallados en una malla de [muestras] celdas y refinados por bisección hasta dos doubles contiguos ([Saltos]). Vacío si no tiene condiciones.
+     */
+    fun saltos(a: Double, b: Double, resto: DoubleArray = DoubleArray(0), muestras: Int = Saltos.MUESTRAS): DoubleArray {
+        require(resto.size == variables.size - 1) { "se esperaban ${variables.size - 1} valores fijos y llegaron ${resto.size}" }
+        if (indicadores.isEmpty() || !(a < b)) return DoubleArray(0)
+        val x = DoubleArray(variables.size)
+        resto.copyInto(x, 1)
+        return Saltos.hallar(indicadores.map { g -> { t: Double -> x[0] = t; g.ev(x) } }, a, b, muestras)
+    }
 
     fun evaluar(x: DoubleArray): Double {
         require(x.size == variables.size) { "se esperaban ${variables.size} valores y llegaron ${x.size}" }
@@ -65,14 +86,18 @@ object CompiladorReal {
             is Parseo.Ok -> (parseo.sentencias.singleOrNull() as? SentenciaExpresion)?.nodo
                 ?: return Analizado.Error(ErrorNumerico.ExpresionInvalida(0, "se esperaba una sola expresión, sin asignaciones ni definiciones"))
         }
-        return sinFallar { FuncionReal(variables, Compilador(contexto, modoAngulo).raiz(nodo, variables)) }
+        return compilarNodo(nodo, variables, contexto, modoAngulo)
     }
+
+    /** Compila un árbol ya analizado (fase 21A: el cuerpo de un `integral` del lenguaje, para sus saltos). */
+    internal fun compilarNodo(nodo: Nodo, variables: List<String>, contexto: Contexto, modoAngulo: ModoAngulo = contexto.modoAngulo): Analizado<FuncionReal> =
+        sinFallar { Compilador(contexto, modoAngulo).let { c -> FuncionReal(variables, c.raiz(nodo, variables), c.indicadoresRaiz()) } }
 
     /** Compila la función de usuario [nombre] (`f(x,y)=…`): sus parámetros son las variables. */
     fun compilarFuncion(nombre: String, contexto: Contexto, modoAngulo: ModoAngulo = contexto.modoAngulo): Analizado<FuncionReal> {
         val f = synchronized(contexto) { contexto.funcion(nombre) }
             ?: return Analizado.Error(ErrorNumerico.NombreNoDefinido(0, nombre, null))
-        return sinFallar { FuncionReal(f.parametros, Compilador(contexto, modoAngulo).raiz(f.cuerpo, f.parametros)) }
+        return sinFallar { Compilador(contexto, modoAngulo).let { c -> FuncionReal(f.parametros, c.raiz(f.cuerpo, f.parametros), c.indicadoresRaiz()) } }
     }
 
     private inline fun <T> sinFallar(cuerpo: () -> T): Analizado<T> = try {
@@ -88,7 +113,89 @@ private class Compilador(private val contexto: Contexto, private val modo: ModoA
     private val grados = modo == ModoAngulo.GRADOS
     private val ajustes = Ajustes(modo, exactos = false)
     private val compiladas = HashMap<String, NodoReal>()
+    /** Fase 21A: los indicadores de salto del cuerpo de cada función de usuario compilada (en sus parámetros). */
+    private val indicadoresDe = HashMap<String, List<NodoReal>>()
     private var profundidad = 0
+
+    /** Fase 21A: los indicadores de salto del marco que se está compilando. */
+    private var indicadores = ArrayList<NodoReal>()
+
+    fun indicadoresRaiz(): List<NodoReal> = indicadores.toList()
+
+    /** Compila [cuerpo] recogiendo sus indicadores aparte (los de un cuerpo con otro marco de variables). */
+    private fun <T> conIndicadoresAparte(cuerpo: () -> T): Pair<T, List<NodoReal>> {
+        val guardados = indicadores
+        indicadores = ArrayList()
+        try {
+            val r = cuerpo()
+            return r to indicadores.toList()
+        } finally {
+            indicadores = guardados
+        }
+    }
+
+    /** Una condición: si no es ya una comparación o una operación lógica (que declaran lo suyo), su cambio de signo es un salto. */
+    private fun condicion(n: Nodo, locales: Map<String, Int>): NodoReal {
+        val c = compilar(n, locales)
+        if (n !is Comparacion && n !is Logico && n !is Negacion) indicadores.add(c)
+        return c
+    }
+
+    private fun comparacion(n: Comparacion, locales: Map<String, Int>): NodoReal {
+        val a = compilar(n.izq, locales)
+        val b = compilar(n.der, locales)
+        indicadores.add(NodoReal { x -> a.ev(x) - b.ev(x) })
+        val op = n.op
+        return NodoReal { x ->
+            val u = a.ev(x)
+            val v = b.ev(x)
+            if (u.isNaN() || v.isNaN()) Double.NaN
+            else if (when (op) {
+                    OpComparacion.MENOR -> u < v
+                    OpComparacion.MENOR_IGUAL -> u <= v
+                    OpComparacion.MAYOR -> u > v
+                    OpComparacion.MAYOR_IGUAL -> u >= v
+                    OpComparacion.IGUAL -> u == v
+                    OpComparacion.DISTINTO -> u != v
+                }
+            ) 1.0 else 0.0
+        }
+    }
+
+    private fun logico(n: Logico, locales: Map<String, Int>): NodoReal {
+        val a = condicion(n.izq, locales)
+        val b = condicion(n.der, locales)
+        val y = n.op == OpLogico.Y
+        return NodoReal { x ->
+            val u = a.ev(x)
+            when {
+                u.isNaN() -> Double.NaN
+                y && u == 0.0 -> 0.0
+                !y && u != 0.0 -> 1.0
+                else -> {
+                    val v = b.ev(x)
+                    if (v.isNaN()) Double.NaN else if (v != 0.0) 1.0 else 0.0
+                }
+            }
+        }
+    }
+
+    /** `if` y `piecewise` compilados: solo se evalúa la rama elegida; si ninguna condición se cumple y no hay «otro», NaN (no definida). */
+    private fun condicional(n: Llamada, locales: Map<String, Int>): NodoReal {
+        Funciones.comprobarAridad(Funciones.buscar(n.nombre)!!, n.args.size, n.pos)
+        val pares = n.args.size / 2
+        val conds = Array(pares) { k -> condicion(n.args[2 * k], locales) }
+        val valores = Array(pares) { k -> compilar(n.args[2 * k + 1], locales) }
+        val otro = if (n.args.size % 2 == 1) compilar(n.args.last(), locales) else null
+        return NodoReal { x ->
+            for (k in 0 until pares) {
+                val c = conds[k].ev(x)
+                if (c.isNaN()) return@NodoReal Double.NaN
+                if (c != 0.0) return@NodoReal valores[k].ev(x)
+            }
+            otro?.ev(x) ?: Double.NaN
+        }
+    }
 
     fun raiz(n: Nodo, variables: List<String>): NodoReal = synchronized(contexto) {
         compilar(n, variables.withIndex().associate { it.value to it.index })
@@ -114,6 +221,12 @@ private class Compilador(private val contexto: Contexto, private val modo: ModoA
             else NodoReal { x -> fin(factorial(a.ev(x))) }
         }
         is Binario -> binario(n, locales)
+        is Comparacion -> comparacion(n, locales)
+        is Logico -> logico(n, locales)
+        is Negacion -> {
+            val a = condicion(n.operando, locales)
+            NodoReal { x -> val v = a.ev(x); if (v.isNaN()) Double.NaN else if (v == 0.0) 1.0 else 0.0 }
+        }
         is Llamada -> llamada(n, locales)
         is LiteralLista, is Indexado -> falla(n.pos, "una función real no admite vectores, matrices ni índices")
         is ConIncertidumbre -> falla(n.pos, "los valores con incertidumbre (±) son de la calculadora: en las funciones de los métodos y las gráficas escribe su valor central")
@@ -205,9 +318,12 @@ private class Compilador(private val contexto: Contexto, private val modo: ModoA
         if (FuncionesMetodos.admite(nombre, n.args.size)) falla(n.args[1].pos, FuncionesMetodos.errorNombre(nombre))
         if (nombre in FuncionesAleatorias.NOMBRES) falla(n.pos, FuncionesAleatorias.motivoNoCompilable(nombre)) // fase 19F
         if (nombre in FuncionesIncertidumbre.NOMBRES) falla(n.pos, FuncionesIncertidumbre.MOTIVO_NO_COMPILABLE) // fase 19G
+        if (nombre in FuncionesLogicas.PEREZOSAS) return condicional(n, locales) // fase 21A
         Funciones.buscar(nombre)?.let { f ->
             Funciones.comprobarAridad(f, n.args.size, n.pos)
-            return incorporada(nombre, n.args.map { compilar(it, locales) }, n.pos)
+            val args = n.args.mapIndexed { k, a -> if (k == 0 && nombre == "ind") condicion(a, locales) else compilar(a, locales) }
+            if (nombre == "heaviside") indicadores.add(args[0])
+            return incorporada(nombre, args, n.pos)
         }
         if (contexto.variable(nombre) != null) {
             val valor = valorDeContexto(nombre, n.pos)
@@ -228,7 +344,8 @@ private class Compilador(private val contexto: Contexto, private val modo: ModoA
         val nodoFinal = n.args[3]
         if (nodoFinal is Identificador && nodoFinal.nombre == "inf" && contexto.variable("inf") == null) falla(nodoFinal.pos, "en una función para gráficas o métodos la suma necesita un final finito")
         val indice = (locales.values.maxOrNull() ?: -1) + 1
-        val cuerpo = compilar(n.args[0], locales + (k to indice))
+        // los saltos del cuerpo dependen del índice, no de las variables: no se declaran
+        val cuerpo = conIndicadoresAparte { compilar(n.args[0], locales + (k to indice)) }.first
         val desde = compilar(n.args[2], locales)
         val hasta = compilar(nodoFinal, locales)
         val producto = n.nombre == "prod"
@@ -262,7 +379,8 @@ private class Compilador(private val contexto: Contexto, private val modo: ModoA
         val nombre = n.nombre
         if (Nombres.esConstante(k) || k == "inf") falla(n.args[1].pos, "«$k» no puede ser la variable de «$nombre»")
         val indice = (locales.values.maxOrNull() ?: -1) + 1
-        val cuerpo = compilar(n.args[0], locales + (k to indice))
+        // fase 21A: los saltos del cuerpo en la variable ligada (con las demás fijas) son puntos especiales de «integral»
+        val (cuerpo, saltosCuerpo) = conIndicadoresAparte { compilar(n.args[0], locales + (k to indice)) }
         val conocido = { m: String -> m in locales || contexto.variable(m) != null }
         val argumentos = n.args.drop(2).map { a ->
             val inf = if (nombre == "integral") FuncionesMetodos.infinito(a, conocido) else null
@@ -287,7 +405,11 @@ private class Compilador(private val contexto: Contexto, private val modo: ModoA
                 cuerpo.ev(y)
             }
             val ctx = es.rafael.calcnumerica.core.common.ContextoActual.obtener() ?: ContextoLimitado(Limites.Predeterminados)
-            fin(FuncionesMetodos.calcular(nombre, f, numeros, ctx, fc).first?.valor ?: Double.NaN)
+            val saltos = if (nombre != "integral" || saltosCuerpo.isEmpty() || !numeros[0].isFinite() || !numeros[1].isFinite()) DoubleArray(0) else {
+                val y = x.copyOf(indice + 1)
+                Saltos.hallar(saltosCuerpo.map { g -> { t: Double -> y[indice] = t; g.ev(y) } }, minOf(numeros[0], numeros[1]), maxOf(numeros[0], numeros[1]), Saltos.MUESTRAS)
+            }
+            fin(FuncionesMetodos.calcular(nombre, f, numeros, ctx, fc, saltos).first?.valor ?: Double.NaN)
         }
     }
 
@@ -327,7 +449,9 @@ private class Compilador(private val contexto: Contexto, private val modo: ModoA
             if (profundidad >= MAX_LLAMADAS) falla(n.pos, "las llamadas anidadas superan la profundidad máxima ($MAX_LLAMADAS)")
             profundidad++
             try {
-                compilar(f.cuerpo, f.parametros.withIndex().associate { it.value to it.index }).also { compiladas[f.nombre] = it }
+                val (c, ind) = conIndicadoresAparte { compilar(f.cuerpo, f.parametros.withIndex().associate { it.value to it.index }) }
+                indicadoresDe[f.nombre] = ind
+                c.also { compiladas[f.nombre] = it }
             } catch (e: ErrorEvaluacion) {
                 throw ErrorEvaluacion(ErrorNumerico.EvaluacionFallida(n.pos, "en «${f.nombre}»: " + detalle(e.error)))
             } finally {
@@ -335,6 +459,10 @@ private class Compilador(private val contexto: Contexto, private val modo: ModoA
             }
         }
         val k = args.size
+        // fase 21A: los saltos del cuerpo, vistos desde aquí (con los argumentos de esta llamada)
+        for (g in indicadoresDe[f.nombre].orEmpty()) {
+            indicadores.add(NodoReal { x -> val marco = DoubleArray(k); for (j in 0 until k) marco[j] = args[j].ev(x); g.ev(marco) })
+        }
         return NodoReal { x ->
             val marco = DoubleArray(k)
             for (j in 0 until k) marco[j] = args[j].ev(x)
@@ -423,6 +551,20 @@ private class Compilador(private val contexto: Contexto, private val modo: ModoA
             "im" -> u(a0) { 0.0 }
             "arg" -> u(a0) { if (it < 0.0) (if (grados) 180.0 else Math.PI) else 0.0 }
             in FuncionesEspeciales.NOMBRES -> FuncionesEspeciales.compilar(nombre, a)
+            in FuncionesEnteras.ESCALARES -> FuncionesEnteras.compilar(nombre, a) // fase 21C
+            in FuncionesComaFlotante.NOMBRES -> FuncionesComaFlotante.compilar(nombre, a) // fase 21D
+            // fase 21A
+            "heaviside" -> if (a.size == 1) u(a0) { FuncionesLogicas.heaviside(it, 0.5) } else b(a0, a[1]) { x, h -> FuncionesLogicas.heaviside(x, h) }
+            "ind" -> u(a0) { if (it != 0.0) 1.0 else 0.0 }
+            "isclose" -> {
+                val args = a.toTypedArray()
+                NodoReal { x ->
+                    val v = DoubleArray(args.size) { k -> args[k].ev(x) }
+                    val rtol = if (v.size >= 3) v[2] else FuncionesLogicas.RTOL_ISCLOSE
+                    val atol = if (v.size == 4) v[3] else 0.0
+                    if (v.any { it.isNaN() } || rtol < 0.0 || atol < 0.0) Double.NaN else if (FuncionesLogicas.cerca(v[0], v[1], rtol, atol)) 1.0 else 0.0
+                }
+            }
             else -> falla(pos, "«$nombre» no está disponible en una función real (necesita el módulo de matrices)")
         }
     }

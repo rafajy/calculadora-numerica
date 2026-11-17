@@ -90,7 +90,8 @@ class DispersosDisenoTest {
                     TipoEntradaDispersa.GENERADOR -> listOf("dp_tamano")
                     TipoEntradaDispersa.TRIDIAGONAL -> listOf("dp_n", "dp_inferior", "dp_diagonal", "dp_superior")
                     TipoEntradaDispersa.COO -> listOf("dp_coo", "dp_coo_filas", "dp_coo_columnas")
-                }
+                    TipoEntradaDispersa.ARCHIVO -> listOf("dp_archivo_ninguno", "dp_archivo_elegir") // con archivo: ImportarMatrizUiTest
+                } + "dp_exportar_mtx"
                 if (op == MetodoId.SPARSE_COMPARAR_PREC) etiquetas += "dp_metodo_base" else etiquetas += "dp_prec_ninguno"
                 if (op == MetodoId.SPARSE_GMRES || op == MetodoId.SPARSE_COMPARAR) etiquetas += "dp_reinicio"
                 if (salida != SalidaDispersa.Nada) etiquetas += listOf("dp_tabla", "dp_info")

@@ -4,6 +4,9 @@ package es.rafael.calcnumerica.core.expr
 internal object Nombres {
     val CONSTANTES: Set<String> = setOf("pi", "e", "i")
     const val ANS = "Ans"
+
+    /** Fase 21A: las palabras de la lógica. */
+    val PALABRAS: Set<String> = setOf("and", "or", "not")
     private val SESION = Regex("e[0-9]+")
 
     fun esResultadoSesion(nombre: String): Boolean = SESION.matches(nombre)
@@ -19,6 +22,7 @@ internal object Nombres {
     /** Razón por la que [nombre] no puede ser de una variable o función de usuario, o `null` si está libre. */
     fun motivoReservado(nombre: String): String? = when {
         nombre in CONSTANTES -> "«$nombre» es una constante reservada"
+        nombre in PALABRAS -> "«$nombre» es una palabra del lenguaje (and, or, not)"
         es.rafael.calcnumerica.core.units.ConstantesFisicas.buscar(nombre) != null -> "«$nombre» es una constante física reservada"
         nombre == ANS -> "«Ans» está reservado para el último resultado"
         esResultadoSesion(nombre) -> "«$nombre» está reservado para los resultados de la sesión (e1, e2…)"

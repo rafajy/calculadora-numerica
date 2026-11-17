@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.integrales
 
+import es.rafael.calcnumerica.core.expr.Analizado
+import es.rafael.calcnumerica.core.expr.CompiladorReal
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -141,6 +143,8 @@ internal class PlanInteg(
     val puntosEspeciales: DoubleArray = DoubleArray(0),
     val puntosSalida: Int = 0,
     val montecarlo: OpcionesMonteCarlo? = null,
+    /** Fase 21A: los saltos que declara una función a trozos, si no se escribieron puntos especiales y el método parte solo en ellos. */
+    val saltos: DoubleArray = DoubleArray(0),
 ) {
     fun ejecutar(ctx: ContextoCalculo): Resultado<ConSalidas> = when {
         montecarlo != null -> MonteCarlo.integrar(f, a, b, montecarlo, ctx)
@@ -149,6 +153,7 @@ internal class PlanInteg(
         metodo == MetodoId.INTEG_FILON -> Filon.integrar(f, a, b, omega, seno, n, parametros, ctx)
         metodo == MetodoId.INTEG_VALOR_PRINCIPAL -> ValorPrincipal.integrar(f, a, b, singular, parametros, ctx)
         puntosEspeciales.isNotEmpty() -> PuntosEspeciales.integrar(metodo, f, a, b, puntosEspeciales, parametros, n, ctx)
+        saltos.isNotEmpty() -> PuntosEspeciales.integrarEnSaltos(metodo, f, a, b, saltos, parametros, n, ctx)
         else -> integrarSinPuntos(ctx)
     }
 
@@ -247,7 +252,11 @@ internal object InterpreteInteg {
                 }
                 OpcionesMonteCarlo(k, semilla, if (e.halton) Muestreo.HALTON else Muestreo.ALEATORIO)
             } else null
-            return PlanInteg(e.metodo, f, a, b, n, parametros, omega, e.seno, singular, puntos, salida, montecarlo) to null
+            // fase 21A: una función a trozos declara sus saltos; los métodos adaptativos de regla abierta parten en ellos
+            val saltos = if (puntos.isEmpty() && e.metodo in PuntosEspeciales.CON_SALTOS_AUTOMATICOS && a.isFinite() && b.isFinite()) {
+                (CompiladorReal.compilar(e.funcion, listOf("x"), contexto) as? Analizado.Ok)?.valor?.saltos(minOf(a, b), maxOf(a, b)) ?: DoubleArray(0)
+            } else DoubleArray(0)
+            return PlanInteg(e.metodo, f, a, b, n, parametros, omega, e.seno, singular, puntos, salida, montecarlo, saltos) to null
         } catch (x: FalloCampo) {
             return null to Fallo(x.campo, x.motivo)
         }

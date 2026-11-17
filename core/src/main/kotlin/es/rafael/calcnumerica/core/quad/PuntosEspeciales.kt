@@ -2,6 +2,7 @@ package es.rafael.calcnumerica.core.quad
 
 import es.rafael.calcnumerica.core.common.AcumuladorNeumaier
 import es.rafael.calcnumerica.core.common.Aviso
+import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.CriterioParada
@@ -11,6 +12,7 @@ import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.OrigenError
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Traza
+import es.rafael.calcnumerica.core.common.conAvisos
 import es.rafael.calcnumerica.core.roots.FuncionEscalar
 import kotlin.math.abs
 import kotlin.math.max
@@ -28,6 +30,16 @@ import kotlin.math.max
  * del integrando de UN lado, que en un salto no es el del tramo; para saltos hay que elegir una regla ABIERTA (Gauss-Kronrod, tanh-sinh, punto medio, Gauss-Legendre).
  */
 object PuntosEspeciales {
+    /** Fase 21A: los métodos que, sin puntos especiales escritos, parten solos en los saltos que declara una función a trozos (reglas abiertas). */
+    val CON_SALTOS_AUTOMATICOS: Set<MetodoId> = setOf(MetodoId.INTEG_GK_ADAPTATIVO, MetodoId.INTEG_GK_GLOBAL, MetodoId.INTEG_TANH_SINH)
+
+    /** Fase 21A: [integrar] en los [saltos] de una función a trozos (sus condiciones), con un aviso que lo dice. */
+    fun integrarEnSaltos(metodo: MetodoId, f: FuncionEscalar, a: Double, b: Double, saltos: DoubleArray, p: ParametrosIntegral, n: Int, ctx: ContextoCalculo): Resultado<Integral> {
+        val lista = saltos.joinToString(", ") { if (it == Math.rint(it) && kotlin.math.abs(it) < 1e15) it.toLong().toString() else it.toString().replace('.', ',') }
+        val texto = if (saltos.size == 1) "Se ha partido el intervalo en el salto de la función a trozos: x = $lista" else "Se ha partido el intervalo en los saltos de la función a trozos: x = $lista"
+        return integrar(metodo, f, a, b, saltos, p, n, ctx).conAvisos(listOf(Aviso(CodigoAviso.GENERAL, texto)))
+    }
+
     fun integrar(
         metodo: MetodoId,
         f: FuncionEscalar,

@@ -103,6 +103,9 @@ enum class CodigoAviso {
 
     /** La solución propuesta incumple alguna restricción de un problema de optimización. */
     RESTRICCIONES_INCUMPLIDAS,
+
+    /** Fase 21A: una igualdad entre números que solo difieren por el redondeo de la coma flotante (`0.1 + 0.2 == 0.3`). */
+    COMA_FLOTANTE,
 }
 
 /** Advertencia que acompaña a un resultado (o a un fallo). El texto va en español. */
@@ -223,4 +226,10 @@ sealed interface Resultado<out V : ConSalidas> {
             return Fallo(error, mejorParcial?.takeIf { it.esFinito() }, iteraciones, evaluaciones, avisos, traza)
         }
     }
+}
+
+/** Fase 21A: el mismo resultado con [extra] añadidos a sus avisos. */
+fun <V : ConSalidas> Resultado<V>.conAvisos(extra: List<Aviso>): Resultado<V> = if (extra.isEmpty()) this else when (this) {
+    is Resultado.Exito -> Resultado.Exito(valor, errorEstimado, residuo, iteraciones, evaluaciones, criterioParada, avisos + extra, comprobacion, traza, metodo)
+    is Resultado.Fallo -> Resultado.Fallo(error, mejorParcial, iteraciones, evaluaciones, avisos + extra, traza)
 }

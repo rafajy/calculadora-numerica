@@ -20,6 +20,10 @@ import es.rafael.calcnumerica.nativa.ui.tabla.ModoPaso
 import es.rafael.calcnumerica.nativa.ui.iteraciones.EntradaIteraciones
 import es.rafael.calcnumerica.nativa.ui.iteraciones.OperacionIteracion
 import es.rafael.calcnumerica.nativa.ui.laplace.EntradaLaplace
+import es.rafael.calcnumerica.nativa.ui.enteros.EntradaEnteros
+import es.rafael.calcnumerica.nativa.ui.comaflotante.EntradaComaFlotante
+import es.rafael.calcnumerica.nativa.ui.comaflotante.OperacionComaFlotante
+import es.rafael.calcnumerica.nativa.ui.enteros.OperacionEnteros
 import es.rafael.calcnumerica.nativa.ui.laplace.ModoLaplace
 import es.rafael.calcnumerica.nativa.ui.laplace.OperacionLaplace
 import es.rafael.calcnumerica.nativa.ui.series.OperacionSeries
@@ -146,11 +150,21 @@ class ConstructorFormulario<T> {
 
     fun grilla(n: String, get: (T) -> GrillaMatriz, set: (T, GrillaMatriz) -> T) = agregar(Campo(
         n,
-        { buildJsonObject { put("filas", get(it).filas); put("columnas", get(it).columnas); put("celdas", JsonArray(get(it).celdas.map(::JsonPrimitive))) } },
+        { buildJsonObject {
+            val g = get(it)
+            put("filas", g.filas); put("columnas", g.columnas)
+            // fase 21B: una matriz importada grande se recuerda por su variable (sus 40 000 celdas no caben en el estado guardado)
+            val variable = g.variable
+            if ((g.soloLectura || g.pendiente) && variable != null) put("variable", variable)
+            put("celdas", JsonArray(if (g.soloLectura || g.pendiente) emptyList() else g.celdas.map(::JsonPrimitive)))
+        } },
         { e, j ->
             val o = j.jsonObject
-            val celdas = o.getValue("celdas").jsonArray.map { it.jsonPrimitive.content }
-            set(e, GrillaMatriz(o.getValue("filas").jsonPrimitive.int, o.getValue("columnas").jsonPrimitive.int, celdas))
+            val filas = o.getValue("filas").jsonPrimitive.int
+            val columnas = o.getValue("columnas").jsonPrimitive.int
+            val variable = o["variable"]?.jsonPrimitive?.content
+            if (variable != null) set(e, GrillaMatriz.pendienteDe(filas, columnas, variable))
+            else set(e, GrillaMatriz(filas, columnas, o.getValue("celdas").jsonArray.map { it.jsonPrimitive.content }))
         },
         { set(it, GrillaMatriz(1, 3, listOf("7", "8", "9"))) },
     ))
@@ -289,6 +303,36 @@ object Formularios {
         texto("valoresR", { it.valoresR }) { e, v -> e.copy(valoresR = v) }
         texto("transitorio", { it.transitorio }) { e, v -> e.copy(transitorio = v) }
         texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+    }
+
+    /** Fase 21C: módulo «Números enteros». */
+    val ENTEROS = formulario(EntradaEnteros()) {
+        enumerado("operacion", OperacionEnteros.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("n", { it.n }) { e, v -> e.copy(n = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+        texto("x", { it.x }) { e, v -> e.copy(x = v) }
+        texto("terminos", { it.terminos }) { e, v -> e.copy(terminos = v) }
+        texto("numero", { it.numero }) { e, v -> e.copy(numero = v) }
+        texto("deBase", { it.deBase }) { e, v -> e.copy(deBase = v) }
+        texto("aBase", { it.aBase }) { e, v -> e.copy(aBase = v) }
+    }
+
+    /** Fase 21D: laboratorio de coma flotante. */
+    val COMA_FLOTANTE = formulario(EntradaComaFlotante()) {
+        enumerado("operacion", OperacionComaFlotante.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("x", { it.x }) { e, v -> e.copy(x = v) }
+        texto("y", { it.y }) { e, v -> e.copy(y = v) }
+        texto("f1", { it.f1 }) { e, v -> e.copy(f1 = v) }
+        texto("f2", { it.f2 }) { e, v -> e.copy(f2 = v) }
+        texto("referencia", { it.referencia }) { e, v -> e.copy(referencia = v) }
+        texto("punto", { it.punto }) { e, v -> e.copy(punto = v) }
+        texto("desde", { it.desde }) { e, v -> e.copy(desde = v) }
+        texto("hasta", { it.hasta }) { e, v -> e.copy(hasta = v) }
+        texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+        booleano("logaritmica", { it.logaritmica }) { e, v -> e.copy(logaritmica = v) }
+        texto("termino", { it.termino }) { e, v -> e.copy(termino = v) }
+        texto("n", { it.n }) { e, v -> e.copy(n = v) }
     }
 
     val LAPLACE = formulario(EntradaLaplace()) {
@@ -431,6 +475,7 @@ object Formularios {
         texto("tolerancia", { it.tolerancia }) { e, v -> e.copy(tolerancia = v) }
         texto("maxIteraciones", { it.maxIteraciones }) { e, v -> e.copy(maxIteraciones = v) }
         texto("reinicio", { it.reinicio }) { e, v -> e.copy(reinicio = v) }
+        texto("nombreArchivo", { it.nombreArchivo }) { e, v -> e.copy(nombreArchivo = v) }
     }
 
     val NO_LINEALES = formulario(EntradaNoLineal()) {

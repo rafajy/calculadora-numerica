@@ -23,7 +23,7 @@ class DisposicionTecladoTest {
 
     @Test
     fun `hay 12 familias y cada una cambia las teclas cientificas`() {
-        assertEquals(12, FamiliaTeclas.entries.size) // 10 + Polinomios (fase 17B) + Física (fase 17H)
+        assertEquals(13, FamiliaTeclas.entries.size) // 10 + Polinomios (fase 17B) + Física (fase 17H) + Teoría (fase 21C)
         val cientificas = FamiliaTeclas.entries.associateWith { f ->
             DisposicionTeclado.filas(f, listOf("f", "g")).take(2).flatten().map { it.etiqueta }
         }
@@ -51,6 +51,12 @@ class DisposicionTecladoTest {
                         es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.CONSTANTES, es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.FISICA,
                         es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.METODOS, es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.ESPECIALES,
                         es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.VECTORES, es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.ALEATORIOS, es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.INCERTIDUMBRE,
+                        // fase 21A: la lógica (comparaciones, if, piecewise…) se inserta desde «Todas f(x)» → Lógica
+                        es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.LOGICA,
+                        // fase 21C: los bits están en «Teoría» solo con la ⇧ (y en «Todas f(x)»)
+                        *(if (alternativas) emptyArray() else arrayOf(es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.BITS)),
+                        // fase 21D: ulp, nextup y nextdown, solo en «Todas f(x)» (el laboratorio es un módulo)
+                        es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.COMA_FLOTANTE,
                     )
                 }
                 .map { it.nombre }.filter { it !in funciones }
@@ -296,8 +302,8 @@ class DisposicionTecladoTest {
     @Test
     fun `los perfiles ofrecen 11 familias sin repetir y abren con la suya`() {
         for (p in PerfilTeclado.entries) {
-            assertEquals(11, p.orden.size)
-            assertEquals(11, p.orden.toSet().size)
+            assertEquals(12, p.orden.size) // fase 21C: dos filas de 6 llenas
+            assertEquals(12, p.orden.toSet().size)
             assertEquals(p.inicial, p.orden.first())
             // Física solo en «Ciencias», que deja fuera Polinomios (decisión de la fase 17H: las pestañas siguen en dos filas de 6)
             val fuera = if (p == PerfilTeclado.CIENCIAS) FamiliaTeclas.POLINOMIOS else FamiliaTeclas.FISICA

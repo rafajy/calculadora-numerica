@@ -35,7 +35,7 @@ internal object FuncionesIncertidumbre {
  */
 internal object Incertidumbre {
     /** Funciones de enteros: no tienen derivada con sentido. */
-    private val DE_ENTEROS = setOf("fact", "nCr", "nPr")
+    private val DE_ENTEROS = setOf("fact", "nCr", "nPr") + FuncionesEnteras.NOMBRES
 
     private fun real(v: Valor) = v is Valor.Escalar || v is Valor.Magnitud
 
@@ -194,6 +194,7 @@ internal object Incertidumbre {
         val centrales = args.map { central(it) }
         comprobarReales(centrales, pos, "usar en «$nombre»")
         if (nombre in DE_ENTEROS) falla(pos, "«$nombre» solo tiene sentido con números enteros: no admite valores con incertidumbre")
+        if (nombre in FuncionesComaFlotante.NOMBRES) falla(pos, "«$nombre» habla del double guardado, no de un valor con incertidumbre: aplícala a su valor central") // fase 21D
         val r = evaluarCentral(nombre, f, centrales, pos, aj)
         if (!real(r)) falla(pos, "«$nombre» de un valor con incertidumbre debe dar un número real (da ${Tipos.nombre(r)})")
         val xs = DoubleArray(centrales.size) { si(centrales[it]) }

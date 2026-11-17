@@ -10,6 +10,7 @@ import es.rafael.calcnumerica.core.deriv.DeteccionEsquinas
 import es.rafael.calcnumerica.core.deriv.Richardson
 import es.rafael.calcnumerica.core.deriv.TipoPunto
 import es.rafael.calcnumerica.core.quad.GaussKronrodAdaptativo
+import es.rafael.calcnumerica.core.quad.PuntosEspeciales
 import es.rafael.calcnumerica.core.quad.LimitesInfinitos
 import es.rafael.calcnumerica.core.quad.ParametrosIntegral
 import es.rafael.calcnumerica.core.roots.Automatico
@@ -91,7 +92,15 @@ internal object FuncionesMetodos {
      * con el nombre de la función delante. Las interrupciones (cancelación, límites, memoria) no se convierten en error: se relanzan, para que paren
      * todo el cálculo.
      */
-    fun calcular(nombre: String, f: FuncionEscalar, numeros: DoubleArray, ctx: ContextoCalculo, fc: FuncionDeS? = null): Pair<SalidaMetodo?, FalloMetodo?> {
+    fun calcular(
+        nombre: String,
+        f: FuncionEscalar,
+        numeros: DoubleArray,
+        ctx: ContextoCalculo,
+        fc: FuncionDeS? = null,
+        /** Fase 21A: los saltos de una función a trozos en (a, b): `integral` los usa como puntos especiales. */
+        saltos: DoubleArray = DoubleArray(0),
+    ): Pair<SalidaMetodo?, FalloMetodo?> {
         val r: Resultado<*> = when (nombre) {
             "solve" -> {
                 if (numeros.size == 2) Toms748.resolver(f, minOf(numeros[0], numeros[1]), maxOf(numeros[0], numeros[1]), PARAMETROS_RAIZ, ctx)
@@ -99,7 +108,10 @@ internal object FuncionesMetodos {
             }
             "integral" -> {
                 val (a, b) = numeros[0] to numeros[1]
-                if (a.isFinite() && b.isFinite()) GaussKronrodAdaptativo.integrar(f, a, b, PARAMETROS_INTEGRAL, ctx)
+                val dentro = saltos.filter { it > minOf(a, b) && it < maxOf(a, b) }.toDoubleArray()
+                if (a.isFinite() && b.isFinite() && dentro.isNotEmpty()) {
+                    PuntosEspeciales.integrar(MetodoId.INTEG_GK_ADAPTATIVO, f, a, b, dentro, PARAMETROS_INTEGRAL, 1, ctx)
+                } else if (a.isFinite() && b.isFinite()) GaussKronrodAdaptativo.integrar(f, a, b, PARAMETROS_INTEGRAL, ctx)
                 else LimitesInfinitos.integrar(f, a, b, PARAMETROS_INTEGRAL, ctx)
             }
             "deriv" -> {

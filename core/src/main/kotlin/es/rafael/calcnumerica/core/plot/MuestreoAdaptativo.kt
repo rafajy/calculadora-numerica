@@ -56,9 +56,25 @@ object MuestreoAdaptativo {
         profundidad: Int = 10,
         maxPuntos: Int = 60_000,
         ctx: ContextoCalculo? = null,
+        /**
+         * Fase 21A: los saltos que declara la función (`FuncionReal.saltos`, los de una función a trozos): cada tramo entre dos saltos se muestrea
+         * por separado, hasta el double contiguo al salto, y la línea se corta en él aunque el salto sea pequeño frente a la ventana.
+         */
+        saltos: DoubleArray = DoubleArray(0),
     ): Curva {
         require(xMax > xMin && xMin.isFinite() && xMax.isFinite()) { "el intervalo debe ser finito y no vacío" }
-        return Muestreador(f, yMin, yMax, profundidad, maxPuntos, ctx).ejecutar(xMin, xMax, muestras.coerceAtLeast(8))
+        val m = Muestreador(f, yMin, yMax, profundidad, maxPuntos, ctx)
+        val cortes = saltos.filter { it > xMin && it < xMax }.sorted()
+        if (cortes.isEmpty()) return m.ejecutar(xMin, xMax, muestras.coerceAtLeast(8))
+        val bordes = listOf(xMin) + cortes + listOf(xMax)
+        for (k in 0 until bordes.size - 1) {
+            val a = if (k == 0) xMin else Math.nextUp(bordes[k])
+            val b = if (k == bordes.size - 2) xMax else Math.nextDown(bordes[k + 1])
+            if (k > 0) m.cortar(bordes[k])
+            if (!(b > a)) continue
+            m.tramo(a, b, (muestras * (b - a) / (xMax - xMin)).toInt().coerceAtLeast(8))
+        }
+        return m.curva(xMin, xMax)
     }
 
     private class Muestreador(
@@ -83,6 +99,19 @@ object MuestreoAdaptativo {
         }
 
         fun ejecutar(xMin: Double, xMax: Double, n: Int): Curva {
+            tramo(xMin, xMax, n)
+            return curva(xMin, xMax)
+        }
+
+        /** Un corte de la línea en [x] (un salto declarado). */
+        fun cortar(x: Double) = anadir(x, Double.NaN)
+
+        fun curva(xMin: Double, xMax: Double): Curva {
+            ctx?.punto()
+            return Curva(xs.aArray(), ys.aArray(), fusionar(polos, 1e-6 * (xMax - xMin)))
+        }
+
+        fun tramo(xMin: Double, xMax: Double, n: Int) {
             var x0 = xMin
             var y0 = evaluar(x0)
             anadir(x0, y0)
@@ -93,8 +122,6 @@ object MuestreoAdaptativo {
                 x0 = x1
                 y0 = y1
             }
-            ctx?.punto()
-            return Curva(xs.aArray(), ys.aArray(), fusionar(polos, 1e-6 * (xMax - xMin)))
         }
 
         /** Ordena los polos y junta los que distan menos de [tol] (los dos lados de un polo se hallan por separado). */

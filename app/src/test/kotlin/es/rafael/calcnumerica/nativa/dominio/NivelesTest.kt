@@ -16,6 +16,8 @@ class NivelesTest {
         Modulo.SISTEMAS, Modulo.INTERPOLACION, Modulo.EXPLORADOR, Modulo.CONVERSOR,
         Modulo.POLINOMIOS, Modulo.ESTADISTICA, // fases 17B y 17C
         Modulo.TABLA_VALORES, // fase 19C
+        Modulo.ENTEROS, // fase 21C
+        Modulo.COMA_FLOTANTE, // fase 21D
     )
     private val modulosIntermedio = setOf(
         Modulo.OPTIMIZACION, Modulo.EDO, Modulo.CONTORNO, Modulo.INTEGRALES_MULTIPLES, Modulo.GRAFICOS_AVANZADOS, Modulo.PROYECTOS, Modulo.CUADERNO,

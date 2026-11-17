@@ -13,6 +13,10 @@ sealed interface Parseo {
  *
  * Precedencia, de menor a mayor (todas asociativas por la izquierda salvo `^`):
  * ```
+ * or  and  not             lógica (fase 21A), con cortocircuito
+ * < <= > >= == !=          comparación, sin encadenar (a < b < c es un error)
+ * → {unidad}               conversión
+ * ±                        incertidumbre
  * + -                     binarios
  * * /  y producto implícito   (2x, 2(3), (a)(b), 3sin(x); `1/2x` es (1/2)·x)
  * + -                     signo prefijo   (-2^2 = -(2^2))
@@ -157,8 +161,78 @@ private class Analizador(private val texto: String) {
 
     // ---------- expresiones ----------
 
-    /** expresión := suma [(→ | -> | en) {unidad}]* (la conversión es lo último que se hace: 3{km}+2{m} → {m}) */
+    // ---------- lógica (fase 21A): or < and < not < comparación < lo aritmético ----------
+    // Los niveles entre `expresion` y `suma` van en línea (`inline`): cada paréntesis anidado recorre toda la cadena de niveles, y con un
+    // marco por nivel 200 paréntesis no cabían en el MB de pila de ART (PilaMinimaTest, CoreEnDispositivoTest). Así son 7 marcos por nivel.
+
+    private fun esPalabra(palabra: String): Boolean = actual.tipo == T.IDENT && actual.texto == palabra
+
+    /** expresión := y (or y)* */
     private fun expresion(): Nodo {
+        var n = logicaY()
+        while (esPalabra("or")) {
+            val op = avanzar()
+            n = Logico(op.pos, OpLogico.O, n, logicaY())
+        }
+        return n
+    }
+
+    /** y := negación (and negación)* */
+    @Suppress("NOTHING_TO_INLINE")
+    private inline fun logicaY(): Nodo {
+        var n = negacion()
+        while (esPalabra("and")) {
+            val op = avanzar()
+            n = Logico(op.pos, OpLogico.Y, n, negacion())
+        }
+        return n
+    }
+
+    /** negación := not negación | comparación  (`not x < 1` es not (x < 1), como en Python); con un bucle, sin recursión. */
+    @Suppress("NOTHING_TO_INLINE")
+    private inline fun negacion(): Nodo {
+        var nots: ArrayList<Token>? = null
+        while (esPalabra("not")) {
+            val t = avanzar()
+            entrar(t)
+            (nots ?: ArrayList<Token>().also { nots = it }).add(t)
+        }
+        var n = comparacion()
+        nots?.let { lista ->
+            for (k in lista.indices.reversed()) {
+                n = Negacion(lista[k].pos, n)
+                salir()
+            }
+        }
+        return n
+    }
+
+    private fun opComparacion(t: Token): OpComparacion? = when (t.tipo) {
+        T.MENOR -> OpComparacion.MENOR
+        T.MENOR_IGUAL -> OpComparacion.MENOR_IGUAL
+        T.MAYOR -> OpComparacion.MAYOR
+        T.MAYOR_IGUAL -> OpComparacion.MAYOR_IGUAL
+        T.IGUAL_IGUAL -> OpComparacion.IGUAL
+        T.DISTINTO -> OpComparacion.DISTINTO
+        else -> null
+    }
+
+    /** comparación := aritmética [op aritmética]; `a < b < c` es un error con la forma correcta (en matemáticas se lee distinto que en algunos lenguajes). */
+    @Suppress("NOTHING_TO_INLINE")
+    private inline fun comparacion(): Nodo {
+        val izq = aritmetica()
+        val op = opComparacion(actual) ?: return izq
+        val t = avanzar()
+        val der = aritmetica()
+        if (opComparacion(actual) != null) {
+            errorSintaxis(actual.pos, "no se pueden encadenar comparaciones: escribe a ${t.texto} b and b ${actual.texto} c")
+        }
+        return Comparacion(t.pos, op, izq, der)
+    }
+
+    /** aritmética := suma [(→ | -> | en) {unidad}]* (la conversión es lo último que se hace: 3{km}+2{m} → {m}) */
+    @Suppress("NOTHING_TO_INLINE")
+    private inline fun aritmetica(): Nodo {
         var n = incierto()
         while (actual.tipo == T.FLECHA || esEn()) {
             val flecha = avanzar()
@@ -174,7 +248,8 @@ private class Analizador(private val texto: String) {
      * incierto := suma [± suma] (fase 19G): el ± es lo último antes de la conversión, así que `2*3 ± 0.1` es 6 ± 0,1 y una unidad va entre
      * paréntesis con el valor: `(9.81±0.02){m/s^2}`, o en cada lado: `9.81{m/s^2} ± 0.02{m/s^2}`.
      */
-    private fun incierto(): Nodo {
+    @Suppress("NOTHING_TO_INLINE")
+    private inline fun incierto(): Nodo {
         val valor = suma()
         if (actual.tipo != T.MASMENOS) return valor
         val op = avanzar()
@@ -207,6 +282,8 @@ private class Analizador(private val texto: String) {
                     izq = Binario(t.pos, if (t.tipo == T.POR) OpBinario.MULT else OpBinario.DIV, izq, der)
                 }
                 esEn() -> return izq
+                // and, or y not son palabras del lenguaje (fase 21A): no son un factor de un producto implícito
+                esPalabra("and") || esPalabra("or") || esPalabra("not") -> return izq
                 // producto implícito: lo que sigue empieza un nombre o un paréntesis
                 t.tipo == T.IDENT || t.tipo == T.LPAR -> {
                     val der = unario()
@@ -286,6 +363,8 @@ private class Analizador(private val texto: String) {
         return when (t.tipo) {
             T.NUMERO -> { avanzar(); Numero(t.pos, t.valor, t.texto) }
             T.IDENT -> {
+                if (t.texto == "and" || t.texto == "or") errorSintaxis(t.pos, "falta una condición antes de «${t.texto}»")
+                if (t.texto == "not") errorSintaxis(t.pos, "«not» va delante de una condición completa; escribe la condición entre paréntesis: (not x > 1)")
                 avanzar()
                 if (actual.tipo == T.LPAR) llamada(t) else Identificador(t.pos, nombreDe(t))
             }

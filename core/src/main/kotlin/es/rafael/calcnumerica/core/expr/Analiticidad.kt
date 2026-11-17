@@ -42,7 +42,10 @@ object Analiticidad {
         "solve", "integral", "deriv",
         // fase 19L: la transformada de Laplace y su inversa (reales)
         "laplace", "ilaplace",
-    ) + FuncionesEspeciales.NOMBRES // fase 19D: reales, sin extensión compleja en la app (el paso complejo no las admite)
+    ) + FuncionesLogicas.NOMBRES + // fase 21A: a trozos y lógica (saltos)
+        FuncionesEnteras.ESCALARES + // fase 21C: enteros (no definidas fuera de los enteros)
+        FuncionesComaFlotante.NOMBRES + // fase 21D: escalones del double guardado
+        FuncionesEspeciales.NOMBRES // fase 19D: reales, sin extensión compleja en la app (el paso complejo no las admite)
 
     /** Necesitan vectores o matrices (álgebra lineal, polinomios como vectores de coeficientes): no son funciones reales de variable real. */
     internal val DE_MATRICES: Set<String> = setOf("det", "rank", "trace", "cond", "matnorm") + FuncionesPolinomios.NOMBRES + FuncionesEstadistica.NOMBRES +
@@ -50,7 +53,9 @@ object Analiticidad {
         // fase 19F: números aleatorios (cada evaluación da otro valor: no son funciones; el compilador los rechaza con su propio motivo)
         FuncionesAleatorias.NOMBRES +
         // fase 19G: Monte Carlo de un valor con incertidumbre (de la calculadora)
-        FuncionesIncertidumbre.NOMBRES
+        FuncionesIncertidumbre.NOMBRES +
+        // fase 21C: factor, divisors, egcd, crt y cf devuelven (o leen) vectores
+        FuncionesEnteras.VECTORIALES
 
     fun analizar(fuente: String, variables: List<String>, contexto: Contexto = Contexto()): Analizado<InformeAnaliticidad> {
         val nodo = when (val parseo = Parser.parsear(fuente)) {
@@ -83,6 +88,10 @@ object Analiticidad {
                 when (n) {
                     is Postfijo -> if (n.op == OpPostfijo.FACTORIAL) no.add("!")
                     is Binario -> if (n.op == OpBinario.POT && !esExponenteEntero(n.der)) cortes.add("^")
+                    // fase 21A: una comparación o una operación lógica salta de 0 a 1
+                    is Comparacion -> no.add(n.op.simbolo)
+                    is Logico -> no.add(n.op.simbolo)
+                    is Negacion -> no.add("not")
                     is Llamada -> {
                         val nombre = n.nombre
                         if (nombre in ambito) return@recorrer

@@ -198,7 +198,7 @@ class MatricesViewModelTest {
     }
 
     @Test
-    fun `una variable de tipo matriz se carga en el editor y una grande o escalar se rechaza`() = runBlocking<Unit> {
+    fun `una variable de tipo matriz se carga en el editor, una grande en modo lectura y una enorme o escalar se rechaza`() = runBlocking<Unit> {
         val sesion = SesionCalculo()
         sesion.definir("M=[[1,2,3],[4,5,6]]")
         sesion.definir("k=5")
@@ -209,7 +209,15 @@ class MatricesViewModelTest {
         assertNull(vm.cargarVariable(Destino.A, "M"))
         assertEquals(2 to 3, vm.estado.value.entrada.a.filas to vm.estado.value.entrada.a.columnas)
         assertEquals("6", vm.estado.value.entrada.a.celda(1, 2))
-        assertTrue(vm.cargarVariable(Destino.B, "G")!!.contains("10×10"))
+        // fase 21B: mayor que el editor, en modo lectura (fija), y recordada por su variable
+        assertNull(vm.cargarVariable(Destino.B, "G"))
+        val g = vm.estado.value.entrada.b
+        assertTrue(g.soloLectura)
+        assertEquals("G", g.variable)
+        assertEquals("121", g.celda(10, 10))
+        assertEquals(g, g.con(0, 0, "99"), "una celda de una matriz fija no se edita")
+        sesion.guardarComoVariable("H", Valor.Matriz(201, 2, DoubleArray(402)))
+        assertTrue(vm.cargarVariable(Destino.B, "H")!!.contains("200×200"))
         assertTrue(vm.cargarVariable(Destino.B, "k")!!.contains("no es una matriz"))
         assertTrue(vm.cargarVariable(Destino.B, "zz")!!.contains("no es una matriz"))
     }
@@ -235,7 +243,9 @@ class MatricesViewModelTest {
         val vm = MatricesViewModel(SesionCalculo())
         assertNull(vm.usarComoA(Valor.Matriz(2, 2, doubleArrayOf(0.5, 1.0, 1.0, 2.0))))
         assertEquals(listOf("0.5", "1", "1", "2"), vm.estado.value.entrada.a.celdas)
-        assertTrue(vm.usarComoA(Valor.Matriz(11, 1, DoubleArray(11)))!!.contains("10×10"))
+        assertNull(vm.usarComoA(Valor.Matriz(11, 1, DoubleArray(11) { it + 0.5 })))
+        assertTrue(vm.estado.value.entrada.a.soloLectura)
+        assertTrue(vm.usarComoA(Valor.Matriz(201, 1, DoubleArray(201)))!!.contains("200×200"))
     }
 
     @Test
@@ -410,7 +420,7 @@ class MatricesViewModelTest {
         assertNull(vm.usarComoX(x))
         val bueno = exito(vm.con(MetodoId.SISTEMAS_DIAGNOSTICO)).valor as es.rafael.calcnumerica.core.linalg.DiagnosticoSistema
         assertTrue(bueno.errorHaciaAtras < 1e-15)
-        assertNotNull(vm.usarComoX(Valor.Vector(DoubleArray(11))), "un vector de 11 elementos no cabe en el editor")
+        assertNotNull(vm.usarComoX(Valor.Vector(DoubleArray(11))), "un vector de 11 elementos no vale para una A de 3 columnas")
     }
 
     @Test
@@ -450,5 +460,53 @@ class MatricesViewModelTest {
         assertEquals(setOf(MetodoId.SISTEMAS_DIAGNOSTICO), METODOS_SISTEMAS_PUBLICOS.filter { ParametroId.VECTOR_X in it.parametros && ParametroId.TOLERANCIA_RELATIVA !in it.parametros }.toSet())
         assertTrue(ParametroId.VECTOR_B !in MetodoId.SISTEMAS_RECOMENDADOR.parametros, "el recomendador solo mira A")
         assertTrue(METODOS_SISTEMAS_PUBLICOS.filter { it != MetodoId.SISTEMAS_RECOMENDADOR }.all { ParametroId.VECTOR_B in it.parametros })
+    }
+
+    @Test
+    fun `fase 21B - una matriz importada de 48 por 48 resuelve un sistema, b se ajusta a sus filas y tras un cierre vuelve de su variable`() = runBlocking<Unit> {
+        val sesion = SesionCalculo()
+        val vm = MatricesViewModel(sesion, METODOS_SISTEMAS_PUBLICOS.first(), EntradaMatrices.ejemploSistemas())
+        // tridiagonal(−1, 4, −1) de 48 como CSV
+        val n = 48
+        val texto = (0 until n).joinToString("\n") { i -> (0 until n).joinToString(";") { j -> if (i == j) "4" else if (kotlin.math.abs(i - j) == 1) "-1" else "0" } }
+        val m = (ImportarMatriz.densa(texto, ImportarMatriz.opcionesDetectadas(texto)) as es.rafael.calcnumerica.core.csv.ResultadoCsv.Ok).valor.matriz
+        assertNull(sesion.guardarComoVariable("K", m))
+        assertNull(vm.cargarMatriz(Destino.A, m, "K"))
+        val e = vm.estado.value.entrada
+        assertTrue(e.a.soloLectura)
+        assertEquals(n to 1, e.b.filas to e.b.columnas, "b se ajusta a las 48 filas de A (editable)")
+        assertTrue(!e.b.soloLectura)
+        // b = A·(1, …, 1): 3 en los extremos y 2 en el resto
+        for (i in 0 until n) vm.cambiarCelda(Destino.B, i, 0, if (i == 0 || i == n - 1) "3" else "2")
+        val x = vectorX(vm.calcularYEsperar())
+        for (i in 0 until n) assertEquals(1.0, x[i], 1e-13)
+        // el formulario guarda A por su variable (no sus 2304 celdas) y al restaurarlo vuelve a leerla
+        val guardado = es.rafael.calcnumerica.nativa.ui.Formularios.MATRICES.guardar(vm.estado.value.entrada)
+        assertTrue(guardado.length < 5000, "${guardado.length} caracteres")
+        val restaurada = assertNotNull(es.rafael.calcnumerica.nativa.ui.Formularios.MATRICES.restaurar(guardado))
+        assertTrue(restaurada.a.pendiente)
+        val otro = MatricesViewModel(sesion, METODOS_SISTEMAS_PUBLICOS.first())
+        otro.cambiar(restaurada)
+        assertTrue(otro.estado.value.entrada.a.soloLectura)
+        assertEquals(4.0, assertNotNull(otro.estado.value.entrada.a.fija)[47, 47], 0.0)
+        for (i in 0 until n) assertEquals(1.0, vectorX(otro.calcularYEsperar())[i], 1e-13)
+        // si la variable ya no existe, A vuelve a una matriz de ceros editable (y no se inventa nada)
+        val sinVariable = MatricesViewModel(SesionCalculo(), METODOS_SISTEMAS_PUBLICOS.first())
+        sinVariable.cambiar(restaurada)
+        assertEquals(10 to 10, sinVariable.estado.value.entrada.a.filas to sinVariable.estado.value.entrada.a.columnas)
+        assertTrue(!sinVariable.estado.value.entrada.a.soloLectura)
+    }
+
+    @Test
+    fun `fase 21B - la matriz del editor se exporta a CSV y vuelve bit a bit`() {
+        val vm = MatricesViewModel(SesionCalculo())
+        vm.cambiarCelda(Destino.A, 0, 1, "1/3")
+        val (m, motivo) = vm.matrizDe(Destino.A)
+        assertNull(motivo)
+        val csv = es.rafael.calcnumerica.core.csv.MatrizCsv.escribir(assertNotNull(m), es.rafael.calcnumerica.core.csv.OpcionesCsv(';', ',', true))
+        val otra = (ImportarMatriz.densa(csv, ImportarMatriz.opcionesDetectadas(csv)) as es.rafael.calcnumerica.core.csv.ResultadoCsv.Ok).valor.matriz
+        assertEquals((1.0 / 3.0).toRawBits(), otra[0, 1].toRawBits())
+        vm.cambiarCelda(Destino.A, 1, 1, "")
+        assertNotNull(vm.matrizDe(Destino.A).second)
     }
 }

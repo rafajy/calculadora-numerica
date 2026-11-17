@@ -220,6 +220,7 @@ internal fun EntradaDispersa.paraInforme(t: (Int) -> String): List<Pair<Int, Str
         si(tri, CampoDisperso.N.nombre, n), si(tri, CampoDisperso.INFERIOR.nombre, inferior), si(tri, CampoDisperso.DIAGONAL.nombre, diagonal), si(tri, CampoDisperso.SUPERIOR.nombre, superior),
         si(coo, CampoDisperso.COO.nombre, this.coo.lines().filter { it.isNotBlank() }.joinToString("; ")),
         si(coo, CampoDisperso.COO_FILAS.nombre, cooFilas), si(coo, CampoDisperso.COO_COLUMNAS.nombre, cooColumnas),
+        si(tipoEntrada == TipoEntradaDispersa.ARCHIVO, CampoDisperso.ARCHIVO.nombre, nombreArchivo),
         R.string.inf_vector_b to t(when (origenB) { OrigenB.SOLUCION_UNOS -> R.string.dp_b_solucion; OrigenB.UNOS -> R.string.dp_b_unos; OrigenB.LISTA -> R.string.dp_b_lista }), si(origenB == OrigenB.LISTA, CampoDisperso.LISTA_B.nombre, listaB),
         si(!comparaPrec, R.string.inf_precondicionador, t(when (precondicionador) { TipoPrecondicionador.NINGUNO -> R.string.dp_prec_ninguno; TipoPrecondicionador.JACOBI -> R.string.dp_prec_jacobi; TipoPrecondicionador.ILU0 -> R.string.dp_prec_ilu0; TipoPrecondicionador.IC0 -> R.string.dp_prec_ic0 })), si(comparaPrec, R.string.inf_metodo_base, t(metodoBase.nombreRes())),
         CampoDisperso.TOLERANCIA.nombre to tolerancia, CampoDisperso.MAX_ITER.nombre to maxIteraciones,
@@ -253,9 +254,10 @@ internal fun EntradaTresD.paraInforme(t: (Int) -> String): List<Pair<Int, String
 )
 
 /** Una matriz del editor tal como se escribió: [[1, 2], [3, 4]]. */
-private fun GrillaMatriz.texto(): String = (0 until filas).joinToString(", ", "[", "]") { i ->
-    (0 until columnas).joinToString(", ", "[", "]") { j -> celdas[i * columnas + j].ifBlank { "0" } }
-}
+private fun GrillaMatriz.texto(): String =
+    // una matriz importada grande no se escribe entera en el informe: su variable y su tamaño
+    if (soloLectura || pendiente) "${variable?.let { "$it " } ?: ""}($filas×$columnas)"
+    else (0 until filas).joinToString(", ", "[", "]") { i -> (0 until columnas).joinToString(", ", "[", "]") { j -> celda(i, j).ifBlank { "0" } } }
 
 internal fun EntradaMatrices.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
     val usa = operacion.parametros

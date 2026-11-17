@@ -47,7 +47,7 @@ val METODOS_DISPERSOS_PUBLICOS: List<MetodoId> = listOf(
 /** Los métodos que se pueden elegir para comparar precondicionadores. */
 val METODOS_BASE_DISPERSOS: List<MetodoId> = listOf(MetodoId.SPARSE_PCG, MetodoId.SPARSE_MINRES, MetodoId.SPARSE_GMRES, MetodoId.SPARSE_BICGSTAB)
 
-enum class TipoEntradaDispersa { GENERADOR, TRIDIAGONAL, COO }
+enum class TipoEntradaDispersa { GENERADOR, TRIDIAGONAL, COO, ARCHIVO }
 
 enum class TipoGeneradorDisperso { POISSON_1D, POISSON_2D, CONV_DIFUSION }
 
@@ -74,13 +74,15 @@ data class EntradaDispersa(
     val tolerancia: String = "1e-10",
     val maxIteraciones: String = "1000",
     val reinicio: String = "30",
+    /** Fase 21B: el nombre del archivo importado (la matriz en sí la guarda el ViewModel; tras un cierre de la app hay que volver a elegirlo). */
+    val nombreArchivo: String = "",
 )
 
 enum class CampoDisperso(@StringRes val nombre: Int) {
     TAMANO(R.string.dp_campo_tamano), PECLET(R.string.dp_campo_peclet), N(R.string.dp_campo_n), INFERIOR(R.string.dp_campo_inferior),
     DIAGONAL(R.string.dp_campo_diagonal), SUPERIOR(R.string.dp_campo_superior), COO(R.string.dp_campo_coo), COO_FILAS(R.string.dp_campo_coo_filas),
     COO_COLUMNAS(R.string.dp_campo_coo_columnas), LISTA_B(R.string.dp_campo_lista_b), TOLERANCIA(R.string.dp_campo_tolerancia),
-    MAX_ITER(R.string.dp_campo_max_iter), REINICIO(R.string.dp_campo_reinicio),
+    MAX_ITER(R.string.dp_campo_max_iter), REINICIO(R.string.dp_campo_reinicio), ARCHIVO(R.string.dp_campo_archivo),
 }
 
 /** Qué campo no se pudo interpretar y por qué; [linea] (desde 1) solo en la lista COO. */
@@ -95,7 +97,15 @@ sealed interface SalidaDispersa {
     data class Terminada(val metodo: MetodoId, val resultado: Resultado<ConSalidas>, val duracionMs: Long, val info: InfoDispersa?, val errorConocido: Double?, val entrada: EntradaDispersa? = null) : SalidaDispersa
 }
 
-data class EstadoDispersos(val entrada: EntradaDispersa = EntradaDispersa(), val salida: SalidaDispersa = SalidaDispersa.Nada, val enCurso: Boolean = false)
+/** Una matriz importada de un archivo (fase 21B), ya en CSR, con su vista previa. */
+class ArchivoDisperso(val nombre: String, val csr: Csr, val vista: es.rafael.calcnumerica.nativa.ui.matrices.VistaPreviaMatriz)
+
+data class EstadoDispersos(
+    val entrada: EntradaDispersa = EntradaDispersa(),
+    val salida: SalidaDispersa = SalidaDispersa.Nada,
+    val enCurso: Boolean = false,
+    val archivo: ArchivoDisperso? = null,
+)
 
 /** Una diagonal de la tridiagonal: un número que se repite o una lista de valores. */
 internal sealed interface Diagonal {
@@ -182,7 +192,7 @@ internal object InterpreteDispersos {
         return Coo(nf, nc, filas.toIntArray(), columnas.toIntArray(), valores.toDoubleArray())
     }
 
-    fun planear(e: EntradaDispersa, contexto: Contexto): Pair<PlanDispersa?, ErrorEntradaDispersa?> {
+    fun planear(e: EntradaDispersa, contexto: Contexto, archivo: ArchivoDisperso? = null): Pair<PlanDispersa?, ErrorEntradaDispersa?> {
         try {
             val construir: (ContextoCalculo) -> Construccion = when (e.tipoEntrada) {
                 TipoEntradaDispersa.GENERADOR -> {
@@ -214,6 +224,14 @@ internal object InterpreteDispersos {
                     val f: (ContextoCalculo) -> Construccion = { ctx -> c.aCsr(ctx) }
                     f
                 }
+                TipoEntradaDispersa.ARCHIVO -> {
+                    val a = archivo?.csr ?: fallo(
+                        CampoDisperso.ARCHIVO,
+                        if (e.nombreArchivo.isBlank()) Motivo.Falta else Motivo.Texto("«${e.nombreArchivo}» ya no está cargado (la app se cerró): vuelve a elegirlo"),
+                    )
+                    val f: (ContextoCalculo) -> Construccion = { _ -> Construccion(a, null) }
+                    f
+                }
             }
             val listaB = if (e.origenB == OrigenB.LISTA) lista(e.listaB, CampoDisperso.LISTA_B, contexto).also { if (it.isEmpty()) fallo(CampoDisperso.LISTA_B, Motivo.Falta) } else null
             val usaOpciones = e.operacion
@@ -241,6 +259,35 @@ class DispersosViewModel(private val sesion: SesionCalculo = SesionCalculo(), op
 
     fun cancelar() = ejecutor.cancelar()
 
+    /** Usa como A una matriz importada (fase 21B) y elige la entrada «Archivo». */
+    fun usarArchivo(nombre: String, csr: Csr, vista: es.rafael.calcnumerica.nativa.ui.matrices.VistaPreviaMatriz) = _estado.update {
+        it.copy(archivo = ArchivoDisperso(nombre, csr, vista), entrada = it.entrada.copy(tipoEntrada = TipoEntradaDispersa.ARCHIVO, nombreArchivo = nombre), salida = SalidaDispersa.Nada)
+    }
+
+    /**
+     * La matriz A del formulario como Matrix Market (fase 21B), para exportarla: simétrica (solo el triángulo inferior) si lo es exactamente.
+     * Devuelve el texto, o el error de la construcción (en español); si un campo está mal escrito, `null` y `null` y el error queda en el formulario.
+     */
+    suspend fun textoMtx(): Pair<String?, String?> {
+        val estado = _estado.value
+        val (plan, fallo) = InterpreteDispersos.planear(estado.entrada, sesion.interprete.contexto, estado.archivo)
+        if (plan == null) {
+            // el campo mal escrito se señala en el formulario, como al calcular
+            _estado.update { it.copy(salida = SalidaDispersa.ErrorEntrada(checkNotNull(fallo))) }
+            return null to null
+        }
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val c = try {
+                plan.construir(es.rafael.calcnumerica.core.common.ContextoLimitado(sesion.limites))
+            } catch (e: es.rafael.calcnumerica.core.common.InterrupcionCalculo) {
+                return@withContext null to e.error.mensaje
+            }
+            val a = c.csr ?: return@withContext null to (c.error?.mensaje ?: "no se pudo construir la matriz")
+            val simetria = if (a.esSimetrica(0.0)) es.rafael.calcnumerica.core.csv.SimetriaMM.SIMETRICA else es.rafael.calcnumerica.core.csv.SimetriaMM.GENERAL
+            es.rafael.calcnumerica.core.csv.MatrixMarket.escribir(a, simetria) to null
+        }
+    }
+
     fun nombreSugerido(): String = sesion.nombreLibre("x")
 
     fun guardarComoVariable(nombre: String, valor: es.rafael.calcnumerica.core.common.Valor, alTerminar: (ErrorNumerico?) -> Unit) {
@@ -249,7 +296,7 @@ class DispersosViewModel(private val sesion: SesionCalculo = SesionCalculo(), op
 
     fun calcular() {
         val entrada = _estado.value.entrada
-        val (plan, fallo) = InterpreteDispersos.planear(entrada, sesion.interprete.contexto)
+        val (plan, fallo) = InterpreteDispersos.planear(entrada, sesion.interprete.contexto, _estado.value.archivo)
         if (plan == null) {
             _estado.update { it.copy(salida = SalidaDispersa.ErrorEntrada(checkNotNull(fallo)), enCurso = false) }
             return

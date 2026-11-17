@@ -11,6 +11,14 @@ enum class GrupoFuncion(@StringRes val nombre: Int) {
     COMPLEJOS(R.string.familia_complejos),
     ENTEROS(R.string.familia_enteros),
     COMBIN(R.string.familia_combin),
+    /** Fase 21A: comparaciones, and/or/not, if, piecewise, heaviside, ind e isclose (solo en «Todas f(x)»; los operadores se insertan con espacios). */
+    LOGICA(R.string.grupo_logica),
+    /** Fase 21C: mcd, primos, factorización, aritmética modular, resto chino y fracciones continuas (familia «Teoría» del teclado). */
+    TEORIA(R.string.familia_teoria),
+    /** Fase 21C: operaciones de bits (en «Teoría» con la ⇧, o en «Todas f(x)»). */
+    BITS(R.string.grupo_bits),
+    /** Fase 21D: ulp, nextup y nextdown (solo en «Todas f(x)»; el laboratorio es el módulo «Coma flotante»). */
+    COMA_FLOTANTE(R.string.grupo_coma_flotante),
     MATRICES(R.string.grupo_matrices),
     /** Fase 19E: dot, cross, norm, angle, proj, linspace, cumsum, diff y trapz (solo en «Todas f(x)»). */
     VECTORES(R.string.grupo_vectores),
@@ -45,6 +53,12 @@ data class FuncionLenguaje(
 
 object FuncionesLenguaje {
     private fun f(n: String, g: GrupoFuncion, firma: String, d: Int, ej: String, res: String) = FuncionLenguaje(n, g, firma, d, ej, res)
+
+    /** Fase 21A: un operador de comparación o lógico, que se inserta entre espacios. */
+    private fun operador(n: String, firma: String, d: Int, ej: String, res: String) = FuncionLenguaje(n, GrupoFuncion.LOGICA, firma, d, ej, res, insertar = " $n ")
+
+    /** Fase 21A: los operadores del grupo Lógica (no son funciones: no se insertan con paréntesis). */
+    val OPERADORES: Set<String> = setOf("<", "<=", ">", ">=", "==", "!=", "and", "or", "not")
 
     val TODAS: List<FuncionLenguaje> = listOf(
         f("sin", GrupoFuncion.TRIG, "sin(x)", R.string.fn_sin, "sin(0)", "0"),
@@ -125,6 +139,44 @@ object FuncionesLenguaje {
         // fase 19L: la transformada de Laplace y su inversa; el 2.º argumento es el nombre de la variable
         f("laplace", GrupoFuncion.METODOS, "laplace(f, t, s)", R.string.fn_laplace, "laplace(exp(-t), t, 1)", "0,5"),
         f("ilaplace", GrupoFuncion.METODOS, "ilaplace(F, s, t)", R.string.fn_ilaplace, "ilaplace(1/(s+1), s, 1)", "0,36787944117159377"),
+        // fase 21A: lógica y funciones a trozos (verdadero = 1, falso = 0)
+        f("if", GrupoFuncion.LOGICA, "if(c, a, b)", R.string.fn_if, "if(2 > 1, 10, 20)", "10"),
+        f("piecewise", GrupoFuncion.LOGICA, "piecewise(c1, v1, c2, v2, …, otro)", R.string.fn_piecewise, "x = -3; piecewise(x < 0, -x, x^2)", "3"),
+        f("heaviside", GrupoFuncion.LOGICA, "heaviside(x) · heaviside(x, h0)", R.string.fn_heaviside, "heaviside(0)", "0,5"),
+        f("ind", GrupoFuncion.LOGICA, "ind(c)", R.string.fn_ind, "ind(3 > 2)", "1"),
+        f("isclose", GrupoFuncion.LOGICA, "isclose(a, b) · isclose(a, b, rtol, atol)", R.string.fn_isclose, "isclose(0.1 + 0.2, 0.3)", "1"),
+        // fase 21C: teoría de números (enteros exactos hasta 2⁶³ − 1)
+        f("gcd", GrupoFuncion.TEORIA, "gcd(a, b, …)", R.string.fn_gcd, "gcd(12, 18)", "6"),
+        f("lcm", GrupoFuncion.TEORIA, "lcm(a, b, …)", R.string.fn_lcm, "lcm(12, 18)", "36"),
+        f("egcd", GrupoFuncion.TEORIA, "egcd(a, b)", R.string.fn_egcd, "egcd(240, 46)", "[2, -9, 47]"),
+        f("isprime", GrupoFuncion.TEORIA, "isprime(n)", R.string.fn_isprime, "isprime(2^61 - 1)", "1"),
+        f("nextprime", GrupoFuncion.TEORIA, "nextprime(n)", R.string.fn_nextprime, "nextprime(100)", "101"),
+        f("factor", GrupoFuncion.TEORIA, "factor(n)", R.string.fn_factor, "factor(360)", "[[2, 3], [3, 2], [5, 1]]"),
+        f("divisors", GrupoFuncion.TEORIA, "divisors(n)", R.string.fn_divisors, "divisors(12)", "[1, 2, 3, 4, 6, 12]"),
+        f("totient", GrupoFuncion.TEORIA, "totient(n)", R.string.fn_totient, "totient(36)", "12"),
+        f("modpow", GrupoFuncion.TEORIA, "modpow(a, e, m)", R.string.fn_modpow, "modpow(2, 10, 1000)", "24"),
+        f("modinv", GrupoFuncion.TEORIA, "modinv(a, m)", R.string.fn_modinv, "modinv(3, 11)", "4"),
+        f("crt", GrupoFuncion.TEORIA, "crt([r1, r2, …], [m1, m2, …])", R.string.fn_crt, "crt([2, 3, 2], [3, 5, 7])", "23"),
+        f("cf", GrupoFuncion.TEORIA, "cf(x) · cf(x, n)", R.string.fn_cf, "cf(pi, 5)", "[3, 7, 15, 1, 292]"),
+        f("rat", GrupoFuncion.TEORIA, "rat(x) · rat(x, N)", R.string.fn_rat, "rat(0.1 + 0.2)", "0,3"),
+        f("band", GrupoFuncion.BITS, "band(a, b)", R.string.fn_band, "band(12, 10)", "8"),
+        f("bor", GrupoFuncion.BITS, "bor(a, b)", R.string.fn_bor, "bor(12, 10)", "14"),
+        f("bxor", GrupoFuncion.BITS, "bxor(a, b)", R.string.fn_bxor, "bxor(12, 10)", "6"),
+        f("shl", GrupoFuncion.BITS, "shl(a, k)", R.string.fn_shl, "shl(1, 10)", "1024"),
+        f("shr", GrupoFuncion.BITS, "shr(a, k)", R.string.fn_shr, "shr(1024, 3)", "128"),
+        // fase 21D: coma flotante
+        f("ulp", GrupoFuncion.COMA_FLOTANTE, "ulp(x)", R.string.fn_ulp, "ulp(1)", "2,220446049250313E-16"),
+        f("nextup", GrupoFuncion.COMA_FLOTANTE, "nextup(x)", R.string.fn_nextup, "nextup(1)", "1,0000000000000002"),
+        f("nextdown", GrupoFuncion.COMA_FLOTANTE, "nextdown(x)", R.string.fn_nextdown, "nextdown(1)", "0,9999999999999999"),
+        operador("<", "a < b", R.string.fn_op_menor, "3 < 4", "1"),
+        operador("<=", "a <= b · a ≤ b", R.string.fn_op_menor_igual, "4 <= 4", "1"),
+        operador(">", "a > b", R.string.fn_op_mayor, "3 > 4", "0"),
+        operador(">=", "a >= b · a ≥ b", R.string.fn_op_mayor_igual, "3 >= 4", "0"),
+        operador("==", "a == b", R.string.fn_op_igual, "0.1 + 0.2 == 0.3", "0"),
+        operador("!=", "a != b · a ≠ b", R.string.fn_op_distinto, "5 != 120", "1"),
+        operador("and", "c1 and c2", R.string.fn_op_and, "1 < 2 and 3 < 4", "1"),
+        operador("or", "c1 or c2", R.string.fn_op_or, "1 > 2 or 3 < 4", "1"),
+        FuncionLenguaje("not", GrupoFuncion.LOGICA, "not c", R.string.fn_op_not, "not 1 > 2", "1", insertar = "not "),
         // fase 19E: vectores y datos
         f("dot", GrupoFuncion.VECTORES, "dot(u, v)", R.string.fn_dot, "dot([1, 2, 3], [4, 5, 6])", "32"),
         f("cross", GrupoFuncion.VECTORES, "cross(u, v)", R.string.fn_cross, "cross([1, 0, 0], [0, 1, 0])", "[0, 0, 1]"),

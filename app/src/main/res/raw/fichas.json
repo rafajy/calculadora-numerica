@@ -4822,6 +4822,38 @@
    }
   },
   {
+   "metodo": "COMA_FLOTANTE",
+   "idea": "Un double guarda un número con 64 bits: signo, 11 de exponente y 52 de fracción. Casi ningún decimal cabe exacto (0,1 no), cada operación redondea al double más cercano y restar dos números muy parecidos pierde cifras (cancelación).",
+   "formula": "x = (−1)ˢ · 1.f · 2^(e − 1023)  (normales);  x = (−1)ˢ · 0.f · 2^(−1022)  (subnormales)\nfl(a ∘ b) = (a ∘ b)(1 + δ),  |δ| ≤ u = 2⁻⁵³ ≈ 1,1·10⁻¹⁶\nκ(x) = |x · f′(x) / f(x)|: el error relativo de f(x) por redondear x es ≈ κ·u",
+   "hipotesis": [
+    "aritmética IEEE 754 binary64 con redondeo al más cercano",
+    "sin desbordamiento (|x| ≤ 1,8·10³⁰⁸) ni subdesbordamiento por debajo de 2⁻¹⁰⁷⁴"
+   ],
+   "convergencia": "No itera: es exacta en el sentido de IEEE 754. La suma ingenua de n términos acumula un error de hasta n·u·Σ|xᵢ|; la de Neumaier, 2u·Σ|xᵢ| (independiente de n).",
+   "cuando": [
+    "Para entender por qué 0,1 + 0,2 ≠ 0,3 o por qué 1 − cos(1e-8) da 0.",
+    "Para decidir entre dos fórmulas equivalentes: si κ es pequeño y el error grande, la culpa es de la fórmula (reescríbela), no del problema.",
+    "Para sumar muchos términos, una suma compensada (Neumaier) en lugar de la ingenua."
+   ],
+   "referencia": "D. Goldberg, «What every computer scientist should know about floating-point arithmetic», ACM Computing Surveys 23 (1991); N. J. Higham, Accuracy and Stability of Numerical Algorithms, 2.ª ed. (2002), cap. 2 a 4.",
+   "ejemplo": {
+    "modulo": "coma_flotante",
+    "descripcion": "Un millón de veces 0,1: la suma ingenua da 100000,00000133288; Kahan, Neumaier y la suma exacta redondeada dan 100000.",
+    "campos": {
+     "operacion": "SUMA",
+     "termino": "0.1",
+     "n": "1000000"
+    },
+    "esperado": [
+     100000.00000133288,
+     100000.0,
+     100000.0,
+     100000.0
+    ],
+    "tolerancia": 0
+   }
+  },
+  {
    "metodo": "EVALUAR_EXPRESION",
    "idea": "Evalúa una expresión con el analizador propio (árbol sintáctico, sin eval): reales, complejos, matrices y valores exactos que se propagan.",
    "formula": "Texto → análisis léxico → árbol (precedencia, asociatividad, multiplicación implícita) → evaluación",

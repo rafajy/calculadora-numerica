@@ -722,6 +722,10 @@ enum class MetodoId(
     /** Conversión afín entre unidades de una de las 23 magnitudes, en decimal exacto con un solo redondeo final. */
     CONVERSOR_UNIDADES(Area.UNITS, Nivel.SIMPLE),
 
+    // ---------- laboratorio de coma flotante (fase 21D) ----------
+    /** Anatomía IEEE-754 de un double, ulp, sumas compensadas y error de fórmulas equivalentes (módulo «Coma flotante»). */
+    COMA_FLOTANTE(Area.COMUN, Nivel.SIMPLE),
+
     /** Evaluación de una celda del cuaderno (recálculo reactivo por dependencias). */
     CUADERNO(Area.COMUN, Nivel.INTERMEDIO),
 

@@ -111,6 +111,28 @@ class TecladoPropioUiTest {
         regla.onNodeWithTag("salida_estimacion", useUnmergedTree = true).assertTextContains("Gauss", substring = true)
     }
 
+    /**
+     * Fase 21A: el «==» se elige en «Todas f(x)» → «Lógica y a trozos» (se inserta entre espacios), y 0.1 + 0.2 == 0.3 da 0 con «falso» debajo y el
+     * aviso de la coma flotante, que propone isclose.
+     */
+    @Test
+    fun unaComparacionSeEligeEnLogicaYSeLeeComoVerdaderoOFalso() {
+        regla.onNodeWithTag("familia_abc").performClick()
+        for (c in "0.1+0.2") tecla(FamiliaTeclas.ABC, c.toString())
+        regla.onNodeWithTag("familia_todas").performClick()
+        regla.onNodeWithTag("paleta_grupo_logica").performClick()
+        assertTrue("con el grupo Lógica salen if, piecewise y los operadores", existe("paleta_fn_if") && existe("paleta_fn_piecewise") && !existe("paleta_fn_sin"))
+        regla.onNodeWithTag("paleta_fn_==").performScrollTo().performClick()
+        regla.onNodeWithTag("editor_texto").assertTextEquals("0.1+0.2 == ")
+        regla.onNodeWithTag("familia_abc").performClick()
+        for (c in "0.3") tecla(FamiliaTeclas.ABC, c.toString())
+        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.waitUntil(10_000) { existe("salida_logico") }
+        regla.onNodeWithTag("salida_simple").assertTextEquals("0")
+        regla.onNodeWithTag("salida_logico", useUnmergedTree = true).assertTextEquals("falso")
+        regla.onNodeWithTag("salida_aviso_0", useUnmergedTree = true).assertTextContains("isclose", substring = true)
+    }
+
     /** Fase 19D: `gamma` se elige en «Todas f(x)» → «Funciones especiales», y un polo da un error en español, no un número. */
     @Test
     fun lasFuncionesEspecialesSeEligenEnSuGrupoYUnPoloDaUnError() {

@@ -83,6 +83,17 @@ class CalculadoraDisenoTest {
             salidaSimple = Valor.Escalar(0.7468241328124271),
             estimacionSimple = Estimacion(1.1e-16, es.rafael.calcnumerica.core.common.MetodoId.INTEG_GK_ADAPTATIVO),
         ),
+        // fase 21A: una condición con su «falso» y el aviso de la coma flotante debajo
+        EstadoCalculadora(
+            salidaSimple = Valor.Escalar(0.0),
+            notaSimple = es.rafael.calcnumerica.nativa.ui.calculadora.NotaResultado(
+                false,
+                listOf(
+                    "0,30000000000000004 y 0,3 no son iguales en coma flotante (difieren en 5,551115123125783E-17): los decimales como 0,1 no se " +
+                        "guardan exactos en binario. Para comparar con tolerancia usa isclose(a, b)",
+                ),
+            ),
+        ),
     )
 
     private fun cruza(a: DpRect, b: DpRect): Boolean {

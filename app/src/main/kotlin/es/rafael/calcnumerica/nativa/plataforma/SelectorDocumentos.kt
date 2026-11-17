@@ -40,6 +40,15 @@ object Documentos {
         return decodificar(bytes)
     }
 
+    /** El nombre visible del documento elegido (`OpenableColumns.DISPLAY_NAME`), o `null` si el proveedor no lo da. */
+    fun nombre(resolver: ContentResolver, uri: Uri): String? = try {
+        resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null
+        }
+    } catch (e: RuntimeException) {
+        null
+    }
+
     fun escribirTexto(resolver: ContentResolver, uri: Uri, texto: String) = escribirBytes(resolver, uri, texto.toByteArray(Charsets.UTF_8))
 
     /** Escribe [bytes] tal cual (una imagen PNG, por ejemplo) en el documento elegido, sustituyendo lo que hubiera. */

@@ -36,7 +36,18 @@ import kotlinx.coroutines.withContext
 enum class ModoCalculadora { SIMPLE, HISTORIAL }
 
 /** Una línea del historial: la expresión (`null` si es un resultado traído del modo simple) y su resultado `eN` (`null` si no es un resultado, p. ej. definir `f(x)=…`). */
-data class EntradaHistorial(val expresion: String?, val valor: Valor, val k: Int?, val estimacion: Estimacion? = null)
+data class EntradaHistorial(val expresion: String?, val valor: Valor, val k: Int?, val estimacion: Estimacion? = null, val nota: NotaResultado? = null)
+
+/** Fase 21A: si el resultado es una condición (su 1 o 0 se lee como verdadero o falso) y los avisos del cálculo (`0.1 + 0.2 == 0.3`). */
+data class NotaResultado(val logico: Boolean?, val avisos: List<String>) {
+    companion object {
+        fun de(r: Resultado.Exito<Valor>, esLogica: Boolean): NotaResultado? {
+            val logico = if (esLogica) (r.valor as? Valor.Escalar)?.valor?.let { it != 0.0 } else null
+            val avisos = r.avisos.map { it.mensaje }
+            return if (logico == null && avisos.isEmpty()) null else NotaResultado(logico, avisos)
+        }
+    }
+}
 
 /** Fase 19A: el error estimado y el método de un resultado que es un `solve`, `integral` o `deriv`. */
 data class Estimacion(val errorAbsoluto: Double?, val metodo: es.rafael.calcnumerica.core.common.MetodoId) {
@@ -61,6 +72,8 @@ data class EstadoCalculadora(
     val salidaSimple: Valor? = null,
     /** Fase 19A: el error estimado y el método de [salidaSimple], si es un `solve`, `integral` o `deriv`. */
     val estimacionSimple: Estimacion? = null,
+    /** Fase 21A: verdadero/falso y avisos de [salidaSimple]. */
+    val notaSimple: NotaResultado? = null,
     /** Fase 19G: el texto que dio [salidaSimple] (para la comprobación de Monte Carlo); `null` si vino del historial sin expresión. */
     val textoSimple: String? = null,
     /** Fase 19G: la comprobación de Monte Carlo de [salidaSimple] está en marcha. */
@@ -133,7 +146,7 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
                 visto = p.id
                 if (cambio) pendienteSimple = false
                 _estado.update {
-                    if (cambio) it.copy(historial = emptyList(), salidaSimple = null, estimacionSimple = null, textoSimple = null, errorMonteCarlo = null, error = null, ans = null, modoAngulo = p.modoAngulo)
+                    if (cambio) it.copy(historial = emptyList(), salidaSimple = null, estimacionSimple = null, notaSimple = null, textoSimple = null, errorMonteCarlo = null, error = null, ans = null, modoAngulo = p.modoAngulo)
                     else it.copy(modoAngulo = p.modoAngulo)
                 }
             }
@@ -287,6 +300,7 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
                     val ultima = it.historial.lastOrNull()
                     it.copy(
                         modo = nuevo, salidaSimple = ultima?.valor ?: it.salidaSimple, estimacionSimple = if (ultima != null) ultima.estimacion else it.estimacionSimple,
+                        notaSimple = if (ultima != null) ultima.nota else it.notaSimple,
                         textoSimple = if (ultima != null) ultima.expresion else it.textoSimple, errorMonteCarlo = null,
                     )
                 }
@@ -320,6 +334,7 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
             if (resultado is Resultado.Exito) {
                 val valor = resultado.valor
                 val estimacion = Estimacion.de(resultado)
+                val nota = NotaResultado.de(resultado, interprete.esLogica(texto))
                 if (modo == ModoCalculadora.SIMPLE) pendienteSimple = true
                 cambiar(TextoEditable()) // la expresión desaparece (deshacer la recupera)
                 _estado.update {
@@ -327,10 +342,11 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
                         error = null,
                         salidaSimple = if (modo == ModoCalculadora.SIMPLE) valor else it.salidaSimple,
                         estimacionSimple = if (modo == ModoCalculadora.SIMPLE) estimacion else it.estimacionSimple,
+                        notaSimple = if (modo == ModoCalculadora.SIMPLE) nota else it.notaSimple,
                         textoSimple = if (modo == ModoCalculadora.SIMPLE) texto else it.textoSimple,
                         errorMonteCarlo = null,
                         historial = if (modo == ModoCalculadora.HISTORIAL) {
-                            it.historial + EntradaHistorial(texto, valor, if (vista.numero > antes) vista.numero else null, estimacion)
+                            it.historial + EntradaHistorial(texto, valor, if (vista.numero > antes) vista.numero else null, estimacion, nota)
                         } else {
                             it.historial
                         },

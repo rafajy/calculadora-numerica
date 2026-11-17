@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -104,20 +105,33 @@ fun EditorMatriz(
     modifier: Modifier = Modifier,
     /** Una sola columna (un vector b): no se ofrece el contador de columnas. */
     columnasFijas: Boolean = false,
+    /** Fase 21B: importar una matriz de un archivo (CSV o Matrix Market) y exportar esta como CSV. */
+    onImportar: (() -> Unit)? = null,
+    onExportar: (() -> Unit)? = null,
 ) {
     Column(modifier.testTag("${prefijo}_editor"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(titulo, style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Contador(stringResource(R.string.mt_filas), grilla.filas, 1, GrillaMatriz.MAX_LADO, "${prefijo}_filas", { onTamano(it, grilla.columnas) })
-            if (!columnasFijas) Contador(stringResource(R.string.mt_columnas), grilla.columnas, 1, GrillaMatriz.MAX_LADO, "${prefijo}_columnas", { onTamano(grilla.filas, it) })
-        }
-        // cada columna es tan ancha como su texto más largo (entre 64 y 170 dp): un número generado de 17 cifras se ve entero
-        val anchos = List(grilla.columnas) { j -> ((0 until grilla.filas).maxOf { grilla.celda(it, j).length } * 8.6f + 16f).dp.coerceIn(ANCHO_CELDA, 170.dp) }
-        Column(Modifier.horizontalScroll(rememberScrollState()).testTag("${prefijo}_rejilla"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (i in 0 until grilla.filas) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (j in 0 until grilla.columnas) {
-                        CeldaMatriz(grilla.celda(i, j), anchos[j], celdaConError == i to j, "${prefijo}_celda_${i}_$j") { onCelda(i, j, it) }
+        val fija = grilla.fija
+        if (fija != null) {
+            Text(
+                if (grilla.variable != null) stringResource(R.string.mt_solo_lectura_variable, grilla.variable, fija.filas, fija.columnas)
+                else stringResource(R.string.mt_solo_lectura, fija.filas, fija.columnas),
+                style = MaterialTheme.typography.labelMedium, modifier = Modifier.testTag("${prefijo}_solo_lectura"),
+            )
+            MatrizGrandeLectura(fija, "${prefijo}_lectura")
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Contador(stringResource(R.string.mt_filas), grilla.filas, 1, maxOf(GrillaMatriz.MAX_LADO, grilla.filas), "${prefijo}_filas", { onTamano(it, grilla.columnas) })
+                if (!columnasFijas) Contador(stringResource(R.string.mt_columnas), grilla.columnas, 1, GrillaMatriz.MAX_LADO, "${prefijo}_columnas", { onTamano(grilla.filas, it) })
+            }
+            // cada columna es tan ancha como su texto más largo (entre 64 y 170 dp): un número generado de 17 cifras se ve entero
+            val anchos = List(grilla.columnas) { j -> ((0 until grilla.filas).maxOf { grilla.celda(it, j).length } * 8.6f + 16f).dp.coerceIn(ANCHO_CELDA, 170.dp) }
+            Column(Modifier.horizontalScroll(rememberScrollState()).testTag("${prefijo}_rejilla"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (i in 0 until grilla.filas) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for (j in 0 until grilla.columnas) {
+                            CeldaMatriz(grilla.celda(i, j), anchos[j], celdaConError == i to j, "${prefijo}_celda_${i}_$j") { onCelda(i, j, it) }
+                        }
                     }
                 }
             }
@@ -143,6 +157,16 @@ fun EditorMatriz(
             OutlinedButton(onClick = onGuardar, modifier = Modifier.testTag("${prefijo}_guardar"), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) {
                 Text(stringResource(R.string.mt_guardar_matriz), fontSize = 12.sp, maxLines = 1)
             }
+            if (onImportar != null) {
+                OutlinedButton(onClick = onImportar, modifier = Modifier.testTag("${prefijo}_importar"), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) {
+                    Text(stringResource(R.string.mt_importar), fontSize = 12.sp, maxLines = 1)
+                }
+            }
+            if (onExportar != null) {
+                OutlinedButton(onClick = onExportar, modifier = Modifier.testTag("${prefijo}_exportar"), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) {
+                    Text(stringResource(R.string.mt_exportar), fontSize = 12.sp, maxLines = 1)
+                }
+            }
         }
     }
 }
@@ -159,6 +183,28 @@ fun MatrizSoloLectura(m: es.rafael.calcnumerica.core.common.Valor.Matriz, prefij
                     }
                 }
             }
+        }
+    }
+}
+
+/** Alto máximo de la vista de una matriz grande en modo lectura: se desplaza dentro (sin alargar la página). */
+private val ALTO_LECTURA = 260.dp
+
+/**
+ * Una matriz grande (hasta 200×200) en modo lectura (fase 21B): una línea de texto monoespaciado por fila, en una lista perezosa con
+ * desplazamiento vertical propio y horizontal común. Así 40 000 celdas no crean 40 000 elementos de interfaz.
+ */
+@Composable
+fun MatrizGrandeLectura(m: es.rafael.calcnumerica.core.common.Valor.Matriz, prefijo: String, modifier: Modifier = Modifier) {
+    val ancho = 12
+    val horizontal = rememberScrollState()
+    androidx.compose.foundation.lazy.LazyColumn(
+        modifier.fillMaxWidth().heightIn(max = ALTO_LECTURA).border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), RoundedCornerShape(4.dp))
+            .padding(4.dp).horizontalScroll(horizontal).testTag(prefijo),
+    ) {
+        items(m.filas) { i ->
+            val linea = buildString { for (j in 0 until m.columnas) append(m[i, j].conCifras(6).padStart(ancho)) }
+            Text(linea, style = EstiloNumerico.copy(fontSize = 12.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), maxLines = 1, softWrap = false, modifier = Modifier.testTag("${prefijo}_fila_$i"))
         }
     }
 }

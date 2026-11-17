@@ -2290,6 +2290,470 @@ Siete peticiones en siete subfases, unas 10–12 h más la verificación desde c
 
 ---
 
+## Fases 21–28 · Módulos nuevos (pedidos el 2026-11-16, `modulos_nuevos.txt`)
+Son 66 módulos en siete bloques, en el orden del fichero, que ya respeta las dependencias. Antes de empezar cada bloque se detallan aquí sus subfases y se espera tu visto bueno. Cada subfase termina con una verificación desde cero.
+
+**Numeración:** el fichero pide «Fase 20 = bloque A», pero la fase 20 ya la ocupan tus correcciones del mismo día. Todo se corre un número: el bloque A es la **fase 21** y el bloque G, la **fase 27**. Las mejoras opcionales van al final, como **fase 28**. La 19M, que el fichero da por «en curso», se terminó el 2026-11-16.
+
+| Fase | Bloque | Módulos | Horas |
+|---|---|---|---|
+| 21 | A · Rápidas de mucho valor | PH01, PH03, PM01, PM02, PH05, PE01, PM03, PM07, PQ01, PM04, PH04 | 45–57 |
+| 22 | B · Base simbólica | T1, M02, M01, T2 | 24–32 |
+| 23 | C · Espectrales, mecánica y elementos finitos | T3, M15, F01, T5, F09, F08, T4, M18 | 38–49 |
+| 24 | D · Física y biología | F12, F13, B01, T6, B02, B03, T7, B15 | 35–45 |
+| 25 | E · Análisis y cálculo | PH02, PM05, PM06, PM08, PM12, PM09, PM10, PM11, PH06 | 43–53 |
+| 26 | F · Ciencias aplicadas | PB01, PB02, PB03, PF01, PF02, PQ02, PB04, PB05, PB06, PF03, PF04, PF05, PF06, PF07, PQ03, PE02 | 67–83 |
+| 27 | G · Simbólico avanzado y herramientas | PM13, PM14, PM15, PM16, PM17, PM18, PH07, PH08, PH09, PH10 | 62–80 |
+| 28 | Opcionales (menos de 3 h cada una) | funciones especiales extra, Gauss con peso, oscilatorias en [a, ∞), logm y sqrtm, recurrencias lineales, Leontief, «Abrir en…», accesos directos | 15–20 |
+
+Las horas son de programación. La verificación desde cero (unos 90 minutos) se suma a cada subfase.
+
+## Fase 21 · Bloque A: rápidas de mucho valor
+Doce subfases en el orden del fichero: PM04 se parte en dos (21J y 21K). Son unas 45–57 h de trabajo, más la verificación de cada subfase.
+
+**Arquitectura (necesita tu visto bueno):** se añaden a `:core` tres paquetes, todos en Kotlin puro y sin bibliotecas:
+- `numtheory`: teoría de números (21C);
+- `finance`: matemática financiera (21F);
+- `chem`: estequiometría (21I).
+
+Lo demás va en paquetes que ya existen (`expr`, `csv`, `common`, `quad`, `plot`, `linalg`, `stats`).
+
+**Lo que ya existe** (instrucción 7 del fichero):
+- **PH01:** el lenguaje no tiene comparaciones, `if` ni funciones a trozos (solo `sign`, `floor` y otras discontinuas). Hay que hacerlo entero.
+- **PH03:** no se importan matrices; Álgebra dispersa solo admite texto COO y generadores (7B, decisión 5).
+- **PM01:** hay `mod`, `rem`, `nCr`, `nPr` y `fact`, pero no `gcd`, `lcm`, primos ni factorización.
+- **PM02:** existe la suma compensada (`AcumuladorNeumaier`), pero solo se usa por dentro. No hay ninguna pantalla que la enseñe.
+- **PM04:** existen la normal, la t, la χ², la binomial, la Poisson y las incompletas gamma y beta (17C). Faltan las demás distribuciones y todo lo de varias variables.
+- **PH04:** el enlace a la ficha desde cada módulo quedó pendiente en la 14A (decisión 6). El recomendador solo existe en Sistemas (7A).
+
+**Validaciones mínimas:** todas las del fichero son correctas. Las he comprobado a mano:
+- cuota de 421,60 € (r = 0,0025 y n = 360);
+- TIR del 10 % y del 20 % (100u² − 230u + 132 = 0, con u = 1,1 y u = 1,2);
+- área 9/2, volumen π/2 y longitud (8/27)(10^(3/2) − 1);
+- 1 − cos(1e-8) = 0 en IEEE, porque 5·10⁻¹⁷ es menos de media ulp por debajo de 1;
+- 0.1 = 0x3FB999999999999A;
+- las tres reacciones ajustadas y M(H₂O) = 18,015.
+
+Solo `rat(0.1+0.2) = 3/10` depende de una decisión: el denominador máximo por omisión (ver 21C).
+
+### [x] 21A · PH01 · Funciones a trozos y lógica en el lenguaje (3-4 h) — hecha el 2026-11-16
+- **Lenguaje:**
+  - comparaciones `<`, `<=`, `>`, `>=`, `==` y `!=` (también `≤ ≥ ≠`), y `and`, `or`, `not`;
+  - `if(c, a, b)`, `piecewise(c1, v1, c2, v2, …, otro)`, `heaviside(x)` y `ind(c)`, la indicadora: 1 si c se cumple y 0 si no;
+  - `isclose(a, b[, tol])`, la comparación con tolerancia relativa, que por omisión es 1e-9.
+- **Precedencia:** comparaciones > `not` > `and` > `or`, todo por debajo de la aritmética. `a < b < c` es un error con sugerencia: «escribe a < b and b < c».
+- **Compilado:** la función real declara sus saltos (los ceros de cada condición). Los gráficos no unen el salto, y las integrales lo usan como punto especial (4C).
+- **Aviso de coma flotante:** `0.1 + 0.2 == 0.3` da falso con un aviso que explica la coma flotante y propone `isclose`.
+- **Archivos:** `expr/{Lexer,Parser,Ast,Evaluador,CompiladorReal,Analiticidad}.kt`, `expr/FuncionesLogicas.kt` (nuevo), `quad/PuntosEspeciales.kt`, `plot/Asintotas.kt`; tecla y grupo «Lógica» en «Todas f(x)»; sección de la Ayuda.
+- **Pruebas:**
+  - precedencia y errores con posición;
+  - evaluar frente a compilar con 10³ expresiones lógicas aleatorias (R6);
+  - el gráfico de `piecewise(x<1, x, x+2)` no tiene ningún segmento que cruce el salto;
+  - los saltos de `if` anidados;
+  - `5!=120` sigue siendo un error claro y `5! == 120` da verdadero;
+  - escala 1e-8 y 1e8 en el punto de salto.
+- **Referencias:** ∫₀³ heaviside(x − 1) dx = 2 usando el salto; `0.1+0.2 == 0.3` → falso con aviso; `isclose(0.1+0.2, 0.3)` → verdadero; ∫₋₁¹ `piecewise(x<0, -x, x^2)` = 1/2 + 1/3 = 5/6.
+- **APK:** funciones a trozos en la calculadora, los gráficos y los módulos.
+
+**Resultado de la fase 21A**
+- Verificado desde cero: JVM 2217 pruebas en `:core` y 529 en `:app`; lint sin avisos; en dispositivo 391 en API 37 y 391 en API 24 (4 omitidas), sin fallos; flujo completo con R8 6/6 y 6/6 (1 omitida); Basilea 10⁹ en 10,3 s y 10,3 s
+- **Lenguaje** (`expr`):
+  - comparaciones `<`, `<=`, `>`, `>=`, `==` y `!=` (también `≤ ≥ ≠`), que dan 1 o 0;
+  - `and`, `or` y `not`, con cortocircuito: `x > 0 and ln(x) < 1` no evalúa `ln(x)` si x ≤ 0;
+  - funciones nuevas (`FuncionesLogicas`): `if(c, a, b)` y `piecewise(c1, v1, …[, otro])` (solo evalúan la rama elegida), `heaviside(x[, h0])`, `ind(c)` e `isclose(a, b[, rtol[, atol]])` (como `math.isclose` de Python: rtol = 1e-9 y atol = 0 por omisión).
+- **Gramática:** `or` < `and` < `not` < comparación < lo aritmético.
+  - `a < b < c` es un error que propone `a < b and b < c`;
+  - `5!=120` es ambiguo y se dice: «escribe 5! == … o 5 != …»; `5!==120` es el factorial;
+  - `and`, `or` y `not` quedan reservados.
+- **Valores:**
+  - con magnitudes se compara en SI y solo con la misma dimensión;
+  - los complejos admiten `==` y `!=`, pero no se ordenan;
+  - vectores, matrices e incertidumbres dan un error claro.
+- **`0.1 + 0.2 == 0.3`** da 0 con un aviso (`CodigoAviso.COMA_FLOTANTE`) que da los dos números, su diferencia y propone `isclose`. Solo avisa si los números difieren menos de 1e-9 relativo.
+- **Saltos declarados:**
+  - `FuncionReal.tieneSaltos` y `FuncionReal.saltos(a, b)`: los ceros de cada indicador (los dos lados de una comparación restados, el argumento de `heaviside`, una condición que no es comparación), también dentro de funciones de usuario, vistos con su argumento;
+  - se buscan en una malla de 2000 celdas y se refinan por bisección hasta dos doubles contiguos (`Saltos`);
+  - **gráficos:** `MuestreoAdaptativo` muestrea cada tramo por separado, hasta el double contiguo al salto, así que la línea no une el salto aunque sea pequeño frente a la ventana;
+  - **`integral` del lenguaje** (también compilada, dentro de una función): los usa como puntos especiales con Gauss–Kronrod;
+  - **módulo Integrales 1D:** con Gauss–Kronrod adaptativo, Gauss–Kronrod global y tanh-sinh, si no se escriben puntos especiales, el intervalo se parte solo en los saltos y un aviso lo dice.
+- **Calculadora:** debajo del 1 o el 0 de una condición, «verdadero» o «falso», y el aviso de la coma flotante, en el modo simple y en el historial.
+- **«Todas f(x)»:** grupo nuevo «Lógica y a trozos» con las 5 funciones y los 9 operadores (se insertan entre espacios), cada uno con su ejemplo comprobado. Sección nueva de la Ayuda, «Comparaciones, lógica y funciones a trozos», con 8 ejemplos comprobados.
+- **Pruebas nuevas:**
+  - JVM: `LogicaEnLenguajeTest` (11). Cubre:
+    - árboles y precedencia;
+    - errores con posición;
+    - valores, también con magnitudes y complejos;
+    - el aviso y `isclose`;
+    - ramas perezosas;
+    - las dos integrales de referencia, también dentro de funciones y compiladas, con 3 veces menos evaluaciones que sin los saltos;
+    - saltos declarados, en funciones de usuario y con parámetros;
+    - escala 1e-8 y 1e8;
+    - el gráfico sin la vertical del salto, que sin declararlo sí se uniría;
+    - analiticidad;
+    - 1000 expresiones lógicas aleatorias, evaluadas frente a compiladas.
+  - JVM, en otras clases:
+    - `CalculadoraViewModelTest` +1 (verdadero/falso y el aviso);
+    - `IntegralesViewModelTest` +1 (los tres métodos parten solos en x = 1 y avisan; con puntos escritos o con una regla cerrada, no);
+    - `FuncionesLenguajeTest` +1.
+  - En dispositivo:
+    - `TecladoPropioUiTest` +1: «==» desde «Todas f(x)» → Lógica; `0.1+0.2 == 0.3` da 0, «falso» y el aviso;
+    - `CalculadoraDisenoTest`: «falso» y el aviso largo, sin solapes, en los tres tamaños.
+
+**Decisiones y desviaciones de 21A** (si alguna no te vale, se cambia aquí)
+1. **Verdadero y falso son 1 y 0**, como en las calculadoras gráficas, para que `ind` y `x*(x > 0)` funcionen sin tipos nuevos. La calculadora escribe «verdadero» o «falso» en una línea debajo, no junto al número.
+2. **`heaviside(0) = 1/2`**, la convención simétrica de los textos de señales. Con `heaviside(x, h0)` eliges otro valor en el 0.
+3. **`!=` es «distinto de».** Pegado a un número (`5!=120`) es un error que explica las dos lecturas: nada que antes funcionara cambia de significado en silencio.
+4. **Desviación: `not` va por debajo de las comparaciones**, como en Python: `not x < 1` es not (x < 1). El plan decía lo contrario, pero (not x) < 1 no tiene sentido. `2*not 1` es un error que pide paréntesis.
+5. **Sin tecla propia:** la lógica está en «Todas f(x)» → «Lógica y a trozos» y se escribe con el teclado ABC o el de Android, como los métodos de la 19A. Las 12 teclas de cada familia ya están ocupadas; si la quieres en una pestaña, iría como alternativa (⇧) de alguna tecla.
+6. **`piecewise` sin «otro»:** si no se cumple ninguna condición es un error en la calculadora y «no definida» (NaN) en un gráfico o un método, nunca un 0 inventado.
+7. **Saltos que no se declaran:** los de `floor`, `sign`, `mod`… siguen como en la 5A (el muestreo los detecta y los corta). Dos saltos dentro de la misma celda de la malla (1/2000 del intervalo) pueden escaparse, como en «Todas las raíces».
+8. **Partir solo en los saltos** solo con las reglas abiertas adaptativas (Gauss–Kronrod y tanh-sinh): las reglas cerradas ven en el salto el valor de un solo lado (4C, decisión 2).
+
+### [x] 21B · PH03 · Importar y exportar matrices: CSV y Matrix Market (2-3 h) — hecha el 2026-11-17
+- **Formatos:** CSV numérico (con `;` o `,` y coma decimal, como en la 2C) y Matrix Market (`.mtx`): `coordinate` y `array`, `real`/`integer`/`pattern`, `general`/`symmetric`/`skew-symmetric`.
+- **Destino:**
+  - en Matrices y Sistemas, una variable de tipo matriz;
+  - en Álgebra dispersa, CSR directamente, sin pasar por la densa.
+- **Vista previa:** tamaño, nnz, simetría y las primeras filas.
+- **Exportación inversa:** CSV desde Matrices y `.mtx` desde Álgebra dispersa.
+- **Archivos:** `csv/{MatrizCsv,MatrixMarket}.kt`, `sparse/Csr.kt`, `ui/matrices/ImportarMatriz.kt`, `ui/dispersos/*`.
+- **Pruebas:**
+  - ida y vuelta CSV ↔ matriz bit a bit, con 17 dígitos;
+  - un `.mtx` simétrico conserva n, nnz y la simetría;
+  - un archivo mal formado se rechaza con la fila del error;
+  - uno enorme se rechaza antes de leerlo (límite de celdas, R8).
+- **Referencias:** `bcsstk01.mtx` (Harwell-Boeing, en Matrix Market) tiene n = 48 y 224 entradas en el triángulo, 400 en total. Se resuelve con PCG y se recalcula el residuo verdadero.
+- **APK:** importar y exportar matrices con el selector de documentos.
+
+**Resultado de la fase 21B**
+- Verificado desde cero: JVM 2231 pruebas en `:core` y 536 en `:app`; lint sin avisos; en dispositivo 395 en API 37 y 395 en API 24 (4 omitidas), sin fallos; flujo completo con R8 6/6 y 6/6 (1 omitida); Basilea 10⁹ en 10,4 s y 9,8 s
+- **Matriz como CSV** (`csv/MatrizCsv`): con las opciones de la 2C (separador, coma o punto decimal, cabecera, BOM). Se escribe con la representación más corta que recupera cada `double` (17 cifras como mucho, −0 incluido), así que escribir y leer da la matriz **bit a bit**: probado con 63 valores de 1e-300 a 1e300, subnormales y −0, con los dos decimales y con y sin cabecera. El tamaño se mira **antes de interpretar las celdas**: se cuentan las líneas y los campos de la primera.
+- **Matrix Market** (`csv/MatrixMarket`, NIST IR 5935):
+  - `coordinate` y `array`; `real`, `integer` y `pattern`; `general`, `symmetric` y `skew-symmetric`; comentarios y mayúsculas en la cabecera;
+  - se lee a **CSR directamente** (por COO, que suma los repetidos) o a una densa, y se escribe como `coordinate` (por columnas, como el NIST; la simétrica solo con el triángulo inferior) o como `array`;
+  - el tamaño se comprueba con la cabecera, **antes de leer ninguna entrada**: una que anuncia 2·10⁶ entradas se rechaza por eso, no porque falten;
+  - cada error lleva su línea: posición fuera de rango, número que no lo es o infinito, entero con decimales, entradas que faltan o sobran, triángulo superior en una simétrica, diagonal en una antisimétrica, `complex`, `hermitian`, `vector`, simétrica no cuadrada.
+- **Referencia del plan:** `bcsstk01.mtx` (Harwell-Boeing, descargado del NIST a `core/src/test/resources/matrixmarket/`) da n = 48, 224 entradas en el archivo y 400 en total, simétrica. PCG con IC(0) la resuelve con b = A·1, y el error hacia atrás verdadero, recalculado en la prueba con la matriz leída, es ≤ 1e-12. Escrita y vuelta a leer conserva n, nnz, la simetría y cada valor bit a bit.
+- **Matrices y Sistemas:**
+  - cada editor (A, B y x) tiene «Importar…» y «Exportar CSV»;
+  - el diálogo reconoce solo un `.mtx`, en un CSV deja elegir separador, decimal y cabecera, lee en segundo plano y enseña tamaño, no nulos, simetría y la esquina de 5×6, o el error con su fila o línea;
+  - la matriz se guarda como variable y se pone en el editor. Si pasa de 10×10 (hasta 200×200) se ve **en modo lectura**: una lista perezosa con una línea por fila, desplazable dentro de una caja de 260 dp, sin contadores. «Cargar variable» y «Usar como A» admiten ya esas matrices;
+  - con una A grande, b y x se ajustan a sus filas y siguen editables.
+- **Álgebra dispersa:** entrada nueva «Archivo» (un `.mtx` a CSR sin densa, o un CSV de hasta 200×200), con su nombre, tamaño, no nulos y simetría, y botón «Exportar A (.mtx)» para cualquier entrada (simétrica si lo es exactamente).
+- **Pruebas nuevas:**
+  - `:core`: `MatrizCsvTest` 5 y `MatrixMarketTest` 9;
+  - JVM de la app: `ImportarMatrizTest` 3, más 2 en `MatricesViewModelTest` (un sistema de 48×48 importado, guardar y restaurar el formulario) y 2 en `DispersosViewModelTest` (resolver un `.mtx`, exportarlo, y el archivo perdido tras un cierre);
+  - en dispositivo: `ImportarMatrizUiTest` 4 (el diálogo con un `.mtx` y con un CSV mal formado; una matriz de 200×200 en lectura y la entrada «Archivo», en tres tamaños) y la entrada «Archivo» en `DispersosDisenoTest`.
+
+**Decisiones y desviaciones de 21B** (si alguna no te vale, se cambia aquí)
+1. **Límites:** densa hasta 200×200 (40 000 celdas) en Matrices y Sistemas; dispersa hasta 10⁶ entradas en Álgebra dispersa. En una simétrica se cuenta el doble de las escritas, porque se despliegan. El editor por celdas sigue limitado a 10×10.
+2. **Corrección en la 2C:** el detector de CSV elegía la coma como separador cuando todas las celdas llevan coma decimal (`1,5;2,5`: la coma aparece igual en cada línea). Ahora, entre los separadores regulares, gana el que deja más campos numéricos. Las pruebas de la 2C siguen pasando.
+3. **Una matriz grande se recuerda por su variable:** sus 40 000 celdas no caben en el estado guardado del formulario. Tras un cierre de la app se vuelve a leer de esa variable y, si ya no existe o cambió de tamaño, A vuelve a una de ceros editable (nunca se inventa nada). En Álgebra dispersa el archivo se pierde con el cierre y el error dice cuál hay que volver a elegir.
+4. **«Usar como x»** exige ahora tantos elementos como columnas tiene A (antes, como mucho 10).
+5. **Sin cambios en `sparse/Csr.kt`:** COO y CSR ya bastaban. Lo nuevo vive en `csv/` (`MatrizCsv`, `MatrixMarket`) y en `ui/matrices/{ImportarMatriz,DialogoImportarMatriz}.kt`; no hay archivos nuevos en `ui/dispersos/`.
+6. **Un `pattern` guarda 1 en cada posición** (no tiene valores). Un `.mtx` escrito por la app lleva el valor más corto exacto con punto decimal; las simétricas solo si lo son exactamente.
+7. **El selector real no se puede probar en el emulador** (como en la 2C): el recorrido completo con un archivo hay que probarlo en el móvil.
+
+### [x] 21C · PM01 · Teoría de números y aritmética entera (5-6 h) — hecha el 2026-11-17
+- **Paquete nuevo `numtheory`:** `{Euclides,MillerRabin,PollardBrent,Modular,RestoChino,FraccionContinua,Bases}.kt`.
+- **Funciones del lenguaje:**
+  - `gcd`, `lcm` y `egcd(a, b)` → [g, s, t];
+  - `isprime`, `nextprime`, `factor(n)` → matriz de primos y exponentes, y `divisors(n)`;
+  - `totient(n)`, `modpow`, `modinv` y `crt([r…], [m…])`;
+  - `cf(x, n)` (fracción continua) y `rat(x[, N])`;
+  - `band`, `bor`, `bxor`, `shl` y `shr`.
+- **Algoritmos:**
+  - Miller–Rabin con las 7 bases deterministas para n < 2⁶⁴;
+  - rho de Pollard en la variante de Brent, tras la división por tentativa hasta 10⁴;
+  - productos modulares de 128 bits con `Math.multiplyHigh`, que no existe en API 24, así que se escribe a mano.
+- **Módulo «Números enteros» (Simple):**
+  - factorización paso a paso;
+  - Euclides fila a fila;
+  - tabla de convergentes;
+  - conversión de bases de 2 a 36.
+  El texto del módulo admite enteros de cualquier tamaño (`BigInteger`).
+- **Pruebas:**
+  - Miller–Rabin frente a la criba hasta 10⁶;
+  - pseudoprimos fuertes conocidos, como 3215031751 (base 2, 3, 5 y 7);
+  - números de Carmichael;
+  - factorizaciones que se recomponen;
+  - `crt` sin solución cuando los módulos no son coprimos y los restos no son compatibles.
+- **Referencias:**
+  - 600851475143 = 71·839·1471·6857;
+  - 2⁶¹ − 1 es primo;
+  - modinv(3, 11) = 4;
+  - crt → 23;
+  - φ(36) = 12;
+  - √2 = [1; 2, 2, 2…];
+  - los convergentes de π: 22/7, 333/106, 355/113;
+  - rat(pi, 1000) = 355/113;
+  - rat(0.1+0.2) = 3/10.
+- **APK:** las funciones en la familia «Enteros» y el módulo nuevo.
+
+**Decisiones a validar (21C)**
+1. **Enteros exactos hasta 2⁶³ − 1 en la calculadora:**
+   - las funciones aceptan un número si es un entero exacto: con la etiqueta exacta, o un double menor que 2⁵³;
+   - `2^61-1` lleva etiqueta y vale;
+   - `1e19` es un error que lo explica.
+   Los enteros mayores se escriben en el módulo, que trabaja con `BigInteger`.
+2. **`rat(x)` sin N usa N = 10⁶:** da la fracción más simple con denominador ≤ 10⁶, y avisa si la diferencia con x supera 1e-12 relativo.
+3. **`totient` en lugar de `phi`:** `phi` es un nombre de variable habitual y se usa en las coordenadas esféricas (12A).
+
+**Resultado de la fase 21C**
+- Verificado desde cero: JVM 2262 pruebas en `:core` y 544 en `:app`; lint sin avisos; en dispositivo 398 en API 37 y 398 en API 24 (4 omitidas), sin fallos; flujo completo con R8 6/6 y 6/6 (1 omitida); Basilea 10⁹ en 10,4 s y 10,3 s
+- **Paquete `numtheory`** (solo biblioteca estándar; `BigInteger` donde hace falta):
+  - `Modular`: producto, potencia e inverso módulo m ≤ 2⁶³ − 1 sin desbordar. La mitad alta del producto de 128 bits se calcula a mano con mitades de 32 bits (`Math.multiplyHigh` no existe en API 24) y se reduce con **Montgomery** si m es impar. Contrastado con `BigInteger` en 20 000 productos de 128 bits y 16 000 productos y potencias con módulos pares, impares y cerca de 2⁶³.
+  - `MillerRabin`: **determinista hasta 2⁶⁴** con las 7 bases de Sinclair; coincide con la criba de Eratóstenes en los 10⁶ primeros enteros y con `isProbablePrime` en 20 000 aleatorios. Los pseudoprimos fuertes conocidos (2047, 1373653, 25326001, **3215031751**, … 3825123056546413051) y 13 números de Carmichael (con el criterio de Korselt comprobado en la prueba) salen compuestos. Por encima de 2⁶⁴, 24 bases y el veredicto es «primo probable».
+  - `PollardBrent`: división por tentativa hasta 10⁴ y **rho de Pollard en la variante de Brent** (bloques de 128 productos por mcd). **600851475143 = 71·839·1471·6857**; 2⁶³ − 1 = 7²·73·127·337·92737·649657; (2³¹ − 1)²; 3³⁹; semiprimos de dos primos de 31 bits en milisegundos; 3000 aleatorios que se recomponen con factores primos. Con `BigInteger`, paso a paso y cancelable: **2⁶⁷ − 1 = 193707721 · 761838257287** (Cole); lo que no se parte dentro del límite queda como «compuesto sin factorizar», nunca como primo (F7 con un límite pequeño).
+  - `Euclides` (mcd, mcm, Bézout y las filas del extendido), `RestoChino` (generalizado a módulos no coprimos: **crt → 23**, x ≡ 10 (mod 12) y la pareja incompatible señalada), `FraccionContinua` (aritmética exacta sobre el valor racional de x: **√2 = [1; 2, 2, 2…]**, convergentes de π **22/7, 333/106, 355/113**, y la mejor aproximación con denominador acotado, contrastada con la fuerza bruta en 300 casos), `Bases` (2 a 36 y bits) y `EnteroGrande` (enteros escritos como expresión, `2^67 - 1`, con el error en su carácter).
+- **Funciones del lenguaje** (18): `gcd`, `lcm`, `egcd`, `isprime`, `nextprime`, `factor`, `divisors`, `totient`, `modpow`, `modinv`, `crt`, `cf`, `rat`, `band`, `bor`, `bxor`, `shl` y `shr`. Los enteros exactos llevan su etiqueta, así que `nextprime(2^61)` se ve entero aunque pase de 2⁵³ (línea «Exacto»). Referencias: `isprime(2^61-1)` = 1, `modinv(3, 11)` = 4, `totient(36)` = 12, `rat(pi, 1000)` = 355/113 (con aviso de aproximación), `rat(0.1 + 0.2)` = 3/10 exacto (sin aviso). Las escalares se compilan para gráficos y métodos (NaN fuera de los enteros); `factor`, `divisors`, `egcd`, `crt` y `cf` son «de matrices». Con incertidumbre dan un error claro.
+- **Teclado:** familia nueva «Teoría» (13 familias; cada perfil ofrece 12 pestañas, dos filas de 6 llenas) con las 12 funciones principales; con la ⇧, también los bits. En «Enteros», `cf` ocupa el sitio de `sign` (que sigue en Pot/Log). En «Todas f(x)», grupos «Teoría de números» y «Bits», con un ejemplo comprobado de cada función.
+- **Módulo «Números enteros»** (Simple): factorización paso a paso (división, rho con sus iteraciones, Miller–Rabin), Euclides fila a fila con s y t, fracción continua con la tabla de convergentes (exacta con `355/113` o `0.1`; con `pi` se expande el double guardado y se dice) y bases de 2 a 36 (más 2, 8, 10 y 16). Enteros de hasta 10 000 bits escritos como expresión. «Guardar en variable» da la matriz de factores, [g, s, t], la tabla (k, a, p, q) o el entero exacto, y se desactiva con su motivo si algún número pasa de 2⁵³.
+- **Pruebas nuevas:** `:core` `TeoriaNumerosTest` 22 y `EnterosEnLenguajeTest` 9; JVM de la app `EnterosViewModelTest` 8 (más los cambios de `DisposicionTecladoTest`, `NivelesTest` y el catálogo); en dispositivo `EnterosUiTest` 2 y `EnterosDisenoTest` 1 (cuatro formularios, un error y seis resultados, con enteros de cientos de cifras, en tres tamaños).
+
+**Decisiones y desviaciones de 21C** (si alguna no te vale, se cambia aquí)
+1. **Las tres decisiones a validar se aplican tal cual** (enteros exactos hasta 2⁶³ − 1 con etiqueta o ≤ 2⁵³; `rat` con N = 10⁶ y aviso por encima de 1e-12; `totient`).
+2. **Familia «Teoría» en lugar de meterlas en «Enteros»:** las 18 funciones no caben en las 12 teclas de «Enteros», que ya están ocupadas por floor, mod, nCr… La pestaña 12 de cada perfil estaba libre. Sin la ⇧ no hay tecla de bits (están en «Todas f(x)» → Bits).
+3. **`factor(1)` y `factor(0)` son errores** (no hay matriz vacía en el lenguaje); `factor(n)` con n < 0 añade la fila [−1, 1]. `divisors(n)` usa |n|.
+4. **`crt` devuelve solo la x más pequeña ≥ 0**; el módulo combinado sale en el mensaje si x no cabe. Admite módulos no coprimos (teorema de Ore).
+5. **`cf(x)` de un número calculado expande el double guardado**, que es un racional exacto: los primeros términos son los de x y los últimos dependen del redondeo (√2 da 2 durante unos 20 términos). Escrito como literal (`0.1`, `415/93`) usa la etiqueta exacta y es exacto.
+6. **Sin `MetodoId` para el módulo:** no es un método numérico con convergencia sino aritmética exacta; usa su propia salida (sin la tarjeta de resultado ni fichas docentes) y su propio «Guardar en variable».
+7. **Límites del módulo:** enteros de hasta 10 000 bits; la rho con `BigInteger` gasta como mucho 2·10⁶ iteraciones por intento hasta 128 bits (un factor de unos 40 bits); por encima, el presupuesto baja con el cuadrado del tamaño (cada iteración cuesta más), con un mínimo de 20 000: un compuesto de 1000 bits sin factores pequeños acaba en 1-2 s como «sin factorizar» en vez de agotar los 30 s (lo encontró la prueba de diseño). Un factor primo mayor de unos 20 dígitos dentro de un compuesto grande queda «sin factorizar» y se dice; no hay ECM ni criba cuadrática.
+
+### [x] 21D · PM02 · Laboratorio de coma flotante (3-4 h) — hecha el 2026-11-17
+- **Núcleo, `common/ComaFlotante.kt`:**
+  - descomposición IEEE-754: signo, exponente y mantisa, en binario y en hexadecimal;
+  - el decimal exacto del double guardado (`BigDecimal(double)`);
+  - ulp, `nextUp` y `nextDown`;
+  - clasificación de normales, subnormales, ±0, ±∞ y NaN;
+  - suma ingenua, de Kahan y de Neumaier;
+  - condición κ = |x·f′/f| con la derivada de la 4A;
+  - comparar dos fórmulas equivalentes frente a una tercera más exacta que elige el usuario, por ejemplo `2*sin(x/2)^2` frente a `1-cos(x)`.
+- **Funciones nuevas:** `ulp(x)`, `nextup(x)` y `nextdown(x)`.
+- **Módulo «Coma flotante» (Simple):**
+  - los 64 bits coloreados;
+  - el decimal exacto;
+  - el error relativo de cada fórmula;
+  - la gráfica del error en un barrido de x.
+  Tiene cuatro demostraciones: 0.1 + 0.2, cancelación, suma de 10⁶ términos y subnormales.
+- **Pruebas:** bits de casos límite (MIN_VALUE, MAX_VALUE, −0) y escala.
+- **Referencias:**
+  - 0.1 = 0x3FB999999999999A, que vale 0,1000000000000000055511151231257827021181583404541015625;
+  - ulp(1) = 2⁻⁵²;
+  - 1 − cos(1e-8) = 0, mientras que 2·sin²(5e-9) = 5e-17;
+  - la suma ingenua de 10⁶ veces 0.1 da 100000,00000133288 y la compensada da exactamente el double más cercano a 10⁵.
+- **APK:** el módulo, con ficha docente.
+
+**Resultado de la fase 21D**
+- Verificado desde cero: JVM 2269 en :core y 552 en :app; lint sin avisos; 401 en API 37 y 401 en API 24 (4 omitidas); flujo 6/6 y 6/6 (1 omitida); Basilea 10,4 s y 10,1 s
+- **Núcleo** (`common/ComaFlotante.kt`):
+  - anatomía de un double: signo, campo de exponente y exponente sin sesgo, los 52 bits de la fracción, binario, hexadecimal, clase (cero, subnormal, normal, infinito, NaN) y el decimal exacto con `BigDecimal(double)`;
+  - ulp, siguiente y anterior (con `nextUp`, sin `nextDown`) y la distancia en ulps con signo;
+  - suma ingenua, de Kahan y de Neumaier frente a la suma exacta en `BigDecimal`;
+  - comparación de dos fórmulas frente a una referencia en un punto y en un barrido lineal o logarítmico, y κ = |x·f′/f| con la derivada de la 4A (precisión 4).
+- **Referencias del plan:**
+  - 0.1 = 0x3FB999999999999A = 0,1000000000000000055511151231257827021181583404541015625;
+  - ulp(1) = 2⁻⁵²;
+  - 1 − cos(1e-8) = 0 y 2·sin²(5e-9) = 5e-17; en el barrido, 1 − cos x pierde el 100 % por debajo de ~1e-8 y la reescrita se queda en ~1e-16; κ de la referencia ≈ 2 (el problema está bien condicionado: la culpa es de la fórmula);
+  - 10⁶ veces 0.1: ingenua 100000,00000133288; Kahan y Neumaier 100000, el double más cercano a la exacta, 100000,0000000000055511151231257827…;
+  - casos límite: MIN_VALUE (subnormal, 0x0000000000000001, su decimal de 751 cifras contrastado con 1/2¹⁰⁷⁴ calculado aparte), MAX_VALUE ((2⁵³ − 1)·2⁹⁷¹), −0 (0x8000000000000000), infinitos y NaN, y el paso de normal a subnormal en 2⁻¹⁰²²;
+  - escala: el ulp relativo está entre 2⁻⁵³ y 2⁻⁵² de 1e-300 a 1e300, y κ de x² es 2 en 1e-8 y en 1e8.
+- **Funciones nuevas:** `ulp(x)`, `nextup(x)` y `nextdown(x)` (compiladas también para gráficos), en «Todas f(x)» → «Coma flotante».
+- **Módulo «Coma flotante»** (Simple): número (los 64 bits en color —signo rojo, exponente azul, fracción verde—, hexadecimal, clase, exponente, decimal exacto, ulp y vecinos; con un segundo número, la distancia en ulps), fórmulas (valor y error relativo en el punto, κ con su lectura y la gráfica log-log del error con la línea de u) y suma (las tres y la exacta). Las cuatro demostraciones del plan en botones (0.1 + 0.2, cancelación, suma de un millón de términos, subnormales). x admite los 64 bits en hexadecimal (así se ven ±∞ y NaN). «Guardar en variable» del número, de la tabla del barrido o de las cuatro sumas.
+- **Ficha docente** `COMA_FLOTANTE` (idea, fórmulas de la representación y del redondeo, κ, cuándo usar cada cosa, Goldberg 1991 y Higham 2002), con el ejemplo del millón de sumas ejecutado por el propio módulo.
+- **Pruebas nuevas:** `:core` `ComaFlotanteTest` 7; JVM de la app `ComaFlotanteViewModelTest` 8 (más el catálogo, los niveles y la ficha); en dispositivo `ComaFlotanteUiTest` 2 (las cuatro demostraciones y el hexadecimal guardado en una variable) y `ComaFlotanteDisenoTest` 1 (tres formularios, un error y cinco resultados, en tres tamaños).
+
+**Decisiones y desviaciones de 21D** (si alguna no te vale, se cambia aquí)
+1. **Las expresiones se evalúan en IEEE puro**, como en los métodos: `0.1 + 0.2` es 0,30000000000000004 aquí aunque en la calculadora lleve la etiqueta exacta 3/10. El laboratorio es justo para ver eso.
+2. **La referencia de las fórmulas también es un double:** no hay aritmética de más precisión en la app; por eso la elige el usuario (un desarrollo en serie donde la fórmula ingenua cancela). κ se calcula sobre la referencia.
+3. **En la gráfica logarítmica un error 0 se dibuja en 10⁻¹⁷** (la leyenda lo dice), para que la curva no se corte cada vez que la fórmula acierta exacta.
+4. **La distancia en ulps lleva signo** (de x a y); la pantalla muestra su valor absoluto.
+5. **La suma exacta** reutiliza el `BigDecimal` del término anterior si se repite (10⁶ veces 0.1 en ~0,1 s); el máximo es 10⁷ términos. Un término que no es finito detiene la suma con su k (nunca da un total).
+6. **`MetodoId.COMA_FLOTANTE`** existe solo para la ficha docente (nivel Simple, sin menú); el módulo no usa la tarjeta de resultado.
+7. **Corrección de la 21A descubierta al verificar:** los cuatro niveles de precedencia lógica (`or`, `and`, `not`, comparación) añadían un marco de pila por nivel de paréntesis, y en ART (API 37, en frío) solo cabían 166-174 de los 200 niveles prometidos en 1 MB: `CoreEnDispositivoTest` daba «Error interno: desbordamiento de pila» (controlado, sin caída). Los niveles cortos entre `expresion` y `suma` van ahora `inline` y `not` es un bucle: 7 marcos por nivel (8 antes de la 21A), y los 199 niveles caben ya en 512 KB. La sintaxis no cambia.
+8. **Prueba de flujo de Basilea:** con «Números enteros» y «Coma flotante» el catálogo Avanzado es más largo y el desplazamiento de UiAutomator no siempre llegaba a «Diagnóstico» (el último) en API 37; la prueba lo busca ahora con el buscador del catálogo.
+9. **La prueba de tiempo de la 21C** (compuesto de 1000 bits) mide ahora tiempo de CPU del hilo y no de reloj: con la máquina cargada llegó a 13 s de reloj frente a ~2 s de CPU.
+
+### [ ] 21E · PH05 · Autoverificación en el propio móvil (2-3 h)
+- **Batería en `:core`:** `common/BateriaReferencias.kt`. Es la única fuente: la usan `CoreEnDispositivoTest` y la app, así que el recuento coincide por construcción. Contiene:
+  - las referencias de mpmath y de la bibliografía que ya usa la prueba;
+  - los ejemplos ejecutables de todas las fichas (14A).
+- **Interfaz:**
+  - botón «Comprobar este móvil» en Ajustes, que abre la pantalla en el módulo Diagnóstico;
+  - el trabajo es cancelable y muestra el progreso;
+  - el resultado es «N de N correctas en este móvil», o la lista de discrepancias en ulp;
+  - se puede exportar a PDF (13C).
+- **Pruebas:**
+  - la app y `CoreEnDispositivoTest` dan el mismo recuento en los dos emuladores;
+  - una mutación (una tolerancia alterada en la prueba) hace fallar exactamente ese caso;
+  - la cancelación tarda menos de 500 ms.
+- **APK:** autoverificación en Ajustes.
+
+### [ ] 21F · PE01 · Matemática financiera (5-6 h)
+- **Paquete nuevo `finance`:** `{Capitalizacion,Rentas,Amortizacion,VanTir,Bonos}.kt`.
+- **Capitalización:**
+  - simple, compuesta y continua;
+  - conversión entre tipo nominal, efectivo y TAE;
+  - rentas pospagables y prepagables.
+- **Amortización:**
+  - sistemas francés (cuota constante), alemán (amortización constante) y americano;
+  - redondeo al céntimo de cada cuota, con la última cuota ajustada para que el capital pendiente quede exactamente en 0.
+- **VAN y TIR:**
+  - la TIR busca todas las raíces del VAN con «Todas las raíces» (3B) en (−99 %, 1000 %];
+  - la regla de signos de Descartes avisa del número máximo de TIR;
+  - si no hay ninguna, lo dice.
+- **Bonos:** precio, rendimiento, duración de Macaulay y modificada, y convexidad.
+- **Módulo «Finanzas» (Simple):**
+  - cuota y cuadro de amortización (CSV y PDF);
+  - gráfica del capital pendiente;
+  - TAE;
+  - VAN con todas las TIR.
+- **Pruebas:**
+  - el cuadro suma exactamente el capital;
+  - el VAN en cada TIR es menor que 1e-9·Σ|flujos|;
+  - escala de los importes (1e-8 y 1e8).
+- **Referencias:**
+  - 100 000 € a 30 años al 3 % nominal mensual: cuota de 421,60 €;
+  - (−100, 110): TIR del 10 %;
+  - (−100, 230, −132): 10 % y 20 %;
+  - la duración de un bono cupón cero es su vencimiento;
+  - un bono a la par tiene un rendimiento igual al cupón.
+- **APK:** el módulo nuevo.
+
+**Decisiones a validar (21F)**
+1. **Tipos:** se introduce el nominal anual (TIN) o la TAE y la periodicidad, y se muestran los dos. La TAE se calcula con la fórmula de la Circular 5/2012 del Banco de España, pero solo con los flujos que escribes: sin comisiones ni seguros salvo que los añadas como flujos.
+2. **Importes en euros**, con dos decimales, sin selector de moneda.
+
+### [ ] 21G · PM03 · Aplicaciones de la integral y geometría de curvas (4-5 h)
+- **Núcleo:** `quad/AplicacionesIntegral.kt` y `plot/{SolidoRevolucion,SumasRiemann}.kt`.
+- **Cálculos:**
+  - área entre curvas, con los cortes automáticos del explorador (5B) y la integral de |f − g| partida en los cortes;
+  - volúmenes de revolución por discos, arandelas y capas, alrededor de un eje horizontal o vertical cualquiera;
+  - longitud de arco;
+  - curvatura y círculo osculador;
+  - centroide de una región.
+  Funciona con curvas cartesianas, paramétricas y polares. Las integrales usan Gauss–Kronrod global y dan su error estimado.
+- **Sumas de Riemann:** izquierda, derecha, punto medio y trapecios, dibujadas, con n deslizable.
+- **Módulo «Aplicaciones de la integral» (Simple):**
+  - el valor y su error;
+  - la región sombreada;
+  - el sólido en 3D;
+  - la integral planteada escrita, por ejemplo «V = π ∫₀¹ (√x)² dx».
+- **Pruebas:** el orden de cada suma de Riemann (pendiente log-log), la escala y los cortes tangentes.
+- **Referencias:**
+  - el área entre x² y x + 2 es 9/2;
+  - el volumen de √x en [0, 1] alrededor del eje x es π/2;
+  - la longitud de x^(3/2) en [0, 4] es (8/27)(10^(3/2) − 1);
+  - la curvatura de una circunferencia de radio R es 1/R;
+  - el centroide de un semicírculo está en y = 4R/(3π);
+  - el volumen por capas de y = x² en [0, 1] alrededor del eje y es π/2.
+- **APK:** el módulo nuevo.
+
+**Decisiones a validar (21G)**
+1. **El sólido se dibuja en el propio módulo**, con una malla paramétrica mínima que reutiliza la proyección y el orden de pintor de la 12B. Las superficies paramétricas en el módulo Gráficos 3D llegan con PH07 (fase 27).
+
+### [ ] 21H · PM07 · Álgebra lineal exacta y Gauss–Jordan paso a paso (5-6 h)
+- **Núcleo, en `linalg`:** `{Racional,MatrizRacional,GaussJordanExacto,SolucionGeneral,GramSchmidtLab}.kt`.
+  - **Aritmética:** racionales con `BigInteger`, siempre reducidos. Los decimales cortos se convierten de forma exacta: «0.25» es 1/4, porque se lee el texto y no el double.
+  - **Forma escalonada reducida:** cada operación elemental queda anotada (Fᵢ ↔ Fⱼ, Fᵢ ← k·Fᵢ, Fᵢ ← Fᵢ − (2/3)Fⱼ).
+  - **Cálculos exactos:** rango, núcleo, imagen e inversa, y la solución general paramétrica de un sistema.
+  - **Clasificación:** compatible determinado, indeterminado con k parámetros o incompatible, sin tolerancias.
+  - **Laboratorio:** Gram–Schmidt clásico frente a modificado, en coma flotante, con ‖QᵀQ − I‖.
+- **Módulo «Álgebra exacta» (Simple):** pasos navegables (|◀ ◀ ▶ ▶|), matrices con fracciones, solución paramétrica y PDF de los pasos.
+- **Pruebas:**
+  - A·A⁻¹ = I exacta con 50 matrices enteras aleatorias;
+  - el número de pasos está acotado;
+  - un límite de tamaño de los coeficientes (dígitos) da un error tipado, nunca un bloqueo.
+- **Referencias:**
+  - la inversa exacta de Hilbert 4 (la del fichero);
+  - el núcleo de [[1,2,3],[4,5,6],[7,8,9]] es ⟨(1, −2, 1)⟩;
+  - x + y = 1, x + y = 2 es incompatible;
+  - con la matriz de Läuchli (ε = 1e-8), el clásico tiene ‖QᵀQ − I‖ ≈ 0,5 y el modificado ≈ 1e-8 (Björck, 1967).
+- **APK:** el módulo nuevo; se le puede pasar una matriz desde Matrices.
+
+**Decisiones a validar (21H)**
+1. **Tamaño:** hasta 8×8 con pasos y hasta 20×20 sin ellos. Los números se muestran como fracciones, con 40 cifras como máximo antes de abreviar.
+
+### [ ] 21I · PQ01 · Estequiometría (4-5 h)
+- **Paquete nuevo `chem`:** `{Formula,TablaPeriodica,AjusteReaccion,Estequiometria}.kt`.
+- **Lectura de fórmulas:** paréntesis, corchetes e hidratos (`CuSO4·5H2O` o `CuSO4*5H2O`). Con cargas (`Fe+3`, `e-`), la carga se ajusta como un elemento más.
+- **Ajuste:**
+  1. la matriz de elementos por especie;
+  2. su núcleo racional exacto (21H);
+  3. la reducción a los enteros mínimos.
+  Si el núcleo tiene dimensión mayor que 1, lo dice y no elige un ajuste en silencio.
+- **Masas:** pesos atómicos estándar de IUPAC (abreviados, 2021), masa molar y reactivo limitante. Con el rendimiento, la tabla de moles y gramos.
+- **Módulo «Estequiometría» (Simple).**
+- **Pruebas:** fórmulas mal escritas con la posición del error; elementos desconocidos; una reacción imposible (núcleo 0).
+- **Referencias:**
+  - C₃H₈ + 5 O₂ → 3 CO₂ + 4 H₂O;
+  - 4 Fe + 3 O₂ → 2 Fe₂O₃;
+  - 2 KMnO₄ + 16 HCl → 2 KCl + 2 MnCl₂ + 8 H₂O + 5 Cl₂;
+  - M(H₂O) = 18,015 g/mol;
+  - H₂ + O₂ + H₂O₂ + H₂O tiene un núcleo de dimensión 2, sin ajuste único.
+- **APK:** el módulo nuevo.
+
+**Decisiones a validar (21I)**
+1. **Masas atómicas:** el valor convencional de IUPAC, con 3 decimales. Por ejemplo, H = 1,008 y C = 12,011.
+2. **Elementos:** del 1 al 103. A partir del 104 no hay masa estándar útil.
+
+### [ ] 21J · PM04 (1/2) · Regresión múltiple, correlación y ANOVA (4-5 h)
+- **Núcleo, en `stats`:** `{RegresionMultiple,Correlacion,Anova}.kt`.
+  - **Regresión lineal múltiple** por QR con pivoteo (6A): coeficientes, errores estándar, t y p, F global, R² y R² ajustado, VIF y residuos.
+  - **Correlación** de Pearson, Spearman y Kendall (τ-b) con su valor p.
+  - **ANOVA de un factor**, con la tabla completa.
+  - La conclusión en palabras, como en la 17C.
+- **Interfaz:** en Estadística, una pestaña nueva «Varias variables» con una tabla CSV, la columna respuesta, las predictoras y los grupos. Muestra la tabla de coeficientes, la de ANOVA y la gráfica de residuos.
+- **Pruebas:** la Pearson de datos exactamente lineales es 1; los predictores colineales dan un aviso, y nunca coeficientes absurdos sin aviso; escala.
+- **Referencias:**
+  - Longley de NIST StRD: coeficientes y errores estándar certificados, con al menos 7 cifras;
+  - ANOVA de NIST: SiRstv, AtmWtAg y SmLs01–03, y SmLs07–09 como prueba de rigidez numérica;
+  - las p de Spearman y Kendall en ejemplos de Conover (1999).
+- **APK:** la pestaña nueva.
+
+### [ ] 21K · PM04 (2/2) · No paramétricos, bootstrap, distribuciones y Q–Q (4-5 h)
+- **Núcleo, en `stats`:** `{NoParametricos,Bootstrap,DistribucionesMas,GraficoQQ}.kt`.
+  - **Contrastes:** Mann–Whitney, Wilcoxon de rangos con signo y Kruskal–Wallis. Hasta n = 20 la p es exacta; por encima, aproximada con corrección por empates.
+  - **Bootstrap** con semilla (19F), con intervalos percentil y BCa.
+  - **Distribuciones nuevas:** uniforme, exponencial, gamma, beta, F, lognormal, Weibull, geométrica, hipergeométrica y binomial negativa. Cada una con pdf, cdf e inversa, en el lenguaje y en el módulo.
+  - **Gráfico Q–Q** contra cualquier distribución.
+- **Pruebas:**
+  - el bootstrap se reproduce con la semilla;
+  - inversa(cdf(x)) = x;
+  - los valores extremos de los parámetros.
+- **Referencias:**
+  - cuantiles de F y de las demás distribuciones nuevas frente a mpmath, con 1e-11 relativo;
+  - p exactas de Mann–Whitney y Wilcoxon en las tablas de Hollander y Wolfe (2014), comprobadas por enumeración en el script de referencia;
+  - Kruskal–Wallis en el ejemplo de Conover.
+- **APK:** Estadística completa; las funciones nuevas en «Todas f(x)».
+
+**Decisiones a validar (21K)**
+1. **Nombres de las funciones:** el patrón de la 17C, `<dist>pdf`, `<dist>cdf` y `<dist>inv`. Por ejemplo, `fcdf(x, d1, d2)`, `gammainv(p, k, θ)` y `weibullcdf(x, k, λ)`.
+2. **Nivel Intermedio** para la pestaña «Varias variables» y los contrastes. Las distribuciones nuevas del lenguaje son de nivel Simple.
+
+### [ ] 21L · PH04 · Ficha desde cada módulo y asistente «¿qué método uso?» (4-5 h)
+- **Enlace «Ficha del método»:** junto al selector de método de cada módulo. Abre la ficha docente del método elegido.
+- **Asistente** en Raíces, Integrales, EDO y Optimización:
+  - **preguntas:** de 3 a 5 por área (¿hay cambio de signo?, ¿oscila?, ¿es rígida?, ¿tiene derivada?);
+  - **sondeos baratos del problema ya escrito**, con el detector de esquinas y singularidades (4A), el de rigidez (10B) y el muestreo de signos;
+  - **resultado:** el método recomendado y su motivo, las alternativas, el botón «Usar este método» y el enlace a su ficha.
+- **Archivos:** `core/…/common/Asistente.kt` (el árbol de decisión y los sondeos), `ui/componentes/{EnlaceFicha,AsistenteMetodo}.kt` y los cuatro formularios.
+- **Pruebas:**
+  - cada hoja del árbol lleva a un `MetodoId` del nivel actual;
+  - cada recomendación, ejecutada, resuelve su ejemplo;
+  - los sondeos son cancelables.
+- **Referencias:**
+  - ∫₀¹ 1/√x → tanh-sinh;
+  - la rígida de la 10B → un implícito;
+  - x² sin cambio de signo → Newton o secante;
+  - Rosenbrock → BFGS.
+- **APK:** fichas a un toque y asistente en las cuatro áreas.
+
+**Decisiones a validar (21L)**
+1. **El asistente respeta el nivel de uso:** nunca recomienda un método que no se ve en el nivel actual. Si el mejor es de un nivel superior, lo nombra como alternativa y explica cómo activarlo.
+
+---
+
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
 |---|---|---|

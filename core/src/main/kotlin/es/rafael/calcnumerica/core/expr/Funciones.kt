@@ -36,7 +36,8 @@ internal object Funciones {
     fun nombres(): Set<String> = tabla.keys
 
     /** Las funciones añadidas en las fases 17 y 19, además de las 46 de SPEC §3. */
-    val AMPLIACIONES: Set<String> get() = FuncionesPolinomios.NOMBRES + FuncionesEstadistica.NOMBRES + FuncionesSeries.NOMBRES + FuncionesMetodos.NOMBRES + FuncionesEspeciales.NOMBRES + FuncionesVectores.NOMBRES + FuncionesAleatorias.NOMBRES + FuncionesIncertidumbre.NOMBRES
+    val AMPLIACIONES: Set<String> get() = FuncionesPolinomios.NOMBRES + FuncionesEstadistica.NOMBRES + FuncionesSeries.NOMBRES + FuncionesMetodos.NOMBRES + FuncionesEspeciales.NOMBRES + FuncionesVectores.NOMBRES + FuncionesAleatorias.NOMBRES + FuncionesIncertidumbre.NOMBRES +
+        FuncionesLogicas.NOMBRES + FuncionesEnteras.NOMBRES + FuncionesComaFlotante.NOMBRES
 
     private fun plural(k: Int) = if (k == 1) "1 argumento" else "$k argumentos"
 
@@ -498,6 +499,12 @@ internal object Funciones {
         FuncionesVectores.anadir(m)
         FuncionesAleatorias.anadir(m)
         FuncionesIncertidumbre.anadir(m)
+        // fase 21A: funciones a trozos y lógica
+        FuncionesLogicas.anadir(m)
+        // fase 21C: teoría de números y aritmética entera
+        FuncionesEnteras.anadir(m)
+        // fase 21D: ulp, nextup y nextdown
+        FuncionesComaFlotante.anadir(m)
         return m
     }
 }

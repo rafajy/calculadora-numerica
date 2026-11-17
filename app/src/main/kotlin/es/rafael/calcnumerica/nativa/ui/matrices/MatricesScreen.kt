@@ -66,6 +66,14 @@ import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
 import es.rafael.calcnumerica.nativa.ui.nombreRes
 import es.rafael.calcnumerica.nativa.ui.raices.Motivo
 import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
+import es.rafael.calcnumerica.nativa.plataforma.ArchivoNoLegible
+import es.rafael.calcnumerica.nativa.plataforma.Documentos
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Los tipos de archivo que ofrece el selector al importar una matriz: CSV y Matrix Market (que no tiene tipo MIME propio). */
+internal val TIPOS_MATRIZ = arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/vnd.ms-excel", "application/octet-stream", "*/*")
 
 /** Módulo «Álgebra +» (SPEC §9, nivel Avanzado): espacios fundamentales, proyección, mínimos cuadrados de norma mínima, perturbación, comparación, mapa de calor y patrón. */
 @Composable
@@ -101,7 +109,43 @@ fun MatricesScreen(
     var generando by remember { mutableStateOf<Destino?>(null) }
     var guardando by remember { mutableStateOf<Destino?>(null) }
     var aviso by remember { mutableStateOf<String?>(null) }
+    // fase 21B: importar (CSV o Matrix Market) en A, B o x, y exportar como CSV
+    val resolver = androidx.compose.ui.platform.LocalContext.current.contentResolver
+    val ambito = androidx.compose.runtime.rememberCoroutineScope()
+    var importandoEn by remember { mutableStateOf<Destino?>(null) }
+    var textoImportado by remember { mutableStateOf<String?>(null) }
+    var exportandoDe by remember { mutableStateOf<Pair<Destino, Valor.Matriz>?>(null) }
+    var csvAEscribir by remember { mutableStateOf<String?>(null) }
+    val abrir = es.rafael.calcnumerica.nativa.plataforma.rememberAbrirDocumento(TIPOS_MATRIZ) { uri ->
+        if (uri == null) importandoEn = null
+        else ambito.launch {
+            try {
+                textoImportado = withContext(Dispatchers.IO) { Documentos.leerTexto(resolver, uri) }
+            } catch (ex: ArchivoNoLegible) {
+                aviso = ex.message
+                importandoEn = null
+            }
+        }
+    }
+    val crear = es.rafael.calcnumerica.nativa.plataforma.rememberCrearDocumento("text/csv") { uri ->
+        val texto = csvAEscribir
+        csvAEscribir = null
+        if (uri != null && texto != null) {
+            ambito.launch {
+                try {
+                    withContext(Dispatchers.IO) { Documentos.escribirTexto(resolver, uri, texto) }
+                } catch (ex: ArchivoNoLegible) {
+                    aviso = ex.message
+                }
+            }
+        }
+    }
     MatricesContenido(
+        onImportar = { d -> importandoEn = d; abrir() },
+        onExportar = { d ->
+            val (m, motivo) = viewModel.matrizDe(d)
+            if (m != null) exportandoDe = d to m else aviso = motivo
+        },
         estado = estado,
         variables = viewModel.variablesMatriz(),
         onEntrada = viewModel::cambiar,
@@ -124,6 +168,29 @@ fun MatricesScreen(
     )
     generando?.let { d ->
         DialogoGenerador(d, onGenerar = { p -> viewModel.generar(d, p).also { error -> if (error == null) { generando = null; aviso = null } } }, onCerrar = { generando = null })
+    }
+    val destinoImportacion = importandoEn
+    val texto = textoImportado
+    if (destinoImportacion != null && texto != null) {
+        DialogoImportarMatriz(
+            texto = texto, dispersa = false, sugerencia = viewModel.nombreSugerido(),
+            onAceptar = { leida, nombre, alTerminar ->
+                val m = (leida as MatrizLeida.Densa).matriz
+                viewModel.guardarComoVariable(nombre, m) { error ->
+                    if (error != null) alTerminar(error.mensaje) else { aviso = viewModel.cargarMatriz(destinoImportacion, m, nombre); alTerminar(null) }
+                }
+            },
+            onCerrar = { importandoEn = null; textoImportado = null },
+        )
+    }
+    exportandoDe?.let { (d, m) ->
+        es.rafael.calcnumerica.nativa.ui.csv.DialogoExportarCsv(
+            onExportar = { opciones, bom ->
+                csvAEscribir = es.rafael.calcnumerica.core.csv.MatrizCsv.escribir(m, opciones, bom)
+                crear(if (d == Destino.C) "x.csv" else "${d.name}.csv")
+            },
+            onCerrar = { exportandoDe = null },
+        )
     }
     guardando?.let { d ->
         DialogoGuardarVariable(
@@ -157,6 +224,8 @@ fun MatricesContenido(
     titulo: Int = R.string.mt_titulo,
     etiqueta: String = "pantalla_matrices",
     onNoLineales: (() -> Unit)? = null,
+    onImportar: (Destino) -> Unit = {},
+    onExportar: (Destino) -> Unit = {},
 ) {
     val e = estado.entrada
     val usa = e.operacion.parametros
@@ -177,6 +246,7 @@ fun MatricesContenido(
                 variables = variables,
                 onCelda = { i, j, t -> onCelda(Destino.A, i, j, t) }, onTamano = { f, c -> onTamano(Destino.A, f, c) },
                 onGenerar = { onGenerar(Destino.A) }, onCargar = { onCargar(Destino.A, it) }, onGuardar = { onGuardar(Destino.A) },
+                onImportar = { onImportar(Destino.A) }, onExportar = { onExportar(Destino.A) },
             )
             if (ParametroId.MATRIZ_B in usa || ParametroId.VECTOR_B in usa) {
                 val vector = ParametroId.VECTOR_B in usa
@@ -186,6 +256,7 @@ fun MatricesContenido(
                     variables = variables,
                     onCelda = { i, j, t -> onCelda(Destino.B, i, j, t) }, onTamano = { f, c -> onTamano(Destino.B, f, c) },
                     onGenerar = { onGenerar(Destino.B) }, onCargar = { onCargar(Destino.B, it) }, onGuardar = { onGuardar(Destino.B) },
+                onImportar = { onImportar(Destino.B) }, onExportar = { onExportar(Destino.B) },
                 )
             } else if (ParametroId.VARIABLE_FUENTE !in usa) {
                 Text(stringResource(R.string.mt_solo_a), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("mt_solo_a"))
@@ -197,6 +268,7 @@ fun MatricesContenido(
                     variables = variables,
                     onCelda = { i, j, t -> onCelda(Destino.C, i, j, t) }, onTamano = { f, c -> onTamano(Destino.C, f, c) },
                     onGenerar = { onGenerar(Destino.C) }, onCargar = { onCargar(Destino.C, it) }, onGuardar = { onGuardar(Destino.C) },
+                onImportar = { onImportar(Destino.C) }, onExportar = { onExportar(Destino.C) },
                 )
             }
             if (ParametroId.VARIABLE_FUENTE in usa) {

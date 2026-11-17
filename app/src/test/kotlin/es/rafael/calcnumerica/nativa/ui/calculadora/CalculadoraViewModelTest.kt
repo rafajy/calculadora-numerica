@@ -534,4 +534,22 @@ class CalculadoraViewModelTest {
         val e = vm.calcularYEsperar()
         assertTrue("dominio" in assertIs<es.rafael.calcnumerica.core.common.Resultado.Fallo>(e.error!!.resultado).error.mensaje)
     }
+
+    @Test
+    fun `una condicion se lee como verdadero o falso y el doble igual avisa de la coma flotante`() = runBlocking {
+        // fase 21A
+        val vm = CalculadoraViewModel()
+        val e = vm.escribirYCalcular("0.1 + 0.2 == 0.3")
+        assertEquals(0.0, numero(e.salidaSimple), 0.0)
+        assertEquals(false, e.notaSimple?.logico)
+        assertTrue(e.notaSimple!!.avisos.single().contains("isclose"))
+        val v = vm.escribirYCalcular("isclose(0.1 + 0.2, 0.3)")
+        assertEquals(true, v.notaSimple?.logico)
+        assertTrue(v.notaSimple!!.avisos.isEmpty())
+        // un número que no es una condición no lleva nota
+        assertNull(vm.escribirYCalcular("if(2 > 1, 10, 20)").notaSimple)
+        vm.cambiarModo(ModoCalculadora.HISTORIAL)
+        val h = vm.escribirYCalcular("3 < 4 and 2 > 1")
+        assertEquals(true, h.historial.last().nota?.logico)
+    }
 }

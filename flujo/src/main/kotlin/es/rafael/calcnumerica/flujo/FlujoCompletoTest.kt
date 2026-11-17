@@ -175,6 +175,8 @@ class FlujoCompletoTest {
     fun laSumaDeBasileaDeMilMillonesDeTerminosSeMide() {
         pulsar("boton_modulos")
         pulsar("nivel_avanzado")
+        // Diagnóstico es el último del catálogo y, con la lista más larga, el desplazamiento de UiAutomator no siempre llega: se busca
+        escribir("cat_buscar", "Diagnóstico")
         pulsar("modulo_diagnostico")
         val inicio = System.nanoTime()
         pulsar("boton_1e9")

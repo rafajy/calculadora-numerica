@@ -62,16 +62,71 @@ import es.rafael.calcnumerica.nativa.ui.raices.Motivo
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 import java.util.Locale
+import es.rafael.calcnumerica.nativa.plataforma.ArchivoNoLegible
+import es.rafael.calcnumerica.nativa.plataforma.Documentos
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** «Álgebra dispersa» (SPEC §10, nivel Avanzado): sistemas A·x = b con matrices en CSR, métodos de Krylov y precondicionadores. */
 @Composable
 fun DispersosScreen(onVolver: () -> Unit, viewModel: DispersosViewModel = viewModelConSesion { DispersosViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.DISPERSOS, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    // fase 21B: importar A de un archivo (Matrix Market o CSV) y exportarla como .mtx
+    val resolver = androidx.compose.ui.platform.LocalContext.current.contentResolver
+    val ambito = androidx.compose.runtime.rememberCoroutineScope()
+    var leido by remember { mutableStateOf<Pair<String, String>?>(null) } // (nombre del archivo, texto)
+    var aviso by remember { mutableStateOf<String?>(null) }
+    var mtxAEscribir by remember { mutableStateOf<String?>(null) }
+    val abrir = es.rafael.calcnumerica.nativa.plataforma.rememberAbrirDocumento(es.rafael.calcnumerica.nativa.ui.matrices.TIPOS_MATRIZ) { uri ->
+        if (uri != null) ambito.launch {
+            try {
+                val (nombre, texto) = withContext(Dispatchers.IO) { (Documentos.nombre(resolver, uri) ?: "matriz") to Documentos.leerTexto(resolver, uri) }
+                aviso = null
+                leido = nombre to texto
+            } catch (ex: ArchivoNoLegible) {
+                aviso = ex.message
+            }
+        }
+    }
+    val crear = es.rafael.calcnumerica.nativa.plataforma.rememberCrearDocumento("application/octet-stream") { uri ->
+        val texto = mtxAEscribir
+        mtxAEscribir = null
+        if (uri != null && texto != null) ambito.launch {
+            try {
+                withContext(Dispatchers.IO) { Documentos.escribirTexto(resolver, uri, texto) }
+            } catch (ex: ArchivoNoLegible) {
+                aviso = ex.message
+            }
+        }
+    }
     DispersosContenido(
         estado = estado, onEntrada = viewModel::cambiar, onCalcular = viewModel::calcular, onCancelar = viewModel::cancelar, onVolver = onVolver,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
+        onElegirArchivo = abrir,
+        onExportarMtx = {
+            ambito.launch {
+                val (texto, error) = viewModel.textoMtx()
+                aviso = error
+                if (texto != null) {
+                    mtxAEscribir = texto
+                    crear(estado.archivo?.nombre?.substringBeforeLast('.')?.let { "$it.mtx" } ?: "A.mtx")
+                }
+            }
+        },
+        avisoArchivo = aviso,
     )
+    leido?.let { (nombre, texto) ->
+        es.rafael.calcnumerica.nativa.ui.matrices.DialogoImportarMatriz(
+            texto = texto, dispersa = true, sugerencia = "",
+            onAceptar = { m, _, alTerminar ->
+                viewModel.usarArchivo(nombre, (m as es.rafael.calcnumerica.nativa.ui.matrices.MatrizLeida.Dispersa).csr, m.vista)
+                alTerminar(null)
+            },
+            onCerrar = { leido = null },
+        )
+    }
 }
 
 private fun TipoPrecondicionador.nombreRes(): Int = when (this) {
@@ -101,6 +156,9 @@ fun DispersosContenido(
     onVolver: () -> Unit,
     guardar: AccionGuardar?,
     modifier: Modifier = Modifier,
+    onElegirArchivo: () -> Unit = {},
+    onExportarMtx: () -> Unit = {},
+    avisoArchivo: String? = null,
 ) {
     val e = estado.entrada
     val error = (estado.salida as? SalidaDispersa.ErrorEntrada)?.error
@@ -118,7 +176,7 @@ fun DispersosContenido(
             TituloParte(ParteFormulario.PROBLEMA)
             Text(stringResource(R.string.dp_entrada), style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for ((t, nombre) in listOf(TipoEntradaDispersa.GENERADOR to R.string.dp_entrada_generador, TipoEntradaDispersa.TRIDIAGONAL to R.string.dp_entrada_tridiagonal, TipoEntradaDispersa.COO to R.string.dp_entrada_coo)) {
+                for ((t, nombre) in listOf(TipoEntradaDispersa.GENERADOR to R.string.dp_entrada_generador, TipoEntradaDispersa.TRIDIAGONAL to R.string.dp_entrada_tridiagonal, TipoEntradaDispersa.COO to R.string.dp_entrada_coo, TipoEntradaDispersa.ARCHIVO to R.string.dp_entrada_archivo)) {
                     FilterChip(selected = e.tipoEntrada == t, onClick = { onEntrada(e.copy(tipoEntrada = t)) }, label = { Text(stringResource(nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("dp_entrada_${t.name.lowercase()}"))
                 }
             }
@@ -146,7 +204,20 @@ fun DispersosContenido(
                     CampoDp(stringResource(R.string.dp_coo_filas), e.cooFilas, "dp_coo_filas", campoError(CampoDisperso.COO_FILAS)) { onEntrada(e.copy(cooFilas = it)) }
                     CampoDp(stringResource(R.string.dp_coo_columnas), e.cooColumnas, "dp_coo_columnas", campoError(CampoDisperso.COO_COLUMNAS)) { onEntrada(e.copy(cooColumnas = it)) }
                 }
+                TipoEntradaDispersa.ARCHIVO -> {
+                    Text(stringResource(R.string.dp_archivo_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val archivo = estado.archivo
+                    if (archivo == null) {
+                        Text(stringResource(R.string.dp_archivo_ninguno), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("dp_archivo_ninguno"))
+                    } else {
+                        Text(stringResource(R.string.dp_archivo_nombre, archivo.nombre), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("dp_archivo_nombre"))
+                        es.rafael.calcnumerica.nativa.ui.matrices.ResumenMatrizLeida(archivo.vista, conEsquina = false, prefijo = "dp_archivo")
+                    }
+                    OutlinedButton(onClick = onElegirArchivo, modifier = Modifier.testTag("dp_archivo_elegir")) { Text(stringResource(R.string.dp_archivo_elegir)) }
+                }
             }
+            OutlinedButton(onClick = onExportarMtx, modifier = Modifier.testTag("dp_exportar_mtx")) { Text(stringResource(R.string.dp_exportar_mtx)) }
+            avisoArchivo?.let { Text(it.replaceFirstChar { c -> c.uppercase() }, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("dp_aviso_archivo")) }
             // ---- el vector b ----
             Text(stringResource(R.string.dp_b), style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

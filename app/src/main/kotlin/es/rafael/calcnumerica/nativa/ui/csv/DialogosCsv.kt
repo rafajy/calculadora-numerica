@@ -49,7 +49,7 @@ internal fun OpcionesCsv.conSeparador(s: Char) = copy(separador = s, decimal = i
 internal fun OpcionesCsv.conDecimal(d: Char) = copy(decimal = d, separador = if (separador == d) ';' else separador)
 
 @Composable
-private fun ElegirOpciones(opciones: OpcionesCsv, alCambiar: (OpcionesCsv) -> Unit, prefijo: String) {
+internal fun ElegirOpciones(opciones: OpcionesCsv, alCambiar: (OpcionesCsv) -> Unit, prefijo: String) {
     val separadores = listOf(';' to R.string.csv_sep_puntocoma, ',' to R.string.csv_sep_coma, '\t' to R.string.csv_sep_tab, '|' to R.string.csv_sep_barra)
     Text(stringResource(R.string.csv_separador), style = MaterialTheme.typography.labelMedium)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

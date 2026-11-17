@@ -52,6 +52,10 @@ import es.rafael.calcnumerica.nativa.dominio.RUTA_SERIES
 import es.rafael.calcnumerica.nativa.dominio.RUTA_TABLA_VALORES
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ITERACIONES
 import es.rafael.calcnumerica.nativa.dominio.RUTA_LAPLACE
+import es.rafael.calcnumerica.nativa.dominio.RUTA_ENTEROS
+import es.rafael.calcnumerica.nativa.dominio.RUTA_COMA_FLOTANTE
+import es.rafael.calcnumerica.nativa.ui.comaflotante.ComaFlotanteScreen
+import es.rafael.calcnumerica.nativa.ui.enteros.EnterosScreen
 import es.rafael.calcnumerica.nativa.ui.laplace.LaplaceScreen
 import es.rafael.calcnumerica.nativa.ui.iteraciones.IteracionesScreen
 import es.rafael.calcnumerica.nativa.ui.tabla.TablaValoresScreen
@@ -130,6 +134,8 @@ object Rutas {
     const val TABLA_VALORES = RUTA_TABLA_VALORES
     const val ITERACIONES = RUTA_ITERACIONES
     const val LAPLACE = RUTA_LAPLACE
+    const val ENTEROS = RUTA_ENTEROS
+    const val COMA_FLOTANTE = RUTA_COMA_FLOTANTE
     const val APROXIMACION = RUTA_APROXIMACION
     const val FOURIER = RUTA_FOURIER
     const val EDP_PARCIALES = RUTA_EDP
@@ -299,6 +305,12 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
         }
         composable(Rutas.ITERACIONES) {
             IteracionesScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.COMA_FLOTANTE) {
+            ComaFlotanteScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.ENTEROS) {
+            EnterosScreen(onVolver = { navController.popBackStack() })
         }
         composable(Rutas.LAPLACE) {
             LaplaceScreen(onVolver = { navController.popBackStack() })

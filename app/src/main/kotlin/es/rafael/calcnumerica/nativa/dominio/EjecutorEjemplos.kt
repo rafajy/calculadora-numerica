@@ -27,6 +27,7 @@ import es.rafael.calcnumerica.core.common.CriterioParada
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.common.SumaCompensada
 import es.rafael.calcnumerica.core.deriv.Esquema
 import es.rafael.calcnumerica.core.expr.Contexto
@@ -258,6 +259,21 @@ object EjecutorEjemplos {
                 Conversor.convertir(v, magnitud.unidad(c("de", "")) ?: c.invalido("unidad de origen"), magnitud.unidad(c("a", "")) ?: c.invalido("unidad de destino"))
             }
             "calculadora" -> interprete.ejecutar(c("expresion", ""), ctx, enSesion = false)
+            // fase 21D: el laboratorio de coma flotante (número → x; fórmulas → [f1, f2, ref] en el punto; suma → [ingenua, Kahan, Neumaier, exacta])
+            "coma_flotante" -> es.rafael.calcnumerica.nativa.ui.comaflotante.EntradaComaFlotante().let { d ->
+                val e = d.copy(
+                    operacion = c.enum("operacion", d.operacion), x = c("x", d.x), y = c("y", ""), f1 = c("f1", d.f1), f2 = c("f2", d.f2),
+                    referencia = c("referencia", d.referencia), punto = c("punto", d.punto), termino = c("termino", d.termino), n = c("n", d.n),
+                )
+                val valor = when (val s = es.rafael.calcnumerica.nativa.ui.comaflotante.InterpreteComaFlotante.calcular(e, contexto, ctx)) {
+                    is es.rafael.calcnumerica.nativa.ui.comaflotante.SalidaComaFlotante.Numero -> Valor.Escalar(s.x.x)
+                    is es.rafael.calcnumerica.nativa.ui.comaflotante.SalidaComaFlotante.Formulas -> Valor.Vector(doubleArrayOf(s.enPunto.f1, s.enPunto.f2, s.enPunto.referencia))
+                    is es.rafael.calcnumerica.nativa.ui.comaflotante.SalidaComaFlotante.Suma ->
+                        Valor.Vector(doubleArrayOf(s.sumas.ingenua, s.sumas.kahan, s.sumas.neumaier, s.sumas.exactaRedondeada))
+                    else -> c.invalido("el ejemplo ($s)")
+                }
+                Resultado.exito(valor, es.rafael.calcnumerica.core.common.CriterioParada.MetodoDirecto, metodo)
+            }
             "aproximacion" -> EntradaAprox().let { d ->
                 val e = EntradaAprox(
                     metodo = c.enum("metodo", d.metodo), funcion = c("funcion", d.funcion), centro = c("centro", d.centro), a = c("a", d.a), b = c("b", d.b),

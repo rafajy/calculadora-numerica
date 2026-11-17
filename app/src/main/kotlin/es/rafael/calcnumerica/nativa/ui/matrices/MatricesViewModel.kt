@@ -82,29 +82,56 @@ internal val METODOS_MATRICES: List<MetodoId> get() = METODOS_MATRICES_PUBLICOS
 /** A, B (matriz o vector b) y C (el vector x: la aproximación inicial o la solución a diagnosticar). */
 enum class Destino { A, B, C }
 
-/** Una matriz como el editor la tiene: los TEXTOS de las celdas por filas (cada celda admite una expresión: `1/3`, `pi/2`, una variable…). */
-data class GrillaMatriz(val filas: Int, val columnas: Int, val celdas: List<String>) {
+/**
+ * Una matriz como el editor la tiene: los TEXTOS de las celdas por filas (cada celda admite una expresión: `1/3`, `pi/2`, una variable…).
+ *
+ * Fase 21B: una matriz mayor que el editor (importada de un archivo o cargada de una variable, hasta [MAX_IMPORTADA]×[MAX_IMPORTADA]) es
+ * [fija]: se usa tal cual, sin textos, y se ve en modo lectura. [variable] es el nombre de la variable de donde viene: es lo que se guarda
+ * con el formulario (una matriz de 40 000 celdas no cabe en el estado guardado), y una grilla con [variable] pero sin [fija] está
+ * PENDIENTE de que el ViewModel la vuelva a leer de esa variable.
+ */
+data class GrillaMatriz(val filas: Int, val columnas: Int, val celdas: List<String>, val fija: Valor.Matriz? = null, val variable: String? = null) {
     init {
-        require(celdas.size == filas * columnas) { "faltan celdas" }
+        if (fija != null) require(celdas.isEmpty() && fija.filas == filas && fija.columnas == columnas) { "una matriz fija no tiene textos" }
+        else if (variable == null) require(celdas.size == filas * columnas) { "faltan celdas" }
+        else require(celdas.isEmpty()) { "una matriz pendiente no tiene textos" }
     }
 
-    fun celda(i: Int, j: Int): String = celdas[i * columnas + j]
+    /** Se ve en modo lectura (es mayor que el editor). */
+    val soloLectura: Boolean get() = fija != null
 
-    fun con(i: Int, j: Int, texto: String): GrillaMatriz = copy(celdas = celdas.toMutableList().also { it[i * columnas + j] = texto })
+    /** Espera a que el ViewModel la lea de [variable] (tras restaurar el formulario). */
+    val pendiente: Boolean get() = fija == null && variable != null
 
-    /** El mismo contenido en otras dimensiones: lo que cabe se conserva y las celdas nuevas valen 0. */
-    fun redimensionada(f: Int, c: Int): GrillaMatriz {
-        val nueva = f.coerceIn(1, MAX_LADO)
-        val nuevaC = c.coerceIn(1, MAX_LADO)
+    fun celda(i: Int, j: Int): String = fija?.let { textoEditable(it[i, j]) } ?: if (pendiente) "0" else celdas[i * columnas + j]
+
+    /** Una celda de una matriz fija no se edita. */
+    fun con(i: Int, j: Int, texto: String): GrillaMatriz = if (fija != null || pendiente) this else copy(celdas = celdas.toMutableList().also { it[i * columnas + j] = texto })
+
+    /** El mismo contenido en otras dimensiones (hasta [maximo] por lado): lo que cabe se conserva y las celdas nuevas valen 0. */
+    fun redimensionada(f: Int, c: Int, maximo: Int = MAX_LADO): GrillaMatriz {
+        val nueva = f.coerceIn(1, maximo)
+        val nuevaC = c.coerceIn(1, maximo)
+        if (nueva == filas && nuevaC == columnas && !pendiente) return this
         return GrillaMatriz(nueva, nuevaC, List(nueva * nuevaC) { k -> val i = k / nuevaC; val j = k % nuevaC; if (i < filas && j < columnas) celda(i, j) else "0" })
     }
 
     companion object {
-        /** Lado máximo de la matriz que se edita celda a celda (las mayores se usan como variables en la calculadora). */
+        /** Lado máximo de la matriz que se edita celda a celda (las mayores se ven en modo lectura). */
         const val MAX_LADO = 10
 
-        fun deValor(m: Valor.Matriz): GrillaMatriz? =
-            if (m.filas > MAX_LADO || m.columnas > MAX_LADO) null else GrillaMatriz(m.filas, m.columnas, List(m.filas * m.columnas) { textoEditable(m[it / m.columnas, it % m.columnas]) })
+        /** Lado máximo de una matriz densa importada o cargada de una variable en Matrices y Sistemas (40 000 celdas). */
+        const val MAX_IMPORTADA = es.rafael.calcnumerica.core.csv.MatrizCsv.MAX_LADO
+
+        /** Para el editor: con textos si cabe en él, fija si no (hasta [MAX_IMPORTADA] por lado); `null` si es mayor. */
+        fun deValor(m: Valor.Matriz, variable: String? = null): GrillaMatriz? = when {
+            m.filas <= MAX_LADO && m.columnas <= MAX_LADO -> GrillaMatriz(m.filas, m.columnas, List(m.filas * m.columnas) { textoEditable(m[it / m.columnas, it % m.columnas]) })
+            m.filas <= MAX_IMPORTADA && m.columnas <= MAX_IMPORTADA -> GrillaMatriz(m.filas, m.columnas, emptyList(), m, variable)
+            else -> null
+        }
+
+        /** Una matriz fija pendiente de volver a leer de su [variable]. */
+        fun pendienteDe(filas: Int, columnas: Int, variable: String) = GrillaMatriz(filas, columnas, emptyList(), null, variable)
 
         fun ceros(f: Int, c: Int) = GrillaMatriz(f, c, List(f * c) { "0" })
 
@@ -228,6 +255,8 @@ internal object InterpreteMatrices {
 
     /** Cada celda es una expresión numérica (`2`, `1/3`, `pi/2`, `a+1`…); una vacía o no numérica señala SU celda. */
     fun matriz(g: GrillaMatriz, destino: Destino, contexto: Contexto): Valor.Matriz {
+        g.fija?.let { return it }
+        if (g.pendiente) throw FalloCelda(ErrorEntradaMatriz(destino, 0, 0, Motivo.Texto("la matriz «${g.variable}» ya no existe o cambió de tamaño: vuelve a cargarla")))
         val datos = DoubleArray(g.filas * g.columnas)
         for (i in 0 until g.filas) for (j in 0 until g.columnas) {
             val t = g.celda(i, j)
@@ -318,8 +347,8 @@ internal object InterpreteMatrices {
  */
 internal fun normalizar(e: EntradaMatrices): EntradaMatrices {
     var r = e
-    if (ParametroId.VECTOR_B in e.operacion.parametros && !(e.b.columnas == 1 && e.b.filas == e.a.filas)) r = r.copy(b = e.b.redimensionada(e.a.filas, 1))
-    if (ParametroId.VECTOR_X in e.operacion.parametros && !(e.c.columnas == 1 && e.c.filas == e.a.columnas)) r = r.copy(c = e.c.redimensionada(e.a.columnas, 1))
+    if (ParametroId.VECTOR_B in e.operacion.parametros && !(e.b.columnas == 1 && e.b.filas == e.a.filas)) r = r.copy(b = e.b.redimensionada(e.a.filas, 1, GrillaMatriz.MAX_IMPORTADA))
+    if (ParametroId.VECTOR_X in e.operacion.parametros && !(e.c.columnas == 1 && e.c.filas == e.a.columnas)) r = r.copy(c = e.c.redimensionada(e.a.columnas, 1, GrillaMatriz.MAX_IMPORTADA))
     return r
 }
 
@@ -334,7 +363,18 @@ class MatricesViewModel(
     val estado: StateFlow<EstadoMatrices> = _estado
     private var observador: Job? = null
 
-    fun cambiar(entrada: EntradaMatrices) = _estado.update { it.copy(entrada = normalizar(entrada), mensaje = null) }
+    fun cambiar(entrada: EntradaMatrices) = _estado.update { it.copy(entrada = normalizar(resolverPendientes(entrada)), mensaje = null) }
+
+    /** Una grilla restaurada con el formulario que remite a una variable (una matriz importada grande) se vuelve a leer de ella. */
+    private fun resolverPendientes(e: EntradaMatrices): EntradaMatrices {
+        fun resolver(g: GrillaMatriz): GrillaMatriz {
+            if (!g.pendiente) return g
+            val m = sesion.interprete.valorDe(checkNotNull(g.variable)) as? Valor.Matriz
+            return m?.takeIf { it.filas == g.filas && it.columnas == g.columnas }?.let { GrillaMatriz.deValor(it, g.variable) }
+                ?: GrillaMatriz.ceros(g.filas.coerceAtMost(GrillaMatriz.MAX_LADO), g.columnas.coerceAtMost(GrillaMatriz.MAX_LADO))
+        }
+        return e.copy(a = resolver(e.a), b = resolver(e.b), c = resolver(e.c))
+    }
 
     private fun grilla(e: EntradaMatrices, d: Destino) = when (d) { Destino.A -> e.a; Destino.B -> e.b; Destino.C -> e.c }
     private fun conGrilla(e: EntradaMatrices, d: Destino, g: GrillaMatriz) = when (d) { Destino.A -> e.copy(a = g); Destino.B -> e.copy(b = g); Destino.C -> e.copy(c = g) }
@@ -355,25 +395,42 @@ class MatricesViewModel(
     fun variablesMatriz(): List<Pair<String, Valor.Matriz>> =
         sesion.definiciones.value.variables.mapNotNull { v -> (v.valor as? Valor.Matriz)?.let { m -> v.nombre to m } }
 
-    /** Copia una variable de tipo matriz al editor; devuelve el motivo si no cabe o no existe. */
+    /** Copia una variable de tipo matriz al editor (en modo lectura si es mayor que 10×10); devuelve el motivo si no cabe o no existe. */
     fun cargarVariable(d: Destino, nombre: String): String? {
         val m = sesion.interprete.valorDe(nombre) as? Valor.Matriz ?: return "«$nombre» no es una matriz"
-        val g = GrillaMatriz.deValor(m) ?: return "«$nombre» es de ${m.filas}×${m.columnas}: el editor admite hasta ${GrillaMatriz.MAX_LADO}×${GrillaMatriz.MAX_LADO}"
-        _estado.update { it.copy(entrada = normalizar(conGrilla(it.entrada, d, g)), mensaje = null) }
+        return cargarMatriz(d, m, nombre)
+    }
+
+    /** Pone [m] en A, B o x; [variable] es la variable de donde viene (la que se recuerda si es una matriz grande). */
+    fun cargarMatriz(d: Destino, m: Valor.Matriz, variable: String? = null): String? {
+        val g = GrillaMatriz.deValor(m, variable) ?: return demasiadoGrande(m)
+        _estado.update { it.copy(entrada = normalizar(conGrilla(it.entrada, d, g)), mensaje = null, salida = SalidaMatrices.Nada) }
         return null
     }
 
+    private fun demasiadoGrande(m: Valor.Matriz) =
+        "la matriz es de ${m.filas}×${m.columnas}: aquí se admiten hasta ${GrillaMatriz.MAX_IMPORTADA}×${GrillaMatriz.MAX_IMPORTADA}; las mayores se usan en la calculadora o, si son dispersas, en Álgebra dispersa"
+
     /** Pone un resultado (matriz) como A. Devuelve el motivo si no cabe. */
     fun usarComoA(m: Valor.Matriz): String? {
-        val g = GrillaMatriz.deValor(m) ?: return "el resultado es de ${m.filas}×${m.columnas}: el editor admite hasta ${GrillaMatriz.MAX_LADO}×${GrillaMatriz.MAX_LADO}"
-        _estado.update { it.copy(entrada = it.entrada.copy(a = g), mensaje = null) }
+        val g = GrillaMatriz.deValor(m) ?: return demasiadoGrande(m)
+        _estado.update { it.copy(entrada = normalizar(it.entrada.copy(a = g)), mensaje = null) }
         return null
+    }
+
+    /** La matriz del editor (A, B o x) ya interpretada, para exportarla; el motivo si alguna celda no es un número. */
+    fun matrizDe(d: Destino): Pair<Valor.Matriz?, String?> = try {
+        InterpreteMatrices.matriz(grilla(_estado.value.entrada, d), d, sesion.interprete.contexto) to null
+    } catch (e: RuntimeException) {
+        null to "hay una celda vacía o que no es un número"
     }
 
     /** Pone un vector (la solución de un sistema…) como x. Devuelve el motivo si no cabe en el editor. */
     fun usarComoX(v: Valor.Vector): String? {
-        if (v.tamano > GrillaMatriz.MAX_LADO) return "el vector es de ${v.tamano} elementos: el editor admite hasta ${GrillaMatriz.MAX_LADO}"
-        val g = GrillaMatriz(v.tamano, 1, List(v.tamano) { GrillaMatriz.textoEditable(v[it]) })
+        val columnasA = _estado.value.entrada.a.columnas
+        if (v.tamano != columnasA) return "el vector tiene ${v.tamano} elementos y A tiene $columnasA columnas"
+        val m = Valor.Matriz(v.tamano, 1, DoubleArray(v.tamano) { v[it] })
+        val g = GrillaMatriz.deValor(m) ?: return demasiadoGrande(m)
         _estado.update { it.copy(entrada = normalizar(it.entrada.copy(c = g)), mensaje = null) }
         return null
     }

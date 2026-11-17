@@ -112,10 +112,12 @@ object CsvLector {
      */
     fun detectar(texto: String): OpcionesCsv {
         val muestra = texto.removePrefix(MARCA_BOM.toString()).lineSequence().filter { it.isNotBlank() }.take(20).toList()
-        val separador = OpcionesCsv.SEPARADORES.maxByOrNull { s ->
+        // entre los separadores que aparecen las mismas veces en cada línea, el que deja más campos NUMÉRICOS (con «1,5;2,5» la coma también
+        // es regular, pero parte los números; fase 21B), luego el que más se repite y, a igualdad, «;»
+        val separador = OpcionesCsv.SEPARADORES.filter { s ->
             val cuentas = muestra.map { l -> contarFuera(l, s) }
-            if (cuentas.isEmpty() || cuentas.any { it != cuentas[0] } || cuentas[0] == 0) 0 else cuentas[0] * 1000 + (if (s == ';') 1 else 0)
-        }?.takeIf { s -> muestra.isNotEmpty() && muestra.map { contarFuera(it, s) }.let { c -> c[0] > 0 && c.all { it == c[0] } } }
+            cuentas.isNotEmpty() && cuentas[0] > 0 && cuentas.all { it == cuentas[0] }
+        }.maxWithOrNull(compareBy<Char>({ s -> fraccionNumerica(muestra, s) }, { s -> contarFuera(muestra[0], s) }, { s -> if (s == ';') 1 else 0 }))
             ?: ';'
         val separadas = (separar(texto, separador) as? ResultadoCsv.Ok)?.valor?.filas.orEmpty().take(20)
         val celdasDatos = separadas.flatten() // (una cabecera no tiene números con decimales, así que no estorba)
@@ -131,6 +133,29 @@ object CsvLector {
     private val REGEX_COMA_DECIMAL = Regex("""[+-]?\d*,\d+([eE][+-]?\d+)?""")
     private val REGEX_PUNTO_DECIMAL = Regex("""[+-]?\d*\.\d+([eE][+-]?\d+)?""")
     private val REGEX_NUMERO = Regex("""[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?""")
+
+    /** La fracción de campos de [muestra] (sin la primera línea, que puede ser la cabecera) que son números con punto o, si [s] no es la coma, con coma. */
+    private fun fraccionNumerica(muestra: List<String>, s: Char): Double {
+        val lineas = if (muestra.size > 1) muestra.drop(1) else muestra
+        var total = 0
+        var numericos = 0
+        for (l in lineas) for (c in camposFuera(l, s)) {
+            total++
+            if (convertir(c, '.') != null || (s != ',' && convertir(c, ',') != null)) numericos++
+        }
+        return if (total == 0) 0.0 else numericos.toDouble() / total
+    }
+
+    private fun camposFuera(linea: String, s: Char): List<String> {
+        val r = ArrayList<String>()
+        val campo = StringBuilder()
+        var dentro = false
+        for (c in linea) {
+            if (c == '"') dentro = !dentro else if (c == s && !dentro) { r.add(campo.toString()); campo.setLength(0) } else campo.append(c)
+        }
+        r.add(campo.toString())
+        return r
+    }
 
     private fun contarFuera(linea: String, s: Char): Int {
         var dentro = false

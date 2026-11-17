@@ -1,6 +1,11 @@
 package es.rafael.calcnumerica.core.expr
 
-internal enum class T { NUMERO, IDENT, MAS, MENOS, POR, DIV, POT, FACT, PORC, LPAR, RPAR, LCOR, RCOR, COMA, PUNTOCOMA, IGUAL, UNIDAD, FLECHA, MASMENOS, FIN }
+internal enum class T {
+    NUMERO, IDENT, MAS, MENOS, POR, DIV, POT, FACT, PORC, LPAR, RPAR, LCOR, RCOR, COMA, PUNTOCOMA, IGUAL, UNIDAD, FLECHA, MASMENOS,
+    // fase 21A: comparaciones
+    MENOR, MENOR_IGUAL, MAYOR, MAYOR_IGUAL, IGUAL_IGUAL, DISTINTO,
+    FIN,
+}
 
 /**
  * @property espacioAntes había espacio en blanco justo antes: distingue `x[1]` (índice) de `x [1]`.
@@ -53,6 +58,25 @@ internal object Lexer {
                 c == '±' || (c == '+' && i + 2 < n && texto[i + 1] in "/÷∕" && texto[i + 2] in "-−–") -> {
                     i += if (c == '±') 1 else 3
                     tokens.add(Token(T.MASMENOS, texto.substring(inicio, i), inicio, espacio))
+                }
+                // fase 21A: comparaciones (<, <=, >, >=, ==, != y los símbolos ≤ ≥ ≠); «!» seguido de «==» es el factorial: 5!==120
+                c == '<' || c == '>' || c == '≤' || c == '≥' || c == '≠' || (c == '=' && i + 1 < n && texto[i + 1] == '=') ||
+                    (c == '!' && i + 1 < n && texto[i + 1] == '=' && !(i + 2 < n && texto[i + 2] == '=')) -> {
+                    val doble = i + 1 < n && texto[i + 1] == '=' && c in "<>=!"
+                    if (c == '!' && tokens.lastOrNull()?.let { it.tipo == T.NUMERO && !espacio } == true) {
+                        val num = tokens.last().texto
+                        errorSintaxis(inicio, "«$num!=» es ambiguo: para el factorial escribe «$num! == …» y para «distinto de», «$num != …» o «$num ≠ …»")
+                    }
+                    val tipo = when (c) {
+                        '<' -> if (doble) T.MENOR_IGUAL else T.MENOR
+                        '>' -> if (doble) T.MAYOR_IGUAL else T.MAYOR
+                        '≤' -> T.MENOR_IGUAL
+                        '≥' -> T.MAYOR_IGUAL
+                        '≠', '!' -> T.DISTINTO
+                        else -> T.IGUAL_IGUAL
+                    }
+                    i += if (doble) 2 else 1
+                    tokens.add(Token(tipo, texto.substring(inicio, i), inicio, espacio))
                 }
                 c.isLetter() || c == '_' -> {
                     i++

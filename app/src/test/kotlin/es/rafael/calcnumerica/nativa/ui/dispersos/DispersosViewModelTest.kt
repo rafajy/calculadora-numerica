@@ -164,4 +164,53 @@ class DispersosViewModelTest {
         assertEquals(setOf(MetodoId.SPARSE_GMRES, MetodoId.SPARSE_COMPARAR, MetodoId.SPARSE_COMPARAR_PREC), METODOS_DISPERSOS_PUBLICOS.filter { es.rafael.calcnumerica.core.common.ParametroId.REINICIO_GMRES in it.parametros }.toSet())
         assertEquals(MetodoId.SPARSE_MINRES, DispersosViewModel(SesionCalculo(), MetodoId.SPARSE_MINRES).estado.value.entrada.operacion)
     }
+
+    @Test
+    fun `fase 21B - una matriz de un archivo mtx se resuelve sin pasar por la densa y A se exporta como mtx simetrica`() = runBlocking<Unit> {
+        val vm = DispersosViewModel(SesionCalculo())
+        // sin archivo, la entrada «Archivo» es un error de su campo
+        val sin = assertIs<SalidaDispersa.ErrorEntrada>(vm.resolver { copy(tipoEntrada = TipoEntradaDispersa.ARCHIVO) })
+        assertEquals(CampoDisperso.ARCHIVO, sin.error.campo)
+        assertEquals(Motivo.Falta, sin.error.motivo)
+        // Poisson 1D de 300 incógnitas escrita como Matrix Market simétrica (solo el triángulo inferior)
+        val p = assertNotNull(es.rafael.calcnumerica.core.sparse.Dispersas.poisson1D(300).csr)
+        val texto = es.rafael.calcnumerica.core.csv.MatrixMarket.escribir(p, es.rafael.calcnumerica.core.csv.SimetriaMM.SIMETRICA)
+        val leida = assertIs<es.rafael.calcnumerica.core.csv.ResultadoCsv.Ok<es.rafael.calcnumerica.nativa.ui.matrices.MatrizLeida.Dispersa>>(
+            es.rafael.calcnumerica.nativa.ui.matrices.ImportarMatriz.dispersa(texto, es.rafael.calcnumerica.core.csv.OpcionesCsv()),
+        ).valor
+        assertEquals(es.rafael.calcnumerica.nativa.ui.matrices.SimetriaVista.SIMETRICA, leida.vista.simetria)
+        assertEquals(898L, leida.vista.nnz)
+        vm.usarArchivo("poisson.mtx", leida.csr, leida.vista)
+        assertEquals(TipoEntradaDispersa.ARCHIVO, vm.estado.value.entrada.tipoEntrada)
+        assertEquals("poisson.mtx", vm.estado.value.entrada.nombreArchivo)
+        val s = vm.resolver { copy(precondicionador = TipoPrecondicionador.IC0) }
+        exito(s)
+        assertEquals(300, assertNotNull(terminada(s).info).filas)
+        assertTrue(assertNotNull(terminada(s).errorConocido) < 1e-8)
+        // exportar: la misma matriz, simétrica, y vuelve igual
+        val (mtx, error) = vm.textoMtx()
+        assertNull(error)
+        assertTrue(assertNotNull(mtx).startsWith("%%MatrixMarket matrix coordinate real symmetric\n300 300 599\n"), mtx.take(80))
+        val otra = assertIs<es.rafael.calcnumerica.core.csv.ResultadoCsv.Ok<es.rafael.calcnumerica.core.csv.MatrizMM>>(es.rafael.calcnumerica.core.csv.MatrixMarket.leer(mtx)).valor.csr
+        assertTrue(otra.valores.contentEquals(p.valores) && otra.colInd.contentEquals(p.colInd))
+        // la no simétrica (convección-difusión) se exporta como «general»
+        vm.cambiar(vm.estado.value.entrada.copy(tipoEntrada = TipoEntradaDispersa.GENERADOR, generador = TipoGeneradorDisperso.CONV_DIFUSION, tamano = "5"))
+        assertTrue(assertNotNull(vm.textoMtx().first).startsWith("%%MatrixMarket matrix coordinate real general\n5 5 13\n"))
+        // un campo mal escrito no exporta: se señala en el formulario
+        vm.cambiar(vm.estado.value.entrada.copy(tamano = "x"))
+        assertEquals(null to null, vm.textoMtx())
+        assertEquals(CampoDisperso.TAMANO, assertIs<SalidaDispersa.ErrorEntrada>(vm.estado.value.salida).error.campo)
+    }
+
+    @Test
+    fun `fase 21B - tras un cierre de la app el archivo hay que volver a elegirlo y se dice cual`() = runBlocking<Unit> {
+        val vm = DispersosViewModel(SesionCalculo())
+        val restaurada = es.rafael.calcnumerica.nativa.ui.Formularios.DISPERSOS.restaurar(
+            es.rafael.calcnumerica.nativa.ui.Formularios.DISPERSOS.guardar(EntradaDispersa(tipoEntrada = TipoEntradaDispersa.ARCHIVO, nombreArchivo = "bcsstk01.mtx")),
+        )
+        vm.cambiar(assertNotNull(restaurada))
+        val e = assertIs<SalidaDispersa.ErrorEntrada>(vm.resolver()).error
+        assertEquals(CampoDisperso.ARCHIVO, e.campo)
+        assertTrue("bcsstk01.mtx" in assertIs<Motivo.Texto>(e.motivo).mensaje)
+    }
 }

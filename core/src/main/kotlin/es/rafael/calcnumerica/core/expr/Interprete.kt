@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.common.Aviso
+import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.CriterioParada
@@ -157,6 +159,16 @@ class Interprete(val contexto: Contexto = Contexto()) {
         return true
     }
 
+    /**
+     * Fase 21A: si la última sentencia de [texto] es una condición (una comparación, `and`, `or`, `not`, `ind` o `isclose`): su 1 o 0 se lee como
+     * verdadero o falso.
+     */
+    fun esLogica(texto: String): Boolean {
+        val s = (Parser.parsear(texto) as? Parseo.Ok)?.sentencias?.lastOrNull() ?: return false
+        val n = (s as? SentenciaExpresion)?.nodo ?: (s as? SentenciaAsignacion)?.nodo ?: return false
+        return n is Comparacion || n is Logico || n is Negacion || (n is Llamada && (n.nombre == "ind" || n.nombre == "isclose") && synchronized(contexto) { contexto.funcion(n.nombre) } == null)
+    }
+
     /** Valor actual de una variable o función por su nombre, sin tocar el historial; `null` si no existe o falla. */
     fun valorDe(nombre: String): Valor? = synchronized(contexto) {
         try {
@@ -174,13 +186,16 @@ class Interprete(val contexto: Contexto = Contexto()) {
         val evaluacionesIniciales = ctx.evaluaciones
         var ultimo: Valor? = null
         var salida: SalidaMetodo? = null
+        val avisos = ArrayList<String>()
         for (s in sentencias) {
             try {
                 salidaMetodo = null
+                avisosSentencia = emptyList()
                 ultimo = ejecutarSentencia(s, ctx, enSesion)
                 // fase 19A: si la sentencia ES un método (`solve(…)` o `r = integral(…)`), su error estimado y su método van con el resultado
                 val nodo = (s as? SentenciaExpresion)?.nodo ?: (s as? SentenciaAsignacion)?.nodo
                 salida = if (nodo is Llamada && nodo.nombre in FuncionesMetodos.NOMBRES) salidaMetodo else null
+                avisos.addAll(avisosSentencia)
             } catch (e: ErrorEvaluacion) {
                 return Resultado.fallo(e.error, evaluaciones = ctx.evaluaciones - evaluacionesIniciales)
             }
@@ -191,8 +206,12 @@ class Interprete(val contexto: Contexto = Contexto()) {
             metodo = salida?.metodo ?: MetodoId.EVALUAR_EXPRESION,
             errorEstimado = salida?.error,
             evaluaciones = ctx.evaluaciones - evaluacionesIniciales,
+            avisos = avisos.distinct().map { Aviso(CodigoAviso.COMA_FLOTANTE, it) },
         )
     }
+
+    /** Fase 21A: los avisos de la última sentencia evaluada. */
+    private var avisosSentencia: List<String> = emptyList()
 
     /** Lo que dio el método más externo de la última sentencia evaluada (fase 19A). */
     private var salidaMetodo: SalidaMetodo? = null
@@ -202,6 +221,7 @@ class Interprete(val contexto: Contexto = Contexto()) {
             val evaluador = Evaluador(contexto, ctx)
             val v = evaluador.evaluar(s.nodo)
             salidaMetodo = evaluador.ultimaSalidaMetodo
+            avisosSentencia = evaluador.avisos.toList()
             if (v !is Valor.FuncionDefinida) contexto.registrar(v, enSesion)
             v
         }
@@ -216,6 +236,7 @@ class Interprete(val contexto: Contexto = Contexto()) {
         val evaluador = Evaluador(contexto, ctx)
         val valor0 = evaluador.evaluar(s.nodo) // valida la expresión antes de guardar nada
         salidaMetodo = evaluador.ultimaSalidaMetodo
+        avisosSentencia = evaluador.avisos.toList()
         if (valor0 is Valor.FuncionDefinida) falla(s.nodo.pos, "una función no se puede guardar en una variable")
         // fase 19G: si la expresión crea UNA entrada con incertidumbre (x = 9.81±0.02), la entrada se llama como la variable
         val creadas = evaluador.fuentesCreadas

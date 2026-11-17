@@ -79,6 +79,8 @@
     <!-- Resultado en formato común -->
     <string name="res_exacto">Exacto: %1$s</string>
     <string name="res_estimacion">± %1$s · %2$s</string>
+    <string name="res_verdadero">verdadero</string>
+    <string name="res_falso">falso</string>
     <string name="res_error_estimado">Error estimado: absoluto %1$s, relativo %2$s (%3$s)</string>
     <string name="res_residuo">Residuo: %1$s</string>
     <string name="res_sin_dato">no disponible</string>
@@ -140,6 +142,10 @@
     <string name="familia_pot_log">Pot/Log</string>
     <string name="familia_complejos">Complejos</string>
     <string name="familia_enteros">Enteros</string>
+    <!-- fase 21C -->
+    <string name="familia_teoria">Teoría de números</string>
+    <string name="pestana_teoria">Teoría</string>
+    <string name="grupo_bits">Bits</string>
     <string name="familia_combin">Combin.</string>
     <string name="familia_mis_fx">Mis f/x</string>
     <string name="perfil_general">Perfil general</string>
@@ -208,6 +214,8 @@
     <string name="mod_fourier">Fourier y señales</string>
     <string name="mod_edp">Ecuaciones en derivadas parciales</string>
     <string name="mod_laplace">Transformada de Laplace</string>
+    <string name="mod_enteros">Números enteros</string>
+    <string name="mod_coma_flotante">Coma flotante</string>
     <string name="mod_tabla_valores">Tabla de valores</string>
     <string name="mod_iteraciones">Iteraciones</string>
     <string name="familia_polinomios">Polinomios</string>
@@ -217,6 +225,7 @@
     <string name="pestana_estadistica">Estad.</string>
     <string name="grupo_series">Sumas y series</string>
     <string name="grupo_metodos">Métodos numéricos</string>
+    <string name="grupo_logica">Lógica y a trozos</string>
     <string name="grupo_especiales">Funciones especiales</string>
     <string name="grupo_vectores">Vectores y datos</string>
     <string name="grupo_aleatorios">Números aleatorios</string>
@@ -255,6 +264,8 @@
     <string name="mod_aproximacion_desc">Polinomio de Taylor, interpolación de Chebyshev y aproximantes de Padé, con su error</string>
     <string name="mod_fourier_desc">Espectro de amplitud y fase con ventanas, transformada discreta y filtros paso bajo, alto y banda</string>
     <string name="mod_edp_desc">Calor 1D (explícito, implícito y Crank–Nicolson), onda 1D (salto de rana) y Poisson o Laplace 2D, con animación y mapa de calor</string>
+    <string name="mod_coma_flotante_desc">Los 64 bits de un double, su decimal exacto y ulp, sumas compensadas y el error de dos fórmulas equivalentes</string>
+    <string name="mod_enteros_desc">Factorización en primos paso a paso, Euclides fila a fila, fracciones continuas y bases de 2 a 36, con enteros de cualquier tamaño</string>
     <string name="mod_laplace_desc">F(s) a partir de f(t) por cuadratura y f(t) a partir de F(s) con Talbot o Stehfest, en un punto o en tabla y gráfica</string>
     <string name="mod_tabla_valores_desc">Valores de hasta cuatro funciones de x, con un paso o un número de puntos; guardar, CSV, PDF y gráfica</string>
     <string name="mod_iteraciones_desc">Sucesiones x → g(x): tabla, telaraña, puntos fijos y ciclos con su estabilidad, diagrama de bifurcación y exponente de Lyapunov</string>
@@ -777,6 +788,12 @@
     <string name="dp_entrada_generador">Ejemplo</string>
     <string name="dp_entrada_tridiagonal">Tridiagonal</string>
     <string name="dp_entrada_coo">Lista COO</string>
+    <string name="dp_entrada_archivo">Archivo</string>
+    <string name="dp_archivo_ayuda">Una matriz Matrix Market (.mtx, como las de las colecciones del NIST o SuiteSparse) o un CSV numérico.</string>
+    <string name="dp_archivo_elegir">Elegir archivo…</string>
+    <string name="dp_archivo_ninguno">Ningún archivo elegido.</string>
+    <string name="dp_archivo_nombre">Archivo: %1$s</string>
+    <string name="dp_exportar_mtx">Exportar A (.mtx)</string>
     <string name="dp_gen_tipo">Ejemplo de matriz</string>
     <string name="dp_gen_poisson1d">Poisson 1D (SPD, tridiagonal)</string>
     <string name="dp_gen_poisson2d">Poisson 2D (SPD, malla m×m)</string>
@@ -822,6 +839,7 @@
     <string name="dp_campo_tolerancia">Tolerancia</string>
     <string name="dp_campo_max_iter">Máximo de iteraciones</string>
     <string name="dp_campo_reinicio">Reinicio</string>
+    <string name="dp_campo_archivo">Archivo</string>
     <string name="dp_error_campo">%1$s: %2$s</string>
     <string name="dp_error_linea">Línea %1$d de la lista COO: %2$s</string>
     <string name="dp_info">A: %1$d×%2$d · no nulos: %3$d (densidad %4$s %%) · celdas de memoria: %5$d (una matriz densa del mismo tamaño necesitaría %6$s)</string>
@@ -1020,6 +1038,22 @@
     <string name="mt_generar">Generar…</string>
     <string name="mt_cargar">Cargar variable…</string>
     <string name="mt_guardar_matriz">Guardar como variable</string>
+    <string name="mt_importar">Importar…</string>
+    <string name="mt_exportar">Exportar CSV</string>
+    <string name="mt_solo_lectura">Solo lectura (mayor que 10×10) · %1$d×%2$d</string>
+    <string name="mt_solo_lectura_variable">Solo lectura (mayor que 10×10) · «%1$s» · %2$d×%3$d</string>
+    <string name="mi_titulo">Importar una matriz</string>
+    <string name="mi_formato_csv">Formato: CSV</string>
+    <string name="mi_formato_mtx">Formato: Matrix Market (.mtx)</string>
+    <string name="mi_leyendo">Leyendo el archivo…</string>
+    <string name="mi_resumen">Tamaño: %1$d×%2$d · no nulos: %3$d</string>
+    <string name="mi_simetria_general">Simetría: general (no es simétrica)</string>
+    <string name="mi_simetria_simetrica">Simetría: simétrica</string>
+    <string name="mi_simetria_antisimetrica">Simetría: antisimétrica</string>
+    <string name="mi_esquina">Primeras filas y columnas</string>
+    <string name="mi_destino_densa">Se guarda como variable de tipo matriz y se pone aquí. Hasta 200×200; si es mayor que 10×10 se ve en modo lectura.</string>
+    <string name="mi_destino_dispersa">Se usa como matriz A en formato CSR, sin pasar por una matriz densa. Matrix Market hasta 1 000 000 de entradas; CSV hasta 200×200.</string>
+    <string name="mi_usar">Usar</string>
     <string name="mt_sin_variables">No hay matrices guardadas que quepan en el editor (hasta 10×10). Crea una en la calculadora: A = [[1,2],[3,4]].</string>
     <string name="mt_solo_a">Esta operación solo usa la matriz A.</string>
     <!-- «1/3» es lo que se escribe en la celda -->
@@ -1360,6 +1394,7 @@
     <string name="metodo_graf3d_superficie">Superficie z = f(x, y)</string>
     <string name="metodo_graf3d_curva">Curva (x(t), y(t), z(t))</string>
     <string name="metodo_conversor_unidades">Conversión de unidades</string>
+    <string name="metodo_coma_flotante">Laboratorio de coma flotante</string>
     <string name="metodo_cuaderno">Cuaderno</string>
     <string name="metodo_comparacion_metodos">Comparación de métodos</string>
     <string name="metodo_analisis_sensibilidad">Sensibilidad a un parámetro</string>
@@ -1800,6 +1835,39 @@
     <string name="fn_deriv">Derivada de orden n (1 a 4; por omisión 1) de expr en x0 (diferencias centradas con Richardson)</string>
     <string name="fn_laplace">Transformada de Laplace F(s) = ∫ e^(−st)·f(t) dt de 0 a ∞ (cuadratura de intervalo infinito)</string>
     <string name="fn_ilaplace">Inversa de Laplace f(t) de F(s), con t &gt; 0 (contorno fijo de Talbot: evalúa F en s complejos)</string>
+    <string name="fn_if">Si la condición c se cumple (es distinta de 0), a; si no, b. Solo calcula la rama elegida</string>
+    <string name="fn_piecewise">Función a trozos: el valor de la primera condición que se cumple; con un valor final sin condición, «en otro caso»</string>
+    <string name="fn_heaviside">Escalón unitario: 0 si x &lt; 0 y 1 si x &gt; 0; en 0 vale 0,5, u h0 si se indica</string>
+    <string name="fn_ind">Indicadora: 1 si la condición se cumple y 0 si no</string>
+    <!-- fase 21C: teoría de números -->
+    <string name="fn_gcd">Máximo común divisor (≥ 0) de dos o más enteros</string>
+    <string name="fn_lcm">Mínimo común múltiplo de dos o más enteros</string>
+    <string name="fn_egcd">Euclides extendido: [g, s, t] con a·s + b·t = g = mcd(a, b)</string>
+    <string name="fn_isprime">1 si n es primo y 0 si no (Miller–Rabin con 7 bases: exacto hasta 2⁶³ − 1)</string>
+    <string name="fn_nextprime">El menor primo mayor que n</string>
+    <string name="fn_factor">Factorización en primos: una fila [primo, exponente] por factor (con [−1, 1] si n es negativo)</string>
+    <string name="fn_divisors">Los divisores positivos de n, de menor a mayor</string>
+    <string name="fn_totient">φ de Euler: cuántos enteros de 1 a n son coprimos con n</string>
+    <string name="fn_modpow">aᵉ módulo m, sin desbordar (e negativo usa el inverso de a)</string>
+    <string name="fn_modinv">El inverso de a módulo m: el x de 0 a m − 1 con a·x ≡ 1; solo existe si mcd(a, m) = 1</string>
+    <string name="fn_crt">Resto chino: la menor x ≥ 0 con x ≡ rᵢ (mod mᵢ) para todas; los módulos pueden no ser coprimos</string>
+    <string name="fn_cf">Los n primeros términos (20 por omisión) de la fracción continua de x</string>
+    <string name="fn_rat">La fracción más cercana a x con denominador hasta N (10⁶ por omisión); se ve en la línea «Exacto»</string>
+    <string name="fn_band">Y bit a bit de dos enteros de 64 bits</string>
+    <string name="fn_bor">O bit a bit de dos enteros de 64 bits</string>
+    <string name="fn_bxor">O exclusivo bit a bit de dos enteros de 64 bits</string>
+    <string name="fn_shl">a·2ᵏ: desplaza k bits a la izquierda (error si no cabe en 64 bits)</string>
+    <string name="fn_shr">⌊a/2ᵏ⌋: desplaza k bits a la derecha conservando el signo</string>
+    <string name="fn_isclose">1 si a y b son iguales salvo una tolerancia relativa (1e-9 por omisión) o absoluta; úsala en lugar de == con decimales</string>
+    <string name="fn_op_menor">Menor que: 1 (verdadero) o 0 (falso)</string>
+    <string name="fn_op_menor_igual">Menor o igual que (también ≤)</string>
+    <string name="fn_op_mayor">Mayor que</string>
+    <string name="fn_op_mayor_igual">Mayor o igual que (también ≥)</string>
+    <string name="fn_op_igual">Igual a, exactamente: 0.1 + 0.2 == 0.3 es falso por la coma flotante (usa isclose)</string>
+    <string name="fn_op_distinto">Distinto de (también ≠)</string>
+    <string name="fn_op_and">Y: 1 si se cumplen las dos condiciones</string>
+    <string name="fn_op_or">O: 1 si se cumple alguna de las dos</string>
+    <string name="fn_op_not">No: 1 si la condición no se cumple</string>
     <string name="fn_pi">El número π</string>
     <string name="fn_e">El número e, base de los logaritmos neperianos</string>
     <string name="fn_i">La unidad imaginaria</string>
@@ -2460,4 +2528,117 @@
     <string name="gr_campo_xhasta">x hasta</string>
     <string name="gr_campo_ydesde">y desde</string>
     <string name="gr_campo_yhasta">y hasta</string>
+    <!-- fase 21C: módulo «Números enteros» -->
+    <string name="ne_op_factorizar">Factorizar</string>
+    <string name="ne_op_euclides">Euclides</string>
+    <string name="ne_op_fraccion">Fracción continua</string>
+    <string name="ne_op_bases">Bases</string>
+    <string name="ne_ayuda_factorizar">Divide por los primos hasta 10 000 y parte el resto con la rho de Pollard (variante de Brent); cada factor se comprueba con Miller–Rabin. Hasta 2⁶⁴ la primalidad es segura; por encima, «primo probable».</string>
+    <string name="ne_ayuda_euclides">El algoritmo de Euclides extendido fila a fila: cada división, su cociente y su resto, y los coeficientes s y t con a·s + b·t = mcd(a, b).</string>
+    <string name="ne_ayuda_fraccion">x = a₀ + 1/(a₁ + 1/(a₂ + …)) y sus convergentes p/q, las mejores aproximaciones racionales. Con una fracción o un decimal escritos el cálculo es exacto.</string>
+    <string name="ne_ayuda_bases">Convierte un entero entre las bases 2 y 36 (cifras 0–9 y letras a–z).</string>
+    <string name="ne_campo_n">n</string>
+    <string name="ne_campo_a">a</string>
+    <string name="ne_campo_b">b</string>
+    <string name="ne_campo_x">x</string>
+    <string name="ne_campo_terminos">Términos</string>
+    <string name="ne_campo_numero">Número</string>
+    <string name="ne_campo_de_base">De la base</string>
+    <string name="ne_campo_a_base">A la base</string>
+    <string name="ne_ayuda_entero">Un entero de cualquier tamaño; admite + − * ^ y paréntesis (2^67 − 1)</string>
+    <string name="ne_ayuda_x">Una fracción (355/113), un decimal (3.14159) o una expresión de la calculadora (pi, sqrt(2))</string>
+    <string name="ne_ayuda_numero">Con las cifras de su base (ff en base 16); espacios o _ para agrupar</string>
+    <string name="ne_resultado_factores">Factorización</string>
+    <string name="ne_es_primo">Es primo.</string>
+    <string name="ne_es_probable_primo">Es primo probable (supera Miller–Rabin con 24 bases, pero no es una demostración).</string>
+    <string name="ne_factores_resumen">Factores primos con repetición: %1$d · distintos: %2$d</string>
+    <string name="ne_sin_factorizar">Factorización incompleta: el factor entre paréntesis es compuesto, pero la rho de Pollard no lo ha partido dentro de su límite.</string>
+    <string name="ne_nota_probable">* Primo probable: mayor que 2⁶⁴, supera Miller–Rabin con 24 bases (no es una demostración).</string>
+    <string name="ne_duracion">Tiempo (ms): %1$d</string>
+    <string name="ne_pasos">Paso a paso</string>
+    <string name="ne_paso_division">%1$s = %2$s · %3$s (división por tentativa)</string>
+    <string name="ne_paso_rho">%1$s = %2$s · %3$s (rho de Pollard-Brent; iteraciones: %4$d)</string>
+    <string name="ne_paso_primo">%1$s es primo (Miller–Rabin)</string>
+    <string name="ne_paso_probable">%1$s es primo probable (Miller–Rabin, 24 bases)</string>
+    <string name="ne_paso_sin_factorizar">%1$s es compuesto, pero no se ha partido (iteraciones: %2$d)</string>
+    <string name="ne_mas_pasos">Pasos no mostrados: %1$d</string>
+    <string name="ne_resultado_euclides">Máximo común divisor</string>
+    <string name="ne_mcd">mcd(%1$s, %2$s) = %3$s</string>
+    <string name="ne_bezout">%1$s·(%2$s) + %3$s·(%4$s) = %5$s</string>
+    <string name="ne_filas">Fila a fila</string>
+    <string name="ne_cabecera_filas">k.  dividendo = cociente·divisor + resto   (coeficientes del divisor)</string>
+    <string name="ne_resultado_fraccion">Fracción continua</string>
+    <string name="ne_nota_double">x no es una fracción escrita: se expande el número guardado, que es exactamente %1$s. Los primeros términos son los de x; los últimos dependen del redondeo.</string>
+    <string name="ne_fraccion_completa">La expansión termina: x es racional.</string>
+    <string name="ne_convergentes">Convergentes</string>
+    <string name="ne_cabecera_convergentes">k.  término   p/q   ≈ valor</string>
+    <string name="ne_resultado_bases">Conversión</string>
+    <string name="ne_en_base">En base %1$d: %2$s</string>
+    <string name="ne_base_n">Base %1$d: %2$s</string>
+    <string name="ne_cifras">%1$s (cifras: %2$d)</string>
+    <string name="ne_no_cabe">No se puede guardar: algún número pasa de 2⁵³ y las variables de la calculadora lo redondearían.</string>
+    <!-- fase 21D: laboratorio de coma flotante -->
+    <string name="grupo_coma_flotante">Coma flotante</string>
+    <string name="fn_ulp">La distancia de |x| al siguiente double (ulp(1) = 2⁻⁵² ≈ 2,2·10⁻¹⁶)</string>
+    <string name="fn_nextup">El double siguiente a x (el menor mayor que x)</string>
+    <string name="fn_nextdown">El double anterior a x (el mayor menor que x)</string>
+    <string name="cf_demos">Demostraciones</string>
+    <string name="cf_demo_decimal">0.1 + 0.2</string>
+    <string name="cf_demo_cancelacion">Cancelación</string>
+    <string name="cf_demo_suma">Suma de un millón de términos</string>
+    <string name="cf_demo_subnormales">Subnormales</string>
+    <string name="cf_op_numero">Número</string>
+    <string name="cf_op_formulas">Fórmulas</string>
+    <string name="cf_op_suma">Suma</string>
+    <string name="cf_ayuda_numero">Los 64 bits de un double (signo, exponente y fracción), su valor decimal exacto, su ulp y sus vecinos. Con un segundo número, cuántos doubles hay entre los dos.</string>
+    <string name="cf_ayuda_formulas">Dos fórmulas equivalentes frente a una tercera que consideras más exacta: el error relativo de cada una en un punto y en un barrido de x. κ = |x·f′/f| de la referencia dice cuánto error es inevitable.</string>
+    <string name="cf_ayuda_suma">La misma suma de tres maneras (ingenua, Kahan y Neumaier) frente a la suma exacta en decimal sin redondeo.</string>
+    <string name="cf_campo_x">x</string>
+    <string name="cf_campo_y">Comparar con (opcional)</string>
+    <string name="cf_campo_f1">Fórmula 1, f1(x)</string>
+    <string name="cf_campo_f2">Fórmula 2, f2(x)</string>
+    <string name="cf_campo_referencia">Referencia, más exacta</string>
+    <string name="cf_campo_punto">Punto x</string>
+    <string name="cf_campo_desde">Desde</string>
+    <string name="cf_campo_hasta">Hasta</string>
+    <string name="cf_campo_puntos">Puntos</string>
+    <string name="cf_campo_termino">Término k-ésimo</string>
+    <string name="cf_campo_n">Número de términos</string>
+    <string name="cf_ayuda_x">Una expresión (se calcula en coma flotante, sin valores exactos) o los 64 bits en hexadecimal: 0x3FB999999999999A</string>
+    <string name="cf_ayuda_y">Si lo escribes, se dice a cuántos doubles de x está</string>
+    <string name="cf_ayuda_referencia">Una fórmula que en esa zona no pierda cifras, por ejemplo un desarrollo en serie</string>
+    <string name="cf_ayuda_termino">En función de k, que va de 1 al número de términos: 0.1, 1/k^2, (-1)^k/k</string>
+    <string name="cf_escala_log">Escala logarítmica</string>
+    <string name="cf_escala_lineal">Escala lineal</string>
+    <string name="cf_resultado_x">x en binario</string>
+    <string name="cf_resultado_y">El otro número</string>
+    <string name="cf_leyenda_bits">Signo (rojo) · 11 bits de exponente (azul) · 52 de fracción (verde)</string>
+    <string name="cf_clase_cero">Cero</string>
+    <string name="cf_clase_menos_cero">Menos cero (−0): igual a 0 al comparar, pero 1/−0 = −∞</string>
+    <string name="cf_clase_subnormal">Subnormal: menor que 2⁻¹⁰²², con menos cifras significativas que un normal</string>
+    <string name="cf_clase_normal">Normal</string>
+    <string name="cf_clase_infinito">Infinito</string>
+    <string name="cf_clase_nan">NaN (no es un número)</string>
+    <string name="cf_exponente">Exponente guardado %1$d; sin el sesgo de 1023: %2$d</string>
+    <string name="cf_decimal_exacto">Valor decimal exacto (cifras: %1$d)</string>
+    <string name="cf_ulp">ulp = %1$s</string>
+    <string name="cf_vecinos">Anterior: %1$s · siguiente: %2$s</string>
+    <string name="cf_iguales">Son el mismo double.</string>
+    <string name="cf_distancia">Doubles de distancia (ulps): %1$d</string>
+    <string name="cf_distancia_no">No se puede medir la distancia (algún número no es finito).</string>
+    <string name="cf_resultado_punto">En x = %1$s</string>
+    <string name="cf_valor_f1">f1 = %1$s   error relativo %2$s</string>
+    <string name="cf_valor_f2">f2 = %1$s   error relativo %2$s</string>
+    <string name="cf_valor_ref">referencia = %1$s</string>
+    <string name="cf_kappa">κ de la referencia = %1$s: el error inevitable por redondear x es ≈ κ·u = %2$s. Un error mucho mayor es culpa de la fórmula, no del problema.</string>
+    <string name="cf_kappa_no">κ no se puede calcular aquí (la referencia vale 0 o no se puede derivar).</string>
+    <string name="cf_grafica">Error relativo frente a x</string>
+    <string name="cf_leyenda_grafica">f1 continua, f2 discontinua; la línea gris es u = 2⁻⁵³. Un error 0 se dibuja en 10⁻¹⁷.</string>
+    <string name="cf_resultado_suma">Suma de los términos (n = %1$d)</string>
+    <string name="cf_suma_ingenua">Ingenua:  %1$s   error %2$s</string>
+    <string name="cf_suma_kahan">Kahan:    %1$s   error %2$s</string>
+    <string name="cf_suma_neumaier">Neumaier: %1$s   error %2$s</string>
+    <string name="cf_suma_exacta">Exacta redondeada: %1$s</string>
+    <string name="cf_suma_exacta_decimal">La suma exacta, en decimal</string>
+    <string name="cf_duracion">Tiempo (ms): %1$d</string>
 </resources>

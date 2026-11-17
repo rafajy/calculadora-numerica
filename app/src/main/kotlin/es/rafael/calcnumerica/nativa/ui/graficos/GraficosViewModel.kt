@@ -360,7 +360,11 @@ internal object Muestreo {
                 val r = region(plan, vista) ?: return Muestra(emptyList(), emptyList(), vista, plan.funciones.size, null)
                 for ((k, fr) in plan.funciones.withIndex()) {
                     val a = valores(plan, params, 1)
-                    val c: Curva = MuestreoAdaptativo.muestrear({ x -> a[0] = x; fr.evaluar(a) }, r.xMin, r.xMax, vista.yMin, vista.yMax, muestras = (anchoPx / 2).coerceIn(200, 800), ctx = ctx)
+                    // fase 21A: una función a trozos no une sus saltos (los declaran sus condiciones)
+                    val saltos = fr.saltos(r.xMin, r.xMax, a.copyOfRange(1, a.size))
+                    val c: Curva = MuestreoAdaptativo.muestrear(
+                        { x -> a[0] = x; fr.evaluar(a) }, r.xMin, r.xMax, vista.yMin, vista.yMax, muestras = (anchoPx / 2).coerceIn(200, 800), ctx = ctx, saltos = saltos,
+                    )
                     val p = Graficos2D.primitivas(c, Graficos2D.color(k))
                     prim.addAll(p)
                     lineas.add(p.last() as Polilinea)

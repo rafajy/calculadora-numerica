@@ -78,6 +78,7 @@ object Niveles {
         MetodoId.EXPLORADOR_INTERSECCIONES to Modulo.EXPLORADOR,
         MetodoId.MATRICES_THOMAS to Modulo.MATRICES,
         MetodoId.CONVERSOR_UNIDADES to Modulo.CONVERSOR,
+        MetodoId.COMA_FLOTANTE to Modulo.COMA_FLOTANTE,
         MetodoId.CUADERNO to Modulo.CUADERNO,
         MetodoId.TABLA_VALORES to Modulo.TABLA_VALORES,
         MetodoId.ITERACION_ORBITA to Modulo.ITERACIONES,

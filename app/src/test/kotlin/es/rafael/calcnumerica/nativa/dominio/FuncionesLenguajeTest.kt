@@ -18,7 +18,7 @@ class FuncionesLenguajeTest {
         val nombres = FuncionesLenguaje.TODAS.map { it.nombre }
         assertEquals(nombres.size, nombres.toSet().size)
         val fisica = FuncionesLenguaje.de(GrupoFuncion.FISICA).map { it.nombre }.toSet() // fase 17H: constantes y unidades
-        assertEquals(spec.toSet(), nombres.toSet() - setOf("pi", "e", "i") - funcionesAmpliadas - fisica)
+        assertEquals(spec.toSet(), nombres.toSet() - setOf("pi", "e", "i") - funcionesAmpliadas - fisica - FuncionesLenguaje.OPERADORES)
         // las 18 constantes de CODATA del núcleo, todas
         assertEquals(es.rafael.calcnumerica.core.units.ConstantesFisicas.TODAS.map { it.nombre }.toSet(), fisica - setOf("{}", "→"))
         // y todas las ampliadas de la fase 17 (polinomios…) también están, con su descripción y su ejemplo
@@ -76,6 +76,19 @@ class FuncionesLenguajeTest {
     @Test
     fun cadaGrupoTieneFuncionesYLasFuncionesSeInsertanConParentesis() {
         for (g in GrupoFuncion.entries) assertTrue("$g vacío", FuncionesLenguaje.de(g).isNotEmpty())
-        for (f in FuncionesLenguaje.TODAS.filter { it.grupo != GrupoFuncion.CONSTANTES && it.grupo != GrupoFuncion.FISICA }) assertEquals("${f.nombre}(", f.insertar)
+        for (f in FuncionesLenguaje.TODAS.filter { it.grupo != GrupoFuncion.CONSTANTES && it.grupo != GrupoFuncion.FISICA && it.nombre !in FuncionesLenguaje.OPERADORES }) {
+            assertEquals("${f.nombre}(", f.insertar)
+        }
+    }
+
+    @Test
+    fun laLogicaTieneSuGrupoConLosOperadoresEntreEspacios() {
+        // fase 21A
+        assertEquals(
+            listOf("if", "piecewise", "heaviside", "ind", "isclose", "<", "<=", ">", ">=", "==", "!=", "and", "or", "not"),
+            FuncionesLenguaje.de(GrupoFuncion.LOGICA).map { it.nombre },
+        )
+        assertEquals(" < ", FuncionesLenguaje.TODAS.single { it.nombre == "<" }.insertar)
+        assertEquals("not ", FuncionesLenguaje.TODAS.single { it.nombre == "not" }.insertar)
     }
 }

@@ -373,7 +373,7 @@ private fun ZonaSalida(estado: EstadoCalculadora, acciones: AccionesCalculadora,
         }
         when (estado.modo) {
             ModoCalculadora.SIMPLE -> estado.salidaSimple?.let {
-                SalidaSimple(it, estado.estimacionSimple, acciones.guardar != null, onGuardar)
+                SalidaSimple(it, estado.estimacionSimple, estado.notaSimple, acciones.guardar != null, onGuardar)
                 if (it is Valor.Incierto) DetalleIncertidumbre(it, estado.monteCarloEnCurso, estado.errorMonteCarlo, acciones.onMonteCarlo.takeIf { estado.textoSimple != null })
             }
             ModoCalculadora.HISTORIAL -> for (entrada in estado.historial) EntradaVista(entrada, acciones.onInsertarSesion, onGuardar)
@@ -383,7 +383,7 @@ private fun ZonaSalida(estado: EstadoCalculadora, acciones: AccionesCalculadora,
 }
 
 @Composable
-private fun SalidaSimple(valor: Valor, estimacion: Estimacion?, puedeGuardar: Boolean, onGuardar: (Valor) -> Unit) {
+private fun SalidaSimple(valor: Valor, estimacion: Estimacion?, nota: NotaResultado?, puedeGuardar: Boolean, onGuardar: (Valor) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(end = 4.dp), horizontalAlignment = androidx.compose.ui.Alignment.End) {
         Text(
             valor.comoTexto(),
@@ -395,6 +395,7 @@ private fun SalidaSimple(valor: Valor, estimacion: Estimacion?, puedeGuardar: Bo
             Text(stringResource(R.string.res_exacto, it), style = EstiloNumerico, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("salida_exacta"))
         }
         estimacion?.let { TextoEstimacion(it, EstiloNumerico, "salida_estimacion") }
+        nota?.let { TextoNota(it, EstiloNumerico, "salida") }
         if (puedeGuardar && valor !is Valor.FuncionDefinida) {
             TextButton(onClick = { onGuardar(valor) }, modifier = Modifier.testTag("boton_guardar_salida")) { Text(stringResource(R.string.guardar_boton)) }
         }
@@ -469,6 +470,29 @@ private fun TextoEstimacion(e: Estimacion, estilo: androidx.compose.ui.text.Text
     )
 }
 
+/** Fase 21A: «verdadero» o «falso» bajo el 1 o el 0 de una condición, y los avisos del cálculo (el de la coma flotante en `==`). */
+@Composable
+private fun TextoNota(n: NotaResultado, estilo: androidx.compose.ui.text.TextStyle, prefijo: String) {
+    n.logico?.let {
+        Text(
+            stringResource(if (it) R.string.res_verdadero else R.string.res_falso),
+            style = estilo,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End,
+            modifier = Modifier.testTag("${prefijo}_logico"),
+        )
+    }
+    for ((k, a) in n.avisos.withIndex()) {
+        Text(
+            a,
+            style = estilo.copy(fontSize = 13.sp),
+            color = MaterialTheme.colorScheme.tertiary,
+            textAlign = TextAlign.End,
+            modifier = Modifier.testTag("${prefijo}_aviso_$k"),
+        )
+    }
+}
+
 /** Expresiones y resultados del historial, con la misma letra y pequeña: cabe más información en pantalla. */
 private val TAMANO_HISTORIAL = 14.sp
 
@@ -495,6 +519,7 @@ private fun EntradaVista(entrada: EntradaHistorial, onInsertar: (Int) -> Unit, o
             modifier = Modifier.testTag(if (k != null) "historial_e$k" else "historial_valor"),
         )
         entrada.estimacion?.let { TextoEstimacion(it, EstiloNumerico.copy(fontSize = TAMANO_HISTORIAL), "historial_estimacion_${k ?: "f"}") }
+        entrada.nota?.let { TextoNota(it, EstiloNumerico.copy(fontSize = TAMANO_HISTORIAL), "historial_${k ?: "f"}") }
     }
 }
 

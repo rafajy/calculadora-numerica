@@ -103,8 +103,91 @@ internal class Evaluador(
             is Llamada -> llamada(n)
             is LiteralLista -> literal(n)
             is Indexado -> indexado(n)
+            is Comparacion -> comparacion(n)
+            is Logico -> {
+                // cortocircuito: «x > 0 and ln(x) < 1» no evalúa ln(x) si x ≤ 0
+                val a = FuncionesLogicas.verdad(n.op.simbolo, evaluar(n.izq), n.pos)
+                val r = if (n.op == OpLogico.Y) a && FuncionesLogicas.verdad(n.op.simbolo, evaluar(n.der), n.pos)
+                else a || FuncionesLogicas.verdad(n.op.simbolo, evaluar(n.der), n.pos)
+                FuncionesLogicas.booleano(r, ajustes)
+            }
+            is Negacion -> FuncionesLogicas.booleano(!FuncionesLogicas.verdad("not", evaluar(n.operando), n.pos), ajustes)
             is Binario -> throw IllegalStateException("los binarios se evalúan en binario()")
         }
+    }
+
+    // ---------- comparaciones y condiciones (fase 21A) ----------
+
+    /** Avisos de la sentencia (fase 21A: un `==` entre números que solo difieren por el redondeo). */
+    val avisos = ArrayList<String>()
+
+    /** Un lado de una comparación: un número real (una magnitud, en SI con su dimensión), o un complejo solo para == y !=. */
+    private fun comparable(v: Valor, op: OpComparacion, pos: Int): Valor = when (val w = Magnitudes.normalizar(v, ajustes.modoAngulo)) {
+        is Valor.Escalar -> w
+        is Valor.Magnitud -> if (w.dimension.esAdimensional && !w.angulo) Valor.Escalar(w.valor) else w
+        is Valor.Complejo -> if (op == OpComparacion.IGUAL || op == OpComparacion.DISTINTO) w
+            else falla(pos, "los números complejos no se pueden ordenar (con «${op.simbolo}»): compara su módulo, abs(z), o sus partes re(z) e im(z)")
+        is Valor.Incierto -> falla(pos, "una comparación no admite valores con incertidumbre: compara sus valores centrales")
+        is Valor.Vector, is Valor.Matriz -> falla(pos, "«${op.simbolo}» compara números, no ${Tipos.nombre(w)}: compara sus elementos")
+        else -> falla(pos, "«${op.simbolo}» compara números, no ${Tipos.nombre(w)}")
+    }
+
+    private fun comparacion(n: Comparacion): Valor {
+        val a = comparable(evaluar(n.izq), n.op, n.pos)
+        val b = comparable(evaluar(n.der), n.op, n.pos)
+        if (a is Valor.Magnitud || b is Valor.Magnitud) {
+            val ma = a as? Valor.Magnitud
+            val mb = b as? Valor.Magnitud
+            if (ma == null || mb == null || ma.dimension != mb.dimension || ma.angulo != mb.angulo) {
+                falla(n.pos, "no se pueden comparar ${if (ma != null) Magnitudes.texto(ma) else "un número sin unidades"} y ${if (mb != null) Magnitudes.texto(mb) else "un número sin unidades"}: deben tener la misma dimensión")
+            }
+            return FuncionesLogicas.booleano(comparar(n.op, ma.valor, mb.valor), ajustes)
+        }
+        if (a is Valor.Complejo || b is Valor.Complejo) {
+            val (ar, ai) = partes(a)
+            val (br, bi) = partes(b)
+            val iguales = ar == br && ai == bi
+            return FuncionesLogicas.booleano(if (n.op == OpComparacion.IGUAL) iguales else !iguales, ajustes)
+        }
+        val x = (a as Valor.Escalar).valor
+        val y = (b as Valor.Escalar).valor
+        if ((n.op == OpComparacion.IGUAL || n.op == OpComparacion.DISTINTO) && x != y &&
+            FuncionesLogicas.cerca(x, y, FuncionesLogicas.CERCA_REDONDEO, 0.0)
+        ) {
+            avisos.add(
+                "${Mat.texto(x)} y ${Mat.texto(y)} no son iguales en coma flotante (difieren en ${Mat.texto(kotlin.math.abs(x - y))}): " +
+                    "los decimales como 0,1 no se guardan exactos en binario. Para comparar con tolerancia usa isclose(a, b)",
+            )
+        }
+        return FuncionesLogicas.booleano(comparar(n.op, x, y), ajustes)
+    }
+
+    private fun partes(v: Valor): Pair<Double, Double> = when (v) {
+        is Valor.Complejo -> v.re to v.im
+        else -> (v as Valor.Escalar).valor to 0.0
+    }
+
+    private fun comparar(op: OpComparacion, x: Double, y: Double): Boolean = when (op) {
+        OpComparacion.MENOR -> x < y
+        OpComparacion.MENOR_IGUAL -> x <= y
+        OpComparacion.MAYOR -> x > y
+        OpComparacion.MAYOR_IGUAL -> x >= y
+        OpComparacion.IGUAL -> x == y
+        OpComparacion.DISTINTO -> x != y
+    }
+
+    /** `if(c, a, b)` y `piecewise(c1, v1, …[, otro])`: solo se evalúa la rama elegida. */
+    private fun condicional(n: Llamada): Valor {
+        val nombre = n.nombre
+        Funciones.comprobarAridad(Funciones.buscar(nombre)!!, n.args.size, n.pos)
+        val args = n.args
+        var k = 0
+        while (k + 1 < args.size) {
+            if (FuncionesLogicas.verdad(nombre, evaluar(args[k]), args[k].pos)) return evaluar(args[k + 1])
+            k += 2
+        }
+        if (k < args.size) return evaluar(args[k])
+        falla(n.pos, "«$nombre»: no se cumple ninguna condición y no hay valor para «en otro caso» (añádelo al final: $nombre(…, valor))")
     }
 
     /** Desenrolla la espina izquierda del árbol: `1+2+…+n` no consume pila. */
@@ -235,6 +318,7 @@ internal class Evaluador(
         }
         if (FuncionesMetodos.admite(nombre, n.args.size)) falla(n.args[1].pos, FuncionesMetodos.errorNombre(nombre))
         if (nombre in FuncionesIncertidumbre.NOMBRES) return monteCarlo(n)
+        if (nombre in FuncionesLogicas.PEREZOSAS) return condicional(n)
         if (nombre in FuncionesAleatorias.NOMBRES) {
             // fase 19F: rand, randn, randi y seed usan el generador de la sesión
             Funciones.comprobarAridad(Funciones.buscar(nombre)!!, n.args.size, n.pos)
@@ -251,7 +335,9 @@ internal class Evaluador(
             val args = n.args.map { Incertidumbre.normalizar(evaluar(it), ajustes.modoAngulo) }
             if (args.any { it is Valor.Incierto }) return Incertidumbre.funcion(nombre, f, args, n.pos, ajustes)
             if (args.any { it is Valor.Magnitud }) return Magnitudes.funcion(nombre, args, n.pos)
-            return sinEtiquetasSiHaceFalta(f.cuerpo(args, n.pos, ajustes))
+            val r = f.cuerpo(args, n.pos, ajustes)
+            FuncionesEnteras.aviso(nombre, args, r)?.let { avisos.add(it) } // fase 21C: rat(x) aproximado
+            return sinEtiquetasSiHaceFalta(r)
         }
         if (Nombres.esConstante(nombre) || Nombres.esDeSesion(nombre) || contexto.variable(nombre) != null) return productoImplicito(n)
         throw ErrorEvaluacion(ErrorNumerico.NombreNoDefinido(n.pos, nombre, null))
@@ -407,7 +493,8 @@ internal class Evaluador(
                 locales = guardados
             }
         }
-        val (salida, fallo) = FuncionesMetodos.calcular(nombre, f, numeros, ctx, fc)
+        val saltos = if (nombre == "integral") saltosDe(cuerpo, k, numeros) else DoubleArray(0)
+        val (salida, fallo) = FuncionesMetodos.calcular(nombre, f, numeros, ctx, fc, saltos)
         if (conIncertidumbre) {
             falla(n.args[0].pos, "«$nombre» no admite valores con incertidumbre en la expresión: el método no la propagaría (usa su valor central)")
         }
@@ -419,6 +506,23 @@ internal class Evaluador(
         }
         ultimaSalidaMetodo = salida
         return Valor.Escalar(Mat.finito(salida.valor, n.pos))
+    }
+
+    /**
+     * Fase 21A: los saltos que declaran las condiciones del cuerpo de `integral` en (a, b) (`heaviside(x − 1)` en 1), para usarlos como puntos
+     * especiales. Se compila el cuerpo con la variable [k] y los locales numéricos fijos; si no se puede compilar (usa complejos, vectores…), no
+     * hay saltos declarados y el método adaptativo se las arregla solo.
+     */
+    private fun saltosDe(cuerpo: Nodo, k: String, numeros: DoubleArray): DoubleArray {
+        val a = numeros[0]
+        val b = numeros[1]
+        if (!a.isFinite() || !b.isFinite() || a == b) return DoubleArray(0)
+        val fijas = locales.filter { (nombre, v) -> nombre != k && v is Valor.Escalar }
+        val variables = listOf(k) + fijas.keys
+        val fr = (CompiladorReal.compilarNodo(cuerpo, variables, contexto, ajustes.modoAngulo) as? Analizado.Ok)?.valor ?: return DoubleArray(0)
+        if (!fr.tieneSaltos) return DoubleArray(0)
+        val resto = DoubleArray(variables.size - 1) { j -> (fijas.getValue(variables[j + 1]) as Valor.Escalar).valor }
+        return fr.saltos(minOf(a, b), maxOf(a, b), resto)
     }
 
     /** `ilaplace` evalúa F en s complejos: si F usa algo que no es analítico (`abs`, `floor`…), Talbot no vale y se dice antes de calcular. */

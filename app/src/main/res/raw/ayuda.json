@@ -90,6 +90,26 @@
       ]
     },
     {
+      "id": "logica",
+      "titulo": "Comparaciones, lógica y funciones a trozos",
+      "parrafos": [
+        "Las comparaciones <, <=, >, >=, == y != (también ≤, ≥ y ≠) dan 1 si se cumplen y 0 si no, y la calculadora lo dice debajo («verdadero» o «falso»). Se combinan con and, or y not: x > 0 and x < 1. Una comparación no se encadena: en lugar de 0 < x < 1 se escribe 0 < x and x < 1.",
+        "Ojo con ==: compara los números tal como se guardan, en binario, y 0.1 + 0.2 == 0.3 es falso (0,1 no se guarda exacto). La calculadora lo avisa; para comparar con tolerancia está isclose(a, b), que admite una tolerancia relativa y otra absoluta: isclose(a, b, 1e-6, 1e-12).",
+        "if(c, a, b) vale a si la condición c se cumple y b si no, y solo calcula la rama elegida: if(x > 0, ln(x), 0) vale también en x = −1. piecewise(c1, v1, c2, v2, …, otro) es una función definida a trozos: el valor de la primera condición que se cumple, o el último si no se cumple ninguna. heaviside(x) es el escalón unitario (1/2 en 0) e ind(c) la indicadora (1 o 0).",
+        "Las funciones a trozos se dibujan sin unir los saltos y las integrales los usan como puntos especiales: integral(heaviside(x − 1), x, 0, 3) parte el intervalo en x = 1 y da 2 exacto. Lo mismo hacen los métodos adaptativos del módulo Integrales 1D (Gauss–Kronrod y tanh-sinh), y lo avisan."
+      ],
+      "ejemplos": [
+        { "entrada": "0.1 + 0.2 == 0.3", "esperado": "0" },
+        { "entrada": "isclose(0.1 + 0.2, 0.3)", "esperado": "1" },
+        { "entrada": "3 < 4 and not 2 > 5", "esperado": "1" },
+        { "entrada": "x = -1; if(x > 0, ln(x), 0)", "esperado": "0" },
+        { "entrada": "f(x) = piecewise(x < 0, -x, x < 2, x^2, 4); f(-3)", "esperado": "3" },
+        { "entrada": "heaviside(0)", "esperado": "0,5" },
+        { "entrada": "integral(heaviside(x - 1), x, 0, 3)", "esperado": "2" },
+        { "entrada": "integral(piecewise(x < 1, 2, 3), x, 0, 2)", "esperado": "5" }
+      ]
+    },
+    {
       "id": "especiales",
       "titulo": "Funciones especiales",
       "parrafos": [

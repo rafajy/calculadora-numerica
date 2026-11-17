@@ -46,12 +46,23 @@ class Conversion(override val pos: Int, val operando: Nodo, val unidad: String, 
     internal fun longitudFlecha(): Int = flecha.length + 1
 }
 
+/** `izq op der` con op una comparación (fase 21A): vale 1 (verdadero) o 0 (falso). [pos] es la del operador. */
+class Comparacion(override val pos: Int, val op: OpComparacion, val izq: Nodo, val der: Nodo) : Nodo
+
+/** `izq and der`, `izq or der` (fase 21A): con cortocircuito; vale 1 o 0. [pos] es la de la palabra. */
+class Logico(override val pos: Int, val op: OpLogico, val izq: Nodo, val der: Nodo) : Nodo
+
+/** `not operando` (fase 21A). */
+class Negacion(override val pos: Int, val operando: Nodo) : Nodo
+
 /** `valor ± incertidumbre` (fase 19G): un valor con incertidumbre típica; cada uno escrito es una entrada independiente. [pos] es la del «±». */
 class ConIncertidumbre(override val pos: Int, val valor: Nodo, val incertidumbre: Nodo) : Nodo
 
 enum class OpUnario(val simbolo: String) { NEG("neg"), POS("pos") }
 enum class OpBinario(val simbolo: String) { SUMA("+"), RESTA("-"), MULT("*"), DIV("/"), POT("^") }
 enum class OpPostfijo(val simbolo: String) { FACTORIAL("!"), PORCENTAJE("%") }
+enum class OpComparacion(val simbolo: String) { MENOR("<"), MENOR_IGUAL("<="), MAYOR(">"), MAYOR_IGUAL(">="), IGUAL("=="), DISTINTO("!=") }
+enum class OpLogico(val simbolo: String) { Y("and"), O("or") }
 
 /** Una orden completa de la calculadora. */
 sealed interface Sentencia {
@@ -92,6 +103,9 @@ internal fun Nodo.hijos(): List<Nodo> = when (this) {
     is ConUnidad -> listOfNotNull(operando)
     is Conversion -> listOf(operando)
     is ConIncertidumbre -> listOf(valor, incertidumbre)
+    is Comparacion -> listOf(izq, der)
+    is Logico -> listOf(izq, der)
+    is Negacion -> listOf(operando)
 }
 
 /**
@@ -167,6 +181,9 @@ fun Nodo.sexpr(): String = when (this) {
     is ConUnidad -> "(unidad ${operando?.sexpr() ?: "1"} {$unidad})"
     is Conversion -> "(→ ${operando.sexpr()} {$unidad})"
     is ConIncertidumbre -> "(± ${valor.sexpr()} ${incertidumbre.sexpr()})"
+    is Comparacion -> "(${op.simbolo} ${izq.sexpr()} ${der.sexpr()})"
+    is Logico -> "(${op.simbolo} ${izq.sexpr()} ${der.sexpr()})"
+    is Negacion -> "(not ${operando.sexpr()})"
 }
 
 fun Sentencia.sexpr(): String = when (this) {

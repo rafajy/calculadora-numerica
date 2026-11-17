@@ -329,4 +329,22 @@ class IntegralesViewModelTest {
         assertEquals(GrupoInteg.ESPECIALES, grupoDe(MetodoId.INTEG_FILON))
         assertTrue(METODOS_INTEGRACION.filter { grupoDe(it) == GrupoInteg.REGLAS }.toSet() == REGLAS_INTEGRACION)
     }
+
+    @Test
+    fun `una funcion a trozos parte sola el intervalo en sus saltos con los adaptativos de regla abierta`() = runBlocking<Unit> {
+        // fase 21A: ∫₀³ heaviside(x − 1) dx = 2
+        val e = base.copy(funcion = "heaviside(x - 1)", a = "0", b = "3")
+        for (m in listOf(MetodoId.INTEG_GK_ADAPTATIVO, MetodoId.INTEG_GK_GLOBAL, MetodoId.INTEG_TANH_SINH)) {
+            val plan = planear(e.copy(metodo = m)).first!!
+            assertEquals(listOf(1.0), plan.saltos.toList(), m.name)
+            val r = plan.ejecutar(es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados))
+            val exito = assertIs<Resultado.Exito<*>>(r, r.toString())
+            assertEquals(2.0, (exito.valor as Integral).valor, 1e-12, m.name)
+            assertTrue(exito.avisos.any { "salto" in it.mensaje && "x = 1" in it.mensaje }, m.name)
+        }
+        // con puntos especiales escritos, mandan ellos; las reglas cerradas no parten solas; sin condiciones, no hay saltos
+        assertTrue(planear(e.copy(metodo = MetodoId.INTEG_GK_ADAPTATIVO, puntosEspeciales = "2")).first!!.saltos.isEmpty())
+        assertTrue(planear(e.copy(metodo = MetodoId.INTEG_ROMBERG)).first!!.saltos.isEmpty())
+        assertTrue(planear(base.copy(metodo = MetodoId.INTEG_GK_ADAPTATIVO)).first!!.saltos.isEmpty())
+    }
 }

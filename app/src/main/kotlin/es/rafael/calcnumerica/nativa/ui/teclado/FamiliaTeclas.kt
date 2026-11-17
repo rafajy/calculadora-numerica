@@ -57,6 +57,8 @@ enum class FamiliaTeclas(@StringRes val nombre: Int, @StringRes val corto: Int, 
     POT_LOG(R.string.familia_pot_log, R.string.familia_pot_log, "pot_log"),
     COMPLEJOS(R.string.familia_complejos, R.string.pestana_complejos, "complejos"),
     ENTEROS(R.string.familia_enteros, R.string.familia_enteros, "enteros"),
+    /** Fase 21C: teoría de números (mcd, primos, factorización, aritmética modular, resto chino, fracciones continuas y bits). */
+    TEORIA(R.string.familia_teoria, R.string.pestana_teoria, "teoria"),
     ESTAD(R.string.familia_estadistica, R.string.pestana_estadistica, "estad"),
     MATRICES(R.string.grupo_matrices, R.string.grupo_matrices, "matrices"),
     POLINOMIOS(R.string.familia_polinomios, R.string.pestana_polinomios, "polinomios"),
@@ -130,6 +132,11 @@ object DisposicionTeclado {
                 listOf(p("floor", "ceil"), p("round", "trunc"), p("mod", "rem"), p("max", "min"), p("nCr", "nPr"), p("fact", "sign")),
                 listOf(p("sum", "prod"), p("abs", "hypot"), p("^2", "^3"), p("log", "10^"), p("log2", "2^"), p("exp", "ln")),
             ),
+            // fase 21C: con la ⇧, también las operaciones de bits
+            FamiliaTeclas.TEORIA to listOf(
+                listOf(p("gcd", "lcm"), p("egcd", "modinv"), p("isprime", "nextprime"), p("factor", "divisors"), p("modpow", "totient"), p("crt", "mod")),
+                listOf(p("cf", "rat"), p("band", "bor"), p("bxor", "shl"), p("shr", "floor"), p("round", "fact"), p("nCr", "nPr")),
+            ),
             FamiliaTeclas.ESTAD to listOf(
                 listOf(p("mean", "median"), p("std", "var"), p("normcdf", "norminv"), p("normpdf", "chi2cdf"), p("tcdf", "tinv"), p("binomcdf", "poisscdf")),
                 listOf(p("sum", "prod"), p("max", "min"), p("nCr", "nPr"), p("floor", "ceil"), p("round", "trunc"), p("^2", "^3")),
@@ -182,8 +189,14 @@ object DisposicionTeclado {
         ),
         // fase 17C: «Combin.» repetía 10 de sus 12 teclas con Enteros; nCr y nPr pasan aquí y su pestaña es ahora «Estad.»
         FamiliaTeclas.ENTEROS to listOf(
-            listOf(f("floor"), f("ceil"), f("round"), f("trunc"), f("sign"), f("mod")),
+            // fase 21C: cf en lugar de sign (que está en Pot/Log)
+            listOf(f("floor"), f("ceil"), f("round"), f("trunc"), f("cf"), f("mod")),
             listOf(f("rem"), f("max"), f("min"), f("fact"), f("nCr"), f("nPr")),
+        ),
+        // fase 21C: teoría de números; las de bits, con la ⇧ o en «Todas f(x)»
+        FamiliaTeclas.TEORIA to listOf(
+            listOf(f("gcd"), f("lcm"), f("egcd"), f("isprime"), f("nextprime"), f("factor")),
+            listOf(f("divisors"), f("totient"), f("modpow"), f("modinv"), f("crt"), f("rat")),
         ),
         FamiliaTeclas.ESTAD to listOf(
             listOf(f("mean"), f("median"), f("std"), f("var"), f("normcdf"), f("norminv")),
