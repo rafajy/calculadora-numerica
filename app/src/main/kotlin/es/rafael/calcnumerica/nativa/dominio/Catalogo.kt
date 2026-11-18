@@ -36,6 +36,14 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     ENTEROS(Nivel.SIMPLE, R.string.mod_enteros, RUTA_ENTEROS, R.string.mod_enteros_desc),
     /** Fase 21D: laboratorio de coma flotante. */
     COMA_FLOTANTE(Nivel.SIMPLE, R.string.mod_coma_flotante, RUTA_COMA_FLOTANTE, R.string.mod_coma_flotante_desc),
+    /** Fase 21F: matemática financiera. */
+    FINANZAS(Nivel.SIMPLE, R.string.mod_finanzas, RUTA_FINANZAS, R.string.mod_finanzas_desc),
+    /** Fase 21G: áreas, volúmenes, longitudes, curvatura, centroides y sumas de Riemann. */
+    APLICACIONES_INTEGRAL(Nivel.SIMPLE, R.string.mod_aplicaciones_integral, RUTA_APLICACIONES_INTEGRAL, R.string.mod_aplicaciones_integral_desc),
+    /** Fase 21H: Gauss–Jordan exacto paso a paso. */
+    ALGEBRA_EXACTA(Nivel.SIMPLE, R.string.mod_algebra_exacta, RUTA_ALGEBRA_EXACTA, R.string.mod_algebra_exacta_desc),
+    /** Fase 21I: ajuste de reacciones, masas molares y reactivo limitante. */
+    ESTEQUIOMETRIA(Nivel.SIMPLE, R.string.mod_estequiometria, RUTA_ESTEQUIOMETRIA, R.string.mod_estequiometria_desc),
     OPTIMIZACION(Nivel.INTERMEDIO, R.string.mod_optimizacion, RUTA_OPTIMIZACION, R.string.mod_optimizacion_desc),
     EDO(Nivel.INTERMEDIO, R.string.mod_edo, RUTA_EDO, R.string.mod_edo_desc),
     CONTORNO(Nivel.INTERMEDIO, R.string.mod_contorno, RUTA_CONTORNO, R.string.mod_contorno_desc),
@@ -90,6 +98,10 @@ const val RUTA_ITERACIONES = "iteraciones"
 const val RUTA_LAPLACE = "laplace"
 const val RUTA_ENTEROS = "enteros"
 const val RUTA_COMA_FLOTANTE = "coma_flotante"
+const val RUTA_FINANZAS = "finanzas"
+const val RUTA_APLICACIONES_INTEGRAL = "aplicaciones_integral"
+const val RUTA_ALGEBRA_EXACTA = "algebra_exacta"
+const val RUTA_ESTEQUIOMETRIA = "estequiometria"
 const val RUTA_APROXIMACION = "aproximacion"
 const val RUTA_FOURIER = "fourier"
 const val RUTA_EDP = "edp_parciales"

@@ -1,4 +1,4 @@
-"""Genera core/src/testFixtures/resources/referencias/integrales.csv: integrales de referencia (mpmath, 60 dígitos, redondeadas a double)
+"""Genera core/src/main/resources/referencias/integrales.csv: integrales de referencia (mpmath, 60 dígitos, redondeadas a double)
 para comprobar los métodos de integración de `core/quad`. Cada línea es `expresion;a;b;valor`; la expresión es la de la calculadora (la
 prueba la compila con `CompiladorReal`) y aquí se define la MISMA función en mpmath. Los extremos son los `double` exactos que se escriben
 (no «π»): la referencia es la integral entre ellos. Se calcula con `mpmath.quad` partiendo en los puntos singulares o de quiebro, y se
@@ -48,7 +48,7 @@ def integral(f, a, b, quiebros, dps):
 
 
 def main():
-    salida = pathlib.Path(__file__).resolve().parents[2] / "core/src/testFixtures/resources/referencias/integrales.csv"
+    salida = pathlib.Path(__file__).resolve().parents[2] / "core/src/main/resources/referencias/integrales.csv"
     lineas = []
     for expresion, f, a, b, quiebros in CASOS:
         x = integral(f, a, b, quiebros, 60)

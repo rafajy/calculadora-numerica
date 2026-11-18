@@ -93,6 +93,10 @@ class EnterosViewModelTest {
         assertEquals(listOf(4L, 2L, 6L, 7L), r.convergentes.map { it.termino.toLong() })
         assertTrue(r.completa)
         assertTrue(!r.desdeDouble)
+        // con la división del teclado ABC es la misma fracción exacta: 355÷113 = [3; 7, 16]
+        val abc = assertIs<SalidaEnteros.FraccionContinua>(calcular(EntradaEnteros(operacion = OperacionEnteros.FRACCION, x = "355÷113")))
+        assertEquals(listOf(3L, 7L, 16L), abc.convergentes.map { it.termino.toLong() })
+        assertTrue(abc.completa && !abc.desdeDouble)
         val d = assertIs<SalidaEnteros.FraccionContinua>(calcular(EntradaEnteros(operacion = OperacionEnteros.FRACCION, x = "0.1")))
         assertEquals(listOf(0L, 10L), d.convergentes.map { it.termino.toLong() })
         val pi = assertIs<SalidaEnteros.FraccionContinua>(calcular(EntradaEnteros(operacion = OperacionEnteros.FRACCION, x = "pi", terminos = "5")))

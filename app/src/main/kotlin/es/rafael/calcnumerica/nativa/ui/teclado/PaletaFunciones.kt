@@ -3,12 +3,11 @@ package es.rafael.calcnumerica.nativa.ui.teclado
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
@@ -47,7 +46,6 @@ import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
  * «Todas f(x)» (fase 16B): todas las funciones y constantes de la calculadora, por grupos, cada una con cómo se escribe, qué hace y un ejemplo con
  * su resultado. Al elegir una se inserta en el editor; se filtra por grupo con un toque, sin necesidad del teclado de Android.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PaletaFunciones(onElegir: (String) -> Unit, onCerrar: () -> Unit) {
     var grupo by rememberSaveable { mutableStateOf<GrupoFuncion?>(null) }
@@ -71,8 +69,8 @@ fun PaletaFunciones(onElegir: (String) -> Unit, onCerrar: () -> Unit) {
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search),
                     modifier = Modifier.fillMaxWidth().testTag("paleta_buscar"),
                 )
-                // todos los grupos a la vista (en varias filas si hace falta): nada escondido que haya que desplazar
-                FlowRow(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // los grupos en UNA fila que se desplaza de lado (pedido al probar la 21C: en varias filas apenas dejaban ver las funciones)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 2.dp).testTag("paleta_grupos"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(grupo == null, { grupo = null }, label = { Text(stringResource(R.string.paleta_todas)) }, modifier = Modifier.testTag("paleta_grupo_todas"))
                     for (g in GrupoFuncion.entries) {
                         FilterChip(grupo == g, { grupo = g }, label = { Text(stringResource(g.nombre)) }, modifier = Modifier.testTag("paleta_grupo_${g.name.lowercase()}"))

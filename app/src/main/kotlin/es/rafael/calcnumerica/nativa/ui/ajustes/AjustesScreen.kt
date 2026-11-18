@@ -58,12 +58,13 @@ import es.rafael.calcnumerica.nativa.dominio.desactivable
 import kotlin.math.roundToInt
 
 @Composable
-fun AjustesScreen(onVolver: () -> Unit, viewModel: AjustesViewModel = viewModelConSesion { AjustesViewModel(it) }) {
+fun AjustesScreen(onVolver: () -> Unit, onComprobarMovil: (() -> Unit)? = null, viewModel: AjustesViewModel = viewModelConSesion { AjustesViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     AjustesContenido(
         estado = estado,
         acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato, viewModel::tecladoAlternativo, viewModel::tamanoAlternativas, viewModel::tecladoAppEnModulos, viewModel::moduloActivo, viewModel::catalogoCompacto),
         onVolver = onVolver,
+        onComprobarMovil = onComprobarMovil,
     )
 }
 
@@ -87,7 +88,7 @@ class AccionesAjustes(
 /** Ajustes (SPEC §2): nivel de uso del proyecto, tema, escala de la interfaz, formato de los números y límites de cada cálculo. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver: () -> Unit, modifier: Modifier = Modifier) {
+fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver: () -> Unit, modifier: Modifier = Modifier, onComprobarMovil: (() -> Unit)? = null) {
     val a = estado.ajustes
     Scaffold(
         modifier = modifier.testTag("pantalla_ajustes"),
@@ -265,6 +266,13 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
                 }
             }
             HorizontalDivider()
+            // autoverificación (21E)
+            onComprobarMovil?.let { comprobar ->
+                Titulo(stringResource(R.string.aj_este_movil))
+                Nota(stringResource(R.string.aj_comprobar_movil_nota), "aj_comprobar_movil_nota")
+                OutlinedButton(onClick = comprobar, modifier = Modifier.fillMaxWidth().testTag("aj_comprobar_movil")) { Text(stringResource(R.string.aj_comprobar_movil)) }
+                HorizontalDivider()
+            }
             OutlinedButton(onClick = acciones.onRestablecer, modifier = Modifier.fillMaxWidth().testTag("aj_restablecer")) { Text(stringResource(R.string.aj_restablecer)) }
             Nota(stringResource(R.string.aj_restablecer_nota), "aj_restablecer_nota")
         }

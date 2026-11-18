@@ -3,6 +3,22 @@ package es.rafael.calcnumerica.nativa.ui.teclado
 import es.rafael.calcnumerica.nativa.R
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onClick
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +28,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Surface
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -71,13 +89,14 @@ fun Teclado(
             Row(Modifier.fillMaxWidth().testTag("familias_${grupo.first().clave}"), horizontalArrangement = Arrangement.spacedBy(ESPACIO)) {
                 for (f in grupo) {
                     val nombre = stringResource(f.nombre)
-                    PestanaFamilia(f == familia, stringResource(f.corto), { onFamilia(f) }, Modifier.weight(1f).semantics { contentDescription = nombre }.testTag("familia_${f.clave}"))
+                    PestanaFamilia(f == familia, stringResource(f.corto), { onFamilia(f) }, Modifier.weight(1f).semantics { contentDescription = nombre }.testTag("familia_${f.clave}"), "familia_${f.clave}")
                 }
                 if (k == grupos.lastIndex) {
                     val todas = stringResource(R.string.pestana_todas_desc)
                     PestanaFamilia(
                         false, stringResource(R.string.pestana_todas), onPaleta,
                         Modifier.weight((PESTANAS_POR_FILA - grupo.size).coerceAtLeast(1).toFloat()).semantics { contentDescription = todas }.testTag("familia_todas"),
+                        "familia_todas",
                         destacada = true,
                     )
                 }
@@ -114,7 +133,7 @@ fun Teclado(
 
 /** Pestaña compacta (30 dp): las 11 caben a la vez a 320 dp de ancho, que no es el caso de un `FilterChip`. */
 @Composable
-private fun PestanaFamilia(seleccionada: Boolean, nombre: String, onClick: () -> Unit, modifier: Modifier, destacada: Boolean = false) {
+private fun PestanaFamilia(seleccionada: Boolean, nombre: String, onClick: () -> Unit, modifier: Modifier, etiquetaTest: String, destacada: Boolean = false) {
     val colores = MaterialTheme.colorScheme
     Surface(
         selected = seleccionada,
@@ -133,8 +152,17 @@ private fun PestanaFamilia(seleccionada: Boolean, nombre: String, onClick: () ->
         shape = RoundedCornerShape(8.dp),
         modifier = modifier.height(ALTURA_PESTANA).semantics { role = Role.Tab },
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(nombre, fontSize = 11.sp, maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
+        // el texto nunca toca el borde: margen de 3 dp y, si no cabe, se encoge; «Todas f(x)», que comparte fila con 6 familias (1/7 del
+        // ancho), puede ir en dos líneas (pedido al probar la 21C: el paréntesis tocaba el borde)
+        Box(Modifier.fillMaxSize().padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
+            BasicText(
+                nombre,
+                Modifier.testTag("${etiquetaTest}_texto"),
+                style = TextStyle(color = LocalContentColor.current, fontSize = 11.sp, lineHeight = 12.sp, textAlign = TextAlign.Center),
+                maxLines = if (destacada) 2 else 1,
+                softWrap = destacada,
+                autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 11.sp, stepSize = 0.5.sp),
+            )
         }
     }
 }
@@ -184,25 +212,73 @@ private fun TeclaVista(
         else -> stringResource(R.string.tecla_con_alternativa, propia, alternativa.descripcion?.let { stringResource(it) } ?: alternativa.etiqueta)
     }
     val haptico = LocalHapticFeedback.current
+    // ⌫ borra al tocarla y repite mientras se mantenga; las demás teclas dan UNA pulsación aunque se mantengan (al soltar)
+    val pulsacion = if (efectiva.accion == AccionTecla.Borrar && tecla.activa) {
+        Modifier.repetirMientrasSePulse { onTecla(AccionTecla.Borrar) }
+    } else {
+        Modifier.combinedClickable(
+            enabled = tecla.activa,
+            role = Role.Button,
+            onClick = { onTecla(efectiva.accion) },
+            onLongClick = efectiva.funcion?.let { nombre ->
+                {
+                    haptico.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onFavorita(nombre)
+                }
+            },
+        )
+    }
     Surface(
         color = fondo,
         shape = RoundedCornerShape(8.dp),
         modifier = modifier
             .semantics { contentDescription = descripcion }
-            .combinedClickable(
-                enabled = tecla.activa,
-                role = Role.Button,
-                onClick = { onTecla(efectiva.accion) },
-                onLongClick = efectiva.funcion?.let { nombre ->
-                    {
-                        haptico.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onFavorita(nombre)
-                    }
-                },
-            ),
+            .then(pulsacion),
     ) {
         EtiquetasTecla(visible, pequena, texto, etiquetaTest, tamanoAlternativa)
     }
+}
+
+/** Primera repetición de ⌫ mantenida, y el intervalo entre las siguientes (como el teclado de Android). */
+const val RETARDO_REPETICION_MS = 400L
+const val INTERVALO_REPETICION_MS = 60L
+
+/**
+ * Una tecla que actúa al tocarla (no al soltarla) y repite [accion] mientras el dedo siga encima: la primera repetición a los
+ * [RETARDO_REPETICION_MS] y luego cada [INTERVALO_REPETICION_MS]. Con TalkBack es un botón normal (una acción por toque doble).
+ */
+@Composable
+private fun Modifier.repetirMientrasSePulse(accion: () -> Unit): Modifier {
+    val actual by rememberUpdatedState(accion)
+    val interacciones = remember { MutableInteractionSource() }
+    return this
+        .semantics {
+            role = Role.Button
+            onClick { actual(); true }
+        }
+        .indication(interacciones, ripple())
+        .pointerInput(Unit) {
+            coroutineScope {
+                awaitEachGesture {
+                    val abajo = awaitFirstDown()
+                    abajo.consume()
+                    val pulsada = PressInteraction.Press(abajo.position)
+                    launch { interacciones.emit(pulsada) }
+                    actual()
+                    val repetir = launch {
+                        delay(RETARDO_REPETICION_MS)
+                        while (isActive) {
+                            actual()
+                            delay(INTERVALO_REPETICION_MS)
+                        }
+                    }
+                    val arriba = waitForUpOrCancellation()
+                    repetir.cancel()
+                    arriba?.consume()
+                    launch { interacciones.emit(PressInteraction.Release(pulsada)) }
+                }
+            }
+        }
 }
 
 /** El tamaño de la etiqueta principal según su longitud. */

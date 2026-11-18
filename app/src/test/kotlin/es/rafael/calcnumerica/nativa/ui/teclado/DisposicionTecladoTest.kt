@@ -130,6 +130,18 @@ class DisposicionTecladoTest {
     }
 
     @Test
+    fun `menor y mayor - teclas propias en ABC y con la shift sobre la coma y el punto`() {
+        // pedido al probar la 21A: las comparaciones se escriben desde los dos teclados
+        val abc = DisposicionTeclado.filas(FamiliaTeclas.ABC).flatten().mapNotNull { (it.accion as? AccionTecla.Insertar)?.texto }
+        assertTrue("<" in abc && ">" in abc)
+        assertTrue(DisposicionTeclado.filas(FamiliaTeclas.ABC).all { fila -> fila.sumOf { it.ancho } == DisposicionTeclado.COLUMNAS_ABC })
+        for (f in FamiliaTeclas.entries.filter { it != FamiliaTeclas.ABC }) {
+            assertEquals(AccionTecla.Insertar("<"), tecla(f, ",").alternativa?.accion)
+            assertEquals(AccionTecla.Insertar(">"), tecla(f, ".").alternativa?.accion)
+        }
+    }
+
+    @Test
     fun `las teclas fijas cubren cifras e operadores parentesis edicion Ans y pi`() {
         for (alternativas in listOf(true, false)) {
             val etiquetas = DisposicionTeclado.filas(FamiliaTeclas.TRIG, alternativas = alternativas).drop(2).flatten().map { it.etiqueta }
@@ -170,7 +182,7 @@ class DisposicionTecladoTest {
         val esperadas = mapOf(
             "(" to AccionTecla.Insertar("["), ")" to AccionTecla.Insertar("]"), "×" to AccionTecla.Insertar("{"), "÷" to AccionTecla.Insertar("}"),
             "+" to AccionTecla.Insertar(";"), "−" to AccionTecla.Insertar("_"), "Ans" to AccionTecla.Insertar("→{"), "^" to AccionTecla.Insertar("sqrt("),
-            "π" to AccionTecla.Insertar("i"), "!" to AccionTecla.Insertar("%"), "x" to AccionTecla.Insertar("y"),
+            "π" to AccionTecla.Insertar("i"), "!" to AccionTecla.Insertar("%"), "x" to AccionTecla.Insertar("y"), "," to AccionTecla.Insertar("<"), "." to AccionTecla.Insertar(">"),
             "←" to AccionTecla.Inicio, "→" to AccionTecla.Fin,
         )
         val fijas = DisposicionTeclado.filas(FamiliaTeclas.TRIG).drop(2).flatten()

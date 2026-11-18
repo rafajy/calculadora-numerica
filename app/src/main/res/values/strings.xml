@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <string name="app_nombre">Calculadora Numérica</string>
 
     <!-- Nombres de métodos: una entrada metodo_<id en minúsculas> por cada MetodoId (lo exige una prueba). -->
@@ -216,6 +216,10 @@
     <string name="mod_laplace">Transformada de Laplace</string>
     <string name="mod_enteros">Números enteros</string>
     <string name="mod_coma_flotante">Coma flotante</string>
+    <string name="mod_finanzas">Finanzas</string>
+    <string name="mod_aplicaciones_integral">Aplicaciones de la integral</string>
+    <string name="mod_algebra_exacta">Álgebra exacta</string>
+    <string name="mod_estequiometria">Estequiometría</string>
     <string name="mod_tabla_valores">Tabla de valores</string>
     <string name="mod_iteraciones">Iteraciones</string>
     <string name="familia_polinomios">Polinomios</string>
@@ -264,6 +268,10 @@
     <string name="mod_aproximacion_desc">Polinomio de Taylor, interpolación de Chebyshev y aproximantes de Padé, con su error</string>
     <string name="mod_fourier_desc">Espectro de amplitud y fase con ventanas, transformada discreta y filtros paso bajo, alto y banda</string>
     <string name="mod_edp_desc">Calor 1D (explícito, implícito y Crank–Nicolson), onda 1D (salto de rana) y Poisson o Laplace 2D, con animación y mapa de calor</string>
+    <string name="mod_estequiometria_desc">Ajuste de reacciones químicas con álgebra exacta, masas molares, reactivo limitante y rendimiento</string>
+    <string name="mod_algebra_exacta_desc">Gauss–Jordan con fracciones paso a paso: escalonada reducida, rango, núcleo e imagen, inversa, solución general y Gram–Schmidt</string>
+    <string name="mod_aplicaciones_integral_desc">Área entre curvas, volúmenes de revolución con el sólido en 3D, longitud de arco, curvatura, centroides y sumas de Riemann</string>
+    <string name="mod_finanzas_desc">Préstamos con su cuadro de amortización, TIN y TAE, capitalización, rentas, VAN con todas las TIR y bonos</string>
     <string name="mod_coma_flotante_desc">Los 64 bits de un double, su decimal exacto y ulp, sumas compensadas y el error de dos fórmulas equivalentes</string>
     <string name="mod_enteros_desc">Factorización en primos paso a paso, Euclides fila a fila, fracciones continuas y bases de 2 a 36, con enteros de cualquier tamaño</string>
     <string name="mod_laplace_desc">F(s) a partir de f(t) por cuadratura y f(t) a partir de F(s) con Talbot o Stehfest, en un punto o en tabla y gráfica</string>
@@ -1696,26 +1704,32 @@
     <plurals name="rz_traza_filas">
         <item quantity="one">%1$d iteración</item>
         <item quantity="other">%1$d iteraciones</item>
+        <item quantity="many">%1$d iteraciones</item>
     </plurals>
     <plurals name="rz_raices_filas">
         <item quantity="one">%1$d raíz</item>
         <item quantity="other">%1$d raíces</item>
+        <item quantity="many">%1$d raíces</item>
     </plurals>
     <plurals name="ed_pasos_fijo">
         <item quantity="one">%1$d paso</item>
         <item quantity="other">%1$d pasos</item>
+        <item quantity="many">%1$d pasos</item>
     </plurals>
     <plurals name="mu_puntos">
         <item quantity="one">Gauss %1$d punto</item>
         <item quantity="other">Gauss %1$d puntos</item>
+        <item quantity="many">Gauss %1$d puntos</item>
     </plurals>
     <plurals name="ot_arranques">
         <item quantity="one">%1$d arranque</item>
         <item quantity="other">%1$d arranques</item>
+        <item quantity="many">%1$d arranques</item>
     </plurals>
     <plurals name="mt_patron_leyenda">
         <item quantity="one">%1$d no nulo de %2$d elementos (densidad %3$s) · bandas %4$d inferior y %5$d superior</item>
         <item quantity="other">%1$d no nulos de %2$d elementos (densidad %3$s) · bandas %4$d inferior y %5$d superior</item>
+        <item quantity="many">%1$d no nulos de %2$d elementos (densidad %3$s) · bandas %4$d inferior y %5$d superior</item>
     </plurals>
     <string name="tecla_abre">abre paréntesis</string>
     <string name="tecla_cierra">cierra paréntesis</string>
@@ -2397,10 +2411,12 @@
     <plurals name="tv_filas">
         <item quantity="one">%1$d fila</item>
         <item quantity="other">%1$d filas</item>
+        <item quantity="many">%1$d filas</item>
     </plurals>
     <plurals name="tv_huecos_mas">
         <item quantity="one">… y %1$d tramo más sin definir</item>
         <item quantity="other">… y %1$d tramos más sin definir</item>
+        <item quantity="many">… y %1$d tramos más sin definir</item>
     </plurals>
     <!-- fase 19G: propagación de incertidumbres -->
     <string name="inc_contribuciones">Contribución de cada entrada</string>
@@ -2641,4 +2657,267 @@
     <string name="cf_suma_exacta">Exacta redondeada: %1$s</string>
     <string name="cf_suma_exacta_decimal">La suma exacta, en decimal</string>
     <string name="cf_duracion">Tiempo (ms): %1$d</string>
+    <!-- Autoverificación (fase 21E) -->
+    <string name="av_titulo">Comprobar este móvil</string>
+    <string name="av_intro">Ejecuta en este móvil las referencias independientes que usan las pruebas de la app (mpmath y la bibliografía) y el ejemplo de cada ficha docente, y compara cada resultado con su tolerancia, en ulps o relativa. Así se ve si las funciones matemáticas de este Android dan lo mismo que donde se probó la app.</string>
+    <string name="av_movil">Móvil: %1$s · Android %2$s · API %3$d</string>
+    <string name="av_comprobar">Comprobar</string>
+    <string name="av_repetir">Repetir la comprobación</string>
+    <string name="av_cancelar">Cancelar</string>
+    <string name="av_caso">Comprobando: %1$s</string>
+    <string name="av_resumen">Correctas en este móvil: %1$d de %2$d</string>
+    <string name="av_resumen_cancelada">Cancelada. Correctas: %1$d; comprobadas: %2$d; total de la batería: %3$d</string>
+    <string name="av_todo_bien">Todas coinciden con su referencia dentro de su tolerancia.</string>
+    <string name="av_discrepancias">Discrepancias, fuera de tolerancia</string>
+    <string name="av_tiempo">Tiempo (s): %1$s</string>
+    <string name="av_por_areas">Por áreas</string>
+    <string name="av_area_fila">%1$s: %2$d de %3$d</string>
+    <string name="av_area_funciones">Funciones elementales y especiales (mpmath)</string>
+    <string name="av_area_exactos">Operaciones exactas</string>
+    <string name="av_area_integrales">Integrales (mpmath)</string>
+    <string name="av_area_impropias">Integrales impropias (mpmath)</string>
+    <string name="av_area_derivadas">Derivadas de orden 1 a 4 (mpmath)</string>
+    <string name="av_area_raices">Raíces</string>
+    <string name="av_area_algebra">Álgebra lineal</string>
+    <string name="av_area_sumas">Serie de Basilea (mpmath)</string>
+    <string name="av_area_fichas">Ejemplos de las fichas docentes</string>
+    <string name="av_discrepancia_titulo">%1$s · %2$s</string>
+    <string name="av_obtenido">Obtenido: %1$s</string>
+    <string name="av_referencia">Referencia: %1$s</string>
+    <string name="av_ulps">Distancia (ulps): %1$d</string>
+    <string name="av_error_relativo">Error relativo: %1$s</string>
+    <string name="av_tolerancia_ulps">Tolerancia (ulps): %1$d</string>
+    <string name="av_tolerancia_relativa">Tolerancia relativa: %1$s</string>
+    <string name="av_error">Error: %1$s</string>
+    <string name="av_fallo">No se pudo hacer la comprobación: %1$s</string>
+    <string name="av_informe_titulo">Autoverificación de la Calculadora Numérica</string>
+    <string name="av_col_area">Área</string>
+    <string name="av_col_caso">Caso</string>
+    <string name="av_col_obtenido">Obtenido</string>
+    <string name="av_col_referencia">Referencia</string>
+    <string name="av_col_ulps">Ulps</string>
+    <string name="aj_este_movil">Este móvil</string>
+    <string name="aj_comprobar_movil">Comprobar este móvil</string>
+    <string name="aj_comprobar_movil_nota">Repite en este móvil las comprobaciones de las pruebas de la app y los ejemplos de las fichas docentes. Tarda unos segundos y se puede cancelar.</string>
+    <string name="tecla_menor">menor que</string>
+    <string name="tecla_mayor">mayor que</string>
+    <string name="diag_comprobar_movil">Comprobar este móvil</string>
+    <!-- Finanzas (fase 21F) -->
+    <string name="fi_op_prestamo">Préstamo</string>
+    <string name="fi_op_tipos">TIN y TAE</string>
+    <string name="fi_op_capital">Capitalización</string>
+    <string name="fi_op_renta">Rentas</string>
+    <string name="fi_op_van_tir">VAN y TIR</string>
+    <string name="fi_op_bono">Bono</string>
+    <string name="fi_ayuda_prestamo">La cuota y el cuadro de amortización (francés: cuota constante; alemán: amortización constante; americano: solo intereses y el capital al final). Al céntimo, la última cuota se ajusta para que no quede nada pendiente.</string>
+    <string name="fi_ayuda_tipos">El tipo nominal anual (TIN) y la TAE equivalentes, con la periodicidad de los pagos.</string>
+    <string name="fi_ayuda_capital">Lo que vale un capital al cabo de un tiempo con interés simple, compuesto y continuo, con un tipo anual.</string>
+    <string name="fi_ayuda_renta">El valor actual y el final de una renta de términos iguales, con el tipo de cada periodo; pospagable: al final de cada periodo; prepagable: al principio.</string>
+    <string name="fi_ayuda_van_tir">El VAN a una tasa y TODAS las TIR de los flujos entre −99 % y 1000 % por periodo. El primer flujo es el del momento 0.</string>
+    <string name="fi_ayuda_bono">Precio o rendimiento de un bono, sus duraciones de Macaulay y modificada y su convexidad. El rendimiento es nominal anual con la frecuencia del cupón.</string>
+    <string name="fi_ayuda_porcentaje">En %: 3 es un 3 %</string>
+    <string name="fi_ayuda_flujos">Separados por «;» o en líneas, el primero el del momento 0; o un vector como [-100, 110]</string>
+    <string name="fi_campo_capital">Capital (€)</string>
+    <string name="fi_campo_tipo">Tipo de interés (%)</string>
+    <string name="fi_campo_anos">Años</string>
+    <string name="fi_campo_cuota">Término de la renta (€)</string>
+    <string name="fi_campo_terminos">Número de términos</string>
+    <string name="fi_campo_flujos">Flujos (€)</string>
+    <string name="fi_campo_tasa">Tasa de descuento por periodo (%)</string>
+    <string name="fi_campo_nominal">Nominal (€)</string>
+    <string name="fi_campo_cupon">Cupón anual (%)</string>
+    <string name="fi_campo_rendimiento">Rendimiento anual (%)</string>
+    <string name="fi_campo_precio">Precio (€)</string>
+    <string name="fi_es_tin">Es el TIN</string>
+    <string name="fi_es_tae">Es la TAE</string>
+    <string name="fi_anual">Anual</string>
+    <string name="fi_semestral">Semestral</string>
+    <string name="fi_trimestral">Trimestral</string>
+    <string name="fi_mensual">Mensual</string>
+    <string name="fi_sistema">Sistema</string>
+    <string name="fi_sistema_frances">Francés</string>
+    <string name="fi_sistema_aleman">Alemán</string>
+    <string name="fi_sistema_americano">Americano</string>
+    <string name="fi_centimos">Al céntimo</string>
+    <string name="fi_pospagable">Pospagable</string>
+    <string name="fi_prepagable">Prepagable</string>
+    <string name="fi_dar_rendimiento">Dar el rendimiento</string>
+    <string name="fi_dar_precio">Dar el precio</string>
+    <string name="fi_resultado">Resultado</string>
+    <string name="fi_linea_cuota">Cuota: %1$s</string>
+    <string name="fi_linea_cuota_exacta">Cuota sin redondear: %1$s</string>
+    <string name="fi_linea_ultima">Última cuota: %1$s</string>
+    <string name="fi_linea_tin">TIN: %1$s</string>
+    <string name="fi_linea_tae">TAE: %1$s</string>
+    <string name="fi_linea_periodo">Tipo de cada periodo: %1$s; pagos al año: %2$d</string>
+    <string name="fi_linea_continuo">Tipo continuo equivalente: %1$s</string>
+    <string name="fi_linea_intereses">Total de intereses: %1$s</string>
+    <string name="fi_linea_pagado">Total pagado: %1$s</string>
+    <string name="fi_nota_tae">La TAE es la de las cuotas escritas: sin comisiones ni seguros (Circular 5/2012 del Banco de España).</string>
+    <string name="fi_linea_simple">Simple: %1$s</string>
+    <string name="fi_linea_compuesta">Compuesta: %1$s</string>
+    <string name="fi_linea_continua">Continua: %1$s</string>
+    <string name="fi_linea_actual">Valor actual: %1$s</string>
+    <string name="fi_linea_final">Valor final: %1$s</string>
+    <string name="fi_linea_van">VAN al %1$s: %2$s</string>
+    <string name="fi_linea_tir">TIR %1$d: %2$s (VAN en ella: %3$s)</string>
+    <string name="fi_descartes">Cambios de signo de los flujos (máximo de TIR, regla de Descartes): %1$d</string>
+    <string name="fi_sin_tir">No hay ninguna TIR entre −99 % y 1000 % por periodo.</string>
+    <string name="fi_sin_tir_signos">No hay TIR: los flujos no cambian de signo, así que el VAN nunca es 0.</string>
+    <string name="fi_varias_tir">Con varias TIR, ninguna sirve sola para decidir: compara el VAN a tu tasa.</string>
+    <string name="fi_linea_precio">Precio: %1$s</string>
+    <string name="fi_linea_rendimiento">Rendimiento: %1$s</string>
+    <string name="fi_linea_macaulay">Duración de Macaulay (años): %1$s</string>
+    <string name="fi_linea_modificada">Duración modificada: %1$s</string>
+    <string name="fi_linea_convexidad">Convexidad: %1$s</string>
+    <string name="fi_grafica">Capital pendiente</string>
+    <string name="fi_cuadro">Cuadro de amortización</string>
+    <string name="fi_cuadro_n">Cuadro de amortización (cuotas: %1$d)</string>
+    <string name="fi_col_periodo">Nº</string>
+    <string name="fi_col_cuota">Cuota</string>
+    <string name="fi_col_interes">Interés</string>
+    <string name="fi_col_amortizacion">Amortización</string>
+    <string name="fi_col_pendiente">Pendiente</string>
+    <string name="fi_omitidas">⋯</string>
+    <string name="fi_ver_todas">Ver todas las cuotas</string>
+    <string name="fi_ver_menos">Ver menos</string>
+    <string name="fi_informe_titulo">Cuadro de amortización</string>
+    <string name="fi_informe_datos">Datos del préstamo</string>
+    <string name="fi_numero_cuotas">Número de cuotas</string>
+    <string name="fi_primera_cuota">Cuota</string>
+    <string name="fi_total_intereses">Total de intereses</string>
+    <string name="fi_total_pagado">Total pagado</string>
+    <string name="fi_tin">TIN</string>
+    <string name="fi_tae">TAE</string>
+    <!-- Aplicaciones de la integral (fase 21G) -->
+    <string name="ai_op_area">Área</string>
+    <string name="ai_op_volumen">Volumen</string>
+    <string name="ai_op_longitud">Longitud</string>
+    <string name="ai_op_curvatura">Curvatura</string>
+    <string name="ai_op_centroide">Centroide</string>
+    <string name="ai_op_riemann">Sumas de Riemann</string>
+    <string name="ai_ayuda_area">El área entre y = f(x) e y = g(x) (vacía: el eje x), partida en los cortes; o la encerrada por una curva paramétrica, o la barrida por una polar.</string>
+    <string name="ai_ayuda_volumen">Discos o arandelas: la región entre f y g gira alrededor de la recta horizontal y = c. Capas: gira alrededor de la recta vertical x = c.</string>
+    <string name="ai_ayuda_longitud">La longitud de arco de y = f(x), de (x(t), y(t)) o de r = r(t) (t es el ángulo).</string>
+    <string name="ai_ayuda_curvatura">La curvatura κ en un punto, el radio 1/κ y el círculo osculador.</string>
+    <string name="ai_ayuda_centroide">El centroide (centro de masas, con densidad constante) de la región entre f y g (vacía: el eje x).</string>
+    <string name="ai_ayuda_riemann">La suma con n subintervalos iguales frente a la integral; mueve n con el deslizador.</string>
+    <string name="ai_campo_f">f(x)</string>
+    <string name="ai_campo_g">g(x) (vacía: 0)</string>
+    <string name="ai_campo_g_opcional">g(x) (vacía: discos, sin agujero)</string>
+    <string name="ai_campo_xt">x(t)</string>
+    <string name="ai_campo_yt">y(t)</string>
+    <string name="ai_campo_r">r(t)</string>
+    <string name="ai_campo_a">a</string>
+    <string name="ai_campo_b">b</string>
+    <string name="ai_campo_ta">t inicial</string>
+    <string name="ai_campo_tb">t final</string>
+    <string name="ai_campo_c">Eje</string>
+    <string name="ai_campo_c_horizontal">Eje horizontal: y =</string>
+    <string name="ai_campo_c_vertical">Eje vertical: x =</string>
+    <string name="ai_campo_t0">Punto (x o t)</string>
+    <string name="ai_cartesiana">y = f(x)</string>
+    <string name="ai_parametrica">Paramétrica</string>
+    <string name="ai_polar">Polar</string>
+    <string name="ai_discos">Discos o arandelas</string>
+    <string name="ai_capas">Capas</string>
+    <string name="ai_riemann_izquierda">Izquierda</string>
+    <string name="ai_riemann_derecha">Derecha</string>
+    <string name="ai_riemann_medio">Punto medio</string>
+    <string name="ai_riemann_trapecios">Trapecios</string>
+    <string name="ai_n">Subintervalos: %1$d</string>
+    <string name="ai_resultado">Resultado</string>
+    <string name="ai_area">Área</string>
+    <string name="ai_volumen">Volumen</string>
+    <string name="ai_longitud">Longitud</string>
+    <string name="ai_valor">%1$s = %2$s</string>
+    <string name="ai_error">Error estimado: %1$s</string>
+    <string name="ai_cortes">Cortes: %1$s</string>
+    <string name="ai_grafica">La región</string>
+    <string name="ai_solido">El sólido</string>
+    <string name="ai_solido_descripcion">El sólido de revolución; arrastra para girarlo</string>
+    <string name="ai_punto">Punto: (%1$s; %2$s)</string>
+    <string name="ai_kappa">κ = %1$s</string>
+    <string name="ai_radio">Radio de curvatura: %1$s</string>
+    <string name="ai_centro">Centro: (%1$s; %2$s)</string>
+    <string name="ai_recta">κ = 0: ahí la curva es recta, sin círculo osculador.</string>
+    <string name="ai_suma">Suma (%1$s, n = %2$d): %3$s</string>
+    <string name="ai_exacta">Integral (Gauss–Kronrod): %1$s</string>
+    <string name="ai_diferencia">Suma − integral: %1$s</string>
+    <!-- Álgebra exacta (fase 21H) -->
+    <string name="ex_op_escalonada">Escalonada reducida</string>
+    <string name="ex_op_espacios">Rango, núcleo e imagen</string>
+    <string name="ex_op_inversa">Inversa</string>
+    <string name="ex_op_sistema">Sistema Ax = b</string>
+    <string name="ex_op_gram_schmidt">Gram–Schmidt</string>
+    <string name="ex_ayuda_escalonada">La forma escalonada reducida por Gauss–Jordan con fracciones exactas, anotando cada operación elemental de filas.</string>
+    <string name="ex_ayuda_espacios">El rango, una base del núcleo (las soluciones de Ax = 0) y una de la imagen (las columnas pivote de A), exactos.</string>
+    <string name="ex_ayuda_inversa">La inversa exacta reduciendo [A | I]; si A es singular, lo dice con su rango.</string>
+    <string name="ex_ayuda_sistema">Compatible determinado, indeterminado (con la solución general y sus parámetros) o incompatible, sin tolerancias.</string>
+    <string name="ex_ayuda_gram_schmidt">Gram–Schmidt clásico frente a modificado, en coma flotante, con la pérdida de ortogonalidad ‖QᵀQ − I‖ de cada uno.</string>
+    <string name="ex_campo_a">Matriz A</string>
+    <string name="ex_campo_b">Vector b</string>
+    <string name="ex_ayuda_a" tools:ignore="TypographyFractions">Una fila por línea (o separadas por «;»), los números con comas o espacios: 1/2, 0.25, 3; o el nombre de una matriz guardada</string>
+    <string name="ex_ayuda_b">Separados por «;»: 8; -11; -3</string>
+    <string name="ex_guardadas">Matrices guardadas (tócala para usarla):</string>
+    <string name="ex_con_pasos">Con los pasos</string>
+    <string name="ex_resultado">Resultado</string>
+    <string name="ex_rango">Rango: %1$d</string>
+    <string name="ex_pivotes">Columnas pivote: %1$s</string>
+    <string name="ex_nucleo">Núcleo: generado por %1$s</string>
+    <string name="ex_nucleo_cero">Núcleo: solo el vector 0</string>
+    <string name="ex_imagen">Imagen: generada por %1$s</string>
+    <string name="ex_invertible">A es invertible; su inversa exacta:</string>
+    <string name="ex_singular">A es singular (su rango es %1$d): no tiene inversa.</string>
+    <string name="ex_incompatible">Sistema incompatible: no tiene solución.</string>
+    <string name="ex_determinado">Sistema compatible determinado: solución única.</string>
+    <string name="ex_indeterminado">Sistema compatible indeterminado; parámetros: %1$d</string>
+    <string name="ex_libres">Variables libres (los parámetros): %1$s</string>
+    <string name="ex_perdida_clasico">Clásico: ‖QᵀQ − I‖ = %1$s</string>
+    <string name="ex_perdida_modificado">Modificado: ‖QᵀQ − I‖ = %1$s</string>
+    <string name="ex_nota_gram_schmidt">En aritmética exacta son el mismo algoritmo; en coma flotante, el clásico pierde la ortogonalidad si las columnas son casi dependientes (Björck, 1967).</string>
+    <string name="ex_pasos_n">Pasos (operaciones: %1$d)</string>
+    <string name="ex_primero">|◀</string>
+    <string name="ex_anterior">◀</string>
+    <string name="ex_siguiente">▶</string>
+    <string name="ex_ultimo">▶|</string>
+    <string name="ex_paso_de">%1$d / %2$d</string>
+    <string name="ex_paso_inicial">La matriz de partida</string>
+    <string name="ex_paso_n">Paso %1$d: %2$s</string>
+    <string name="ex_informe_titulo">Gauss–Jordan paso a paso</string>
+    <string name="ex_informe_resultado">Resultado</string>
+    <string name="ex_informe_pasos">Pasos</string>
+    <!-- Estequiometría (fase 21I) -->
+    <string name="qu_op_ajustar">Ajustar</string>
+    <string name="qu_op_masa">Masa molar</string>
+    <string name="qu_op_cantidades">Cantidades</string>
+    <string name="qu_ayuda_ajustar">Los coeficientes enteros mínimos que conservan los átomos de cada elemento y la carga, con el núcleo exacto de la matriz de la reacción.</string>
+    <string name="qu_ayuda_masa">La masa molar con los pesos atómicos de IUPAC y la composición en masa de cada elemento.</string>
+    <string name="qu_ayuda_cantidades">Con las cantidades de los reactivos: el reactivo limitante y los moles y gramos de cada especie al terminar, con el rendimiento.</string>
+    <string name="qu_campo_reaccion">Reacción</string>
+    <string name="qu_campo_formula">Fórmula</string>
+    <string name="qu_campo_cantidades">Cantidades de los reactivos</string>
+    <string name="qu_campo_rendimiento">Rendimiento (%)</string>
+    <string name="qu_ayuda_reaccion" tools:ignore="TypographyDashes">Sin coeficientes, con « + » entre especies y -> o = entre los lados: C3H8 + O2 -> CO2 + H2O; cargas como Fe+3, SO4-2, e-</string>
+    <string name="qu_ayuda_formula">Con paréntesis, corchetes e hidratos: Ca3(PO4)2, K4[Fe(CN)6], CuSO4·5H2O</string>
+    <string name="qu_ayuda_campo_cantidades">Una por reactivo, en su orden, separadas por «;»: 44 g; 128 g o 1 mol; 4 mol (sin unidad, gramos)</string>
+    <string name="qu_ayuda_rendimiento">El porcentaje de la reacción que llega a producirse</string>
+    <string name="qu_resultado">Resultado</string>
+    <string name="qu_balance">Átomos a cada lado (reactivos y productos):</string>
+    <string name="qu_linea_balance">%1$s: %2$d y %3$d</string>
+    <string name="qu_carga">carga</string>
+    <string name="qu_masa_molar">Masa molar (g/mol): %1$s</string>
+    <string name="qu_col_elemento">Elemento</string>
+    <string name="qu_col_atomos">Átomos</string>
+    <string name="qu_col_aporta">g/mol</string>
+    <string name="qu_col_porcentaje">% masa</string>
+    <string name="qu_limitante">Reactivo limitante:</string>
+    <string name="qu_avance">Avance (moles de reacción): %1$s; rendimiento (%%): %2$s</string>
+    <string name="qu_col_especie">Especie</string>
+    <string name="qu_col_coeficiente">Coef.</string>
+    <string name="qu_col_masa">g/mol</string>
+    <string name="qu_col_inicio">mol al inicio</string>
+    <string name="qu_col_cambio">mol que cambian</string>
+    <string name="qu_col_final">mol al final</string>
+    <string name="qu_col_gramos">g al final</string>
 </resources>

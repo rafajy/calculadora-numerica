@@ -1,26 +1,18 @@
 package es.rafael.calcnumerica.core.testutil
 
+import es.rafael.calcnumerica.core.common.BateriaReferencias
+
 /**
- * Valores de referencia de las funciones del lenguaje (resources/referencias/funciones.csv), generados por
- * tools/referencia/funciones.py con mpmath y redondeados correctamente a double. Los comparten las pruebas de
- * la JVM y las de dispositivo (ART): nunca se teclean a mano.
+ * Valores de referencia de las funciones del lenguaje (resources/referencias/funciones.csv de :core, generados por
+ * tools/referencia/funciones.py con mpmath y redondeados correctamente a double). Los comparten las pruebas de
+ * la JVM, las de dispositivo (ART) y la autoverificación de la app (21E): la fuente es [BateriaReferencias].
  */
 object ReferenciasFunciones {
-    /** Funciones cuyo resultado debe coincidir bit a bit con la referencia. */
-    private val EXACTAS = setOf("round", "floor", "ceil", "trunc", "mod", "rem", "fact", "nCr", "nPr", "abs", "sign")
-
     /** Tolerancia en ulps: las funciones del sistema aseguran 1 ulp; asinh/acosh/atanh y log(x,b) son propias. */
-    fun ulpsPara(expresion: String): Int = if (expresion.substringBefore('(') in EXACTAS) 0 else 4
+    fun ulpsPara(expresion: String): Int = BateriaReferencias.ulpsFuncion(expresion).toInt()
 
     /** Pares (expresión, valor esperado). */
-    fun cargar(): List<Pair<String, Double>> {
-        val flujo = ReferenciasFunciones::class.java.getResourceAsStream("/referencias/funciones.csv")
-            ?: throw IllegalStateException("falta referencias/funciones.csv (ejecuta tools/referencia/funciones.py)")
-        val filas = flujo.bufferedReader(Charsets.UTF_8).use { it.readLines() }.filter { it.isNotBlank() }
-        check(filas.size >= 150) { "se esperaban al menos 150 referencias y hay ${filas.size}" }
-        return filas.map { linea ->
-            val partes = linea.split(';')
-            partes[0] to partes[1].toDouble()
-        }
+    fun cargar(): List<Pair<String, Double>> = BateriaReferencias.leerFunciones().also {
+        check(it.size >= 150) { "se esperaban al menos 150 referencias y hay ${it.size}" }
     }
 }

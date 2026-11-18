@@ -335,6 +335,63 @@ object Formularios {
         texto("n", { it.n }) { e, v -> e.copy(n = v) }
     }
 
+    /** Fase 21F: módulo «Finanzas». */
+    val FINANZAS = formulario(es.rafael.calcnumerica.nativa.ui.finanzas.EntradaFinanzas()) {
+        enumerado("operacion", es.rafael.calcnumerica.nativa.ui.finanzas.OperacionFinanzas.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("capital", { it.capital }) { e, v -> e.copy(capital = v) }
+        texto("tipo", { it.tipo }) { e, v -> e.copy(tipo = v) }
+        booleano("tipoEsTae", { it.tipoEsTae }) { e, v -> e.copy(tipoEsTae = v) }
+        entero("periodos", { it.periodos }, { e, v -> e.copy(periodos = v) }) { if (it == 12) 1 else 12 }
+        texto("anos", { it.anos }) { e, v -> e.copy(anos = v) }
+        enumerado("sistema", es.rafael.calcnumerica.core.finance.SistemaAmortizacion.entries, { it.sistema }) { e, v -> e.copy(sistema = v) }
+        booleano("centimos", { it.centimos }) { e, v -> e.copy(centimos = v) }
+        texto("cuota", { it.cuota }) { e, v -> e.copy(cuota = v) }
+        texto("terminos", { it.terminos }) { e, v -> e.copy(terminos = v) }
+        booleano("prepagable", { it.prepagable }) { e, v -> e.copy(prepagable = v) }
+        texto("flujos", { it.flujos }) { e, v -> e.copy(flujos = v) }
+        texto("tasa", { it.tasa }) { e, v -> e.copy(tasa = v) }
+        texto("nominal", { it.nominal }) { e, v -> e.copy(nominal = v) }
+        texto("cupon", { it.cupon }) { e, v -> e.copy(cupon = v) }
+        texto("rendimiento", { it.rendimiento }) { e, v -> e.copy(rendimiento = v) }
+        texto("precio", { it.precio }) { e, v -> e.copy(precio = v) }
+        booleano("desdePrecio", { it.desdePrecio }) { e, v -> e.copy(desdePrecio = v) }
+    }
+
+    /** Fase 21G: «Aplicaciones de la integral». */
+    val APLICACIONES_INTEGRAL = formulario(es.rafael.calcnumerica.nativa.ui.aplicaciones.EntradaAplicacion()) {
+        enumerado("operacion", es.rafael.calcnumerica.nativa.ui.aplicaciones.OperacionIntegral.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        enumerado("curva", es.rafael.calcnumerica.nativa.ui.aplicaciones.TipoCurva.entries, { it.curva }) { e, v -> e.copy(curva = v) }
+        texto("f", { it.f }) { e, v -> e.copy(f = v) }
+        texto("g", { it.g }) { e, v -> e.copy(g = v) }
+        texto("xt", { it.xt }) { e, v -> e.copy(xt = v) }
+        texto("yt", { it.yt }) { e, v -> e.copy(yt = v) }
+        texto("r", { it.r }) { e, v -> e.copy(r = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+        enumerado("metodo", es.rafael.calcnumerica.nativa.ui.aplicaciones.MetodoVolumen.entries, { it.metodo }) { e, v -> e.copy(metodo = v) }
+        texto("c", { it.c }) { e, v -> e.copy(c = v) }
+        texto("t0", { it.t0 }) { e, v -> e.copy(t0 = v) }
+        entero("n", { it.n }, { e, v -> e.copy(n = v) })
+        enumerado("riemann", es.rafael.calcnumerica.core.plot.TipoRiemann.entries, { it.riemann }) { e, v -> e.copy(riemann = v) }
+    }
+
+    /** Fase 21H: «Álgebra exacta». */
+    val ALGEBRA_EXACTA = formulario(es.rafael.calcnumerica.nativa.ui.exacta.EntradaExacta()) {
+        enumerado("operacion", es.rafael.calcnumerica.nativa.ui.exacta.OperacionExacta.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+        booleano("pasos", { it.pasos }) { e, v -> e.copy(pasos = v) }
+    }
+
+    /** Fase 21I: «Estequiometría». */
+    val ESTEQUIOMETRIA = formulario(es.rafael.calcnumerica.nativa.ui.quimica.EntradaQuimica()) {
+        enumerado("operacion", es.rafael.calcnumerica.nativa.ui.quimica.OperacionQuimica.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("reaccion", { it.reaccion }) { e, v -> e.copy(reaccion = v) }
+        texto("formula", { it.formula }) { e, v -> e.copy(formula = v) }
+        texto("cantidades", { it.cantidades }) { e, v -> e.copy(cantidades = v) }
+        texto("rendimiento", { it.rendimiento }) { e, v -> e.copy(rendimiento = v) }
+    }
+
     val LAPLACE = formulario(EntradaLaplace()) {
         enumerado("operacion", OperacionLaplace.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
         enumerado("modo", ModoLaplace.entries, { it.modo }) { e, v -> e.copy(modo = v) }

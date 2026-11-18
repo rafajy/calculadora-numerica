@@ -96,6 +96,7 @@ object DisposicionTeclado {
         ";" to R.string.tecla_punto_y_coma, "[[" to R.string.tecla_abre_matriz, "]]" to R.string.tecla_cierra_matriz, "^-1" to R.string.tecla_inversa,
         "^2" to R.string.tecla_cuadrado, "_" to R.string.tecla_guion_bajo,
         "{" to R.string.tecla_abre_llave, "}" to R.string.tecla_cierra_llave, "→{" to R.string.tecla_convertir,
+        "<" to R.string.tecla_menor, ">" to R.string.tecla_mayor,
         "^3" to R.string.tecla_cubo, "±" to R.string.tecla_mas_menos, "10^" to R.string.tecla_diez_elevado, "2^" to R.string.tecla_dos_elevado,
     )
 
@@ -161,11 +162,14 @@ object DisposicionTeclado {
     /** La raíz cuadrada como alternativa de ^ y de ^2: se ve √ y escribe `sqrt(`. */
     private val RAIZ = Tecla("√", AccionTecla.Insertar("sqrt("), R.string.tecla_raiz)
 
-    /** Fase 18A: las alternativas de las teclas fijas (las cifras, C, ⌫, el punto, la coma, e y = no tienen). */
+    /**
+     * Fase 18A: las alternativas de las teclas fijas (las cifras, C, ⌫, e y = no tienen). `<` y `>` (comparaciones de la 21A) van en la coma y el
+     * punto, como ⇧+, y ⇧+. en el teclado de un ordenador.
+     */
     private val ALTERNATIVAS_FIJAS: Map<String, Tecla> by lazy {
         mapOf(
             "(" to s("["), ")" to s("]"), "×" to s("{"), "÷" to s("}"), "+" to s(";"), "−" to s("_"), "Ans" to s("→{"), "^" to RAIZ,
-            "π" to s("i"), "!" to s("%"), "x" to s("y"),
+            "π" to s("i"), "!" to s("%"), "x" to s("y"), "," to s("<"), "." to s(">"),
             "←" to Tecla("⇤", AccionTecla.Inicio, R.string.tecla_inicio), "→" to Tecla("⇥", AccionTecla.Fin, R.string.tecla_fin),
         )
     }
@@ -256,7 +260,7 @@ object DisposicionTeclado {
     /**
      * El teclado ABC (fase 18D, `correcciones.txt`): 7 filas × 10, como el de un móvil, para escribir `f(x, y) = sin(x)/(1+x^2 exp(-x))`,
      * `[[1,2],[2,3]]` o `3{km/h} →{m/s}` sin cambiar de teclado. Cifras; las 27 letras en QWERTY español con ⇪, el guion bajo y ⌫;
-     * paréntesis, corchetes, llaves, separadores, = y ^; operadores, punto, !, %, π, Ans y C; y la edición con la barra espaciadora.
+     * paréntesis, corchetes, llaves, separadores, = y ^; operadores, punto, !, %, π, Ans y C; y la edición con la barra espaciadora, < y >.
      * Todo tiene tecla propia, así que no lleva ⇧ ni alternativas.
      */
     private fun abc(mayusculas: Boolean): List<List<Tecla>> = listOf(
@@ -271,9 +275,11 @@ object DisposicionTeclado {
         listOf(
             Tecla("⇤", AccionTecla.Inicio, R.string.tecla_inicio),
             Tecla("←", AccionTecla.Izquierda, R.string.tecla_izquierda),
-            Tecla(" ", AccionTecla.Insertar(" "), R.string.tecla_espacio, ancho = 5, etiquetaVista = R.string.tecla_espacio_etiqueta),
+            // `<` y `>` (comparaciones de la 21A) le quitan dos columnas a la barra espaciadora
+            Tecla(" ", AccionTecla.Insertar(" "), R.string.tecla_espacio, ancho = 3, etiquetaVista = R.string.tecla_espacio_etiqueta),
             Tecla("→", AccionTecla.Derecha, R.string.tecla_derecha),
             Tecla("⇥", AccionTecla.Fin, R.string.tecla_fin),
+            s("<"), s(">"),
             s("→{"),
         ),
     )

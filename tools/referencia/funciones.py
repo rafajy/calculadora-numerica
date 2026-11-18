@@ -1,4 +1,4 @@
-"""Genera core/src/testFixtures/resources/referencias/funciones.csv: valores de referencia de las funciones
+"""Genera core/src/main/resources/referencias/funciones.csv: valores de referencia de las funciones
 del lenguaje de expresiones (SPEC §3), correctamente redondeados a double con mpmath a 60 dígitos.
 
 Cada línea es `expresion;esperado`; la prueba FuncionesReferenciaTest evalúa la expresión con el
@@ -110,7 +110,7 @@ def main():
         fa, fb = float(a), float(b)
         filas.append(f"mod({a}, {b});{fmod_floor(fa, fb)!r}")
         filas.append(f"rem({a}, {b});{math.fmod(fa, fb)!r}")
-    destino = pathlib.Path(__file__).resolve().parents[2] / "core/src/testFixtures/resources/referencias/funciones.csv"
+    destino = pathlib.Path(__file__).resolve().parents[2] / "core/src/main/resources/referencias/funciones.csv"
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text("\n".join(filas) + "\n", encoding="utf-8")
     print(f"mpmath {mpmath.__version__}: {len(filas)} casos escritos en {destino}")

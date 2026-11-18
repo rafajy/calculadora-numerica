@@ -16,6 +16,7 @@ import es.rafael.calcnumerica.core.plot.Marca
 import es.rafael.calcnumerica.core.plot.PlotScene
 import es.rafael.calcnumerica.core.plot.Polilinea
 import es.rafael.calcnumerica.core.plot.Rejilla
+import es.rafael.calcnumerica.core.plot.Relleno
 import es.rafael.calcnumerica.core.plot.Puntos
 import es.rafael.calcnumerica.core.plot.Texto
 import es.rafael.calcnumerica.core.plot.TipoEscala
@@ -83,6 +84,22 @@ object RenderizadorEscena {
                             // medio píxel de solape para que no se vean costuras entre celdas
                             canvas.drawRect(minOf(x0, x1) - 0.5f, minOf(y0, y1) - 0.5f, maxOf(x0, x1) + 0.5f, maxOf(y0, y1) + 0.5f, relleno)
                         }
+                    }
+                    is Relleno -> {
+                        // un polígono por tramos: un punto no finito lo corta (la región entre curvas con huecos)
+                        val pintura = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.color; style = Paint.Style.FILL }
+                        val camino = android.graphics.Path()
+                        var vacio = true
+                        for (i in p.xs.indices) {
+                            val x = px(p.xs[i])
+                            val y = py(p.ys[i])
+                            if (x == null || y == null) {
+                                if (!vacio) { camino.close(); canvas.drawPath(camino, pintura); camino.reset(); vacio = true }
+                                continue
+                            }
+                            if (vacio) { camino.moveTo(x, y); vacio = false } else camino.lineTo(x, y)
+                        }
+                        if (!vacio) { camino.close(); canvas.drawPath(camino, pintura) }
                     }
                     is Puntos -> {
                         val pintura = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.color; style = Paint.Style.FILL }

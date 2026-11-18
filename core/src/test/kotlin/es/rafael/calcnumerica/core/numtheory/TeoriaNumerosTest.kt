@@ -448,6 +448,10 @@ class TeoriaNumerosTest {
     fun `fracciones exactas - p q, decimales y expresiones enteras`() {
         fun fr(t: String) = assertIs<LecturaEntera.Ok<Fraccion>>(EnteroGrande.leerFraccion(t), t).valor.toString()
         assertEquals("355/113", fr("355/113"))
+        // la división del teclado ABC (÷) y la barra de división Unicode (∕) son la misma «/», como en la calculadora
+        assertEquals("355/113", fr("355÷113"))
+        assertEquals("355/113", fr("355∕113"))
+        assertEquals("1/8", fr("1÷2^3"))
         assertEquals("1/10", fr("0.1"))
         assertEquals("1/10", fr("0,1"))
         assertEquals("314159/100000", fr("3.14159"))

@@ -1,4 +1,4 @@
-"""Genera core/src/testFixtures/resources/referencias/derivadas.csv: derivadas de referencia (mpmath, 60 dígitos, redondeadas a
+"""Genera core/src/main/resources/referencias/derivadas.csv: derivadas de referencia (mpmath, 60 dígitos, redondeadas a
 double) de funciones de uso común, para comprobar los métodos de derivación numérica de `core/deriv`. Cada línea es
 `expresion;x;orden;valor`; la expresión se escribe en el lenguaje de la calculadora (la prueba la compila con `CompiladorReal`) y aquí
 se define la MISMA función en mpmath. La derivada se calcula con `mpmath.diff` a 60 dígitos y se comprueba contra una segunda
@@ -40,7 +40,7 @@ def derivada(f, x, n, dps):
 
 
 def main():
-    salida = pathlib.Path(__file__).resolve().parents[2] / "core/src/testFixtures/resources/referencias/derivadas.csv"
+    salida = pathlib.Path(__file__).resolve().parents[2] / "core/src/main/resources/referencias/derivadas.csv"
     lineas = []
     for expresion, f, xs, ordenes in CASOS:
         for x in xs:

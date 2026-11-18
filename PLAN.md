@@ -2574,7 +2574,7 @@ Solo `rat(0.1+0.2) = 3/10` depende de una decisión: el denominador máximo por 
 8. **Prueba de flujo de Basilea:** con «Números enteros» y «Coma flotante» el catálogo Avanzado es más largo y el desplazamiento de UiAutomator no siempre llegaba a «Diagnóstico» (el último) en API 37; la prueba lo busca ahora con el buscador del catálogo.
 9. **La prueba de tiempo de la 21C** (compuesto de 1000 bits) mide ahora tiempo de CPU del hilo y no de reloj: con la máquina cargada llegó a 13 s de reloj frente a ~2 s de CPU.
 
-### [ ] 21E · PH05 · Autoverificación en el propio móvil (2-3 h)
+### [x] 21E · PH05 · Autoverificación en el propio móvil (2-3 h) — hecha el 2026-11-17
 - **Batería en `:core`:** `common/BateriaReferencias.kt`. Es la única fuente: la usan `CoreEnDispositivoTest` y la app, así que el recuento coincide por construcción. Contiene:
   - las referencias de mpmath y de la bibliografía que ya usa la prueba;
   - los ejemplos ejecutables de todas las fichas (14A).
@@ -2589,7 +2589,55 @@ Solo `rat(0.1+0.2) = 3/10` depende de una decisión: el denominador máximo por 
   - la cancelación tarda menos de 500 ms.
 - **APK:** autoverificación en Ajustes.
 
-### [ ] 21F · PE01 · Matemática financiera (5-6 h)
+**Resultado de la fase 21E**
+- Verificado desde cero: JVM 2275 en :core y 557 en :app; lint sin avisos; 405 en API 37 y 405 en API 24 (4 omitidas); flujo 6/6 y 6/6 (1 omitida); Basilea 9,7 s y 9,7 s
+- **Batería** (`common/BateriaReferencias.kt`): 331 casos de `:core`:
+  - 206 funciones frente a mpmath, a 0 ulps las exactas (`round`, `floor`, `mod`, `fact`, `nCr`…) y a 4 las demás;
+  - 12 operaciones exactas (`2^3^2`, `nCr(60,30)`, `0.1+0.2`…) a 0 ulps;
+  - 25 integrales y 15 impropias de mpmath con `integral` (relativa 1e-9 con suelo 1);
+  - 64 derivadas de orden 1 a 4 de mpmath con `deriv`, con la tolerancia de las pruebas de Richardson de la 4A (1e-8, 1e-6, 1e-4 y 1e-3);
+  - 3 raíces, 3 de álgebra lineal (dos determinantes y la condición) y la serie de Basilea con 10³, 10⁶ y 10⁷ términos.
+  Cada caso corre con su propio contexto de límites (30 s, 10⁷ evaluaciones) y todos comparten la cancelación. Un error o una forma distinta es una discrepancia con su mensaje, nunca una excepción.
+- **En la app** (`dominio/Autoverificacion.kt`): la batería más el ejemplo de cada una de las 191 fichas con su tolerancia, 522 casos. En la JVM y en los dos emuladores dan 522 de 522 (3,6 s en API 37 y 2,5 s en API 24).
+- **Pantalla «Comprobar este móvil»** (en Diagnóstico, con botón en Ajustes):
+  - el móvil y su versión de Android;
+  - el progreso con el caso en curso y el botón Cancelar;
+  - «Correctas en este móvil: N de N» y el desglose por áreas;
+  - cada discrepancia con lo obtenido, la referencia, la distancia en ulps, el error relativo y la tolerancia;
+  - el informe en PDF.
+- **Pruebas nuevas:**
+  - `:core` `BateriaReferenciasTest` 6: pasa entera; tiene todas las filas de los CSV; una referencia alterada 5 ulps falla exactamente ese caso y dice «5 ulps»; tolerancias en 1e-8 y 1e8; cancelación en menos de 500 ms;
+  - JVM de la app: `AutoverificacionTest` 2 (con las fichas, 522 de 522; una ficha cambiada es una sola discrepancia y el PDF la lista) y `AutoverificacionViewModelTest` 3 (avance, cancelación en menos de 500 ms, fallo al cargar);
+  - en dispositivo:
+    - `CoreEnDispositivoTest` +2: la batería entera en ART y la cancelación en menos de 500 ms;
+    - `AutoverificacionUiTest`: desde Ajustes da «N de N» con el mismo N que corre `CoreEnDispositivoTest`, y repetir y cancelar deja «Cancelada»;
+    - `AutoverificacionDisenoTest`: seis estados en tres tamaños.
+
+**Decisiones y desviaciones de 21E** (si alguna no te vale, se cambia aquí)
+1. **Desviación: los ejemplos de las fichas no están en `:core`.** Los ejecuta `EjecutorEjemplos`, que vive en la app porque usa los intérpretes de cada módulo. `BateriaReferencias` (`:core`) tiene las referencias y `Autoverificacion` (app) les añade las fichas. La pantalla y `CoreEnDispositivoTest` llaman a `Autoverificacion`, así que el recuento sigue coincidiendo por construcción.
+2. **Los cuatro CSV de mpmath que usa la batería pasan de los recursos de prueba a los de `:core`** (`funciones`, `integrales`, `impropias` y `derivadas`, 20 KB en la APK). Las utilidades de prueba los leen de ahí, y los scripts de `tools/referencia` los escriben ahí.
+3. **No todo `CoreEnDispositivoTest` entra en la batería.** Sus comprobaciones sueltas de álgebra, EDO, optimización… siguen como pruebas; en la app esas áreas quedan cubiertas por los ejemplos de sus fichas.
+4. **Límites propios:** cada caso usa los límites por omisión (30 s y 10⁷ evaluaciones), no los de Ajustes, para que el resultado sea comparable entre móviles.
+5. **Al cancelar,** el caso que estaba en marcha no cuenta como discrepancia. El informe dice «Cancelada» con las correctas, las comprobadas y el total.
+6. **Desde Ajustes empieza sola** (pulsar el botón ya es pedirla); desde Diagnóstico se abre y espera a «Comprobar».
+
+### [x] Correcciones tras probar 21A–21D en el móvil — hechas el 2026-11-17
+- **`<` y `>` en los teclados:**
+  - en el de la calculadora, con la ⇧ sobre la coma y el punto, como ⇧+, y ⇧+. en el teclado de un ordenador; las filas fijas no tienen hueco libre;
+  - en ABC, con tecla propia en la última fila; la barra espaciadora pasa de 5 a 3 columnas.
+- **«Todas f(x)»:**
+  - los grupos van en una sola fila que se desplaza de lado (antes, varias filas tapaban la lista de funciones);
+  - el texto de la pestaña tiene margen, se encoge si no cabe y puede ir en dos líneas («Todas» / «f(x)»): con 12 familias comparte fila con otras 6 y el paréntesis tocaba el borde.
+- **⌫ mantenida sigue borrando** en todos los teclados (al tocarla, a los 400 ms y luego cada 60 ms); las demás teclas mantenidas dan una sola pulsación, como antes.
+- **La división del teclado ABC (÷) es la misma que la «/» del de Android también en «Números enteros»:** el lector de fracciones del módulo solo veía «/», así que `355÷113` se evaluaba como double y su fracción continua salía con términos espurios. Ahora `355÷113` da [3; 7, 16], exacta (la calculadora ya los trataba igual).
+- **Pruebas:**
+  - `TeoriaNumerosTest` y `EnterosViewModelTest`, con ÷ y ∕;
+  - `DisposicionTecladoTest` y `TecladoAbcTest`, con `<` y `>`;
+  - `TecladoPropioUiTest`: ⌫ mantenida en los dos teclados, y la fila de grupos de «Todas f(x)» no pasa de 56 dp;
+  - `CalculadoraDisenoTest`: el texto de cada pestaña queda a 2 dp o más del borde.
+- **Lint:** `strings.xml` se declara en español (`tools:locale="es"`): «anual» y «momento» ya no son erratas del inglés, y los plurales llevan la forma `many` del español.
+
+### [x] 21F · PE01 · Matemática financiera (5-6 h) — hecha el 2026-11-18
 - **Paquete nuevo `finance`:** `{Capitalizacion,Rentas,Amortizacion,VanTir,Bonos}.kt`.
 - **Capitalización:**
   - simple, compuesta y continua;
@@ -2620,11 +2668,61 @@ Solo `rat(0.1+0.2) = 3/10` depende de una decisión: el denominador máximo por 
   - un bono a la par tiene un rendimiento igual al cupón.
 - **APK:** el módulo nuevo.
 
+**Resultado de la fase 21F**
+- Verificado desde cero: JVM `:core` 2307 + `:app` 578 pruebas, lint sin avisos; dispositivo 417 en API 37 y 417 en API 24 (4 omitidas), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,6 s (API 37) y 9,7 s (API 24). La prueba de flujo del nivel ahora filtra el catálogo por nombre (con 4 módulos nuevos ya no se alcanzaba «Prácticas» desplazando)
+- **Núcleo** (`finance/`):
+  - **Capitalización:** simple, compuesta y continua; TIN ↔ TAE con `log1p`/`expm1` (un tipo de 1e-12 no pierde cifras).
+  - **Rentas:** pospagables y prepagables, valor actual y final.
+  - **Amortización:**
+    - sistemas francés, alemán y americano en `BigDecimal`;
+    - al céntimo (mitad hacia arriba) o sin redondeo (16 cifras);
+    - la última cuota se ajusta y el pendiente queda exactamente en 0.
+  - **VAN y TIR:**
+    - el VAN con suma compensada;
+    - todas las TIR con «Todas las raíces» (3B) en (−99 %, 1000 %], con una malla de 20 000 sobre el VAN normalizado en logaritmos, que no desborda con 360 flujos cerca de −99 %;
+    - la cota de Descartes por los cambios de signo.
+  - **Bonos:** precio, rendimiento por TOMS 748, duraciones de Macaulay y modificada y convexidad.
+  - **Gráfica** del capital pendiente (`plot/GraficosFinanzas.kt`).
+- **Referencias del plan:**
+  - 100 000 € a 30 años al 3 % mensual: cuota de 421,60 €. El cuadro suma 100 000,00 € exactos; la última cuota es de unos 423,8 €, porque recoge el redondeo de las 359 anteriores.
+  - TAE del 3,041596 %.
+  - (−100, 110): 10 %. (−100, 230, −132): 10 % y 20 %, con una cota de Descartes de 2. El VAN en cada TIR es menor que 1e-9·Σ|flujos|.
+  - El cupón cero tiene una duración igual a su vencimiento. A la par, el rendimiento es igual al cupón.
+  - Un bono de 3 años al 10 % tiene una duración de 2,7355. La modificada y la convexidad se contrastan con las diferencias del precio.
+- **Escala:**
+  - capital, rentas y la cuota sin redondear, lineales con 1e-8 y 1e8;
+  - el cuadro sin redondeo suma el capital con 1e-8, 1 y 1e8;
+  - las TIR y el rendimiento no cambian al escalar los importes.
+- **Módulo «Finanzas» (Simple)** con seis operaciones:
+  - préstamo:
+    - cuota y cuota sin redondear, última cuota, TIN, TAE, total de intereses y total pagado;
+    - gráfica del pendiente;
+    - cuadro con las primeras 60 y las últimas 12 cuotas, o todas;
+    - CSV y PDF;
+  - TIN y TAE;
+  - capitalización;
+  - rentas;
+  - VAN y TIR, con cada TIR, el VAN en ella y la cota de Descartes;
+  - bono, dando el rendimiento o el precio.
+
+  Los tipos se escriben en %. «Guardar en variable» guarda el cuadro como tabla, o el vector de cada operación.
+- **Pruebas nuevas:**
+  - `:core` `FinanzasTest` 9;
+  - JVM de la app `FinanzasViewModelTest` 6;
+  - en dispositivo `FinanzasUiTest` 2 (la hipoteca y su cuadro guardado; las dos TIR) y `FinanzasDisenoTest` 1 (6 formularios, un error y los resultados en tres tamaños).
+
+**Decisiones y desviaciones de 21F** (si alguna no te vale, se cambia aquí)
+1. **La última cuota del francés recoge el redondeo** de las anteriores (unos 2 € en 30 años): es lo que exige «el pendiente queda exactamente en 0» con cuotas al céntimo.
+2. **Los flujos** se escriben separados por «;» o por líneas (admiten coma decimal), o como un vector o una variable. Solo con comas, el decimal es el punto.
+3. **Las TIR son por periodo** (el de los flujos): para una TIR anual con flujos mensuales, conviértela en «TIN y TAE».
+4. **«Al céntimo» se puede quitar:** sin redondeo, el cuadro tiene 16 cifras, y así funciona con importes de menos de un céntimo.
+5. **Sin ficha docente:** el plan no la pide. Se puede añadir con PE01 si la quieres.
+
 **Decisiones a validar (21F)**
 1. **Tipos:** se introduce el nominal anual (TIN) o la TAE y la periodicidad, y se muestran los dos. La TAE se calcula con la fórmula de la Circular 5/2012 del Banco de España, pero solo con los flujos que escribes: sin comisiones ni seguros salvo que los añadas como flujos.
 2. **Importes en euros**, con dos decimales, sin selector de moneda.
 
-### [ ] 21G · PM03 · Aplicaciones de la integral y geometría de curvas (4-5 h)
+### [x] 21G · PM03 · Aplicaciones de la integral y geometría de curvas (4-5 h) — hecha el 2026-11-18
 - **Núcleo:** `quad/AplicacionesIntegral.kt` y `plot/{SolidoRevolucion,SumasRiemann}.kt`.
 - **Cálculos:**
   - área entre curvas, con los cortes automáticos del explorador (5B) y la integral de |f − g| partida en los cortes;
@@ -2649,10 +2747,55 @@ Solo `rat(0.1+0.2) = 3/10` depende de una decisión: el denominador máximo por 
   - el volumen por capas de y = x² en [0, 1] alrededor del eje y es π/2.
 - **APK:** el módulo nuevo.
 
+**Resultado de la fase 21G**
+- Verificado desde cero: JVM `:core` 2307 + `:app` 578 pruebas, lint sin avisos; dispositivo 417 en API 37 y 417 en API 24 (4 omitidas), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,6 s (API 37) y 9,7 s (API 24). La prueba de flujo del nivel ahora filtra el catálogo por nombre (con 4 módulos nuevos ya no se alcanzaba «Prácticas» desplazando)
+- **Núcleo** (`quad/AplicacionesIntegral.kt`):
+  - **Área entre curvas:** |f − g| partida en sus ceros, hallados con «Todas las raíces», la búsqueda del explorador; cada tramo se integra como una función suave.
+  - **Volúmenes:**
+    - discos y arandelas alrededor de y = c: π∫|(f − c)² − (g − c)²|;
+    - capas alrededor de x = c: 2π∫|x − c|·|f − g|.
+  - **Longitud de arco y curvatura** de curvas cartesianas, paramétricas y polares, con el círculo osculador:
+    - las derivadas son diferencias centradas de orden 4;
+    - el paso nunca sale de [a, b]: cerca de un extremo es un octavo de la distancia, así x^(3/2) no se evalúa en x < 0;
+    - un κ por debajo del ruido es 0: la recta no tiene círculo osculador.
+  - **Centroide** de la región entre dos curvas.
+  - **Área encerrada** de una paramétrica y área barrida por una polar.
+  - Cada integral es Gauss–Kronrod global con su error estimado (tolerancia relativa 1e-12 y absoluta 1e-13·(b − a)·máx|h|, para que una integral nula también converja).
+- **Sumas de Riemann** (`plot/SumasRiemann.kt`): izquierda, derecha, punto medio y trapecios, con sus rectángulos (o trapecios) rellenos.
+- **Sólido de revolución** (`plot/SolidoRevolucion.kt`): una malla de 40 × 48 (y la interior en las arandelas) con la misma escala en los tres ejes, la cámara y el orden del pintor de la 12B.
+- **Gráficos:** una primitiva nueva, `Relleno` (polígono relleno con transparencia), para sombrear regiones.
+- **Referencias del plan:**
+  - entre x² y x + 2: 9/2, con los cortes en −1 y 2; en [−3, 3], 26/3 + 9/2 + 11/6 = 15;
+  - discos de √x: π/2;
+  - longitud de x^(3/2) en [0, 4]: (8/27)(10^(3/2) − 1) con error < 1e-8;
+  - curvatura 1/R con R de 1e-3 a 1e3;
+  - semicírculo con ȳ = 4R/(3π) para R = 1e-8, 1 y 1e8;
+  - capas de x² alrededor del eje y: π/2.
+  Además:
+  - el corte tangente de x² y 2x − 1 da 2/3;
+  - la elipse da 2π y la cardioide 3π/2;
+  - en Riemann, la pendiente log-log es 1, 1, 2 y 2.
+- **Módulo «Aplicaciones de la integral» (Simple)** con seis operaciones: área, volumen, longitud, curvatura, centroide y sumas de Riemann.
+  - Cada resultado da su integral planteada, como «V = π ∫[0; 1] (sqrt(x))² dx», el valor con todas sus cifras y el error estimado.
+  - La gráfica sombrea la región; marca los cortes, el centroide o el círculo osculador.
+  - El volumen muestra el sólido en 3D: se gira arrastrando, se acerca con dos dedos y vuelve a la vista inicial con un doble toque.
+  - Riemann tiene un deslizador de n entre 1 y 100 que recalcula al moverlo.
+  - «Guardar en variable» en todas las operaciones.
+- **Pruebas nuevas:**
+  - `:core` `AplicacionesIntegralTest` 9;
+  - JVM de la app `AplicacionesViewModelTest` 4;
+  - en dispositivo `AplicacionesUiTest` 2 (el volumen y su sólido girado; el deslizador de Riemann) y `AplicacionesDisenoTest` 1 (formularios, un error y cada resultado en tres tamaños).
+
+**Decisiones y desviaciones de 21G** (si alguna no te vale, se cambia aquí)
+1. **Discos y arandelas** giran alrededor de una recta horizontal y = c, y **capas** alrededor de una vertical x = c. Así cada fórmula usa y = f(x) sin invertirla. La región no debe cruzar el eje de giro.
+2. **Curvas paramétricas y polares** en área, longitud y curvatura; el volumen y el centroide son de y = f(x).
+3. **La integral planteada** se escribe con «∫[a; b]» y no con subíndices y superíndices, que salen como rectángulos en tu móvil.
+4. **El deslizador de Riemann** llega a 100 subintervalos: con más, los rectángulos ya no se distinguen.
+
 **Decisiones a validar (21G)**
 1. **El sólido se dibuja en el propio módulo**, con una malla paramétrica mínima que reutiliza la proyección y el orden de pintor de la 12B. Las superficies paramétricas en el módulo Gráficos 3D llegan con PH07 (fase 27).
 
-### [ ] 21H · PM07 · Álgebra lineal exacta y Gauss–Jordan paso a paso (5-6 h)
+### [x] 21H · PM07 · Álgebra lineal exacta y Gauss–Jordan paso a paso (5-6 h) — hecha el 2026-11-18
 - **Núcleo, en `linalg`:** `{Racional,MatrizRacional,GaussJordanExacto,SolucionGeneral,GramSchmidtLab}.kt`.
   - **Aritmética:** racionales con `BigInteger`, siempre reducidos. Los decimales cortos se convierten de forma exacta: «0.25» es 1/4, porque se lee el texto y no el double.
   - **Forma escalonada reducida:** cada operación elemental queda anotada (Fᵢ ↔ Fⱼ, Fᵢ ← k·Fᵢ, Fᵢ ← Fᵢ − (2/3)Fⱼ).
@@ -2671,10 +2814,48 @@ Solo `rat(0.1+0.2) = 3/10` depende de una decisión: el denominador máximo por 
   - con la matriz de Läuchli (ε = 1e-8), el clásico tiene ‖QᵀQ − I‖ ≈ 0,5 y el modificado ≈ 1e-8 (Björck, 1967).
 - **APK:** el módulo nuevo; se le puede pasar una matriz desde Matrices.
 
+**Resultado de la fase 21H**
+- Verificado desde cero: JVM `:core` 2307 + `:app` 578 pruebas, lint sin avisos; dispositivo 417 en API 37 y 417 en API 24 (4 omitidas), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,6 s (API 37) y 9,7 s (API 24). La prueba de flujo del nivel ahora filtra el catálogo por nombre (con 4 módulos nuevos ya no se alcanzaba «Prácticas» desplazando)
+- **Núcleo, en `linalg`:**
+  - **`Racional`:** `BigInteger` siempre reducido, con el signo en el numerador. Se lee del texto sin pasar por un double: «0.25» = 1/4, «0,25», «1e-3», «3/4», «355÷113», `2^10 − 1`. Un double guardado se toma como el decimal que se ve (0.1 = 1/10).
+  - **`MatrizRacional`:** filas por líneas o «;», celdas por comas o espacios; también `[[1,2],[3,4]]`. Si hay un error, dice la fila y la columna.
+  - **`GaussJordanExacto`:**
+    - escalonada reducida con cada operación anotada (Fᵢ ↔ Fⱼ, Fᵢ ← k·Fᵢ, Fᵢ ← Fᵢ − k·Fⱼ) y la matriz que deja cada una;
+    - como pivote, el coeficiente que se escribe con menos cifras, sin intercambiar si ya es el de la fila actual;
+    - rango, núcleo (base), imagen (las columnas pivote), inversa por [A | I] y solución general de Ax = b, clasificada sin tolerancias;
+    - un coeficiente de más de 1000 cifras para con «memoria insuficiente».
+  - **`GramSchmidtLab`:** el clásico y el modificado en coma flotante, con ‖QᵀQ − I‖₂ por el método de la potencia.
+- **Referencias del plan:**
+  - la inversa de Hilbert 4 exacta, con H·H⁻¹ = I;
+  - A·A⁻¹ = I = A⁻¹·A exactas en las matrices invertibles de 50 enteras aleatorias;
+  - el núcleo de [[1,2,3],[4,5,6],[7,8,9]] es ⟨(1, −2, 1)⟩;
+  - x + y = 1, x + y = 2 es incompatible;
+  - con la matriz de Läuchli (ε = 1e-8), el clásico da ‖QᵀQ − I‖ ≈ 0,5 y el modificado < 1e-7;
+  - el número de pasos es como mucho rango·(filas + 1);
+  - en escala, 1e-8 y 1e8 escritos son exactos.
+- **Módulo «Álgebra exacta» (Simple)** con cinco operaciones: escalonada reducida; rango, núcleo e imagen; inversa; sistema Ax = b; y Gram–Schmidt.
+  - Los pasos se navegan con |◀ ◀ ▶ ▶|: la operación y la matriz que deja. Se empieza viendo el último.
+  - Las matrices se ven con fracciones; un número de más de 40 cifras se abrevia.
+  - La solución general sale como x = (…) + t1·(…) + t2·(…), con las variables libres.
+  - Los pasos se exportan en PDF.
+  - Una matriz de Matrices se usa escribiendo el nombre de su variable o tocándola en «Matrices guardadas».
+  - «Guardar en variable» de la escalonada, del núcleo (en columnas), de la inversa, de la solución particular o de Q.
+- **Pruebas nuevas:**
+  - `:core` `AlgebraExactaTest` 8;
+  - JVM de la app `ExactaViewModelTest` 5;
+  - en dispositivo `ExactaUiTest` 2 (navegar los pasos; el núcleo) y `ExactaDisenoTest` 1 (formularios, un error y cada resultado con sus pasos, en tres tamaños).
+
+**Decisiones y desviaciones de 21H** (si alguna no te vale, se cambia aquí)
+1. **`Racional` es nuevo, no la `Fraccion` de la 21C** (que no tiene aritmética); para leer el texto usa el mismo lector exacto.
+2. **«Pasar una matriz desde Matrices»** es por su variable: se guarda en Matrices («Guardar en variable») y aquí se escribe o se toca su nombre. Sus doubles se leen como el decimal que se ve; no hay un botón en Matrices que abra este módulo.
+3. **Los números de más de 40 cifras** se abrevian («123456789012…12345678») en pantalla y en el PDF; guardados como variable pasan a double.
+4. **Gram–Schmidt** no tiene pasos: es el laboratorio en coma flotante.
+5. **Los parámetros se escriben t1, t2…** y no con subíndices, que en tu móvil salen como rectángulos.
+
 **Decisiones a validar (21H)**
 1. **Tamaño:** hasta 8×8 con pasos y hasta 20×20 sin ellos. Los números se muestran como fracciones, con 40 cifras como máximo antes de abreviar.
 
-### [ ] 21I · PQ01 · Estequiometría (4-5 h)
+### [x] 21I · PQ01 · Estequiometría (4-5 h) — hecha el 2026-11-18
 - **Paquete nuevo `chem`:** `{Formula,TablaPeriodica,AjusteReaccion,Estequiometria}.kt`.
 - **Lectura de fórmulas:** paréntesis, corchetes e hidratos (`CuSO4·5H2O` o `CuSO4*5H2O`). Con cargas (`Fe+3`, `e-`), la carga se ajusta como un elemento más.
 - **Ajuste:**
@@ -2692,6 +2873,47 @@ Solo `rat(0.1+0.2) = 3/10` depende de una decisión: el denominador máximo por 
   - M(H₂O) = 18,015 g/mol;
   - H₂ + O₂ + H₂O₂ + H₂O tiene un núcleo de dimensión 2, sin ajuste único.
 - **APK:** el módulo nuevo.
+
+**Resultado de la fase 21I**
+- Verificado desde cero: JVM `:core` 2307 + `:app` 578 pruebas, lint sin avisos; dispositivo 417 en API 37 y 417 en API 24 (4 omitidas), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,6 s (API 37) y 9,7 s (API 24). La prueba de flujo del nivel ahora filtra el catálogo por nombre (con 4 módulos nuevos ya no se alcanzaba «Prácticas» desplazando)
+- **Núcleo** (paquete nuevo `chem`):
+  - **`TablaPeriodica`:** los elementos 1 a 103 con el peso atómico convencional o abreviado de IUPAC 2021, con hasta 3 decimales (H = 1,008, C = 12,011). Los que no tienen isótopos estables llevan el número másico de su isótopo más estable (Tc = 98, Lr = 262).
+  - **`Formula`:**
+    - paréntesis y corchetes con subíndice, hidratos (·, * o •, con su número), y cargas al final (Fe+3, SO4-2, NH4+, el electrón e-);
+    - distingue mayúsculas (Co frente a CO);
+    - los errores dicen la posición: un paréntesis sin pareja, un elemento que no existe, una carga mal escrita;
+    - la masa molar se suma en decimal.
+  - **`AjusteReaccion`:**
+    - la matriz de átomos por especie, con la carga como un elemento más y los productos en negativo;
+    - su núcleo exacto con `GaussJordanExacto` (21H) y los enteros mínimos;
+    - núcleo 0: imposible; dimensión > 1: «sin ajuste único», con la dimensión; un coeficiente 0 o de signo contrario: no es posible con esas especies.
+  - **`Estequiometria`:** reactivo limitante (mínimo de nᵢ/νᵢ), avance con rendimiento y, por especie, los moles al inicio, los que cambian y los finales, y sus gramos.
+- **Referencias del plan:**
+  - C3H8 + 5 O2 → 3 CO2 + 4 H2O;
+  - 4 Fe + 3 O2 → 2 Fe2O3;
+  - 2 KMnO4 + 16 HCl → 2 KCl + 2 MnCl2 + 8 H2O + 5 Cl2;
+  - M(H2O) = 18,015;
+  - H2 + O2 + H2O2 + H2O tiene núcleo de dimensión 2.
+  Además:
+  - 2 MnO4- + 5 C2O4-2 + 16 H+ → 2 Mn+2 + 10 CO2 + 8 H2O, ajustando la carga;
+  - CuSO4·5H2O = 249,677;
+  - en escala, 1e-8 y 1e8 moles.
+- **Módulo «Estequiometría» (Simple)** con tres operaciones:
+  - ajustar, con el balance de cada elemento y de la carga;
+  - masa molar, con la composición en masa;
+  - cantidades: reactivo limitante, avance y tabla de moles y gramos, dando los reactivos en g o en mol, con el rendimiento.
+
+  Las fórmulas se ven con los subíndices y las cargas como texto pequeño desplazado, sin los caracteres índice de Unicode, que en tu móvil salen como rectángulos. «Guardar en variable» guarda los coeficientes, la masa molar o la tabla.
+- **Pruebas nuevas:**
+  - `:core` `EstequiometriaTest` 6;
+  - JVM de la app `QuimicaViewModelTest` 5;
+  - en dispositivo `QuimicaUiTest` 1 (el ajuste del hierro y el limitante del propano) y `QuimicaDisenoTest` 1 (formularios, un error y los tres resultados en tres tamaños).
+
+**Decisiones y desviaciones de 21I** (si alguna no te vale, se cambia aquí)
+1. **Las especies se separan con « + » con espacios** (Fe+3 es una carga): «H2+O2» sin espacios da un error que lo explica.
+2. **No se escriben coeficientes:** se calculan; un número delante de una especie es un error.
+3. **El electrón no pesa** (e- cuenta para la carga y no para la masa).
+4. **Las cantidades** van una por reactivo, en su orden, en g o en mol (sin unidad, gramos), y el rendimiento afecta al avance: con un 80 %, cada reactivo gasta y cada producto gana el 80 % de lo máximo.
 
 **Decisiones a validar (21I)**
 1. **Masas atómicas:** el valor convencional de IUPAC, con 3 decimales. Por ejemplo, H = 1,008 y C = 12,011.

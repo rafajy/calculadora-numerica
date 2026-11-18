@@ -54,6 +54,14 @@ import es.rafael.calcnumerica.nativa.dominio.RUTA_ITERACIONES
 import es.rafael.calcnumerica.nativa.dominio.RUTA_LAPLACE
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ENTEROS
 import es.rafael.calcnumerica.nativa.dominio.RUTA_COMA_FLOTANTE
+import es.rafael.calcnumerica.nativa.dominio.RUTA_FINANZAS
+import es.rafael.calcnumerica.nativa.dominio.RUTA_APLICACIONES_INTEGRAL
+import es.rafael.calcnumerica.nativa.dominio.RUTA_ALGEBRA_EXACTA
+import es.rafael.calcnumerica.nativa.dominio.RUTA_ESTEQUIOMETRIA
+import es.rafael.calcnumerica.nativa.ui.quimica.QuimicaScreen
+import es.rafael.calcnumerica.nativa.ui.exacta.ExactaScreen
+import es.rafael.calcnumerica.nativa.ui.aplicaciones.AplicacionesScreen
+import es.rafael.calcnumerica.nativa.ui.finanzas.FinanzasScreen
 import es.rafael.calcnumerica.nativa.ui.comaflotante.ComaFlotanteScreen
 import es.rafael.calcnumerica.nativa.ui.enteros.EnterosScreen
 import es.rafael.calcnumerica.nativa.ui.laplace.LaplaceScreen
@@ -83,6 +91,7 @@ import es.rafael.calcnumerica.nativa.dominio.RUTA_VARIABLES
 import es.rafael.calcnumerica.nativa.ui.calculadora.CalculadoraScreen
 import es.rafael.calcnumerica.nativa.ui.diagnostico.DiagnosticoScreen
 import es.rafael.calcnumerica.nativa.ui.diagnostico.EntornoScreen
+import es.rafael.calcnumerica.nativa.ui.diagnostico.AutoverificacionScreen
 import es.rafael.calcnumerica.nativa.ui.modulos.CatalogoScreen
 import es.rafael.calcnumerica.nativa.ui.proyectos.ProyectosScreen
 import es.rafael.calcnumerica.nativa.ui.derivadas.DerivadasScreen
@@ -136,6 +145,10 @@ object Rutas {
     const val LAPLACE = RUTA_LAPLACE
     const val ENTEROS = RUTA_ENTEROS
     const val COMA_FLOTANTE = RUTA_COMA_FLOTANTE
+    const val FINANZAS = RUTA_FINANZAS
+    const val APLICACIONES_INTEGRAL = RUTA_APLICACIONES_INTEGRAL
+    const val ALGEBRA_EXACTA = RUTA_ALGEBRA_EXACTA
+    const val ESTEQUIOMETRIA = RUTA_ESTEQUIOMETRIA
     const val APROXIMACION = RUTA_APROXIMACION
     const val FOURIER = RUTA_FOURIER
     const val EDP_PARCIALES = RUTA_EDP
@@ -146,6 +159,8 @@ object Rutas {
     const val ALGEBRA_DISPERSA = RUTA_ALGEBRA_DISPERSA
     const val ENTORNO = "entorno"
     const val AJUSTES = RUTA_AJUSTES
+    /** «Comprobar este móvil» (21E); `?ya=true` la empieza al abrirse. */
+    const val AUTOVERIFICACION = "autoverificacion"
     const val AYUDA = RUTA_AYUDA
     const val ESPECIALIZADOS = RUTA_ESPECIALIZADOS
     const val FUNCIONES = "funciones"
@@ -236,7 +251,7 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
             )
         }
         composable(Rutas.AJUSTES) {
-            AjustesScreen(onVolver = { navController.popBackStack() })
+            AjustesScreen(onVolver = { navController.popBackStack() }, onComprobarMovil = { navController.navigate("${Rutas.AUTOVERIFICACION}?ya=true") })
         }
         composable(
             "${Rutas.AYUDA}?seccion={seccion}",
@@ -309,6 +324,18 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
         composable(Rutas.COMA_FLOTANTE) {
             ComaFlotanteScreen(onVolver = { navController.popBackStack() })
         }
+        composable(Rutas.FINANZAS) {
+            FinanzasScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.APLICACIONES_INTEGRAL) {
+            AplicacionesScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.ALGEBRA_EXACTA) {
+            ExactaScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.ESTEQUIOMETRIA) {
+            QuimicaScreen(onVolver = { navController.popBackStack() })
+        }
         composable(Rutas.ENTEROS) {
             EnterosScreen(onVolver = { navController.popBackStack() })
         }
@@ -380,7 +407,17 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
             )
         }
         composable(Rutas.DIAGNOSTICO) {
-            DiagnosticoScreen(onEntorno = { navController.navigate(Rutas.ENTORNO) }, onVolver = { navController.popBackStack() })
+            DiagnosticoScreen(
+                onEntorno = { navController.navigate(Rutas.ENTORNO) },
+                onVolver = { navController.popBackStack() },
+                onComprobarMovil = { navController.navigate(Rutas.AUTOVERIFICACION) },
+            )
+        }
+        composable(
+            "${Rutas.AUTOVERIFICACION}?ya={ya}",
+            arguments = listOf(navArgument("ya") { type = NavType.BoolType; defaultValue = false }),
+        ) { entrada ->
+            AutoverificacionScreen(onVolver = { navController.popBackStack() }, alAbrir = entrada.arguments?.getBoolean("ya") ?: false)
         }
         composable(Rutas.ENTORNO) {
             EntornoScreen(onVolver = { navController.popBackStack() })

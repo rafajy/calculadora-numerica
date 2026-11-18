@@ -56,14 +56,14 @@ object EnteroGrande {
         return LecturaEntera.Ok(Fraccion.de(p, q))
     }
 
-    /** La posición de la única «/» fuera de paréntesis, o −1. */
+    /** La posición de la única «/» fuera de paréntesis (también «÷» del teclado ABC y «∕», como en el analizador de la calculadora), o −1. */
     private fun barraPrincipal(texto: String): Int {
         var nivel = 0
         for ((k, c) in texto.withIndex()) {
             when (c) {
                 '(' -> nivel++
                 ')' -> nivel--
-                '/' -> if (nivel == 0) return k
+                '/', '÷', '∕' -> if (nivel == 0) return k
             }
         }
         return -1

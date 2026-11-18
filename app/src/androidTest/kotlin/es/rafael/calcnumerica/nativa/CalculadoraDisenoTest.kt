@@ -240,7 +240,7 @@ class CalculadoraDisenoTest {
                     assertTrue("tecla $i,$j demasiado pequeña en $donde: ${b.right - b.left} × ${b.bottom - b.top}", (b.right - b.left) >= anchoMinimo * fila[j].ancho && (b.bottom - b.top) >= 30.dp)
                     teclas.add(b)
                 }
-                assertEquals(if (familia == FamiliaTeclas.ABC) 66 else 42, teclas.size)
+                assertEquals(if (familia == FamiliaTeclas.ABC) 68 else 42, teclas.size) // ABC: 66 + < y > (pedido al probar la 21A)
                 assertEquals(DisposicionTeclado.FILAS, filas.size)
                 for (a in teclas.indices) for (b in a + 1 until teclas.size) {
                     assertFalse("las teclas $a y $b se solapan en $donde", cruza(teclas[a], teclas[b]))
@@ -257,6 +257,9 @@ class CalculadoraDisenoTest {
                     regla.onNodeWithTag("familia_$clave").getUnclippedBoundsInRoot().also {
                         assertTrue("pestaña $clave se sale del ancho en $donde: $it", it.left >= dentro.left - 0.5.dp && it.right <= dentro.right + 0.5.dp)
                         assertTrue("pestaña $clave demasiado estrecha en $donde: $it", it.right - it.left >= 40.dp)
+                        // el texto, con margen dentro de la pestaña (pedido al probar la 21C: el paréntesis de «Todas f(x)» tocaba el borde)
+                        val texto = regla.onNodeWithTag("familia_${clave}_texto", useUnmergedTree = true).getUnclippedBoundsInRoot()
+                        assertTrue("el texto de la pestaña $clave toca el borde en $donde: $texto en $it", texto.left >= it.left + 2.dp && texto.right <= it.right - 2.dp && texto.top >= it.top - 0.5.dp && texto.bottom <= it.bottom + 0.5.dp)
                     }
                 }
                 for (a in pestanas.indices) {

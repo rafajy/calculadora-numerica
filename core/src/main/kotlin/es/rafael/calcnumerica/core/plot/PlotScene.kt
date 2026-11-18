@@ -57,6 +57,13 @@ class LineaHorizontal(val y: Double, val color: Int, val grosor: Float = 1f, val
 enum class Alineacion { IZQUIERDA, CENTRO, DERECHA }
 
 /** Un texto anclado en (x, y) de datos. */
+/** Un polígono relleno (fase 21G: la región entre curvas, los rectángulos de Riemann): [color] con su transparencia (ARGB). */
+class Relleno(val xs: DoubleArray, val ys: DoubleArray, val color: Int) : Primitiva {
+    init {
+        require(xs.size == ys.size) { "xs e ys deben tener la misma longitud" }
+    }
+}
+
 class Texto(val x: Double, val y: Double, val texto: String, val color: Int, val tamano: Float = 11f, val alineacion: Alineacion = Alineacion.IZQUIERDA) : Primitiva
 
 /** Una marca de un eje: dónde va ([valor]) y qué se escribe. */
@@ -74,6 +81,7 @@ data class Vista(val xMin: Double, val xMax: Double, val yMin: Double, val yMax:
                 when (p) {
                     is Polilinea -> { p.xs.forEach(x::anadir); p.ys.forEach(y::anadir) }
                     is Puntos -> { p.xs.forEach(x::anadir); p.ys.forEach(y::anadir) }
+                    is Relleno -> { p.xs.forEach(x::anadir); p.ys.forEach(y::anadir) }
                     is LineaVertical -> x.anadir(p.x)
                     is LineaHorizontal -> y.anadir(p.y)
                     is Texto -> Unit // un texto no estira el rango

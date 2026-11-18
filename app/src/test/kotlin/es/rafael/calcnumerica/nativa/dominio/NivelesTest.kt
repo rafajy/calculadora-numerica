@@ -18,6 +18,10 @@ class NivelesTest {
         Modulo.TABLA_VALORES, // fase 19C
         Modulo.ENTEROS, // fase 21C
         Modulo.COMA_FLOTANTE, // fase 21D
+        Modulo.FINANZAS, // fase 21F
+        Modulo.APLICACIONES_INTEGRAL, // fase 21G
+        Modulo.ALGEBRA_EXACTA, // fase 21H
+        Modulo.ESTEQUIOMETRIA, // fase 21I
     )
     private val modulosIntermedio = setOf(
         Modulo.OPTIMIZACION, Modulo.EDO, Modulo.CONTORNO, Modulo.INTEGRALES_MULTIPLES, Modulo.GRAFICOS_AVANZADOS, Modulo.PROYECTOS, Modulo.CUADERNO,

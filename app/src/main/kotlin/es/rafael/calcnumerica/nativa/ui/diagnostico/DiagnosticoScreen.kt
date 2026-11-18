@@ -44,6 +44,8 @@ class AccionesDiagnostico(
     val guardar: AccionGuardar? = null,
     /** `null`: sin botón «Volver» (se vuelve con el Atrás del sistema). */
     val onVolver: (() -> Unit)? = null,
+    /** «Comprobar este móvil» (21E); `null`: sin botón. */
+    val onComprobarMovil: (() -> Unit)? = null,
 ) {
     companion object {
         val Vacias = AccionesDiagnostico({}, {}, {}, {}, {}, {}, {})
@@ -52,7 +54,7 @@ class AccionesDiagnostico(
 
 /** Pantalla de diagnóstico, con estado propio (ViewModel). */
 @Composable
-fun DiagnosticoScreen(onEntorno: () -> Unit, onVolver: (() -> Unit)? = null, viewModel: DiagnosticoViewModel = viewModelConSesion { DiagnosticoViewModel(it) }) {
+fun DiagnosticoScreen(onEntorno: () -> Unit, onVolver: (() -> Unit)? = null, onComprobarMovil: (() -> Unit)? = null, viewModel: DiagnosticoViewModel = viewModelConSesion { DiagnosticoViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     DiagnosticoContenido(
         estado = estado,
@@ -66,6 +68,7 @@ fun DiagnosticoScreen(onEntorno: () -> Unit, onVolver: (() -> Unit)? = null, vie
             onModoAngulo = viewModel::cambiarModoAngulo,
             guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
             onVolver = onVolver,
+            onComprobarMovil = onComprobarMovil,
         ),
     )
 }
@@ -114,6 +117,12 @@ fun DiagnosticoContenido(
                 EstadoTrabajo.Inactivo -> Unit
                 is EstadoTrabajo.EnCurso -> TarjetaProgreso(t, acciones.onCancelar)
                 is EstadoTrabajo.Terminado -> ResultadoCard(t.resultado, estado.duracionMs, referencia = estado.referencia, guardar = acciones.guardar, desplazarAlAparecer = false)
+            }
+            acciones.onComprobarMovil?.let { comprobar ->
+                HorizontalDivider()
+                OutlinedButton(onClick = comprobar, modifier = Modifier.fillMaxWidth().testTag("diag_comprobar_movil")) {
+                    Text(stringResource(R.string.diag_comprobar_movil))
+                }
             }
         }
     }

@@ -1,6 +1,6 @@
 """Genera tres archivos de referencias (mpmath, 60 dígitos, redondeadas a double) para los casos especiales de integración 1D (SPEC §6):
 
-  core/src/testFixtures/resources/referencias/impropias.csv        expresion;a;b;valor        (a o b pueden ser `inf` / `-inf`)
+  core/src/main/resources/referencias/impropias.csv              expresion;a;b;valor        (a o b pueden ser `inf` / `-inf`)
   core/src/testFixtures/resources/referencias/singulares.csv       expresion;a;b;valor        (singularidades integrables en un extremo)
   core/src/testFixtures/resources/referencias/oscilatorias.csv     expresion;a;b;omega;tipo;valor   (∫ f(x)·sin(ωx) o f(x)·cos(ωx))
   core/src/testFixtures/resources/referencias/valor_principal.csv  expresion;a;b;c;valor      (valor principal de Cauchy de ∫ g(x)/(x − c) dx)
@@ -17,6 +17,8 @@ import pathlib
 from mpmath import mp, mpf, inf, quad
 
 RAIZ = pathlib.Path(__file__).resolve().parents[2] / "core/src/testFixtures/resources/referencias"
+# impropias.csv la usa también la autoverificación de la app (21E): va en los recursos de :core
+PRINCIPAL = pathlib.Path(__file__).resolve().parents[2] / "core/src/main/resources/referencias"
 
 IMPROPIAS = [
     ("exp(-x^2)", lambda x: mp.exp(-x * x), -inf, inf, [0]),
@@ -126,7 +128,7 @@ def main():
         estable(x, valor(f, a, b, q, 80), expr)
         mp.dps = 60
         lineas.append(f"{expr};{texto(a)};{texto(b)};{float(x)!r}")
-    (RAIZ / "impropias.csv").write_text("\n".join(lineas) + "\n", encoding="utf-8")
+    (PRINCIPAL / "impropias.csv").write_text("\n".join(lineas) + "\n", encoding="utf-8")
     lineas = []
     mp.dps = 60
     for expr, a, b, exacto in SINGULARES:

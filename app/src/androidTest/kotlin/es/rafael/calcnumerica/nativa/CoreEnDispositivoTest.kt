@@ -184,6 +184,34 @@ class CoreEnDispositivoTest {
     }
 
     @Test
+    fun laAutoverificacionPasaEnteraEnART() {
+        // la MISMA batería que «Comprobar este móvil» (21E): referencias de :core más los ejemplos de las fichas
+        val res = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.resources
+        val casos = es.rafael.calcnumerica.nativa.dominio.Autoverificacion.casos(es.rafael.calcnumerica.nativa.dominio.Fichas.cargar(res).values)
+        val informe = es.rafael.calcnumerica.core.common.BateriaReferencias.ejecutar(casos)
+        Log.i("CoreEnDispositivo", "autoverificación: ${informe.correctas} de ${informe.total} en ${informe.duracionMs} ms")
+        val malos = informe.discrepancias.joinToString("\n") { "${it.caso.area} ${it.caso.descripcion}: ${it.obtenido ?: it.error} frente a ${it.caso.esperado} (${it.ulps} ulps)" }
+        assertTrue(informe.discrepancias.isEmpty(), malos)
+        assertEquals(casos.size, informe.correctas)
+    }
+
+    @Test
+    fun laAutoverificacionSeCancelaEnMenosDeMedioSegundoEnART() {
+        val cancelar = java.util.concurrent.atomic.AtomicBoolean(false)
+        val lentos = List(50) { es.rafael.calcnumerica.core.common.BateriaReferencias.casos().last { it.area == es.rafael.calcnumerica.core.common.AreaReferencia.SUMAS } }
+        var informe: es.rafael.calcnumerica.core.common.InformeBateria? = null
+        val hilo = Thread { informe = es.rafael.calcnumerica.core.common.BateriaReferencias.ejecutar(lentos, cancelado = { cancelar.get() }) }
+        hilo.start()
+        Thread.sleep(300)
+        val t0 = System.nanoTime()
+        cancelar.set(true)
+        hilo.join(5_000)
+        val ms = (System.nanoTime() - t0) / 1_000_000
+        assertTrue(ms < 500, "tardó $ms ms en cancelarse")
+        assertTrue(informe!!.cancelada)
+    }
+
+    @Test
     fun lasExpresionesLargasNoDesbordanLaPilaEnART() {
         var fallo: Throwable? = null
         // 1 MB: la pila de los hilos de cálculo de Android

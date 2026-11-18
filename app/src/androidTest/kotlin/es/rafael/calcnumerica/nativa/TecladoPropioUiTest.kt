@@ -9,6 +9,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import es.rafael.calcnumerica.nativa.ui.teclado.DisposicionTeclado
@@ -97,7 +101,7 @@ class TecladoPropioUiTest {
     @Test
     fun unaIntegralSeEligeEnMetodosYMuestraSuErrorEstimado() {
         regla.onNodeWithTag("familia_todas").performClick()
-        regla.onNodeWithTag("paleta_grupo_metodos").performClick()
+        regla.onNodeWithTag("paleta_grupo_metodos").performScrollTo().performClick()
         assertTrue("con el grupo Métodos salen solve, integral y deriv", existe("paleta_fn_solve") && existe("paleta_fn_deriv") && !existe("paleta_fn_sin"))
         regla.onNodeWithTag("paleta_fn_integral").performScrollTo().performClick()
         regla.onNodeWithTag("editor_texto").assertTextEquals("integral(")
@@ -120,7 +124,7 @@ class TecladoPropioUiTest {
         regla.onNodeWithTag("familia_abc").performClick()
         for (c in "0.1+0.2") tecla(FamiliaTeclas.ABC, c.toString())
         regla.onNodeWithTag("familia_todas").performClick()
-        regla.onNodeWithTag("paleta_grupo_logica").performClick()
+        regla.onNodeWithTag("paleta_grupo_logica").performScrollTo().performClick()
         assertTrue("con el grupo Lógica salen if, piecewise y los operadores", existe("paleta_fn_if") && existe("paleta_fn_piecewise") && !existe("paleta_fn_sin"))
         regla.onNodeWithTag("paleta_fn_==").performScrollTo().performClick()
         regla.onNodeWithTag("editor_texto").assertTextEquals("0.1+0.2 == ")
@@ -137,7 +141,7 @@ class TecladoPropioUiTest {
     @Test
     fun lasFuncionesEspecialesSeEligenEnSuGrupoYUnPoloDaUnError() {
         regla.onNodeWithTag("familia_todas").performClick()
-        regla.onNodeWithTag("paleta_grupo_especiales").performClick()
+        regla.onNodeWithTag("paleta_grupo_especiales").performScrollTo().performClick()
         assertTrue("con el grupo Especiales salen gamma, besselj y lambertw", existe("paleta_fn_gamma") && existe("paleta_fn_besselj") && existe("paleta_fn_lambertw") && !existe("paleta_fn_sin"))
         regla.onNodeWithTag("paleta_fn_gamma").performScrollTo().performClick()
         regla.onNodeWithTag("editor_texto").assertTextEquals("gamma(")
@@ -196,7 +200,13 @@ class TecladoPropioUiTest {
     fun todasLasFuncionesSeEligenPorGrupoYSeInsertan() {
         regla.onNodeWithTag("familia_todas").performClick()
         regla.onNodeWithTag("paleta_funciones").assertIsDisplayed()
-        regla.onNodeWithTag("paleta_grupo_matrices").performClick()
+        // los grupos van en una sola fila (pedido al probar la 21C): la lista de funciones ocupa casi toda la paleta
+        val grupos = regla.onNodeWithTag("paleta_grupos").getUnclippedBoundsInRoot()
+        val paleta = regla.onNodeWithTag("paleta_funciones").getUnclippedBoundsInRoot()
+        val lista = regla.onNodeWithTag("paleta_lista").getUnclippedBoundsInRoot()
+        assertTrue("la fila de grupos mide ${grupos.bottom - grupos.top}", grupos.bottom - grupos.top <= 56.dp)
+        assertTrue("la lista empieza en ${lista.top} de ${paleta.bottom}", (lista.bottom - lista.top) >= (paleta.bottom - paleta.top) * 0.6f)
+        regla.onNodeWithTag("paleta_grupo_matrices").performScrollTo().performClick()
         assertTrue("con el grupo Matrices no salen las de otros grupos", !existe("paleta_fn_sin") && existe("paleta_fn_det"))
         regla.onNodeWithTag("paleta_fn_det").performScrollTo().performClick()
         regla.onNodeWithTag("editor_texto").assertTextEquals("det(")
@@ -206,6 +216,50 @@ class TecladoPropioUiTest {
         regla.onNodeWithTag("editor_texto").assertTextEquals("det([[")
     }
 
+    private fun nodoTecla(familia: FamiliaTeclas, etiqueta: String): androidx.compose.ui.test.SemanticsNodeInteraction {
+        val filas = DisposicionTeclado.filas(familia)
+        val i = filas.indexOfFirst { f -> f.any { it.etiqueta == etiqueta } }
+        val j = filas[i].indexOfFirst { it.etiqueta == etiqueta }
+        return regla.onNodeWithTag("tecla_${i}_$j")
+    }
+
+    private fun mantener(familia: FamiliaTeclas, etiqueta: String, ms: Long) {
+        regla.mainClock.autoAdvance = false
+        nodoTecla(familia, etiqueta).performTouchInput { down(center) }
+        regla.mainClock.advanceTimeBy(ms)
+        nodoTecla(familia, etiqueta).performTouchInput { up() }
+        regla.mainClock.autoAdvance = true
+        regla.waitForIdle()
+    }
+
+    /** El texto del editor propio (es un Text, no un campo editable). */
+    private fun editor(): String = regla.onNodeWithTag("editor_texto").fetchSemanticsNode().config.let { c ->
+        c.getOrElse(SemanticsProperties.EditableText) { androidx.compose.ui.text.AnnotatedString(c.getOrElse(SemanticsProperties.Text) { emptyList() }.joinToString("") { it.text }) }.text
+    }
+
+    /** Pedido al probar la 21A: ⌫ mantenida sigue borrando (en los dos teclados); cualquier otra tecla mantenida da una sola pulsación. */
+    @Test
+    fun borrarSeRepiteAlMantenerlaYLasDemasTeclasNo() {
+        mantener(FamiliaTeclas.TRIG, "7", 1_500)
+        regla.onNodeWithTag("editor_texto").assertTextEquals("7")
+        for (c in "123456789") tecla(FamiliaTeclas.TRIG, c.toString())
+        regla.onNodeWithTag("editor_texto").assertTextEquals("7123456789")
+        // un toque corto: un carácter
+        mantener(FamiliaTeclas.TRIG, "⌫", 150)
+        regla.onNodeWithTag("editor_texto").assertTextEquals("712345678")
+        // mantenida 1 s: al tocar, a los 400 ms y luego cada 60 ms (más de 6)
+        mantener(FamiliaTeclas.TRIG, "⌫", 1_000)
+        assertTrue(editor(), editor().length <= 2)
+        assertTrue("el editor se lee", editor().length < 9)
+        // en ABC, igual
+        regla.onNodeWithTag("familia_abc").performClick()
+        for (c in "abcdef") tecla(FamiliaTeclas.ABC, c.toString())
+        mantener(FamiliaTeclas.ABC, "g", 1_500)
+        assertTrue(editor(), editor().endsWith("abcdefg"))
+        mantener(FamiliaTeclas.ABC, "⌫", 1_000)
+        regla.onNodeWithTag("editor_texto").assertTextEquals("")
+    }
+
     /** Fase 20C: «Todas f(x)» tiene un buscador, que se combina con el grupo elegido. */
     @Test
     fun todasFxTieneBuscador() {
@@ -213,9 +267,9 @@ class TecladoPropioUiTest {
         regla.onNodeWithTag("paleta_buscar").performTextReplacement("gamma")
         regla.waitForIdle()
         assertTrue("al buscar «gamma» sale gamma y no sin", existe("paleta_fn_gamma") && !existe("paleta_fn_sin"))
-        regla.onNodeWithTag("paleta_grupo_trig").performClick()
+        regla.onNodeWithTag("paleta_grupo_trig").performScrollTo().performClick()
         regla.onNodeWithTag("paleta_sin_resultados").assertIsDisplayed()
-        regla.onNodeWithTag("paleta_grupo_todas").performClick()
+        regla.onNodeWithTag("paleta_grupo_todas").performScrollTo().performClick()
         regla.onNodeWithTag("paleta_fn_gamma").performScrollTo().performClick()
         regla.onNodeWithTag("editor_texto").assertTextEquals("gamma(")
     }

@@ -68,7 +68,7 @@ class TecladoAbcTest {
         assertEquals(textos.size, textos.toSet().size)
         // la barra espaciadora es la tecla ancha
         val espacio = todas.single { it.accion == AccionTecla.Insertar(" ") }
-        assertTrue(espacio.ancho >= 4)
+        assertTrue(espacio.ancho >= 3) // 3 desde que < y > tienen tecla (pedido al probar la 21A)
         assertTrue(espacio.etiquetaVista != null)
         // edición
         for (a in listOf(AccionTecla.Borrar, AccionTecla.Limpiar, AccionTecla.Izquierda, AccionTecla.Derecha, AccionTecla.Inicio, AccionTecla.Fin, AccionTecla.Mayusculas)) {

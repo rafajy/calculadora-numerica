@@ -124,11 +124,14 @@ class FlujoCompletoTest {
         pulsar("boton_modulos")
         assertTrue("una instalación nueva es Simple", !hay("modulo_practicas") && !hay("modulo_optimizacion"))
         pulsar("nivel_avanzado")
+        // el catálogo de Avanzado ya no cabe en unos pocos desplazamientos: se filtra por nombre
+        escribir("cat_buscar", "Prácticas")
         buscar("modulo_practicas")
         // cerrar del todo y volver a abrir
         shell("am force-stop $APP")
         abrir(limpiando = true)
         pulsar("boton_modulos")
+        escribir("cat_buscar", "Prácticas")
         buscar("modulo_practicas")
     }
 
