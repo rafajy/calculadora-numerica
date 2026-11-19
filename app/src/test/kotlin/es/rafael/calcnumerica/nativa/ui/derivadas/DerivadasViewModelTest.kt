@@ -223,8 +223,43 @@ class DerivadasViewModelTest {
     }
 
     @Test
-    fun `el menu ofrece los ocho metodos de derivacion`() {
-        assertEquals(8, METODOS_DERIVACION.size)
+    fun `el menu ofrece los nueve metodos de derivacion`() {
+        // fase 22C: el noveno, la derivada simbólica
+        assertEquals(9, METODOS_DERIVACION.size)
         assertTrue(METODOS_DERIVACION.all { it.area == es.rafael.calcnumerica.core.common.Area.DERIV })
+    }
+
+    @Test
+    fun `fase 22C - la derivada simbolica se evalua, se comprueba con el paso complejo, se dibuja y se guarda como funcion`() = kotlinx.coroutines.runBlocking {
+        val sesion = es.rafael.calcnumerica.nativa.sesion.SesionCalculo()
+        val vm = DerivadasViewModel(sesion)
+        vm.cambiar(EntradaDeriv(metodo = es.rafael.calcnumerica.core.common.MetodoId.DERIV_SIMBOLICA))
+        vm.ejemplo()
+        vm.calcular()
+        val s = kotlinx.coroutines.withTimeout(30_000) { vm.estado.first { !it.enCurso && it.salida is SalidaDeriv.Terminada }.salida } as SalidaDeriv.Terminada
+        val r = s.resultado as es.rafael.calcnumerica.core.common.Resultado.Exito
+        val d = r.valor as es.rafael.calcnumerica.core.symbolic.DerivadaSimbolica
+        assertEquals("2*x*cos(x^2)", d.texto)
+        assertEquals(2 * Math.cos(1.0), d.valor!!, 1e-15)
+        assertTrue(r.comprobacion!!.superada)
+        assertEquals(listOf("dv_grafica_simbolica"), s.graficos.map { it.etiqueta })
+        var error: es.rafael.calcnumerica.core.common.ErrorNumerico? = es.rafael.calcnumerica.core.common.ErrorNumerico.Cancelado
+        vm.guardarComoFuncion("df") { error = it }
+        kotlinx.coroutines.withTimeout(10_000) { while (error == es.rafael.calcnumerica.core.common.ErrorNumerico.Cancelado) kotlinx.coroutines.delay(10) }
+        assertEquals(null, error)
+        val v = sesion.interprete.ejecutar("df(1)") as es.rafael.calcnumerica.core.common.Resultado.Exito
+        assertEquals(2 * Math.cos(1.0), (v.valor as es.rafael.calcnumerica.core.common.Valor.Escalar).valor, 1e-15)
+        // una parcial de orden 2 respecto a y (comprobada con diferencias)
+        vm.cambiar(EntradaDeriv(metodo = es.rafael.calcnumerica.core.common.MetodoId.DERIV_SIMBOLICA, funcion = "x^2*y^3", variables = "x, y", punto = "2, 1", respecto = "y", orden = "2"))
+        vm.calcular()
+        val s2 = kotlinx.coroutines.withTimeout(30_000) { vm.estado.first { !it.enCurso && (it.salida as? SalidaDeriv.Terminada)?.entrada?.respecto == "y" }.salida } as SalidaDeriv.Terminada
+        val d2 = (s2.resultado as es.rafael.calcnumerica.core.common.Resultado.Exito).valor as es.rafael.calcnumerica.core.symbolic.DerivadaSimbolica
+        assertEquals("6*x^2*y", d2.texto)
+        assertEquals(24.0, d2.valor!!, 1e-14)
+        // lo que no se deriva, con su mensaje
+        vm.cambiar(EntradaDeriv(metodo = es.rafael.calcnumerica.core.common.MetodoId.DERIV_SIMBOLICA, funcion = "zeta(x)", variables = "x", punto = "2", orden = "1"))
+        vm.calcular()
+        val s3 = kotlinx.coroutines.withTimeout(30_000) { vm.estado.first { !it.enCurso && (it.salida as? SalidaDeriv.Terminada)?.entrada?.funcion == "zeta(x)" }.salida } as SalidaDeriv.Terminada
+        assertTrue((s3.resultado as es.rafael.calcnumerica.core.common.Resultado.Fallo).error.mensaje.contains("derivada simbólica"))
     }
 }

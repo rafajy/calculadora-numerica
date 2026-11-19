@@ -54,6 +54,8 @@ data class EntradaNoLineal(
     val lambda0: String = "1",
     val lambda1: String = "4",
     val pasos: String = "20",
+    /** Fase 22D: el jacobiano EXACTO (derivadas simbólicas compiladas) en lugar del central. */
+    val derivadaAutomatica: Boolean = true,
 )
 
 /** Los ejemplos de la pantalla (rellenan el formulario). */
@@ -164,7 +166,10 @@ internal object InterpreteNoLineales {
                 if (e.pasos.isBlank()) fallo(CampoNoLineal.PASOS, Motivo.Falta)
                 pasos = e.pasos.trim().toIntOrNull() ?: fallo(CampoNoLineal.PASOS, Motivo.NoEsEntero)
             }
-            val campo = if (continuacion) null else CampoVectorial { v -> DoubleArray(funciones.size) { funciones[it].evaluar(v) } }
+            val exacto = if (!continuacion && e.derivadaAutomatica) {
+                (es.rafael.calcnumerica.core.symbolic.DerivadaAutomatica.campo(fuentes.map { comoResidual(it) }, nombres, contexto) as? Analizado.Ok)?.valor
+            } else null
+            val campo = if (continuacion) null else exacto ?: CampoVectorial { v -> DoubleArray(funciones.size) { funciones[it].evaluar(v) } }
             val parametrico = if (continuacion) CampoParametrico { v, l -> val a = v + l; DoubleArray(funciones.size) { funciones[it].evaluar(a) } } else null
             return PlanNoLineal(e.operacion, campo, parametrico, x0, OpcionesNoLineales(tolerancia, maxIter), l0, l1, pasos) to null
         } catch (f: FalloCampo) {

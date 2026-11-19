@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.edo
 
+import es.rafael.calcnumerica.nativa.ui.componentes.AyudaMetodo
+import es.rafael.calcnumerica.nativa.ui.componentes.ProblemaAsistente
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
@@ -94,6 +96,7 @@ fun EdoScreen(onVolver: () -> Unit, viewModel: EdoViewModel = viewModelConSesion
         onVolver = onVolver,
         onAlternarEsquema = viewModel::alternarEsquema,
         campo = AccionesCampo(viewModel::trazar, viewModel::trazarPuntoEscrito, viewModel::borrarTrayectorias),
+        asistente = viewModel::problemaAsistente,
     )
 }
 
@@ -111,6 +114,8 @@ fun EdoContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 21L: el problema escrito, para el asistente «¿qué método uso?» (`null`: sin asistente). */
+    asistente: (() -> ProblemaAsistente)? = null,
     onAlternarEsquema: (MetodoId) -> Unit = {},
     campo: AccionesCampo? = null,
 ) {
@@ -171,6 +176,7 @@ fun EdoContenido(
             }
             TituloParte(ParteFormulario.METODO)
             SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
+            AyudaMetodo(e.metodo, asistente) { onEntrada(e.copy(metodo = it)) }
             Text(stringResource(ayudaDe(e.metodo)).conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ed_ayuda"))
             if (e.metodo == MetodoId.EDO_REFINAMIENTO) {
                 SelectorBase(e.base) { onEntrada(e.copy(base = it)) }

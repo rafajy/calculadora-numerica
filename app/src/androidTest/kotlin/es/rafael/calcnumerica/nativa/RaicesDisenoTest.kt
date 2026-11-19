@@ -17,7 +17,6 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -88,7 +87,11 @@ class RaicesDisenoTest {
                 for (tag in sueltos + parejas.flatMap { it.toList() }) {
                     val nodo = regla.onNodeWithTag(tag)
                     nodo.performScrollTo()
-                    nodo.assertIsDisplayed()
+                    // con la ventana real más baja que el marco (API 24), lo último del desplazamiento queda bajo la barra del sistema y assertIsDisplayed
+                    // falla sin que el diseño esté mal (fase 5B): se comprueba que el nodo cae dentro del marco
+                    nodo.assertExists()
+                    val v = nodo.getUnclippedBoundsInRoot()
+                    assertTrue("$tag queda fuera del marco en $donde: $v", v.top >= dentro.top - 0.5.dp && v.bottom <= dentro.bottom + 0.5.dp)
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
                 }

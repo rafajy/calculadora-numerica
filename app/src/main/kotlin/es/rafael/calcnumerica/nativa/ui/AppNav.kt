@@ -58,6 +58,8 @@ import es.rafael.calcnumerica.nativa.dominio.RUTA_FINANZAS
 import es.rafael.calcnumerica.nativa.dominio.RUTA_APLICACIONES_INTEGRAL
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ALGEBRA_EXACTA
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ESTEQUIOMETRIA
+import es.rafael.calcnumerica.nativa.dominio.RUTA_SIMPLIFICACION
+import es.rafael.calcnumerica.nativa.ui.simplificacion.SimplificacionScreen
 import es.rafael.calcnumerica.nativa.ui.quimica.QuimicaScreen
 import es.rafael.calcnumerica.nativa.ui.exacta.ExactaScreen
 import es.rafael.calcnumerica.nativa.ui.aplicaciones.AplicacionesScreen
@@ -149,6 +151,7 @@ object Rutas {
     const val APLICACIONES_INTEGRAL = RUTA_APLICACIONES_INTEGRAL
     const val ALGEBRA_EXACTA = RUTA_ALGEBRA_EXACTA
     const val ESTEQUIOMETRIA = RUTA_ESTEQUIOMETRIA
+    const val SIMPLIFICACION = RUTA_SIMPLIFICACION
     const val APROXIMACION = RUTA_APROXIMACION
     const val FOURIER = RUTA_FOURIER
     const val EDP_PARCIALES = RUTA_EDP
@@ -214,6 +217,7 @@ fun AppNav(navController: NavHostController = rememberNavController()) {
             },
             ayuda = { navController.navigate(Rutas.AYUDA) { launchSingleTop = true } },
             perfil = { p -> alcance.launch { app.sesion.cambiarAjustes { it.copy(perfilTeclado = p.name) } } },
+            ficha = { m -> navController.navigate("${Rutas.DOCENTE}?metodo=${m.name}") { launchSingleTop = true } },
         )
     }
     val actual by navController.currentBackStackEntryAsState()
@@ -336,6 +340,9 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
         composable(Rutas.ESTEQUIOMETRIA) {
             QuimicaScreen(onVolver = { navController.popBackStack() })
         }
+        composable(Rutas.SIMPLIFICACION) {
+            SimplificacionScreen(onVolver = { navController.popBackStack() })
+        }
         composable(Rutas.ENTEROS) {
             EnterosScreen(onVolver = { navController.popBackStack() })
         }
@@ -357,8 +364,12 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
         composable(Rutas.PRACTICAS) {
             PracticasScreen(onVolver = { navController.popBackStack() })
         }
-        composable(Rutas.DOCENTE) {
-            DocenteScreen(onVolver = { navController.popBackStack() })
+        composable(
+            "${Rutas.DOCENTE}?metodo={metodo}",
+            arguments = listOf(navArgument("metodo") { type = NavType.StringType; nullable = true; defaultValue = null }),
+        ) { entrada ->
+            // fase 21L: con un método (el enlace «Ficha del método» de un módulo) se abre directamente su ficha y Atrás vuelve al módulo
+            DocenteScreen(onVolver = { navController.popBackStack() }, metodo = entrada.arguments?.getString("metodo")?.let { n -> es.rafael.calcnumerica.core.common.MetodoId.entries.firstOrNull { it.name == n } })
         }
         composable(Rutas.COMPARACIONES) {
             ComparacionesScreen(onVolver = { navController.popBackStack() })

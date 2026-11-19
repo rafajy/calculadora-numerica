@@ -1,5 +1,11 @@
 package es.rafael.calcnumerica.nativa.ui.optimizacion
 
+import es.rafael.calcnumerica.core.common.AreaAsistente
+import es.rafael.calcnumerica.core.common.Asistente
+import es.rafael.calcnumerica.core.common.Hallazgo
+import es.rafael.calcnumerica.core.common.PreguntaAsistente
+import es.rafael.calcnumerica.core.common.Respuesta
+import es.rafael.calcnumerica.nativa.ui.componentes.ProblemaAsistente
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -120,6 +126,8 @@ data class EntradaOptimizacion(
     val libres: String = "",
     val enteras: String = "",
     val maxNodos: String = "10000",
+    /** Fase 22D: el gradiente y la hessiana EXACTOS del objetivo (derivadas simbólicas compiladas) en lugar de diferencias. */
+    val derivadaAutomatica: Boolean = true,
 )
 
 /** Los ejemplos de la pantalla (rellenan el formulario). */
@@ -370,7 +378,10 @@ internal object InterpreteOptimizacion {
                 }
                 DoubleArray(valores.size) { i -> InterpreteRaices.escalar(valores[i], contexto) ?: fallo(CampoOptimizacion.PUNTO, Motivo.Texto("«${valores[i]}» no es un número")) }
             }
-            val multi = if (sensibilidad) null else FuncionMultivariable { v -> funcion.evaluar(v) }
+            val exacta = if (!sensibilidad && e.derivadaAutomatica) {
+                (es.rafael.calcnumerica.core.symbolic.DerivadaAutomatica.funcion(e.funcion.trim(), variables, contexto) as? Analizado.Ok)?.valor
+            } else null
+            val multi = if (sensibilidad) null else exacta ?: FuncionMultivariable { v -> funcion.evaluar(v) }
             var restricciones2d: List<(Double, Double) -> Double> = emptyList()
             val restringido = if (conCotas(e.operacion) && multi != null) {
                 val (igualdades, desigualdades) = if (conRestricciones(e.operacion)) restricciones(e.restricciones, variables, contexto) else emptyList<FuncionMultivariable>() to emptyList()
@@ -434,6 +445,33 @@ class OptimizacionViewModel(private val sesion: SesionCalculo = SesionCalculo(),
 
     fun guardarComoVariable(nombre: String, valor: Valor, alTerminar: (ErrorNumerico?) -> Unit) {
         viewModelScope.launch { alTerminar(sesion.guardarComoVariable(nombre, valor)) }
+    }
+
+    /** Fase 21L: el problema escrito para el asistente: f, el punto inicial y si hay restricciones o cotas escritas. */
+    fun problemaAsistente(): ProblemaAsistente {
+        val e = _estado.value.entrada
+        val contexto = sesion.interprete.contexto
+        val variables = e.variables.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        if (e.funcion.isBlank() || variables.isEmpty()) return ProblemaAsistente(AreaAsistente.OPTIMIZACION, null, "faltan la función o las variables")
+        val f = (es.rafael.calcnumerica.core.expr.CompiladorReal.compilar(e.funcion.trim(), variables, contexto) as? es.rafael.calcnumerica.core.expr.Analizado.Ok)?.valor
+            ?: return ProblemaAsistente(AreaAsistente.OPTIMIZACION, null, "la función no se entiende")
+        val valores = e.punto.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        val x0 = if (valores.size == variables.size) valores.map { InterpreteRaices.escalar(it, contexto) } else null
+        val restricciones = e.restricciones.isNotBlank()
+        val cotas = e.inferiores.isNotBlank() || e.superiores.isNotBlank()
+        if (x0 == null || x0.any { it == null }) {
+            // sin punto inicial: lo que se sabe del formulario
+            return ProblemaAsistente(
+                AreaAsistente.OPTIMIZACION, null, "el punto inicial no está completo",
+                listOf(
+                    Hallazgo(PreguntaAsistente.OPT_UNA_VARIABLE, if (variables.size == 1) Respuesta.SI else Respuesta.NO, "hay ${variables.size} variables"),
+                    Hallazgo(PreguntaAsistente.OPT_RESTRICCIONES, if (restricciones) Respuesta.SI else Respuesta.NO, if (restricciones) "hay restricciones escritas" else "no hay restricciones escritas"),
+                    Hallazgo(PreguntaAsistente.OPT_COTAS, if (cotas) Respuesta.SI else Respuesta.NO, if (cotas) "hay cotas escritas" else "no hay cotas escritas"),
+                ),
+            )
+        }
+        val punto = DoubleArray(x0.size) { x0[it]!! }
+        return ProblemaAsistente(AreaAsistente.OPTIMIZACION, { ctx -> Asistente.sondearOptimizacion({ v -> f.evaluar(v) }, punto, restricciones, cotas, ctx) })
     }
 
     fun calcular() {

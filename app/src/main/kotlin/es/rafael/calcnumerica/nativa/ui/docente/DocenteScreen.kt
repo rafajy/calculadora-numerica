@@ -59,15 +59,23 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 
 /** Modo docente (SPEC §15): las fichas de todos los métodos, con su ejemplo ejecutable y el paso a paso. */
 @Composable
-fun DocenteScreen(onVolver: () -> Unit) {
+fun DocenteScreen(onVolver: () -> Unit, metodo: MetodoId? = null) {
     val app = LocalContext.current.applicationContext
     val viewModel: DocenteViewModel = viewModelConSesion { DocenteViewModel(it) { Fichas.cargar(app.resources) } }
     val estado by viewModel.estado.collectAsState()
+    // fase 21L: abierta desde un módulo, la ficha de su método; al cerrarla se vuelve al módulo
+    var abiertaDesdeModulo by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(estado.cargando, metodo) {
+        if (!estado.cargando && metodo != null && !abiertaDesdeModulo) {
+            abiertaDesdeModulo = true
+            viewModel.abrir(metodo)
+        }
+    }
     DocenteContenido(
         estado = estado,
         onBuscar = viewModel::buscar,
         onAbrir = viewModel::abrir,
-        onCerrar = viewModel::cerrar,
+        onCerrar = { if (metodo != null && estado.abierta == metodo) onVolver() else viewModel.cerrar() },
         onEjecutar = viewModel::ejecutarEjemplo,
         onCancelar = viewModel::cancelar,
         onPaso = viewModel::irAPaso,

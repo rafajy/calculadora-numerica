@@ -86,6 +86,7 @@ object Niveles {
         MetodoId.LAPLACE_DIRECTA to Modulo.LAPLACE,
         MetodoId.LAPLACE_TALBOT to Modulo.LAPLACE,
         MetodoId.LAPLACE_STEHFEST to Modulo.LAPLACE,
+        MetodoId.SIMB_SIMPLIFICAR to Modulo.SIMPLIFICACION, // fase 22B
     )
 
     /** El módulo donde se usa [metodo] (el primero cuyo menú lo tiene). */

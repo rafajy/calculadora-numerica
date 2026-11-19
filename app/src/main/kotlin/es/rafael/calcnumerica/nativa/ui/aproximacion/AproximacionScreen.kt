@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.aproximacion
 
+import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -132,6 +133,7 @@ fun AproximacionContenido(
                 for (m in MetodoAprox.entries) FilterChip(selected = e.metodo == m, onClick = { onEntrada(e.copy(metodo = m)) }, label = { Text(stringResource(m.nombreRes())) }, modifier = Modifier.testTag("ap_metodo_${m.name.lowercase()}"))
             }
             Text(stringResource(e.metodo.ayudaRes()).conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ap_ayuda"))
+            EnlaceFicha(e.metodo.metodo)
             when (e.metodo) {
                 MetodoAprox.TAYLOR -> campo(R.string.ap_grado, e.grado, "ap_grado", CampoAprox.GRADO) { onEntrada(e.copy(grado = it)) }
                 MetodoAprox.CHEBYSHEV -> campo(R.string.ap_grado_chebyshev, e.grado, "ap_grado", CampoAprox.GRADO, ayuda = R.string.ap_grado_chebyshev_ayuda) { onEntrada(e.copy(grado = it)) }

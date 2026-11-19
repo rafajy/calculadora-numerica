@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.derivadas
 
+import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
@@ -69,6 +70,7 @@ fun DerivadasScreen(onVolver: () -> Unit, viewModel: DerivadasViewModel = viewMo
         onEjemplo = viewModel::ejemplo,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onVolver = onVolver,
+        onGuardarFuncion = viewModel::guardarComoFuncion,
     )
 }
 
@@ -83,6 +85,8 @@ fun DerivadasContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 22C: guardar la derivada simbólica como función de la sesión. */
+    onGuardarFuncion: ((String, (es.rafael.calcnumerica.core.common.ErrorNumerico?) -> Unit) -> Unit)? = null,
 ) {
     val e = estado.entrada
     val usa = e.metodo.parametros
@@ -115,6 +119,7 @@ fun DerivadasContenido(
             }
             TituloParte(ParteFormulario.METODO)
             SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
+            EnlaceFicha(e.metodo)
             Text(stringResource(ayudaDe(e.metodo)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("dv_ayuda"))
             if (datos) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -147,7 +152,7 @@ fun DerivadasContenido(
                 LinearProgressIndicator(Modifier.fillMaxWidth().testTag("dv_progreso"))
                 OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("dv_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
             }
-            (estado.salida as? SalidaDeriv.Terminada)?.let { Resultados(it, guardar) }
+            (estado.salida as? SalidaDeriv.Terminada)?.let { Resultados(it, guardar, onGuardarFuncion) }
         }
     }
 }
@@ -160,6 +165,7 @@ private fun ayudaDe(m: MetodoId): Int = when (m) {
     MetodoId.DERIV_ESQUINAS -> R.string.dv_ayuda_esquinas
     MetodoId.DERIV_DATOS -> R.string.dv_ayuda_datos
     MetodoId.DERIV_JACOBIANO -> R.string.dv_ayuda_jacobiano
+    MetodoId.DERIV_SIMBOLICA -> R.string.dv_ayuda_simbolica
     else -> R.string.dv_ayuda_hessiana
 }
 
@@ -175,11 +181,28 @@ private fun textoDelError(e: SalidaDeriv.ErrorEntrada): String {
 }
 
 @Composable
-private fun Resultados(s: SalidaDeriv.Terminada, guardar: AccionGuardar?) {
+private fun Resultados(s: SalidaDeriv.Terminada, guardar: AccionGuardar?, onGuardarFuncion: ((String, (es.rafael.calcnumerica.core.common.ErrorNumerico?) -> Unit) -> Unit)?) {
     val informe = DatosInforme(R.string.mod_derivadas, s.entrada?.paraInforme(textosRecursos()).orEmpty(), s.graficos.map { it.titulo to it.escena })
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_dv", guardar = guardar, informe = informe)
     val exito = s.resultado as? Resultado.Exito<*>
     val valor = exito?.valor
+    // fase 22C: la derivada exacta escrita, sus condiciones y «Guardar como función»
+    (valor as? es.rafael.calcnumerica.core.symbolic.DerivadaSimbolica)?.let { d ->
+        SeccionResultado(stringResource(R.string.dv_formula_exacta)) {
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                Text(d.texto, style = es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico, modifier = Modifier.testTag("dv_formula"))
+            }
+            Text(
+                if (d.condiciones.isEmpty()) stringResource(R.string.dv_sin_condiciones) else stringResource(R.string.sp_condiciones, d.condiciones.joinToString("; ")),
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("dv_condiciones"),
+            )
+            if (onGuardarFuncion != null) {
+                var abierto by remember { mutableStateOf(false) }
+                OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("dv_guardar_funcion")) { Text(stringResource(R.string.sp_guardar_funcion)) }
+                if (abierto) es.rafael.calcnumerica.nativa.ui.componentes.DialogoGuardarVariable("df", { nombre, fin -> onGuardarFuncion(nombre, fin) }, { abierto = false })
+            }
+        }
+    }
+    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_dv", guardar = guardar, informe = informe)
     when {
         // el barrido y el tablero de Richardson vienen como traza
         s.metodo == MetodoId.DERIV_BARRIDO_H || s.metodo == MetodoId.DERIV_RICHARDSON -> s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let {

@@ -38,6 +38,7 @@ import es.rafael.calcnumerica.nativa.ui.derivadas.METODOS_DERIVACION
 import es.rafael.calcnumerica.nativa.ui.derivadas.SalidaDeriv
 import es.rafael.calcnumerica.nativa.ui.theme.CalculadoraTheme
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.flow.first
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -111,6 +112,47 @@ class DerivadasDisenoTest {
                         assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp && b.bottom - b.top > 40.dp)
                     }
                 }
+            }
+        }
+    }
+
+    /** Fase 22C: el resultado de la derivada simbólica (fórmula larga, condiciones, «Guardar como función» y la gráfica de f y f′) cabe. */
+    @Test
+    fun laDerivadaSimbolicaCabeEnTresTamanos() {
+        var ancho by mutableStateOf(320)
+        var alto by mutableStateOf(640)
+        var estado by mutableStateOf(EstadoDeriv())
+        regla.setContent {
+            val ventana = LocalWindowInfo.current.containerSize
+            val actual = LocalDensity.current
+            val densidad = minOf(ventana.width / ancho.toFloat(), ventana.height / alto.toFloat())
+            CompositionLocalProvider(LocalDensity provides Density(densidad, actual.fontScale)) {
+                CalculadoraTheme {
+                    Box(Modifier.requiredSize(ancho.dp, alto.dp).consumeWindowInsets(WindowInsets.systemBars).testTag("marco")) {
+                        DerivadasContenido(estado, {}, {}, {}, {}, null, {}, onGuardarFuncion = { _, _ -> })
+                    }
+                }
+            }
+        }
+        val vm = es.rafael.calcnumerica.nativa.ui.derivadas.DerivadasViewModel(es.rafael.calcnumerica.nativa.sesion.SesionCalculo())
+        vm.cambiar(es.rafael.calcnumerica.nativa.ui.derivadas.EntradaDeriv(MetodoId.DERIV_SIMBOLICA, "abs(x)*exp(-x^2/2)*sin(3x)/(1 + x^2)^2", "x", "0.7", orden = "2"))
+        vm.calcular()
+        val conResultado = kotlinx.coroutines.runBlocking {
+            kotlinx.coroutines.withTimeout(30_000) { vm.estado.first { !it.enCurso && it.salida is SalidaDeriv.Terminada } }
+        }
+        for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
+            ancho = w
+            alto = h
+            estado = conResultado
+            regla.waitForIdle()
+            val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
+            val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
+            for (tag in listOf("enlace_ficha", "dv_formula", "dv_condiciones", "dv_guardar_funcion", "tarjeta_resultado_dv", "dv_grafica_simbolica")) {
+                val nodo = regla.onNodeWithTag(tag)
+                nodo.performScrollTo()
+                val b = nodo.getUnclippedBoundsInRoot()
+                assertTrue("$tag se sale del ancho en ${w}x$h: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
+                assertTrue("$tag queda fuera del marco en ${w}x$h: $b", b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
             }
         }
     }

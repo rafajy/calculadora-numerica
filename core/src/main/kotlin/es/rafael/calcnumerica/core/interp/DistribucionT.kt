@@ -75,7 +75,7 @@ object DistribucionT {
     internal fun betaRegularizada(x: Double, unoMenosX: Double, a: Double, b: Double): Double {
         if (x <= 0.0) return 0.0
         if (unoMenosX <= 0.0) return 1.0
-        val lnFrente = lnGamma(a + b) - lnGamma(a) - lnGamma(b) + a * ln(x) + b * ln(unoMenosX)
+        val lnFrente = lnGammaFino(a + b) - lnGammaFino(a) - lnGammaFino(b) + a * ln(x) + b * ln(unoMenosX)
         return if (x < (a + 1) / (a + b + 2)) exp(lnFrente) * fraccionBeta(x, a, b) / a
         else 1.0 - exp(lnFrente) * fraccionBeta(unoMenosX, b, a) / b
     }
@@ -111,6 +111,25 @@ object DistribucionT {
             if (abs(delta - 1.0) <= EPS) return h
         }
         return h
+    }
+
+    /** (n − 1)! para n = 1…23: exactos en double. */
+    private val FACTORIALES: DoubleArray = DoubleArray(23).also { f -> f[0] = 1.0; for (i in 1 until f.size) f[i] = f[i - 1] * i }
+
+    /**
+     * ln Γ(z) exacta (salvo el último redondeo del logaritmo) para los enteros 1…23 y los semienteros ½…22½, y la de Lanczos para los demás (fase 21K:
+     * la usa la beta incompleta, así I_x(a, b) con a y b enteros o semienteros, los casos de la t, la F y la binomial negativa, gana unos ulp).
+     */
+    internal fun lnGammaFino(z: Double): Double {
+        if (z == kotlin.math.floor(z) && z >= 1 && z <= 23) return ln(FACTORIALES[z.toInt() - 1])
+        if (z - 0.5 == kotlin.math.floor(z - 0.5) && z >= 0.5 && z <= 22.5) {
+            // Γ(k + ½) = √π·Π_{j=1..k}(j − ½)
+            var g = 1.7724538509055160 // √π
+            var j = 0.5
+            while (j < z) { g *= j; j += 1.0 }
+            return ln(g)
+        }
+        return lnGamma(z)
     }
 
     /** ln Γ(z), z > 0, por la aproximación de Lanczos (g = 7, 9 términos; error ≈ 1e-15) y la reflexión para z < ½. */

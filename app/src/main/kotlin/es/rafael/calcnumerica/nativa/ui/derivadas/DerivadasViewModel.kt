@@ -54,6 +54,7 @@ import kotlinx.coroutines.withContext
 internal val METODOS_DERIVACION: List<MetodoId> = listOf(
     MetodoId.DERIV_DIFERENCIAS, MetodoId.DERIV_RICHARDSON, MetodoId.DERIV_PASO_COMPLEJO, MetodoId.DERIV_BARRIDO_H,
     MetodoId.DERIV_ESQUINAS, MetodoId.DERIV_DATOS, MetodoId.DERIV_JACOBIANO, MetodoId.DERIV_HESSIANA,
+    MetodoId.DERIV_SIMBOLICA, // fase 22C
 )
 
 /** El nombre de la variable de la sesión con los datos de ejemplo de «Derivada de datos». */
@@ -133,6 +134,7 @@ internal class PlanDeriv(
         MetodoId.DERIV_DATOS -> DerivadaDatos.derivar(x, y, orden, grado, ventana, ctx)
         MetodoId.DERIV_JACOBIANO -> Jacobiano.calcular(CampoVectorial { v -> DoubleArray(funciones.size) { funciones[it].evaluar(v) } }, punto, h, ctx)
         MetodoId.DERIV_HESSIANA -> Hessiana.calcular(f!!, punto, h, ctx)
+        MetodoId.DERIV_SIMBOLICA -> es.rafael.calcnumerica.core.symbolic.Derivar.calcularEnPunto(fuente, variables, punto, indice, parametros.orden, es.rafael.calcnumerica.core.symbolic.Supuestos(), contexto, ctx)
         else -> throw IllegalArgumentException("$metodo no es un método de derivación")
     }
 }
@@ -240,6 +242,7 @@ class DerivadasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
             MetodoId.DERIV_ESQUINAS -> cambiar(e.copy(funcion = "abs(x)", variables = "x", punto = "0", respecto = ""))
             MetodoId.DERIV_JACOBIANO -> cambiar(e.copy(funcion = "x^2*y; 5*x+sin(y)", variables = "x, y", punto = "1, 2", h = ""))
             MetodoId.DERIV_HESSIANA -> cambiar(e.copy(funcion = "x^2*y+sin(y*z)+exp(z)", variables = "x, y, z", punto = "1, 2, 0.5", h = ""))
+            MetodoId.DERIV_SIMBOLICA -> cambiar(e.copy(funcion = "sin(x^2)", variables = "x", punto = "1", respecto = "", orden = "1"))
             MetodoId.DERIV_DATOS -> {
                 val filas = (0..20).joinToString(", ") { k ->
                     val x = k * 0.25
@@ -256,6 +259,17 @@ class DerivadasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
     }
 
     fun nombreSugerido(): String = sesion.nombreLibre("deriv")
+
+    /** Fase 22C: la derivada simbólica calculada como función de la sesión, df(variables) = fórmula. */
+    fun guardarComoFuncion(nombre: String, alTerminar: (ErrorNumerico?) -> Unit) {
+        val s = _estado.value.salida as? SalidaDeriv.Terminada
+        val d = (s?.resultado as? Resultado.Exito<*>)?.valor as? es.rafael.calcnumerica.core.symbolic.DerivadaSimbolica
+            ?: return alTerminar(ErrorNumerico.ParametroInvalido("función", "no hay ninguna derivada simbólica calculada"))
+        val n = nombre.trim()
+        if (!Regex("[A-Za-z_][A-Za-z0-9_]*").matches(n)) return alTerminar(ErrorNumerico.ExpresionInvalida(0, "«$n» no es un nombre válido"))
+        val vars = s.variables.ifEmpty { listOf(d.variable) }
+        viewModelScope.launch { alTerminar(sesion.definir("$n(${vars.joinToString(", ")}) = ${d.texto}")) }
+    }
 
     fun guardarComoVariable(nombre: String, valor: Valor, alTerminar: (ErrorNumerico?) -> Unit) {
         viewModelScope.launch { alTerminar(sesion.guardarComoVariable(nombre, valor)) }
@@ -296,6 +310,14 @@ class DerivadasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
             }
             MetodoId.DERIV_BARRIDO_H -> listOfNotNull((v as? ResultadoBarrido)?.let { GraficosDeriv.barrido(it) }?.let { GraficoDeriv(R.string.dv_grafica_barrido, it, "dv_grafica_barrido") })
             MetodoId.DERIV_ESQUINAS -> listOfNotNull((v as? InformeEsquina)?.let { i -> plan.parcial?.let { GraficosDeriv.esquina(it, i) } }?.let { GraficoDeriv(R.string.dv_grafica_esquina, it, "dv_grafica_esquina") })
+            MetodoId.DERIV_SIMBOLICA -> {
+                val d = v as? es.rafael.calcnumerica.core.symbolic.DerivadaSimbolica
+                val df = d?.let { (CompiladorReal.compilar(it.texto, plan.variables, plan.contexto) as? Analizado.Ok)?.valor }
+                val g = if (d != null && df != null && x != null) plan.parcial?.let { pf ->
+                    GraficosDeriv.funcionYDerivada(pf, es.rafael.calcnumerica.core.deriv.Parciales.parcial({ p -> df.evaluar(p) }, plan.punto, plan.indice), x)
+                } else null
+                listOfNotNull(g?.let { GraficoDeriv(R.string.dv_grafica_simbolica, it, "dv_grafica_simbolica") })
+            }
             MetodoId.DERIV_DATOS -> {
                 val t = v as? Valor.Tabla
                 if (t == null) emptyList() else listOfNotNull(

@@ -69,6 +69,12 @@ internal class Evaluador(private val campo: CampoVectorial, private val ctx: Con
         val r = campo.evaluar(x)
         return r.takeIf { v -> v.isNotEmpty() && v.all { it.isFinite() } }
     }
+
+    /** Fase 22D: el jacobiano exacto, si el campo lo da (cuenta como una evaluación). */
+    fun jacobianoExacto(x: DoubleArray): Valor.Matriz? = (campo as? es.rafael.calcnumerica.core.deriv.ConJacobiano)?.let { c ->
+        ctx.punto(); ctx.contarEvaluaciones(1); evaluaciones++
+        c.jacobiano(x)?.takeIf { it.esFinito() }
+    }
 }
 
 /**
@@ -82,6 +88,7 @@ object JacobianoCentral {
         calcular(Evaluador(f, ctx), x, ctx)?.aValor()
 
     internal fun calcular(ev: Evaluador, x: DoubleArray, ctx: ContextoCalculo): MatrizDensa? {
+        ev.jacobianoExacto(x)?.let { m -> return MatrizDensa(m.filas, m.columnas, m.aArray()) }
         val n = x.size
         var j: MatrizDensa? = null
         for (c in 0 until n) {

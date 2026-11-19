@@ -869,4 +869,40 @@ class CoreEnDispositivoTest {
         val d = (i.ejecutar("L - L") as Resultado.Exito).valor as Valor.Incierto
         assertEquals(0.0, d.incertidumbre)
     }
+
+    @Test
+    fun laRegresionMultipleLaCorrelacionYElAnovaDanLoCertificadoEnArt() {
+        // fase 21J: Longley y SiRstv del NIST StRD, y las p exactas por permutación
+        val ctx = { ContextoLimitado(Limites.Predeterminados) }
+        fun tabla(t: String) = t.lines().drop(1).map { l -> l.split(',').map { it.toDouble() } }
+        val l = tabla(es.rafael.calcnumerica.nativa.ui.estadistica.EJEMPLO_LONGLEY)
+        val y = DoubleArray(l.size) { l[it][0] }
+        val xs = (1..6).map { j -> DoubleArray(l.size) { l[it][j] } }
+        val m = (es.rafael.calcnumerica.core.stats.RegresionMultiple.ajustar(y, xs, (1..6).map { "x$it" }, ctx()) as Resultado.Exito).valor
+        val coef = doubleArrayOf(-3482258.63459582, 15.0618722713733, -0.358191792925910E-01, -2.02022980381683, -1.03322686717359, -0.511041056535807E-01, 1829.15146461355)
+        for (k in 0..6) assertCercano(coef[k], m.coeficientes[k], tolRel = 1e-7)
+        assertCercano(304.854073561965, m.sigma!!, tolRel = 1e-8)
+        val a = tabla(es.rafael.calcnumerica.nativa.ui.estadistica.EJEMPLO_ANOVA)
+        val an = (es.rafael.calcnumerica.core.stats.Anova.deColumnas(DoubleArray(a.size) { a[it][1] }, DoubleArray(a.size) { a[it][0] }, ctx()) as Resultado.Exito).valor
+        assertCercano(1.18046237440255, an.f, tolRel = 1e-9)
+        assertCercano(5.11462616000000E-02, an.scEntre, tolRel = 1e-9)
+        val c = tabla(es.rafael.calcnumerica.nativa.ui.estadistica.EJEMPLO_CORRELACION)
+        val co = (es.rafael.calcnumerica.core.stats.Correlacion.calcular(DoubleArray(c.size) { c[it][0] }, DoubleArray(c.size) { c[it][1] }, ctx()) as Resultado.Exito).valor
+        assertCercano(23.0 / 5040, co.pSpearman, tolRel = 1e-14)
+        assertCercano(37.0 / 6720, co.pKendall, tolRel = 1e-13)
+        assertCercano(0.001643791099857062004, co.pPearson, tolRel = 1e-11)
+    }
+
+    @Test
+    fun elNucleoSimbolicoDaLaMismaFormaCanonicaYLaMismaEquivalenciaEnArt() {
+        // fase 22A: la forma canónica, la ida y vuelta al lenguaje y la comprobación por evaluación (doubles en ART, racionales exactos)
+        fun e(t: String) = (es.rafael.calcnumerica.core.symbolic.Simbolico.leer(t) as es.rafael.calcnumerica.core.expr.Analizado.Ok).valor
+        assertEquals(e("4x + 2y"), e("x + 2*y + 3*x"))
+        assertEquals(es.rafael.calcnumerica.core.symbolic.Expr.CERO, e("(x + 1) - (1 + x)"))
+        assertEquals("x^2 - 3*x + 2", es.rafael.calcnumerica.core.symbolic.Simbolico.aTexto(e("2 - 3x + x^2")))
+        val s = es.rafael.calcnumerica.core.symbolic.Supuestos()
+        assertTrue(es.rafael.calcnumerica.core.symbolic.Equivalencia.comprobar(e("sin(x)^2 + cos(x)^2"), e("1"), s).equivalentes)
+        assertTrue(es.rafael.calcnumerica.core.symbolic.Equivalencia.comprobar(e("(x + 1)^3"), es.rafael.calcnumerica.core.symbolic.Simbolico.expandir(e("(x + 1)^3")), s).exacta)
+        assertTrue(!es.rafael.calcnumerica.core.symbolic.Equivalencia.comprobar(e("sqrt(x^2)"), e("x"), s).equivalentes)
+    }
 }

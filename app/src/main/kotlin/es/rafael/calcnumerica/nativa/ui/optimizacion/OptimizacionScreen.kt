@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.optimizacion
 
+import es.rafael.calcnumerica.nativa.ui.componentes.AyudaMetodo
+import es.rafael.calcnumerica.nativa.ui.componentes.ProblemaAsistente
 import es.rafael.calcnumerica.nativa.ui.conSeparador
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
@@ -86,6 +88,7 @@ fun OptimizacionScreen(onVolver: () -> Unit, viewModel: OptimizacionViewModel = 
     OptimizacionContenido(
         estado = estado, onEntrada = viewModel::cambiar, onEjemplo = viewModel::cargarEjemplo, onCalcular = viewModel::calcular, onCancelar = viewModel::cancelar,
         onVolver = onVolver, guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
+        asistente = viewModel::problemaAsistente,
     )
 }
 
@@ -110,6 +113,8 @@ fun OptimizacionContenido(
     onVolver: () -> Unit,
     guardar: AccionGuardar?,
     modifier: Modifier = Modifier,
+    /** Fase 21L: el problema escrito, para el asistente «¿qué método uso?» (`null`: sin asistente). */
+    asistente: (() -> ProblemaAsistente)? = null,
 ) {
     val e = estado.entrada
     val error = (estado.salida as? SalidaOptimizacion.ErrorEntrada)?.error
@@ -163,6 +168,11 @@ fun OptimizacionContenido(
             }
             TituloParte(ParteFormulario.METODO)
             Selector(stringResource(R.string.ot_metodo), e.operacion, METODOS_OPTIMIZACION_PUBLICOS) { onEntrada(e.copy(operacion = it)) }
+            AyudaMetodo(e.operacion, asistente) { onEntrada(e.copy(operacion = it)) }
+            // fase 22D: los métodos con gradiente o hessiana (no los de una variable, ni los sin derivadas, ni la programación lineal)
+            if (!una && e.operacion !in setOf(MetodoId.OPT_NELDER_MEAD, MetodoId.OPT_COORDENADAS, MetodoId.OPT_PROGRAMACION_LINEAL, MetodoId.OPT_PROGRAMACION_ENTERA, MetodoId.OPT_SENSIBILIDAD)) {
+                es.rafael.calcnumerica.nativa.ui.componentes.SelectorDerivada(e.derivadaAutomatica, { onEntrada(e.copy(derivadaAutomatica = it)) })
+            }
             if (op == MetodoId.OPT_MULTINICIO) {
                 Campo(stringResource(R.string.ot_arranques), e.arranques, "ot_arranques", errorDe(CampoOptimizacion.ARRANQUES)) { onEntrada(e.copy(arranques = it)) }
                 Campo(stringResource(R.string.ot_semilla), e.semilla, "ot_semilla", errorDe(CampoOptimizacion.SEMILLA)) { onEntrada(e.copy(semilla = it)) }

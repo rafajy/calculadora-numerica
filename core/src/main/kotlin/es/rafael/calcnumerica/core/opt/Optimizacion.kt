@@ -69,6 +69,19 @@ internal class Objetivo(private val f: FuncionMultivariable, private val ctx: Co
         val v = f.evaluar(x)
         return if (v.isNaN()) Double.POSITIVE_INFINITY else v
     }
+
+    /** Fase 22D: el gradiente y la hessiana exactos, si la función los da (cada uno cuenta como una evaluación). */
+    private val exacta = f as? es.rafael.calcnumerica.core.deriv.ConGradiente
+
+    fun gradienteExacto(x: DoubleArray): DoubleArray? = exacta?.let { e ->
+        ctx.punto(); ctx.contarEvaluaciones(1); evaluaciones++
+        e.gradiente(x)?.takeIf { g -> g.all { it.isFinite() } }
+    }
+
+    fun hessianaExacta(x: DoubleArray): DoubleArray? = exacta?.let { e ->
+        ctx.punto(); ctx.contarEvaluaciones(1); evaluaciones++
+        e.hessiana(x)?.takeIf { h -> h.all { it.isFinite() } }
+    }
 }
 
 /** Gradiente y hessiana por diferencias finitas centradas. */
@@ -79,6 +92,7 @@ internal object Diferencias {
 
     /** ∇f(x) con diferencias centradas, o `null` si f no está definida (o no es finita) en algún x ± hᵢeᵢ. */
     fun gradiente(o: Objetivo, x: DoubleArray): DoubleArray? {
+        o.gradienteExacto(x)?.let { return it }
         val g = DoubleArray(x.size)
         for (i in x.indices) {
             val h = H_GRADIENTE * max(abs(x[i]), 1.0)
@@ -98,6 +112,7 @@ internal object Diferencias {
 
     /** La hessiana (n×n por filas, simetrizada) con paso hᵢ = [factor]·ε^(1/4)·máx(|xᵢ|, 1), o `null` si f no está definida alrededor. */
     fun hessiana(o: Objetivo, x: DoubleArray, fx: Double, factor: Double = 1.0): DoubleArray? {
+        o.hessianaExacta(x)?.let { return it }
         val n = x.size
         val h = DoubleArray(n) { factor * H_HESSIANA * max(abs(x[it]), 1.0) }
         val a = DoubleArray(n * n)

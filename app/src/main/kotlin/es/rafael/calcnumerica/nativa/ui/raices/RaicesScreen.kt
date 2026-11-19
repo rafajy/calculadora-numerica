@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.raices
 
+import es.rafael.calcnumerica.nativa.ui.componentes.AyudaMetodo
+import es.rafael.calcnumerica.nativa.ui.componentes.ProblemaAsistente
 import es.rafael.calcnumerica.nativa.ui.componentes.tituloTraza
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
@@ -79,6 +81,7 @@ fun RaicesScreen(onVolver: () -> Unit, onLaboratorio: (() -> Unit)? = {}, viewMo
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onVolver = onVolver,
         onLaboratorio = onLaboratorio,
+        asistente = viewModel::problemaAsistente,
     )
 }
 
@@ -93,6 +96,8 @@ fun RaicesContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 21L: el problema escrito, para el asistente «¿qué método uso?» (`null`: sin asistente). */
+    asistente: (() -> ProblemaAsistente)? = null,
     /** `null`: el nivel del proyecto no llega al laboratorio (Avanzado) y su botón no se muestra. */
     onLaboratorio: (() -> Unit)? = {},
 ) {
@@ -117,6 +122,7 @@ fun RaicesContenido(
             ) { onEntrada(e.copy(funcion = it)) }
             TituloParte(ParteFormulario.METODO)
             SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
+            AyudaMetodo(e.metodo, asistente) { onEntrada(e.copy(metodo = it)) }
             if (e.metodo == MetodoId.RAICES_AUTOMATICO) Text(stringResource(R.string.rz_ayuda_automatico), style = MaterialTheme.typography.bodySmall)
             if (e.metodo == MetodoId.PUNTO_FIJO) Text(stringResource(R.string.rz_ayuda_punto_fijo), style = MaterialTheme.typography.bodySmall)
             if (e.metodo == MetodoId.TODAS_LAS_RAICES) Text(stringResource(R.string.rz_ayuda_todas), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("rz_ayuda_todas"))
@@ -132,6 +138,9 @@ fun RaicesContenido(
             }
             Campo(stringResource(R.string.rz_derivada), e.derivada, "rz_derivada", habilitado = ParametroId.DERIVADA in usa, motivoNo = R.string.rz_no_derivada, error = error?.takeIf { it.campo == CampoRaices.DERIVADA }) { onEntrada(e.copy(derivada = it)) }
             Campo(stringResource(R.string.rz_segunda), e.segunda, "rz_segunda", habilitado = ParametroId.SEGUNDA_DERIVADA in usa, motivoNo = R.string.rz_no_segunda, error = error?.takeIf { it.campo == CampoRaices.SEGUNDA }) { onEntrada(e.copy(segunda = it)) }
+            if (ParametroId.DERIVADA in usa || ParametroId.SEGUNDA_DERIVADA in usa) {
+                es.rafael.calcnumerica.nativa.ui.componentes.SelectorDerivada(e.derivadaAutomatica, { onEntrada(e.copy(derivadaAutomatica = it)) })
+            }
             Campo(stringResource(R.string.rz_multiplicidad), e.multiplicidad, "rz_multiplicidad", habilitado = ParametroId.MULTIPLICIDAD in usa, motivoNo = R.string.rz_no_multiplicidad, error = error?.takeIf { it.campo == CampoRaices.MULTIPLICIDAD }) { onEntrada(e.copy(multiplicidad = it)) }
             val resumen = resumenOpciones(stringResource(R.string.rz_tol_abs) to e.tolAbs, stringResource(R.string.rz_tol_rel) to e.tolRel, stringResource(R.string.rz_max_iter) to e.maxIter)
             OpcionesPlegables(resumen, abrir = error?.campo in setOf(CampoRaices.TOL_ABS, CampoRaices.TOL_REL, CampoRaices.MAX_ITER)) {

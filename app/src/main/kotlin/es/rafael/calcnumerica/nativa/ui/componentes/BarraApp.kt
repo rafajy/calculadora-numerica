@@ -81,6 +81,8 @@ class Navegacion(
     val recientes: () -> Unit = {},
     val ayuda: () -> Unit = {},
     val perfil: (PerfilTeclado) -> Unit = {},
+    /** Fase 21L: abre la ficha docente de un método (el enlace «Ficha del método» de cada módulo). */
+    val ficha: (es.rafael.calcnumerica.core.common.MetodoId) -> Unit = {},
 )
 
 /** Lo que hace el menú ⋮ de la barra; por omisión, lo de [Navegacion] (la calculadora pone lo suyo: sus recientes se abren ahí mismo). */

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.fourier
 
+import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -176,6 +177,7 @@ fun FourierContenido(
 
             TituloParte(ParteFormulario.METODO)
             chips(OperacionFourier.entries, e.operacion, "fo_op", { it.nombreRes() }, { it.name.lowercase() }) { onEntrada(e.copy(operacion = it)) }
+            EnlaceFicha(e.operacion.metodo)
             Text(stringResource(e.operacion.ayudaRes()).conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("fo_ayuda"))
             when (e.operacion) {
                 OperacionFourier.ESPECTRO -> chips(Ventana.entries, e.ventana, "fo_ventana", { it.nombreRes() }, { it.name.lowercase() }) { onEntrada(e.copy(ventana = it)) }

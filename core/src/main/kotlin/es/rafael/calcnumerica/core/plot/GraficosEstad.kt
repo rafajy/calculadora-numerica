@@ -1,11 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
-import es.rafael.calcnumerica.core.interp.DistribucionT
-import es.rafael.calcnumerica.core.stats.Binomial
-import es.rafael.calcnumerica.core.stats.ChiCuadrado
 import es.rafael.calcnumerica.core.stats.Histograma
-import es.rafael.calcnumerica.core.stats.Normal
-import es.rafael.calcnumerica.core.stats.Poisson
 import es.rafael.calcnumerica.core.stats.TipoDistribucion
 import kotlin.math.max
 import kotlin.math.min
@@ -32,47 +27,34 @@ object GraficosEstad {
 
     /**
      * La densidad (continuas) o las probabilidades P(X = k) como palitos (discretas) entre los cuantiles 0,001 y 0,999, con una línea en [x] (roja) y en el
-     * [cuantil] (verde) si se han pedido.
+     * [cuantil] (verde) si se han pedido. Vale para las 15 distribuciones (fase 21K).
      */
-    fun distribucion(tipo: TipoDistribucion, a: Double, b: Double, x: Double?, cuantil: Double?): PlotScene? {
+    fun distribucion(tipo: TipoDistribucion, a: Double, b: Double, x: Double?, cuantil: Double?, c: Double = 0.0): PlotScene? {
+        val d = tipo.crear(a, b, c)
         val prim = ArrayList<Primitiva>()
         val ejeY: String
         var lo: Double
         var hi: Double
         if (tipo.discreta) {
-            val (k0, k1) = when (tipo) {
-                TipoDistribucion.BINOMIAL -> Binomial.cuantil(0.001, a.toInt(), b) to Binomial.cuantil(0.999, a.toInt(), b)
-                else -> Poisson.cuantil(0.001, a) to Poisson.cuantil(0.999, a)
-            }
-            val pasos = (k1 - k0 + 1).coerceAtMost(400)
-            val ks = DoubleArray(pasos) { (k0 + it).toDouble() }
-            val ps = DoubleArray(pasos) { if (tipo == TipoDistribucion.BINOMIAL) Binomial.probabilidad(k0 + it, a.toInt(), b) else Poisson.probabilidad(k0 + it, a) }
+            val k0 = d.cuantil(0.001)
+            val k1 = d.cuantil(0.999)
+            val pasos = (k1 - k0 + 1).coerceAtMost(400.0).toInt()
+            val ks = DoubleArray(pasos) { k0 + it }
+            val ps = DoubleArray(pasos) { d.densidad(ks[it]) }
             for (i in ks.indices) prim.add(Polilinea(doubleArrayOf(ks[i], ks[i]), doubleArrayOf(0.0, ps[i]), COLOR_BARRA, 3f))
             prim.add(Puntos(ks, ps, COLOR_BARRA, 3.5f))
             lo = ks.first() - 0.5
             hi = ks.last() + 0.5
             ejeY = "P(X = k)"
         } else {
-            val q = { p: Double ->
-                when (tipo) {
-                    TipoDistribucion.NORMAL -> Normal.cuantil(p, a, b)
-                    TipoDistribucion.T -> DistribucionT.cuantil(p, a)
-                    else -> ChiCuadrado.cuantil(p, a)
-                }
-            }
-            lo = if (tipo == TipoDistribucion.CHI2) 0.0 else q(0.001)
-            hi = q(0.999)
+            lo = if (tipo == TipoDistribucion.CHI2 || tipo == TipoDistribucion.EXPONENCIAL) 0.0 else d.cuantil(0.001)
+            hi = d.cuantil(0.999)
+            if (tipo == TipoDistribucion.UNIFORME || tipo == TipoDistribucion.BETA) { lo = d.cuantil(1e-9); hi = d.cuantil(1 - 1e-9) }
             if (!(hi > lo)) return null
             val n = 400
             val xs = DoubleArray(n + 1) { lo + (hi - lo) * it / n }
-            val ys = DoubleArray(xs.size) {
-                when (tipo) {
-                    TipoDistribucion.NORMAL -> Normal.densidad(xs[it], a, b)
-                    TipoDistribucion.T -> DistribucionT.densidad(xs[it], a)
-                    else -> ChiCuadrado.densidad(xs[it], a)
-                }
-            }
-            // la χ² con k < 2 tiende a ∞ en 0: no se dibuja ese punto
+            val ys = DoubleArray(xs.size) { d.densidad(xs[it]) }
+            // una densidad que tiende a ∞ en un borde (χ² con k < 2, beta o gamma con forma < 1) no se dibuja en ese punto
             for (i in ys.indices) if (!ys[i].isFinite()) ys[i] = Double.NaN
             prim.add(Polilinea(xs, ys, COLOR_BARRA, 2f))
             ejeY = "f(x)"
@@ -80,5 +62,40 @@ object GraficosEstad {
         x?.let { prim.add(LineaVertical(it, COLOR_MARCA, 1.5f, false)); lo = min(lo, it); hi = max(hi, it) }
         cuantil?.let { if (it.isFinite()) { prim.add(LineaVertical(it, COLOR_CUANTIL, 1.5f, true)); lo = min(lo, it); hi = max(hi, it) } }
         return PlotScene(prim, EjeSpec("x", min = lo, max = hi), EjeSpec(ejeY))
+    }
+
+    /** Nube de puntos de dos variables (fase 21J). */
+    fun dispersion(x: DoubleArray, y: DoubleArray, nombreX: String, nombreY: String): PlotScene? {
+        if (x.isEmpty() || x.size != y.size) return null
+        return PlotScene(listOf(Puntos(x, y, COLOR_BARRA, 3.5f)), EjeSpec(nombreX), EjeSpec(nombreY))
+    }
+
+    /** Residuos frente a valores ajustados, con la línea del 0 (fase 21J): si el modelo vale, una banda sin forma alrededor del 0. */
+    fun residuos(ajustados: DoubleArray, residuos: DoubleArray): PlotScene? {
+        if (ajustados.isEmpty()) return null
+        return PlotScene(listOf(LineaHorizontal(0.0, COLOR_MARCA, 1.5f, true), Puntos(ajustados, residuos, COLOR_BARRA, 3.5f)), EjeSpec("ajuste"), EjeSpec("residuo"))
+    }
+
+    /** Los datos de cada grupo en su columna (x = 1, 2, …) y su media como un trazo horizontal rojo (fase 21J). */
+    fun grupos(grupos: List<DoubleArray>, medias: DoubleArray): PlotScene? {
+        if (grupos.isEmpty()) return null
+        val prim = ArrayList<Primitiva>()
+        for ((i, g) in grupos.withIndex()) {
+            val x = i + 1.0
+            prim.add(Puntos(DoubleArray(g.size) { x }, g, COLOR_BARRA, 3f))
+            prim.add(Polilinea(doubleArrayOf(x - 0.3, x + 0.3), doubleArrayOf(medias[i], medias[i]), COLOR_MARCA, 2.5f))
+        }
+        return PlotScene(prim, EjeSpec("grupo", min = 0.5, max = grupos.size + 0.5), EjeSpec("valor"))
+    }
+
+    /** Las réplicas de un bootstrap en un histograma, con el intervalo percentil (verde) y la estimación con los datos (rojo) (fase 21K). */
+    fun bootstrap(r: es.rafael.calcnumerica.core.stats.IntervaloBootstrap): PlotScene? {
+        val d = (es.rafael.calcnumerica.core.stats.Descriptiva.de(r.replicas) as? es.rafael.calcnumerica.core.common.Resultado.Exito)?.valor ?: return null
+        val h = histograma(d.histograma) ?: return null
+        val prim = h.primitivas + listOf(
+            LineaVertical(r.percentil.first, COLOR_CUANTIL, 1.5f, true), LineaVertical(r.percentil.second, COLOR_CUANTIL, 1.5f, true),
+            LineaVertical(r.estimacion, COLOR_MARCA, 1.5f, false),
+        )
+        return PlotScene(prim, h.ejeX, EjeSpec("réplicas", min = 0.0, max = h.ejeY.max))
     }
 }

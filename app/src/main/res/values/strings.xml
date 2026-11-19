@@ -268,6 +268,8 @@
     <string name="mod_aproximacion_desc">Polinomio de Taylor, interpolación de Chebyshev y aproximantes de Padé, con su error</string>
     <string name="mod_fourier_desc">Espectro de amplitud y fase con ventanas, transformada discreta y filtros paso bajo, alto y banda</string>
     <string name="mod_edp_desc">Calor 1D (explícito, implícito y Crank–Nicolson), onda 1D (salto de rana) y Poisson o Laplace 2D, con animación y mapa de calor</string>
+    <string name="mod_simplificacion">Simplificación</string>
+    <string name="mod_simplificacion_desc">Simplifica, desarrolla o factoriza una expresión con racionales exactos, diciendo con qué condiciones vale cada paso</string>
     <string name="mod_estequiometria_desc">Ajuste de reacciones químicas con álgebra exacta, masas molares, reactivo limitante y rendimiento</string>
     <string name="mod_algebra_exacta_desc">Gauss–Jordan con fracciones paso a paso: escalonada reducida, rango, núcleo e imagen, inversa, solución general y Gram–Schmidt</string>
     <string name="mod_aplicaciones_integral_desc">Área entre curvas, volúmenes de revolución con el sólido en 3D, longitud de arco, curvatura, centroides y sumas de Riemann</string>
@@ -1414,6 +1416,20 @@
     <string name="metodo_estad_intervalo">Intervalo de confianza</string>
     <string name="metodo_estad_contraste_t">Contraste t (una muestra o Welch)</string>
     <string name="metodo_estad_chi2_bondad">Contraste χ² de bondad del ajuste</string>
+    <string name="metodo_estad_regresion_multiple">Regresión lineal múltiple</string>
+    <string name="metodo_estad_correlacion">Correlación (Pearson, Spearman, Kendall)</string>
+    <string name="metodo_estad_anova">ANOVA de un factor</string>
+    <string name="metodo_estad_mann_whitney">Mann–Whitney (dos muestras)</string>
+    <string name="metodo_estad_wilcoxon">Wilcoxon de rangos con signo</string>
+    <string name="metodo_estad_kruskal_wallis">Kruskal–Wallis (k muestras)</string>
+    <string name="metodo_estad_bootstrap">Bootstrap (percentil y BCa)</string>
+    <string name="metodo_estad_qq">Gráfico Q–Q</string>
+    <string name="metodo_simb_simplificar">Simplificación algebraica</string>
+    <string name="metodo_deriv_simbolica">Simbólica (exacta)</string>
+    <string name="dv_ayuda_simbolica">La derivada EXACTA, escrita: reglas de la suma, el producto, el cociente y la cadena, con la tabla de funciones (también las especiales que la tienen). Se simplifica, se evalúa en el punto y se comprueba con el paso complejo. Orden n y parciales con «respecto a».</string>
+    <string name="dv_formula_exacta">Derivada exacta</string>
+    <string name="dv_sin_condiciones">Válida donde la función está definida.</string>
+    <string name="dv_grafica_simbolica">f (azul) y su derivada exacta (naranja)</string>
     <string name="metodo_series_suma_finita">Suma o producto finito</string>
     <string name="metodo_series_levin">Serie: transformación u de Levin</string>
     <string name="metodo_series_wynn">Serie: algoritmo épsilon de Wynn</string>
@@ -1806,6 +1822,44 @@
     <string name="fn_median">Mediana</string>
     <string name="fn_std">Desviación típica muestral (divide entre n − 1)</string>
     <string name="fn_var">Varianza muestral (divide entre n − 1)</string>
+    <string name="fn_unifpdf">Uniforme en [a, b]: densidad</string>
+    <string name="fn_unifcdf">Uniforme en [a, b]: P(X ≤ x)</string>
+    <string name="fn_unifinv">Uniforme en [a, b]: el x con P(X ≤ x) = p</string>
+    <string name="fn_exppdf">Exponencial de tasa λ: densidad</string>
+    <string name="fn_expcdf">Exponencial de tasa λ: P(X ≤ x) = 1 − e^(−λx)</string>
+    <string name="fn_expinv">Exponencial de tasa λ: cuantil −ln(1 − p)/λ</string>
+    <string name="fn_gammapdf">Gamma de forma k y escala θ: densidad</string>
+    <string name="fn_gammacdf">Gamma de forma k y escala θ: P(X ≤ x)</string>
+    <string name="fn_gammainv">Gamma de forma k y escala θ: cuantil</string>
+    <string name="fn_betapdf">Beta(α, β) en [0, 1]: densidad</string>
+    <string name="fn_betacdf">Beta(α, β): P(X ≤ x)</string>
+    <string name="fn_betainv">Beta(α, β): cuantil</string>
+    <string name="fn_fpdf">F de Snedecor: densidad</string>
+    <string name="fn_fcdf">F de Snedecor: P(X ≤ x)</string>
+    <string name="fn_finv">F de Snedecor: cuantil (tablas de la F)</string>
+    <string name="fn_lognpdf">Lognormal (ln X normal de media μ y desviación σ): densidad</string>
+    <string name="fn_logncdf">Lognormal: P(X ≤ x)</string>
+    <string name="fn_logninv">Lognormal: cuantil</string>
+    <string name="fn_weibullpdf">Weibull de forma k y escala λ: densidad</string>
+    <string name="fn_weibullcdf">Weibull: P(X ≤ x) = 1 − e^(−(x/λ)^k)</string>
+    <string name="fn_weibullinv">Weibull: cuantil λ·(−ln(1 − p))^(1/k)</string>
+    <string name="fn_geopdf">Geométrica: P(k fracasos antes del primer éxito)</string>
+    <string name="fn_geocdf">Geométrica: P(X ≤ k)</string>
+    <string name="fn_geoinv">Geométrica: el menor k con P(X ≤ k) ≥ q</string>
+    <string name="fn_hygepdf">Hipergeométrica: P(k éxitos en n extracciones sin reemplazo de N con K éxitos)</string>
+    <string name="fn_hygecdf">Hipergeométrica: P(X ≤ k)</string>
+    <string name="fn_hygeinv">Hipergeométrica: el menor k con P(X ≤ k) ≥ q</string>
+    <string name="fn_nbinpdf">Binomial negativa: P(k fracasos antes del r-ésimo éxito)</string>
+    <string name="fn_nbincdf">Binomial negativa: P(X ≤ k)</string>
+    <string name="fn_nbininv">Binomial negativa: el menor k con P(X ≤ k) ≥ q</string>
+    <string name="fn_tpdf">t de Student: densidad</string>
+    <string name="fn_chi2pdf">χ²: densidad</string>
+    <string name="fn_chi2inv">χ²: cuantil (tablas de la χ²)</string>
+    <string name="fn_binompdf">Binomial: P(X = k)</string>
+    <string name="fn_binominv">Binomial: el menor k con P(X ≤ k) ≥ q</string>
+    <string name="fn_poisspdf">Poisson: P(X = k)</string>
+    <string name="fn_poissinv">Poisson: el menor k con P(X ≤ k) ≥ q</string>
+    <string name="grupo_distribuciones">Distribuciones</string>
     <string name="fn_normcdf">Normal: P(X ≤ x) (estándar o con μ y σ)</string>
     <string name="fn_norminv">Normal: el x con P(X ≤ x) = p</string>
     <string name="fn_normpdf">Normal: la densidad en x</string>
@@ -2140,6 +2194,211 @@
     <string name="st_campo_esperados">las esperadas</string>
     <string name="st_campo_operacion">Operación</string>
     <string name="st_campo_distribucion">Distribución</string>
+    <!-- Fase 22D: derivada automática -->
+    <string name="dr_titulo">Derivada</string>
+    <string name="dr_automatica">Automática (exacta)</string>
+    <string name="dr_numerica">Numérica</string>
+    <string name="dr_ayuda_automatica">La derivada exacta de la expresión, sin paso h; si no se puede derivar (una tabulada, una especial sin derivada), se usan diferencias.</string>
+    <string name="dr_ayuda_numerica">Diferencias finitas centradas, como antes de la fase 22.</string>
+    <!-- Fase 22B: simplificación -->
+    <string name="sp_ayuda">Con racionales exactos. Lo que solo vale con un supuesto (√(x²) = x con x > 0, ln(xy) = ln x + ln y con x, y > 0) se hace solo si lo declaras; lo que cancela un factor se hace siempre y se dice con qué condición (x ≠ 1). El resultado se comprueba evaluando en 50 puntos.</string>
+    <string name="sp_expresion">Expresión</string>
+    <string name="sp_expresion_ayuda" tools:ignore="TypographyDashes">Como en la calculadora: (x^2 - 1)/(x - 1), sqrt(x^2), sin(x)^2 + cos(x)^2…</string>
+    <string name="sp_positivas">Variables positivas</string>
+    <string name="sp_positivas_ayuda">Separadas por comas: x, y (x > 0)</string>
+    <string name="sp_no_nulas">Variables no nulas</string>
+    <string name="sp_no_nulas_ayuda">Separadas por comas (x ≠ 0)</string>
+    <string name="sp_desarrollado">Desarrollado</string>
+    <string name="sp_factorizado">Factorizado</string>
+    <string name="sp_simplificar">Simplificar</string>
+    <string name="sp_resultado">Simplificación</string>
+    <string name="sp_antes">Antes</string>
+    <string name="sp_despues">Después</string>
+    <string name="sp_condiciones">Válido si: %1$s</string>
+    <string name="sp_sin_condiciones">Válido para todos los valores en que la expresión original está definida.</string>
+    <string name="sp_operaciones">Operaciones: %1$d antes, %2$d después</string>
+    <string name="sp_comprobacion_exacta">Comprobado con racionales exactos en %1$d puntos al azar.</string>
+    <string name="sp_comprobacion">Comprobado evaluando en %1$d puntos al azar (a 8 ulp de la escala).</string>
+    <string name="sp_ver_pasos">Ver los pasos (%1$d)</string>
+    <string name="sp_ocultar_pasos">Ocultar los pasos (%1$d)</string>
+    <string name="sp_paso">Paso %1$d: %2$s</string>
+    <string name="sp_si">si %1$s</string>
+    <string name="sp_transformacion">%1$s  →  %2$s</string>
+    <string name="sp_guardar_funcion">Guardar como función</string>
+    <string name="sp_campo_expresion">la expresión</string>
+    <string name="sp_campo_positivas">las variables positivas</string>
+    <string name="sp_campo_no_nulas">las variables no nulas</string>
+    <!-- Fase 21L: ficha desde cada módulo y asistente «¿qué método uso?» -->
+    <string name="as_ficha_metodo">Ficha del método</string>
+    <string name="as_boton">¿Qué método uso?</string>
+    <string name="as_titulo">¿Qué método uso?</string>
+    <string name="as_examinando">Examinando el problema escrito…</string>
+    <string name="as_sin_sondeo">No se ha podido examinar el problema escrito (%1$s): contesta tú las preguntas.</string>
+    <string name="as_detectado">Visto en tu problema: %1$s</string>
+    <string name="as_si">Sí</string>
+    <string name="as_no">No</string>
+    <string name="as_no_se">No sé</string>
+    <string name="as_recomendado">Recomendado</string>
+    <string name="as_usar">Usar este método</string>
+    <string name="as_usar_este">Usar este</string>
+    <string name="as_alternativas">Alternativas</string>
+    <string name="as_nivel_superior">Es del nivel %1$s: para verlo, cambia el nivel de uso en Ajustes (o en el catálogo de módulos).</string>
+    <string name="as_cerrar">Cerrar</string>
+    <string name="as_vineta">• %1$s</string>
+    <string name="as_q_rz_todas">¿Buscas todas las raíces de un intervalo?</string>
+    <string name="as_q_rz_cambio_signo">¿f cambia de signo en [a, b]?</string>
+    <string name="as_q_rz_derivada">¿Tienes la derivada de f escrita?</string>
+    <string name="as_q_rz_multiple">¿Puede ser una raíz múltiple (la curva toca el eje sin cruzarlo)?</string>
+    <string name="as_q_qd_infinito">¿Algún límite es infinito?</string>
+    <string name="as_q_qd_singular">¿f se hace infinita (o no está definida) en un extremo?</string>
+    <string name="as_q_qd_polo">¿Hay un polo 1/(x − c) dentro del intervalo?</string>
+    <string name="as_q_qd_oscila">¿f oscila muchas veces (por ejemplo g(x)·sin(ωx) con ω grande)?</string>
+    <string name="as_q_qd_saltos">¿f tiene saltos o esquinas dentro del intervalo?</string>
+    <string name="as_q_edo_rigida">¿Es rígida (una parte de la solución decae muchísimo más deprisa que el resto)?</string>
+    <string name="as_q_edo_paso_fijo">¿Quieres un paso fijo (para ver cómo cambia el error con h)?</string>
+    <string name="as_q_edo_precision">¿Necesitas mucha precisión?</string>
+    <string name="as_q_opt_una">¿Es de una sola variable?</string>
+    <string name="as_q_opt_restricciones">¿Hay restricciones (igualdades o desigualdades)?</string>
+    <string name="as_q_opt_cotas">¿Hay cotas en las variables?</string>
+    <string name="as_q_opt_derivable">¿f es derivable (sin esquinas ni saltos)?</string>
+    <string name="as_q_opt_varios">¿Puede tener varios mínimos y buscas el mejor?</string>
+    <string name="as_m_todas">Recorre [a, b] con una malla, refina cada cambio de signo y avisa de las raíces tangenciales y de los polos.</string>
+    <string name="as_m_encierro">Con un cambio de signo, Brent (o Illinois) no puede perder la raíz y converge deprisa: lo seguro y rápido.</string>
+    <string name="as_m_encierro_optimo">TOMS 748: con encierro, el mejor orden de convergencia conocido (en la práctica gasta como Brent).</string>
+    <string name="as_m_robusto">Bisección: la más lenta, pero nunca falla con un cambio de signo; buena para entender el encierro.</string>
+    <string name="as_m_multiple">En una raíz múltiple Newton y Brent se vuelven lentos; Newton modificado recupera el orden 2 si conoces la multiplicidad.</string>
+    <string name="as_m_derivada">Con la derivada escrita, Newton converge con orden 2 cerca de la raíz (Halley, con f″ también, con orden 3).</string>
+    <string name="as_m_sin_derivada">Sin cambio de signo ni derivada, la secante: orden ≈ 1,6 con solo f; empieza cerca de la raíz.</string>
+    <string name="as_m_automatico">El automático usa TOMS 748 si hay encierro y, si no, Newton y secante amortiguados: vale si no sabes nada.</string>
+    <string name="as_m_newton_numerico">Newton con la derivada calculada por diferencias: orden 2 sin escribir f′.</string>
+    <string name="as_m_infinito">Con un límite infinito, un cambio de variable lo lleva a un intervalo finito y Gauss–Kronrod hace el resto.</string>
+    <string name="as_m_singular">Tanh-sinh concentra los nodos en los extremos: integra 1/√x o ln x en [0, 1] con todas las cifras.</string>
+    <string name="as_m_global">Gauss–Kronrod global parte siempre la región de mayor error: resuelve singularidades débiles que el adaptativo local no puede.</string>
+    <string name="as_m_polo">Con un polo 1/(x − c) dentro, la integral solo existe como valor principal de Cauchy.</string>
+    <string name="as_m_oscila">Filon integra g(x)·sin(ωx) o g(x)·cos(ωx) con la misma precisión sea cual sea ω (escribe g y ω aparte).</string>
+    <string name="as_m_saltos">Con saltos o esquinas conocidos, escríbelos como puntos especiales: cada tramo es suave y el adaptativo va rápido.</string>
+    <string name="as_m_suave">Para un integrando suave, Gauss–Kronrod adaptativo: pocas evaluaciones, error estimado fiable.</string>
+    <string name="as_m_alternativa_suave">Otro adaptativo para contrastar el resultado (Romberg o Simpson adaptativo).</string>
+    <string name="as_m_rigida">Rígida: un implícito con paso variable (BDF2) da pasos grandes donde un explícito necesitaría miles.</string>
+    <string name="as_m_rigida_fijo">Rígida y con paso fijo: un implícito (BDF2 o Euler implícito) es estable con cualquier h.</string>
+    <string name="as_m_paso_fijo">Con paso fijo, RK4 (orden 4): el error baja 16 veces al dividir h por 2.</string>
+    <string name="as_m_refinamiento">El refinamiento de malla repite con h, h/2, h/4… y muestra el orden observado.</string>
+    <string name="as_m_general">Dormand–Prince (RK45) ajusta el paso al error pedido y avisa si el problema parece rígido.</string>
+    <string name="as_m_precision">RK45 con una tolerancia pequeña (rtol 1e-10): orden 5 y control del error en cada paso.</string>
+    <string name="as_m_una_variable">Con una variable en un intervalo, Brent (o la sección áurea): sin derivadas y con convergencia garantizada a un mínimo local.</string>
+    <string name="as_m_restricciones">Con restricciones, SQP (el más eficiente) o el Lagrangiano aumentado; toda solución se comprueba con las condiciones KKT.</string>
+    <string name="as_m_cotas">Solo con cotas, L-BFGS-B o región de confianza: las respetan sin convertirlas en restricciones.</string>
+    <string name="as_m_varios_minimos">Multinicio: BFGS desde muchos puntos de una caja; da los mínimos encontrados (sin garantizar el global).</string>
+    <string name="as_m_no_derivable">Sin derivadas fiables, Nelder–Mead (o coordenadas): solo compara valores de f.</string>
+    <string name="as_m_bfgs">Derivable y sin restricciones: BFGS, convergencia superlineal con el gradiente numérico.</string>
+    <string name="as_m_newton_hessiana">Newton con la hessiana numérica: orden 2 cerca del mínimo, más caro por iteración.</string>
+    <!-- Fase 21K: distribuciones nuevas, contrastes de rangos, bootstrap y Q–Q -->
+    <string name="st_dist_uniforme">Uniforme</string>
+    <string name="st_dist_exponencial">Exponencial</string>
+    <string name="st_dist_gamma">Gamma</string>
+    <string name="st_dist_beta">Beta</string>
+    <string name="st_dist_f">F de Snedecor</string>
+    <string name="st_dist_lognormal">Lognormal</string>
+    <string name="st_dist_weibull">Weibull</string>
+    <string name="st_dist_geometrica">Geométrica</string>
+    <string name="st_dist_hipergeometrica">Hipergeométrica</string>
+    <string name="st_dist_binomial_negativa">Binomial negativa</string>
+    <string name="st_param_minimo">Mínimo a</string>
+    <string name="st_param_maximo">Máximo b</string>
+    <string name="st_param_tasa">Tasa λ</string>
+    <string name="st_param_forma">Forma k</string>
+    <string name="st_param_escala_theta">Escala θ</string>
+    <string name="st_param_alfa">α</string>
+    <string name="st_param_beta">β</string>
+    <string name="st_param_d1">Grados de libertad d₁</string>
+    <string name="st_param_d2">Grados de libertad d₂</string>
+    <string name="st_param_mu_log">μ del logaritmo</string>
+    <string name="st_param_sigma_log">σ del logaritmo</string>
+    <string name="st_param_escala_lambda">Escala λ</string>
+    <string name="st_param_poblacion">Población N</string>
+    <string name="st_param_exitos_pob">Éxitos en ella K</string>
+    <string name="st_param_extracciones">Extracciones n</string>
+    <string name="st_param_r">Éxitos r</string>
+    <string name="st_op_mann_whitney">Mann–Whitney</string>
+    <string name="st_op_wilcoxon">Wilcoxon</string>
+    <string name="st_op_bootstrap">Bootstrap</string>
+    <string name="st_op_qq">Q–Q</string>
+    <string name="st_op_kruskal">Kruskal–Wallis</string>
+    <string name="st_ayuda_mann_whitney">¿Una muestra tiende a dar valores mayores que la otra? Con los rangos, sin suponer normalidad. Sin empates y hasta 20 datos por muestra, la p es la exacta.</string>
+    <string name="st_ayuda_wilcoxon">¿La mediana de las diferencias es 0? Con la segunda muestra, pareado (d = x − y); sin ella, contra μ₀. Las diferencias nulas se quitan.</string>
+    <string name="st_ayuda_bootstrap">Remuestrea los datos con reemplazo e intervalos de la media, la mediana o la desviación: percentil y BCa (corregido por sesgo y asimetría).</string>
+    <string name="st_ayuda_qq">Cada dato ordenado frente al cuantil de la distribución elegida: si los datos vienen de ella, los puntos caen sobre la recta.</string>
+    <string name="st_ayuda_kruskal">El ANOVA con rangos: ¿vienen todos los grupos de la misma distribución? Sin suponer normalidad; p por la χ² con los empates corregidos.</string>
+    <string name="st_muestra2_pareada">Segunda muestra (pareada; vacía = contra μ₀)</string>
+    <string name="st_replicas">Réplicas</string>
+    <string name="st_semilla">Semilla</string>
+    <string name="st_semilla_ayuda">La misma semilla da exactamente el mismo resultado</string>
+    <string name="st_campo_c">el tercer parámetro</string>
+    <string name="st_campo_replicas">las réplicas</string>
+    <string name="st_campo_semilla">la semilla</string>
+    <string name="st_est_media">Media</string>
+    <string name="st_est_mediana">Mediana</string>
+    <string name="st_est_desviacion">Desviación típica</string>
+    <string name="st_grafica_bootstrap">Las réplicas, con el intervalo percentil (verde) y la estimación (rojo)</string>
+    <string name="st_grafica_qq">Q–Q: los datos frente a los cuantiles teóricos (la recta es y = x)</string>
+    <string name="st_grafica_grupos_mediana">Los datos de cada grupo y su mediana (rojo)</string>
+    <string name="st_p_exacta_linea">La p es la exacta de la permutación (sin empates y con pocos datos).</string>
+    <string name="st_p_aproximada_linea">La p es aproximada (normal o χ²): hay empates o muchos datos.</string>
+    <!-- Varias variables (fase 21J) -->
+    <string name="st_pestana_una">Una variable</string>
+    <string name="st_pestana_varias">Varias variables</string>
+    <string name="st_op_regresion">Regresión múltiple</string>
+    <string name="st_op_correlacion">Correlación</string>
+    <string name="st_op_anova">ANOVA</string>
+    <string name="st_ayuda_regresion">y = b₀ + b₁x₁ + … + bₖxₖ por mínimos cuadrados (QR sobre los datos centrados): cada coeficiente con su error estándar, t y p; el VIF mide la colinealidad (más de 10: coeficientes inestables).</string>
+    <string name="st_ayuda_correlacion">Pearson mide la asociación lineal; Spearman y Kendall, la monótona (con rangos, sin suponer normalidad). Con pocos datos y sin empates sus p son las exactas.</string>
+    <string name="st_ayuda_anova">¿Tienen todos los grupos la misma media? Compara la variación entre grupos con la de dentro de ellos (F de Fisher). Supone normalidad y varianzas iguales.</string>
+    <string name="st_tabla">Tabla de datos</string>
+    <string name="st_tabla_ayuda">Una fila por línea, con los valores separados por comas, punto y coma o espacios; una primera fila con nombres es la cabecera. O el nombre de una variable: una tabla (un CSV importado) o una matriz.</string>
+    <string name="st_importar_csv">Importar CSV…</string>
+    <string name="st_respuesta">Respuesta (y)</string>
+    <string name="st_predictoras">Predictoras (x)</string>
+    <string name="st_predictoras_ayuda">Números o nombres de columna separados por comas; vacío = todas las demás.</string>
+    <string name="st_columna_x">Columna x</string>
+    <string name="st_columna_y">Columna y</string>
+    <string name="st_columna_ayuda">Número (desde 1) o nombre de la columna; vacío = la primera que quede libre.</string>
+    <string name="st_valores">Columna de los valores</string>
+    <string name="st_grupos">Columna de los grupos</string>
+    <string name="st_grupos_ayuda">La que dice a qué grupo es cada dato (con un número); vacía = cada columna de la tabla es un grupo.</string>
+    <string name="st_campo_tabla">la tabla</string>
+    <string name="st_campo_columna_y">la columna y</string>
+    <string name="st_campo_columnas_x">las columnas x</string>
+    <string name="st_campo_grupos">los grupos</string>
+    <string name="st_grafica_residuos">Residuos frente al ajuste</string>
+    <string name="st_grafica_dispersion">Nube de puntos</string>
+    <string name="st_grafica_grupos">Los datos de cada grupo y su media (rojo)</string>
+    <string name="st_coeficientes">Coeficientes</string>
+    <string name="st_col_termino">Término</string>
+    <string name="st_col_coef">Coeficiente</string>
+    <string name="st_col_error">Error estándar</string>
+    <string name="st_resumen_regresion">R² = %1$s; R² ajustado = %2$s; σ residual = %3$s; grados de libertad: %4$d del modelo y %5$d del residuo.</string>
+    <string name="st_conclusion_regresion_si">F = %1$s, p = %2$s &lt; 0,05: con el criterio habitual del 5 %%, el modelo explica parte de la variación de la respuesta.</string>
+    <string name="st_conclusion_regresion_no">F = %1$s, p = %2$s ≥ 0,05: con el criterio habitual del 5 %%, no se puede afirmar que las predictoras expliquen la respuesta.</string>
+    <string name="st_correlaciones">Correlaciones</string>
+    <string name="st_col_medida">Medida</string>
+    <string name="st_col_valor">Valor</string>
+    <string name="st_col_calculo_p">Cálculo de p</string>
+    <string name="st_fila_pearson">r de Pearson</string>
+    <string name="st_fila_spearman">ρ de Spearman</string>
+    <string name="st_fila_kendall">τ-b de Kendall</string>
+    <string name="st_p_exacta">exacta</string>
+    <string name="st_p_aproximada">aproximada</string>
+    <string name="st_p_t">t de Student</string>
+    <string name="st_tabla_anova">Tabla ANOVA</string>
+    <string name="st_fila_entre">Entre grupos</string>
+    <string name="st_fila_dentro">Dentro</string>
+    <string name="st_fila_total">Total</string>
+    <string name="st_medias_grupos">Medias de los grupos</string>
+    <string name="st_col_grupo">Grupo</string>
+    <string name="st_col_media">Media</string>
+    <string name="st_resumen_anova">R² = %1$s; σ residual = %2$s</string>
+    <string name="st_conclusion_anova_si">p = %1$s &lt; 0,05: con el criterio habitual del 5 %%, las medias de los grupos no son todas iguales.</string>
+    <string name="st_conclusion_anova_no">p = %1$s ≥ 0,05: con el criterio habitual del 5 %%, no se puede afirmar que las medias de los grupos difieran.</string>
     <!-- Fase 17D: series y límites -->
     <string name="sr_titulo">Series y límites</string>
     <string name="sr_termino">Término a(k)</string>

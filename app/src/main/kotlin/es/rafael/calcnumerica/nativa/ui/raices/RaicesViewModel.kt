@@ -1,5 +1,11 @@
 package es.rafael.calcnumerica.nativa.ui.raices
 
+import es.rafael.calcnumerica.core.common.AreaAsistente
+import es.rafael.calcnumerica.core.common.Asistente
+import es.rafael.calcnumerica.core.common.Hallazgo
+import es.rafael.calcnumerica.core.common.PreguntaAsistente
+import es.rafael.calcnumerica.core.common.Respuesta
+import es.rafael.calcnumerica.nativa.ui.componentes.ProblemaAsistente
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -62,6 +68,8 @@ data class EntradaRaices(
     val tolAbs: String = "1e-12",
     val tolRel: String = "1e-12",
     val maxIter: String = "100",
+    /** Fase 22D: sin derivada escrita, Newton y Halley usan la derivada EXACTA (simbólica compilada) en lugar de diferencias. */
+    val derivadaAutomatica: Boolean = true,
 )
 
 /** Los campos del formulario (para señalar cuál falla). */
@@ -156,12 +164,16 @@ internal object InterpreteRaices {
             if (entrada.metodo == MetodoId.RAICES_AUTOMATICO && x0 == null && (a == null || b == null)) {
                 throw FalloCampo(if (a == null) CampoRaices.A else CampoRaices.B, Motivo.Falta)
             }
+            // fase 22D: la derivada automática (exacta) cuando no está escrita; si la función no se puede derivar, las diferencias de siempre
+            val exacta = if (entrada.derivadaAutomatica && (ParametroId.DERIVADA in usa || ParametroId.SEGUNDA_DERIVADA in usa)) {
+                (es.rafael.calcnumerica.core.symbolic.DerivadaAutomatica.funcion(entrada.funcion, listOf("x"), contexto) as? Analizado.Ok)?.valor
+            } else null
             val derivada = if (ParametroId.DERIVADA in usa && entrada.derivada.isNotBlank()) {
                 compilar(entrada.derivada, contexto) ?: throw FalloCampo(CampoRaices.DERIVADA, motivoDeCompilacion(entrada.derivada, contexto))
-            } else null
+            } else if (ParametroId.DERIVADA in usa) exacta?.derivada(0) else null
             val segunda = if (ParametroId.SEGUNDA_DERIVADA in usa && entrada.segunda.isNotBlank()) {
                 compilar(entrada.segunda, contexto) ?: throw FalloCampo(CampoRaices.SEGUNDA, motivoDeCompilacion(entrada.segunda, contexto))
-            } else null
+            } else if (ParametroId.SEGUNDA_DERIVADA in usa) exacta?.let { e -> FuncionEscalar { t -> e.hessiana(doubleArrayOf(t))?.get(0) ?: Double.NaN } } else null
             val multiplicidad = if (ParametroId.MULTIPLICIDAD in usa && entrada.multiplicidad.isNotBlank()) {
                 entrada.multiplicidad.trim().toIntOrNull() ?: throw FalloCampo(CampoRaices.MULTIPLICIDAD, Motivo.NoEsEntero)
             } else null
@@ -217,6 +229,20 @@ class RaicesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vie
     }
 
     fun cancelar() = ejecutor.cancelar()
+
+    /** Fase 21L: el problema escrito para el asistente: f, el intervalo (si lo hay) y si hay derivada escrita. */
+    fun problemaAsistente(): ProblemaAsistente {
+        val e = _estado.value.entrada
+        val contexto = sesion.interprete.contexto
+        val delFormulario = listOf(
+            if (e.derivada.isNotBlank()) Hallazgo(PreguntaAsistente.RZ_DERIVADA, Respuesta.SI, "hay una derivada escrita") else Hallazgo(PreguntaAsistente.RZ_DERIVADA, Respuesta.NO, "no hay derivada escrita"),
+        )
+        if (e.funcion.isBlank()) return ProblemaAsistente(AreaAsistente.RAICES, null, "falta la función", delFormulario)
+        val f = InterpreteRaices.compilar(e.funcion, contexto) ?: return ProblemaAsistente(AreaAsistente.RAICES, null, "la función no se entiende", delFormulario)
+        val a = InterpreteRaices.escalar(e.a, contexto)
+        val b = InterpreteRaices.escalar(e.b, contexto)
+        return ProblemaAsistente(AreaAsistente.RAICES, { ctx -> Asistente.sondearRaices(f, a, b, ctx) }, null, delFormulario)
+    }
 
     fun calcular() {
         val entrada = _estado.value.entrada

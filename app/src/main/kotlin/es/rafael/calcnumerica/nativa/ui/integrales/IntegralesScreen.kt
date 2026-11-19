@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.integrales
 
+import es.rafael.calcnumerica.nativa.ui.componentes.AyudaMetodo
+import es.rafael.calcnumerica.nativa.ui.componentes.ProblemaAsistente
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.Formularios
@@ -100,6 +102,7 @@ fun IntegralesScreen(onVolver: () -> Unit, viewModel: IntegralesViewModel = view
         onVolver = onVolver,
         onExportarCsv = { exportando = true },
         errorArchivo = errorArchivo,
+        asistente = viewModel::problemaAsistente,
     )
     if (exportando) {
         val tabla = ((estado.salida as? SalidaInteg.Terminada)?.resultado as? Resultado.Exito<*>)?.valor?.let { (it as? Acumulada)?.salidas()?.get(1)?.valor }
@@ -127,6 +130,8 @@ fun IntegralesContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 21L: el problema escrito, para el asistente «¿qué método uso?» (`null`: sin asistente). */
+    asistente: (() -> ProblemaAsistente)? = null,
     onExportarCsv: (() -> Unit)? = null,
     errorArchivo: String? = null,
 ) {
@@ -163,6 +168,7 @@ fun IntegralesContenido(
             // 2 · el método y lo que él necesita
             TituloParte(ParteFormulario.METODO)
             SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
+            AyudaMetodo(e.metodo, asistente) { onEntrada(e.copy(metodo = it)) }
             Text(stringResource(ayudaDe(e.metodo)).conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ig_ayuda"))
             if (esRegla) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

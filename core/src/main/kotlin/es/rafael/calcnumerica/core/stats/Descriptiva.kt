@@ -67,6 +67,9 @@ object Descriptiva {
     /** Máximo de intervalos del histograma. */
     const val MAX_INTERVALOS = 60
 
+    /** La mediana (cuantil 0,5 de tipo 7) de unos datos cualesquiera (fase 21K). */
+    fun mediana(datos: DoubleArray): Double = Bootstrap.cuantil(datos.sortedArray(), 0.5)
+
     fun de(datos: DoubleArray): Resultado<Descripcion> {
         if (datos.isEmpty()) return Resultado.fallo(ErrorNumerico.ParametroInvalido("datos", "no hay ningún dato"))
         if (datos.any { !it.isFinite() }) return Resultado.fallo(ErrorNumerico.ParametroInvalido("datos", "hay un dato que no es un número finito"))

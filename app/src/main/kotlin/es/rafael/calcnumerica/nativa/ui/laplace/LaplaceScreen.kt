@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.laplace
 
+import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -122,6 +123,7 @@ fun LaplaceContenido(
                 }
             }
             Text(stringResource(e.operacion.ayudaRes()).conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("lp_ayuda"))
+            EnlaceFicha(e.operacion.metodo)
             TituloParte(ParteFormulario.PROBLEMA)
             campo(CampoLaplace.FUNCION, if (inversa) R.string.lp_funcion_inversa_ayuda else R.string.lp_funcion_directa_ayuda)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("lp_modos")) {

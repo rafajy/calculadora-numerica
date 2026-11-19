@@ -689,6 +689,36 @@
    }
   },
   {
+   "metodo": "DERIV_SIMBOLICA",
+   "idea": "La derivada como FÓRMULA, no como número: se recorre la expresión aplicando las reglas de derivación a cada operación y la tabla de derivadas a cada función.",
+   "formula": "(f + g)′ = f′ + g′;  (f·g)′ = f′g + fg′;  (f^g)′ = f^g(g′ ln f + g f′/f);  [h(u)]′ = h′(u)·u′",
+   "hipotesis": [
+    "la función es derivable en el punto (|x|′ = sign x solo si x ≠ 0; floor′ = 0 fuera de los enteros)",
+    "las funciones del usuario se sustituyen por su definición"
+   ],
+   "convergencia": "Exacta: sin paso h ni error de truncamiento. El valor en el punto se comprueba con el paso complejo (orden 1, analítica) o con diferencias de precisión 4.",
+   "cuando": [
+    "Obtener f′ escrita para estudiarla o guardarla como función.",
+    "Derivadas de orden alto, donde las diferencias finitas pierden cifras."
+   ],
+   "referencia": "Griewank y Walther, Evaluating Derivatives (2008), cap. 1; Abramowitz y Stegun (1964), cap. 4, 7, 9 y 17 para las tablas.",
+   "ejemplo": {
+    "modulo": "derivadas",
+    "descripcion": "d/dx sin(x²) = 2x·cos(x²), en x = 1: 2·cos 1.",
+    "campos": {
+     "metodo": "DERIV_SIMBOLICA",
+     "funcion": "sin(x^2)",
+     "variables": "x",
+     "punto": "1",
+     "orden": "1"
+    },
+    "esperado": [
+     1.0806046117362795
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
    "metodo": "INTEG_RECT_IZQUIERDO",
    "idea": "Aproxima el área por rectángulos cuya altura es el valor de f en el extremo izquierdo de cada subintervalo.",
    "formula": "I ≈ h·Σᵢ₌₀ⁿ⁻¹ f(a + ih),   h = (b − a)/n",
@@ -5077,6 +5107,251 @@
    }
   },
   {
+   "metodo": "ESTAD_REGRESION_MULTIPLE",
+   "idea": "Explicar una variable con varias a la vez: el hiperplano que hace mínima la suma de los cuadrados de los residuos. Se resuelve por QR sobre los datos centrados, nunca con las ecuaciones normales.",
+   "formula": "y = b₀ + b₁x₁ + … + bₖxₖ;  b = argmin ‖y − Xb‖²;  t = bⱼ/eeⱼ con n − k − 1 gl;  F = (SCR/k)/(SCE/(n − k − 1));  VIFⱼ = 1/(1 − R²ⱼ)",
+   "hipotesis": [
+    "relación lineal en los coeficientes",
+    "residuos independientes, de varianza constante y (para las p) normales",
+    "ninguna predictora es combinación lineal de las demás"
+   ],
+   "convergencia": "Directo: QR de Householder con pivoteo. El error crece con la colinealidad (VIF): con VIF > 10 los coeficientes son inestables aunque la predicción sea buena.",
+   "cuando": [
+    "Varios factores influyen a la vez en una medida.",
+    "Ver qué predictoras aportan algo (su p) y si están correlacionadas entre sí (VIF)."
+   ],
+   "referencia": "Draper y Smith, Applied Regression Analysis (1998); Longley, J. Amer. Stat. Assoc. 62 (1967); NIST StRD.",
+   "ejemplo": {
+    "modulo": "estadistica",
+    "descripcion": "Longley (NIST StRD): empleo frente a seis indicadores; coeficientes certificados.",
+    "campos": {
+     "operacion": "REGRESION",
+     "tabla": "y,x1,x2,x3,x4,x5,x6\n60323,83.0,234289,2356,1590,107608,1947\n61122,88.5,259426,2325,1456,108632,1948\n60171,88.2,258054,3682,1616,109773,1949\n61187,89.5,284599,3351,1650,110929,1950\n63221,96.2,328975,2099,3099,112075,1951\n63639,98.1,346999,1932,3594,113270,1952\n64989,99.0,365385,1870,3547,115094,1953\n63761,100.0,363112,3578,3350,116219,1954\n66019,101.2,397469,2904,3048,117388,1955\n67857,104.6,419180,2822,2857,118734,1956\n68169,108.4,442769,2936,2798,120445,1957\n66513,110.8,444546,4681,2637,121950,1958\n68655,112.6,482704,3813,2552,123366,1959\n69564,114.2,502601,3931,2514,125368,1960\n69331,115.7,518173,4806,2572,127852,1961\n70551,116.9,554894,4007,2827,130081,1962",
+     "columnaY": "y",
+     "columnasX": ""
+    },
+    "esperado": [
+     -3482258.63459582,
+     15.0618722713733,
+     -0.035819179292591,
+     -2.02022980381683,
+     -1.03322686717359,
+     -0.0511041056535807,
+     1829.15146461355
+    ],
+    "tolerancia": 1e-07
+   }
+  },
+  {
+   "metodo": "ESTAD_CORRELACION",
+   "idea": "¿Crecen juntas dos variables? Pearson mide la asociación lineal; Spearman (Pearson de los rangos) y Kendall (pares concordantes menos discordantes), cualquier asociación monótona.",
+   "formula": "r = Sxy/√(Sxx·Syy);  ρ = r de los rangos;  τ_b = (C − D)/√((n₀ − n₁)(n₀ − n₂))",
+   "hipotesis": [
+    "pares independientes",
+    "Pearson: relación lineal y, para su p, normalidad",
+    "Spearman y Kendall: solo el orden importa"
+   ],
+   "convergencia": "Exacto. Sin empates, las p de Spearman (n ≤ 10) y Kendall (n ≤ 50) son las exactas de la permutación; si no, aproximaciones t y normal.",
+   "cuando": [
+    "Ver si dos medidas están relacionadas sin suponer una recta.",
+    "Datos ordinales o con valores atípicos: Spearman o Kendall."
+   ],
+   "referencia": "Pearson (1896); Spearman, Amer. J. Psychol. 15 (1904); Kendall, Biometrika 30 (1938); Conover, Practical Nonparametric Statistics (1999).",
+   "ejemplo": {
+    "modulo": "estadistica",
+    "descripcion": "Ocho pares sin empates: r de Pearson.",
+    "campos": {
+     "operacion": "CORRELACION",
+     "tabla": "x,y\n7.1,2.1\n6.4,1.9\n8.0,2.8\n5.2,1.5\n9.3,3.1\n6.9,2.4\n7.7,2.0\n8.4,2.9",
+     "columnasX": "x",
+     "columnaY": "y"
+    },
+    "esperado": [
+     0.9110568901486046
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "ESTAD_ANOVA",
+   "idea": "¿Tienen varios grupos la misma media? Si la variación entre las medias de los grupos es grande comparada con la de dentro de ellos, no.",
+   "formula": "SC entre = Σnᵢ(ȳᵢ − ȳ)²;  SC dentro = ΣΣ(yᵢⱼ − ȳᵢ)²;  F = (SC entre/(k − 1))/(SC dentro/(N − k));  p = P(F_{k−1, N−k} > F)",
+   "hipotesis": [
+    "observaciones independientes",
+    "normalidad dentro de cada grupo",
+    "varianzas iguales en todos los grupos"
+   ],
+   "convergencia": "Exacto; se calcula sobre los datos desplazados y con dos pasadas, así no pierde cifras aunque los datos compartan muchas (NIST SmLs07–09).",
+   "cuando": [
+    "Comparar tres o más tratamientos, máquinas o grupos.",
+    "Con dos grupos equivale a la t de varianzas iguales (F = t²)."
+   ],
+   "referencia": "Fisher, Statistical Methods for Research Workers (1925); Montgomery, Design and Analysis of Experiments; NIST StRD.",
+   "ejemplo": {
+    "modulo": "estadistica",
+    "descripcion": "SiRstv (NIST StRD): 5 instrumentos, 5 medidas cada uno; F certificada.",
+    "campos": {
+     "operacion": "ANOVA",
+     "tabla": "instrumento,resistencia\n1,196.3052\n1,196.1240\n1,196.1890\n1,196.2569\n1,196.3403\n2,196.3042\n2,196.3825\n2,196.1669\n2,196.3257\n2,196.0422\n3,196.1303\n3,196.2005\n3,196.2889\n3,196.0343\n3,196.1811\n4,196.2795\n4,196.1748\n4,196.1494\n4,196.1485\n4,195.9885\n5,196.2119\n5,196.1051\n5,196.1850\n5,196.0052\n5,196.2090",
+     "columnaY": "resistencia",
+     "grupos": "instrumento"
+    },
+    "salida": 1,
+    "esperado": [
+     1.18046237440255
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "ESTAD_MANN_WHITNEY",
+   "idea": "¿Una muestra tiende a dar valores mayores que la otra? Se ordenan todos los datos juntos y se mira cuántos rangos bajos o altos se lleva cada muestra; no hace falta que sean normales.",
+   "formula": "U = R₁ − n₁(n₁ + 1)/2 (pares en que gana la primera);  p exacta: reparto de U entre las C(n₁ + n₂, n₁) ordenaciones",
+   "hipotesis": [
+    "muestras independientes",
+    "datos al menos ordinales",
+    "para comparar medianas: misma forma de la distribución"
+   ],
+   "convergencia": "Exacto sin empates y hasta 20 datos por muestra; si no, normal con la varianza corregida por empates y la corrección de continuidad.",
+   "cuando": [
+    "Comparar dos grupos con pocos datos o con valores atípicos.",
+    "Datos ordinales (puntuaciones, preferencias)."
+   ],
+   "referencia": "Mann y Whitney, Ann. Math. Stat. 18 (1947); Hollander y Wolfe, Nonparametric Statistical Methods (2014), §4.1.",
+   "ejemplo": {
+    "modulo": "estadistica",
+    "descripcion": "Dos muestras sin empates: p exacta.",
+    "campos": {
+     "operacion": "MANN_WHITNEY",
+     "datos": "8.50, 9.48, 8.65, 8.16, 8.83, 7.76, 8.63",
+     "datos2": "8.27, 8.20, 8.25, 8.14, 9.00, 8.10, 7.20, 8.32, 7.70"
+    },
+    "esperado": [
+     0.11416083916083916
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "ESTAD_WILCOXON",
+   "idea": "¿La mediana de unas diferencias es 0? Se ordenan los valores absolutos y se suman los rangos de las positivas: si hay tantas arriba como abajo, la suma queda en medio.",
+   "formula": "W⁺ = Σ rangos de |dᵢ| con dᵢ > 0 (dᵢ = xᵢ − yᵢ o xᵢ − μ₀);  p exacta: reparto de W⁺ entre los 2ⁿ signos",
+   "hipotesis": [
+    "pares independientes",
+    "diferencias simétricas alrededor de su mediana"
+   ],
+   "convergencia": "Exacto sin empates, sin ceros y hasta 20 diferencias; si no, normal corregida (los ceros se quitan).",
+   "cuando": [
+    "Antes y después en los mismos individuos.",
+    "Una muestra frente a un valor de referencia, sin suponer normalidad."
+   ],
+   "referencia": "Wilcoxon, Biometrics Bull. 1 (1945); Hollander y Wolfe (2014), §3.1, con su ejemplo de la escala de Hamilton.",
+   "ejemplo": {
+    "modulo": "estadistica",
+    "descripcion": "Hollander y Wolfe: escala de Hamilton antes y después de un tranquilizante (W⁺ = 40).",
+    "campos": {
+     "operacion": "WILCOXON",
+     "datos": "1.83, 0.50, 1.62, 2.48, 1.68, 1.88, 1.55, 3.06, 1.30",
+     "datos2": "0.878, 0.647, 0.598, 2.05, 1.06, 1.29, 1.06, 3.14, 1.29"
+    },
+    "esperado": [
+     0.0390625
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "ESTAD_KRUSKAL_WALLIS",
+   "idea": "El ANOVA con rangos: si todos los grupos vienen de la misma distribución, sus rangos medios se parecen. No supone normalidad.",
+   "formula": "H = [12/(N(N + 1)) Σ Rᵢ²/nᵢ − 3(N + 1)] / [1 − Σ(t³ − t)/(N³ − N)];  p = P(χ²ₖ₋₁ > H)",
+   "hipotesis": [
+    "muestras independientes",
+    "datos al menos ordinales"
+   ],
+   "convergencia": "La p es la de la χ² (aproximada); con grupos de menos de 5 datos conviene una tabla exacta.",
+   "cuando": [
+    "Comparar tres o más grupos con atípicos o muy asimétricos.",
+    "Cuando el ANOVA no se puede usar por falta de normalidad."
+   ],
+   "referencia": "Kruskal y Wallis, J. Amer. Stat. Assoc. 47 (1952); Conover, Practical Nonparametric Statistics (1999), §5.2.",
+   "ejemplo": {
+    "modulo": "estadistica",
+    "descripcion": "Cosechas con cuatro métodos de cultivo, con empates.",
+    "campos": {
+     "operacion": "KRUSKAL_WALLIS",
+     "tabla": "metodo,cosecha\n1,83\n1,91\n1,94\n1,89\n1,89\n1,96\n1,91\n1,92\n1,90\n2,91\n2,90\n2,81\n2,83\n2,84\n2,83\n2,88\n2,91\n2,89\n2,84\n3,101\n3,100\n3,91\n3,93\n3,96\n3,95\n3,94\n4,78\n4,82\n4,81\n4,77\n4,79\n4,81\n4,80\n4,81",
+     "columnaY": "cosecha",
+     "grupos": "metodo"
+    },
+    "salida": 1,
+    "esperado": [
+     25.6288358669625
+    ],
+    "tolerancia": 1e-11
+   }
+  },
+  {
+   "metodo": "ESTAD_BOOTSTRAP",
+   "idea": "Si no se sabe cómo varía un estadístico, se imita el muestreo: remuestrear los propios datos con reemplazo muchas veces y mirar cómo se reparte el estadístico.",
+   "formula": "θ*ᵦ = θ(x*ᵦ), b = 1…B;  percentil: [θ*₍α/2₎, θ*₍1−α/2₎];  BCa: cuantiles Φ(z₀ + (z₀ + z_α)/(1 − a(z₀ + z_α)))",
+   "hipotesis": [
+    "datos independientes y de la misma distribución",
+    "bastantes datos: el bootstrap solo ve los valores de la muestra"
+   ],
+   "convergencia": "El error de Monte Carlo baja como 1/√B; con la misma semilla el resultado es idéntico. El BCa corrige el sesgo (z₀) y la asimetría (a, del jackknife).",
+   "cuando": [
+    "Intervalos de la mediana o de la desviación, que no tienen fórmula sencilla.",
+    "Comprobar un intervalo de la t con datos asimétricos."
+   ],
+   "referencia": "Efron, Ann. Stat. 7 (1979) y J. Amer. Stat. Assoc. 82 (1987); Efron y Tibshirani, An Introduction to the Bootstrap (1993).",
+   "ejemplo": {
+    "modulo": "estadistica",
+    "descripcion": "Intervalo de la mediana de 12 datos (semilla 1): la estimación es la mediana.",
+    "campos": {
+     "operacion": "BOOTSTRAP",
+     "datos": "2.5, 3.1, 4.7, 1.8, 3.3, 5.2, 2.9, 4.1, 3.8, 6.0, 2.2, 3.6",
+     "estadistico": "MEDIANA",
+     "nivel": "0.95",
+     "replicas": "2000",
+     "semilla": "1"
+    },
+    "salida": 1,
+    "esperado": [
+     3.45
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "ESTAD_QQ",
+   "idea": "¿Vienen los datos de esta distribución? Cada dato ordenado frente al cuantil que le tocaría: si es así, los puntos caen sobre la recta y = x.",
+   "formula": "(F⁻¹(pᵢ), x₍ᵢ₎) con pᵢ = (i − a)/(n + 1 − 2a), a = 3/8 si n ≤ 10 y ½ si no;  r = correlación de los puntos",
+   "hipotesis": [
+    "los parámetros de la distribución están dados (no se estiman aquí)"
+   ],
+   "convergencia": "Exacto. Las colas muestran las desviaciones típicas: curva en S, colas pesadas; curva convexa, asimetría.",
+   "cuando": [
+    "Comprobar la normalidad antes de una t o un ANOVA.",
+    "Elegir un modelo (exponencial, Weibull, lognormal) para unos tiempos o tamaños."
+   ],
+   "referencia": "Wilk y Gnanadesikan, Biometrika 55 (1968); Blom, Statistical Estimates and Transformed Beta-Variables (1958).",
+   "ejemplo": {
+    "modulo": "estadistica",
+    "descripcion": "Doce datos frente a la normal N(3,6; 1,2): correlación del Q–Q.",
+    "campos": {
+     "operacion": "QQ",
+     "datos": "2.5, 3.1, 4.7, 1.8, 3.3, 5.2, 2.9, 4.1, 3.8, 6.0, 2.2, 3.6",
+     "distribucion": "NORMAL",
+     "a": "3.6",
+     "b": "1.2"
+    },
+    "esperado": [
+     0.9893897925326528
+    ],
+    "tolerancia": 1e-13
+   }
+  },
+  {
    "metodo": "SERIES_SUMA_FINITA",
    "idea": "Suma (o multiplica) un número finito de términos, sin que se acumule el redondeo.",
    "formula": "Σ_{k=a}^{b} a(k) con suma compensada de Neumaier;  Π_{k=a}^{b} a(k)",
@@ -5880,6 +6155,32 @@
      0.36787944117144233
     ],
     "tolerancia": 1e-05
+   }
+  },
+  {
+   "metodo": "SIMB_SIMPLIFICAR",
+   "idea": "Reescribir una expresión en una forma más corta que sea la MISMA función donde la original está definida, diciendo qué condiciones exige cada paso.",
+   "formula": "N(x)/D(x) = (N/g)/(D/g) con g = mcd(N, D), válido si g(x) ≠ 0;  √(x²) = |x|;  √(x²) = x si x > 0;  sin²u + cos²u = 1",
+   "hipotesis": [
+    "variables reales",
+    "los supuestos declarados (x > 0, x ≠ 0) son ciertos"
+   ],
+   "convergencia": "Exacto con racionales (MCD de Euclides, factorización sobre ℚ). Cada resultado se contrasta evaluando en 50 puntos al azar: exactos si es racional.",
+   "cuando": [
+    "Comprobar a mano una simplificación y sus condiciones.",
+    "Factorizar un polinomio con raíces racionales o reducir una fracción algebraica."
+   ],
+   "referencia": "Cohen, Computer Algebra and Symbolic Computation (2003); von zur Gathen y Gerhard, Modern Computer Algebra (2013), cap. 3 y 14.",
+   "ejemplo": {
+    "modulo": "simplificacion",
+    "descripcion": "(x² − 1)/(x − 1) = x + 1 si x ≠ 1: una sola operación después.",
+    "campos": {
+     "expresion": "(x^2 - 1)/(x - 1)"
+    },
+    "esperado": [
+     1
+    ],
+    "tolerancia": 0
    }
   }
  ]

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.matrices
 
+import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
 import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
@@ -279,6 +280,7 @@ fun MatricesContenido(
             }
             TituloParte(ParteFormulario.METODO)
             SelectorOperacion(e.operacion, operaciones) { onEntrada(e.copy(operacion = it)) }
+            EnlaceFicha(e.operacion)
             if (e.operacion in METODOS_SISTEMAS_PUBLICOS) Text(stringResource(R.string.ss_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ss_ayuda"))
             if (ParametroId.OMEGA in usa) {
                 CampoTexto(

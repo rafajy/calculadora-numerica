@@ -1,5 +1,11 @@
 package es.rafael.calcnumerica.nativa.ui.integrales
 
+import es.rafael.calcnumerica.core.common.AreaAsistente
+import es.rafael.calcnumerica.core.common.Asistente
+import es.rafael.calcnumerica.core.common.Hallazgo
+import es.rafael.calcnumerica.core.common.PreguntaAsistente
+import es.rafael.calcnumerica.core.common.Respuesta
+import es.rafael.calcnumerica.nativa.ui.componentes.ProblemaAsistente
 import es.rafael.calcnumerica.core.expr.Analizado
 import es.rafael.calcnumerica.core.expr.CompiladorReal
 import androidx.annotation.StringRes
@@ -173,7 +179,7 @@ internal object InterpreteInteg {
     private class FalloCampo(val campo: CampoInteg, val motivo: Motivo) : RuntimeException(null, null, false, false)
 
     /** Un número, o ±∞ si se escribe «inf», «-inf», «∞»… (solo los límites infinitos los admiten). */
-    private fun limiteInfinito(texto: String): Double? = when (texto.trim().lowercase().replace('−', '-')) {
+    internal fun limiteInfinito(texto: String): Double? = when (texto.trim().lowercase().replace('−', '-')) {
         "inf", "+inf", "∞", "+∞", "infinito", "+infinito" -> Double.POSITIVE_INFINITY
         "-inf", "-∞", "-infinito" -> Double.NEGATIVE_INFINITY
         else -> null
@@ -303,6 +309,17 @@ class IntegralesViewModel(private val sesion: SesionCalculo = SesionCalculo()) :
     }
 
     fun cancelar() = ejecutor.cancelar()
+
+    /** Fase 21L: el problema escrito para el asistente: f y [a, b] (con «inf» si es infinito). */
+    fun problemaAsistente(): ProblemaAsistente {
+        val e = _estado.value.entrada
+        val contexto = sesion.interprete.contexto
+        if (e.funcion.isBlank()) return ProblemaAsistente(AreaAsistente.INTEGRALES, null, "falta la función")
+        val f = InterpreteRaices.compilar(e.funcion, contexto) ?: return ProblemaAsistente(AreaAsistente.INTEGRALES, null, "la función no se entiende")
+        val a = InterpreteInteg.limiteInfinito(e.a) ?: InterpreteRaices.escalar(e.a, contexto) ?: return ProblemaAsistente(AreaAsistente.INTEGRALES, null, "falta el límite a")
+        val b = InterpreteInteg.limiteInfinito(e.b) ?: InterpreteRaices.escalar(e.b, contexto) ?: return ProblemaAsistente(AreaAsistente.INTEGRALES, null, "falta el límite b")
+        return ProblemaAsistente(AreaAsistente.INTEGRALES, { ctx -> Asistente.sondearIntegral(f, a, b, ctx) })
+    }
 
     fun calcular() {
         val entrada = _estado.value.entrada

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.dispersos
 
+import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import es.rafael.calcnumerica.nativa.ui.conSeparador
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
@@ -229,6 +230,7 @@ fun DispersosContenido(
             if (e.origenB == OrigenB.LISTA) CampoDp(stringResource(R.string.dp_lista_b), e.listaB, "dp_lista_b", campoError(CampoDisperso.LISTA_B)) { onEntrada(e.copy(listaB = it)) }
             TituloParte(ParteFormulario.METODO)
             Selector(stringResource(R.string.dp_metodo), op, METODOS_DISPERSOS_PUBLICOS, "dp_operacion", "dp_op") { onEntrada(e.copy(operacion = it)) }
+            EnlaceFicha(op)
             if (comparaPrec) Selector(stringResource(R.string.dp_metodo_base), e.metodoBase, METODOS_BASE_DISPERSOS, "dp_metodo_base", "dp_base") { onEntrada(e.copy(metodoBase = it)) }
             if (!comparaPrec) {
                 Text(stringResource(R.string.dp_precond), style = MaterialTheme.typography.labelMedium)

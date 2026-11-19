@@ -145,8 +145,20 @@ class CalculoDistribucionTest {
                 TipoDistribucion.CHI2 -> Triple(4.0, 0.0, 3.0)
                 TipoDistribucion.BINOMIAL -> Triple(10.0, 0.3, 3.0)
                 TipoDistribucion.POISSON -> Triple(4.0, 0.0, 2.0)
+                // fase 21K
+                TipoDistribucion.UNIFORME -> Triple(-1.0, 2.0, 0.5)
+                TipoDistribucion.EXPONENCIAL -> Triple(2.0, 0.0, 0.4)
+                TipoDistribucion.GAMMA -> Triple(2.5, 1.5, 3.0)
+                TipoDistribucion.BETA -> Triple(2.0, 3.0, 0.4)
+                TipoDistribucion.F -> Triple(4.0, 9.0, 1.2)
+                TipoDistribucion.LOGNORMAL -> Triple(0.5, 0.8, 2.0)
+                TipoDistribucion.WEIBULL -> Triple(1.5, 2.0, 1.0)
+                TipoDistribucion.GEOMETRICA -> Triple(0.2, 0.0, 3.0)
+                TipoDistribucion.HIPERGEOMETRICA -> Triple(40.0, 15.0, 4.0)
+                TipoDistribucion.BINOMIAL_NEGATIVA -> Triple(3.0, 0.4, 5.0)
             }
-            val r = ok(CalculoDistribucion.evaluar(tipo, a, b, x, 0.3))
+            val c = if (tipo == TipoDistribucion.HIPERGEOMETRICA) 10.0 else 0.0
+            val r = ok(CalculoDistribucion.evaluar(tipo, a, b, x, 0.3, c))
             assertEquals(1.0, r.valor.acumulada!! + r.valor.supervivencia!!, 1e-14, "$tipo")
             assertTrue(r.comprobacion!!.superada, "$tipo")
         }
@@ -166,8 +178,14 @@ class GraficosEstadTest {
         val h = es.rafael.calcnumerica.core.plot.GraficosEstad.histograma(d.histograma)!!
         assertEquals(d.histograma.cuentas.size, h.primitivas.size)
         for (t in TipoDistribucion.entries) {
-            val (a, b) = when (t) { TipoDistribucion.NORMAL -> 0.0 to 1.0; TipoDistribucion.BINOMIAL -> 20.0 to 0.4; else -> 3.0 to 0.0 }
-            val e = es.rafael.calcnumerica.core.plot.GraficosEstad.distribucion(t, a, b, 1.0, 2.0)
+            val (a, b) = when (t) {
+                TipoDistribucion.NORMAL -> 0.0 to 1.0; TipoDistribucion.BINOMIAL -> 20.0 to 0.4
+                TipoDistribucion.UNIFORME -> 0.0 to 4.0; TipoDistribucion.GAMMA, TipoDistribucion.WEIBULL, TipoDistribucion.LOGNORMAL -> 1.5 to 2.0
+                TipoDistribucion.BETA -> 0.5 to 0.5; TipoDistribucion.F -> 3.0 to 10.0; TipoDistribucion.GEOMETRICA -> 0.3 to 0.0
+                TipoDistribucion.HIPERGEOMETRICA -> 50.0 to 12.0; TipoDistribucion.BINOMIAL_NEGATIVA -> 3.0 to 0.4
+                else -> 3.0 to 0.0
+            }
+            val e = es.rafael.calcnumerica.core.plot.GraficosEstad.distribucion(t, a, b, 1.0, 2.0, if (t == TipoDistribucion.HIPERGEOMETRICA) 10.0 else 0.0)
             assertTrue(e != null && e.primitivas.size >= 3, "$t")
         }
     }

@@ -760,6 +760,36 @@ enum class MetodoId(
     /** Contraste χ² de Pearson de bondad del ajuste (fase 17C). */
     ESTAD_CHI2_BONDAD(Area.STATS, Nivel.SIMPLE),
 
+    /** Regresión lineal múltiple por QR con pivoteo sobre los datos centrados: t, p, VIF, R² y F (fase 21J). */
+    ESTAD_REGRESION_MULTIPLE(Area.STATS, Nivel.INTERMEDIO),
+
+    /** Correlación de Pearson, Spearman y Kendall (τ-b) con sus valores p, exactos por permutación con pocos datos (fase 21J). */
+    ESTAD_CORRELACION(Area.STATS, Nivel.INTERMEDIO),
+
+    /** ANOVA de un factor con la tabla completa (fase 21J). */
+    ESTAD_ANOVA(Area.STATS, Nivel.INTERMEDIO),
+
+    /** Contraste de Mann–Whitney de dos muestras independientes, con p exacta sin empates hasta 20 datos por muestra (fase 21K). */
+    ESTAD_MANN_WHITNEY(Area.STATS, Nivel.INTERMEDIO),
+
+    /** Contraste de rangos con signo de Wilcoxon, de una muestra o pareado, con p exacta sin empates hasta 20 diferencias (fase 21K). */
+    ESTAD_WILCOXON(Area.STATS, Nivel.INTERMEDIO),
+
+    /** Contraste de Kruskal–Wallis de k muestras, con la χ² corregida por empates (fase 21K). */
+    ESTAD_KRUSKAL_WALLIS(Area.STATS, Nivel.INTERMEDIO),
+
+    /** Bootstrap con semilla: intervalos percentil y BCa de la media, la mediana o la desviación típica (fase 21K). */
+    ESTAD_BOOTSTRAP(Area.STATS, Nivel.INTERMEDIO),
+
+    /** Gráfico Q–Q de unos datos frente a cualquier distribución del módulo (fase 21K). */
+    ESTAD_QQ(Area.STATS, Nivel.INTERMEDIO),
+
+    /** Simplificación algebraica con equivalencia local: fracciones racionales, factorización sobre ℚ, identidades seguras (fase 22B). */
+    SIMB_SIMPLIFICAR(Area.EXPR, Nivel.INTERMEDIO),
+
+    /** Derivada simbólica exacta: f′, f″…, parciales, con la regla de la cadena y la tabla de funciones (fase 22C). */
+    DERIV_SIMBOLICA(Area.DERIV, Nivel.INTERMEDIO, DERIV_BASE + ParametroId.ORDEN_DERIVADA),
+
     /** Suma o producto finito con suma compensada de Neumaier (fase 17D). */
     SERIES_SUMA_FINITA(Area.SERIES, Nivel.INTERMEDIO),
 

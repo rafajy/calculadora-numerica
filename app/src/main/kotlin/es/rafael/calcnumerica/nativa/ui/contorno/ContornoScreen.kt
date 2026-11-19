@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.contorno
 
+import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
@@ -155,6 +156,7 @@ fun ContornoContenido(
                 for (m in METODOS_CONTORNO.delNivel()) FilterChip(selected = e.metodo == m, onClick = { onEntrada(e.copy(metodo = m)) }, label = { Text(stringResource(m.nombreRes()), fontSize = 12.sp, maxLines = 1) }, modifier = Modifier.testTag("ct_metodo_${m.name.lowercase()}"))
             }
             Text(stringResource(if (disparo) R.string.ct_ayuda_disparo else R.string.ct_ayuda_diferencias), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ct_ayuda"))
+            EnlaceFicha(e.metodo)
             campo(R.string.ct_n, e.n, "ct_n", CampoContorno.N, ayuda = if (disparo) R.string.ct_n_ayuda_disparo else R.string.ct_n_ayuda) { onEntrada(e.copy(n = it)) }
             if (disparo) {
                 OpcionesPlegables(

@@ -57,6 +57,8 @@ class DisposicionTecladoTest {
                         *(if (alternativas) emptyArray() else arrayOf(es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.BITS)),
                         // fase 21D: ulp, nextup y nextdown, solo en «Todas f(x)» (el laboratorio es un módulo)
                         es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.COMA_FLOTANTE,
+                        // fase 21K: las distribuciones (pdf, cdf e inversa), solo en «Todas f(x)»
+                        es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.DISTRIBUCIONES,
                     )
                 }
                 .map { it.nombre }.filter { it !in funciones }

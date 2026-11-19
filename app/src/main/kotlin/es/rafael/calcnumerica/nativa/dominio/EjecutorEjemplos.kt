@@ -332,11 +332,23 @@ object EjecutorEjemplos {
                 )
                 plan(InterpreteSeries.planear(e, contexto).let { it.first to it.second?.motivo }, metodo).ejecutar(ctx)
             }
+            "simplificacion" -> es.rafael.calcnumerica.nativa.ui.simplificacion.EntradaSimplificacion().let { d ->
+                val e = es.rafael.calcnumerica.nativa.ui.simplificacion.EntradaSimplificacion(
+                    expresion = c("expresion", d.expresion), positivas = c("positivas", d.positivas), noNulas = c("noNulas", d.noNulas), formato = c.enum("formato", d.formato),
+                )
+                when (val s = es.rafael.calcnumerica.nativa.ui.simplificacion.InterpreteSimplificacion.calcular(e, contexto, ctx)) {
+                    is es.rafael.calcnumerica.nativa.ui.simplificacion.SalidaSimplificacion.Terminada -> s.resultado
+                    is es.rafael.calcnumerica.nativa.ui.simplificacion.SalidaSimplificacion.ErrorEntrada -> c.invalido("${s.campo}: ${s.motivo}")
+                    else -> c.invalido("sin resultado")
+                }
+            }
             "estadistica" -> EntradaEstad().let { d ->
                 val e = EntradaEstad(
                     operacion = c.enum("operacion", d.operacion), datos = c("datos", d.datos), datos2 = c("datos2", d.datos2), distribucion = c.enum("distribucion", d.distribucion),
                     a = c("a", d.a), b = c("b", d.b), x = c("x", d.x), p = c("p", d.p), nivel = c("nivel", d.nivel), mu0 = c("mu0", d.mu0),
                     exitos = c("exitos", d.exitos), n = c("n", d.n), esperados = c("esperados", d.esperados),
+                    c = c("c", d.c), estadistico = c.enum("estadistico", d.estadistico), replicas = c("replicas", d.replicas), semilla = c("semilla", d.semilla),
+                    tabla = c("tabla", d.tabla), columnaY = c("columnaY", d.columnaY), columnasX = c("columnasX", d.columnasX), grupos = c("grupos", d.grupos),
                 )
                 plan(InterpreteEstad.planear(e, interprete).let { it.first to it.second?.motivo }, metodo).ejecutar(ctx)
             }

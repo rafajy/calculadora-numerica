@@ -3,6 +3,8 @@ package es.rafael.calcnumerica.core.expr
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.interp.DistribucionT
 import es.rafael.calcnumerica.core.stats.Binomial
+import es.rafael.calcnumerica.core.stats.CalculoDistribucion
+import es.rafael.calcnumerica.core.stats.TipoDistribucion
 import es.rafael.calcnumerica.core.stats.ChiCuadrado
 import es.rafael.calcnumerica.core.stats.Descriptiva
 import es.rafael.calcnumerica.core.stats.Normal
@@ -17,7 +19,22 @@ import kotlin.math.sqrt
  * distribuciones puede ser un vector de puntos. No son funciones reales compilables (no valen en gráficos ni en métodos).
  */
 internal object FuncionesEstadistica {
-    val NOMBRES: Set<String> = setOf("mean", "median", "std", "var", "normpdf", "normcdf", "norminv", "tcdf", "tinv", "chi2cdf", "binomcdf", "poisscdf")
+    /**
+     * Fase 21K: las distribuciones con pdf, cdf e inversa, `<dist>pdf(x, …)`, `<dist>cdf(x, …)` y `<dist>inv(p, …)`, con los parámetros en el orden
+     * del módulo Estadística. Completa también las de la 17C (`tpdf`, `chi2pdf`, `chi2inv`, `binompdf`, `binominv`, `poisspdf`, `poissinv`).
+     */
+    private val DISTRIBUCIONES: Map<String, TipoDistribucion> = linkedMapOf(
+        "unif" to TipoDistribucion.UNIFORME, "exp" to TipoDistribucion.EXPONENCIAL, "gamma" to TipoDistribucion.GAMMA, "beta" to TipoDistribucion.BETA,
+        "f" to TipoDistribucion.F, "logn" to TipoDistribucion.LOGNORMAL, "weibull" to TipoDistribucion.WEIBULL, "geo" to TipoDistribucion.GEOMETRICA,
+        "hyge" to TipoDistribucion.HIPERGEOMETRICA, "nbin" to TipoDistribucion.BINOMIAL_NEGATIVA,
+    )
+    private val COMPLETAR: List<Pair<String, TipoDistribucion>> = listOf(
+        "tpdf" to TipoDistribucion.T, "chi2pdf" to TipoDistribucion.CHI2, "chi2inv" to TipoDistribucion.CHI2, "binompdf" to TipoDistribucion.BINOMIAL,
+        "binominv" to TipoDistribucion.BINOMIAL, "poisspdf" to TipoDistribucion.POISSON, "poissinv" to TipoDistribucion.POISSON,
+    )
+
+    val NOMBRES: Set<String> = setOf("mean", "median", "std", "var", "normpdf", "normcdf", "norminv", "tcdf", "tinv", "chi2cdf", "binomcdf", "poisscdf") +
+        DISTRIBUCIONES.keys.flatMap { listOf("${it}pdf", "${it}cdf", "${it}inv") } + COMPLETAR.map { it.first }
 
     fun anadir(m: MutableMap<String, Funcion>) {
         fun descriptiva(nombre: String, f: (DoubleArray) -> Double) {
@@ -64,10 +81,29 @@ internal object FuncionesEstadistica {
             if (!(pr in 0.0..1.0)) falla(p, "«binomcdf»: p debe estar entre 0 y 1")
             aplicar("binomcdf", a[0], p) { Binomial.cdf(entero("binomcdf", "k", it, p), n, pr) }
         }
+        for ((prefijo, tipo) in DISTRIBUCIONES) for (que in "pci") distribucion(m, prefijo + when (que) { 'p' -> "pdf"; 'c' -> "cdf"; else -> "inv" }, tipo, que)
+        for ((nombre, tipo) in COMPLETAR) distribucion(m, nombre, tipo, nombre[nombre.length - 3])
         m["poisscdf"] = Funcion("poisscdf", 2, 2) { a, p, _ ->
             val lambda = real("poisscdf", a[1], p)
             if (!(lambda > 0)) falla(p, "«poisscdf»: λ debe ser positiva")
             aplicar("poisscdf", a[0], p) { Poisson.cdf(entero("poisscdf", "k", it, p), lambda) }
+        }
+    }
+
+    /** pdf, cdf o inversa de [tipo]: el primer argumento (número o vector) y después sus parámetros. */
+    private fun distribucion(m: MutableMap<String, Funcion>, nombre: String, tipo: TipoDistribucion, que: Char) {
+        val np = tipo.numParametros
+        m[nombre] = Funcion(nombre, np + 1, np + 1) { a, p, _ ->
+            val par = DoubleArray(3) { if (it < np) real(nombre, a[it + 1], p) else 0.0 }
+            CalculoDistribucion.motivoParametros(tipo, par[0], par[1], par[2])?.let { falla(p, "«$nombre»: $it") }
+            val d = tipo.crear(par[0], par[1], par[2])
+            aplicar(nombre, a[0], p) { x ->
+                when (que) {
+                    'p' -> d.densidad(x)
+                    'c' -> d.cdf(x)
+                    else -> { if (!(x > 0 && x < 1)) falla(p, "«$nombre»: la probabilidad debe estar entre 0 y 1 (sin incluirlos)"); d.cuantil(x) }
+                }
+            }
         }
     }
 

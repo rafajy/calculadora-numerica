@@ -2919,7 +2919,7 @@ Solo `rat(0.1+0.2) = 3/10` depende de una decisión: el denominador máximo por 
 1. **Masas atómicas:** el valor convencional de IUPAC, con 3 decimales. Por ejemplo, H = 1,008 y C = 12,011.
 2. **Elementos:** del 1 al 103. A partir del 104 no hay masa estándar útil.
 
-### [ ] 21J · PM04 (1/2) · Regresión múltiple, correlación y ANOVA (4-5 h)
+### [x] 21J · PM04 (1/2) · Regresión múltiple, correlación y ANOVA (4-5 h) — hecha el 2026-11-18
 - **Núcleo, en `stats`:** `{RegresionMultiple,Correlacion,Anova}.kt`.
   - **Regresión lineal múltiple** por QR con pivoteo (6A): coeficientes, errores estándar, t y p, F global, R² y R² ajustado, VIF y residuos.
   - **Correlación** de Pearson, Spearman y Kendall (τ-b) con su valor p.
@@ -2933,7 +2933,42 @@ Solo `rat(0.1+0.2) = 3/10` depende de una decisión: el denominador máximo por 
   - las p de Spearman y Kendall en ejemplos de Conover (1999).
 - **APK:** la pestaña nueva.
 
-### [ ] 21K · PM04 (2/2) · No paramétricos, bootstrap, distribuciones y Q–Q (4-5 h)
+**Resultado de la 21J**
+- Verificado desde cero: JVM `:core` 2317 + `:app` 581 pruebas, lint sin avisos; dispositivo 420 en API 37 y 420 en API 24 (4 omitidas), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,6 s (API 37) y 9,7 s (API 24)
+- **Núcleo** (`stats/{RegresionMultiple,Correlacion,Anova}.kt`):
+  - **Regresión múltiple** sobre los datos CENTRADOS (media con corrección de segunda pasada), cada predictora normalizada y **QR de Householder con pivoteo de columnas**. Da coeficientes, errores estándar, t y p, VIF, σ, R², R² ajustado, F con su p, sumas de cuadrados y residuos. La constante sale de σ²/n + x̄ᵀCov(b)x̄.
+  - **Longley del NIST**: los 7 coeficientes, sus 7 errores estándar, σ, R², F y las sumas de cuadrados con **al menos 7 cifras** (LRE ≥ 7). También en ART.
+  - **Colinealidad exacta** (o una predictora constante): error tipado que NOMBRA la columna sobrante. **Casi colineal**: se calcula, con VIF > 1e6 y el aviso `MATRIZ_MAL_CONDICIONADA`. Longley mismo avisa (VIF > 10). Ajuste exacto: sin errores estándar, t ni p, y con aviso. Escala 1e-8 y 1e8 en y y en las x: mismas t y R².
+  - **Correlación**: Pearson (p por la t), Spearman (Pearson de los rangos medios) y τ-b de Kendall.
+    - Sin empates, la p de Spearman es **exacta** por enumeración de las n! permutaciones con n ≤ 10 (algoritmo de Heap).
+    - Sin empates, la de Kendall es **exacta** con n ≤ 50, por la distribución de las inversiones.
+    - Con empates o más datos, aproximaciones: t para Spearman, normal con la varianza corregida para Kendall.
+    - Referencias independientes (`tools/referencia/correlacion.py`, enumeración de las 8! permutaciones y mpmath): ρ = 19/21 con p = 23/5040 y τ = 11/14 con p = 37/6720, exactas; con empates, las p aproximadas a 1e-10.
+  - **ANOVA de un factor** sobre los datos DESPLAZADOS por un dato (resta exacta), con medias corregidas, la fórmula de dos pasadas y sumas compensadas:
+    - **SiRstv, AtmWtAg y SmLs01–03 del NIST**: SC, CM, F, R² y σ con **al menos 9 cifras**.
+    - **SmLs07–09** (13 cifras constantes): los datos ya no caben exactos en un double (1000000000000,4 tiene un espaciado de 1,2e-4). El algoritmo da lo mismo, a 1e-9, que con los mismos doubles desplazados 1e12, y el certificado con ≥ 3 cifras, que es lo que permiten los datos.
+    - Con dos grupos, F = t² de la t de varianzas iguales.
+    - Avisos de varianzas muy distintas y de grupos pequeños.
+- **Interfaz**: Estadística tiene dos pestañas, «Una variable» (lo de la 17C) y «Varias variables» (Regresión múltiple, Correlación, ANOVA).
+  - **La tabla** se escribe en el campo (una fila por línea; comas, punto y coma o espacios; cabecera opcional) o es el nombre de una variable: una tabla o una matriz, con columnas c1, c2…
+  - **Importar CSV…** guarda el archivo como variable y la toma como tabla.
+  - **Columnas** por número o por nombre:
+    - en la regresión, la respuesta y las predictoras (vacías: todas las demás);
+    - en la correlación, la x y la y;
+    - en el ANOVA, valores y grupos (sin columna de grupos, cada columna es un grupo).
+  - **Resultados**: tablas con nombre (coeficientes con t, p y VIF; las tres correlaciones con «exacta/aproximada»; la tabla ANOVA y las medias de cada grupo), la conclusión al 5 % en palabras y una gráfica (residuos frente al ajuste, nube de puntos, o los datos de cada grupo con su media). Todo se guarda en variables y va al PDF.
+  - **Ejemplos**: Longley, ocho pares sin empates y SiRstv del NIST.
+- Tres fichas docentes nuevas, cuyos ejemplos dan lo certificado: los coeficientes de Longley, r = 0,9110568901486 y F = 1,18046237440255.
+
+**Decisiones y desviaciones de la 21J**
+1. **Siempre con constante**: no hay regresión por el origen (su R² se define de otra forma y confunde).
+2. **Las p exactas de Conover**: el libro no está a mano, así que las referencias son la enumeración exacta en Python (independiente del motor). Spearman exacta hasta n = 10 (10! = 3,6 millones de permutaciones) y Kendall hasta n = 50. Por encima, las aproximaciones habituales (las de `scipy` por omisión).
+3. **La pestaña «Varias variables» es de nivel Intermedio**, como dice la decisión 2 de la 21K: con Simple no se ve (y si ya estaba abierta, se sigue viendo). Los tres `MetodoId` son de nivel Intermedio.
+4. **Los datos del NIST** (Longley, SiRstv, AtmWtAg y SmLs01–03 y 07–09) se descargaron de itl.nist.gov y están en `core/src/test/resources/nist` (1,2 MB, solo para las pruebas, no van en la APK).
+5. **Las etiquetas de grupo** de una columna de grupos son números (las tablas de la app son numéricas). Los grupos se ordenan por su etiqueta.
+6. **La colinealidad exacta** se decide con el pivote relativo |rⱼⱼ| ≤ máx(n, k)·10ε·|r₁₁| sobre las columnas centradas y normalizadas.
+
+### [x] 21K · PM04 (2/2) · No paramétricos, bootstrap, distribuciones y Q–Q (4-5 h) — hecha el 2026-11-18
 - **Núcleo, en `stats`:** `{NoParametricos,Bootstrap,DistribucionesMas,GraficoQQ}.kt`.
   - **Contrastes:** Mann–Whitney, Wilcoxon de rangos con signo y Kruskal–Wallis. Hasta n = 20 la p es exacta; por encima, aproximada con corrección por empates.
   - **Bootstrap** con semilla (19F), con intervalos percentil y BCa.
@@ -2953,7 +2988,58 @@ Solo `rat(0.1+0.2) = 3/10` depende de una decisión: el denominador máximo por 
 1. **Nombres de las funciones:** el patrón de la 17C, `<dist>pdf`, `<dist>cdf` y `<dist>inv`. Por ejemplo, `fcdf(x, d1, d2)`, `gammainv(p, k, θ)` y `weibullcdf(x, k, λ)`.
 2. **Nivel Intermedio** para la pestaña «Varias variables» y los contrastes. Las distribuciones nuevas del lenguaje son de nivel Simple.
 
-### [ ] 21L · PH04 · Ficha desde cada módulo y asistente «¿qué método uso?» (4-5 h)
+**Resultado de la 21K**
+- Verificado desde cero: una sola verificación desde cero de la 21K a la 22D: JVM `:core` 2351 + `:app` 592 pruebas, lint sin avisos; dispositivo 428 en API 37 y 428 en API 24 (4 omitidas; la primera pasada dio 1 fallo en API 24, `RaicesDisenoTest`, ver la decisión de la 22D), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 9,7 s (API 24)
+- **Diez distribuciones nuevas** (`stats/DistribucionesMas.kt`, con una interfaz `Distribucion` común que también envuelve las cinco de la 17C): uniforme, exponencial, gamma, beta, F, lognormal, Weibull, geométrica, hipergeométrica y binomial negativa.
+  - Cada una tiene densidad o probabilidad, F, cola P(X > x) calculada APARTE (sin el 1 − F que pierde la cola), cuantil, media y varianza.
+  - Los cuantiles sin fórmula cerrada se obtienen por bisección hasta el último bit, por la cola en la que no hay cancelación.
+  - Los discretos son el menor k con F(k) ≥ p, con la holgura de 64ε de R.
+  - La hipergeométrica se calcula desde la moda con el cociente de términos consecutivos. La binomial negativa con pocos términos se suma directamente.
+- **Referencias**: 137 valores de mpmath a 50 dígitos (`tools/referencia/distribuciones.py`: densidad, F, cola y cuantiles en 23 juegos de parámetros) dentro de **1e-11 relativo**, todos.
+  - F⁻¹ es el mejor double (p queda entre F en el double anterior y en el siguiente) con parámetros extremos: escalas 1e-8 y 1e8, formas 0,05 a 400, Beta(0,1; 0,1), F(1000, 1000).
+  - La cola en el cuantil 1 − 10⁻¹² y las probabilidades discretas suman 1.
+- **En el lenguaje**: 37 funciones nuevas. Son `<dist>pdf`, `<dist>cdf` y `<dist>inv` de las diez (`unif exp gamma beta f logn weibull geo hyge nbin`), más las que faltaban de la 17C: `tpdf`, `chi2pdf`, `chi2inv`, `binompdf`, `binominv`, `poisspdf` y `poissinv`.
+  - Tienen los parámetros en el orden del módulo y valen sobre un vector.
+  - Están en «Todas f(x)» → «Distribuciones», con su ejemplo comprobado.
+- **Contrastes de rangos** (`stats/NoParametricos.kt`):
+  - **Mann–Whitney** y **Wilcoxon** (de una muestra o pareado; las diferencias nulas se quitan con aviso). Sin empates y hasta 20 datos, la p es **exacta**: se cuentan con enteros las C(n₁+n₂, n₁) ordenaciones o los 2ⁿ signos. Si no, la normal con la varianza corregida por empates y la corrección de continuidad.
+  - **Kruskal–Wallis**: H corregida por empates, con la χ².
+  - **Referencias** independientes (`tools/referencia/no_parametricos.py`, enumeración y mpmath):
+    - U = 47 con p = 653/5720;
+    - el ejemplo pareado de Hollander y Wolfe, W⁺ = 40 con p = 5/128 (la ayuda de R da la mitad en una cola);
+    - con empates y ceros, las p aproximadas a 1e-13;
+    - H = 25,62883586696 con cuatro grupos con empates.
+- **Bootstrap** (`stats/Bootstrap.kt`): media, mediana o desviación típica. Da los intervalos **percentil** y **BCa** (z₀ con los empates a la mitad; aceleración del jackknife), el error estándar y el sesgo.
+  - Con la misma semilla da el mismo resultado réplica a réplica.
+  - Escalar los datos escala el intervalo (1e-8 y 1e8).
+  - Con datos asimétricos a la derecha el BCa se desplaza hacia arriba, y con simétricos coincide con el percentil.
+- **Gráfico Q–Q** (`stats/GraficoQQ.kt`) frente a cualquiera de las 15 distribuciones, con las posiciones de `ppoints` de R (Blom con n ≤ 10), la recta y = x y la correlación de los puntos. Los cuantiles exactos dan r = 1, y una muestra exponencial frente a la normal da un r claramente menor.
+- **Interfaz** (Estadística):
+  - las 15 distribuciones con hasta 3 parámetros, cada uno con su nombre y su error en su campo;
+  - en «Una variable», Mann–Whitney, Wilcoxon, Bootstrap (con el estadístico, las réplicas y la semilla) y Q–Q;
+  - en «Varias variables», Kruskal–Wallis (como el ANOVA: columna de grupos o una columna por grupo);
+  - una línea dice si la p es exacta o aproximada, con la conclusión al 5 %;
+  - gráficas: las réplicas del bootstrap con el intervalo, el Q–Q y los grupos con su mediana.
+- Cinco fichas docentes nuevas, con ejemplos que dan lo calculado aparte: 653/5720, 5/128, H = 25,6288…, la mediana 3,45 y r = 0,98938979….
+
+**Decisiones y desviaciones de la 21K**
+1. **Parámetros**:
+   - exponencial con **tasa** λ;
+   - gamma (forma k, **escala** θ);
+   - Weibull (forma k, escala λ);
+   - lognormal (μ, σ del logaritmo);
+   - geométrica y binomial negativa cuentan los **fracasos** antes del (r-ésimo) éxito, como R y MATLAB;
+   - hipergeométrica (N, K, n) = población, éxitos en ella y extracciones (min(K, n) < 200 000).
+2. **Nombres** con los prefijos de MATLAB (`unif`, `exp`, `logn`, `geo`, `hyge`, `nbin`) y los del plan para gamma, beta, F y Weibull (`gammainv`, `weibullcdf`).
+3. **Kruskal–Wallis siempre con la χ²** (como Conover y R): su p exacta exigiría recorrer los repartos de los rangos entre k grupos (con N = 20 y tres grupos, 10⁸). Hay un aviso si algún grupo tiene menos de 5 datos.
+4. **Las referencias de Hollander y Wolfe y de Conover**: los libros no están a mano. Las p exactas salen de la enumeración en Python. El ejemplo pareado (escala de Hamilton) coincide con la ayuda de R (V = 40, p de una cola 0,01953). Los datos del maíz de Kruskal–Wallis son los que recuerdo del ejemplo de Conover; no he podido cotejarlos con el libro, así que su referencia es la fórmula con empates calculada aparte con mpmath, y la ficha no los atribuye a una página.
+5. **Mejoras de precisión encontradas por los ejemplos**:
+   - la beta incompleta usa ahora el ln Γ exacto de enteros y semienteros, con unos ulp menos en la t, la F, la beta y la binomial negativa;
+   - la densidad t, también;
+   - los cuantiles χ² de la 17C siguen a unos ulp de mpmath (dentro de todas las tolerancias).
+6. **Nivel Intermedio** para los cinco métodos nuevos (con nivel Simple no se ven sus botones) y nivel Simple para las distribuciones, tanto en el módulo como en el lenguaje.
+
+### [x] 21L · PH04 · Ficha desde cada módulo y asistente «¿qué método uso?» (4-5 h) — hecha el 2026-11-18
 - **Enlace «Ficha del método»:** junto al selector de método de cada módulo. Abre la ficha docente del método elegido.
 - **Asistente** en Raíces, Integrales, EDO y Optimización:
   - **preguntas:** de 3 a 5 por área (¿hay cambio de signo?, ¿oscila?, ¿es rígida?, ¿tiene derivada?);
@@ -2974,7 +3060,234 @@ Solo `rat(0.1+0.2) = 3/10` depende de una decisión: el denominador máximo por 
 **Decisiones a validar (21L)**
 1. **El asistente respeta el nivel de uso:** nunca recomienda un método que no se ve en el nivel actual. Si el mejor es de un nivel superior, lo nombra como alternativa y explica cómo activarlo.
 
+**Resultado de la 21L**
+- Verificado desde cero: una sola verificación desde cero de la 21K a la 22D: JVM `:core` 2351 + `:app` 592 pruebas, lint sin avisos; dispositivo 428 en API 37 y 428 en API 24 (4 omitidas; la primera pasada dio 1 fallo en API 24, `RaicesDisenoTest`, ver la decisión de la 22D), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 9,7 s (API 24)
+- **Asistente** (`core/common/Asistente.kt`): un árbol de 3 a 5 preguntas por área (Raíces 4, Integrales 5, EDO 3, Optimización 5), con «Sí / No / No sé».
+  - Da una lista ordenada de candidatos. Se recomienda **el mejor que se ve con el nivel actual**; los mejores de un nivel superior salen como alternativas, marcados y con cómo activarlos.
+  - Prueba: para TODAS las combinaciones de respuestas (3ⁿ) y cada nivel desde el del módulo, el recomendado es del nivel y del área, y las alternativas se marcan bien.
+- **Sondeos baratos** del problema ya escrito, cancelables (con `ctx.punto()`; una prueba lo comprueba con un contexto cancelado):
+  - **raíces**: el signo en 401 puntos de [a, b];
+  - **integrales**: los límites infinitos, el crecimiento a 10⁻¹² de cada extremo frente al centro, los polos interiores (cambio de signo con |f| enorme), las oscilaciones (> 40 cambios de signo en 2001 puntos) y los saltos;
+  - **EDO**: los valores propios del jacobiano en (t₀, y₀); rígida si (−Re λ)·|t₁ − t₀| > 100;
+  - **optimización**: el número de variables, las restricciones y cotas escritas, y si es derivable (las diferencias hacia delante y hacia atrás coinciden);
+  - el formulario contesta además lo que ya sabe: hay derivada escrita, o el método elegido es de paso fijo.
+- **Referencias del plan**, recomendadas Y ejecutadas:
+  - ∫₀¹ 1/√x → **tanh-sinh**, que da 2 a 1e-12; con el nivel Simple se recomienda uno visible y tanh-sinh sale como alternativa de nivel Avanzado;
+  - la rígida de la 10B → **BDF2 adaptativo**, que da 2,26350 a 1e-5; la misma ecuación en [0; 0,001] no se declara rígida;
+  - x² sin cambio de signo → **secante**, o **Newton** si hay derivada; los dos llegan a la raíz doble;
+  - Rosenbrock → **BFGS**, que llega a (1, 1); con restricciones, SQP (o el Lagrangiano en Intermedio); |x| + |y| en 0 → Nelder–Mead.
+- **Interfaz**:
+  - el botón «¿Qué método uso?» en Raíces, Integrales, EDO y Optimización abre un diálogo con las preguntas (las contestadas por el sondeo dicen «Visto en tu problema: …»), el método recomendado con su motivo, «Usar este método» (lo pone en el formulario), el enlace a su ficha y las alternativas;
+  - el enlace **«Ficha del método»** junto al selector de método de 14 módulos (Raíces, Derivadas, Integrales, EDO, Optimización, Interpolación, Contorno, No lineales, Dispersos, Matrices y Sistemas, Estadística, Aproximación, Fourier y Laplace) abre el modo docente directamente en la ficha del método elegido; Atrás vuelve al módulo.
+
+**Decisiones y desviaciones de la 21L**
+1. **Los sondeos son indicios, no pruebas**, y así se dice:
+   - una malla puede no ver un cambio de signo entre dos nodos;
+   - la rigidez se mira en t₀;
+   - la derivabilidad, en el punto inicial.
+   El usuario puede cambiar cualquier respuesta y la recomendación se rehace al momento.
+2. **La multiplicidad de una raíz no se sondea**: x² toca el eje en 0 y su sondeo de signo da «no cambia», pero decidir que la raíz es doble con una malla sería adivinar. Se pregunta; con «Sí», Newton modificado.
+3. **El enlace a la ficha** se ve con cualquier nivel (leer la ficha no da acceso a métodos nuevos), aunque el módulo «Modo docente» sea Avanzado.
+4. **Una navegación nueva** (`Navegacion.ficha`) que la raíz de la app proporciona a todas las pantallas, en lugar de un parámetro más en cada pantalla; la ruta `docente?metodo=…` abre la ficha al cargar.
+5. **Verificación conjunta de la 21K y la 21L**: las dos se programaron mientras corría la verificación de la 21J, y una sola verificación desde cero de ese árbol cubre las dos (los emuladores no admiten dos a la vez).
+
 ---
+
+## Fase 22 · Bloque B: base simbólica (T1, M02, M01, T2)
+Cuatro subfases en el orden del fichero: el núcleo común, la simplificación, la derivación y su conexión con los métodos numéricos. Son unas 24–32 h, más la verificación de cada subfase. **Paquete nuevo de `:core`: `symbolic`** (lógica pura, sin bibliotecas; necesita tu visto bueno, como los de las fases 17 y 19). Lo tomo por dado al pedirme «la fase 22 completa»; si no te vale, se cambia aquí.
+
+### [x] 22A · T1 · Núcleo simbólico común (6-8 h) — hecha el 2026-11-18
+- **Núcleo, en `symbolic`:** `{Expr,Canonica,Supuestos,Reglas,Conversion,Equivalencia}.kt`.
+  - **Árbol simbólico** en forma canónica: números racionales exactos (el `Racional` de la 21H, con `BigInteger`), π y e, símbolos, sumas y productos n-arios aplanados y ORDENADOS (un orden total), potencias con exponente racional o simbólico y funciones con argumentos.
+  - **Al construir** se agrupan los términos semejantes (2x + 3x = 5x) y las potencias de la misma base con exponente entero (x·x² = x³); 0 y 1 desaparecen.
+  - **Supuestos de dominio** por variable: real, positiva, distinta de 0. Cada regla de reescritura declara su hipótesis y solo se aplica si los supuestos la cumplen.
+  - **API**:
+    - simplificar (lo básico de la forma canónica) y expandir;
+    - igualdad estructural;
+    - sustituir;
+    - convertir desde el árbol del lenguaje (1A) y de vuelta a texto de la calculadora.
+  - **Equivalencia por evaluación**: 50 puntos con semilla dentro del dominio declarado. Con funciones racionales se comprueba en racionales EXACTOS; con funciones trascendentes, en doubles a ≤ 8 ulp de la escala de los términos (para no confundir la cancelación de la forma original con un error).
+- **Pruebas:**
+  - la forma canónica es única (permutaciones y agrupaciones de la misma suma dan el mismo árbol);
+  - ida y vuelta texto → árbol → texto → número igual;
+  - `sqrt(x^2)` pasa a x solo con x > 0, y a |x| con x real;
+  - ninguna regla se aplica sin su hipótesis (cada una se prueba con y sin su supuesto);
+  - la comprobación por evaluación detecta una «simplificación» falsa.
+- **APK:** nada visible (infraestructura).
+
+**Resultado de la 22A**
+- Verificado desde cero: una sola verificación desde cero de la 21K a la 22D: JVM `:core` 2351 + `:app` 592 pruebas, lint sin avisos; dispositivo 428 en API 37 y 428 en API 24 (4 omitidas; la primera pasada dio 1 fallo en API 24, `RaicesDisenoTest`, ver la decisión de la 22D), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 9,7 s (API 24)
+- **Paquete `symbolic`**: `Expr` (forma canónica), `Reglas` (supuestos, reglas con hipótesis y pasos), `Simbolico` (leer, escribir, simplificar, expandir, sustituir) y `Equivalencia`.
+- **Forma canónica** (Cohen, 2003, cap. 3):
+  - sumas y productos n-arios aplanados y ordenados por un orden total (las potencias se comparan por su base y su exponente);
+  - números racionales exactos (el `Racional` de la 21H): 0.1 es 1/10 y 1e-8 es 1/100000000;
+  - términos semejantes agrupados; un número por una sola suma se reparte;
+  - números con exponente entero, y raíces exactas de positivos (√9 = 3);
+  - (xᵃ)ᵇ con a y b enteros, (xy)ⁿ con n entero;
+  - sin 0, cos 0, ln 1, |−3|, n! exactos (los independientes del modo de ángulo).
+  - Probado: 20 permutaciones al azar de una suma de 12 términos dan el mismo árbol, y (x + 1) − (1 + x) = 0.
+- **Lo que cambia el dominio NO lo hace el constructor**: x·x⁻¹ no es 1 (en x = 0 no está definido), y (√x)² no es x. Son reglas con hipótesis.
+- **Reglas con hipótesis explícita**, cada una con su ejemplo probado con y sin su supuesto:
+  - √(x²) = |x| (reales);
+  - |x| = x si x > 0;
+  - e^(ln x) = x si x > 0;
+  - ln(eˣ) = x;
+  - (xᵃ)ᵇ = x^(ab) si x > 0;
+  - xᵃ·xᵇ = x^(a+b) si x > 0, o si x ≠ 0 con exponentes enteros.
+  - Cada aplicación queda como un paso con su condición («x > 0»).
+- **Ida y vuelta** con el lenguaje de la calculadora (el mismo analizador de la 1A): 18 expresiones se escriben, se vuelven a leer con el MISMO árbol y dan el mismo valor a 1e-13. Las matrices, comparaciones, unidades, incertidumbres, índices y complejos se rechazan con su posición.
+- **Equivalencia por evaluación** en 50 puntos racionales con semilla dentro del dominio:
+  - EXACTA con `BigInteger` si las dos son funciones racionales;
+  - si no, en doubles con la calculadora a ≤ 8 ulp de la escala de los términos;
+  - (x² − 1)/(x − 1) ≡ x + 1 (fuera de x = 1) y sin² + cos² ≡ 1;
+  - detecta √(x²) ≠ x (con un contraejemplo x < 0), ln(xy) ≠ ln x + ln y en los reales (y = con x, y > 0) y una diferencia de 1e-6 sobre eˣ.
+- La misma forma canónica y las mismas comprobaciones en ART (`CoreEnDispositivoTest`).
+
+**Decisiones y desviaciones de la 22A**
+1. **El paquete `symbolic`** (pendiente de tu visto bueno, ver la cabecera de la fase 22).
+2. **Un número por una sola suma se reparte** (2(x + 1) = 2x + 2): sin eso la forma no sería única ((x + 1) − (1 + x) no se anularía). La forma factorizada la da la 22B a petición.
+3. **Al escribir**, los términos van de mayor a menor grado y el número al final (`-x - y + 1`). Los coeficientes se escriben con `*` explícito (`3*x`), para que el texto se lea igual con cualquier configuración.
+4. **Supuestos**: variables reales y, por variable, «positiva» o «no nula»; el análisis de signo es conservador («no sé» es «no»). Sin modo de ángulo: las identidades que dependen de él (sin π = 0) son de la 22B, que lo recibe.
+5. **«≤ 8 ulp relativos»** del fichero se mide sobre la ESCALA de los términos y no sobre el valor: comparar (x² − 1)/(x − 1) con x + 1 cerca de x = 1 pierde cifras por la cancelación de la forma ORIGINAL, no por un error de la simplificación. Con funciones racionales la comparación es exacta.
+
+### [x] 22B · M02 · Simplificación algebraica y equivalencia local (6-8 h) — hecha el 2026-11-18
+- **Núcleo, en `symbolic`:** `{Polinomio,FuncionRacional,Factorizar,Trigonometria,Simplificador,Pasos}.kt`.
+  - **Polinomios** sobre ℚ en una variable con coeficientes exactos: suma, producto, división con resto y MCD de Euclides con contenido y parte primitiva.
+  - **Funciones racionales**: denominador común y reducción por el MCD, con la condición de validez de lo que se cancela («válido si x ≠ 1»).
+  - **Factorización**: la libre de cuadrados (Yun) y las raíces racionales (teorema de la raíz racional); lo que queda se deja como factor irreducible sobre ℚ.
+  - **Identidades trigonométricas seguras**: paridad, sin² + cos² = 1, ángulos notables (las etiquetas exactas de la 1B).
+  - **Potencias y logaritmos** con sus condiciones: (xᵃ)ᵇ, √(x²) = |x|, ln(e^x) = x, e^(ln x) = x con x > 0, y ln(xy) = ln x + ln y con x, y > 0.
+  - **Cada paso** queda anotado (regla, condición, antes y después), con el número de operaciones antes y después.
+- **Módulo «Simplificación»** (nivel Intermedio): expresión, supuestos (marcas por variable) y formato (desarrollado o factorizado). Muestra antes y después, los pasos, las condiciones de validez y «Guardar como función».
+- **Pruebas** (referencias analíticas):
+  - (x² − 1)/(x − 1) → x + 1 SOLO con x ≠ 1;
+  - √(x²) → |x| (real) y → x (x > 0);
+  - (x + 1)³ expandido y vuelto a factorizar;
+  - x⁴ − 1 = (x − 1)(x + 1)(x² + 1);
+  - el MCD de polinomios con coeficientes enormes, exacto;
+  - toda simplificación comprobada por evaluación;
+  - escala: coeficientes de 1e-8 y 1e8 exactos.
+- **APK:** el módulo nuevo.
+
+**Resultado de la 22B**
+- Verificado desde cero: una sola verificación desde cero de la 21K a la 22D: JVM `:core` 2351 + `:app` 592 pruebas, lint sin avisos; dispositivo 428 en API 37 y 428 en API 24 (4 omitidas; la primera pasada dio 1 fallo en API 24, `RaicesDisenoTest`, ver la decisión de la 22D), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 9,7 s (API 24)
+- **Núcleo** (`symbolic/{Polinomio,Simplificador}.kt`):
+  - **Polinomios** sobre ℚ exactos: división con resto, MCD de Euclides mónico (exacto con coeficientes de 10³⁰) y derivada.
+  - **Factorización**: libre de cuadrados (Yun) y raíces racionales, con factores ENTEROS primitivos: 6x² − x − 2 = (2x + 1)(3x − 2) y x⁴ − 1 = (x − 1)(x + 1)(x² + 1). x² − 2 queda irreducible.
+- **El simplificador** separa tres clases de transformaciones:
+  - **las siempre válidas**: la forma canónica, sin² + cos² = 1 (con el mismo coeficiente), la paridad y los ángulos notables en múltiplos de π/6 y π/4, según el modo (sin 30 = ½ solo en grados);
+  - **las que solo amplían el dominio**, que se hacen siempre con su condición: cancelar factores, x·x⁻¹, (√x)², e^(c·ln x) = x^c;
+  - **las que cambian el valor fuera de su hipótesis**, solo con el supuesto: √(x²) = x con x > 0, ln(xy) = ln x + ln y con x, y > 0, ln(xᵃ) = a·ln x.
+- **Funciones racionales en una variable**: se reducen por el MCD con las condiciones de lo cancelado. (x² − 1)/(x − 1) → x + 1 con «x ≠ 1», y (x² − 4)/(x² + x − 6) → (x + 2)/(x + 3) con «x ≠ 2».
+- **Con varias variables**: se cancelan los monomios comunes; (xy + y)/y → x + 1 con «y ≠ 0».
+- **Formatos**: desarrollado o factorizado. Un desarrollo de más de 2000 términos no se hace (se avisa).
+- **Cada resultado se comprueba por evaluación**; si no pasara, se devuelve la expresión original con un aviso. La escala del error es la suma de |valor| de TODAS las subexpresiones (cota de Wilkinson), así sin(π) = 0 se acepta y una diferencia de 1e-6 se detecta.
+- **Módulo «Simplificación»** (nivel Intermedio):
+  - expresión, variables positivas y no nulas, y formato;
+  - antes y después, «Válido si: …», las operaciones antes y después, la comprobación y los pasos plegables;
+  - «Guardar como función» (f(variables) = resultado);
+  - siete ejemplos que se recorren pulsando «Ejemplo»;
+  - su ficha docente, con el ejemplo del fichero.
+
+**Decisiones y desviaciones de la 22B**
+1. **«Equivalencia local»** = válido donde la expresión ORIGINAL está definida. Por eso cancelar (x − 1) no necesita que declares x ≠ 1: se hace y se dice. En cambio √(x²) = x sí necesita el supuesto, porque fuera de él el valor es otro.
+2. **El módulo trata las variables de la sesión como símbolos** (no sustituye su valor): simplificar a·x + a·x da 2·a·x aunque a = 3.
+3. **El resultado factorizado** usa factores enteros primitivos (no mónicos con fracciones).
+
+### [x] 22C · M01 · Derivación simbólica y analítica (8-10 h) — hecha el 2026-11-18
+- **Núcleo, en `symbolic`:** `{Derivar,DerivadasElementales}.kt`.
+  - **Reglas** de la suma, el producto, el cociente y la cadena, y la potencia general (f^g con g variable).
+  - **Las 46 funciones de SPEC §3**, con su condición donde la tienen: d|x| = sign(x) con x ≠ 0; floor y round, 0 fuera de los enteros.
+  - **Las especiales de la 19D** que tienen derivada cerrada: erf, erfc, besselj/y/i/k, lambertw, gamma con la digamma si existe, elípticas. Las demás: «no tiene derivada simbólica aquí», dicho claramente.
+  - **sum y prod** término a término; las funciones del usuario se expanden con su definición; if y piecewise por tramos, con los bordes excluidos.
+  - Derivadas parciales y de orden n, simplificadas con el simplificador de la 22B.
+- **En el módulo Derivadas**, un método nuevo, «Simbólica (exacta)»:
+  - f′, f″… y las parciales escritas;
+  - los pasos (opcionales) y la evaluación en el punto;
+  - la gráfica de f y f′;
+  - «Guardar como función» (f′(x) en la sesión);
+  - la comprobación con el paso complejo de la 4A.
+- **Pruebas:**
+  - d/dx sin(x²) = 2x·cos(x²);
+  - d/dx xˣ = xˣ(ln x + 1) con x > 0;
+  - 200 expresiones aleatorias derivadas y evaluadas frente al paso complejo (y frente a diferencias donde no es analítica);
+  - órdenes sucesivos (x⁵ → 120 en la quinta);
+  - las parciales de una función de varias variables;
+  - escala.
+- **APK:** el método nuevo en Derivadas.
+
+**Resultado de la 22C**
+- Verificado desde cero: una sola verificación desde cero de la 21K a la 22D: JVM `:core` 2351 + `:app` 592 pruebas, lint sin avisos; dispositivo 428 en API 37 y 428 en API 24 (4 omitidas; la primera pasada dio 1 fallo en API 24, `RaicesDisenoTest`, ver la decisión de la 22D), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 9,7 s (API 24)
+- **Núcleo** (`symbolic/Derivar.kt`):
+  - las reglas de la suma, el producto n-ario, la potencia general (f^g)′ = f^g·(g′ ln f + g f′/f) y la cadena;
+  - la tabla de las funciones de SPEC §3: trigonométricas e hiperbólicas con sus inversas, ln, log, log2, cbrt, root, hypot y atan2;
+  - las no derivables en puntos sueltos, con su condición: |x|′ = sign x si x ≠ 0, floor′ = 0 fuera de los enteros, mod;
+  - las especiales con derivada cerrada: erf, erfc, erfinv, W de Lambert, Bessel J, Y, I y K (recurrencias de A&S) y las elípticas K y E;
+  - `sum` y `prod` término a término; las funciones del usuario se sustituyen por su definición;
+  - en grados, las trigonométricas llevan π/180;
+  - el resultado se simplifica con las reglas de la 22B.
+- **Referencias**:
+  - d/dx sin(x²) = 2x·cos(x²) y d/dx xˣ = xˣ(ln x + 1), con el ÁRBOL exacto;
+  - **200 expresiones al azar** (profundidad 4) evaluadas en 600 puntos frente al **paso complejo** de la 4A, a 1e-12;
+  - 21 funciones especiales y no elementales frente a diferencias de Richardson, a 1e-8;
+  - x⁵ → 120 en la quinta; las parciales de x²y + sin(xy); 1e-8 y 1e8 exactos.
+- **Lo que no tiene derivada simbólica aquí** (gamma, lgamma, beta y zeta, que necesitarían la digamma; max, min, nCr…) es un error que lo dice y remite a las numéricas.
+- **En el módulo Derivadas**, el noveno método, «Simbólica (exacta)» (nivel Intermedio):
+  - la derivada escrita (seleccionable) con «Válida si: …»;
+  - el valor en el punto, comprobado con el paso complejo (orden 1, analítica) o con diferencias de precisión 4;
+  - la gráfica de f y f′;
+  - «Guardar como función» (df(x) = …);
+  - orden n y parciales con «respecto a»;
+  - su ficha docente (2·cos 1).
+- Los constructores canónicos combinan además (x^(1/2))⁻¹ = x^(−1/2), que conserva el dominio, para que 1/(2√x) tenga una sola forma.
+
+**Decisiones y desviaciones de la 22C**
+1. **Sin digamma** (no la hay en la 19D): gamma, lgamma y beta no se derivan simbólicamente. if y piecewise tampoco, porque las comparaciones no tienen forma simbólica en el núcleo de la 22A: con ellas, la expresión se rechaza al leerla.
+2. **No se factoriza el resultado**: d(x·eˣ) sale eˣ + x·eˣ. Para factorizarlo, está el módulo Simplificación.
+3. **Pasos**: el núcleo anota las reglas aplicadas (hasta 200). La pantalla muestra la fórmula, las condiciones y la comprobación, sin el árbol de pasos.
+
+### [x] 22D · T2 · Derivadas exactas en los métodos: diferenciación automática (4-6 h) — hecha el 2026-11-18
+- **Núcleo, en `expr`:** `CompiladorDual.kt`.
+  - El árbol se compila a números duales (valor y derivada) y a duales de segundo orden (para las hessianas): hacia delante, sin elegir paso h.
+  - Las funciones sin derivada analítica siguen por diferencias de 5 puntos, como ya hace la 19G.
+  - Lo usan Newton y Halley (3A), el jacobiano (7C), la hessiana y el gradiente (8A) y el Newton interno de los implícitos (10B), con la opción «Derivada: automática / numérica».
+- **Pruebas:**
+  - Newton automático en x³ − 2x − 5 da la raíz de la 3A con orden observado ≈ 2;
+  - el jacobiano automático coincide con el central a 1e-7, y es exacto en polinomios;
+  - el gradiente de Rosenbrock es 0 EXACTO en (1, 1);
+  - las referencias de la 7C y la 8A, con menos evaluaciones;
+  - dual frente a la derivada simbólica de la 22C en 200 expresiones.
+- **APK:** el selector «Derivada» en los métodos que la usan.
+
+**Resultado de la 22D**
+- Verificado desde cero: una sola verificación desde cero de la 21K a la 22D: JVM `:core` 2351 + `:app` 592 pruebas, lint sin avisos; dispositivo 428 en API 37 y 428 en API 24 (4 omitidas; la primera pasada dio 1 fallo en API 24, `RaicesDisenoTest`, ver la decisión de la 22D), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 9,7 s (API 24)
+- **Derivadas exactas** (`symbolic/DerivadaAutomatica.kt`):
+  - `FuncionExacta` es una función de n variables con su gradiente y su hessiana; `CampoExacto` es un campo con su jacobiano.
+  - Las parciales se obtienen UNA vez con la derivación de la 22C y se compilan con el compilador real de siempre (grados, funciones del usuario y especiales con su semántica de la calculadora).
+  - Cada gradiente es la evaluación de n fórmulas, sin paso h. La hessiana se deriva la primera vez que se pide.
+- **Enganche sin tocar los métodos**: dos interfaces (`deriv/Exactas.kt`: `ConGradiente`, `ConJacobiano`).
+  - El evaluador de la optimización (8A/8B/8C) y el de los sistemas no lineales (7C) usan la derivada exacta si la función la tiene (cuenta como una evaluación), y si no, las diferencias de siempre.
+  - En Raíces, Newton, Halley y Newton modificado sin derivada escrita usan la exacta.
+- **Validación del fichero**:
+  - Newton con derivada automática en x³ − 2x − 5 da 2,0945514815423265 con orden observado ≈ 2, y f′(2) = 10 EXACTO;
+  - el jacobiano exacto coincide con el central a 1e-7 y es exacto en polinomios: [[2,6; 1,4], [1; −1]] sin redondeo;
+  - el **gradiente de Rosenbrock es 0 EXACTO en (1, 1)** y su hessiana es [[802, −400], [−400, 200]] exacta;
+  - BFGS (8A) y Newton amortiguado (7C, el círculo y la recta) llegan a lo mismo con **menos evaluaciones**; Newton con la hessiana exacta, también.
+- **En la app**: el selector «Derivada: automática (exacta) / numérica» en Raíces (los métodos con derivada), en Optimización (los métodos con gradiente) y en Sistemas no lineales. Por omisión, automática. Si la función no se puede derivar (gamma, zeta…), el método sigue con diferencias, sin fallar.
+
+**Decisiones y desviaciones de la 22D**
+1. **Derivación simbólica compilada en lugar de números duales**: un compilador de duales tendría que reimplementar la semántica de las ~150 funciones de la calculadora (grados, complejos que dan NaN, especiales, tabuladas). Compilar las parciales exactas de la 22C con el compilador de siempre da lo mismo: la derivada exacta sin paso h, con la misma semántica. La prueba «dual frente a simbólica» no aplica (son la misma cosa); la de la 22C (200 expresiones frente al paso complejo) cubre la exactitud.
+2. **Sin enganche en el Newton interno de las EDO implícitas (10B)**: su jacobiano lo construye el sistema de EDO a partir del texto de las ecuaciones con primas, que la 22A no lee (y′ no es un símbolo). Sigue con el jacobiano por diferencias.
+3. **Las restricciones de la optimización** siguen con gradiente numérico; solo el objetivo usa el exacto.
+4. **Una función que no se puede derivar** no es un error: el método usa diferencias y el resultado lo muestra (en Raíces, el método que sale es «Newton numérico»).
+5. **El selector «Derivada» alarga el formulario de Raíces**: en API 24 la prueba de diseño (`RaicesDisenoTest`) dejó de ver «multiplicidad» con `assertIsDisplayed`, porque la ventana real es más baja que el marco de la prueba (el mismo caso de la 5B). Ahora comprueba que el nodo cae dentro del marco, como `DerivadasDisenoTest`; repetida en API 24: 1/1.
+
+**Decisiones a validar (fase 22)**
+1. **La decisión 10 del plan** («sin derivación simbólica») queda sustituida: desde la 22C hay derivada simbólica en el módulo Derivadas, y desde la 22D, derivada automática en los métodos.
+2. **Simplificación racional exacta** en UNA variable (MCD de Euclides sobre ℚ). Con varias variables, solo se cancelan factores comunes idénticos y monomios: el MCD multivariable completo (Zippel, subresultantes) es de la fase 27.
+3. **Factorización** solo sobre ℚ (raíces racionales y libre de cuadrados): x² − 2 queda irreducible, sin √2.
+4. **La derivada simbólica va en el módulo Derivadas** como un método más (no en un módulo aparte), con nivel Intermedio, igual que el módulo «Simplificación».
+5. **«Derivada: automática»** es la opción por omisión de los métodos cuando la expresión la admite. Si no la admite (una función tabulada o especial sin derivada), se usa la numérica con un aviso.
 
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |

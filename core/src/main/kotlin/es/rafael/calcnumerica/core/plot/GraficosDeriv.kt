@@ -82,4 +82,21 @@ object GraficosDeriv {
             EjeSpec("x"), EjeSpec(titulo), titulo,
         )
     }
+
+    /** f (azul) y su derivada exacta f′ (naranja) alrededor de [x] (fase 22C), con el punto marcado. */
+    fun funcionYDerivada(f: FuncionEscalar, df: FuncionEscalar, x: Double): PlotScene? {
+        val w = max(abs(x), 1.0)
+        val a = x - w
+        val b = x + w
+        val n = 600
+        val xs = DoubleArray(n) { a + (b - a) * it / (n - 1) }
+        val ys = DoubleArray(n) { val v = f.evaluar(xs[it]); if (v.isFinite()) v else Double.NaN }
+        val ds = DoubleArray(n) { val v = df.evaluar(xs[it]); if (v.isFinite()) v else Double.NaN }
+        if (ys.all { it.isNaN() } && ds.all { it.isNaN() }) return null
+        val ventana = GraficosRaiz.ventanaY(ys + ds)
+        return PlotScene(
+            listOf(Polilinea(xs, ys, COLOR_FUNCION, 1.5f), Polilinea(xs, ds, COLOR_TANGENTE, 1.5f), LineaVertical(x, COLOR_PUNTO, 1f, true)),
+            EjeSpec("x", min = a, max = b), EjeSpec("y", min = ventana?.first, max = ventana?.second),
+        )
+    }
 }

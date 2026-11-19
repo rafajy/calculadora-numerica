@@ -201,6 +201,7 @@ object Formularios {
         texto("tolAbs", { it.tolAbs }) { e, v -> e.copy(tolAbs = v) }
         texto("tolRel", { it.tolRel }) { e, v -> e.copy(tolRel = v) }
         texto("maxIter", { it.maxIter }) { e, v -> e.copy(maxIter = v) }
+        booleano("derivadaAutomatica", { it.derivadaAutomatica }) { e, v -> e.copy(derivadaAutomatica = v) }
     }
 
     val LABORATORIO = formulario(EntradaLab()) {
@@ -279,6 +280,14 @@ object Formularios {
         texto("exitos", { it.exitos }) { e, v -> e.copy(exitos = v) }
         texto("n", { it.n }) { e, v -> e.copy(n = v) }
         texto("esperados", { it.esperados }) { e, v -> e.copy(esperados = v) }
+        texto("c", { it.c }) { e, v -> e.copy(c = v) }
+        enumerado("estadistico", es.rafael.calcnumerica.core.stats.EstadisticoBootstrap.entries, { it.estadistico }) { e, v -> e.copy(estadistico = v) }
+        texto("replicas", { it.replicas }) { e, v -> e.copy(replicas = v) }
+        texto("semilla", { it.semilla }) { e, v -> e.copy(semilla = v) }
+        texto("tabla", { it.tabla }) { e, v -> e.copy(tabla = v) }
+        texto("columnaY", { it.columnaY }) { e, v -> e.copy(columnaY = v) }
+        texto("columnasX", { it.columnasX }) { e, v -> e.copy(columnasX = v) }
+        texto("grupos", { it.grupos }) { e, v -> e.copy(grupos = v) }
     }
 
     val TABLA_VALORES = formulario(EntradaTabla()) {
@@ -384,6 +393,13 @@ object Formularios {
     }
 
     /** Fase 21I: «Estequiometría». */
+    val SIMPLIFICACION = formulario(es.rafael.calcnumerica.nativa.ui.simplificacion.EntradaSimplificacion()) {
+        texto("expresion", { it.expresion }) { e, v -> e.copy(expresion = v) }
+        texto("positivas", { it.positivas }) { e, v -> e.copy(positivas = v) }
+        texto("noNulas", { it.noNulas }) { e, v -> e.copy(noNulas = v) }
+        enumerado("formato", es.rafael.calcnumerica.core.symbolic.Formato.entries, { it.formato }) { e, v -> e.copy(formato = v) }
+    }
+
     val ESTEQUIOMETRIA = formulario(es.rafael.calcnumerica.nativa.ui.quimica.EntradaQuimica()) {
         enumerado("operacion", es.rafael.calcnumerica.nativa.ui.quimica.OperacionQuimica.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
         texto("reaccion", { it.reaccion }) { e, v -> e.copy(reaccion = v) }
@@ -546,6 +562,7 @@ object Formularios {
         texto("lambda0", { it.lambda0 }) { e, v -> e.copy(lambda0 = v) }
         texto("lambda1", { it.lambda1 }) { e, v -> e.copy(lambda1 = v) }
         texto("pasos", { it.pasos }) { e, v -> e.copy(pasos = v) }
+        booleano("derivadaAutomatica", { it.derivadaAutomatica }) { e, v -> e.copy(derivadaAutomatica = v) }
     }
 
     val OPTIMIZACION = formulario(EntradaOptimizacion()) {
@@ -571,6 +588,7 @@ object Formularios {
         texto("libres", { it.libres }) { e, v -> e.copy(libres = v) }
         texto("enteras", { it.enteras }) { e, v -> e.copy(enteras = v) }
         texto("maxNodos", { it.maxNodos }) { e, v -> e.copy(maxNodos = v) }
+        booleano("derivadaAutomatica", { it.derivadaAutomatica }) { e, v -> e.copy(derivadaAutomatica = v) }
     }
 
     val INTERPOLACION = formulario(EntradaInterp()) {

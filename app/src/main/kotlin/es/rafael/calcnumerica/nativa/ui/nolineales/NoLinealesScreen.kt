@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.nolineales
 
+import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import es.rafael.calcnumerica.nativa.ui.conSeparador
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
@@ -118,6 +119,8 @@ fun NoLinealesContenido(
             Campo(stringResource(R.string.nl_punto), e.punto, "nl_punto", errorDe(CampoNoLineal.PUNTO)) { onEntrada(e.copy(punto = it)) }
             TituloParte(ParteFormulario.METODO)
             Selector(stringResource(R.string.nl_metodo), e.operacion, METODOS_NO_LINEALES_PUBLICOS) { onEntrada(e.copy(operacion = it)) }
+            if (e.operacion != MetodoId.NOLINEAL_CONTINUACION) es.rafael.calcnumerica.nativa.ui.componentes.SelectorDerivada(e.derivadaAutomatica, { onEntrada(e.copy(derivadaAutomatica = it)) })
+            EnlaceFicha(e.operacion)
             if (continuacion) {
                 Campo(stringResource(R.string.nl_parametro), e.parametro, "nl_parametro", errorDe(CampoNoLineal.PARAMETRO)) { onEntrada(e.copy(parametro = it)) }
                 Campo(stringResource(R.string.nl_lambda0), e.lambda0, "nl_lambda0", errorDe(CampoNoLineal.LAMBDA0)) { onEntrada(e.copy(lambda0 = it)) }

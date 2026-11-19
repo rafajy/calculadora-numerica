@@ -18,24 +18,11 @@ private const val FPMIN = 1e-300
  * normal (erfc), de la χ² y de la Poisson. Fuera del dominio (a ≤ 0, x < 0 o NaN) devuelve NaN, que quien la usa convierte en un error.
  */
 object FuncionesGamma {
-    /** (n − 1)! para n = 1…23: exactos en double (22! < 2⁵³·2¹⁸ tiene representación exacta). */
-    private val FACTORIALES: DoubleArray = DoubleArray(23).also { f -> f[0] = 1.0; for (i in 1 until f.size) f[i] = f[i - 1] * i }
-
     /**
      * ln Γ(z): exacta (salvo el último redondeo del logaritmo) para los enteros 1…23 y los semienteros ½…22½, que son los de la normal (a = ½), las χ² de
      * k entero y las Poisson; la de Lanczos para los demás (error ≈ 1e-15 absoluto, que en ln Γ(1) = 0 sería todo error relativo).
      */
-    fun lnGamma(z: Double): Double {
-        if (z == floor(z) && z >= 1 && z <= 23) return ln(FACTORIALES[z.toInt() - 1])
-        if (z - 0.5 == floor(z - 0.5) && z >= 0.5 && z <= 22.5) {
-            // Γ(k + ½) = (2k)!·√π/(4ᵏ·k!) = √π·Π_{j=1..k}(j − ½)
-            var g = 1.7724538509055160 // √π
-            var j = 0.5
-            while (j < z) { g *= j; j += 1.0 }
-            return ln(g)
-        }
-        return DistribucionT.lnGamma(z)
-    }
+    fun lnGamma(z: Double): Double = DistribucionT.lnGammaFino(z)
 
     fun p(a: Double, x: Double): Double = when {
         !(a > 0) || !(x >= 0) -> Double.NaN

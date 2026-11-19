@@ -1,5 +1,11 @@
 package es.rafael.calcnumerica.nativa.ui.edo
 
+import es.rafael.calcnumerica.core.common.AreaAsistente
+import es.rafael.calcnumerica.core.common.Asistente
+import es.rafael.calcnumerica.core.common.Hallazgo
+import es.rafael.calcnumerica.core.common.PreguntaAsistente
+import es.rafael.calcnumerica.core.common.Respuesta
+import es.rafael.calcnumerica.nativa.ui.componentes.ProblemaAsistente
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -357,6 +363,17 @@ class EdoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewMo
 
     companion object {
         const val MAX_TRAYECTORIAS = 12
+    }
+
+    /** Fase 21L: el problema escrito para el asistente: el sistema, el intervalo y las condiciones iniciales (si se leen bien). */
+    fun problemaAsistente(): ProblemaAsistente {
+        val e = _estado.value.entrada
+        val (plan, fallo) = InterpreteEdo.planear(e.copy(metodo = MetodoId.EDO_RK45), sesion.interprete.contexto)
+        if (plan == null) return ProblemaAsistente(AreaAsistente.EDO, null, fallo?.motivo?.let { (it as? Motivo.Texto)?.mensaje } ?: "el problema no está completo")
+        val delFormulario = if (e.metodo in Integrador.METODOS && MetodoId.EDO_RK45 != e.metodo && e.metodo !in setOf(MetodoId.EDO_TRAPECIO_ADAPTATIVO, MetodoId.EDO_BDF2_ADAPTATIVO)) {
+            listOf(Hallazgo(PreguntaAsistente.EDO_PASO_FIJO, Respuesta.SI, "el método elegido es de paso fijo"))
+        } else emptyList()
+        return ProblemaAsistente(AreaAsistente.EDO, { ctx -> Asistente.sondearEdo(plan.sistema, plan.t0, plan.t1, plan.y0, ctx) }, null, delFormulario)
     }
 
     fun calcular() {

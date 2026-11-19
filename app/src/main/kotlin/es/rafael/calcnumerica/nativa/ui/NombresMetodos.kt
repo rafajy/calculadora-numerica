@@ -177,6 +177,16 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.ESTAD_INTERVALO -> R.string.metodo_estad_intervalo
     MetodoId.ESTAD_CONTRASTE_T -> R.string.metodo_estad_contraste_t
     MetodoId.ESTAD_CHI2_BONDAD -> R.string.metodo_estad_chi2_bondad
+    MetodoId.ESTAD_REGRESION_MULTIPLE -> R.string.metodo_estad_regresion_multiple
+    MetodoId.ESTAD_CORRELACION -> R.string.metodo_estad_correlacion
+    MetodoId.ESTAD_ANOVA -> R.string.metodo_estad_anova
+    MetodoId.ESTAD_MANN_WHITNEY -> R.string.metodo_estad_mann_whitney
+    MetodoId.ESTAD_WILCOXON -> R.string.metodo_estad_wilcoxon
+    MetodoId.ESTAD_KRUSKAL_WALLIS -> R.string.metodo_estad_kruskal_wallis
+    MetodoId.ESTAD_BOOTSTRAP -> R.string.metodo_estad_bootstrap
+    MetodoId.ESTAD_QQ -> R.string.metodo_estad_qq
+    MetodoId.SIMB_SIMPLIFICAR -> R.string.metodo_simb_simplificar
+    MetodoId.DERIV_SIMBOLICA -> R.string.metodo_deriv_simbolica
     MetodoId.SERIES_SUMA_FINITA -> R.string.metodo_series_suma_finita
     MetodoId.SERIES_LEVIN -> R.string.metodo_series_levin
     MetodoId.SERIES_WYNN -> R.string.metodo_series_wynn

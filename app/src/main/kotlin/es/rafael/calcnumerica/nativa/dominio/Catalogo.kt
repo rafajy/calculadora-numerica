@@ -44,6 +44,8 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     ALGEBRA_EXACTA(Nivel.SIMPLE, R.string.mod_algebra_exacta, RUTA_ALGEBRA_EXACTA, R.string.mod_algebra_exacta_desc),
     /** Fase 21I: ajuste de reacciones, masas molares y reactivo limitante. */
     ESTEQUIOMETRIA(Nivel.SIMPLE, R.string.mod_estequiometria, RUTA_ESTEQUIOMETRIA, R.string.mod_estequiometria_desc),
+    /** Fase 22B: simplificación algebraica con equivalencia local. */
+    SIMPLIFICACION(Nivel.INTERMEDIO, R.string.mod_simplificacion, RUTA_SIMPLIFICACION, R.string.mod_simplificacion_desc),
     OPTIMIZACION(Nivel.INTERMEDIO, R.string.mod_optimizacion, RUTA_OPTIMIZACION, R.string.mod_optimizacion_desc),
     EDO(Nivel.INTERMEDIO, R.string.mod_edo, RUTA_EDO, R.string.mod_edo_desc),
     CONTORNO(Nivel.INTERMEDIO, R.string.mod_contorno, RUTA_CONTORNO, R.string.mod_contorno_desc),
@@ -102,6 +104,7 @@ const val RUTA_FINANZAS = "finanzas"
 const val RUTA_APLICACIONES_INTEGRAL = "aplicaciones_integral"
 const val RUTA_ALGEBRA_EXACTA = "algebra_exacta"
 const val RUTA_ESTEQUIOMETRIA = "estequiometria"
+const val RUTA_SIMPLIFICACION = "simplificacion"
 const val RUTA_APROXIMACION = "aproximacion"
 const val RUTA_FOURIER = "fourier"
 const val RUTA_EDP = "edp_parciales"
