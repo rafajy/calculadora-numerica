@@ -13,7 +13,8 @@ internal class NewtonNoConverge(val t: Double) : RuntimeException(null, null, fa
 
 /**
  * **Newton interno** de los métodos implícitos (Hairer y Wanner, *Solving ODE II*, §IV.8): resuelve z = ψ + hγ·f(t, z) por Newton
- * simplificado con la matriz I − hγJ factorizada por LU con pivoteo, J = ∂f/∂y por diferencias progresivas (paso √ε·máx(|zⱼ|, 10⁻³·escala)).
+ * simplificado con la matriz I − hγJ factorizada por LU con pivoteo, J = ∂f/∂y analítica si el sistema la trae (fase 24D) o por diferencias
+ * progresivas (paso √ε·máx(|zⱼ|, 10⁻³·escala)).
  * Converge cuando la corrección es menor que 10⁻¹⁰ relativa (con la escala del problema como absoluta); si se estanca se recalcula J una vez;
  * si tampoco, `null` (el paso no se puede dar).
  */
@@ -48,6 +49,7 @@ internal object NewtonInterno {
     }
 
     private fun jacobiano(ev: EvaluadorEdo, t: Double, z: DoubleArray, escala: Double): Array<DoubleArray> {
+        ev.jacobianoAnalitico(t, z)?.let { return it }
         val n = z.size
         val f0 = DoubleArray(n)
         ev.ev(t, z, f0)

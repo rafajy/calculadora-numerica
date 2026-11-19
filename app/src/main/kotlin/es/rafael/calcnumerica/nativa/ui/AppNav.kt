@@ -55,11 +55,23 @@ import es.rafael.calcnumerica.nativa.dominio.RUTA_LAPLACE
 import es.rafael.calcnumerica.nativa.dominio.RUTA_STURM_LIOUVILLE
 import es.rafael.calcnumerica.nativa.dominio.RUTA_SCHRODINGER
 import es.rafael.calcnumerica.nativa.dominio.RUTA_OSCILADORES
+import es.rafael.calcnumerica.nativa.dominio.RUTA_CIRCUITOS
+import es.rafael.calcnumerica.nativa.dominio.RUTA_CALOR_FISICO
+import es.rafael.calcnumerica.nativa.dominio.RUTA_CRECIMIENTO
+import es.rafael.calcnumerica.nativa.dominio.RUTA_ECOLOGIA
+import es.rafael.calcnumerica.nativa.dominio.RUTA_EPIDEMIAS
+import es.rafael.calcnumerica.nativa.dominio.RUTA_TEJIDO
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ORBITAL
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ELEMENTOS_FINITOS
 import es.rafael.calcnumerica.nativa.ui.fem.ElementosFinitosScreen
 import es.rafael.calcnumerica.nativa.ui.fisica.OrbitalScreen
 import es.rafael.calcnumerica.nativa.ui.fisica.OsciladoresScreen
+import es.rafael.calcnumerica.nativa.ui.fisica.CircuitosScreen
+import es.rafael.calcnumerica.nativa.ui.fisica.CalorFisicoScreen
+import es.rafael.calcnumerica.nativa.ui.bio.CrecimientoScreen
+import es.rafael.calcnumerica.nativa.ui.bio.EcologiaScreen
+import es.rafael.calcnumerica.nativa.ui.bio.EpidemiasScreen
+import es.rafael.calcnumerica.nativa.ui.bio.TejidoScreen
 import es.rafael.calcnumerica.nativa.ui.espectral.SchrodingerScreen
 import es.rafael.calcnumerica.nativa.ui.espectral.SturmLiouvilleScreen
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ENTEROS
@@ -159,6 +171,12 @@ object Rutas {
     const val SCHRODINGER = RUTA_SCHRODINGER
     const val OSCILADORES = RUTA_OSCILADORES
     const val ORBITAL = RUTA_ORBITAL
+    const val CIRCUITOS = RUTA_CIRCUITOS
+    const val CALOR_FISICO = RUTA_CALOR_FISICO
+    const val CRECIMIENTO = RUTA_CRECIMIENTO
+    const val ECOLOGIA = RUTA_ECOLOGIA
+    const val EPIDEMIAS = RUTA_EPIDEMIAS
+    const val TEJIDO = RUTA_TEJIDO
     const val ELEMENTOS_FINITOS = RUTA_ELEMENTOS_FINITOS
     const val ENTEROS = RUTA_ENTEROS
     const val COMA_FLOTANTE = RUTA_COMA_FLOTANTE
@@ -375,6 +393,24 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
         }
         composable(Rutas.ORBITAL) {
             OrbitalScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.CIRCUITOS) {
+            CircuitosScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.CALOR_FISICO) {
+            CalorFisicoScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.CRECIMIENTO) {
+            CrecimientoScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.ECOLOGIA) {
+            EcologiaScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.EPIDEMIAS) {
+            EpidemiasScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.TEJIDO) {
+            TejidoScreen(onVolver = { navController.popBackStack() })
         }
         composable(Rutas.ELEMENTOS_FINITOS) {
             ElementosFinitosScreen(onVolver = { navController.popBackStack() })

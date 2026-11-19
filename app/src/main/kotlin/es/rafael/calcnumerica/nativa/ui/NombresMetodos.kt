@@ -88,6 +88,21 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.FIS_MODOS_NORMALES -> R.string.metodo_fis_modos_normales
     MetodoId.FIS_RESPUESTA_OSCILADORES -> R.string.metodo_fis_respuesta_osciladores
     MetodoId.FIS_RESPUESTA_FRECUENCIA -> R.string.metodo_fis_respuesta_frecuencia
+    MetodoId.CIRC_CONTINUA -> R.string.metodo_circ_continua
+    MetodoId.CIRC_ALTERNA -> R.string.metodo_circ_alterna
+    MetodoId.CIRC_BODE -> R.string.metodo_circ_bode
+    MetodoId.CIRC_TRANSITORIO -> R.string.metodo_circ_transitorio
+    MetodoId.FIS_CALOR_CONDUCCION -> R.string.metodo_fis_calor_conduccion
+    MetodoId.BIO_CRECIMIENTO_SIMULACION -> R.string.metodo_bio_crecimiento_simulacion
+    MetodoId.BIO_CRECIMIENTO_AJUSTE -> R.string.metodo_bio_crecimiento_ajuste
+    MetodoId.BIO_ECOLOGIA -> R.string.metodo_bio_ecologia
+    MetodoId.BIO_ECOLOGIA_BARRIDO -> R.string.metodo_bio_ecologia_barrido
+    MetodoId.BIO_EPIDEMIA -> R.string.metodo_bio_epidemia
+    MetodoId.BIO_EPIDEMIA_BARRIDO -> R.string.metodo_bio_epidemia_barrido
+    MetodoId.REAC_GILLESPIE -> R.string.metodo_reac_gillespie
+    MetodoId.REJILLA_AUTOMATA -> R.string.metodo_rejilla_automata
+    MetodoId.BIO_TEJIDO -> R.string.metodo_bio_tejido
+    MetodoId.REAC_TAU_LEAPING -> R.string.metodo_reac_tau_leaping
     MetodoId.FIS_N_CUERPOS -> R.string.metodo_fis_n_cuerpos
     MetodoId.MALLA_DELAUNAY -> R.string.metodo_malla_delaunay
     MetodoId.FEM_POISSON_2D -> R.string.metodo_fem_poisson_2d

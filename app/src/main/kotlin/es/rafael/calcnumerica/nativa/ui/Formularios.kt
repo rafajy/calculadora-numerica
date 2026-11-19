@@ -719,6 +719,125 @@ object Formularios {
         texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
     }
 
+    /** Fase 24A. */
+    val CIRCUITOS = formulario(es.rafael.calcnumerica.nativa.ui.fisica.EntradaCircuitos()) {
+        metodo("operacion", { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("netlist", { it.netlist }) { e, v -> e.copy(netlist = v) }
+        texto("frecuencia", { it.frecuencia }) { e, v -> e.copy(frecuencia = v) }
+        texto("entrada", { it.entrada }) { e, v -> e.copy(entrada = v) }
+        texto("salida", { it.salida }) { e, v -> e.copy(salida = v) }
+        texto("fMin", { it.fMin }) { e, v -> e.copy(fMin = v) }
+        texto("fMax", { it.fMax }) { e, v -> e.copy(fMax = v) }
+        texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+        texto("tFinal", { it.tFinal }) { e, v -> e.copy(tFinal = v) }
+        texto("paso", { it.paso }) { e, v -> e.copy(paso = v) }
+        booleano("desdeContinua", { it.desdeContinua }) { e, v -> e.copy(desdeContinua = v) }
+    }
+
+    /** Fase 24B. */
+    val CALOR_FISICO = formulario(es.rafael.calcnumerica.nativa.ui.fisica.EntradaCalor()) {
+        texto("l", { it.l }) { e, v -> e.copy(l = v) }
+        texto("k", { it.k }) { e, v -> e.copy(k = v) }
+        texto("rho", { it.rho }) { e, v -> e.copy(rho = v) }
+        texto("c", { it.c }) { e, v -> e.copy(c = v) }
+        texto("inicial", { it.inicial }) { e, v -> e.copy(inicial = v) }
+        texto("fuente", { it.fuente }) { e, v -> e.copy(fuente = v) }
+        texto("izqValor", { it.izqValor }) { e, v -> e.copy(izqValor = v) }
+        texto("izqH", { it.izqH }) { e, v -> e.copy(izqH = v) }
+        texto("izqTInf", { it.izqTInf }) { e, v -> e.copy(izqTInf = v) }
+        texto("izqEps", { it.izqEps }) { e, v -> e.copy(izqEps = v) }
+        texto("derValor", { it.derValor }) { e, v -> e.copy(derValor = v) }
+        texto("derH", { it.derH }) { e, v -> e.copy(derH = v) }
+        texto("derTInf", { it.derTInf }) { e, v -> e.copy(derTInf = v) }
+        texto("derEps", { it.derEps }) { e, v -> e.copy(derEps = v) }
+        texto("tFinal", { it.tFinal }) { e, v -> e.copy(tFinal = v) }
+        texto("nx", { it.nx }) { e, v -> e.copy(nx = v) }
+        texto("nt", { it.nt }) { e, v -> e.copy(nt = v) }
+        booleano("kelvin", { it.kelvin }) { e, v -> e.copy(kelvin = v) }
+        booleano("crankNicolson", { it.crankNicolson }) { e, v -> e.copy(crankNicolson = v) }
+        enumerado("izqTipo", es.rafael.calcnumerica.core.physics.TipoFronteraTermica.entries, { it.izqTipo }) { e, v -> e.copy(izqTipo = v) }
+        enumerado("derTipo", es.rafael.calcnumerica.core.physics.TipoFronteraTermica.entries, { it.derTipo }) { e, v -> e.copy(derTipo = v) }
+    }
+
+    /** Fase 24C. */
+    val CRECIMIENTO = formulario(es.rafael.calcnumerica.nativa.ui.bio.EntradaCrecimiento()) {
+        metodo("operacion", { it.operacion }) { e, v -> e.copy(operacion = v) }
+        booleano("exponencial", { it.exponencial }) { e, v -> e.copy(exponencial = v) }
+        booleano("logistico", { it.logistico }) { e, v -> e.copy(logistico = v) }
+        booleano("gompertz", { it.gompertz }) { e, v -> e.copy(gompertz = v) }
+        booleano("richards", { it.richards }) { e, v -> e.copy(richards = v) }
+        texto("n0", { it.n0 }) { e, v -> e.copy(n0 = v) }
+        texto("r", { it.r }) { e, v -> e.copy(r = v) }
+        texto("k", { it.k }) { e, v -> e.copy(k = v) }
+        texto("nu", { it.nu }) { e, v -> e.copy(nu = v) }
+        texto("tFinal", { it.tFinal }) { e, v -> e.copy(tFinal = v) }
+        texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+        texto("datos", { it.datos }) { e, v -> e.copy(datos = v) }
+        texto("variable", { it.variable }) { e, v -> e.copy(variable = v) }
+        texto("nivel", { it.nivel }) { e, v -> e.copy(nivel = v) }
+    }
+
+    /** Fase 24E. */
+    val ECOLOGIA = formulario(es.rafael.calcnumerica.nativa.ui.bio.EntradaEcologia()) {
+        metodo("operacion", { it.operacion }) { e, v -> e.copy(operacion = v) }
+        enumerado("tipo", es.rafael.calcnumerica.nativa.ui.bio.TipoModeloEco.entries, { it.tipo }) { e, v -> e.copy(tipo = v) }
+        enumerado("medida", es.rafael.calcnumerica.core.bio.MedidaEcologica.entries, { it.medida }) { e, v -> e.copy(medida = v) }
+        texto("parametros", { it.parametros }) { e, v -> e.copy(parametros = v) }
+        texto("ecuaciones", { it.ecuaciones }) { e, v -> e.copy(ecuaciones = v) }
+        texto("x0", { it.x0 }) { e, v -> e.copy(x0 = v) }
+        texto("t1", { it.t1 }) { e, v -> e.copy(t1 = v) }
+        texto("parametroBarrido", { it.parametroBarrido }) { e, v -> e.copy(parametroBarrido = v) }
+        texto("desde", { it.desde }) { e, v -> e.copy(desde = v) }
+        texto("hasta", { it.hasta }) { e, v -> e.copy(hasta = v) }
+        texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+    }
+
+    /** Fase 24F. */
+    val EPIDEMIAS = formulario(es.rafael.calcnumerica.nativa.ui.bio.EntradaEpidemia()) {
+        metodo("operacion", { it.operacion }) { e, v -> e.copy(operacion = v) }
+        enumerado("tipo", es.rafael.calcnumerica.nativa.ui.bio.TipoModeloEpi.entries, { it.tipo }) { e, v -> e.copy(tipo = v) }
+        enumerado("medida", es.rafael.calcnumerica.core.bio.MedidaEpidemia.entries, { it.medida }) { e, v -> e.copy(medida = v) }
+        booleano("vital", { it.vital }) { e, v -> e.copy(vital = v) }
+        texto("parametros", { it.parametros }) { e, v -> e.copy(parametros = v) }
+        texto("n", { it.n }) { e, v -> e.copy(n = v) }
+        texto("iniciales", { it.iniciales }) { e, v -> e.copy(iniciales = v) }
+        texto("intervenciones", { it.intervenciones }) { e, v -> e.copy(intervenciones = v) }
+        texto("reacciones", { it.reacciones }) { e, v -> e.copy(reacciones = v) }
+        texto("t1", { it.t1 }) { e, v -> e.copy(t1 = v) }
+        texto("realizaciones", { it.realizaciones }) { e, v -> e.copy(realizaciones = v) }
+        texto("semilla", { it.semilla }) { e, v -> e.copy(semilla = v) }
+        texto("parametroBarrido", { it.parametroBarrido }) { e, v -> e.copy(parametroBarrido = v) }
+        texto("desde", { it.desde }) { e, v -> e.copy(desde = v) }
+        texto("hasta", { it.hasta }) { e, v -> e.copy(hasta = v) }
+        texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+    }
+
+    /** Fases 24G y 24H. */
+    val TEJIDO = formulario(es.rafael.calcnumerica.nativa.ui.bio.EntradaTejido()) {
+        metodo("operacion", { it.operacion }) { e, v -> e.copy(operacion = v) }
+        enumerado("patron", es.rafael.calcnumerica.nativa.ui.bio.PatronVida.entries, { it.patron }) { e, v -> e.copy(patron = v) }
+        booleano("periodico", { it.periodico }) { e, v -> e.copy(periodico = v) }
+        booleano("vonNeumann", { it.vonNeumann }) { e, v -> e.copy(vonNeumann = v) }
+        texto("filas", { it.filas }) { e, v -> e.copy(filas = v) }
+        texto("columnas", { it.columnas }) { e, v -> e.copy(columnas = v) }
+        texto("pasos", { it.pasos }) { e, v -> e.copy(pasos = v) }
+        texto("semilla", { it.semilla }) { e, v -> e.copy(semilla = v) }
+        texto("divisionA", { it.divisionA }) { e, v -> e.copy(divisionA = v) }
+        texto("divisionB", { it.divisionB }) { e, v -> e.copy(divisionB = v) }
+        texto("muerteA", { it.muerteA }) { e, v -> e.copy(muerteA = v) }
+        texto("muerteB", { it.muerteB }) { e, v -> e.copy(muerteB = v) }
+        texto("migracion", { it.migracion }) { e, v -> e.copy(migracion = v) }
+        texto("fraccionB", { it.fraccionB }) { e, v -> e.copy(fraccionB = v) }
+        texto("radio", { it.radio }) { e, v -> e.copy(radio = v) }
+        texto("jAA", { it.jAA }) { e, v -> e.copy(jAA = v) }
+        texto("jBB", { it.jBB }) { e, v -> e.copy(jBB = v) }
+        texto("jAB", { it.jAB }) { e, v -> e.copy(jAB = v) }
+        texto("jMedio", { it.jMedio }) { e, v -> e.copy(jMedio = v) }
+        texto("temperatura", { it.temperatura }) { e, v -> e.copy(temperatura = v) }
+        texto("regla", { it.regla }) { e, v -> e.copy(regla = v) }
+        texto("densidad", { it.densidad }) { e, v -> e.copy(densidad = v) }
+    }
+
     /** Fase 23F. */
     val ORBITAL = formulario(es.rafael.calcnumerica.nativa.ui.fisica.EntradaOrbital()) {
         entero("dimension", { it.dimension }, { e, v -> e.copy(dimension = v) }) { if (it == 2) 3 else 2 }

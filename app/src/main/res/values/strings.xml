@@ -2535,8 +2535,6 @@
     <string name="pd_grafica_corte">Corte por la fila central</string>
     <string name="pd_corte_en">u(x, y) en y = %1$s</string>
     <string name="pd_instante">t = %1$s (el inicial, en gris)</string>
-    <string name="pd_reproducir">▶ Reproducir</string>
-    <string name="pd_pausa">❚❚ Pausa</string>
     <string name="pd_leyenda">Color: violeta = %1$s … amarillo = %2$s</string>
 
     <!-- Fourier y señales (fase 17F) -->
@@ -3493,4 +3491,444 @@
     <string name="sch_leyenda_psi">ψ%1$d</string>
     <string name="os_leyenda_q">q%1$d</string>
     <string name="os_leyenda_amplitud">|Q%1$d|</string>
+    <!-- Fase 24A: circuitos -->
+    <string name="mod_circuitos">Circuitos</string>
+    <string name="mod_circuitos_desc">RLC y redes lineales: continua, alterna con fasores, diagrama de Bode y transitorio con balance de energía</string>
+    <string name="metodo_circ_continua">Continua (punto de operación)</string>
+    <string name="metodo_circ_alterna">Alterna (fasores)</string>
+    <string name="metodo_circ_bode">Diagrama de Bode</string>
+    <string name="metodo_circ_transitorio">Transitorio</string>
+    <string name="ci_ayuda">Resuelve un circuito lineal de resistencias, bobinas, condensadores y fuentes por análisis nodal modificado: tensiones de nodo, corrientes y potencias en continua o en alterna, la respuesta en frecuencia (Bode) y el transitorio.</string>
+    <string name="ci_netlist">Lista de conexiones</string>
+    <string name="ci_netlist_ayuda">Un elemento por línea, «nombre nodo+ nodo− valor»: R1 1 2 1k · L1 2 3 10m · C1 3 0 1u IC=0 · V1 1 0 DC 5 AC 1 · V2 1 0 SIN(0 1 50) · I1 0 2 2m. El nodo 0 (o gnd) es la tierra; sufijos f p n u m k meg g t (M es mili, como en SPICE); «*» o «#» empiezan un comentario.</string>
+    <string name="ci_frecuencia">Frecuencia f (Hz)</string>
+    <string name="ci_frecuencia_ayuda">Vacío: la de la fuente senoidal (SIN)</string>
+    <string name="ci_entrada">Fuente de entrada</string>
+    <string name="ci_entrada_ayuda">Vacío: la primera de tensión</string>
+    <string name="ci_salida">Salida</string>
+    <string name="ci_salida_ayuda">V(nodo), V(nodo,nodo) o I(elemento)</string>
+    <string name="ci_f_min">f mínima (Hz)</string>
+    <string name="ci_f_max">f máxima (Hz)</string>
+    <string name="ci_puntos">Puntos por década</string>
+    <string name="ci_t_final">Tiempo final (s)</string>
+    <string name="ci_paso">Paso h (s)</string>
+    <string name="ci_desde_continua">Empezar en el punto de operación en continua</string>
+    <string name="ci_transitorio_ayuda">Trapecio con modelos compañeros, como SPICE. Sin marcar, empieza en reposo (condensadores descargados y bobinas sin corriente, salvo IC=) y las fuentes se conectan en t = 0. El error se estima repitiendo con h/2.</string>
+    <string name="ci_continua_ayuda">En continua una bobina es un cortocircuito y un condensador, un circuito abierto.</string>
+    <string name="ci_calcular">Calcular</string>
+    <string name="ci_campo_netlist">lista de conexiones</string>
+    <string name="ci_campo_frecuencia">frecuencia</string>
+    <string name="ci_campo_entrada">fuente de entrada</string>
+    <string name="ci_campo_salida">salida</string>
+    <string name="ci_campo_f_min">f mínima</string>
+    <string name="ci_campo_f_max">f máxima</string>
+    <string name="ci_campo_puntos">puntos por década</string>
+    <string name="ci_campo_t_final">tiempo final</string>
+    <string name="ci_campo_paso">paso h</string>
+    <string name="ci_nodos">Tensiones de nodo</string>
+    <string name="ci_elementos">Elementos</string>
+    <string name="ci_col_nodo">Nodo</string>
+    <string name="ci_col_elemento">Elemento</string>
+    <string name="ci_col_v">V (V)</string>
+    <string name="ci_col_i">I (A)</string>
+    <string name="ci_col_p">P (W)</string>
+    <string name="ci_col_q">Q (var)</string>
+    <string name="ci_col_modulo">|V| (V)</string>
+    <string name="ci_col_fase">fase (°)</string>
+    <string name="ci_col_mod_v">|V| (V)</string>
+    <string name="ci_col_mod_i">|I| (A)</string>
+    <string name="ci_col_fase_i">fase de I (°)</string>
+    <string name="ci_convenio">V e I de cada elemento van del nodo + al nodo −; en una fuente de tensión, I es la que entrega. P es la potencia que absorbe (negativa si la entrega).</string>
+    <string name="ci_convenio_alterna">Fasores de amplitud de pico con referencia coseno; P y Q son las que absorbe cada elemento (½·V·I*).</string>
+    <string name="ci_frecuencia_usada">f = %1$s Hz</string>
+    <string name="ci_impedancia">Impedancia que ve %1$s: Z = %2$s + %3$s·i Ω (|Z| = %4$s Ω, %5$s°)</string>
+    <string name="ci_potencias">Entregan las fuentes: P = %1$s W, Q = %2$s var; factor de potencia %3$s</string>
+    <string name="ci_bode_de">H = %1$s / %2$s</string>
+    <string name="ci_pico">Resonancia: f₀ = %1$s Hz (%2$s dB)</string>
+    <string name="ci_sin_pico">Sin resonancia en el barrido (el máximo está en un extremo)</string>
+    <string name="ci_cortes">Cortes a −3 dB del máximo: %1$s Hz</string>
+    <string name="ci_sin_cortes">Sin cortes a −3 dB en el barrido</string>
+    <string name="ci_q">Factor de calidad Q = %1$s</string>
+    <string name="ci_grafica_magnitud">Magnitud |H| (dB)</string>
+    <string name="ci_grafica_fase">Fase de H (°)</string>
+    <string name="ci_grafica_tensiones">Tensiones de nodo</string>
+    <string name="ci_grafica_corrientes">Corrientes</string>
+    <string name="ci_grafica_energia">Balance de energía</string>
+    <string name="ci_energia_texto">Al final: entregada por las fuentes %1$s J, disipada en las resistencias %2$s J, almacenada %3$s J. Residuo del balance: %4$s</string>
+    <string name="ci_resumen_transitorio">Pasos: %1$d; h = %2$s s</string>
+    <string name="ci_leyenda_v">V(%1$s)</string>
+    <string name="ci_leyenda_i">I(%1$s)</string>
+    <string name="ci_leyenda_fuentes">fuentes</string>
+    <string name="ci_leyenda_disipada">disipada en R</string>
+    <string name="ci_leyenda_almacenada">almacenada (ΔE)</string>
+    <string name="ci_leyenda_suma">disipada + ΔE</string>
+    <string name="ci_ej_divisor">Divisor de tensión</string>
+    <string name="ci_ej_wheatstone">Puente de Wheatstone</string>
+    <string name="ci_ej_rc">Carga RC</string>
+    <string name="ci_ej_rlc">RLC subamortiguado</string>
+    <string name="ci_ej_resonancia">Resonancia RLC (Bode)</string>
+    <string name="ci_ej_filtro">Filtro RC paso bajo</string>
+    <string name="ci_ej_alterna">RLC en alterna</string>
+    <string name="ci_inf_inicio">Inicio del transitorio</string>
+    <string name="ci_inf_reposo">En reposo</string>
+    <!-- Fase 24B: calor físico -->
+    <string name="mod_calor_fisico">Calor físico</string>
+    <string name="mod_calor_fisico_desc">Conducción en una barra con k, ρ y c, convección y radiación en los extremos, flujo de calor y balance de energía</string>
+    <string name="metodo_fis_calor_conduccion">Conducción con pérdidas (Newton en la radiación)</string>
+    <string name="ca_ayuda">Calcula la temperatura T(x, t) de una barra (o de una pared, por unidad de área) con su material, una fuente de calor interna y lo que pasa en cada extremo: temperatura fijada, flujo, aislado, convección, radiación o las dos.</string>
+    <string name="ca_forma">ρ·c·∂T/∂t = ∂/∂x(k·∂T/∂x) + q(x, t),  0 ≤ x ≤ L</string>
+    <string name="ca_materiales">Material (rellena k, ρ y c):</string>
+    <string name="ca_l">Longitud L (m)</string>
+    <string name="ca_k">k (W/m·K)</string>
+    <string name="ca_rho">ρ (kg/m³)</string>
+    <string name="ca_c">c (J/kg·K)</string>
+    <string name="ca_celsius">°C</string>
+    <string name="ca_kelvin">K</string>
+    <string name="ca_inicial">Temperatura inicial T(x, 0)</string>
+    <string name="ca_inicial_ayuda">Una expresión en x, por ejemplo 20 o if(x &lt; 0.1, 80, 20)</string>
+    <string name="ca_fuente">Fuente q(x, t) (W/m³)</string>
+    <string name="ca_fuente_ayuda">Vacío: sin fuente; puede depender de x y de t</string>
+    <string name="ca_extremo_izquierdo">Extremo izquierdo (x = 0)</string>
+    <string name="ca_extremo_derecho">Extremo derecho (x = L)</string>
+    <string name="ca_tipo_temperatura">T fijada</string>
+    <string name="ca_tipo_flujo">Flujo</string>
+    <string name="ca_tipo_aislado">Aislado</string>
+    <string name="ca_tipo_conveccion">Convección</string>
+    <string name="ca_tipo_radiacion">Radiación</string>
+    <string name="ca_tipo_ambas">Convección y radiación</string>
+    <string name="ca_temperatura">Temperatura</string>
+    <string name="ca_flujo">Flujo q (W/m²)</string>
+    <string name="ca_flujo_ayuda">Positivo si el calor entra en la barra</string>
+    <string name="ca_h">h (W/m²·K)</string>
+    <string name="ca_t_inf">T ambiente</string>
+    <string name="ca_eps">Emisividad ε</string>
+    <string name="ca_crank_nicolson">Crank–Nicolson</string>
+    <string name="ca_implicito">Implícito</string>
+    <string name="ca_t_final">Tiempo final (s)</string>
+    <string name="ca_nx">Intervalos en x</string>
+    <string name="ca_nt">Pasos de tiempo</string>
+    <string name="ca_calcular">Calcular</string>
+    <string name="ca_campo_l">longitud</string>
+    <string name="ca_campo_k">conductividad k</string>
+    <string name="ca_campo_rho">densidad ρ</string>
+    <string name="ca_campo_c">calor específico c</string>
+    <string name="ca_campo_inicial">temperatura inicial</string>
+    <string name="ca_campo_fuente">fuente</string>
+    <string name="ca_campo_izq_valor">valor del extremo izquierdo</string>
+    <string name="ca_campo_izq_h">h del extremo izquierdo</string>
+    <string name="ca_campo_izq_t_inf">T ambiente del extremo izquierdo</string>
+    <string name="ca_campo_izq_eps">emisividad del extremo izquierdo</string>
+    <string name="ca_campo_der_valor">valor del extremo derecho</string>
+    <string name="ca_campo_der_h">h del extremo derecho</string>
+    <string name="ca_campo_der_t_inf">T ambiente del extremo derecho</string>
+    <string name="ca_campo_der_eps">emisividad del extremo derecho</string>
+    <string name="ca_campo_t_final">tiempo final</string>
+    <string name="ca_campo_nx">intervalos en x</string>
+    <string name="ca_campo_nt">pasos de tiempo</string>
+    <string name="ca_resumen">α = k/(ρc) = %1$s m²/s; r = α·Δt/Δx² = %2$s; pasos: %3$d</string>
+    <string name="ca_balance">Energía almacenada ΔE = %1$s J/m²; calor entrado Q = %2$s J/m²; residuo del balance %3$s</string>
+    <string name="ca_media_final">Temperatura media al final: %1$s %2$s</string>
+    <string name="ca_unidad_c">°C</string>
+    <string name="ca_unidad_k">K</string>
+    <string name="ca_instante">t = %1$s s (la inicial, en gris)</string>
+    <string name="ca_grafica_perfil">Perfil T(x, t)</string>
+    <string name="ca_grafica_energia">Energía</string>
+    <string name="ca_grafica_flujos">Flujo que entra por los extremos</string>
+    <string name="ca_grafica_flujo_final">Flujo de calor q = −k·∂T/∂x al final</string>
+    <string name="ca_leyenda_energia">ΔE almacenada</string>
+    <string name="ca_leyenda_calor">calor entrado</string>
+    <string name="ca_leyenda_izquierda">izquierdo</string>
+    <string name="ca_leyenda_derecha">derecho</string>
+    <string name="ca_ej_barra">Barra con un extremo caliente</string>
+    <string name="ca_ej_aislada">Barra aislada</string>
+    <string name="ca_ej_enfriamiento">Enfriamiento newtoniano</string>
+    <string name="ca_ej_radiacion">Radiación</string>
+    <string name="ca_ej_fuente">Fuente interna</string>
+    <string name="ca_ej_pared">Pared de ladrillo en invierno</string>
+    <string name="ca_inf_material">k, ρ, c</string>
+    <string name="ca_inf_extremos">Extremos</string>
+    <string name="ca_inf_esquema">Esquema</string>
+    <!-- Fase 24C: crecimiento poblacional -->
+    <string name="doc_area_bio">Biología</string>
+    <string name="mod_crecimiento">Crecimiento poblacional</string>
+    <string name="mod_crecimiento_desc">Exponencial, logístico, Gompertz y Richards: simulación, ajuste a datos con intervalos y elección por AIC y BIC</string>
+    <string name="metodo_bio_crecimiento_simulacion">Simular modelos de crecimiento</string>
+    <string name="metodo_bio_crecimiento_ajuste">Ajustar y comparar modelos (AIC, BIC)</string>
+    <string name="cr_ayuda">Simula y compara modelos de crecimiento de una población o una biomasa, o los ajusta a tus datos (t, N) y elige el que mejor los explica sin sobreajustar.</string>
+    <string name="cr_modelos">Modelos:</string>
+    <string name="cr_modelo_exponencial">Exponencial</string>
+    <string name="cr_modelo_logistico">Logístico</string>
+    <string name="cr_modelo_gompertz">Gompertz</string>
+    <string name="cr_modelo_richards">Richards</string>
+    <string name="cr_formulas">N′ = rN · rN(1 − N/K) · rN·ln(K/N) · rN(1 − (N/K)^ν)</string>
+    <string name="cr_n0">N₀ (en t = 0)</string>
+    <string name="cr_r">Tasa r</string>
+    <string name="cr_k">Capacidad K</string>
+    <string name="cr_nu">Forma ν (Richards)</string>
+    <string name="cr_t_final">Tiempo final</string>
+    <string name="cr_puntos">Puntos</string>
+    <string name="cr_datos">Datos (t, N)</string>
+    <string name="cr_datos_ayuda">Una pareja por línea, con el punto decimal; los tiempos crecientes y N positivo. El origen de tiempos es el primer dato.</string>
+    <string name="cr_importar_csv">Importar CSV…</string>
+    <string name="cr_variable">O una variable</string>
+    <string name="cr_variable_ayuda">Una tabla (t, N) de la sesión; si se escribe, manda sobre los datos</string>
+    <string name="cr_nivel">Confianza (%)</string>
+    <string name="cr_calcular">Calcular</string>
+    <string name="cr_campo_modelos">modelos</string>
+    <string name="cr_campo_n0">N₀</string>
+    <string name="cr_campo_r">tasa r</string>
+    <string name="cr_campo_k">capacidad K</string>
+    <string name="cr_campo_nu">forma ν</string>
+    <string name="cr_campo_t_final">tiempo final</string>
+    <string name="cr_campo_puntos">puntos</string>
+    <string name="cr_campo_datos">datos</string>
+    <string name="cr_campo_variable">variable</string>
+    <string name="cr_campo_nivel">confianza</string>
+    <string name="cr_derivados">Resumen de cada modelo</string>
+    <string name="cr_derivados_ayuda">Duplicación: ln 2 / (tasa per cápita en N₀). Inflexión: donde dN/dt es máxima. EDO: diferencia relativa entre la fórmula y la ecuación diferencial integrada con RK45.</string>
+    <string name="cr_col_modelo">Modelo</string>
+    <string name="cr_col_final">N final</string>
+    <string name="cr_col_duplicacion">duplicación</string>
+    <string name="cr_col_inflexion_t">inflexión t</string>
+    <string name="cr_col_inflexion_n">inflexión N</string>
+    <string name="cr_col_edo">EDO</string>
+    <string name="cr_col_peso">peso</string>
+    <string name="cr_mejor">El que mejor explica los datos (menor AICc): %1$s</string>
+    <string name="cr_parametros">Parámetros con su intervalo al %1$s %%</string>
+    <string name="cr_comparacion">Comparación de modelos</string>
+    <string name="cr_comparacion_ayuda">AIC y AICc premian el ajuste y penalizan los parámetros; ΔAICc &lt; 2 es un empate práctico. El peso es la probabilidad relativa de cada modelo (Akaike).</string>
+    <string name="cr_grafica_curvas">N(t)</string>
+    <string name="cr_grafica_tasa">Tasa dN/dt</string>
+    <string name="cr_grafica_ajuste">Datos y modelos ajustados (el mejor, continuo)</string>
+    <string name="cr_grafica_residuos">Residuos del mejor modelo</string>
+    <string name="cr_ej_simulacion">K = 10, r = 2, N₀ = 1</string>
+    <string name="cr_ej_levadura">Levadura (Pearl, 1927)</string>
+    <string name="cr_ej_fase_inicial">Solo la fase inicial</string>
+    <string name="cr_ej_declive">Declive</string>
+    <string name="cr_inf_modelos">Modelos</string>
+    <string name="cr_inf_parametros">N₀, r, K, ν</string>
+    <!-- Fase 24E: ecología -->
+    <string name="mod_ecologia">Ecología</string>
+    <string name="mod_ecologia_desc">Depredador y presa, competencia y mutualismo: series, periodo, invariante, plano de fases y barrido de parámetros</string>
+    <string name="metodo_bio_ecologia">Simular dos especies</string>
+    <string name="metodo_bio_ecologia_barrido">Barrido de un parámetro</string>
+    <string name="ec_ayuda">Dos especies que interactúan: cómo cambian sus poblaciones, si oscilan y con qué periodo, sus equilibrios y su estabilidad, y cómo responde todo a un parámetro.</string>
+    <string name="ec_lotka_volterra">Lotka–Volterra</string>
+    <string name="ec_presa_logistica">Presa logística</string>
+    <string name="ec_holling">Holling II</string>
+    <string name="ec_competencia">Competencia</string>
+    <string name="ec_mutualismo">Mutualismo</string>
+    <string name="ec_escrito">Escrito</string>
+    <string name="ec_formula_lv">x′ = αx − βxy,  y′ = δxy − γy  (x presa, y depredador)</string>
+    <string name="ec_formula_presa">x′ = αx(1 − x/K) − βxy,  y′ = δxy − γy</string>
+    <string name="ec_formula_holling">x′ = rx(1 − x/K) − axy/(1 + ahx),  y′ = e·axy/(1 + ahx) − my</string>
+    <string name="ec_formula_competencia">x′ = r1·x(1 − (x + a12·y)/K1),  y′ = r2·y(1 − (y + a21·x)/K2)</string>
+    <string name="ec_formula_mutualismo">x′ = r1·x(1 − x/K1 + b12·y/K1),  y′ = r2·y(1 − y/K2 + b21·x/K2)</string>
+    <string name="ec_ecuaciones">Ecuaciones</string>
+    <string name="ec_ecuaciones_ayuda">Una por especie: x\' = x - 0.5*x*y, y\' = 0.25*x*y - 0.75*y</string>
+    <string name="ec_parametros">Parámetros</string>
+    <string name="ec_x0">Poblaciones iniciales</string>
+    <string name="ec_t1">Tiempo final</string>
+    <string name="ec_parametro_barrido">Parámetro que se barre</string>
+    <string name="ec_puntos">Puntos</string>
+    <string name="ec_desde">Desde</string>
+    <string name="ec_hasta">Hasta</string>
+    <string name="ec_medida_final_x">x final</string>
+    <string name="ec_medida_final_y">y final</string>
+    <string name="ec_medida_maximo_x">máximo de x</string>
+    <string name="ec_medida_periodo">periodo</string>
+    <string name="ec_barrido_ayuda">Cada valor del parámetro es una simulación completa; en Lotka–Volterra, con las poblaciones iniciales vacías se parte del equilibrio desplazado un 0,1 % (órbitas pequeñas).</string>
+    <string name="ec_calcular">Calcular</string>
+    <string name="ec_campo_parametros">parámetros</string>
+    <string name="ec_campo_ecuaciones">ecuaciones</string>
+    <string name="ec_campo_x0">poblaciones iniciales</string>
+    <string name="ec_campo_t1">tiempo final</string>
+    <string name="ec_campo_parametro_barrido">parámetro que se barre</string>
+    <string name="ec_campo_desde">desde</string>
+    <string name="ec_campo_hasta">hasta</string>
+    <string name="ec_campo_puntos">puntos</string>
+    <string name="ec_ecuaciones_resultado">Ecuaciones del modelo</string>
+    <string name="ec_sin_periodo">Sin oscilaciones completas de la primera especie en el intervalo</string>
+    <string name="ec_periodica">Órbita periódica: periodo %1$s</string>
+    <string name="ec_oscila">Oscila con periodo medio %1$s, con amplitud que cambia (se amortigua o crece)</string>
+    <string name="ec_invariante">Invariante V = δx − γ·ln x + βy − α·ln y: deriva relativa %1$s</string>
+    <string name="ec_final">Al final: %1$s</string>
+    <string name="ec_grafica_series">Poblaciones</string>
+    <string name="ec_grafica_fases">Plano de fases</string>
+    <string name="ec_grafica_invariante">Deriva del invariante V − V₀</string>
+    <string name="ec_grafica_barrido">Barrido del parámetro</string>
+    <string name="ec_tabla_barrido">Valores del barrido</string>
+    <string name="ec_leyenda_trayectoria">— trayectoria</string>
+    <string name="ec_ej_lotka_volterra">Lotka–Volterra</string>
+    <string name="ec_ej_presa_logistica">La presa logística se estabiliza</string>
+    <string name="ec_ej_enriquecimiento">Paradoja del enriquecimiento</string>
+    <string name="ec_ej_coexistencia">Competencia: coexistencia</string>
+    <string name="ec_ej_exclusion">Competencia: exclusión</string>
+    <string name="ec_ej_mutualismo">Mutualismo</string>
+    <string name="ec_ej_barrido">Periodo frente a γ</string>
+    <string name="ec_inf_modelo">Modelo</string>
+    <string name="ec_inf_medida">Medida</string>
+    <!-- Fase 24D: motor de reacciones -->
+    <string name="metodo_reac_gillespie">Estocástico exacto (Gillespie)</string>
+    <string name="metodo_reac_tau_leaping">Estocástico aproximado (tau-leaping)</string>
+    <!-- Fase 24F: epidemias -->
+    <string name="mod_epidemias">Epidemias</string>
+    <string name="mod_epidemias_desc">SIR, SEIR y variantes: curvas, pico, tamaño final, R₀ y Rₜ, intervenciones, sensibilidad y versión estocástica</string>
+    <string name="metodo_bio_epidemia">Modelo determinista</string>
+    <string name="metodo_bio_epidemia_barrido">Barrido de un parámetro</string>
+    <string name="ep_aviso">Modelo didáctico con hipótesis simplificadas: no es una herramienta clínica ni de predicción.</string>
+    <string name="ep_ayuda">Cómo se propaga una infección en una población dividida en compartimentos (susceptibles, expuestos, infectados, recuperados, fallecidos): el pico, cuántos se infectan en total y el efecto de reducir los contactos.</string>
+    <string name="ep_sir">SIR</string>
+    <string name="ep_sis">SIS</string>
+    <string name="ep_sirs">SIRS</string>
+    <string name="ep_seir">SEIR</string>
+    <string name="ep_sird">SIRD</string>
+    <string name="ep_escrito">Reacciones</string>
+    <string name="ep_reacciones">Reacciones</string>
+    <string name="ep_reacciones_ayuda">Una por línea, «reactivos -> productos : velocidad»; por ejemplo S + I -> 2 I : b*S*I/1000. Si la velocidad no contiene ningún compartimento, es la constante de acción de masas.</string>
+    <string name="ep_vital">Con nacimientos y muertes (μ)</string>
+    <string name="ep_parametros">Parámetros</string>
+    <string name="ep_parametros_ayuda">β contagio, γ recuperación, σ = 1/latencia (SEIR), ω pérdida de inmunidad (SIRS), α mortalidad de la enfermedad (SIRD), μ natalidad = mortalidad natural</string>
+    <string name="ep_n">Población N</string>
+    <string name="ep_t1">Tiempo final</string>
+    <string name="ep_iniciales">Cantidades iniciales</string>
+    <string name="ep_iniciales_ayuda">Una por compartimento, en el orden del modelo (S, E, I, R, D); deben sumar N</string>
+    <string name="ep_intervenciones">Intervenciones</string>
+    <string name="ep_intervenciones_ayuda">Una por línea: «desde, hasta, factor»; β se multiplica por el factor en ese intervalo (por ejemplo 30, 60, 0.3)</string>
+    <string name="ep_realizaciones">Realizaciones</string>
+    <string name="ep_semilla">Semilla</string>
+    <string name="ep_estocastico_ayuda">Cada realización es una epidemia con individuos enteros y azar: con pocos infectados al principio el brote puede apagarse solo. La misma semilla da las mismas realizaciones.</string>
+    <string name="ep_parametro_barrido">Parámetro que se barre</string>
+    <string name="ep_puntos">Puntos</string>
+    <string name="ep_desde">Desde</string>
+    <string name="ep_hasta">Hasta</string>
+    <string name="ep_medida_pico">pico de I</string>
+    <string name="ep_medida_t_pico">instante del pico</string>
+    <string name="ep_medida_tamano">tamaño final</string>
+    <string name="ep_calcular">Calcular</string>
+    <string name="ep_campo_parametros">parámetros</string>
+    <string name="ep_campo_n">población N</string>
+    <string name="ep_campo_iniciales">cantidades iniciales</string>
+    <string name="ep_campo_intervenciones">intervenciones</string>
+    <string name="ep_campo_reacciones">reacciones</string>
+    <string name="ep_campo_t1">tiempo final</string>
+    <string name="ep_campo_realizaciones">realizaciones</string>
+    <string name="ep_campo_semilla">semilla</string>
+    <string name="ep_campo_parametro_barrido">parámetro que se barre</string>
+    <string name="ep_campo_desde">desde</string>
+    <string name="ep_campo_hasta">hasta</string>
+    <string name="ep_campo_puntos">puntos</string>
+    <string name="ep_r0_sir">β/(γ + μ)</string>
+    <string name="ep_r0_seir">βσ/((σ + μ)(γ + μ))</string>
+    <string name="ep_r0_sird">β/(γ + α + μ)</string>
+    <string name="ep_r0">R₀ = %1$s = %2$s (población homogénea, todos susceptibles al principio; μ = 0 sin nacimientos)</string>
+    <string name="ep_pico">Pico: %1$s infectados en t = %2$s</string>
+    <string name="ep_sin_pico">Sin pico: los infectados no crecen desde el principio (o siguen creciendo al final)</string>
+    <string name="ep_tamano">Al final ha dejado de ser susceptible el %1$s %% de la población</string>
+    <string name="ep_tamano_teorico">Tamaño final: %1$s %% (Kermack–McKendrick: %2$s %%)</string>
+    <string name="ep_ecuaciones">Ecuaciones del modelo</string>
+    <string name="ep_extinguidas">Realizaciones con I = 0 al final: %1$s %%</string>
+    <string name="ep_sin_brote">Sin brote grande: %1$s %%; en los brotes, tamaño final medio %2$s %%</string>
+    <string name="ep_bandas">La línea gruesa es la media; la banda, del 5 %% al 95 %% de las realizaciones; las finas, las cinco primeras.</string>
+    <string name="ep_grafica_principal">Compartimentos</string>
+    <string name="ep_grafica_incidencia">Incidencia (nuevas infecciones por unidad de tiempo)</string>
+    <string name="ep_grafica_rt">Número reproductivo efectivo Rₜ</string>
+    <string name="ep_grafica_susceptibles">Susceptibles</string>
+    <string name="ep_grafica_barrido">Barrido del parámetro</string>
+    <string name="ep_tabla_barrido">Valores del barrido</string>
+    <string name="ep_rt_ayuda">Rₜ = R₀ × factor × S/N: la epidemia crece mientras Rₜ &gt; 1</string>
+    <string name="ep_ej_sir">SIR (R₀ = 3)</string>
+    <string name="ep_ej_subcritico">R₀ &lt; 1</string>
+    <string name="ep_ej_confinamiento">Confinamiento temporal</string>
+    <string name="ep_ej_seir_endemico">SEIR endémico</string>
+    <string name="ep_ej_sird">SIRD</string>
+    <string name="ep_ej_brote_menor">¿Se apaga solo? (estocástico)</string>
+    <string name="ep_ej_barrido">Pico frente a β</string>
+    <string name="ep_inf_modelo">Modelo</string>
+    <!-- Fases 24G y 24H: autómatas y tejidos -->
+    <string name="mod_tejido">Autómatas y tejidos</string>
+    <string name="mod_tejido_desc">Células en una rejilla que se dividen, mueren y migran según su adhesión; y autómatas como el juego de la vida, animados</string>
+    <string name="metodo_bio_tejido">Tejido (proliferación, muerte y adhesión)</string>
+    <string name="metodo_rejilla_automata">Autómata B/S (juego de la vida)</string>
+    <string name="te_ayuda">Una rejilla de casillas, cada una vacía o con una célula de tipo A o B (o viva o muerta en un autómata), que cambia paso a paso según reglas locales y azar con semilla. Se anima con el reproductor.</string>
+    <string name="te_filas">Filas</string>
+    <string name="te_columnas">Columnas</string>
+    <string name="te_barridos">Barridos</string>
+    <string name="te_generaciones">Generaciones</string>
+    <string name="te_semilla">Semilla</string>
+    <string name="te_periodico">Bordes periódicos (toro)</string>
+    <string name="te_regla">Regla B/S</string>
+    <string name="te_regla_ayuda">B3/S23 es el juego de la vida: nace con 3 vecinas vivas, sobrevive con 2 o 3</string>
+    <string name="te_densidad">Densidad inicial</string>
+    <string name="te_patron_aleatorio">Al azar</string>
+    <string name="te_patron_planeador">Planeador</string>
+    <string name="te_patron_parpadeador">Parpadeador</string>
+    <string name="te_patron_r_pentomino">R-pentominó</string>
+    <string name="te_von_neumann">Vecindad de von Neumann (4 vecinas)</string>
+    <string name="te_tejido_ayuda">En cada barrido cada casilla se elige una vez de media; una célula muere, se divide hacia una vecina libre (si no hay sitio, no se divide) o migra, con esas probabilidades.</string>
+    <string name="te_division_a">División A</string>
+    <string name="te_division_b">División B</string>
+    <string name="te_muerte_a">Muerte A</string>
+    <string name="te_muerte_b">Muerte B</string>
+    <string name="te_migracion">Migración</string>
+    <string name="te_fraccion_b">Fracción de B</string>
+    <string name="te_radio">Radio inicial</string>
+    <string name="te_adhesion_ayuda">Energías de contacto J (cuanto más alta, menos le gusta ese contacto) y temperatura: un movimiento que sube la energía ΔE se acepta con probabilidad e^(−ΔE/T).</string>
+    <string name="te_j_aa">J A–A</string>
+    <string name="te_j_bb">J B–B</string>
+    <string name="te_j_ab">J A–B</string>
+    <string name="te_j_medio">J con el medio</string>
+    <string name="te_temperatura">Temperatura T</string>
+    <string name="te_calcular">Calcular</string>
+    <string name="te_campo_filas">filas</string>
+    <string name="te_campo_columnas">columnas</string>
+    <string name="te_campo_pasos">pasos</string>
+    <string name="te_campo_semilla">semilla</string>
+    <string name="te_campo_division_a">división de A</string>
+    <string name="te_campo_division_b">división de B</string>
+    <string name="te_campo_muerte_a">muerte de A</string>
+    <string name="te_campo_muerte_b">muerte de B</string>
+    <string name="te_campo_migracion">migración</string>
+    <string name="te_campo_fraccion_b">fracción de B</string>
+    <string name="te_campo_radio">radio inicial</string>
+    <string name="te_campo_j_aa">J A–A</string>
+    <string name="te_campo_j_bb">J B–B</string>
+    <string name="te_campo_j_ab">J A–B</string>
+    <string name="te_campo_j_medio">J con el medio</string>
+    <string name="te_campo_temperatura">temperatura</string>
+    <string name="te_campo_regla">regla</string>
+    <string name="te_campo_densidad">densidad inicial</string>
+    <string name="te_grafica_rejilla">Rejilla</string>
+    <string name="te_instante_barrido">Barrido %1$d · células: %2$d</string>
+    <string name="te_instante_generacion">Generación %1$d · vivas: %2$d</string>
+    <string name="te_grafica_recuentos">Recuentos por estado</string>
+    <string name="te_grafica_crecimiento">Crecimiento</string>
+    <string name="te_grafica_forma">Compacidad y mezcla</string>
+    <string name="te_grafica_grupos">Tamaños de los grupos al final</string>
+    <string name="te_col_paso">paso</string>
+    <string name="te_col_estado">estado %1$d</string>
+    <string name="te_leyenda_a">tipo A</string>
+    <string name="te_leyenda_b">tipo B</string>
+    <string name="te_leyenda_area">células</string>
+    <string name="te_leyenda_nacimientos">nacimientos</string>
+    <string name="te_leyenda_muertes">muertes</string>
+    <string name="te_leyenda_compacidad">compacidad 4πA/P²</string>
+    <string name="te_leyenda_mezcla">mezcla (vecinas de distinto tipo)</string>
+    <string name="te_resumen">Células: de %1$d a %2$d (nacimientos %3$d, muertes %4$d); compacidad %5$s; grupos: %6$d</string>
+    <string name="te_mezcla">Índice de mezcla: de %1$s a %2$s</string>
+    <string name="te_ej_crecimiento">Crecimiento compacto (Eden)</string>
+    <string name="te_ej_equilibrio">Proliferación y muerte</string>
+    <string name="te_ej_competencia">Dos tipos que compiten</string>
+    <string name="te_ej_clasificacion">Clasificación por adhesión</string>
+    <string name="te_ej_vida">Juego de la vida</string>
+    <string name="te_ej_planeador">Planeador</string>
+    <string name="te_ej_r_pentomino">R-pentominó</string>
+    <string name="te_inf_tasas">División, muerte y migración</string>
+    <string name="te_inf_energias">J (AA, BB, AB, medio) y T</string>
+    <!-- Fase 24G (adelantado en la 24B): el reproductor común -->
+    <string name="rep_reproducir">▶ Reproducir</string>
+    <string name="rep_pausa">❚❚ Pausa</string>
+    <string name="rep_paso">Paso</string>
+    <string name="rep_velocidad">×%1$s</string>
+    <string name="rep_exportar_png">Guardar el fotograma (PNG)</string>
 </resources>

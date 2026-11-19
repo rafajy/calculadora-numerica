@@ -4,7 +4,7 @@ package es.rafael.calcnumerica.core.common
 enum class Nivel { SIMPLE, INTERMEDIO, AVANZADO }
 
 /** Un paquete de algoritmos de `:core` (CLAUDE.md). */
-enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS, POLY, STATS, SERIES, APPROX, SIGNAL, PDE, PHYSICS, FEM }
+enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS, POLY, STATS, SERIES, APPROX, SIGNAL, PDE, PHYSICS, FEM, BIO }
 
 /** Parámetros que un formulario puede habilitar o deshabilitar según el método (SPEC §6). */
 enum class ParametroId {
@@ -734,6 +734,56 @@ enum class MetodoId(
 
     /** Gravitación de N cuerpos con Verlet, Yoshida o RK45, colisiones y ápsides, energía y momento angular (fase 23F). */
     FIS_N_CUERPOS(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    // ---------- circuitos (fase 24A) ----------
+    /** Punto de operación en continua de un circuito lineal por análisis nodal modificado (L en cortocircuito, C abierto). */
+    CIRC_CONTINUA(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    /** Régimen senoidal permanente por fasores complejos (análisis nodal modificado), impedancia y potencias (fase 24A). */
+    CIRC_ALTERNA(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    /** Diagrama de Bode de una salida respecto a una fuente: barrido logarítmico, resonancia, banda a −3 dB y Q (fase 24A). */
+    CIRC_BODE(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    /** Transitorio con los modelos compañeros del trapecio, punto inicial consistente y balance de energía (fase 24A). */
+    CIRC_TRANSITORIO(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    // ---------- calor físico (fase 24B) ----------
+    /** Conducción del calor en una barra con k, ρ y c, convección y radiación (Newton por paso) y balance de energía (fase 24B). */
+    FIS_CALOR_CONDUCCION(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    // ---------- biología (fase 24) ----------
+    /** Simulación de los modelos exponencial, logístico, de Gompertz y de Richards, con su EDO de contraste (fase 24C). */
+    BIO_CRECIMIENTO_SIMULACION(Area.BIO, Nivel.INTERMEDIO),
+
+    /** Ajuste de los modelos de crecimiento por Levenberg–Marquardt con parámetros positivos y selección por AIC/AICc/BIC (fase 24C). */
+    BIO_CRECIMIENTO_AJUSTE(Area.BIO, Nivel.INTERMEDIO),
+
+    /** Dos especies (Lotka–Volterra, Holling II, competencia, mutualismo): series, periodo, invariante y plano de fases (fase 24E). */
+    BIO_ECOLOGIA(Area.BIO, Nivel.INTERMEDIO),
+
+    /** Barrido de un parámetro de un modelo ecológico: población final, máximo o periodo con su sensibilidad (fase 24E). */
+    BIO_ECOLOGIA_BARRIDO(Area.BIO, Nivel.INTERMEDIO),
+
+    /** SIR, SIS, SIRS, SEIR, SIRD o reacciones escritas: curvas, incidencia, pico, tamaño final, R₀ y Rₜ (fase 24F). */
+    BIO_EPIDEMIA(Area.BIO, Nivel.INTERMEDIO),
+
+    /** Barrido de un parámetro epidemiológico: pico, instante del pico o tamaño final, con su sensibilidad (fase 24F). */
+    BIO_EPIDEMIA_BARRIDO(Area.BIO, Nivel.INTERMEDIO),
+
+    // ---------- rejillas y tejidos (fases 24G y 24H) ----------
+    /** Autómata celular en una rejilla (reglas B/S de tipo «vida», síncrono o aleatorio con semilla) (fase 24G). */
+    REJILLA_AUTOMATA(Area.BIO, Nivel.AVANZADO),
+
+    /** Tejido en una rejilla: división con inhibición por contacto, muerte y migración por adhesión diferencial (fase 24H). */
+    BIO_TEJIDO(Area.BIO, Nivel.AVANZADO),
+
+    // ---------- motor de reacciones (fase 24D) ----------
+    /** Simulación estocástica exacta de una red de reacciones: Gillespie directo (SSA) con varias realizaciones y bandas (fase 24D). */
+    REAC_GILLESPIE(Area.ODE, Nivel.INTERMEDIO),
+
+    /** Simulación estocástica aproximada por tau-leaping con la elección de τ de Cao, Gillespie y Petzold (fase 24D). */
+    REAC_TAU_LEAPING(Area.ODE, Nivel.AVANZADO),
 
     // ---------- mallas y elementos finitos (fase 23G y 23H) ----------
     /** Malla de calidad de un polígono con agujeros: Delaunay de Bowyer–Watson, lados recuperados y refinamiento de Ruppert (fase 23G). */

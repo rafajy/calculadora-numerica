@@ -3641,6 +3641,397 @@ Ocho subfases en el orden del fichero: un único motor de autovalores generaliza
 4. **Unidades del electrón (nm, eV)** en Schrödinger en lugar del SI puro, y G como número en N cuerpos.
 5. **El valor de cada autovalor es el de la malla N**, con el extrapolado aparte (no se da el extrapolado como resultado).
 
+## Fase 24 · Bloque D: física y biología (F12, F13, B01, T6, B02, B03, T7, B15)
+Ocho subfases en el orden del fichero: circuitos y calor físico (independientes), crecimiento poblacional, el motor de reacciones (T6) para ecología y epidemias, y las rejillas con su reproductor (T7) para la morfogénesis. Son unas 35–45 h de programación, más la verificación desde cero (unos 90 minutos).
+
+**Paquetes nuevos de `:core`** (lógica pura, sin bibliotecas; necesitan tu visto bueno, como los de las fases 17, 19, 22 y 23): `reactions` (T6), `grid` (T7) y `bio` (B01, B02, B03, B15). Los circuitos y el calor físico van en `physics` (fase 23). Lo tomo por dado al pedirme «la fase 24 completa»; si no te vale, se cambia aquí.
+
+**Lo que ya existe** (instrucción 7 del fichero):
+- La EDP del calor con el método θ y Robin lineal (17G, 18C): F13 reutiliza su discretización (punto fantasma, Thomas), pero necesita k, ρ y c físicos, la radiación (Robin no lineal) y el balance de energía, que no existen.
+- Levenberg–Marquardt con errores estándar y los cuantiles t (9B): B01 solo añade los modelos, el cambio de variable para el signo y AIC/BIC.
+- El plano de fases con equilibrios, nulclinas y su clasificación (19I) y el barrido de sensibilidad (13B): B02 y B03 los usan sin repetirlos.
+- RK45, los implícitos y los eventos (10A/10B), el `Rng` con semilla (19F) y el núcleo exacto de Gauss–Jordan (PM07): T6 los usa.
+- La animación del perfil de la EDP (17G) y la primitiva `Rejilla` de `PlotScene`: T7 convierte la animación en un reproductor común.
+- No hay análisis de circuitos ni diagrama de Bode: F12 es nueva entera (el Bode, reutilizable para PM11).
+
+### [x] 24A · F12 · Circuitos eléctricos: RLC y redes lineales (6-8 h) — hecha el 2026-11-19
+- **Núcleo:** `physics/Circuitos.kt` y `plot/GraficosBode.kt`.
+  - **Lista de conexiones** al estilo SPICE, un elemento por línea: `R1 1 2 1k`, `L1 2 3 10m`, `C1 3 0 1u`, `V1 1 0 DC 5 AC 1`, `V2 1 0 SIN(0 1 50)`, `I1 0 2 2m`; nodo 0 = tierra; sufijos f p n u (µ) m k meg g t.
+  - **Análisis nodal modificado (MNA):** tensiones de nodo + corrientes de fuentes de tensión y bobinas.
+    - Continua: L en cortocircuito, C abierto.
+    - Alterna: fasores complejos (amplitud de pico) a la frecuencia f; impedancia vista por la fuente, potencias P, Q, S y factor de potencia.
+    - Bode: |H| en dB y fase de una salida (V(n), V(a,b) o I(elemento)) respecto a una fuente de entrada de amplitud 1, en barrido logarítmico; pico de resonancia, banda a −3 dB y Q.
+    - Transitorio: modelos compañeros del trapecio (como SPICE), con punto inicial consistente (C como fuente de tensión, L como fuente de corriente en t = 0⁺); respuesta al escalón desde reposo o con condiciones iniciales `IC=`; error estimado repitiendo con h/2.
+  - **Balance de energía** del transitorio: trabajo de las fuentes = disipado en R + variación de ½Li² + ½Cv².
+- **Pruebas:**
+  - divisor y puente de Wheatstone en continua (analíticos);
+  - RC: v_C = V(1 − e^(−t/RC)); RL: i = (V/R)(1 − e^(−Rt/L));
+  - RLC serie: ω₀ = 1/√(LC) en el pico del Bode, Q = (1/R)√(L/C), Z(ω) = R + i(ωL − 1/(ωC)); respuesta subamortiguada analítica;
+  - balance de energía a la tolerancia del paso; orden 2 del trapecio;
+  - errores tipados: nodo flotante o sin camino a tierra (matriz singular), lazo de fuentes de tensión, valor no positivo, línea ilegible con su número;
+  - escala 1e-8 y 1e8 en las impedancias.
+- **APK:** módulo «Circuitos» (Intermedio) con cuatro análisis (Continua, Alterna, Bode, Transitorio) y ejemplos.
+
+**Resultado de la 24A**
+- Verificado: una sola verificación desde cero de la 24A a la 24H: JVM `:core` 2489 + `:app` 628 pruebas, lint sin avisos (la primera pasada falló en lint por dos textos sin uso de la animación antigua de la EDP, que se quitaron); dispositivo 462 en API 37 y 462 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 10,6 s (API 37) y 9,9 s (API 24)
+- **Núcleo** (`physics/Circuitos.kt`), por análisis nodal modificado con una corriente de rama por cada L, C y V, de modo que el mismo sistema sirve en los cuatro análisis cambiando solo la ecuación de rama. El sistema complejo se equilibra por filas y columnas y se resuelve por LU con pivoteo.
+  - **Lectura** al estilo SPICE: sufijos (también «meg» y «µ»), unidades ignoradas («10uF», «1kΩ»), nodos con nombre, comentarios, `DC`/`AC amplitud [fase]`/`SIN(offset amplitud f [fase])` e `IC=`; cada error dice su línea.
+  - **Estructura antes de resolver**, con mensajes que dicen qué falla: un nodo sin camino a tierra, un nodo que solo unen condensadores (en continua), y un lazo de fuentes de tensión, de bobinas (en continua) o de condensadores (en t = 0⁺).
+  - **Continua** con el balance de potencias (Tellegen) como comprobación.
+  - **Alterna**: fasores de amplitud de pico; impedancia que ve la primera fuente activa (las demás anuladas); P, Q y factor de potencia.
+  - **Bode** de V(n), V(a,b) o I(elemento) respecto a una fuente: el pico se afina donde d|H|²/dω = 0, con la derivada EXACTA del sistema (dx/dω = −A⁻¹·(dA/dω)·x); los cortes, por bisección sobre |H|; Q = f₀/(f₂ − f₁).
+  - **Transitorio**: modelos compañeros del trapecio, punto inicial consistente en t = 0⁺ (desde el reposo o desde la continua; IC= manda); error estimado repitiendo con h/2. El balance de energía con los valores medios del paso se cierra a la precisión de máquina (Tellegen y el trapecio).
+- **Probado** (16 pruebas de núcleo, más la de las gráficas):
+  - divisor; Wheatstone 126/17 y 116/17;
+  - Z(ω) = R + i(ωL − 1/(ωC)), P = ½|I|²R, Q = ½|I|²X, factor de potencia R/|Z|;
+  - en el RLC: f₀ a 1e-9, Q = (1/R)√(L/C), f₂ − f₁ = R/(2πL) y f₀ = √(f₁f₂);
+  - el filtro RC: −3,0103 dB y −45° en f_c;
+  - RC, RL, descarga con IC y RLC subamortiguado frente a sus fórmulas;
+  - la energía disipada al cargar un condensador, ½CV²(1 − e^(−2t/τ));
+  - orden 2 del trapecio (razón 3,7–4,3);
+  - la amplitud estacionaria de una senoidal igual al fasor;
+  - los errores tipados;
+  - la escala de las impedancias (1e-8, 1e8).
+- **Gráficas** (`plot/GraficosCircuitos.kt`): `GraficosBode` (magnitud y fase en escala logarítmica, con pico y cortes) queda **reutilizable para PM11**; tensiones, corrientes y energía del transitorio.
+- **En la app**:
+  - módulo «Circuitos» (Intermedio) con los cuatro análisis y 7 ejemplos (divisor, Wheatstone, carga RC, RLC subamortiguado, resonancia RLC, filtro RC y RLC en alterna);
+  - tablas de nodos y de elementos; Bode con f₀, cortes y Q; transitorio con las tres gráficas y el balance;
+  - las frecuencias y los tiempos admiten sufijos («5m», «1k») o expresiones;
+  - 4 fichas con ejemplo ejecutable (Wheatstone; RC en su corte, 0,5 − 0,5i; los cortes del RLC frente a la fórmula cerrada; un paso del trapecio con h = τ, 2/3).
+
+**Decisiones y desviaciones de la 24A**
+1. **Convenio SPICE en los sufijos**: «M» es mili y «F» femto (se avisa al leerlos); mega es «meg».
+2. **Signos**: la corriente de cada elemento va del nodo + al − por dentro de él; la de una fuente de tensión es la que ENTREGA por su terminal +; la potencia de la tabla es la absorbida (negativa en una fuente que entrega).
+3. **Fasores de amplitud de pico** con referencia coseno: S = ½·V·I*. Una fuente SIN sin parte AC actúa en alterna a su propia frecuencia como amplitud∠(fase − 90°); a otra frecuencia se toma como nula, con aviso.
+4. **Sin elementos no lineales ni fuentes dependientes** (el fichero pide RLC y redes lineales); el transitorio solo con el trapecio, que puede oscilar si h ≫ RC (A-estable, no L-estable).
+5. **«Unidades (17H)»**: los valores se escriben con sufijos SPICE, que es lo que se usa en circuitos; las frecuencias y los tiempos del formulario admiten además expresiones de la calculadora.
+
+### [x] 24B · F13 · Transferencia de calor física y radiación (4-5 h) — hecha el 2026-11-19
+- **Núcleo:** `physics/CalorFisico.kt`.
+  - ρc·T_t = (k·T_x)_x + q(x, t) en [0, L], con k, ρ y c constantes (α = k/(ρc)) y materiales de ejemplo.
+  - En cada extremo: temperatura fija, flujo impuesto, aislado, convección h(T − T∞), radiación εσ(T⁴ − T∞⁴), o convección + radiación.
+  - Malla de nodos con medias celdas en los extremos (la misma δ² con punto fantasma de la 17G) y método θ (implícito o Crank–Nicolson); la radiación por Newton en cada paso (tridiagonal en cada iteración).
+  - Temperaturas en °C o K (la radiación usa siempre kelvin).
+  - Resultados: T(x, t), flujo q = −k·∂T/∂x, energía almacenada E(t) = ∫ρc(T − T_ref)dx, balance E(t) − E(0) = ∫(flujos de los extremos + fuente)dt, y su residuo.
+- **Pruebas:**
+  - barra aislada sin fuente: energía constante (a la precisión de máquina; el esquema es conservativo);
+  - estado estacionario con temperaturas fijas (lineal) y con convección (fórmula cerrada);
+  - enfriamiento newtoniano con Biot pequeño: T media ∝ e^(−2h·t/(ρcL));
+  - radiación estacionaria: k(T₀ − T_L)/L = εσ(T_L⁴ − T∞⁴), con T_L hallada por bisección independiente;
+  - escala 1e-8 y 1e8 en L y en el tiempo; errores tipados (k, ρ o c no positivos, ε fuera de [0, 1], T absoluta negativa).
+- **APK:** módulo «Calor físico» (Intermedio) con material, fronteras por extremo, animación del perfil y energía.
+
+**Resultado de la 24B**
+- Verificado: una sola verificación desde cero de la 24A a la 24H: JVM `:core` 2489 + `:app` 628 pruebas, lint sin avisos (la primera pasada falló en lint por dos textos sin uso de la animación antigua de la EDP, que se quitaron); dispositivo 462 en API 37 y 462 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 10,6 s (API 37) y 9,9 s (API 24)
+- **Núcleo** (`physics/CalorFisico.kt`):
+  - volúmenes finitos centrados en los nodos, con medias celdas en los extremos (la δ² con punto fantasma de la 17G) y el método θ (implícito o Crank–Nicolson);
+  - en cada extremo, temperatura fija, flujo, aislado, convección, radiación o convección + radiación;
+  - la radiación εσ(T∞⁴ − T⁴), con temperaturas absolutas (°C o K a elegir), por **Newton en cada paso** con jacobiano tridiagonal (Thomas); sin radiación, un solo sistema lineal;
+  - el flujo de cada extremo se acumula con los mismos pesos θ del esquema; si el extremo tiene la temperatura fijada, su flujo sale del balance de su media celda. Así **ΔE = Q a la precisión de máquina**.
+  - 8 materiales de Incropera (cobre, aluminio, acero, inoxidable, vidrio, ladrillo, madera y agua);
+  - error estimado con una malla el doble de fina.
+- **Probado** (9 pruebas, más la de las gráficas):
+  - barra aislada sin fuente: ΔE = 0 con los dos esquemas, y tiende a uniforme;
+  - estacionarios exactos: lineal con temperaturas fijas (flujo k·ΔT/L en todos los nodos), con convección y con fuente uniforme;
+  - enfriamiento newtoniano con Bi = 1,25e-4 (la media frente a e^(−2ht/(ρcL)));
+  - radiación estacionaria frente a T_L hallada por bisección independiente, en kelvin y en °C, y la suma de convección y radiación;
+  - el modo senoidal e^(−απ²t/L²) con L escalado a 1e-8 y 1e8;
+  - flujo impuesto (ΔE = q·t);
+  - los errores tipados: k, ρ o c no positivos, ε fuera de [0, 1], cero absoluto, h negativo.
+- **Reproductor común** (`ui/componentes/Reproductor.kt`, adelantado de la 24G): ▶/pausa, paso, velocidad ×0,5 a ×4 y deslizador.
+- **En la app**:
+  - módulo «Calor físico» (Intermedio): materiales que rellenan k, ρ y c; °C o K; T(x, 0) y q(x, t) como expresiones; los dos extremos con sus seis tipos;
+  - Crank–Nicolson o implícito;
+  - perfil animado con el reproductor, ΔE frente al calor entrado, flujos de los extremos y q(x) final;
+  - 6 ejemplos (barra con un extremo caliente, aislada, enfriamiento newtoniano, radiación, fuente interna y pared de ladrillo en invierno);
+  - ficha con el estacionario con fuente (exacto en la malla).
+
+**Decisiones y desviaciones de la 24B**
+1. **Por unidad de área de la sección**: barra con laterales aislados, o pared; las energías van en J/m² y los flujos en W/m². Sin pérdidas laterales (una aleta con convección lateral sería otro término; no lo pide el fichero).
+2. **k, ρ y c constantes** (sin dependencia de T ni capas de materiales distintos).
+3. **ΔE respecto al estado inicial**, no una «energía almacenada» absoluta (en °C no tendría sentido). La escala del residuo del balance incluye la energía térmica Σρc·w·|T|, que es la que fija el redondeo de ΔE.
+4. **«Enfriamiento newtoniano límite»**: se comprueba con Biot pequeño frente a la fórmula de capacidad concentrada, no con la serie de autovalores (que coincide en ese límite).
+5. **Construido sobre la 17G sin llamarla**: la EDP del calor de la 17G no admite Robin no lineal ni da el flujo de los extremos; se reutilizan su discretización, sus perfiles guardados y Thomas.
+
+### [x] 24C · B01 · Crecimiento poblacional y ajuste de modelos (4-5 h) — hecha el 2026-11-19
+- **Núcleo:** `bio/Crecimiento.kt`.
+  - Modelos exponencial, logístico, Gompertz y Richards, con su forma cerrada y su EDO (las dos se comprueban entre sí).
+  - Simulación: N(t), tasa dN/dt, tasa per cápita y tiempo de duplicación.
+  - Ajuste: Levenberg–Marquardt de la 9B con parámetros positivos por cambio de variable (r = e^ρ); intervalos de confianza con los cuantiles t (en la escala logarítmica, asimétricos); AIC, AICc y BIC con pesos de Akaike; residuos.
+- **Pruebas:**
+  - logístico K = 10, r = 2, N(0) = 1: la simulación converge a K y la EDO coincide con la forma cerrada;
+  - datos sintéticos sin ruido de cada modelo: se recuperan los parámetros;
+  - con ruido de semilla fija: los verdaderos caen en los intervalos;
+  - AIC elige el logístico frente al exponencial en datos logísticos;
+  - escala 1e-8 y 1e8 en N y en t; datos no positivos o insuficientes dan error tipado.
+- **APK:** módulo «Crecimiento poblacional» (Intermedio) con Simular y Ajustar (datos o CSV).
+
+**Resultado de la 24C**
+- Verificado: una sola verificación desde cero de la 24A a la 24H: JVM `:core` 2489 + `:app` 628 pruebas, lint sin avisos (la primera pasada falló en lint por dos textos sin uso de la animación antigua de la EDP, que se quitaron); dispositivo 462 en API 37 y 462 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 10,6 s (API 37) y 9,9 s (API 24)
+- **Núcleo** (`bio/Crecimiento.kt`):
+  - exponencial, logístico, Gompertz y Richards con forma cerrada y EDO;
+  - simulación con N(t), dN/dt, tasa per cápita, tiempo de duplicación, punto de inflexión (fórmulas cerradas) y la diferencia con la EDO integrada con RK45 (rtol 1e-12) como comprobación;
+  - ajuste por el Levenberg–Marquardt de la 9B con los parámetros positivos en escala logarítmica, varios arranques y el de menor RSS;
+  - intervalos con la t de Student, asimétricos en la escala natural;
+  - AIC, AICc y BIC (K = parámetros + 1), ΔAICc y pesos de Akaike. Un modelo que no se puede ajustar no impide los demás.
+- **Probado** (8 pruebas, más la de las gráficas):
+  - formas cerradas y EDO;
+  - logístico K = 10, r = 2, N₀ = 1 → K, con la EDO a 1e-8 en los cuatro modelos;
+  - duplicación e inflexión (logístico y Gompertz) frente a sus fórmulas;
+  - los cuatro modelos recuperan sus parámetros de datos exactos;
+  - **cobertura** del 95 %: 100 réplicas con semillas fijas, entre 88 y 100 en N₀, r y K;
+  - AIC, AICc y BIC con sus fórmulas, eligiendo el logístico frente al exponencial;
+  - años 1990 y siguientes; escala 1e-8 y 1e8 en N y en t;
+  - Richards con 3 puntos; el exponencial en declive; los errores tipados.
+- **Área nueva `BIO`** (Biología) en el modo docente.
+- **En la app**:
+  - módulo «Crecimiento poblacional» (Intermedio): Simular o Ajustar, y los modelos a elegir (cada uno con su color en la tabla y en las gráficas);
+  - los datos se escriben o se importan de CSV (como en Interpolación), o se toma una variable de la sesión;
+  - tablas de resumen, de parámetros con su intervalo y de comparación; gráficas de N(t), dN/dt, el ajuste y los residuos del mejor;
+  - 4 ejemplos: K = 10/r = 2/N₀ = 1, la **levadura de Carlson que ajustó Pearl (1927)** (K ≈ 665, r ≈ 0,54, comprobado en la prueba del ViewModel), solo su fase inicial y un declive;
+  - 2 fichas.
+
+**Decisiones y desviaciones de la 24C**
+1. **La r del exponencial es libre** (admite declive); en los demás r, K y ν son positivos por el cambio de variable (r = e^ρ…), no por cotas.
+2. **AIC con la verosimilitud gaussiana** (n·ln(RSS/n) + 2K, con K = parámetros + 1). Los pesos usan AICc si todos los modelos lo tienen y, si no, AIC (se avisa).
+3. **El origen de tiempos es el primer dato** (N₀ es la población en ese instante): así los años 1990–2030 no estropean el ajuste.
+4. **La validación «los verdaderos caen en los intervalos»** se hace como **cobertura** (100 réplicas con semillas fijas y ruido aditivo, la hipótesis del método), no con una sola semilla: con una sola, un 5 % de las veces queda fuera y elegir la semilla que pase sería ajustar la prueba al resultado.
+5. **Tiempo de duplicación** = ln 2 / tasa per cápita en N₀ (con r < 0, el de semidesintegración con signo menos).
+
+### [x] 24D · T6 · Motor de compartimentos y reacciones (6-8 h) — hecha el 2026-11-19
+- **Núcleo:** `reactions/Reacciones.kt`, `reactions/Estocastico.kt`.
+  - Una reacción por línea, `S + I -> 2 I : beta*S*I/N`, `I -> R : gamma*I`, `-> S : mu*N` (fuente), `S -> : mu*S` (sumidero).
+  - **Velocidad:** si la expresión no contiene ninguna especie, es la constante de acción de masas (k·Πxᵢ^νᵢ); si la contiene, es la velocidad completa.
+  - Matriz estequiométrica; compilación a EDO con jacobiano analítico (derivación simbólica de la 22, que usan los implícitos); EDO equivalentes legibles.
+  - Cantidades conservadas: núcleo izquierdo exacto (Gauss–Jordan racional de la PM07), con vectores enteros.
+  - Gillespie directo (SSA) y tau-leaping de Cao, Gillespie y Petzold (2006), con semilla; varias realizaciones con media y bandas (percentiles 5–95) en una rejilla de tiempo común.
+  - `SistemaEdo` admite un jacobiano opcional, que usan los implícitos (si no lo hay, el numérico de siempre).
+- **Pruebas:**
+  - SIR como reacciones da las mismas EDO que escritas a mano; detecta S + I + R sola;
+  - nacimiento y muerte lineal: la media de 1000 trayectorias SSA cae en el intervalo de la EDO (media y varianza exactas conocidas);
+  - inmigración y muerte con tau-leaping: media estacionaria k/μ;
+  - misma semilla, misma trayectoria; el jacobiano analítico coincide con el numérico;
+  - errores tipados: línea ilegible, especie sin cantidad inicial, propensión negativa.
+- **APK:** sin pantalla propia (es infraestructura); se ve en las epidemias (24F), con el modelo personalizado y la opción estocástica.
+
+**Resultado de la 24D**
+- Verificado: una sola verificación desde cero de la 24A a la 24H: JVM `:core` 2489 + `:app` 628 pruebas, lint sin avisos (la primera pasada falló en lint por dos textos sin uso de la animación antigua de la EDP, que se quitaron); dispositivo 462 en API 37 y 462 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 10,6 s (API 37) y 9,9 s (API 24)
+- **Núcleo** (`reactions/Reacciones.kt`, `reactions/Estocastico.kt`):
+  - **Lectura**: «S + I -> 2 I : beta*S*I/N», con «->» o «→», «2 I», «2I» o «2*I», fuentes y sumideros («∅», «0» o vacío) y comentarios; errores con la línea.
+  - **Velocidad**: si no contiene ninguna especie, es la constante de acción de masas; si la contiene, es la velocidad completa.
+  - Matriz estequiométrica; **EDO legibles** («dI/dt = beta*S*I/N − gamma*I»).
+  - **Cantidades conservadas**: núcleo izquierdo con el Gauss–Jordan racional de la PM07, en vectores enteros con mcd 1.
+  - Compilación con los valores de los parámetros y el **jacobiano analítico**: derivación simbólica de la 22 en las velocidades escritas y fórmula directa en la acción de masas. `SistemaEdo` tiene ahora un jacobiano opcional, que el Newton interno de los implícitos usa en lugar de las diferencias.
+  - **Gillespie directo** y **tau-leaping** de Cao, Gillespie y Petzold (2006): si τ < 10/a₀ se dan 100 pasos exactos, y si un salto deja negativos se repite con τ/2.
+  - **Poisson** por Knuth (λ < 30) y PTRS de Hörmann (λ ≥ 30).
+  - Varias realizaciones en una rejilla común: media, percentiles del 5 y del 95 %, las 5 primeras trayectorias, los estados finales y las extinciones; semilla + r en cada realización.
+- **Probado** (10 pruebas):
+  - lectura y errores;
+  - **SIR como reacciones da las mismas EDO que a mano** (20 estados aleatorios), igual por acción de masas; **detecta S + I + R** sola;
+  - las dos leyes de conservación de Michaelis–Menten (E + C y S + C + P) y ninguna en una red abierta;
+  - **jacobiano analítico = numérico** (centrado, a 1e-7) con t, potencias y cocientes;
+  - Robertson con BDF2 adaptativo: A(40) ≈ 0,7158 y A + B + C = 1 a 1e-9;
+  - Poisson con λ de 0,5 a 2000 (media y varianza);
+  - **nacimiento y muerte lineal: media de 1000 trayectorias de Gillespie dentro de 4 errores estándar de la exacta**, y su varianza exacta;
+  - **misma semilla, misma trayectoria** (Gillespie y tau-leaping), con S + I + R = N exacto;
+  - **inmigración y muerte con tau-leaping: media estacionaria k/μ**, con muchos menos pasos que eventos, y lo mismo con Gillespie;
+  - A + B → C con la escala de las concentraciones (1e-8, 1e8) frente a su forma cerrada;
+  - propensión negativa, cantidades negativas o de tamaño equivocado, parámetro sin valor.
+- **Sin pantalla propia** (infraestructura): se ve en Ecología (los cinco modelos están escritos como reacciones) y en Epidemias (24F, con el modelo personalizado y la opción estocástica).
+
+**Decisiones y desviaciones de la 24D**
+1. **Acción de masas o velocidad completa según el texto**: una velocidad sin ninguna especie es la constante k; con alguna, la velocidad tal cual. Así «beta*S*I/N» y «b» (con b = β/N) dan la misma EDO.
+2. **Estocástico con cantidades enteras**: la acción de masas usa el factorial descendente k·X(X − 1)…; una velocidad escrita se usa tal cual como propensión (se avisa). Las velocidades que dependen de t se toman constantes entre eventos (aproximación, con aviso).
+3. **Tau-leaping «modificado» simplificado**: en vez de la partición en reacciones críticas de Cao et al. (2005), pasos exactos cuando τ < 10/a₀ y τ/2 si un salto deja una cantidad negativa. Es exacto en el límite y nunca da poblaciones negativas.
+4. **Las cantidades conservadas** son una base del núcleo izquierdo (puede no ser la «más natural»: en Michaelis–Menten sale una combinación equivalente a E + C y S + C + P; la prueba comprueba el espacio, no los vectores).
+5. **Métodos nuevos solo los estocásticos** (`REAC_GILLESPIE`, `REAC_TAU_LEAPING`): la EDO compilada se integra con los métodos de siempre y lleva el método del módulo que la usa.
+
+### [x] 24E · B02 · Ecología: depredador–presa y competencia (4-5 h) — hecha el 2026-11-19
+- **Núcleo:** `bio/Ecologia.kt`.
+  - Lotka–Volterra, presa logística, Holling II (Rosenzweig–MacArthur), competencia y mutualismo, o ecuaciones escritas por especie.
+  - Series temporales con RK45, periodo por los máximos sucesivos (eventos), invariante de Lotka–Volterra y su deriva.
+  - Plano de fases, equilibrios, nulclinas y clasificación de la 19I, más barrido de un parámetro con la sensibilidad de la 13B.
+- **Pruebas:**
+  - LV: equilibrio (γ/δ, α/β), centro, invariante conservado y periodo de las órbitas pequeñas 2π/√(αγ);
+  - competencia: equilibrio de coexistencia por fórmula y exclusión cuando a₁₂·a₂₁ > 1 se invierte;
+  - escala 1e-8 y 1e8 en las poblaciones.
+- **APK:** módulo «Ecología» (Intermedio).
+
+**Resultado de la 24E**
+- Verificado: una sola verificación desde cero de la 24A a la 24H: JVM `:core` 2489 + `:app` 628 pruebas, lint sin avisos (la primera pasada falló en lint por dos textos sin uso de la animación antigua de la EDP, que se quitaron); dispositivo 462 en API 37 y 462 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 10,6 s (API 37) y 9,9 s (API 24)
+- **Núcleo** (`bio/Ecologia.kt`):
+  - Lotka–Volterra, presa logística, Rosenzweig–MacArthur (Holling II), competencia y mutualismo, **escritos como reacciones del motor de la 24D** (EDO legibles y jacobiano analítico), o ecuaciones escritas a mano (`ParserSistema`);
+  - series con RK45 (rtol 1e-10);
+  - máximos y mínimos de la primera especie por **eventos x′ = 0** (salida densa + TOMS 748) y su clasificación por la derivada direccional de x′;
+  - periodo medio; «periódica» si la amplitud del último ciclo cambia menos del 1 % (una amortiguada no lo es aunque sus máximos se parezcan);
+  - **invariante de Lotka–Volterra** y su deriva;
+  - **plano de fases, nulclinas, equilibrios y su clasificación de la 19I**, sin repetirlos;
+  - **barrido de un parámetro** con la sensibilidad de la 13B (población final, máximo o periodo).
+- **Probado** (8 pruebas, más la de las gráficas):
+  - LV con el equilibrio (γ/δ, α/β) a 1e-8 como **centro**, la silla en el origen, el invariante a 1e-8 y las ecuaciones legibles;
+  - **periodo de las órbitas pequeñas 2π/√(αγ)** a 1e-4, y mayor lejos del equilibrio;
+  - competencia con la coexistencia por fórmula (nodo estable, y la simulación llega) y la **exclusión** con a₁₂ = 1,5;
+  - Rosenzweig–MacArthur: x* = m/(a(e − mh)) como foco inestable y el **ciclo límite** (paradoja del enriquecimiento);
+  - el mutualismo y la presa logística frente a sus equilibrios;
+  - modelo escrito a mano; barrido del periodo frente a γ (2π/√γ);
+  - escala de las poblaciones (1e-8, 1e8); errores.
+- **En la app**:
+  - módulo «Ecología» (Intermedio): los cinco modelos con su fórmula y sus parámetros («nombre = valor»), o las ecuaciones escritas;
+  - Simular o Barrer (parámetro, intervalo, puntos y medida);
+  - ecuaciones del modelo, periodo, deriva del invariante, poblaciones, plano de fases con la trayectoria, equilibrios con sus valores propios, deriva de V, y el barrido con su tabla;
+  - 7 ejemplos (LV, presa logística, paradoja del enriquecimiento, coexistencia, exclusión, mutualismo y el periodo frente a γ);
+  - 2 fichas (la coexistencia 75 y 50; 2π/√γ).
+
+**Decisiones y desviaciones de la 24E**
+1. **Los modelos predefinidos son reacciones de la 24D**: «Reutiliza T6» se cumple al pie de la letra y el modo estocástico queda al alcance si se pidiera aquí; las ecuaciones que se muestran son las que genera el motor.
+2. **Dos especies**: plano de fases, equilibrios y barrido son de dos especies (los de la 19I lo son); un sistema escrito de más especies se simula, pero sin plano de fases.
+3. **El periodo se mide con la primera especie** (la presa); «periódica» exige al menos dos ciclos con amplitud estable.
+4. **El barrido de Lotka–Volterra sin poblaciones iniciales** parte en cada valor del equilibrio desplazado un 0,1 % (órbitas pequeñas); en los demás modelos hacen falta.
+
+### [x] 24F · B03 · Modelos epidemiológicos SIR, SEIR y variantes (4-5 h) — hecha el 2026-11-19
+- **Núcleo:** `bio/Epidemias.kt`, sobre T6.
+  - SIR, SIS, SIRS, SEIR, SIRD, con o sin nacimientos y muertes, o un modelo personalizado escrito como reacciones.
+  - Intervenciones: β multiplicado por un factor entre dos instantes.
+  - Resultados: curvas, incidencia, pico (tiempo y valor por eventos), tamaño final, R₀ y Rₜ = R₀·factor·S/N con sus hipótesis escritas; sensibilidad del pico y del tamaño final a un parámetro.
+  - Opción estocástica (Gillespie) con N entero, varias realizaciones y fracción que se extingue pronto.
+  - Aviso fijo: modelo didáctico, no clínico.
+- **Pruebas:**
+  - S + I + R = N; con R₀ < 1 e I₀ pequeño, I decrece desde el principio;
+  - pico cuando S = N/R₀ (SIR);
+  - tamaño final de Kermack–McKendrick, con la ecuación resuelta aparte;
+  - R₀ del SEIR con nacimientos, βσ/((σ + μ)(γ + μ)).
+- **APK:** módulo «Epidemias» (Intermedio).
+
+**Resultado de la 24F**
+- Verificado: una sola verificación desde cero de la 24A a la 24H: JVM `:core` 2489 + `:app` 628 pruebas, lint sin avisos (la primera pasada falló en lint por dos textos sin uso de la animación antigua de la EDP, que se quitaron); dispositivo 462 en API 37 y 462 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 10,6 s (API 37) y 9,9 s (API 24)
+- **Núcleo** (`bio/Epidemias.kt`, sobre el motor de la 24D):
+  - SIR, SIS, SIRS, SEIR y SIRD **como reacciones**, con nacimientos y muertes μ opcionales (N constante), o un modelo escrito como reacciones;
+  - **intervenciones**: β × factor en intervalos sin solaparse, escritas como un `if` en t dentro de la velocidad;
+  - RK45 (rtol 1e-10); **pico** por eventos dI/dt = 0; **R₀** por la siguiente generación (β/(γ + μ), βσ/((σ + μ)(γ + μ)), β/(γ + α + μ)); **Rₜ** = R₀·factor·S/N; **incidencia** βfSI/N;
+  - tamaño final simulado y el de **Kermack–McKendrick** (s∞ = s₀·exp(−R₀(1 − s∞ − r₀))) cuando el modelo es cerrado y sin intervenciones;
+  - **opción estocástica** (Gillespie o tau-leaping) con fracción extinguida, «sin brote grande» (menos del 10 % del tamaño determinista) y tamaño medio de los brotes;
+  - **barrido** del pico, su instante o el tamaño final (13B);
+  - **aviso fijo** en todos los resultados y en la pantalla: modelo didáctico, no clínico.
+- **Probado** (10 pruebas, más la de las gráficas):
+  - **S + I + R = N** en toda la solución (y detectado como cantidad conservada);
+  - **pico cuando S = N/R₀** a 1e-6, con Rₜ = 1 ahí;
+  - tamaño final frente a **Kermack–McKendrick resuelto aparte** por bisección (1e-6), y el SEIR con el mismo;
+  - **R₀ < 1: I decrece desde el principio**, sin pico;
+  - **R₀ del SEIR con nacimientos** y su equilibrio endémico S* = N/R₀;
+  - intervención en todo el intervalo = SIR con β/2; un confinamiento baja y retrasa el pico;
+  - SIS (I* = N(1 − 1/R₀)), SIRS (S* = N/R₀ e I* con ω) y SIRD (fracción de muertes α/(γ + α));
+  - **con Gillespie, la probabilidad de que un brote con un infectado se apague solo es ≈ 1/R₀** (proceso de ramificación; 400 realizaciones);
+  - el tau-leaping conserva N;
+  - barrido creciente del pico con β; el modelo escrito = el predefinido;
+  - escala de N; errores.
+- **En la app**:
+  - módulo «Epidemias» (Intermedio): los cinco modelos o reacciones escritas; nacimientos y muertes (añade μ); parámetros, N, cantidades iniciales e intervenciones;
+  - cuatro operaciones: determinista, barrido, **Gillespie y tau-leaping** (los métodos de la 24D, con su ficha);
+  - R₀ con su fórmula e hipótesis, pico, tamaño final (y el teórico), ecuaciones; compartimentos, incidencia y Rₜ; la versión estocástica con banda del 5 al 95 % y trayectorias;
+  - 7 ejemplos (SIR, R₀ < 1, confinamiento, SEIR endémico, SIRD, «¿se apaga solo?» y pico frente a β);
+  - 4 fichas (SIS endémico 333,3 y 666,7; tamaños finales de Kermack–McKendrick con R₀ = 2,5 y 3 frente a mpmath; las estocásticas, sin valor esperado).
+
+**Decisiones y desviaciones de la 24F**
+1. **«Rₜ bajo hipótesis declaradas»**: Rₜ = R₀·factor(t)·S/N, la definición del modelo homogéneo; la pantalla escribe la fórmula de R₀ y sus hipótesis.
+2. **Incidencia** = nuevas infecciones por unidad de tiempo (βfSI/N), también en el SEIR (S → E); en un modelo escrito no se da (no se sabe qué reacción es el contagio).
+3. **El modelo escrito** no tiene R₀ ni intervenciones del formulario (se escriben en las velocidades con `if(t < …)`); el pico se mide en el compartimento «I» si existe.
+4. **«Brote grande»** en la versión estocástica: más del 10 % del tamaño final determinista; solo en los modelos cerrados que agotan susceptibles (SIR, SEIR, SIRD sin μ ni intervenciones).
+5. **Las fichas estocásticas no tienen valor esperado** (es azar); se exige que terminen bien. Su validación está en las pruebas (1/R₀; media frente a la EDO en la 24D).
+
+### [x] 24G · T7 · Rejillas discretas y reproductor de animaciones (3-4 h) — hecha el 2026-11-19
+- **Núcleo:** `grid/Rejilla.kt`.
+  - Rejilla compacta (`ByteArray`) con bordes fijos o periódicos y vecindad de Moore o von Neumann.
+  - Actualización síncrona con doble búfer sin asignaciones por fotograma, o aleatoria secuencial con semilla.
+  - Reglas B/S de tipo «vida» (`B3/S23`); fotogramas guardados con límite de memoria; recuentos por estado; escena `Rejilla` del fotograma.
+- **App:**
+  - `ui/componentes/Reproductor.kt` (▶, pausa, paso, velocidad y deslizador), que pasa a usar también la EDP de la 17G;
+  - exportación del fotograma a PNG y de los recuentos a CSV.
+- **Pruebas:**
+  - juego de la vida: el planeador se desplaza (1, 1) cada 4 generaciones y el parpadeador tiene periodo 2;
+  - misma semilla, misma evolución; ninguna celda en dos estados ni fuera de los estados válidos;
+  - bordes periódicos frente a fijos.
+- **APK:** se ve en la morfogénesis (24H), que incluye el modo «Autómata B/S» con el juego de la vida.
+
+**Resultado de la 24G**
+- Verificado: una sola verificación desde cero de la 24A a la 24H: JVM `:core` 2489 + `:app` 628 pruebas, lint sin avisos (la primera pasada falló en lint por dos textos sin uso de la animación antigua de la EDP, que se quitaron); dispositivo 462 en API 37 y 462 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 10,6 s (API 37) y 9,9 s (API 24)
+- **Núcleo** (`grid/Rejilla.kt`):
+  - `Rejilla` compacta (`ByteArray`, un estado por casilla, y `set` rechaza los que no existen), con bordes fijos o periódicos y vecindad de Moore o de von Neumann;
+  - autómata **síncrono** con doble búfer, índices de vecinas precalculados y recuentos reutilizados (sin asignaciones por paso, salvo los fotogramas que se guardan);
+  - **actualización aleatoria secuencial** con semilla (filas × columnas intentos por barrido);
+  - reglas **B/S** («B3/S23», «S23/B3», HighLife…);
+  - como mucho 201 fotogramas equiespaciados (con un tope de memoria) y los recuentos de **todos** los pasos.
+- **Probado** (7 pruebas, más la de las gráficas):
+  - lectura de reglas;
+  - **el planeador se desplaza (1, 1) cada 4 generaciones** (y (2, 2) en 8, con 5 células siempre); **el parpadeador tiene periodo 2**;
+  - bordes periódicos frente a fijos (el planeador da la vuelta; el bloque de la esquina es estable);
+  - von Neumann con B1/S01234;
+  - **misma semilla, misma evolución**; estados siempre válidos (también con tres estados, Brian's Brain); los recuentos suman las casillas;
+  - actualización aleatoria reproducible que no toca la rejilla inicial;
+  - límite de fotogramas; errores.
+- **Gráficas** (`plot/GraficosRejilla.kt`): el fotograma (con la fila 0 arriba) y los recuentos por estado.
+- **App**:
+  - **reproductor común** (`ui/componentes/Reproductor.kt`, adelantado en la 24B): ▶/pausa, paso, velocidad y deslizador. Lo usan el calor físico, la **EDP de la 17G** (sustituye a su animación propia, con las mismas etiquetas: su prueba de interfaz pasa sin cambios) y los autómatas y tejidos;
+  - `BotonExportarPng` guarda cualquier escena como PNG con el selector del sistema (el fotograma del momento);
+  - los recuentos salen en una tabla exportable a CSV.
+- **Sin pantalla propia**: el modo «Autómata B/S» está en el módulo de la 24H (juego de la vida, planeador, R-pentominó), con su ficha (el parpadeador vuelve a su sitio a las 2 generaciones).
+
+**Decisiones y desviaciones de la 24G**
+1. **Recuentos de todos los pasos, fotogramas solo de algunos** (201 por omisión): la animación usa los guardados y las gráficas los recuentos completos.
+2. **Bordes fijos = sin vecinas fuera** (no un estado fijo en el borde); periódicos = toro.
+3. **Lado máximo 1000 en el núcleo y 200 en la pantalla**: cada fotograma se dibuja con filas × columnas rectángulos (vectoriales en el PDF).
+4. **«Reutilizable en Iteraciones y Monte Carlo»**: el reproductor es un componente sin dependencias del módulo; se conectará a esos módulos cuando se toquen (aquí se ha conectado a la EDP, que ya tenía animación).
+
+### [x] 24H · B15 · Morfogénesis y modelos celulares de tejido (4-5 h) — hecha el 2026-11-19
+- **Núcleo:** `bio/Tejido.kt`, sobre T7.
+  - Uno o dos tipos celulares con tasas de división (a una vecina libre: inhibición por contacto), muerte y migración.
+  - Adhesión diferencial: la migración se acepta con probabilidad min(1, e^(−ΔE/T)), con E la suma de las energías J de contacto, como en la clasificación de Steinberg.
+  - Actualización aleatoria secuencial con semilla.
+  - Resultados: animación, recuentos, área, perímetro, compacidad 4πA/P², histograma de tamaños de grupos y crecimiento.
+- **Pruebas:**
+  - misma semilla, misma evolución; ninguna celda en dos estados;
+  - balance exacto N(t) = N₀ + nacimientos − muertes;
+  - sin muerte, el grupo crece compacto (compacidad alta);
+  - con adhesión diferencial, el índice de mezcla baja.
+- **APK:** módulo «Autómatas y tejidos» (Avanzado) con los modos Tejido y Autómata B/S.
+
+**Resultado de la 24H**
+- Verificado: una sola verificación desde cero de la 24A a la 24H: JVM `:core` 2489 + `:app` 628 pruebas, lint sin avisos (la primera pasada falló en lint por dos textos sin uso de la animación antigua de la EDP, que se quitaron); dispositivo 462 en API 37 y 462 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 10,6 s (API 37) y 9,9 s (API 24)
+- **Núcleo** (`bio/Tejido.kt`, sobre T7):
+  - uno o dos tipos celulares en una rejilla (0 vacío, 1 A, 2 B), con actualización aleatoria secuencial y semilla;
+  - en cada intento, la célula muere, se divide hacia una vecina libre (**inhibición por contacto**: sin sitio no se divide) o migra intercambiándose con una vecina (dinámica de Kawasaki);
+  - la migración se acepta con **Metropolis** min(1, e^(−ΔE/T)) y energías de contacto J (AA, BB, AB, con el medio): la **adhesión diferencial** de Steinberg, un modelo de Potts celular simplificado (una célula por casilla);
+  - en cada barrido: área, perímetro, compacidad 4πA/P², índice de mezcla, nacimientos y muertes; al final, grupos conexos (vecindad de Moore).
+- **Probado** (5 pruebas, más la de las gráficas):
+  - formas conocidas: el cuadrado 10×10 da π/4, el tablero de ajedrez mezcla 1, y dos grupos separados;
+  - **misma semilla, misma evolución**; **ninguna celda fuera de 0…2**; **balance exacto N = N₀ + nacimientos − muertes en cada barrido**; los recuentos cuadran con el área;
+  - **crecimiento sin muerte**: un solo grupo, sin huecos (más del 95 % ocupado dentro del radio de giro) y más de 10 veces más compacto que las mismas células dispersas; la rejilla llena no se divide;
+  - **adhesión diferencial**: con J_AB alto, el índice de mezcla baja a menos del 70 % del inicial; con J iguales, no baja;
+  - errores.
+- **En la app**:
+  - módulo «Autómatas y tejidos» (Avanzado): Tejido o Autómata B/S; rejilla, pasos, semilla, bordes;
+  - tasas por tipo, migración, fracción de B, radio inicial, energías J y temperatura; o regla, densidad, patrón y vecindad;
+  - rejilla animada con el reproductor y «Guardar el fotograma (PNG)»; recuentos (gráfica y tabla CSV); crecimiento; compacidad y mezcla; histograma de grupos;
+  - 7 ejemplos (Eden, proliferación y muerte, dos tipos que compiten, clasificación por adhesión, juego de la vida, planeador y R-pentominó);
+  - 2 fichas (el parpadeador; el disco de radio 5 que se queda en sus 81 células, el número de Gauss).
+
+**Decisiones y desviaciones de la 24H**
+1. **CPM simplificado**: una célula por casilla, sin células de varias casillas ni restricción de área del modelo de Potts completo (el fichero lo deja como opcional).
+2. **Compacidad 4πA/P² con el perímetro de aristas de la rejilla**: un disco digital ideal da π²/16 ≈ 0,62 y un grupo de Eden, por la rugosidad de su borde, ~0,1–0,2 aunque no tenga huecos. Por eso la prueba lo compara con las mismas células dispersas (≈ π/(4A)), y además comprueba que no haya huecos.
+3. **Grupos con la vecindad de Moore** (la de la división: dos células en diagonal se tocan); el perímetro y la mezcla, con la de von Neumann.
+4. **Probabilidades por intento**: división + muerte + migración de un tipo no puede pasar de 1.
+
+**Decisiones a validar (fase 24)**
+1. **Paquetes nuevos de `:core`**: `reactions` (T6), `grid` (T7) y `bio` (B01, B02, B03, B15); circuitos y calor en `physics`.
+2. **Área nueva de los métodos**: `BIO` (Biología), con su sección en el modo docente. Los estocásticos de T6 van en el área de EDO.
+3. **Niveles**:
+   - Intermedio: circuitos, calor físico, crecimiento, ecología y epidemias (como pide el fichero), y Gillespie;
+   - Avanzado: autómatas y tejidos (como B15), y el tau-leaping.
+4. **Convenio SPICE en los circuitos**: sufijos con «M» = mili y «meg» = mega; fasores de amplitud de pico.
+5. **Los modelos de ecología y epidemias se escriben como reacciones de T6**, y sus EDO legibles son las que genera el motor.
+6. **Epidemias: aviso fijo** de «modelo didáctico, no clínico» en la pantalla y en cada resultado.
+7. **Los intervalos del crecimiento se validan por cobertura** (100 réplicas), no con una sola semilla.
+8. **El reproductor común sustituye a la animación de la EDP** (17G).
+
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
 |---|---|---|

@@ -14,6 +14,11 @@ fun interface CampoEdo {
 }
 
 /** La función de un evento g(t, y) = 0 (SPEC §13): se busca cada instante en que cambia de signo. */
+/** El jacobiano J[i][k] = ∂fᵢ/∂y_k en (t, y); devuelve false si algún elemento no es finito. */
+fun interface JacobianoEdo {
+    fun evaluar(t: Double, y: DoubleArray, j: Array<DoubleArray>): Boolean
+}
+
 fun interface FuncionEvento {
     fun evaluar(t: Double, y: DoubleArray): Double
 }
@@ -37,6 +42,8 @@ class SistemaEdo(
      * depende de las velocidades. Es lo que necesitan Störmer–Verlet y Yoshida.
      */
     val mecanico: Boolean = false,
+    /** Fase 24D: el jacobiano ∂f/∂y analítico, si se conoce (lo usan los implícitos en lugar de las diferencias). */
+    val jacobiano: JacobianoEdo? = null,
     val campo: CampoEdo,
 ) {
     val dimension: Int get() = nombres.size
@@ -153,6 +160,14 @@ internal class EvaluadorEdo(private val sistema: SistemaEdo, private val ctx: Co
         ctx.contarEvaluaciones(1)
         sistema.campo.evaluar(t, y, dy)
         for (v in dy) if (!v.isFinite()) throw NoDefinida(t)
+    }
+
+    /** El jacobiano analítico del sistema en (t, y), o null si no lo tiene (o no es finito). */
+    fun jacobianoAnalitico(t: Double, y: DoubleArray): Array<DoubleArray>? {
+        val jf = sistema.jacobiano ?: return null
+        val n = y.size
+        val j = Array(n) { DoubleArray(n) }
+        return if (jf.evaluar(t, y, j) && j.all { f -> f.all { it.isFinite() } }) j else null
     }
 
     fun error(e: NoDefinida) = ErrorNumerico.FuncionNoDefinida(e.t, "el sistema no está definido (o no es finito) en t = ${FormulaLegible.corto(e.t)}")

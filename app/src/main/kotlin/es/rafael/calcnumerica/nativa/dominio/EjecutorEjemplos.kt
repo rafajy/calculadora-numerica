@@ -390,6 +390,65 @@ object EjecutorEjemplos {
                 val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.fisica.InterpreteOsc.planear(e, contexto)
                 plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
             }
+            "circuitos" -> es.rafael.calcnumerica.nativa.ui.fisica.EntradaCircuitos().let { d ->
+                val e = d.copy(
+                    operacion = metodo, netlist = c("netlist", d.netlist).replace(";", "\n"), frecuencia = c("frecuencia", d.frecuencia), entrada = c("entrada", d.entrada), salida = c("salida", d.salida),
+                    fMin = c("fMin", d.fMin), fMax = c("fMax", d.fMax), puntos = c("puntos", d.puntos), tFinal = c("tFinal", d.tFinal), paso = c("paso", d.paso),
+                    desdeContinua = c("desdeContinua", d.desdeContinua.toString()).toBoolean(),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.fisica.InterpreteCirc.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "calor_fisico" -> es.rafael.calcnumerica.nativa.ui.fisica.EntradaCalor().let { d ->
+                val e = d.copy(
+                    l = c("l", d.l), k = c("k", d.k), rho = c("rho", d.rho), c = c("c", d.c), kelvin = c("kelvin", d.kelvin.toString()).toBoolean(), inicial = c("inicial", d.inicial), fuente = c("fuente", d.fuente),
+                    izqTipo = c.enum("izqTipo", d.izqTipo), izqValor = c("izqValor", d.izqValor), izqH = c("izqH", d.izqH), izqTInf = c("izqTInf", d.izqTInf), izqEps = c("izqEps", d.izqEps),
+                    derTipo = c.enum("derTipo", d.derTipo), derValor = c("derValor", d.derValor), derH = c("derH", d.derH), derTInf = c("derTInf", d.derTInf), derEps = c("derEps", d.derEps),
+                    tFinal = c("tFinal", d.tFinal), nx = c("nx", d.nx), nt = c("nt", d.nt), crankNicolson = c("crankNicolson", d.crankNicolson.toString()).toBoolean(),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.fisica.InterpreteCalor.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "crecimiento" -> es.rafael.calcnumerica.nativa.ui.bio.EntradaCrecimiento().let { d ->
+                val e = d.copy(
+                    operacion = metodo, exponencial = c("exponencial", d.exponencial.toString()).toBoolean(), logistico = c("logistico", d.logistico.toString()).toBoolean(),
+                    gompertz = c("gompertz", d.gompertz.toString()).toBoolean(), richards = c("richards", d.richards.toString()).toBoolean(),
+                    n0 = c("n0", d.n0), r = c("r", d.r), k = c("k", d.k), nu = c("nu", d.nu), tFinal = c("tFinal", d.tFinal), puntos = c("puntos", d.puntos),
+                    datos = c("datos", d.datos).replace(";", "\n"), nivel = c("nivel", d.nivel),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.bio.InterpreteCrec.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "ecologia" -> es.rafael.calcnumerica.nativa.ui.bio.EntradaEcologia().let { d ->
+                val e = d.copy(
+                    operacion = metodo, tipo = c.enum("tipo", d.tipo), parametros = c("parametros", d.parametros), ecuaciones = c("ecuaciones", d.ecuaciones).replace(";", "\n"),
+                    x0 = c("x0", d.x0), t1 = c("t1", d.t1), parametroBarrido = c("parametroBarrido", d.parametroBarrido), desde = c("desde", d.desde), hasta = c("hasta", d.hasta),
+                    puntos = c("puntos", d.puntos), medida = c.enum("medida", d.medida),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.bio.InterpreteEco.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "epidemias" -> es.rafael.calcnumerica.nativa.ui.bio.EntradaEpidemia().let { d ->
+                val e = d.copy(
+                    operacion = metodo, tipo = c.enum("tipo", d.tipo), vital = c("vital", d.vital.toString()).toBoolean(), parametros = c("parametros", d.parametros), n = c("n", d.n),
+                    iniciales = c("iniciales", d.iniciales), intervenciones = c("intervenciones", d.intervenciones).replace(";", "\n"), reacciones = c("reacciones", d.reacciones).replace(";", "\n"),
+                    t1 = c("t1", d.t1), realizaciones = c("realizaciones", d.realizaciones), semilla = c("semilla", d.semilla), parametroBarrido = c("parametroBarrido", d.parametroBarrido),
+                    desde = c("desde", d.desde), hasta = c("hasta", d.hasta), puntos = c("puntos", d.puntos), medida = c.enum("medida", d.medida),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.bio.InterpreteEpi.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "tejido" -> es.rafael.calcnumerica.nativa.ui.bio.EntradaTejido().let { d ->
+                val e = d.copy(
+                    operacion = metodo, filas = c("filas", d.filas), columnas = c("columnas", d.columnas), pasos = c("pasos", d.pasos), semilla = c("semilla", d.semilla),
+                    periodico = c("periodico", d.periodico.toString()).toBoolean(), divisionA = c("divisionA", d.divisionA), divisionB = c("divisionB", d.divisionB),
+                    muerteA = c("muerteA", d.muerteA), muerteB = c("muerteB", d.muerteB), migracion = c("migracion", d.migracion), fraccionB = c("fraccionB", d.fraccionB), radio = c("radio", d.radio),
+                    jAA = c("jAA", d.jAA), jBB = c("jBB", d.jBB), jAB = c("jAB", d.jAB), jMedio = c("jMedio", d.jMedio), temperatura = c("temperatura", d.temperatura),
+                    regla = c("regla", d.regla), densidad = c("densidad", d.densidad), patron = c.enum("patron", d.patron), vonNeumann = c("vonNeumann", d.vonNeumann.toString()).toBoolean(),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.bio.InterpreteTej.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
             "orbital" -> es.rafael.calcnumerica.nativa.ui.fisica.EntradaOrbital().let { d ->
                 val e = d.copy(
                     dimension = c("dimension", d.dimension.toString()).toIntOrNull() ?: c.invalido("dimensión"), cuerpos = c("cuerpos", d.cuerpos).replace(";", "\n"), g = c("g", d.g),

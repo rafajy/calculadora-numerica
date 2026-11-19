@@ -67,6 +67,12 @@ object Niveles {
             Modulo.SCHRODINGER to listOf(MetodoId.SCHRODINGER_1D), // fase 23C
             Modulo.OSCILADORES to es.rafael.calcnumerica.nativa.ui.fisica.OPERACIONES_OSCILADORES, // fase 23E
             Modulo.ORBITAL to listOf(MetodoId.FIS_N_CUERPOS), // fase 23F
+            Modulo.CIRCUITOS to es.rafael.calcnumerica.nativa.ui.fisica.OPERACIONES_CIRCUITOS, // fase 24A
+            Modulo.CALOR_FISICO to listOf(MetodoId.FIS_CALOR_CONDUCCION), // fase 24B
+            Modulo.CRECIMIENTO to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_CRECIMIENTO, // fase 24C
+            Modulo.ECOLOGIA to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_ECOLOGIA, // fase 24E
+            Modulo.EPIDEMIAS to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_EPIDEMIAS, // fase 24F (y los estocásticos de la 24D)
+            Modulo.TEJIDO to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_TEJIDO, // fases 24G y 24H
             Modulo.ELEMENTOS_FINITOS to es.rafael.calcnumerica.nativa.ui.fem.OPERACIONES_EF_2D + MetodoId.FEM_POISSON_1D, // fase 23H
             Modulo.INTEGRALES_MULTIPLES to listOf(MetodoId.MULTI_DOBLE, MetodoId.MULTI_TRIPLE),
             Modulo.GRAFICOS_3D to listOf(MetodoId.GRAF3D_SUPERFICIE, MetodoId.GRAF3D_CURVA),
@@ -118,6 +124,7 @@ object Niveles {
             Area.PDE -> Modulo.EDP
             Area.PHYSICS -> Modulo.SCHRODINGER
             Area.FEM -> Modulo.ELEMENTOS_FINITOS
+            Area.BIO -> Modulo.CRECIMIENTO
             Area.EXPR, Area.COMUN -> Modulo.CALCULADORA
         }
 

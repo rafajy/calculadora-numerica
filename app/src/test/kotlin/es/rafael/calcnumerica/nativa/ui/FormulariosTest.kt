@@ -36,6 +36,12 @@ class FormulariosTest {
         Formularios.SCHRODINGER to es.rafael.calcnumerica.nativa.ui.espectral.EntradaSchrodinger(), // fase 23C
         Formularios.OSCILADORES to es.rafael.calcnumerica.nativa.ui.fisica.EntradaOsciladores(), // fase 23E
         Formularios.ORBITAL to es.rafael.calcnumerica.nativa.ui.fisica.EntradaOrbital(), // fase 23F
+        Formularios.CIRCUITOS to es.rafael.calcnumerica.nativa.ui.fisica.EntradaCircuitos(), // fase 24A
+        Formularios.CALOR_FISICO to es.rafael.calcnumerica.nativa.ui.fisica.EntradaCalor(), // fase 24B
+        Formularios.CRECIMIENTO to es.rafael.calcnumerica.nativa.ui.bio.EntradaCrecimiento(), // fase 24C
+        Formularios.ECOLOGIA to es.rafael.calcnumerica.nativa.ui.bio.EntradaEcologia(), // fase 24E
+        Formularios.EPIDEMIAS to es.rafael.calcnumerica.nativa.ui.bio.EntradaEpidemia(), // fase 24F
+        Formularios.TEJIDO to es.rafael.calcnumerica.nativa.ui.bio.EntradaTejido(), // fases 24G y 24H
         Formularios.ELEMENTOS_FINITOS to es.rafael.calcnumerica.nativa.ui.fem.EntradaEF(), // fase 23H
     ).map { (f, e) -> (f as Formulario<Any>) to e }
 

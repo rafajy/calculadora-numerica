@@ -58,6 +58,16 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     OSCILADORES(Nivel.INTERMEDIO, R.string.mod_osciladores, RUTA_OSCILADORES, R.string.mod_osciladores_desc),
     /** Fase 23F: gravitación de N cuerpos. */
     ORBITAL(Nivel.INTERMEDIO, R.string.mod_orbital, RUTA_ORBITAL, R.string.mod_orbital_desc),
+    /** Fase 24A: circuitos eléctricos lineales. */
+    CIRCUITOS(Nivel.INTERMEDIO, R.string.mod_circuitos, RUTA_CIRCUITOS, R.string.mod_circuitos_desc),
+    /** Fase 24B: transferencia de calor física y radiación. */
+    CALOR_FISICO(Nivel.INTERMEDIO, R.string.mod_calor_fisico, RUTA_CALOR_FISICO, R.string.mod_calor_fisico_desc),
+    /** Fase 24C: crecimiento poblacional y ajuste de modelos. */
+    CRECIMIENTO(Nivel.INTERMEDIO, R.string.mod_crecimiento, RUTA_CRECIMIENTO, R.string.mod_crecimiento_desc),
+    /** Fase 24E: ecología de dos especies. */
+    ECOLOGIA(Nivel.INTERMEDIO, R.string.mod_ecologia, RUTA_ECOLOGIA, R.string.mod_ecologia_desc),
+    /** Fase 24F: modelos epidemiológicos (con el motor de reacciones de la 24D). */
+    EPIDEMIAS(Nivel.INTERMEDIO, R.string.mod_epidemias, RUTA_EPIDEMIAS, R.string.mod_epidemias_desc),
     EDP(Nivel.AVANZADO, R.string.mod_edp, RUTA_EDP, R.string.mod_edp_desc),
     LAPLACE(Nivel.AVANZADO, R.string.mod_laplace, RUTA_LAPLACE, R.string.mod_laplace_desc),
     /** Fase 23B: autovalores de Sturm–Liouville. */
@@ -66,6 +76,8 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     SCHRODINGER(Nivel.AVANZADO, R.string.mod_schrodinger, RUTA_SCHRODINGER, R.string.mod_schrodinger_desc),
     /** Fase 23H: elementos finitos 1D y 2D (con las mallas de la 23G). */
     ELEMENTOS_FINITOS(Nivel.AVANZADO, R.string.mod_elementos_finitos, RUTA_ELEMENTOS_FINITOS, R.string.mod_elementos_finitos_desc),
+    /** Fases 24G y 24H: rejillas, autómatas y tejidos. */
+    TEJIDO(Nivel.AVANZADO, R.string.mod_tejido, RUTA_TEJIDO, R.string.mod_tejido_desc),
     GRAFICOS_AVANZADOS(Nivel.INTERMEDIO, R.string.mod_graficos_avanzados, RUTA_GRAFICOS, R.string.mod_graficos_avanzados_desc),
     PROYECTOS(Nivel.INTERMEDIO, R.string.mod_proyectos, RUTA_PROYECTOS, R.string.mod_proyectos_desc),
     CUADERNO(Nivel.INTERMEDIO, R.string.mod_cuaderno, RUTA_CUADERNO, R.string.mod_cuaderno_desc),
@@ -112,6 +124,12 @@ const val RUTA_STURM_LIOUVILLE = "sturm_liouville"
 const val RUTA_SCHRODINGER = "schrodinger"
 const val RUTA_OSCILADORES = "osciladores"
 const val RUTA_ORBITAL = "mecanica_orbital"
+const val RUTA_CIRCUITOS = "circuitos"
+const val RUTA_CALOR_FISICO = "calor_fisico"
+const val RUTA_CRECIMIENTO = "crecimiento"
+const val RUTA_ECOLOGIA = "ecologia"
+const val RUTA_EPIDEMIAS = "epidemias"
+const val RUTA_TEJIDO = "automatas_tejidos"
 const val RUTA_ELEMENTOS_FINITOS = "elementos_finitos"
 const val RUTA_ENTEROS = "enteros"
 const val RUTA_COMA_FLOTANTE = "coma_flotante"

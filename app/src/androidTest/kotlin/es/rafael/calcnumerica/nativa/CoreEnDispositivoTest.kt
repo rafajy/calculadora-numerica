@@ -1005,4 +1005,80 @@ class CoreEnDispositivoTest {
         val est = (es.rafael.calcnumerica.core.fem.Fem2D.estudio(es.rafael.calcnumerica.core.fem.ProblemaFem2D(base, { _, _ -> 1.0 }, { _, _ -> 0.0 }, f, { es.rafael.calcnumerica.core.fem.CondicionFem.Dirichlet { _, _ -> 0.0 } }), 2, u) as Resultado.Exito).valor
         assertEquals(2.0, est.orden(2) { it.errores?.l2 }!!, 0.3)
     }
+
+    @Test
+    fun losCircuitosDanLoMismoEnArt() {
+        // fase 24A: el puente de Wheatstone (126/17), el pico del RLC (f₀ = 1/(2π√(LC))) y la carga RC con su balance de energía
+        val C = es.rafael.calcnumerica.core.physics.Circuitos
+        val p = (C.leer("V1 1 0 10\nR1 1 2 100\nR2 1 3 200\nR3 2 0 300\nR4 3 0 400\nR5 2 3 500") as Resultado.Exito).valor
+        assertCercano(126.0 / 17, (C.continua(p) as Resultado.Exito).valor.tension("2")!!, tolRel = 1e-13)
+        val rlc = (C.leer("V1 1 0 AC 1\nR1 1 2 10\nL1 2 3 10m\nC1 3 0 10u") as Resultado.Exito).valor
+        val b = (C.bode(rlc, null, "V(1,2)", 10.0, 1e5, 40) as Resultado.Exito).valor
+        assertCercano(1 / (2 * Math.PI * Math.sqrt(1e-7)), b.pico!!.frecuencia, tolRel = 1e-10)
+        assertCercano(Math.sqrt(1000.0) / 10, b.q!!, tolRel = 1e-9)
+        val rc = (C.leer("V1 1 0 DC 5\nR1 1 2 1k\nC1 2 0 1u") as Resultado.Exito).valor
+        val s = (C.transitorio(rc, 5e-3, 1e-6) as Resultado.Exito).valor
+        assertCercano(5 * (1 - Math.exp(-5.0)), s.tension("2", s.t.size - 1)!!, tolRel = 1e-6)
+        assertTrue(s.residuoBalance < 1e-12)
+    }
+
+    @Test
+    fun elCalorFisicoDaLoMismoEnArt() {
+        // fase 24B: la barra aislada conserva la energía, el estacionario con fuente es exacto y la radiación cumple su balance
+        val F = es.rafael.calcnumerica.core.physics.CalorFisico
+        val fija = es.rafael.calcnumerica.core.physics.FronteraTermica(es.rafael.calcnumerica.core.physics.TipoFronteraTermica.TEMPERATURA, valor = 0.0)
+        val p = es.rafael.calcnumerica.core.physics.ProblemaCalorFisico(0.2, 1.5, 1000.0, 1000.0, { 0.0 }, fija, fija, { _, _ -> 5e4 }, tFinal = 2e6)
+        val s = (F.resolver(p, 4, 400, crankNicolson = false) as Resultado.Exito).valor
+        assertCercano(166.66666666666666, s.final[2], tolRel = 1e-12)
+        val ais = es.rafael.calcnumerica.core.physics.FronteraTermica(es.rafael.calcnumerica.core.physics.TipoFronteraTermica.AISLADO)
+        val a = (F.resolver(p.copy(izquierda = ais, derecha = ais, fuente = null, inicial = { 20 + 10 * Math.sin(Math.PI * it / 0.2) }, tFinal = 1e4), 50, 100) as Resultado.Exito).valor
+        assertTrue(a.residuoBalance < 1e-12)
+        val rad = es.rafael.calcnumerica.core.physics.FronteraTermica(es.rafael.calcnumerica.core.physics.TipoFronteraTermica.RADIACION, tInf = 300.0, emisividad = 0.8)
+        val r = (F.resolver(es.rafael.calcnumerica.core.physics.ProblemaCalorFisico(0.1, 1.0, 100.0, 100.0, { 400.0 }, fija.copy(valor = 500.0), rad, tFinal = 2000.0, kelvin = true), 20, 400, crankNicolson = false) as Resultado.Exito).valor
+        val tl = r.final.last()
+        assertCercano(10 * (500 - tl), 0.8 * F.SIGMA * (tl * tl * tl * tl - 300.0 * 300 * 300 * 300), tolRel = 1e-8)
+    }
+
+    @Test
+    fun elCrecimientoDaLoMismoEnArt() {
+        // fase 24C: el logístico K = 10, r = 2, N₀ = 1 en t = 1 y su recuperación por ajuste
+        val C = es.rafael.calcnumerica.core.bio.Crecimiento
+        val L = es.rafael.calcnumerica.core.bio.ModeloCrecimiento.LOGISTICO
+        val p = es.rafael.calcnumerica.core.bio.ParametrosCrecimiento(1.0, 2.0, 10.0)
+        assertCercano(4.508530603792838, C.valor(L, p, 1.0), tolRel = 1e-14)
+        val t = DoubleArray(8) { 0.5 * it }
+        val n = DoubleArray(8) { C.valor(L, p, t[it]) }
+        val a = (C.ajustar(t, n, listOf(L)) as Resultado.Exito).valor.ajustes.single().parametros!!
+        assertCercano(10.0, a.k!!, tolRel = 1e-7)
+        assertCercano(2.0, a.r, tolRel = 1e-7)
+    }
+
+    @Test
+    fun lasReaccionesLaEcologiaYLasEpidemiasDanLoMismoEnArt() {
+        // fases 24D, 24E y 24F: SIR como reacciones (S + I + R conservado), el equilibrio de Lotka–Volterra y el tamaño final de Kermack–McKendrick
+        val red = (es.rafael.calcnumerica.core.reactions.Reacciones.leer("S + I -> 2 I : beta*S*I/N\nI -> R : gamma*I") as Resultado.Exito).valor
+        assertTrue(es.rafael.calcnumerica.core.reactions.Reacciones.conservadas(red).single().contentEquals(intArrayOf(1, 1, 1)))
+        val pr = (es.rafael.calcnumerica.core.bio.Ecologia.preparar(es.rafael.calcnumerica.core.bio.ModeloEcologico.LOTKA_VOLTERRA, mapOf("alfa" to 1.0, "beta" to 0.5, "gamma" to 0.75, "delta" to 0.25), es.rafael.calcnumerica.core.expr.Contexto()) as Analizado.Ok).valor
+        val lv = (es.rafael.calcnumerica.core.bio.Ecologia.simular(pr, doubleArrayOf(4.0, 1.0), 30.0) as Resultado.Exito).valor
+        val eq = lv.plano!!.equilibrios.first { it.x > 0.1 && it.y > 0.1 }
+        assertCercano(3.0, eq.x, tolRel = 1e-8)
+        assertTrue(lv.derivaInvariante!! < 1e-8)
+        val p = es.rafael.calcnumerica.core.bio.ProblemaEpidemia(es.rafael.calcnumerica.core.bio.ModeloEpidemia.SIR, false, mapOf("beta" to 0.25, "gamma" to 0.1), 1000.0, doubleArrayOf(999.0, 1.0, 0.0), emptyList())
+        val e = (es.rafael.calcnumerica.core.bio.Epidemias.simular(p, 600.0, es.rafael.calcnumerica.core.expr.Contexto()) as Resultado.Exito).valor
+        assertCercano(0.8927914279235267, e.tamanoFinal, tolRel = 1e-6)
+        val g = (es.rafael.calcnumerica.core.bio.Epidemias.estocastico(p, 100.0, 5, 3, false, es.rafael.calcnumerica.core.expr.Contexto()) as Resultado.Exito).valor
+        for (y in g.ensayo.finales) assertEquals(1000.0, y.sum(), 0.0)
+    }
+
+    @Test
+    fun lasRejillasYLosTejidosDanLoMismoEnArt() {
+        // fases 24G y 24H: el planeador se desplaza (1, 1) en 4 generaciones y el balance de nacimientos y muertes es exacto
+        val A = es.rafael.calcnumerica.core.grid.Automatas
+        val r = es.rafael.calcnumerica.core.grid.Rejilla(10, 10, 2)
+        for ((i, j) in listOf(0 to 1, 1 to 2, 2 to 0, 2 to 1, 2 to 2)) r[i, j] = 1
+        val e = (A.vida(r, A.leerRegla("B3/S23")!!, 4, es.rafael.calcnumerica.core.grid.BordeRejilla.PERIODICO, es.rafael.calcnumerica.core.grid.Vecindad.MOORE) as Resultado.Exito).valor
+        for (i in 0 until 10) for (j in 0 until 10) assertEquals(e.fotogramas[0][i * 10 + j], e.fotogramas[4][((i + 1) % 10) * 10 + (j + 1) % 10])
+        val t = (es.rafael.calcnumerica.core.bio.Tejido.simular(es.rafael.calcnumerica.core.bio.ParametrosTejido(filas = 30, columnas = 30, barridos = 20, fraccionB = 0.3, muerte = doubleArrayOf(0.05, 0.05))) as Resultado.Exito).valor
+        for (k in t.area.indices) assertEquals(t.area[0] + t.nacimientos[k] - t.muertes[k], t.area[k])
+    }
 }

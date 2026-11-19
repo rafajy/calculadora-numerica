@@ -83,7 +83,7 @@ object ParserSistema {
             val derecha = DERIVADA.replace(e.derecha) { r -> interno(r.groupValues[1], r.groupValues[2].length) }
             ecuaciones.all { otra -> ReferenciasExpresion.usa(derecha, interno(otra.nombre, 1)) == false }
         }
-        return Analizado.Ok(SistemaEdo(visibles, autonomo, mecanico, campo))
+        return Analizado.Ok(SistemaEdo(visibles, autonomo, mecanico, campo = campo))
     }
 
     /**

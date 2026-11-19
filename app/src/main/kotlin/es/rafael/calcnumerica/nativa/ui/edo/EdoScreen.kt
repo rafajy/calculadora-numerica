@@ -369,7 +369,7 @@ private fun ResultadosCampo(p: PresentacionEdo, escena: PlotScene, estado: Estad
     }
 }
 
-private fun TipoEquilibrio.nombre(): Int = when (this) {
+internal fun TipoEquilibrio.nombre(): Int = when (this) {
     TipoEquilibrio.NODO_ESTABLE -> R.string.ed_eq_nodo_estable
     TipoEquilibrio.NODO_INESTABLE -> R.string.ed_eq_nodo_inestable
     TipoEquilibrio.SILLA -> R.string.ed_eq_silla

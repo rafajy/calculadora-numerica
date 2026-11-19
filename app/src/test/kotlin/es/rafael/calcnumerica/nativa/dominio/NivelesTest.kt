@@ -29,12 +29,14 @@ class NivelesTest {
         Modulo.ITERACIONES, // fase 19H
         Modulo.SIMPLIFICACION, // fase 22B
         Modulo.OSCILADORES, Modulo.ORBITAL, // fases 23E y 23F
+        Modulo.CIRCUITOS, Modulo.CALOR_FISICO, Modulo.CRECIMIENTO, Modulo.ECOLOGIA, Modulo.EPIDEMIAS, // fases 24A, 24B, 24C, 24E y 24F
     )
     private val modulosAvanzado = setOf(
         Modulo.LABORATORIOS, Modulo.ALGEBRA_MAS, Modulo.ALGEBRA_DISPERSA, Modulo.GRAFICOS_3D, Modulo.ESPECIALIZADOS, Modulo.PRACTICAS,
         Modulo.MODO_DOCENTE, Modulo.DIAGNOSTICO, Modulo.EDP, // fase 17G
         Modulo.LAPLACE, // fase 19L
         Modulo.STURM_LIOUVILLE, Modulo.SCHRODINGER, Modulo.ELEMENTOS_FINITOS, // fases 23B, 23C y 23H
+        Modulo.TEJIDO, // fases 24G y 24H
     )
 
     private val metodosIntermedio = setOf(
@@ -55,6 +57,11 @@ class NivelesTest {
         "DERIV_SIMBOLICA", // fase 22C
         "FIS_MODOS_NORMALES", "FIS_RESPUESTA_OSCILADORES", "FIS_RESPUESTA_FRECUENCIA", // fase 23E
         "FIS_N_CUERPOS", // fase 23F
+        "CIRC_CONTINUA", "CIRC_ALTERNA", "CIRC_BODE", "CIRC_TRANSITORIO", // fase 24A
+        "FIS_CALOR_CONDUCCION", // fase 24B
+        "BIO_CRECIMIENTO_SIMULACION", "BIO_CRECIMIENTO_AJUSTE", // fase 24C
+        "BIO_ECOLOGIA", "BIO_ECOLOGIA_BARRIDO", // fase 24E
+        "BIO_EPIDEMIA", "BIO_EPIDEMIA_BARRIDO", "REAC_GILLESPIE", // fases 24D y 24F
     )
     private val metodosAvanzado = setOf(
         "SUMA_COMPENSADA", "TOMS748", "REGIONES_ATRACCION", "SENSIBILIDAD_RAIZ", "DERIV_PASO_COMPLEJO", "DERIV_BARRIDO_H", "INTEG_GK_GLOBAL",
@@ -68,6 +75,8 @@ class NivelesTest {
         "SL_DIFERENCIAS", // fase 23B
         "SCHRODINGER_1D", // fase 23C
         "MALLA_DELAUNAY", "FEM_POISSON_2D", "FEM_POISSON_1D", "FEM_MODAL", // fases 23G y 23H
+        "REAC_TAU_LEAPING", // fase 24D
+        "REJILLA_AUTOMATA", "BIO_TEJIDO", // fases 24G y 24H
     )
 
     @Test

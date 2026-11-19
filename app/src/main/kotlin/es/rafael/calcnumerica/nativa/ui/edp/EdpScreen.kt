@@ -16,22 +16,16 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.pde.EsquemaCalor
@@ -50,6 +44,7 @@ import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
 import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
+import es.rafael.calcnumerica.nativa.ui.componentes.Reproductor
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
 import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
@@ -57,7 +52,6 @@ import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.graficos.LinePlot
 import es.rafael.calcnumerica.nativa.ui.raices.Motivo
 import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
-import kotlinx.coroutines.delay
 
 /** Módulo Ecuaciones en derivadas parciales (fase 17G). */
 @Composable
@@ -325,31 +319,12 @@ private fun Evolucion(s: SolucionEvolucion, tipo: TipoEdp) {
     }
     val ventana = remember(s) { GraficosEdp.ventana(s) }
     var k by remember(s) { mutableIntStateOf(s.perfiles.size - 1) }
-    var reproduciendo by remember(s) { mutableStateOf(false) }
-    LaunchedEffect(reproduciendo, s) {
-        if (reproduciendo) {
-            if (k >= s.perfiles.size - 1) k = 0
-            while (k < s.perfiles.size - 1) {
-                delay(60)
-                k++
-            }
-            reproduciendo = false
-        }
-    }
     SeccionResultado(stringResource(R.string.pd_grafica_perfil)) {
         val escena = remember(s, k) { GraficosEdp.perfil(s, k, ventana) }
         Text(stringResource(R.string.pd_instante, s.tiempos[k].aTexto()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("pd_instante"))
         LinePlot(escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.pd_grafica_perfil)), Modifier.testTag("pd_grafica_perfil"))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { reproduciendo = !reproduciendo }, modifier = Modifier.testTag("pd_reproducir")) {
-                Text(stringResource(if (reproduciendo) R.string.pd_pausa else R.string.pd_reproducir), maxLines = 1)
-            }
-            Slider(
-                value = k.toFloat(), onValueChange = { reproduciendo = false; k = it.toInt().coerceIn(0, s.perfiles.size - 1) },
-                valueRange = 0f..(s.perfiles.size - 1).coerceAtLeast(1).toFloat(),
-                modifier = Modifier.weight(1f).testTag("pd_deslizador").semantics { stateDescription = "$k" },
-            )
-        }
+        // fase 24G: el reproductor común (▶, pausa, paso, velocidad y deslizador)
+        Reproductor(s.perfiles.size, k, { k = it }, "pd", clave = s)
     }
     val (mapa, rango) = remember(s) { GraficosEdp.espacioTiempo(s) }
     SeccionResultado(stringResource(R.string.pd_grafica_xt)) {

@@ -185,6 +185,101 @@ internal fun es.rafael.calcnumerica.nativa.ui.fisica.EntradaOsciladores.paraInfo
     )
 }
 
+/** Fase 24A. */
+internal fun es.rafael.calcnumerica.nativa.ui.fisica.EntradaCircuitos.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val c = { x: es.rafael.calcnumerica.nativa.ui.fisica.CampoCirc -> x.nombre }
+    val ac = operacion == MetodoId.CIRC_ALTERNA
+    val bode = operacion == MetodoId.CIRC_BODE
+    val tr = operacion == MetodoId.CIRC_TRANSITORIO
+    return listOfNotNull(
+        R.string.inf_metodo to t(operacion.nombreRes()), c(es.rafael.calcnumerica.nativa.ui.fisica.CampoCirc.NETLIST) to netlist.lines().filter { it.isNotBlank() }.joinToString("; "),
+        si(ac, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoCirc.FRECUENCIA), frecuencia.ifBlank { "SIN" }),
+        si(bode, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoCirc.ENTRADA), entrada.ifBlank { "—" }), si(bode, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoCirc.SALIDA), salida),
+        si(bode, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoCirc.F_MIN), fMin), si(bode, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoCirc.F_MAX), fMax), si(bode, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoCirc.PUNTOS), puntos),
+        si(tr, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoCirc.T_FINAL), tFinal), si(tr, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoCirc.PASO), paso),
+        si(tr, R.string.ci_inf_inicio, t(if (desdeContinua) R.string.ci_desde_continua else R.string.ci_inf_reposo)),
+    )
+}
+
+/** Fase 24B. */
+internal fun es.rafael.calcnumerica.nativa.ui.fisica.EntradaCalor.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    fun extremo(tipo: es.rafael.calcnumerica.core.physics.TipoFronteraTermica, valor: String, h: String, tInf: String, eps: String): String = when (tipo) {
+        es.rafael.calcnumerica.core.physics.TipoFronteraTermica.TEMPERATURA -> "T = $valor"
+        es.rafael.calcnumerica.core.physics.TipoFronteraTermica.FLUJO -> "q = $valor"
+        es.rafael.calcnumerica.core.physics.TipoFronteraTermica.AISLADO -> t(R.string.ca_tipo_aislado)
+        es.rafael.calcnumerica.core.physics.TipoFronteraTermica.CONVECCION -> "h = $h, T∞ = $tInf"
+        es.rafael.calcnumerica.core.physics.TipoFronteraTermica.RADIACION -> "ε = $eps, T∞ = $tInf"
+        es.rafael.calcnumerica.core.physics.TipoFronteraTermica.CONVECCION_RADIACION -> "h = $h, ε = $eps, T∞ = $tInf"
+    }
+    val c = { x: es.rafael.calcnumerica.nativa.ui.fisica.CampoCalor -> x.nombre }
+    return listOfNotNull(
+        c(es.rafael.calcnumerica.nativa.ui.fisica.CampoCalor.L) to l, R.string.ca_inf_material to "$k; $rho; $c",
+        c(es.rafael.calcnumerica.nativa.ui.fisica.CampoCalor.INICIAL) to inicial + " " + t(if (kelvin) R.string.ca_unidad_k else R.string.ca_unidad_c),
+        si(fuente.isNotBlank(), c(es.rafael.calcnumerica.nativa.ui.fisica.CampoCalor.FUENTE), fuente),
+        R.string.ca_inf_extremos to extremo(izqTipo, izqValor, izqH, izqTInf, izqEps) + " | " + extremo(derTipo, derValor, derH, derTInf, derEps),
+        R.string.ca_inf_esquema to t(if (crankNicolson) R.string.ca_crank_nicolson else R.string.ca_implicito),
+        c(es.rafael.calcnumerica.nativa.ui.fisica.CampoCalor.T_FINAL) to tFinal, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoCalor.NX) to nx, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoCalor.NT) to nt,
+    )
+}
+
+/** Fase 24C. */
+internal fun es.rafael.calcnumerica.nativa.ui.bio.EntradaCrecimiento.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val c = { x: es.rafael.calcnumerica.nativa.ui.bio.CampoCrec -> x.nombre }
+    val ajuste = operacion == MetodoId.BIO_CRECIMIENTO_AJUSTE
+    val ms = es.rafael.calcnumerica.nativa.ui.bio.InterpreteCrec.modelos(this).joinToString(", ") { t(es.rafael.calcnumerica.nativa.ui.bio.nombreModelo(it)) }
+    return listOfNotNull(
+        R.string.inf_metodo to t(operacion.nombreRes()), R.string.cr_inf_modelos to ms,
+        si(!ajuste, R.string.cr_inf_parametros, "$n0; $r; $k; $nu"), si(!ajuste, c(es.rafael.calcnumerica.nativa.ui.bio.CampoCrec.T_FINAL), tFinal),
+        si(ajuste && variable.isBlank(), c(es.rafael.calcnumerica.nativa.ui.bio.CampoCrec.DATOS), datos.lines().filter { it.isNotBlank() }.joinToString("; ")),
+        si(ajuste && variable.isNotBlank(), c(es.rafael.calcnumerica.nativa.ui.bio.CampoCrec.VARIABLE), variable), si(ajuste, c(es.rafael.calcnumerica.nativa.ui.bio.CampoCrec.NIVEL), nivel),
+    )
+}
+
+/** Fase 24E. */
+internal fun es.rafael.calcnumerica.nativa.ui.bio.EntradaEcologia.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val c = { x: es.rafael.calcnumerica.nativa.ui.bio.CampoEco -> x.nombre }
+    val barrido = operacion == MetodoId.BIO_ECOLOGIA_BARRIDO
+    val escrito = tipo == es.rafael.calcnumerica.nativa.ui.bio.TipoModeloEco.ESCRITO
+    return listOfNotNull(
+        R.string.inf_metodo to t(operacion.nombreRes()), R.string.ec_inf_modelo to t(tipo.nombre),
+        si(!escrito, c(es.rafael.calcnumerica.nativa.ui.bio.CampoEco.PARAMETROS), parametros), si(escrito, c(es.rafael.calcnumerica.nativa.ui.bio.CampoEco.ECUACIONES), ecuaciones.lines().filter { it.isNotBlank() }.joinToString("; ")),
+        c(es.rafael.calcnumerica.nativa.ui.bio.CampoEco.X0) to x0.ifBlank { "—" }, c(es.rafael.calcnumerica.nativa.ui.bio.CampoEco.T1) to t1,
+        si(barrido, c(es.rafael.calcnumerica.nativa.ui.bio.CampoEco.PARAMETRO_BARRIDO), "$parametroBarrido: $desde … $hasta ($puntos)"),
+        si(barrido, R.string.ec_inf_medida, medida.name.lowercase()),
+    )
+}
+
+/** Fase 24F. */
+internal fun es.rafael.calcnumerica.nativa.ui.bio.EntradaEpidemia.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val c = { x: es.rafael.calcnumerica.nativa.ui.bio.CampoEpi -> x.nombre }
+    val escrito = tipo == es.rafael.calcnumerica.nativa.ui.bio.TipoModeloEpi.ESCRITO
+    val est = operacion == MetodoId.REAC_GILLESPIE || operacion == MetodoId.REAC_TAU_LEAPING
+    val barrido = operacion == MetodoId.BIO_EPIDEMIA_BARRIDO
+    return listOfNotNull(
+        R.string.inf_metodo to t(operacion.nombreRes()), R.string.ep_inf_modelo to t(tipo.nombre) + if (vital && !escrito) " + μ" else "",
+        si(escrito, c(es.rafael.calcnumerica.nativa.ui.bio.CampoEpi.REACCIONES), reacciones.lines().filter { it.isNotBlank() }.joinToString("; ")),
+        c(es.rafael.calcnumerica.nativa.ui.bio.CampoEpi.PARAMETROS) to parametros, c(es.rafael.calcnumerica.nativa.ui.bio.CampoEpi.N) to n, c(es.rafael.calcnumerica.nativa.ui.bio.CampoEpi.INICIALES) to iniciales,
+        si(intervenciones.isNotBlank(), c(es.rafael.calcnumerica.nativa.ui.bio.CampoEpi.INTERVENCIONES), intervenciones.lines().filter { it.isNotBlank() }.joinToString("; ")),
+        c(es.rafael.calcnumerica.nativa.ui.bio.CampoEpi.T1) to t1,
+        si(est, c(es.rafael.calcnumerica.nativa.ui.bio.CampoEpi.REALIZACIONES), "$realizaciones (semilla $semilla)"),
+        si(barrido, c(es.rafael.calcnumerica.nativa.ui.bio.CampoEpi.PARAMETRO_BARRIDO), "$parametroBarrido: $desde … $hasta ($puntos)"),
+    )
+}
+
+/** Fases 24G y 24H. */
+internal fun es.rafael.calcnumerica.nativa.ui.bio.EntradaTejido.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val c = { x: es.rafael.calcnumerica.nativa.ui.bio.CampoTej -> x.nombre }
+    val aut = operacion == MetodoId.REJILLA_AUTOMATA
+    return listOfNotNull(
+        R.string.inf_metodo to t(operacion.nombreRes()), c(es.rafael.calcnumerica.nativa.ui.bio.CampoTej.FILAS) to "$filas × $columnas" + if (periodico) " (" + t(R.string.te_periodico) + ")" else "",
+        c(es.rafael.calcnumerica.nativa.ui.bio.CampoTej.PASOS) to pasos, c(es.rafael.calcnumerica.nativa.ui.bio.CampoTej.SEMILLA) to semilla,
+        si(aut, c(es.rafael.calcnumerica.nativa.ui.bio.CampoTej.REGLA), regla), si(aut, R.string.te_patron_aleatorio, t(patron.nombre) + if (patron == es.rafael.calcnumerica.nativa.ui.bio.PatronVida.ALEATORIO) " ($densidad)" else ""),
+        si(!aut, R.string.te_inf_tasas, "A: $divisionA, $muerteA; B: $divisionB, $muerteB; $migracion"),
+        si(!aut, c(es.rafael.calcnumerica.nativa.ui.bio.CampoTej.FRACCION_B), fraccionB), si(!aut, c(es.rafael.calcnumerica.nativa.ui.bio.CampoTej.RADIO), radio),
+        si(!aut, R.string.te_inf_energias, "$jAA, $jBB, $jAB, $jMedio; $temperatura"),
+    )
+}
+
 /** Fase 23F. */
 internal fun es.rafael.calcnumerica.nativa.ui.fisica.EntradaOrbital.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
     val rk = metodo == MetodoId.EDO_RK45

@@ -6562,6 +6562,549 @@
    }
   },
   {
+   "metodo": "CIRC_CONTINUA",
+   "idea": "Se plantea la ley de Kirchhoff de las corrientes en cada nodo y una ecuación por cada fuente de tensión y cada bobina (análisis nodal modificado); en continua la bobina es un cortocircuito y el condensador, un circuito abierto.",
+   "formula": "G·v + B·i = I_fuentes;  v_a − v_b = E (fuente de tensión);  v_a − v_b = 0 (bobina);  i = 0 (condensador)\nP absorbida = V·I;  Σ P = 0 (teorema de Tellegen)",
+   "hipotesis": [
+    "elementos lineales e ideales",
+    "cada nodo tiene un camino a tierra",
+    "sin lazos formados solo por fuentes de tensión (o bobinas, en continua)"
+   ],
+   "convergencia": "Directo: un sistema lineal (LU con pivoteo, tras equilibrar filas y columnas). El balance de potencias comprueba el resultado.",
+   "cuando": [
+    "Punto de operación de una red de resistencias y fuentes.",
+    "Comprobar divisores, puentes y la superposición."
+   ],
+   "referencia": "Ho, Ruehli y Brennan, IEEE Trans. Circuits Syst. 22 (1975); Vlach y Singhal, Computer Methods for Circuit Analysis and Design (1994).",
+   "ejemplo": {
+    "modulo": "circuitos",
+    "descripcion": "Puente de Wheatstone desequilibrado con 10 V: las tensiones de los nodos centrales son 126/17 y 116/17 (resolviendo a mano las dos ecuaciones de nodo).",
+    "campos": {
+     "netlist": "V1 1 0 10; R1 1 2 100; R2 1 3 200; R3 2 0 300; R4 3 0 400; R5 2 3 500"
+    },
+    "esperado": [
+     10.0,
+     7.411764705882353,
+     6.823529411764706
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "CIRC_ALTERNA",
+   "idea": "En régimen senoidal permanente cada tensión y corriente es un fasor (un número complejo); la bobina es una impedancia iωL y el condensador 1/(iωC), y el mismo análisis nodal da las amplitudes y las fases.",
+   "formula": "Z_R = R,  Z_L = iωL,  Z_C = 1/(iωC);  ω = 2πf\nS = ½·V·I* = P + iQ;  factor de potencia = P/|S|",
+   "hipotesis": [
+    "régimen permanente (el transitorio ya se ha extinguido)",
+    "todas las fuentes activas tienen la misma frecuencia",
+    "fasores de amplitud de pico con referencia coseno"
+   ],
+   "convergencia": "Directo: un sistema lineal complejo por frecuencia.",
+   "cuando": [
+    "Impedancias, desfases y potencias en alterna.",
+    "Corrección del factor de potencia."
+   ],
+   "referencia": "Desoer y Kuh, Basic Circuit Theory (1969), cap. 7; Alexander y Sadiku, Fundamentals of Electric Circuits (2017).",
+   "ejemplo": {
+    "modulo": "circuitos",
+    "descripcion": "Filtro RC (1 kΩ, 1 µF) en su frecuencia de corte f = 1/(2πRC): la tensión del condensador es 1/(1 + i) = 0,5 − 0,5i.",
+    "campos": {
+     "operacion": "CIRC_ALTERNA",
+     "netlist": "V1 1 0 AC 1; R1 1 2 1k; C1 2 0 1u",
+     "frecuencia": "1000/(2*pi)"
+    },
+    "esperado": [
+     1.0,
+     0.0,
+     0.5,
+     -0.5
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "CIRC_BODE",
+   "idea": "Se calcula el cociente H = salida/entrada en muchas frecuencias de una escala logarítmica y se dibuja su módulo en decibelios y su fase: se ven las resonancias, las bandas de paso y las frecuencias de corte.",
+   "formula": "|H| (dB) = 20·log₁₀|H|;  corte: |H| = |H|máx/√2 (−3,0103 dB)\nRLC serie: f₀ = 1/(2π√(LC)),  Q = (1/R)·√(L/C),  f₂ − f₁ = R/(2πL)",
+   "hipotesis": [
+    "circuito lineal; la entrada con amplitud 1 y las demás fuentes anuladas",
+    "el pico se afina donde d|H|²/dω = 0, con la derivada exacta del sistema"
+   ],
+   "convergencia": "Un sistema complejo por frecuencia; el pico por bisección sobre la derivada exacta y los cortes por bisección sobre |H| (precisión de máquina).",
+   "cuando": [
+    "Filtros: frecuencia de corte, pendiente, banda de paso.",
+    "Resonancia y factor de calidad."
+   ],
+   "referencia": "Bode, Network Analysis and Feedback Amplifier Design (1945); Alexander y Sadiku (2017), cap. 14.",
+   "ejemplo": {
+    "modulo": "circuitos",
+    "descripcion": "RLC serie (R = 10 Ω, L = 10 mH, C = 10 µF) con la salida en R: los cortes a −3 dB están donde |ωL − 1/(ωC)| = R, ω = (±R + √(R² + 4L/C))/(2L).",
+    "campos": {
+     "operacion": "CIRC_BODE",
+     "netlist": "V1 1 0 AC 1; R1 1 2 10; L1 2 3 10m; C1 3 0 10u",
+     "salida": "V(1,2)",
+     "fMin": "10",
+     "fMax": "100k",
+     "puntos": "40"
+    },
+    "salida": 1,
+    "esperado": [
+     429.9669652635327,
+     589.121908355428
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "CIRC_TRANSITORIO",
+   "idea": "Cada condensador y cada bobina se sustituye en cada paso por su modelo del trapecio (una resistencia y una fuente que recuerdan el paso anterior), y se resuelve un circuito resistivo por paso, como hace SPICE.",
+   "formula": "C: iₙ₊₁ = (2C/h)(vₙ₊₁ − vₙ) − iₙ;  L: vₙ₊₁ = (2L/h)(iₙ₊₁ − iₙ) − vₙ\nRC: v(t) = V(1 − e^(−t/RC));  energía disipada al cargar = ½CV²",
+   "hipotesis": [
+    "empieza en reposo (o en el punto de operación de continua) con un punto inicial consistente en t = 0⁺",
+    "paso h constante; orden 2"
+   ],
+   "convergencia": "Trapecio: orden 2, A-estable (puede oscilar con h ≫ RC); el balance de energía con los valores medios del paso se cierra a la precisión de máquina.",
+   "cuando": [
+    "Respuesta al escalón de RC, RL y RLC.",
+    "Ver cómo se reparte la energía entre fuentes, resistencias y elementos que almacenan."
+   ],
+   "referencia": "Dommel, IEEE Trans. Power App. Syst. 88 (1969); Nagel, SPICE2 (1975); Vlach y Singhal (1994), cap. 13.",
+   "ejemplo": {
+    "modulo": "circuitos",
+    "descripcion": "Descarga de 1 µF con 2 V por 1 kΩ con un solo paso h = RC: el trapecio multiplica por (1 − ½)/(1 + ½) = 1/3 y da 2/3 (la exacta es 2/e ≈ 0,736; con pasos pequeños se acerca con orden 2).",
+    "campos": {
+     "operacion": "CIRC_TRANSITORIO",
+     "netlist": "C1 1 0 1u IC=2; R1 1 0 1k",
+     "tFinal": "1m",
+     "paso": "1m"
+    },
+    "columnas": [
+     0,
+     1
+    ],
+    "esperado": [
+     0.0,
+     2.0,
+     0.001,
+     0.6666666666666666
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "FIS_CALOR_CONDUCCION",
+   "idea": "Se divide la barra en celdas y en cada una se cuenta el calor que entra y sale por conducción (ley de Fourier), por los extremos (convección, radiación o flujo impuesto) y por la fuente; con un esquema implícito o de Crank–Nicolson en el tiempo, y Newton cuando hay radiación.",
+   "formula": "ρc·∂T/∂t = ∂/∂x(k·∂T/∂x) + q;  α = k/(ρc)\nconvección: q = h(T∞ − T);  radiación: q = εσ(T∞⁴ − T⁴) (en kelvin)\nbalance: ΔE = ∫ρc(T − T₀)dx = ∫(flujos de los extremos + ∫q dx) dt",
+   "hipotesis": [
+    "k, ρ y c constantes",
+    "conducción en una dirección (barra o pared, por unidad de área)",
+    "la radiación usa temperaturas absolutas"
+   ],
+   "convergencia": "Orden 2 en x; orden 1 (implícito) o 2 (Crank–Nicolson) en t, sin límite de estabilidad. El esquema es conservativo: el balance de energía se cierra a la precisión de máquina. Error estimado con una malla el doble de fina.",
+   "cuando": [
+    "Calentamiento y enfriamiento de barras y paredes con pérdidas reales.",
+    "Comparar convección y radiación; ver cuándo vale el enfriamiento newtoniano (Biot pequeño)."
+   ],
+   "referencia": "Incropera y DeWitt, Fundamentals of Heat and Mass Transfer (2007), cap. 2, 3 y 5; Patankar, Numerical Heat Transfer and Fluid Flow (1980).",
+   "ejemplo": {
+    "modulo": "calor_fisico",
+    "descripcion": "Fuente uniforme q = 5·10⁴ W/m³ en una barra de 0,2 m con k = 1,5 y los extremos a 0 °C: en estacionario T(x) = q·x(L − x)/(2k) (125 °C en x = 0,05 y 166,67 °C en el centro), que la malla da exacta.",
+    "campos": {
+     "l": "0.2",
+     "k": "1.5",
+     "rho": "1000",
+     "c": "1000",
+     "inicial": "0",
+     "fuente": "5e4",
+     "izqTipo": "TEMPERATURA",
+     "izqValor": "0",
+     "derTipo": "TEMPERATURA",
+     "derValor": "0",
+     "tFinal": "2e6",
+     "nx": "4",
+     "nt": "400",
+     "crankNicolson": "false"
+    },
+    "columnas": [
+     0,
+     1
+    ],
+    "esperado": [
+     0.0,
+     0.0,
+     0.05,
+     125.0,
+     0.1,
+     166.66666666666666,
+     0.15,
+     125.0,
+     0.2,
+     0.0
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "BIO_CRECIMIENTO_SIMULACION",
+   "idea": "Cuatro modelos clásicos del crecimiento de una población: sin límite (exponencial) o frenado por la capacidad de carga K de tres formas distintas (logístico, Gompertz y Richards). Cada uno tiene fórmula cerrada, que se contrasta con su ecuación diferencial integrada.",
+   "formula": "exponencial N = N₀e^(rt);  logístico N = K/(1 + (K/N₀ − 1)e^(−rt))\nGompertz N = K·exp(ln(N₀/K)e^(−rt));  Richards N = K/(1 + ((K/N₀)^ν − 1)e^(−νrt))^(1/ν)\ninflexión del logístico en N = K/2, t = ln((K − N₀)/N₀)/r",
+   "hipotesis": [
+    "población homogénea y tiempo continuo",
+    "r, K y ν constantes"
+   ],
+   "convergencia": "Formas cerradas exactas; la comprobación integra cada EDO con RK45 (rtol 1e-12) y compara.",
+   "cuando": [
+    "Ver cómo se satura el crecimiento según el modelo.",
+    "Tiempo de duplicación, punto de inflexión y tasa máxima."
+   ],
+   "referencia": "Verhulst (1838); Gompertz (1825); Richards, J. Exp. Bot. 10 (1959); Tsoularis y Wallace, Math. Biosci. 179 (2002).",
+   "ejemplo": {
+    "modulo": "crecimiento",
+    "descripcion": "Logístico con K = 10, r = 2 y N₀ = 1 en t = 1: N = 10/(1 + 9e^(−2)) = 4,5085…",
+    "campos": {
+     "exponencial": "false",
+     "logistico": "true",
+     "gompertz": "false",
+     "richards": "false",
+     "n0": "1",
+     "r": "2",
+     "k": "10",
+     "tFinal": "1",
+     "puntos": "2"
+    },
+    "esperado": [
+     0.0,
+     1.0,
+     1.0,
+     4.508530603792838
+    ],
+    "tolerancia": 1e-13
+   }
+  },
+  {
+   "metodo": "BIO_CRECIMIENTO_AJUSTE",
+   "idea": "Ajusta cada modelo a los datos por mínimos cuadrados no lineales (Levenberg–Marquardt) con los parámetros positivos en escala logarítmica, y los compara con criterios de información, que premian el ajuste y castigan los parámetros de más.",
+   "formula": "min Σ(Nᵢ − N(tᵢ; p))²;  AIC = n·ln(RSS/n) + 2K;  AICc = AIC + 2K(K + 1)/(n − K − 1);  BIC = n·ln(RSS/n) + K·ln n  (K = parámetros + 1)\npeso de Akaike wᵢ ∝ e^(−Δᵢ/2)",
+   "hipotesis": [
+    "errores independientes, de media cero y varianza constante",
+    "el ajuste es local: depende del arranque (se prueban varios)"
+   ],
+   "convergencia": "Levenberg–Marquardt con la escala de Moré; intervalos asintóticos con la t de Student (asimétricos en los parámetros positivos).",
+   "cuando": [
+    "Estimar r y K de datos de laboratorio o de campo.",
+    "Decidir entre modelos sin sobreajustar."
+   ],
+   "referencia": "Burnham y Anderson, Model Selection and Multimodel Inference (2002); Pearl, The Biology of Population Growth (1927); Seber y Wild, Nonlinear Regression (1989).",
+   "ejemplo": {
+    "modulo": "crecimiento",
+    "descripcion": "Datos exactos de un logístico con K = 10, r = 2 y N₀ = 1 en t = 0; 0,5; …; 3,5: el ajuste recupera (N₀, r, K) = (1, 2, 10).",
+    "campos": {
+     "operacion": "BIO_CRECIMIENTO_AJUSTE",
+     "exponencial": "false",
+     "logistico": "true",
+     "gompertz": "false",
+     "richards": "false",
+     "datos": "0, 1; 0.5, 2.3196931668407394; 1, 4.5085306037928382; 1.5, 6.9056785770301561; 2, 8.5848644975821402; 2.5, 9.4282561857401486; 3, 9.7817805123696211; 3.5, 9.9185986786721144"
+    },
+    "salida": 1,
+    "esperado": [
+     1.0,
+     2.0,
+     10.0
+    ],
+    "tolerancia": 1e-07
+   }
+  },
+  {
+   "metodo": "BIO_ECOLOGIA",
+   "idea": "Dos poblaciones que se afectan: la presa alimenta al depredador, dos competidores se quitan recursos o dos mutualistas se ayudan. Se integra el sistema, se buscan sus equilibrios y su estabilidad, y se mide el periodo si oscila.",
+   "formula": "Lotka–Volterra x′ = αx − βxy, y′ = δxy − γy: equilibrio (γ/δ, α/β), centro;  V = δx − γ·ln x + βy − α·ln y constante;  periodo de las órbitas pequeñas 2π/√(αγ)\ncompetencia: coexistencia x* = (K1 − a12K2)/(1 − a12a21), y* = (K2 − a21K1)/(1 − a12a21)",
+   "hipotesis": [
+    "poblaciones grandes (continuas) y bien mezcladas",
+    "parámetros constantes",
+    "un centro del linealizado no garantiza órbitas cerradas en general (en Lotka–Volterra sí, por el invariante)"
+   ],
+   "convergencia": "RK45 con rtol 1e-10; máximos por eventos con salida densa y TOMS 748; equilibrios por el Newton de la 7C y clasificación por traza y determinante (19I).",
+   "cuando": [
+    "Ciclos depredador–presa, exclusión competitiva, efecto de la saturación (Holling II).",
+    "Ver cómo cambia el comportamiento con un parámetro."
+   ],
+   "referencia": "Murray, Mathematical Biology I (2002), cap. 3; Strogatz, Nonlinear Dynamics and Chaos (2015), §6.4–6.5; Rosenzweig, Science 171 (1971).",
+   "ejemplo": {
+    "modulo": "ecologia",
+    "descripcion": "Competencia con r1 = 1, r2 = 0,8, K1 = 100, K2 = 80, a12 = 0,5, a21 = 0,4: coexistencia estable en x* = (100 − 0,5·80)/0,8 = 75, y* = (80 − 0,4·100)/0,8 = 50.",
+    "campos": {
+     "tipo": "COMPETENCIA",
+     "parametros": "r1 = 1, r2 = 0.8, K1 = 100, K2 = 80, a12 = 0.5, a21 = 0.4",
+     "x0": "10, 10",
+     "t1": "200"
+    },
+    "salida": 1,
+    "esperado": [
+     75.0,
+     50.0
+    ],
+    "tolerancia": 1e-06
+   }
+  },
+  {
+   "metodo": "BIO_ECOLOGIA_BARRIDO",
+   "idea": "Repite la simulación para muchos valores de un parámetro y dibuja cómo cambia una medida (la población final, el máximo o el periodo), con su derivada y su condición (13B).",
+   "formula": "m(p) = medida de la simulación con el parámetro p;  dm/dp por diferencias centradas;  κ = |p·m′/m|",
+   "hipotesis": [
+    "cada punto es una simulación completa; las condiciones iniciales son las mismas salvo en Lotka–Volterra sin ellas (equilibrio desplazado un 0,1 %)"
+   ],
+   "convergencia": "La de cada simulación (RK45); la derivada, por diferencias de cuarto orden con paso relativo 1e-4.",
+   "cuando": [
+    "Bifurcaciones y umbrales: a partir de qué valor una especie se extingue o aparecen oscilaciones.",
+    "Sensibilidad del periodo a un parámetro."
+   ],
+   "referencia": "Strogatz (2015), cap. 3 y 8; Saltelli et al., Sensitivity Analysis in Practice (2004).",
+   "ejemplo": {
+    "modulo": "ecologia",
+    "descripcion": "Lotka–Volterra con α = 1: el periodo de las órbitas pequeñas es 2π/√γ (8,8858 con γ = 0,5 y 2π con γ = 1).",
+    "campos": {
+     "operacion": "BIO_ECOLOGIA_BARRIDO",
+     "tipo": "LOTKA_VOLTERRA",
+     "parametros": "alfa = 1, beta = 0.5, gamma = 0.75, delta = 0.25",
+     "x0": "",
+     "t1": "60",
+     "parametroBarrido": "gamma",
+     "desde": "0.5",
+     "hasta": "1",
+     "puntos": "2",
+     "medida": "PERIODO"
+    },
+    "columnas": [
+     0,
+     1
+    ],
+    "esperado": [
+     0.5,
+     8.885765876316732,
+     1.0,
+     6.283185307179586
+    ],
+    "tolerancia": 1e-05
+   }
+  },
+  {
+   "metodo": "REAC_GILLESPIE",
+   "idea": "Simula una red de reacciones con individuos enteros y azar: espera un tiempo exponencial hasta la siguiente reacción y elige cuál ocurre según su propensión. Cada realización es una historia posible; con muchas se ven la media y la dispersión.",
+   "formula": "a₀ = Σ aⱼ(x);  τ = −ln(u₁)/a₀;  ocurre j con probabilidad aⱼ/a₀\nacción de masas: aⱼ = k·Π x(x − 1)…(x − ν + 1)",
+   "hipotesis": [
+    "población bien mezclada",
+    "propensiones constantes entre eventos (exacto si no dependen de t)"
+   ],
+   "convergencia": "Exacto: cada trayectoria es una muestra de la cadena de Markov. Coste proporcional al número de eventos.",
+   "cuando": [
+    "Poblaciones pequeñas, donde el azar decide (un brote que se apaga solo, una extinción).",
+    "Comparar la media estocástica con la EDO."
+   ],
+   "referencia": "Gillespie, J. Phys. Chem. 81 (1977); Allen, An Introduction to Stochastic Processes with Applications to Biology (2010).",
+   "ejemplo": {
+    "modulo": "epidemias",
+    "descripcion": "SIR con R₀ = 2 y un infectado en 1000: en torno a la mitad de las realizaciones el brote se apaga solo (proceso de ramificación: 1/R₀).",
+    "campos": {
+     "operacion": "REAC_GILLESPIE",
+     "parametros": "beta = 0.2, gamma = 0.1",
+     "t1": "300",
+     "realizaciones": "50",
+     "semilla": "1"
+    }
+   }
+  },
+  {
+   "metodo": "REAC_TAU_LEAPING",
+   "idea": "Como Gillespie, pero da saltos de duración τ en los que cada reacción ocurre un número de veces de Poisson: mucho más rápido cuando hay muchos individuos.",
+   "formula": "kⱼ ~ Poisson(aⱼτ);  x ← x + S·k\nτ = minᵢ{máx(εxᵢ/gᵢ, 1)/|μᵢ|, máx(εxᵢ/gᵢ, 1)²/σᵢ²}, ε = 0,03",
+   "hipotesis": [
+    "las propensiones cambian poco en cada salto",
+    "si τ < 10/a₀ se dan pasos exactos; si un salto deja negativos, se repite con τ/2"
+   ],
+   "convergencia": "Aproximado; converge a Gillespie al reducir ε. Muchos menos pasos que eventos con poblaciones grandes.",
+   "cuando": [
+    "Poblaciones grandes donde Gillespie sería muy lento.",
+    "Ver la variabilidad sin simular cada contagio."
+   ],
+   "referencia": "Gillespie, J. Chem. Phys. 115 (2001); Cao, Gillespie y Petzold, J. Chem. Phys. 124, 044109 (2006).",
+   "ejemplo": {
+    "modulo": "epidemias",
+    "descripcion": "SIR con R₀ = 3, 5000 personas y 50 infectados: la media de las realizaciones sigue a la curva determinista.",
+    "campos": {
+     "operacion": "REAC_TAU_LEAPING",
+     "parametros": "beta = 0.3, gamma = 0.1",
+     "n": "5000",
+     "iniciales": "4950, 50, 0",
+     "t1": "150",
+     "realizaciones": "20",
+     "semilla": "1"
+    }
+   }
+  },
+  {
+   "metodo": "BIO_EPIDEMIA",
+   "idea": "La población se divide en compartimentos (susceptibles, expuestos, infectados, recuperados…) y se calcula cómo pasa la gente de uno a otro; R₀ dice si la infección puede crecer y el pico llega cuando los susceptibles bajan a N/R₀.",
+   "formula": "SIR: S′ = −βSI/N, I′ = βSI/N − γI, R′ = γI;  R₀ = β/γ\npico cuando S = N/R₀;  tamaño final: s∞ = s₀·exp(−R₀(1 − s∞))\nSIS: equilibrio endémico I* = N(1 − 1/R₀)",
+   "hipotesis": [
+    "población homogénea y bien mezclada",
+    "parámetros constantes (salvo las intervenciones)",
+    "modelo didáctico, no clínico"
+   ],
+   "convergencia": "RK45 con rtol 1e-10; el pico por eventos dI/dt = 0; S + I + R = N se comprueba en toda la solución.",
+   "cuando": [
+    "Entender el umbral R₀ = 1, el pico y el tamaño final.",
+    "Comparar el efecto de una intervención temporal."
+   ],
+   "referencia": "Kermack y McKendrick, Proc. R. Soc. A 115 (1927); Anderson y May, Infectious Diseases of Humans (1991); van den Driessche y Watmough, Math. Biosci. 180 (2002).",
+   "ejemplo": {
+    "modulo": "epidemias",
+    "descripcion": "SIS con β = 0,3 y γ = 0,1 (R₀ = 3) en 1000 personas: equilibrio endémico S* = N/R₀ = 333,3 e I* = N(1 − 1/R₀) = 666,7.",
+    "campos": {
+     "tipo": "SIS",
+     "parametros": "beta = 0.3, gamma = 0.1",
+     "iniciales": "990, 10",
+     "t1": "400"
+    },
+    "salida": 1,
+    "esperado": [
+     333.3333333333333,
+     666.6666666666667
+    ],
+    "tolerancia": 1e-06
+   }
+  },
+  {
+   "metodo": "BIO_EPIDEMIA_BARRIDO",
+   "idea": "Repite la epidemia para muchos valores de un parámetro y dibuja el pico, su instante o el tamaño final, con su sensibilidad.",
+   "formula": "m(p) = pico, instante del pico o tamaño final con el parámetro p;  dm/dp por diferencias;  κ = |p·m′/m|",
+   "hipotesis": [
+    "cada punto es una simulación completa con las mismas cantidades iniciales"
+   ],
+   "convergencia": "La de cada simulación (RK45); la derivada por diferencias de cuarto orden.",
+   "cuando": [
+    "Ver cómo el tamaño del brote depende de β o de γ.",
+    "Umbral R₀ = 1."
+   ],
+   "referencia": "Anderson y May (1991); Saltelli et al., Sensitivity Analysis in Practice (2004).",
+   "ejemplo": {
+    "modulo": "epidemias",
+    "descripcion": "Tamaño final de un SIR con γ = 0,1 y β = 0,25 o 0,3 (R₀ = 2,5 o 3): 1 − s∞ con s∞ = 0,999·exp(−R₀(1 − s∞)).",
+    "campos": {
+     "operacion": "BIO_EPIDEMIA_BARRIDO",
+     "parametros": "beta = 0.3, gamma = 0.1",
+     "t1": "600",
+     "parametroBarrido": "beta",
+     "desde": "0.25",
+     "hasta": "0.3",
+     "puntos": "2",
+     "medida": "TAMANO_FINAL"
+    },
+    "columnas": [
+     0,
+     1
+    ],
+    "esperado": [
+     0.25,
+     0.8927914279235267,
+     0.3,
+     0.9405522316837306
+    ],
+    "tolerancia": 1e-05
+   }
+  },
+  {
+   "metodo": "REJILLA_AUTOMATA",
+   "idea": "Cada casilla está viva o muerta y todas cambian a la vez según cuántas vecinas vivas tienen: con reglas muy simples aparecen estructuras que se mueven, oscilan o crecen (el juego de la vida de Conway).",
+   "formula": "regla Bx/Sy: una casilla muerta nace si tiene x vecinas vivas; una viva sobrevive si tiene y\nvida: B3/S23; vecindad de Moore (8) o de von Neumann (4); bordes fijos o periódicos",
+   "hipotesis": [
+    "actualización síncrona (todas a la vez, con doble búfer)",
+    "el estado inicial al azar es reproducible con la semilla"
+   ],
+   "convergencia": "Exacto (aritmética entera); coste filas × columnas × vecinas por generación, sin asignaciones por paso.",
+   "cuando": [
+    "Ver cómo surge el orden de reglas locales: planeadores, osciladores, crecimiento caótico.",
+    "Probar el reproductor y la exportación de fotogramas."
+   ],
+   "referencia": "Gardner, Sci. Am. 223 (1970); Berlekamp, Conway y Guy, Winning Ways (1982); Wolfram, A New Kind of Science (2002).",
+   "ejemplo": {
+    "modulo": "tejido",
+    "descripcion": "Un parpadeador (tres vivas en fila) tiene periodo 2: tras 2 generaciones vuelve exactamente a la fila del centro.",
+    "campos": {
+     "operacion": "REJILLA_AUTOMATA",
+     "filas": "5",
+     "columnas": "5",
+     "pasos": "2",
+     "patron": "PARPADEADOR"
+    },
+    "salida": 1,
+    "esperado": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "tolerancia": 0.0
+   }
+  },
+  {
+   "metodo": "BIO_TEJIDO",
+   "idea": "Cada casilla está vacía o tiene una célula de tipo A o B. Por turnos al azar, una célula muere, se divide hacia una vecina libre (si no hay sitio, no puede: inhibición por contacto) o se mueve intercambiándose con una vecina según cuánto le gustan sus contactos (adhesión diferencial).",
+   "formula": "intento: muerte con pₘ, división con p_d (a una vecina libre), migración con p_mig\nE = Σ J(σᵢ, σⱼ) sobre parejas vecinas;  se acepta un intercambio con probabilidad min(1, e^(−ΔE/T))\ncompacidad 4πA/P²;  mezcla = parejas vecinas de tipos distintos / parejas vecinas ocupadas",
+   "hipotesis": [
+    "una célula por casilla (un modelo de Potts celular simplificado)",
+    "actualización aleatoria secuencial reproducible con la semilla"
+   ],
+   "convergencia": "Simulación estocástica; el balance N = N₀ + nacimientos − muertes es exacto en cada barrido.",
+   "cuando": [
+    "Crecimiento de un tumor o una colonia (Eden), equilibrio entre proliferación y muerte.",
+    "Clasificación celular por adhesión diferencial (Steinberg)."
+   ],
+   "referencia": "Eden (1961); Steinberg, Science 141 (1963); Graner y Glazier, Phys. Rev. Lett. 69 (1992); Anderson, Chaplain y Rejniak, Single-Cell-Based Models in Biology and Medicine (2007).",
+   "ejemplo": {
+    "modulo": "tejido",
+    "descripcion": "Sin división, muerte ni migración el disco inicial de radio 5 no cambia: un solo grupo de 81 células (los puntos del retículo dentro de un círculo de radio 5).",
+    "campos": {
+     "operacion": "BIO_TEJIDO",
+     "filas": "31",
+     "columnas": "31",
+     "pasos": "3",
+     "divisionA": "0",
+     "muerteA": "0",
+     "divisionB": "0",
+     "muerteB": "0",
+     "migracion": "0",
+     "radio": "5"
+    },
+    "salida": 1,
+    "esperado": [
+     81.0
+    ],
+    "tolerancia": 0.0
+   }
+  },
+  {
    "metodo": "MALLA_DELAUNAY",
    "idea": "Triangular un polígono con triángulos de buena forma: Delaunay (ningún vértice dentro del círculo de ningún triángulo), los lados del polígono recuperados partiéndolos por la mitad, e inserción de circuncentros de los triángulos malos (Ruppert).",
    "formula": "Bowyer–Watson: borrar la cavidad {T : p ∈ círculo(T)} y unir p a su borde;  lado invadido si un vértice cae en su círculo diametral;  circuncentro del triángulo con ángulo < θ o área > A",
