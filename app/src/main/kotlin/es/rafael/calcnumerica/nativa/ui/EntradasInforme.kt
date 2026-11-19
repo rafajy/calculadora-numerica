@@ -126,7 +126,7 @@ internal fun EntradaEdo.paraInforme(t: (Int) -> String): List<Pair<Int, String>>
     si(metodo.pideH(), CampoEdo.PASO.nombre, paso),
     si(metodo.pideTolerancia(), CampoEdo.RTOL.nombre, rtol), si(metodo.pideTolerancia(), CampoEdo.ATOL.nombre, atol),
     si(Integrador.esAdaptativo(metodo), CampoEdo.PUNTOS.nombre, puntos),
-    si(metodo.esIntegrador(), CampoEdo.EVENTO.nombre, evento),
+    si(metodo.esIntegrador(), CampoEdo.EVENTO.nombre, evento), si(metodo.esIntegrador() && conservada.isNotBlank(), CampoEdo.CONSERVADA.nombre, conservada),
     si(metodo == MetodoId.EDO_REFINAMIENTO, R.string.inf_metodo_base, t(base.nombreRes())), si(metodo == MetodoId.EDO_REFINAMIENTO, CampoEdo.NIVELES.nombre, niveles),
     si(metodo == MetodoId.EDO_COMPARATIVA, CampoEdo.ESQUEMAS.nombre, esquemas.joinToString(", ") { t(it.nombreRes()) }),
 )
@@ -146,6 +146,75 @@ internal fun EntradaContorno.paraInforme(t: (Int) -> String): List<Pair<Int, Str
         CampoContorno.IZQUIERDA.nombre to izquierda.texto("a"), CampoContorno.DERECHA.nombre to derecha.texto("b"),
         CampoContorno.N.nombre to n, si(disparo, CampoContorno.RTOL.nombre, rtol), si(disparo, CampoContorno.ESTIMACION.nombre, estimacion),
         CampoContorno.EVALUAR.nombre to evaluar,
+    )
+}
+
+private fun es.rafael.calcnumerica.nativa.ui.espectral.CondicionHomogenea.texto(extremo: String): String = when (tipo) {
+    TipoCondicion.DIRICHLET -> "y($extremo) = 0"
+    TipoCondicion.NEUMANN -> "y′($extremo) = 0"
+    TipoCondicion.ROBIN -> "$cy·y($extremo) + $cd·y′($extremo) = 0"
+}
+
+/** Fase 23B. */
+internal fun es.rafael.calcnumerica.nativa.ui.espectral.EntradaSturmLiouville.paraInforme(@Suppress("UNUSED_PARAMETER") t: (Int) -> String): List<Pair<Int, String>> {
+    val c = es.rafael.calcnumerica.nativa.ui.espectral.CampoSturmLiouville.entries
+    return listOf(c[0].nombre to p, c[1].nombre to q, c[2].nombre to w, c[3].nombre to a, c[4].nombre to b, c[5].nombre to izquierda.texto("a"), c[6].nombre to derecha.texto("b"), c[7].nombre to n, c[8].nombre to k)
+}
+
+/** Fase 23C. */
+internal fun es.rafael.calcnumerica.nativa.ui.espectral.EntradaSchrodinger.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val c = es.rafael.calcnumerica.nativa.ui.espectral.CampoSchrodinger.entries
+    val paredes = listOfNotNull(if (paredA) "a" else null, if (paredB) "b" else null).joinToString(", ").ifEmpty { "—" }
+    return listOf(
+        R.string.sch_inf_unidades to t(if (unidades == es.rafael.calcnumerica.core.physics.UnidadesSchrodinger.ADIMENSIONALES) R.string.sch_adimensionales else R.string.sch_electron),
+        c[0].nombre to v, c[1].nombre to masa, c[2].nombre to a, c[3].nombre to b, R.string.sch_inf_paredes to paredes, c[4].nombre to n, c[5].nombre to k,
+    )
+}
+
+/** Fase 23E. */
+internal fun es.rafael.calcnumerica.nativa.ui.fisica.EntradaOsciladores.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val cadena = tipo == es.rafael.calcnumerica.nativa.ui.fisica.TipoSistemaOsc.CADENA
+    val temporal = operacion == MetodoId.FIS_RESPUESTA_OSCILADORES
+    val frec = operacion == MetodoId.FIS_RESPUESTA_FRECUENCIA
+    val extremos = listOfNotNull(if (izquierdaFija) t(R.string.os_izquierda_fija) else null, if (derechaFija) t(R.string.os_derecha_fija) else null).joinToString(", ").ifEmpty { "—" }
+    return listOfNotNull(
+        si(cadena, es.rafael.calcnumerica.nativa.ui.fisica.CampoOsc.MASAS.nombre, masas), si(cadena, es.rafael.calcnumerica.nativa.ui.fisica.CampoOsc.RESORTES.nombre, resortes), si(cadena, es.rafael.calcnumerica.nativa.ui.fisica.CampoOsc.AMORTIGUADORES.nombre, amortiguadores), si(cadena, R.string.os_inf_extremos, extremos),
+        si(!cadena, es.rafael.calcnumerica.nativa.ui.fisica.CampoOsc.M.nombre, matrizM), si(!cadena, es.rafael.calcnumerica.nativa.ui.fisica.CampoOsc.K.nombre, matrizK), si(!cadena, es.rafael.calcnumerica.nativa.ui.fisica.CampoOsc.C.nombre, matrizC),
+        si(temporal, es.rafael.calcnumerica.nativa.ui.fisica.CampoOsc.Q0.nombre, q0), si(temporal, es.rafael.calcnumerica.nativa.ui.fisica.CampoOsc.V0.nombre, v0), si(temporal, es.rafael.calcnumerica.nativa.ui.fisica.CampoOsc.FUERZAS.nombre, fuerzas), si(temporal, es.rafael.calcnumerica.nativa.ui.fisica.CampoOsc.T1.nombre, t1), si(temporal, es.rafael.calcnumerica.nativa.ui.fisica.CampoOsc.PASO.nombre, paso),
+        si(frec, es.rafael.calcnumerica.nativa.ui.fisica.CampoOsc.F0.nombre, f0), si(frec, es.rafael.calcnumerica.nativa.ui.fisica.CampoOsc.W_DESDE.nombre, wDesde), si(frec, es.rafael.calcnumerica.nativa.ui.fisica.CampoOsc.W_HASTA.nombre, wHasta), si(frec, es.rafael.calcnumerica.nativa.ui.fisica.CampoOsc.PUNTOS.nombre, puntos),
+    )
+}
+
+/** Fase 23F. */
+internal fun es.rafael.calcnumerica.nativa.ui.fisica.EntradaOrbital.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val rk = metodo == MetodoId.EDO_RK45
+    return listOfNotNull(
+        R.string.ob_inf_dimension to dimension.toString(), es.rafael.calcnumerica.nativa.ui.fisica.CampoOrbital.CUERPOS.nombre to cuerpos.lines().filter { it.isNotBlank() }.joinToString("; "),
+        es.rafael.calcnumerica.nativa.ui.fisica.CampoOrbital.G.nombre to g, es.rafael.calcnumerica.nativa.ui.fisica.CampoOrbital.SUAVIZADO.nombre to suavizado,
+        R.string.inf_metodo to t(metodo.nombreRes()), es.rafael.calcnumerica.nativa.ui.fisica.CampoOrbital.T1.nombre to t1,
+        si(!rk, es.rafael.calcnumerica.nativa.ui.fisica.CampoOrbital.PASO.nombre, paso), si(rk, es.rafael.calcnumerica.nativa.ui.fisica.CampoOrbital.RTOL.nombre, rtol), si(rk, es.rafael.calcnumerica.nativa.ui.fisica.CampoOrbital.PUNTOS.nombre, puntos),
+    )
+}
+
+/** Fase 23H. */
+internal fun es.rafael.calcnumerica.nativa.ui.fem.EntradaEF.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val c = { x: es.rafael.calcnumerica.nativa.ui.fem.CampoEF -> x.nombre }
+    val dos = dimension == 2
+    val malla = operacion == MetodoId.MALLA_DELAUNAY
+    val modal = operacion == MetodoId.FEM_MODAL
+    return listOfNotNull(
+        R.string.inf_metodo to t(operacion.nombreRes()),
+        si(dos, c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.POLIGONO), poligono.lines().filter { it.isNotBlank() }.joinToString("; ")),
+        si(dos && agujeros.isNotBlank(), c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.AGUJEROS), agujeros.lines().filter { it.isNotBlank() }.joinToString("; ")),
+        si(dos, c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.AREA), areaMaxima), si(dos, c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.ANGULO), anguloMinimo),
+        si(!dos, c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.A), a), si(!dos, c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.B), b), si(!dos, c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.ELEMENTOS), elementos),
+        si(!malla, c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.K), k), si(!malla && !modal, c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.C), this.c), si(!malla && !modal, c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.F), f),
+        si(dos && !malla, c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.DIRICHLET), dirichlet), si(dos && !malla && ladosNeumann.isNotBlank(), c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.NEUMANN), ladosNeumann),
+        si(dos && !malla && ladosNeumann.isNotBlank(), c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.FLUJO), flujo),
+        si(!dos, c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.IZQUIERDA), (if (izqNeumann) "u′(a) = " else "u(a) = ") + izqValor),
+        si(!dos, c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.DERECHA), (if (derNeumann) "u′(b) = " else "u(b) = ") + derValor),
+        si(!malla && !modal && exacta.isNotBlank(), c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.EXACTA), exacta),
+        si(dos && !malla && !modal, c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.REFINAMIENTOS), refinamientos), si(modal, c(es.rafael.calcnumerica.nativa.ui.fem.CampoEF.MODOS), modos),
     )
 }
 
@@ -221,9 +290,10 @@ internal fun EntradaDispersa.paraInforme(t: (Int) -> String): List<Pair<Int, Str
         si(coo, CampoDisperso.COO.nombre, this.coo.lines().filter { it.isNotBlank() }.joinToString("; ")),
         si(coo, CampoDisperso.COO_FILAS.nombre, cooFilas), si(coo, CampoDisperso.COO_COLUMNAS.nombre, cooColumnas),
         si(tipoEntrada == TipoEntradaDispersa.ARCHIVO, CampoDisperso.ARCHIVO.nombre, nombreArchivo),
-        R.string.inf_vector_b to t(when (origenB) { OrigenB.SOLUCION_UNOS -> R.string.dp_b_solucion; OrigenB.UNOS -> R.string.dp_b_unos; OrigenB.LISTA -> R.string.dp_b_lista }), si(origenB == OrigenB.LISTA, CampoDisperso.LISTA_B.nombre, listaB),
+        si(operacion == MetodoId.SPARSE_EIGS, CampoDisperso.NUM_AUTOVALORES.nombre, numeroAutovalores), si(operacion == MetodoId.SPARSE_EIGS, CampoDisperso.SIGMA.nombre, sigma),
+        if (operacion == MetodoId.SPARSE_EIGS) null else R.string.inf_vector_b to t(when (origenB) { OrigenB.SOLUCION_UNOS -> R.string.dp_b_solucion; OrigenB.UNOS -> R.string.dp_b_unos; OrigenB.LISTA -> R.string.dp_b_lista }), si(origenB == OrigenB.LISTA, CampoDisperso.LISTA_B.nombre, listaB),
         si(!comparaPrec, R.string.inf_precondicionador, t(when (precondicionador) { TipoPrecondicionador.NINGUNO -> R.string.dp_prec_ninguno; TipoPrecondicionador.JACOBI -> R.string.dp_prec_jacobi; TipoPrecondicionador.ILU0 -> R.string.dp_prec_ilu0; TipoPrecondicionador.IC0 -> R.string.dp_prec_ic0 })), si(comparaPrec, R.string.inf_metodo_base, t(metodoBase.nombreRes())),
-        CampoDisperso.TOLERANCIA.nombre to tolerancia, CampoDisperso.MAX_ITER.nombre to maxIteraciones,
+        si(operacion != MetodoId.SPARSE_EIGS, CampoDisperso.TOLERANCIA.nombre, tolerancia), si(operacion != MetodoId.SPARSE_EIGS, CampoDisperso.MAX_ITER.nombre, maxIteraciones),
         si(efectivo == MetodoId.SPARSE_GMRES || operacion == MetodoId.SPARSE_COMPARAR, CampoDisperso.REINICIO.nombre, reinicio),
     )
 }

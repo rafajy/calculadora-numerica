@@ -32,6 +32,11 @@ class FormulariosTest {
         Formularios.TRES_D to es.rafael.calcnumerica.nativa.ui.graficos3d.EntradaTresD(),
         Formularios.CONVERSOR to es.rafael.calcnumerica.nativa.ui.conversor.EntradaConversor(),
         Formularios.COMPARACIONES to es.rafael.calcnumerica.nativa.ui.comparaciones.EntradaCmp(),
+        Formularios.STURM_LIOUVILLE to es.rafael.calcnumerica.nativa.ui.espectral.EntradaSturmLiouville(), // fase 23B
+        Formularios.SCHRODINGER to es.rafael.calcnumerica.nativa.ui.espectral.EntradaSchrodinger(), // fase 23C
+        Formularios.OSCILADORES to es.rafael.calcnumerica.nativa.ui.fisica.EntradaOsciladores(), // fase 23E
+        Formularios.ORBITAL to es.rafael.calcnumerica.nativa.ui.fisica.EntradaOrbital(), // fase 23F
+        Formularios.ELEMENTOS_FINITOS to es.rafael.calcnumerica.nativa.ui.fem.EntradaEF(), // fase 23H
     ).map { (f, e) -> (f as Formulario<Any>) to e }
 
     private fun campos(o: Any) = o.javaClass.declaredFields.filter { !Modifier.isStatic(it.modifiers) }.onEach { it.isAccessible = true }

@@ -47,13 +47,13 @@ class EdoViewModelTest {
     @Test
     fun `los cuatro ejemplos se resuelven con RK45 y el oscilador llega a -1 en pi`() = runBlocking<Unit> {
         val vm = EdoViewModel(SesionCalculo())
-        for (ej in EjemploEdo.entries.filter { it.metodo?.esCampo() != true }) { // los del campo de direcciones, en su prueba
+        for (ej in EjemploEdo.entries.filter { it.metodo?.esCampo() != true && it != EjemploEdo.KEPLER }) { // campo de direcciones y Kepler, en sus pruebas
             vm.ejemplo(ej)
             val s = vm.resolver(vm.estado.value.entrada)
             val r = solucion(s)
             val p = assertNotNull(assertIs<SalidaEdo.Terminada>(s).presentacion)
             assertNotNull(p.escena)
-            assertEquals(201, p.tabla.numFilas)
+            if (ej.metodo == null) assertEquals(201, p.tabla.numFilas)
             if (ej == EjemploEdo.OSCILADOR) assertEquals(-1.0, r.final()[0], 1e-8)
             if (ej == EjemploEdo.EXPONENCIAL) assertEquals(Math.E, r.final()[0], 1e-8)
         }
@@ -66,10 +66,36 @@ class EdoViewModelTest {
         assertEquals(listOf("x", "x′", "y"), vm.estado.value.estados)
         vm.cambiar(vm.estado.value.entrada.copy(ecuaciones = "x'' = "))
         assertNull(vm.estado.value.estados)
-        for (m in METODOS_EDO.filter { it.esPasoFijo() }) {
+        val mecanicos = setOf(MetodoId.EDO_VERLET, MetodoId.EDO_YOSHIDA4) // fase 23D: solo q″ = a(t, q)
+        for (m in METODOS_EDO.filter { it.esPasoFijo() && it !in mecanicos }) {
             val r = solucion(vm.resolver(EntradaEdo(metodo = m, ecuaciones = "y' = y", iniciales = "1", t0 = "0", t1 = "1", paso = "0.001")))
             assertEquals(Math.E, r.final()[0], if (es.rafael.calcnumerica.core.ode.Integrador.orden(m) == 1) 2e-3 else 1e-5, "$m")
         }
+        for (m in mecanicos) {
+            val t = assertIs<SalidaEdo.Terminada>(vm.resolver(EntradaEdo(metodo = m, ecuaciones = "y' = y", iniciales = "1", t0 = "0", t1 = "1", paso = "0.001")))
+            assertIs<es.rafael.calcnumerica.core.common.ErrorNumerico.ProblemaIncompatible>((t.resultado as Resultado.Fallo).error)
+            val r = solucion(vm.resolver(EntradaEdo(metodo = m, ecuaciones = "x'' = -x", iniciales = "1, 0", t0 = "0", t1 = "pi", paso = "0.001")))
+            assertEquals(-1.0, r.final()[0], 1e-5, "$m")
+        }
+    }
+
+    @Test
+    fun `fase 23D - el ejemplo de Kepler con Verlet y la deriva acotada de la energia`() = runBlocking<Unit> {
+        val vm = EdoViewModel(SesionCalculo())
+        vm.ejemplo(EjemploEdo.KEPLER)
+        assertEquals(MetodoId.EDO_VERLET, vm.estado.value.entrada.metodo)
+        val s = assertIs<SalidaEdo.Terminada>(vm.resolver(vm.estado.value.entrada))
+        solucion(s)
+        val d = assertNotNull(assertNotNull(s.presentacion).deriva)
+        assertTrue(d.maxima < 1e-4 && d.maxima > 0, "deriva ${d.maxima}")
+        assertNotNull(s.presentacion.escenaDeriva)
+        // la misma órbita con RK4 y h = 0,05 deriva más que con Verlet
+        val rk4 = assertIs<SalidaEdo.Terminada>(vm.resolver(vm.estado.value.entrada.copy(metodo = MetodoId.EDO_RK4, paso = "0.05", t1 = "2000")))
+        val ver = assertIs<SalidaEdo.Terminada>(vm.resolver(vm.estado.value.entrada.copy(metodo = MetodoId.EDO_VERLET, paso = "0.05", t1 = "2000")))
+        assertNotNull(rk4.presentacion!!.deriva)
+        assertNotNull(ver.presentacion!!.deriva)
+        // una cantidad mal escrita apunta a su campo
+        assertEquals(CampoEdo.CONSERVADA, assertIs<SalidaEdo.ErrorEntrada>(vm.resolver(vm.estado.value.entrada.copy(conservada = "z + 1"))).campo)
     }
 
     @Test

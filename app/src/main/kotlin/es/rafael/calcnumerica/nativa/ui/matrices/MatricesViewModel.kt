@@ -61,7 +61,7 @@ val METODOS_MATRICES_PUBLICOS: List<MetodoId> = listOf(
     MetodoId.MATRICES_TRANSPUESTA, MetodoId.MATRICES_POTENCIA, MetodoId.MATRICES_TRAZA, MetodoId.MATRICES_NORMA,
     MetodoId.MATRICES_LU, MetodoId.MATRICES_QR, MetodoId.MATRICES_QR_PIVOTEO, MetodoId.MATRICES_CHOLESKY, MetodoId.MATRICES_LDLT,
     MetodoId.MATRICES_SVD, MetodoId.MATRICES_RANGO, MetodoId.MATRICES_PINV, MetodoId.MATRICES_COND, MetodoId.MATRICES_KRON, MetodoId.MATRICES_EXPM,
-    MetodoId.MATRICES_EIG_SIMETRICA, MetodoId.MATRICES_EIG_GENERAL, MetodoId.MATRICES_SCHUR,
+    MetodoId.MATRICES_EIG_SIMETRICA, MetodoId.MATRICES_EIG_GENERAL, MetodoId.MATRICES_SCHUR, MetodoId.MATRICES_EIG_GENERALIZADA,
 )
 
 /** Las operaciones del módulo «Álgebra +» (SPEC §9) en el orden del menú. */
@@ -227,6 +227,7 @@ internal class PlanMatrices(
         MetodoId.MATRICES_EIG_SIMETRICA -> JacobiSimetrica.de(a, ctx)
         MetodoId.MATRICES_EIG_GENERAL -> ValoresPropios.general(a, ctx)
         MetodoId.MATRICES_SCHUR -> SchurReal.factorizar(a, ctx)
+        MetodoId.MATRICES_EIG_GENERALIZADA -> es.rafael.calcnumerica.core.linalg.Generalizado.denso(a, b!!, es.rafael.calcnumerica.core.linalg.SeleccionAutovalores.Todos, ctx)
         MetodoId.MATRICES_ESPACIOS -> EspaciosFundamentales.de(a, ctx)
         MetodoId.MATRICES_PROYECCION -> Proyeccion.de(a, vector!!, ctx)
         MetodoId.MATRICES_MINIMA_NORMA -> MinimaNorma.de(a, vector!!, ctx)

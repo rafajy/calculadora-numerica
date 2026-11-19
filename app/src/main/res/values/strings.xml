@@ -3179,4 +3179,318 @@
     <string name="qu_col_cambio">mol que cambian</string>
     <string name="qu_col_final">mol al final</string>
     <string name="qu_col_gramos">g al final</string>
+    <!-- Fase 23A: autoproblema generalizado y Lanczos -->
+    <string name="metodo_matrices_eig_generalizada">Valores propios generalizados K·x = λ·M·x</string>
+    <string name="metodo_matrices_eig_tridiagonal">Valores propios tridiagonales (Sturm)</string>
+    <string name="metodo_sparse_eigs">Valores propios (Lanczos)</string>
+    <string name="dp_campo_num_autovalores">número de valores propios</string>
+    <string name="dp_campo_sigma">σ</string>
+    <string name="dp_num_autovalores">Número de valores propios k</string>
+    <string name="dp_sigma">Cerca de σ (vacío: los menores)</string>
+    <string name="dp_eigs_ayuda">Lanczos con desplazamiento-inversión calcula los k valores propios de A más cercanos a σ (o los k menores), con el recuento de Sturm que garantiza que no falta ninguno. A debe ser simétrica.</string>
+    <!-- Fase 23B: Sturm–Liouville -->
+    <string name="mod_sturm_liouville">Sturm–Liouville</string>
+    <string name="mod_sturm_liouville_desc">Autovalores y autofunciones de −(p·y′)′ + q·y = λ·w·y con Dirichlet, Neumann o Robin</string>
+    <string name="metodo_sl_diferencias">Diferencias conservativas + Sturm</string>
+    <string name="sl_ayuda">Calcula los primeros autovalores λ y sus autofunciones y(x) de un problema de Sturm–Liouville en [a, b]. p y w deben ser positivas en todo el intervalo.</string>
+    <string name="sl_forma">−(p·y′)′ + q·y = λ·w·y</string>
+    <string name="sl_p">p(x)</string>
+    <string name="sl_q">q(x)</string>
+    <string name="sl_w">w(x)</string>
+    <string name="sl_dirichlet">y = 0</string>
+    <string name="sl_neumann">y′ = 0</string>
+    <string name="sl_robin_forma">cy·y + cd·y′ = 0 (derivada respecto a x)</string>
+    <string name="sl_metodo_ayuda">Diferencias finitas conservativas de orden 2 (matriz tridiagonal simétrica), bisección de Sturm para los autovalores y error estimado con las mallas N/4, N/2 y N.</string>
+    <string name="sl_n">Subintervalos N</string>
+    <string name="sl_n_ayuda">Se redondea a un múltiplo de 4</string>
+    <string name="sl_k">Autovalores k</string>
+    <string name="sl_calcular">Calcular los autovalores</string>
+    <string name="sl_autovalores">Autovalores</string>
+    <string name="sl_simbolo">λ</string>
+    <string name="sl_grafica">Autofunciones</string>
+    <string name="sl_ortogonalidad">Ortogonalidad entre autofunciones distintas (∫ w·y·y′, que debe ser 0): máximo %1$s</string>
+    <string name="sl_tabla_ayuda">Cada autofunción está normalizada (∫ w·y² = 1) y tiene n − 1 nodos. Se guarda como función tabulada desde la tarjeta del resultado.</string>
+    <string name="sl_campo_p">p</string>
+    <string name="sl_campo_q">q</string>
+    <string name="sl_campo_w">w</string>
+    <string name="sl_campo_a">a</string>
+    <string name="sl_campo_b">b</string>
+    <string name="sl_campo_izquierda">la condición en a</string>
+    <string name="sl_campo_derecha">la condición en b</string>
+    <string name="sl_campo_n">N</string>
+    <string name="sl_campo_k">el número de autovalores</string>
+    <string name="sl_ej_dirichlet">−y″ = λy, Dirichlet</string>
+    <string name="sl_ej_neumann">Neumann</string>
+    <string name="sl_ej_robin">Robin y + y′ = 0</string>
+    <string name="sl_ej_bessel">p = w = 1 + x</string>
+    <string name="sl_ej_cuerda">Cuerda de densidad variable</string>
+    <string name="esp_col_error">error est.</string>
+    <string name="esp_col_extrapolado">extrapolado</string>
+    <string name="esp_col_orden">orden</string>
+    <string name="esp_col_nodos">nodos</string>
+    <!-- Fase 23C: Schrödinger 1D -->
+    <string name="mod_schrodinger">Schrödinger 1D</string>
+    <string name="mod_schrodinger_desc">Energías y funciones de onda de estados ligados en un potencial V(x)</string>
+    <string name="metodo_schrodinger_1d">Schrödinger estacionaria (diferencias + Sturm)</string>
+    <string name="doc_area_physics">Física</string>
+    <string name="sch_ayuda">Calcula las energías de los estados ligados y sus funciones de onda ψ (reales y normalizadas). Es un problema de Sturm–Liouville con p = ħ²/2m, q = V y w = 1.</string>
+    <string name="sch_forma">−(ħ²/2m)·ψ″ + V(x)·ψ = E·ψ</string>
+    <string name="sch_adimensionales">ħ = m = 1</string>
+    <string name="sch_electron">Electrón: nm y eV</string>
+    <string name="sch_v">V(x)</string>
+    <string name="sch_v_ev">V(x) en eV (x en nm)</string>
+    <string name="sch_masa">Masa m</string>
+    <string name="sch_masa_electron">Masa en masas del electrón</string>
+    <string name="sch_a_nm">a (nm)</string>
+    <string name="sch_b_nm">b (nm)</string>
+    <string name="sch_pared_a">Pared en a</string>
+    <string name="sch_pared_b">Pared en b</string>
+    <string name="sch_paredes_ayuda">En los dos extremos ψ = 0. Marca un extremo como pared si es una pared física (pozo infinito); si no, es solo el final del dominio y se avisa si ψ no es despreciable cerca de él.</string>
+    <string name="sch_metodo_ayuda">Hamiltoniano tridiagonal de orden 2 (V promediado en cada celda), bisección de Sturm para las energías más bajas y error de malla con N/4, N/2 y N.</string>
+    <string name="sch_k">Estados k</string>
+    <string name="sch_calcular">Calcular los estados</string>
+    <string name="sch_energias">Energías</string>
+    <string name="sch_simbolo">E</string>
+    <string name="sch_simbolo_ev">E (eV)</string>
+    <string name="sch_grafica">Potencial y funciones de onda</string>
+    <string name="sch_ver_psi">ψ</string>
+    <string name="sch_ver_densidad">|ψ|²</string>
+    <string name="sch_leyenda_v">V(x)</string>
+    <string name="sch_tabla_ayuda">Cada función de onda está normalizada (∫ ψ² = 1) y la del estado n tiene n − 1 nodos; en la gráfica se dibuja sobre su nivel de energía. Se guarda como función tabulada desde la tarjeta del resultado.</string>
+    <string name="sch_campo_v">V</string>
+    <string name="sch_campo_masa">la masa</string>
+    <string name="sch_campo_k">el número de estados</string>
+    <string name="sch_inf_unidades">Unidades</string>
+    <string name="sch_inf_paredes">Paredes</string>
+    <string name="sch_pot_oscilador">Oscilador x²/2</string>
+    <string name="sch_pot_pozo_infinito">Pozo infinito</string>
+    <string name="sch_pot_pozo_finito">Pozo finito</string>
+    <string name="sch_pot_doble_pozo">Doble pozo</string>
+    <string name="sch_pot_morse">Morse</string>
+    <string name="sch_pot_triangular">Pozo triangular</string>
+    <string name="sch_pot_electron">Electrón en 1 nm</string>
+    <!-- Fase 23D: integradores simplécticos -->
+    <string name="metodo_edo_verlet">Störmer–Verlet (simpléctico)</string>
+    <string name="metodo_edo_yoshida4">Yoshida 4 (simpléctico)</string>
+    <string name="metodo_edo_punto_medio_implicito">Punto medio implícito (simpléctico)</string>
+    <string name="ed_ayuda_verlet">Integrador simpléctico de paso fijo para sistemas mecánicos q″ = a(t, q) (ecuaciones de orden 2 sin velocidades a la derecha): la energía no deriva en integraciones largas, oscila acotada. Verlet es de orden 2 y Yoshida, de orden 4.</string>
+    <string name="ed_ayuda_punto_medio_implicito">Simpléctico para cualquier sistema (también con velocidades o de primer orden): conserva exactamente las cantidades cuadráticas, como la energía de un oscilador. Implícito, con Newton interno; orden 2.</string>
+    <string name="ed_conservada">Cantidad conservada E(t, estados) (opcional)</string>
+    <string name="ed_conservada_ayuda">Por ejemplo la energía, x′^2/2 + x^2/2; se dibuja su deriva E(t) − E(t₀)</string>
+    <string name="ed_campo_conservada">la cantidad conservada</string>
+    <string name="ed_deriva">Deriva de la cantidad conservada</string>
+    <string name="ed_deriva_maxima">Deriva máxima: %1$s</string>
+    <string name="ed_deriva_maxima_rel">Deriva máxima: %1$s (relativa: %2$s)</string>
+    <string name="ed_deriva_ayuda">Con un integrador simpléctico la deriva oscila acotada; con RK4 o RK45 suele crecer con t. Se mide en los instantes guardados de la tabla.</string>
+    <string name="ed_ej_kepler">Kepler (Verlet)</string>
+    <!-- Fase 23E: osciladores acoplados -->
+    <string name="mod_osciladores">Osciladores acoplados</string>
+    <string name="mod_osciladores_desc">Masas, resortes y amortiguadores: modos normales, respuesta temporal y resonancia</string>
+    <string name="metodo_fis_modos_normales">Modos normales</string>
+    <string name="metodo_fis_respuesta_osciladores">Respuesta temporal</string>
+    <string name="metodo_fis_respuesta_frecuencia">Curva de resonancia</string>
+    <string name="os_ayuda">Un sistema de masas, resortes y amortiguadores: sus frecuencias propias y modos de vibración, su movimiento con unas condiciones iniciales y fuerzas, y su respuesta a una fuerza periódica.</string>
+    <string name="os_forma">M·q″ + C·q′ + K·q = F(t)</string>
+    <string name="os_cadena">Cadena de masas</string>
+    <string name="os_matrices">Matrices M, K, C</string>
+    <string name="os_masas">Masas m₁, m₂…</string>
+    <string name="os_resortes">Rigideces de los resortes</string>
+    <string name="os_resortes_ayuda">De izquierda a derecha, incluidos los que unen a las paredes fijas</string>
+    <string name="os_amortiguadores">Amortiguamientos (opcional)</string>
+    <string name="os_amortiguadores_ayuda">Uno por resorte, en el mismo orden; vacío: sin amortiguamiento</string>
+    <string name="os_izquierda_fija">Pared a la izquierda</string>
+    <string name="os_derecha_fija">Pared a la derecha</string>
+    <string name="os_matrices_ayuda">Filas separadas por «;» y números por «,»: 2, -1; -1, 2. M simétrica definida positiva; K simétrica; C opcional.</string>
+    <string name="os_m">M (masas)</string>
+    <string name="os_k">K (rigidez)</string>
+    <string name="os_c">C (amortiguamiento, opcional)</string>
+    <string name="os_q0">q(0)</string>
+    <string name="os_v0">q′(0)</string>
+    <string name="os_fuerzas">Fuerzas F(t) (opcional)</string>
+    <string name="os_fuerzas_ayuda">Una por masa, separadas por «;»: 0; cos(1.5*t)</string>
+    <string name="os_t1">Hasta t</string>
+    <string name="os_paso">Paso h</string>
+    <string name="os_temporal_ayuda">Sin amortiguamiento se integra con Störmer–Verlet (la energía no deriva); con amortiguamiento, con RK45 (y el paso no se usa).</string>
+    <string name="os_f0">Amplitudes F₀ de la fuerza</string>
+    <string name="os_f0_ayuda">F = F₀·cos(ω·t); una por masa</string>
+    <string name="os_w_desde">ω desde</string>
+    <string name="os_w_hasta">ω hasta</string>
+    <string name="os_puntos">Puntos</string>
+    <string name="os_modos_ayuda">Resuelve K·φ = ω²·M·φ: las frecuencias propias y los modos normalizados respecto de la matriz de masas M.</string>
+    <string name="os_calcular">Calcular</string>
+    <string name="os_frecuencias">Frecuencias propias</string>
+    <string name="os_col_masa_efectiva">masa ef. (%)</string>
+    <string name="os_ortogonalidad">Ortogonalidad de los modos respecto de M (desviación máxima): %1$s</string>
+    <string name="os_grafica_modos">Formas de los modos</string>
+    <string name="os_leyenda_modo">modo %1$d</string>
+    <string name="os_grafica">Desplazamientos</string>
+    <string name="os_grafica_energia">Energía</string>
+    <string name="os_energia_texto">Energía inicial %1$s; variación máxima %2$s</string>
+    <string name="os_energia_modal_ayuda">En gris la energía total; en color la de cada modo (sin amortiguamiento cada modo conserva la suya).</string>
+    <string name="os_con_verlet">Integrado con Störmer–Verlet (simpléctico).</string>
+    <string name="os_con_rk45">Integrado con RK45 (hay amortiguamiento).</string>
+    <string name="os_picos">Picos de resonancia en ω ≈ %1$s</string>
+    <string name="os_sin_picos">Sin picos en el intervalo de ω.</string>
+    <string name="os_grafica_resonancia">Amplitud frente a ω</string>
+    <string name="os_inf_extremos">Paredes</string>
+    <string name="os_campo_masas">las masas</string>
+    <string name="os_campo_resortes">los resortes</string>
+    <string name="os_campo_amortiguadores">los amortiguadores</string>
+    <string name="os_campo_m">M</string>
+    <string name="os_campo_k">K</string>
+    <string name="os_campo_c">C</string>
+    <string name="os_campo_q0">q(0)</string>
+    <string name="os_campo_v0">q′(0)</string>
+    <string name="os_campo_fuerzas">las fuerzas</string>
+    <string name="os_campo_t1">t</string>
+    <string name="os_campo_paso">h</string>
+    <string name="os_campo_f0">F₀</string>
+    <string name="os_campo_w_desde">ω desde</string>
+    <string name="os_campo_w_hasta">ω hasta</string>
+    <string name="os_campo_puntos">los puntos</string>
+    <string name="os_ej_dos_masas">Dos masas iguales</string>
+    <string name="os_ej_cadena">Cadena de 8 masas</string>
+    <string name="os_ej_pulsaciones">Pulsaciones</string>
+    <string name="os_ej_resonancia">Resonancia</string>
+    <string name="os_ej_forzado">Forzado amortiguado</string>
+    <!-- Fase 23F: mecánica orbital -->
+    <string name="mod_orbital">Mecánica orbital</string>
+    <string name="mod_orbital_desc">Gravitación de N cuerpos: órbitas, energía, momento angular, periastros y colisiones</string>
+    <string name="metodo_fis_n_cuerpos">N cuerpos (gravitación)</string>
+    <string name="ob_ayuda">Integra el movimiento de N cuerpos que se atraen por la gravedad: sus órbitas, la energía y el momento angular (que deberían conservarse), los elementos de la órbita si son dos, y los periastros o las colisiones.</string>
+    <string name="ob_2d">2D</string>
+    <string name="ob_3d">3D</string>
+    <string name="ob_cuerpos">Cuerpos (uno por línea)</string>
+    <string name="ob_cuerpos_ayuda_2d">m, x, y, vx, vy y, si se quiere, el radio R (para detectar colisiones)</string>
+    <string name="ob_cuerpos_ayuda_3d">m, x, y, z, vx, vy, vz y, si se quiere, el radio R (para detectar colisiones)</string>
+    <string name="ob_g">G</string>
+    <string name="ob_suavizado">Suavizado ε</string>
+    <string name="ob_g_ayuda">G = 1 en unidades adimensionales; 4·pi^2 con UA, años y masas solares; 6.6743e-11 en el SI. El suavizado (r² + ε²) evita fuerzas enormes en encuentros muy próximos.</string>
+    <string name="ob_ayuda_rk45">RK45 adaptativo: preciso en los encuentros próximos; detecta los periastros (dos cuerpos) o las colisiones (con radios).</string>
+    <string name="ob_ayuda_simplectico">Integrador simpléctico de paso fijo: la energía no deriva en integraciones largas y el momento angular se conserva.</string>
+    <string name="ob_t1">Hasta t</string>
+    <string name="ob_paso">Paso h</string>
+    <string name="ob_rtol">rtol</string>
+    <string name="ob_puntos">Puntos</string>
+    <string name="ob_calcular">Integrar</string>
+    <string name="ob_conservacion">Energía y momento angular</string>
+    <string name="ob_energia">Energía inicial %1$s; variación relativa máxima %2$s</string>
+    <string name="ob_angular">Momento angular inicial %1$s; variación relativa máxima %2$s</string>
+    <string name="ob_integrador">Integrado con %1$s.</string>
+    <string name="ob_elementos">Órbita relativa: semieje %1$s, excentricidad %2$s, periodo %3$s, periastro %4$s</string>
+    <string name="ob_elementos_abierta">Órbita relativa abierta (no ligada): excentricidad %1$s</string>
+    <string name="ob_leyenda_e">ΔE/|E₀|</string>
+    <string name="ob_leyenda_l">ΔL/|L₀|</string>
+    <string name="ob_grafica_conservacion">Variación de la energía y del momento angular</string>
+    <string name="ob_eventos">Eventos</string>
+    <string name="ob_colision">Colisión</string>
+    <string name="ob_periastro">Periastro</string>
+    <string name="ob_apoastro">Apoastro</string>
+    <string name="ob_evento">%1$s en t = %2$s (r = %3$s)</string>
+    <string name="ob_mas_eventos">… y %1$d más</string>
+    <string name="ob_grafica">Órbitas</string>
+    <string name="ob_grafica_xy">Órbitas proyectadas en el plano xy</string>
+    <string name="ob_grafica_3d">Órbitas en 3D</string>
+    <string name="ob_leyenda_cuerpo">cuerpo %1$d</string>
+    <string name="ob_inf_dimension">Dimensión</string>
+    <string name="ob_campo_cuerpos">los cuerpos</string>
+    <string name="ob_campo_g">G</string>
+    <string name="ob_campo_suavizado">el suavizado</string>
+    <string name="ob_campo_t1">t</string>
+    <string name="ob_campo_paso">h</string>
+    <string name="ob_campo_rtol">rtol</string>
+    <string name="ob_campo_puntos">los puntos</string>
+    <string name="ob_ej_kepler">Kepler circular</string>
+    <string name="ob_ej_eliptica">Órbita elíptica</string>
+    <string name="ob_ej_sol_tierra_luna">Sol, Tierra y Luna</string>
+    <string name="ob_ej_ocho">Figura de ocho</string>
+    <string name="ob_ej_colision">Colisión frontal</string>
+    <string name="ob_ej_inclinada">Órbita inclinada (3D)</string>
+    <!-- Fases 23G y 23H: mallas y elementos finitos -->
+    <string name="mod_elementos_finitos">Elementos finitos</string>
+    <string name="mod_elementos_finitos_desc">−∇·(k∇u) + c·u = f en 1D o en un polígono con agujeros: malla de calidad, solución, error y modos</string>
+    <string name="metodo_malla_delaunay">Malla de calidad (Delaunay + Ruppert)</string>
+    <string name="metodo_fem_poisson_2d">Resolver (lineales, 2D)</string>
+    <string name="metodo_fem_poisson_1d">Resolver (lineales, 1D)</string>
+    <string name="metodo_fem_modal">Modos (−∇·(k∇u) = λu)</string>
+    <string name="doc_area_fem">Mallas y elementos finitos</string>
+    <string name="ef_ayuda">Resuelve una ecuación elíptica con elementos finitos lineales: en un intervalo, o en un polígono (con agujeros) que se malla automáticamente con triángulos de calidad.</string>
+    <string name="ef_1d">1D</string>
+    <string name="ef_2d">2D</string>
+    <string name="ef_forma_2d">−∇·(k∇u) + c·u = f</string>
+    <string name="ef_forma_1d">−(k·u′)′ + c·u = f</string>
+    <string name="ef_poligono">Polígono (un vértice por línea)</string>
+    <string name="ef_poligono_ayuda">x, y en orden alrededor del borde; los lados se numeran desde 1 (del vértice 1 al 2…)</string>
+    <string name="ef_agujeros">Agujeros (opcional)</string>
+    <string name="ef_agujeros_ayuda">Igual que el polígono; una línea en blanco separa dos agujeros</string>
+    <string name="ef_area">Área máxima</string>
+    <string name="ef_angulo">Ángulo mínimo (°)</string>
+    <string name="ef_elementos">Elementos</string>
+    <string name="ef_k">k</string>
+    <string name="ef_c">c</string>
+    <string name="ef_f">f</string>
+    <string name="ef_dirichlet">Dirichlet: u = g(x, y)</string>
+    <string name="ef_dirichlet_ayuda">En todos los lados salvo los de Neumann</string>
+    <string name="ef_neumann">Lados con Neumann</string>
+    <string name="ef_flujo">Flujo k·∂u/∂n</string>
+    <string name="ef_neumann_ayuda">Lados del polígono (1, 3…), un agujero entero (A1) o un lado de un agujero (A1.2); el flujo es hacia fuera del dominio.</string>
+    <string name="ef_ayuda_2d">Elementos lineales en la malla de Ruppert, sistema disperso por PCG con IC(0), estimador de residuo por triángulo y estudio de convergencia con refinamientos uniformes.</string>
+    <string name="ef_ayuda_1d">Elementos lineales en una malla uniforme y el sistema tridiagonal por Thomas; Neumann es u′ en el extremo (derivada respecto a x).</string>
+    <string name="ef_ayuda_modal">Los primeros valores propios de −∇·(k∇u) = λu con las condiciones (Dirichlet: u = 0) por Lanczos con la masa consistente.</string>
+    <string name="ef_ayuda_malla">Solo la malla: Delaunay por Bowyer–Watson, lados del polígono recuperados y refinamiento de Ruppert hasta el área y el ángulo pedidos.</string>
+    <string name="ef_exacta">Solución exacta (opcional)</string>
+    <string name="ef_exacta_ayuda">Si se conoce, se dan los errores y sus órdenes al refinar</string>
+    <string name="ef_refinamientos">Refinamientos</string>
+    <string name="ef_refinamientos_ayuda">Cada uno parte cada triángulo en 4 (de 0 a 4)</string>
+    <string name="ef_modos">Número de modos</string>
+    <string name="ef_calcular">Calcular</string>
+    <string name="ef_solucion">Solución</string>
+    <string name="ef_resumen">u entre %1$s y %2$s; estimador de error η = %3$s; %4$d iteraciones del PCG</string>
+    <string name="ef_escala_color">Escala de color de viridis: del violeta (mínimo) al amarillo (máximo).</string>
+    <string name="ef_convergencia">Convergencia al refinar</string>
+    <string name="ef_col_nodos">nodos</string>
+    <string name="ef_col_orden_eta">orden η</string>
+    <string name="ef_col_orden_l2">orden L²</string>
+    <string name="ef_col_orden_h1">orden H¹</string>
+    <string name="ef_convergencia_ayuda">Con solución suave, el error en L² baja como h² y el de H¹ (y el estimador η) como h.</string>
+    <string name="ef_grafica_campo">u(x, y)</string>
+    <string name="ef_grafica_malla">Malla</string>
+    <string name="ef_grafica_error">Estimador de error por triángulo</string>
+    <string name="ef_grafica_calidad">Calidad de los triángulos</string>
+    <string name="ef_grafica_1d">u(x)</string>
+    <string name="ef_calidad_ayuda">Verde: ángulo mínimo ≥ 30°; ámbar: 20°–30°; rojo: menos de 20°.</string>
+    <string name="ef_datos_malla">%1$d nodos, %2$d triángulos, lado mayor %3$s, ángulo mínimo %4$s°</string>
+    <string name="ef_histograma">Ángulo mínimo por triángulo: 0–10° %1$d · 10–20° %2$d · 20–30° %3$d · 30–40° %4$d · 40–50° %5$d · 50–60° %6$d</string>
+    <string name="ef_modos_titulo">Modos</string>
+    <string name="ef_error_l2">Error en L² frente a la exacta: %1$s</string>
+    <string name="ef_campo_poligono">el polígono</string>
+    <string name="ef_campo_agujeros">los agujeros</string>
+    <string name="ef_campo_area">el área máxima</string>
+    <string name="ef_campo_angulo">el ángulo mínimo</string>
+    <string name="ef_campo_k">k</string>
+    <string name="ef_campo_c">c</string>
+    <string name="ef_campo_f">f</string>
+    <string name="ef_campo_dirichlet">Dirichlet</string>
+    <string name="ef_campo_neumann">los lados con Neumann</string>
+    <string name="ef_campo_flujo">el flujo</string>
+    <string name="ef_campo_exacta">la solución exacta</string>
+    <string name="ef_campo_refinamientos">los refinamientos</string>
+    <string name="ef_campo_modos">el número de modos</string>
+    <string name="ef_campo_a">a</string>
+    <string name="ef_campo_b">b</string>
+    <string name="ef_campo_elementos">los elementos</string>
+    <string name="ef_campo_izquierda">la condición en a</string>
+    <string name="ef_campo_derecha">la condición en b</string>
+    <string name="ef_ej_poisson">Poisson fabricado</string>
+    <string name="ef_ej_ele">Dominio en L</string>
+    <string name="ef_ej_anillo">Anillo</string>
+    <string name="ef_ej_neumann">Neumann</string>
+    <string name="ef_ej_modos">Modos del cuadrado</string>
+    <string name="ef_ej_malla">Solo la malla</string>
+    <string name="ef_ej_1d">1D</string>
+    <!-- Fase 23: leyendas de las gráficas -->
+    <string name="sl_leyenda_y">y%1$d</string>
+    <string name="sch_leyenda_psi">ψ%1$d</string>
+    <string name="os_leyenda_q">q%1$d</string>
+    <string name="os_leyenda_amplitud">|Q%1$d|</string>
 </resources>

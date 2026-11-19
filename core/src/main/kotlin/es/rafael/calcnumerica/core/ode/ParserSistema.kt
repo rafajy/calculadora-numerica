@@ -78,7 +78,12 @@ object ParserSistema {
             for (i in 0 until n) if (!esUltimo[i]) dy[i] = y[i + 1]
             for (j in ecuaciones.indices) dy[indiceEcuacion[j]] = funciones[j].evaluar(args)
         }
-        return Analizado.Ok(SistemaEdo(visibles, autonomo, campo))
+        // fase 23D: q″ = a(t, q) si todas las ecuaciones son de orden 2 y ningún lado derecho usa una velocidad
+        val mecanico = ecuaciones.all { it.orden == 2 } && ecuaciones.all { e ->
+            val derecha = DERIVADA.replace(e.derecha) { r -> interno(r.groupValues[1], r.groupValues[2].length) }
+            ecuaciones.all { otra -> ReferenciasExpresion.usa(derecha, interno(otra.nombre, 1)) == false }
+        }
+        return Analizado.Ok(SistemaEdo(visibles, autonomo, mecanico, campo))
     }
 
     /**

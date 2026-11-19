@@ -173,6 +173,8 @@ fun EdoContenido(
                     Checkbox(checked = e.eventoTerminal, onCheckedChange = null)
                     Text(stringResource(R.string.ed_evento_terminal), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 6.dp))
                 }
+                // fase 23D: una cantidad que debería conservarse (la energía), cuya deriva se dibuja
+                campo(R.string.ed_conservada, e.conservada, "ed_conservada", CampoEdo.CONSERVADA, ayuda = stringResource(R.string.ed_conservada_ayuda)) { onEntrada(e.copy(conservada = it)) }
             }
             TituloParte(ParteFormulario.METODO)
             SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
@@ -239,6 +241,8 @@ private fun ayudaDe(m: MetodoId): Int = when (m) {
     MetodoId.EDO_CAMPO_DIRECCIONES -> R.string.ed_ayuda_campo
     MetodoId.EDO_AB2, MetodoId.EDO_AB4 -> R.string.ed_ayuda_adams
     MetodoId.EDO_AB2_AM2, MetodoId.EDO_AB4_AM4 -> R.string.ed_ayuda_pc
+    MetodoId.EDO_VERLET, MetodoId.EDO_YOSHIDA4 -> R.string.ed_ayuda_verlet
+    MetodoId.EDO_PUNTO_MEDIO_IMPLICITO -> R.string.ed_ayuda_punto_medio_implicito
     else -> R.string.ed_ayuda_rk
 }
 
@@ -288,6 +292,17 @@ private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?, estado: 
         if (Integrador.esAdaptativo(s.metodo)) stringResource(R.string.ed_pasos_adaptativo, p.pasos, p.rechazados) else pluralStringResource(R.plurals.ed_pasos_fijo, p.pasos.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), p.pasos),
         style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ed_pasos"),
     )
+    p.deriva?.let { d ->
+        SeccionResultado(stringResource(R.string.ed_deriva)) {
+            Text(
+                if (d.relativa != null) stringResource(R.string.ed_deriva_maxima_rel, "%.3e".format(java.util.Locale.ROOT, d.maxima).replace('.', ','), "%.3e".format(java.util.Locale.ROOT, d.relativa).replace('.', ','))
+                else stringResource(R.string.ed_deriva_maxima, "%.3e".format(java.util.Locale.ROOT, d.maxima).replace('.', ',')),
+                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ed_deriva_maxima"),
+            )
+            p.escenaDeriva?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_deriva)), Modifier.testTag("ed_grafica_deriva")) }
+            Text(stringResource(R.string.ed_deriva_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
     p.eventos?.let { t ->
         SeccionResultado(stringResource(R.string.ed_tabla_eventos)) {
             TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), Modifier.testTag("ed_eventos"), primeraEntera = false, maxFilas = 60)

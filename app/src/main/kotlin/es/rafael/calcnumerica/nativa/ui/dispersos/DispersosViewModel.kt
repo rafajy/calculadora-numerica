@@ -41,7 +41,7 @@ import kotlin.math.max
 
 /** Las operaciones de «Álgebra dispersa» (SPEC §10, dispersos) en el orden del menú. */
 val METODOS_DISPERSOS_PUBLICOS: List<MetodoId> = listOf(
-    MetodoId.SPARSE_PCG, MetodoId.SPARSE_MINRES, MetodoId.SPARSE_GMRES, MetodoId.SPARSE_BICGSTAB, MetodoId.SPARSE_COMPARAR, MetodoId.SPARSE_COMPARAR_PREC,
+    MetodoId.SPARSE_PCG, MetodoId.SPARSE_MINRES, MetodoId.SPARSE_GMRES, MetodoId.SPARSE_BICGSTAB, MetodoId.SPARSE_COMPARAR, MetodoId.SPARSE_COMPARAR_PREC, MetodoId.SPARSE_EIGS,
 )
 
 /** Los métodos que se pueden elegir para comparar precondicionadores. */
@@ -76,6 +76,9 @@ data class EntradaDispersa(
     val reinicio: String = "30",
     /** Fase 21B: el nombre del archivo importado (la matriz en sí la guarda el ViewModel; tras un cierre de la app hay que volver a elegirlo). */
     val nombreArchivo: String = "",
+    /** Fase 23A: cuántos valores propios calcula Lanczos y cerca de qué σ (vacío: los menores). */
+    val numeroAutovalores: String = "6",
+    val sigma: String = "",
 )
 
 enum class CampoDisperso(@StringRes val nombre: Int) {
@@ -83,6 +86,7 @@ enum class CampoDisperso(@StringRes val nombre: Int) {
     DIAGONAL(R.string.dp_campo_diagonal), SUPERIOR(R.string.dp_campo_superior), COO(R.string.dp_campo_coo), COO_FILAS(R.string.dp_campo_coo_filas),
     COO_COLUMNAS(R.string.dp_campo_coo_columnas), LISTA_B(R.string.dp_campo_lista_b), TOLERANCIA(R.string.dp_campo_tolerancia),
     MAX_ITER(R.string.dp_campo_max_iter), REINICIO(R.string.dp_campo_reinicio), ARCHIVO(R.string.dp_campo_archivo),
+    NUM_AUTOVALORES(R.string.dp_campo_num_autovalores), SIGMA(R.string.dp_campo_sigma),
 }
 
 /** Qué campo no se pudo interpretar y por qué; [linea] (desde 1) solo en la lista COO. */
@@ -121,11 +125,14 @@ internal class PlanDispersa(
     val origenB: OrigenB,
     val listaB: DoubleArray?,
     val opciones: OpcionesDispersas,
+    /** Fase 23A: la selección de Lanczos (solo con [MetodoId.SPARSE_EIGS]). */
+    val seleccion: es.rafael.calcnumerica.core.linalg.SeleccionAutovalores? = null,
 ) {
     fun ejecutar(ctx: ContextoCalculo, alConocerMatriz: (InfoDispersa) -> Unit): Resultado<ConSalidas> {
         val c = construir(ctx)
         val a: Csr = c.csr ?: return Resultado.fallo(c.error ?: ErrorNumerico.ErrorInterno("no se pudo construir la matriz", null))
         alConocerMatriz(InfoDispersa(a.filas, a.columnas, a.nnz, a.celdas()))
+        if (metodo == MetodoId.SPARSE_EIGS) return es.rafael.calcnumerica.core.sparse.Lanczos.resolver(a, null, seleccion!!, ctx)
         val b = when (origenB) {
             OrigenB.UNOS -> DoubleArray(a.filas) { 1.0 }
             OrigenB.SOLUCION_UNOS -> a.multiplicar(DoubleArray(a.columnas) { 1.0 })
@@ -232,6 +239,13 @@ internal object InterpreteDispersos {
                     val f: (ContextoCalculo) -> Construccion = { _ -> Construccion(a, null) }
                     f
                 }
+            }
+            if (e.operacion == MetodoId.SPARSE_EIGS) {
+                val k = entero(e.numeroAutovalores, CampoDisperso.NUM_AUTOVALORES, 1)
+                if (k > es.rafael.calcnumerica.core.sparse.Lanczos.MAX_PEDIDOS) fallo(CampoDisperso.NUM_AUTOVALORES, Motivo.Texto("como mucho ${es.rafael.calcnumerica.core.sparse.Lanczos.MAX_PEDIDOS}"))
+                val sel = if (e.sigma.isBlank()) es.rafael.calcnumerica.core.linalg.SeleccionAutovalores.Menores(k)
+                else es.rafael.calcnumerica.core.linalg.SeleccionAutovalores.CercaDe(numero(e.sigma, CampoDisperso.SIGMA, contexto), k)
+                return PlanDispersa(e.operacion, e.metodoBase, construir, e.origenB, null, OpcionesDispersas(1e-10, 1000, 30, e.precondicionador), sel) to null
             }
             val listaB = if (e.origenB == OrigenB.LISTA) lista(e.listaB, CampoDisperso.LISTA_B, contexto).also { if (it.isEmpty()) fallo(CampoDisperso.LISTA_B, Motivo.Falta) } else null
             val usaOpciones = e.operacion

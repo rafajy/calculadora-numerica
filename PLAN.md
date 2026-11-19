@@ -3289,6 +3289,358 @@ Cuatro subfases en el orden del fichero: el núcleo común, la simplificación, 
 4. **La derivada simbólica va en el módulo Derivadas** como un método más (no en un módulo aparte), con nivel Intermedio, igual que el módulo «Simplificación».
 5. **«Derivada: automática»** es la opción por omisión de los métodos cuando la expresión la admite. Si no la admite (una función tabulada o especial sin derivada), se usa la numérica con un aviso.
 
+## Fase 23 · Bloque C: espectrales, mecánica y elementos finitos (T3, M15, F01, T5, F09, F08, T4, M18)
+Ocho subfases en el orden del fichero: un único motor de autovalores generalizados (T3) para Sturm–Liouville, Schrödinger, los osciladores y el modal de los elementos finitos; los integradores simplécticos (T5) para los osciladores y los N cuerpos; las mallas (T4) para los elementos finitos. Son unas 38–49 h de programación, más la verificación desde cero de cada subfase (unos 90 minutos).
+
+**Paquetes nuevos de `:core`** (lógica pura, sin bibliotecas; necesitan tu visto bueno, como los de las fases 17, 19 y 22): `physics` (Schrödinger, osciladores, N cuerpos), `mesh` (mallas y cuadratura en triángulos) y `fem` (elementos finitos). T3 va en `linalg` y `sparse`, Sturm–Liouville en `bvp` y los simplécticos en `ode`. Lo tomo por dado al pedirme «la fase 23 completa»; si no te vale, se cambia aquí.
+
+**Lo que ya existe** (instrucción 7 del fichero):
+- Jacobi simétrico (6C), Cholesky, LDLᵀ y Thomas (6A), CSR e IC(0) (7B): T3 los reutiliza; no hay autovalores generalizados ni seleccionados, ni ningún valor propio en Álgebra dispersa.
+- Las condiciones de contorno Robin cy·y + cd·y′ = γ (11) y la detección de autovalores por iteración inversa de la 11: M15 usa el mismo convenio.
+- `SistemaEdo`, `ParserSistema`, RK45, eventos y comparativa (10A/10B): T5 añade integradores, no un módulo.
+- Constantes `_hbar`, `_me`, `_G` (17H), Gráficos 3D (12B), `PlotScene` y `Rejilla` (17G).
+
+### [x] 23A · T3 · Autoproblema generalizado simétrico, en banda y disperso (5-7 h) — hecha el 2026-11-19
+- **Núcleo:** `linalg/Generalizado.kt` (denso y tridiagonal) y `sparse/Lanczos.kt`.
+  - **Denso:** K x = λ M x con K simétrica y M SPD: Cholesky M = L·Lᵀ, C = L⁻¹·K·L⁻ᵀ, Jacobi (6C) y x = L⁻ᵀ·y. Todos los valores, o los de un intervalo, o los k menores.
+  - **Tridiagonal (y M diagonal o tridiagonal):** bisección con la sucesión de Sturm (recuento de valores por debajo de σ, con garantía) e iteración inversa con Thomas para los vectores; coste O(n) por valor.
+  - **Disperso (CSR):** Lanczos con desplazamiento-inversión (K − σM)⁻¹M, factorización de K − σM por LDLᵀ disperso en banda (o PCG con IC(0) si es SPD) y reortogonalización completa respecto de M; los k valores más cercanos a σ.
+  - Resultado: λ, vectores M-ortonormales, residuos ‖Kx − λMx‖/(‖K‖‖x‖), recuento de Sturm (inercia de K − σM), ortogonalidad máxima |xᵢᵀMxⱼ − δᵢⱼ|.
+- **Pruebas:**
+  - Toeplitz tridiagonal (2, −1): λₖ = 2 − 2cos(kπ/(n + 1)) con los tres caminos;
+  - −y″ = λy Dirichlet en [0, 1] (K de diferencias, M = h·I): λₙ → n²π² con orden 2 al refinar;
+  - ortogonalidad xᵢᵀMxⱼ ≈ δᵢⱼ; recuento de Sturm igual al número real de valores por debajo de σ;
+  - M no SPD da `NoSPD`; K no simétrica, error tipado;
+  - escala 1e-8 y 1e8 en K y en M (λ escala como K/M, los vectores no cambian);
+  - referencias de mpmath (`tools/referencia/generalizado.py`) para un par denso 5×5.
+- **APK:** operación «Valores propios generalizados K x = λ M x» en Matrices (A = K, B = M) y operación «Valores propios (Lanczos)» en Álgebra dispersa (con M = I o la matriz de masas del ejemplo).
+
+**Resultado de la 23A**
+- Verificado desde cero: una sola verificación desde cero de la 23A a la 23H: JVM `:core` 2409 + `:app` 610 pruebas, lint sin avisos (la primera pasada dio 1 fallo, `TextosTest`, por leyendas de gráfica escritas en el código; se pasaron a `strings.xml`); dispositivo 445 en API 37 y 445 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 9,7 s (API 24)
+- **Denso** (`linalg/Generalizado.denso`): Cholesky de M, C = L⁻¹·K·L⁻ᵀ por sustitución y Jacobi (6C); x = L⁻ᵀ·y sale M-ortonormal. El par 5×5 de mpmath (`tools/referencia/espectrales.py` → `ReferenciasEspectrales`) da los 5 valores a 1e-14, con residuos relativos < 1e-14 y ‖XᵀMX − I‖ < 1e-13.
+- **Tridiagonal** (`Generalizado.tridiagonal`, M diagonal o tridiagonal SPD):
+  - recuento de Sturm por los pivotes de LDLᵀ de K − σM (Sylvester), bisección de cada valor y LU tridiagonal con pivoteo para la iteración inversa;
+  - M-ortogonalización dentro de los grupos de valores próximos, como `dstein`, y λ afinado con el cociente de Rayleigh.
+  - Probado:
+    - Toeplitz (2, −1) a 1e-13;
+    - −y″ = λy con orden 2,00 ± 0,05 en los tres primeros λ;
+    - la masa consistente de P1, con su fórmula cerrada (6/h²)(1 − cos θ)/(2 + cos θ), a 1e-12;
+    - el recuento en 8 valores de σ (también justo al lado de un valor propio);
+    - un intervalo y «los 4 más cercanos a σ»;
+    - un valor doble (dos bloques desacoplados) con base ortonormal.
+- **Lanczos** (`sparse/Lanczos`):
+  - desplazamiento-inversión con LDLᵀ en banda tras Cuthill–McKee inverso y reortogonalización completa en el producto de M;
+  - el λ final, por el cociente de Rayleigh del problema original;
+  - **garantía del recuento**: si la inercia de K − σM dice que hay más valores en el tramo hallado que los encontrados, se repite Lanczos M-ortogonal a los hallados.
+  - Probado:
+    - los 6 menores de Poisson 2D, con DOS valores dobles, a 1e-11;
+    - la masa consistente;
+    - σ = 1 exactamente sobre un valor propio de Toeplitz (k = 167), que se desplaza y no se pierde;
+    - el recuento de σ = 0,9;
+    - n = 20 000;
+    - escala de K y de M (1e-8, 1, 1e8).
+- **Errores tipados**: M no definida positiva (`NoSPD`), K no simétrica, tamaños distintos, k fuera de rango y «todos» en Lanczos.
+- **En la app**:
+  - Matrices: «Valores propios generalizados K·x = λ·M·x» (A = K, B = M);
+  - Álgebra dispersa: «Valores propios (Lanczos)», con k y σ (vacío: los menores), sin vector b ni precondicionador;
+  - tres fichas con ejemplo ejecutable, que también entran en la autoverificación de la 21E.
+
+**Decisiones y desviaciones de la 23A**
+1. **«En banda»** se resuelve con la LDLᵀ en banda del camino disperso (tras reordenar), no con un tercer camino: una matriz en banda se escribe como dispersa.
+2. **LDLᵀ sin pivoteo** de K − σM en Lanczos: si un pivote es ≈ 0 (σ casi un valor propio), σ se desplaza un poco (1e-7 relativo) y se repite; la inercia sigue siendo exacta porque el recuento no depende de la precisión de los pivotes, solo de su signo.
+3. **El recuento de Sturm del intervalo o de σ** se da en el resultado (`RecuentoSturm`); con «los k menores» no hay σ y no se da.
+4. **Lanczos en la app solo con M = I** (la pantalla no tiene dónde escribir una M dispersa): el generalizado disperso lo usarán los elementos finitos (23H). En Matrices el generalizado denso admite cualquier M SPD de hasta 10×10 (el editor).
+5. **Referencia de la prueba corregida**: 2 − 2cos(kπ/(n + 1)) pierde hasta 8 cifras para k/n pequeño (n = 20 000); las pruebas usan 4·sin²(kπ/(2(n + 1))), que es la misma cantidad sin cancelación.
+
+### [x] 23B · M15 · Problemas de autovalores de Sturm–Liouville (4-5 h) — hecha el 2026-11-19
+- **Núcleo, en `bvp`:** `SturmLiouville.kt`.
+  - −(p y′)′ + q y = λ w y en [a, b] con Dirichlet, Neumann o Robin en cada extremo (el convenio de la fase 11: derivada respecto al eje).
+  - **Diferencias conservativas** (p en los puntos medios, w y q en los nodos; Robin con media celda) que dan K simétrica tridiagonal y M diagonal, resueltas con T3 (Sturm + iteración inversa).
+  - Refinamiento h y h/2 con extrapolación de Richardson para el error estimado de cada λ.
+  - Autofunciones normalizadas en la norma de w (∫ w y² = 1, con el signo fijado: y′(a) > 0 o y(a) > 0), número de nodos interiores, ortogonalidad y residuo.
+- **Pruebas:**
+  - −y″ = λy en [0, 1] Dirichlet: λₙ = n²π², la n-ésima con n − 1 nodos, orden 2 al refinar;
+  - Neumann-Neumann: λ₀ = 0 con autofunción constante, λₙ = n²π²;
+  - Robin y′(0) = 0, y(1) + y′(1) = 0: tan√λ·√λ = 1 (raíces con mpmath);
+  - coeficientes variables p = 1 + x, w = 1 + x (referencia por el método de disparo con mpmath);
+  - ortogonalidad ∫ w yᵢ yⱼ ≈ δᵢⱼ; escala de p, q y w.
+- **APK:** módulo «Sturm–Liouville» (Avanzado): p, q, w, intervalo, condiciones, N y número de autovalores; tabla λₙ con error estimado y nodos; gráfica de las autofunciones; guardar cada una como función tabulada.
+
+**Resultado de la 23B**
+- Verificado desde cero: una sola verificación desde cero de la 23A a la 23H: JVM `:core` 2409 + `:app` 610 pruebas, lint sin avisos (la primera pasada dio 1 fallo, `TextosTest`, por leyendas de gráfica escritas en el código; se pasaron a `strings.xml`); dispositivo 445 en API 37 y 445 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 9,7 s (API 24)
+- **Motor** (`bvp/SturmLiouville`): diferencias conservativas con p en los puntos medios, media celda en los extremos Neumann y Robin, y el motor tridiagonal de la 23A (Sturm + iteración inversa). El error estimado sale de tres mallas (N/4, N/2, N), con el orden observado y la extrapolación de Richardson; N se redondea a un múltiplo de 4 con un aviso.
+- **Referencias** (mpmath, `tools/referencia/espectrales.py`):
+  - −y″ = λy Dirichlet: n²π² a 1e-4 con N = 400, orden observado 2,00 ± 0,05, el error real entre 1/3 y 3 veces el estimado, la extrapolación 50 veces mejor, √2·sin(nπx) con n − 1 nodos;
+  - Neumann: λ₀ = 0 (< 1e-9) con autofunción 1;
+  - Robin a la derecha (√λ·tan√λ = 1) y a la izquierda (tan√λ = −√λ);
+  - p = w = 1 + x frente al cruce de Bessel J₀(k)Y₀(2k) − J₀(2k)Y₀(k) = 0: extrapolado a 1e-7;
+  - escala de p, q (λ·s) y de w (λ/s) a 1e-11.
+- **Errores tipados**: p o w no positivas, condición no homogénea, a ≥ b, más autovalores que incógnitas en la malla gruesa y función no definida.
+- **Módulo «Sturm–Liouville»** (Avanzado):
+  - p, q y w en x; intervalo; Dirichlet, Neumann o Robin en cada extremo (cy·y + cd·y′ = 0, derivada respecto a x); N y k;
+  - cinco ejemplos;
+  - tabla de λ con error estimado, extrapolado, orden y nodos; la ortogonalidad; la gráfica de hasta 6 autofunciones;
+  - cada autofunción como función tabulada en la tarjeta («y1», «y2»…).
+
+**Decisiones y desviaciones de la 23B**
+1. **Solo diferencias conservativas** (el fichero dice «o elementos finitos 1D»): con el mismo orden 2, dan la pareja tridiagonal con M diagonal que el motor de Sturm resuelve con garantía. Los elementos finitos 1D llegan con la 23H.
+2. **El valor que se da es el de la malla N**, no el extrapolado (que se muestra aparte): la extrapolación supone el régimen asintótico, que no se puede garantizar. Si el orden observado no es ≈ 2 se avisa y el error estimado usa el observado.
+3. **Normalización ∫ w·y² = 1 por la regla del trapecio** (la de la discretización) y signo con la primera componente apreciable positiva: y(a) > 0, o y′(a) > 0 con Dirichlet.
+4. **Sin singularidades en los extremos** (p → 0, intervalos infinitos): el fichero no las pide; un p que se anula es un error tipado.
+
+### [x] 23C · F01 · Schrödinger estacionaria 1D: espectros y autofunciones (3-4 h) — hecha el 2026-11-19
+- **Núcleo, en `physics`:** `Schrodinger.kt`, construido sobre la 23B (p = ħ²/2m, w = 1, q = V).
+  - Unidades adimensionales (ħ = m = 1) por omisión; SI opcional con `_hbar` y `_me` (17H): energías en J y en eV.
+  - Biblioteca de potenciales: pozo infinito, oscilador armónico, pozo finito, doble pozo, Morse, lineal (triangular).
+  - Dominio [a, b] con Dirichlet (pared) en los dos extremos; aviso si la autofunción no es despreciable en el borde (el dominio truncado afecta a la energía).
+- **Pruebas:**
+  - pozo infinito: Eₙ = n²π²ħ²/(2mL²);
+  - oscilador: Eₙ = ħω(n + ½) (dominio truncado amplio);
+  - la energía de los primeros estados mejora al reducir h (orden 2);
+  - ψₙ con n nodos, normalizada, ortogonal;
+  - pozo finito frente a la ecuación trascendente (mpmath); unidades SI de un electrón en un pozo de 1 nm.
+- **APK:** módulo «Schrödinger 1D» (Avanzado): potencial de la biblioteca o escrito, masa, dominio, malla, número de estados; tabla Eₙ con error de malla y nodos; gráfica de V(x) con las ψₙ (o |ψₙ|²) desplazadas a su energía.
+
+**Resultado de la 23C**
+- Verificado desde cero: una sola verificación desde cero de la 23A a la 23H: JVM `:core` 2409 + `:app` 610 pruebas, lint sin avisos (la primera pasada dio 1 fallo, `TextosTest`, por leyendas de gráfica escritas en el código; se pasaron a `strings.xml`); dispositivo 445 en API 37 y 445 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 9,7 s (API 24)
+- **Motor** (`physics/Schrodinger`): es Sturm–Liouville con p = ħ²/2m, q = V, w = 1 y ψ = 0 en los dos extremos; no duplica nada.
+  - Unidades: adimensionales (ħ = m = 1, por omisión) o del electrón (x en nm, V y E en eV, la masa en masas del electrón), con ħ²/(2mₑ) = 0,0380998 eV·nm² sacado de las constantes de la 17H.
+  - **Pared o final del dominio**: si un extremo no es una pared física y ψ no es despreciable en su 5 % exterior, se avisa de que el dominio truncado sube la energía.
+- **Mejora en la 23B hallada aquí**: q y w se PROMEDIAN en el volumen de control de cada nodo (punto medio compuesto de 8 subintervalos). Evaluados en el nodo, el salto de un pozo finito cambiaba la anchura del pozo hasta h/2 y daba un error O(h) de constante E·h (0,4 % con h = 0,005). Promediados, el pozo finito queda a 2e-3 de mpmath y nunca se evalúa V justo en un nodo (−1/|x| en 0 ya no da NaN). Las pruebas de la 23B siguen pasando.
+- **Referencias**:
+  - pozo infinito: n²π²/(2mL²) con m = 3, L = 2, extrapolado a 1e-8;
+  - oscilador: n + ½ a 1e-4 con N = 1600 (y con ω = 2, extrapolado a 1e-7); el error baja más de 3 veces al duplicar N;
+  - pozo finito (mpmath) a 2e-3, con el error real por debajo de 3 veces el estimado;
+  - pozo triangular (ceros de Airy, mpmath), extrapolado a 1e-8;
+  - Morse (forma cerrada) a 1e-4;
+  - electrón en 1 nm: 0,37603 eV, y un muón: E/206,77.
+- **Módulo «Schrödinger 1D»** (Avanzado):
+  - V(x), masa, unidades, [a, b] con «pared en a / en b», N y k;
+  - biblioteca de 7 potenciales (oscilador, pozo infinito, finito, doble pozo, Morse, triangular, electrón en 1 nm);
+  - tabla de Eₙ con error, extrapolado, orden y nodos;
+  - gráfica de V con cada ψₙ (o |ψₙ|², sin recalcular) sobre su nivel;
+  - cada ψₙ como función tabulada.
+
+**Decisiones y desviaciones de la 23C**
+1. **Unidades «del electrón» (nm, eV, masas del electrón)** en lugar de SI puro: con x en metros y E en julios los números son de 1e-9 y 1e-19, poco legibles; nm y eV son las de los libros. El resultado es el mismo problema en otras unidades.
+2. **Siempre ψ = 0 en a y b** (Dirichlet): el fichero dice «condiciones de contorno», pero para estados ligados lo físico es ψ → 0; las paredes solo cambian el aviso.
+3. **La biblioteca son ejemplos que rellenan el formulario** (V queda editable), no un selector aparte.
+4. **Un potencial con salto** (pozo finito) converge con orden ≈ 1: el resultado lo dice («orden observado») y el error estimado usa el observado.
+
+### [x] 23D · T5 · Integradores geométricos (simplécticos) (3-4 h) — hecha el 2026-11-19
+- **Núcleo, en `ode`:** `Simplecticos.kt`.
+  - **Störmer–Verlet** (velocidad-Verlet, salto de rana) y **Yoshida de orden 4** (composición triple) para sistemas q″ = a(t, q) sin velocidades en el lado derecho (se detecta en el sistema; si no lo es, error tipado que remite al punto medio implícito).
+  - **Punto medio implícito** (simpléctico general) con el Newton interno de la 10B.
+  - Paso fijo, salida en una rejilla, error estimado por Richardson como los demás de paso fijo.
+  - **Cantidad conservada** opcional E(t, estados) (energía): su deriva E(t) − E(t₀) frente al tiempo, con la deriva máxima.
+- **Pruebas:**
+  - Kepler circular durante 10⁶ pasos: error de energía acotado (sin deriva) con Verlet y Yoshida, frente a la deriva lineal de RK4 con el mismo paso;
+  - orden observado 2, 4 y 2;
+  - reversibilidad: adelante y atrás devuelve el estado a 1e-12;
+  - un sistema con velocidades da el error tipado en Verlet y funciona con el punto medio;
+  - escala 1e-8 y 1e8.
+- **APK:** los tres métodos en el módulo EDO (también en la comparativa), campo «Cantidad conservada E(t, estados)» con la gráfica de su deriva; ejemplo «Kepler».
+
+**Resultado de la 23D**
+- Verificado desde cero: una sola verificación desde cero de la 23A a la 23H: JVM `:core` 2409 + `:app` 610 pruebas, lint sin avisos (la primera pasada dio 1 fallo, `TextosTest`, por leyendas de gráfica escritas en el código; se pasaron a `strings.xml`); dispositivo 445 en API 37 y 445 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 9,7 s (API 24)
+- **Motor** (`ode/Simplecticos.kt`, dentro del `Integrador` de la 10A como tres métodos de paso fijo más):
+  - **Störmer–Verlet** (velocidad-Verlet, una evaluación de la fuerza por paso);
+  - **Yoshida 4** (tres Verlet con w₁, w₀, w₁);
+  - **punto medio implícito** (u = y + (h/2)·f(t + h/2, u) con el Newton interno de la 10B, y₊ = 2u − y).
+  - Los tres tienen el error estimado de Richardson y los eventos de siempre.
+- **Sistema mecánico**: `ParserSistema` marca `mecanico` si todas las ecuaciones son de orden 2 y ningún lado derecho usa una velocidad (q″ = a(t, q)). Verlet y Yoshida lo exigen (error tipado que remite al punto medio); el punto medio vale para cualquier sistema.
+- **Validación del fichero**:
+  - Kepler circular con 10⁶ pasos de h = 0,05 (1,4 s en la JVM): el error de energía de Verlet y de Yoshida no crece de la primera a la segunda mitad (< 1,5 veces), y el de RK4 con el mismo paso sí (> 1,7 veces) y acaba mayor que el de Verlet;
+  - órdenes observados 2, 4 y 2 (± 0,15);
+  - adelante y atrás devuelve el estado inicial de una órbita elíptica a 1e-12 (Verlet, Yoshida) y a 1e-10 (punto medio, por el Newton).
+- **Más**: el punto medio conserva x² + x′² del oscilador a 1e-12 durante 1000 pasos y resuelve el oscilador amortiguado y Lotka–Volterra; escala 1e-8 y 1e8.
+- **Cantidad conservada** (`DerivaConservada`): E(t, estados) escrita con primas (se compila como la función de un evento) y su deriva E(t) − E(t₀) en los instantes de la tabla, con la máxima absoluta y relativa. Vale con cualquier integrador, para comparar.
+- **En la app** (módulo EDO):
+  - los tres métodos, con su ayuda, también en el refinamiento y la comparativa;
+  - el campo «Cantidad conservada E(t, estados)» y la sección «Deriva de la cantidad conservada» (máximo y gráfica);
+  - el ejemplo «Kepler (Verlet)» con su energía.
+  - Las fichas tienen como valor esperado M¹⁰·(1, 0) con las matrices exactas de cada método para x″ = −x (mpmath).
+
+**Decisiones y desviaciones de la 23D**
+1. **Sin módulo propio** (el fichero dice «añadidos al módulo EDO»): son métodos del módulo EDO y de la comparativa.
+2. **La deriva se mide en los instantes guardados** (hasta unos 2000 en los de paso fijo): un pico entre dos instantes guardados puede no verse. Para Kepler con 10⁶ pasos la muestra basta para ver si crece o no.
+3. **Verlet y Yoshida con fuerzas que dependen de t** (q″ = a(t, q)) siguen siendo de orden 2 y 4, pero ya no hay energía que conservar; el analizador los admite.
+4. **Las velocidades no pueden aparecer en el lado derecho** de Verlet y Yoshida (rozamiento, fuerzas magnéticas): para esos está el punto medio implícito (o RK45 si no hace falta la estructura).
+
+### [x] 23E · F09 · Osciladores acoplados y modos normales (4-5 h) — hecha el 2026-11-19
+- **Núcleo, en `physics`:** `Osciladores.kt`.
+  - M, K (y C) por matrices o por una cadena masa-resorte (masas y rigideces, extremos fijos o libres).
+  - Modos: K φ = ω² M φ con T3 (denso); frecuencias ω y f = ω/2π, modos M-normalizados, participación.
+  - Respuesta temporal de M q″ + C q′ + K q = F(t): con C = 0, Verlet de la 23D; con C ≠ 0, RK45 de la 10A.
+  - Respuesta en frecuencia |Q(ω)| para F = F₀·cos(ωt) (resonancias), energía por modo.
+- **Pruebas:**
+  - dos masas idénticas con tres resortes iguales: ω₁ = √(k/m), ω₂ = √(3k/m);
+  - cadena de n masas con extremos fijos: ωⱼ = 2√(k/m)·sin(jπ/(2(n + 1)));
+  - ortogonalidad modal respecto de M; energía constante con C = 0; la respuesta forzada amortiguada frente a la solución analítica de un grado de libertad.
+- **APK:** módulo «Osciladores acoplados» (Intermedio): cadena o matrices, frecuencias y modos (tabla y dibujo de cada modo), respuesta temporal con condiciones iniciales y fuerza, curva de resonancia.
+
+**Resultado de la 23E**
+- Verificado desde cero: una sola verificación desde cero de la 23A a la 23H: JVM `:core` 2409 + `:app` 610 pruebas, lint sin avisos (la primera pasada dio 1 fallo, `TextosTest`, por leyendas de gráfica escritas en el código; se pasaron a `strings.xml`); dispositivo 445 en API 37 y 445 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 9,7 s (API 24)
+- **Motor** (`physics/Osciladores`):
+  - **cadena** de masas y resortes (y amortiguadores) con paredes elegibles, ensamblada en M, K y C;
+  - **modos normales** K·φ = ω²·M·φ con el generalizado denso de la 23A: ω, f, T, φ M-ortonormales, factor de participación y masa efectiva; un modo rígido (ω ≈ 0) se avisa y una K indefinida es un error tipado («equilibrio inestable»);
+  - **respuesta temporal**: Verlet de la 23D sin amortiguamiento, RK45 con él; la energía total y, sin C, la de cada modo;
+  - **curva de resonancia**: |Q(ω)| de (K − ω²M + iωC)·Q = F₀ como sistema real de 2n, con sus picos.
+- **Referencias**:
+  - dos masas iguales: √(k/m) y √(3k/m) a 1e-14, en fase y en contrafase, masa efectiva 100 % y 0 %;
+  - cadena de 8 masas con los dos extremos fijos, con un extremo libre y con los dos libres (modo rígido), con sus fórmulas cerradas a 1e-13;
+  - ortogonalidad φᵀMφ = I a 1e-14;
+  - sin C, la energía constante a 1e-4 durante 10 000 pasos, y empezando en el modo 2 la energía de los demás modos < 1e-6;
+  - la respuesta forzada amortiguada de 1 GDL frente a la solución analítica completa (transitorio incluido) a 1e-7;
+  - la amplitud estacionaria a 1e-12;
+  - los picos de resonancia en ω = 1 y √3 a 2e-3;
+  - escala de M y K.
+- **Módulo «Osciladores acoplados»** (Intermedio):
+  - cadena (masas, rigideces, amortiguamientos opcionales, paredes) o matrices M, K y C;
+  - modos (tabla ω, f, T, masa efectiva y las formas de los modos), respuesta temporal (q(0), q′(0), fuerzas F(t), gráficas de q y de la energía) y curva de resonancia (F₀, intervalo de ω, picos, escala logarítmica);
+  - cinco ejemplos: dos masas, cadena, pulsaciones, resonancia y forzado.
+
+**Decisiones y desviaciones de la 23E**
+1. **La resonancia se calcula en régimen estacionario** (amplitud de la respuesta a F₀·cos ωt), no integrando en el tiempo; el transitorio está en la respuesta temporal.
+2. **Masa efectiva** con la excitación uniforme (todas las masas a la vez, como un terremoto): es la definición habitual; con matrices cualesquiera es Γ²/Σᵢⱼ Mᵢⱼ.
+3. **Con amortiguamiento, RK45 sin paso fijo**: el campo «paso» solo se usa con Verlet (lo dice la pantalla).
+4. **Hasta 200 masas en la cadena y 20×20 en las matrices** (texto en un móvil); los modos son densos (Jacobi), suficiente para ese tamaño.
+
+### [x] 23F · F08 · Mecánica orbital y gravitación de N cuerpos (5-6 h) — hecha el 2026-11-19
+- **Núcleo, en `physics`:** `NCuerpos.kt`.
+  - Fuerzas gravitatorias con suavizado opcional ε; G = 1 por omisión o `_G` (17H).
+  - Integración con Verlet o Yoshida de la 23D (paso fijo) o RK45 con eventos (10B): colisión (distancia < suma de radios) y periastro (r·v cambia de signo).
+  - Energía, momento lineal y angular a lo largo del tiempo (con su deriva); para dos cuerpos, elementos orbitales: semieje, excentricidad, periodo.
+  - Ejemplos: Kepler circular y elíptico, Sol-Tierra-Luna, la figura de ocho de Chenciner–Montgomery.
+- **Pruebas:**
+  - dos cuerpos circular: periodo 2π√(a³/(G(m₁ + m₂)));
+  - energía y momento angular constantes (deriva acotada con Verlet, a la tolerancia con RK45);
+  - órbita elíptica: excentricidad y periastro frente a la analítica;
+  - colisión frontal detectada en el instante analítico;
+  - la figura de ocho vuelve a su estado inicial tras un periodo (referencia de la bibliografía).
+- **APK:** módulo «Mecánica orbital» (Intermedio): cuerpos (masa, posición, velocidad, uno por línea), 2D o 3D, método, tiempo; órbitas (en 3D con el renderizador de la 12B), energía y momento angular frente al tiempo, elementos orbitales y eventos.
+
+**Resultado de la 23F**
+- Verificado desde cero: una sola verificación desde cero de la 23A a la 23H: JVM `:core` 2409 + `:app` 610 pruebas, lint sin avisos (la primera pasada dio 1 fallo, `TextosTest`, por leyendas de gráfica escritas en el código; se pasaron a `strings.xml`); dispositivo 445 en API 37 y 445 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 9,7 s (API 24)
+- **Motor** (`physics/NCuerpos`): rᵢ″ = Σ G·mⱼ·(rⱼ − rᵢ)/(r² + ε²)^(3/2) en 2D o 3D, como sistema mecánico de la 23D.
+  - Se integra con Verlet o Yoshida (paso fijo) o con RK45.
+  - En cada instante: energía total, momento angular (z en 2D, |L| en 3D) y momento lineal.
+  - Para dos cuerpos, los elementos de la órbita relativa: semieje, excentricidad, periodo y periastro.
+  - Eventos con la salida densa y TOMS 748 de la 10B: con radios, la **colisión** (terminal); con dos cuerpos puntuales, **periastros y apoastros**, que se distinguen por el signo de d(r·v)/dt. El instante inicial en un ápside no cuenta.
+- **Referencias**:
+  - dos cuerpos circular (masas 3 y 1, G = 2): a, e = 0 y T = 2π√(a³/μ) a 1e-12; vuelven al punto de partida tras T con los tres integradores;
+  - energía acotada con Verlet (no crece de una mitad a la otra) y **momento angular exacto con Verlet** (1e-12), y RK45 a 1e-7;
+  - elíptica e = 0,5: e y a a 1e-12, los 3 periastros en kT y el apoastro en T/2 a 1e-6·T, a la distancia a(1 + e);
+  - **colisión frontal** en el instante analítico de la caída radial t = √(r₀³/2μ)·(√(x(1 − x)) + arccos√x) a 1e-7;
+  - **figura de ocho** de Chenciner–Montgomery (condiciones de Simó, periodo 6,32591398): vuelve a su estado a 1e-5 con Yoshida;
+  - 3D inclinada; escala de masas y G.
+- **Gráficas** (`GraficosFisica.orbitas`, `conservacion`, `Orbitas3D`): las órbitas con el mismo rango en los dos ejes; ΔE/|E₀| y ΔL/|L₀| frente a t; en 3D, el renderizador de la 12B con la MISMA escala en los tres ejes (una órbita inclinada se ve circular).
+- **Módulo «Mecánica orbital»** (Intermedio):
+  - cuerpos (uno por línea: m, posición, velocidad y radio opcional), 2D o 3D, G y suavizado ε, integrador, tiempo, paso o tolerancia;
+  - conservación (energía, momento angular, su gráfica), elementos orbitales, eventos, órbitas (y el lienzo 3D que se gira arrastrando);
+  - seis ejemplos: Kepler, elíptica, Sol–Tierra–Luna, figura de ocho, colisión, inclinada en 3D.
+
+**Decisiones y desviaciones de la 23F**
+1. **Un solo tipo de evento por cálculo** (el integrador de la 10B vigila una función): con radios, las colisiones; con dos cuerpos puntuales, los ápsides; con tres o más sin radios, ninguno.
+2. **Una colisión detiene la integración** (no se modela el choque); el aviso dice cuándo.
+3. **G como número** (1 adimensional, 4π² con UA–año–masa solar, 6,6743e-11 en el SI): la constante `_G` del lenguaje lleva unidades y aquí se escribe el valor. La pantalla da los tres valores habituales.
+4. **El suavizado ε cambia la física** cerca de ε (es la práctica habitual en N cuerpos para evitar fuerzas enormes); por omisión es 0.
+5. **Hasta 50 cuerpos** (O(N²) por evaluación); la salida guarda hasta unos 2000 instantes (los de paso fijo) o los puntos pedidos (RK45).
+
+### [x] 23G · T4 · Mallas no estructuradas y cuadratura en triángulos (6-8 h) — hecha el 2026-11-19
+- **Núcleo, en `mesh`:** `{Delaunay,Malla,Refinamiento,Cuadratura}.kt`.
+  - Delaunay por **Bowyer–Watson**, recuperación de los lados del polígono (y de los agujeros) por inversión de aristas, eliminación de los triángulos exteriores.
+  - **Refinamiento de calidad de Ruppert** (inserción de circuncentros con lados invadidos partidos por la mitad) hasta un ángulo mínimo y un área máxima; refinamiento uniforme (cada triángulo en 4).
+  - Malla con nodos, triángulos, aristas de frontera etiquetadas (lado i del polígono, agujero j), histograma de calidad.
+  - **Cuadraturas de Dunavant** de grado 1 a 8 en triángulos (y Gauss-Legendre en segmentos).
+  - Primitiva nueva de `PlotScene`: campo nodal sobre triángulos (color interpolado), que pintan la pantalla, el PNG y el PDF (vectorial).
+- **Pruebas:**
+  - propiedad del círculo vacío en todos los triángulos (Delaunay restringido: salvo los separados por un lado);
+  - suma de áreas = área del polígono (con agujeros);
+  - V − E + F = 2 contando la cara exterior (y cada agujero como una cara);
+  - ángulo mínimo ≥ 20° tras refinar (en polígonos sin ángulos agudos de entrada);
+  - cuadratura exacta hasta su grado en monomios xᵃyᵇ;
+  - límite de celdas con error tipado.
+- **APK:** nada propio: la malla se ve en la 23H.
+
+**Resultado de la 23G**
+- Verificado desde cero: una sola verificación desde cero de la 23A a la 23H: JVM `:core` 2409 + `:app` 610 pruebas, lint sin avisos (la primera pasada dio 1 fallo, `TextosTest`, por leyendas de gráfica escritas en el código; se pasaron a `strings.xml`); dispositivo 445 en API 37 y 445 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 9,7 s (API 24)
+- **Mallador** (`mesh/Mallador`):
+  - **Bowyer–Watson** con adyacencias, búsqueda por paseo y cavidad estrellada respecto del punto;
+  - **predicados con filtro exacto** (orientación e incírculo en double y, dentro de la cota de error, en `BigDecimal`), para que los puntos cocirculares de un cuadrado no den decisiones contradictorias;
+  - **los lados recuperados** partiendo los lados que faltan o están invadidos (Delaunay conforme), fuera los triángulos de fuera y de los agujeros;
+  - **refinamiento de Ruppert** (circuncentros; si uno invade un lado, se parte el lado), con área máxima y ángulo mínimo;
+  - el máximo de nodos corta con un aviso si el polígono tiene ángulos agudos.
+- **Malla** (`mesh/Malla`): nodos, triángulos antihorarios, aristas de frontera etiquetadas (contorno y lado), áreas, ángulos, histograma de calidad y **refinamiento uniforme** (cada triángulo en 4, que conserva la calidad).
+- **Cuadratura** (`mesh/Cuadratura`): Dunavant de grado 1 a 8 y Gauss–Legendre de 1 a 5 puntos.
+- **Referencias**:
+  - círculo vacío en todos los triángulos (contra todos los nodos) en el cuadrado, la L y el cuadrado con agujero;
+  - suma de áreas = área del polígono a 1e-12;
+  - V − E + F = 2 con la cara exterior y la de cada agujero;
+  - ángulo mínimo ≥ 20° y área ≤ la máxima;
+  - las aristas de cada lado suman su longitud y cada arista de frontera es lado de exactamente un triángulo;
+  - cuadratura exacta hasta su grado frente a a!·b!/(a + b + 2)!, e inexacta en el siguiente;
+  - un círculo de 64 lados con unos 30 000 triángulos en 0,7 s.
+- **Errores tipados**: polígono que se corta, agujero fuera, menos de 3 vértices, área no positiva y demasiados triángulos (`MemoriaInsuficiente`).
+- **Gráficas**: la primitiva nueva `Triangulos` de `PlotScene` (cada triángulo como un camino: vectorial en la pantalla, el PNG y el PDF) y `GraficosMalla` (malla con la frontera, calidad por colores, campo nodal y campo por triángulo en viridis).
+
+**Decisiones y desviaciones de la 23G**
+1. **Delaunay conforme en lugar de restringido**: los lados del polígono se recuperan partiéndolos por la mitad (lo hace Ruppert de todos modos) y no por inversión de aristas; el resultado es Delaunay en todo el conjunto de puntos (círculo vacío sin excepciones).
+2. **Cuadratura de Dunavant con los valores de su artículo** (15 cifras): las pruebas exigen 1e-13 relativo, que es lo que dan esas cifras.
+3. **El polígono se da con sus vértices en texto** (en un móvil no se dibujan triángulos a mano, como dice el fichero); los lados se numeran desde 1.
+
+### [x] 23H · M18 · Elementos finitos 1D y 2D sencillos (8-10 h) — hecha el 2026-11-19
+- **Núcleo, en `fem`:** `{Fem1D,Fem2D,Estimador,Modal}.kt`.
+  - −(k u′)′ + c u = f en 1D y −∇·(k∇u) + c u = f en 2D, elementos lineales, k, c y f expresiones de x (y y).
+  - Dirichlet o Neumann por lado del polígono (los lados etiquetados de la 23G).
+  - Ensamblado en CSR con cuadratura de Dunavant; resolución con PCG + IC(0) de la 7B.
+  - **Estimador de residuo** por elemento (residuo interior y saltos de flujo), mapa de error, refinamiento uniforme con orden observado.
+  - Análisis **modal** opcional: K u = λ M u con T3 (Lanczos) para los primeros modos.
+- **Pruebas:**
+  - solución fabricada de Poisson en el cuadrado unidad: error en L² de orden 2 y en H¹ de orden 1 en mallas regulares;
+  - 1D: valores nodales exactos para −u″ = f con k constante (superconvergencia), orden 2 en L²;
+  - Neumann compatible; un dominio con agujero (anillo) frente a la solución radial;
+  - modal del cuadrado: λ = π²(m² + n²) con orden 2;
+  - el estimador sigue al error real (índice de eficacia acotado).
+- **APK:** módulo «Elementos finitos» (Avanzado): 1D o 2D, polígono (y agujeros), tamaño de malla y ángulo mínimo, coeficientes, condiciones por lado; mapa del campo sobre la malla, la malla con su calidad, el mapa de error y la tabla de convergencia; modos.
+
+**Resultado de la 23H**
+- Verificado desde cero: una sola verificación desde cero de la 23A a la 23H: JVM `:core` 2409 + `:app` 610 pruebas, lint sin avisos (la primera pasada dio 1 fallo, `TextosTest`, por leyendas de gráfica escritas en el código; se pasaron a `strings.xml`); dispositivo 445 en API 37 y 445 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 9,7 s (API 24)
+- **Motor 2D** (`fem/Fem2D`): −∇·(k∇u) + c·u = f con elementos lineales.
+  - Ensamblado COO → CSR con Dunavant (rigidez de grado 2, masa y carga de grado 4) y Neumann por Gauss–Legendre en las aristas.
+  - Dirichlet por eliminación y **PCG con IC(0)** de la 7B; Neumann puro con c = 0: compatibilidad comprobada, media nula.
+  - **Estimador de residuo** por triángulo (interior, saltos del flujo y residuo de Neumann).
+  - **Estudio de convergencia** con refinamientos uniformes y órdenes observados.
+  - **Modal** K·u = λ·M·u (masa consistente) con el Lanczos de la 23A.
+- **Motor 1D** (`fem/Fem1D`): −(k u′)′ + c·u = f con Gauss–Legendre de 5 puntos y Thomas; Dirichlet o Neumann (u′) en cada extremo.
+- **Referencias**:
+  - Poisson fabricado (sin πx·sin πy): orden 2,0 ± 0,25 en L² y 1,0 ± 0,15 en H¹ en 4 mallas, y el estimador con índice de eficacia acotado (entre 0,5 y 30, variación < 2 al refinar);
+  - k = 1 + x, c = 1, u = x² + y²: orden 2 y los nodos de Dirichlet exactos;
+  - Neumann compatible (u = x² − y²) a 2e-3; incompatible → error tipado;
+  - anillo con u = ln r / ln 2 a 5e-3;
+  - 1D: valores nodales exactos a 1e-13 (−u″ = f con Neumann) y orden 2 con k y c variables;
+  - modal del cuadrado: 2π², 5π² (doble), 8π² a un 5 % con h ≈ 0,07 y orden 2.
+- **Módulo «Elementos finitos»** (Avanzado):
+  - 1D o 2D; el polígono y los agujeros con su área máxima y su ángulo mínimo; k, c y f;
+  - Dirichlet g(x, y) en todos los lados salvo los marcados como Neumann (1, 3… o A1, A1.2) con su flujo; la solución exacta opcional y los refinamientos;
+  - resultados: el campo en color sobre la malla, la tabla de convergencia (h, nodos, η, errores y órdenes), el mapa del estimador, la malla con su calidad;
+  - en «Modos», la tabla de λ y cada modo; en «Solo la malla», la malla y la calidad por colores;
+  - siete ejemplos.
+
+**Decisiones y desviaciones de la 23H**
+1. **Un solo módulo para 1D, 2D, modos y mallas** (la 23G no tiene pantalla propia, como dice el fichero): «Solo la malla» es la vista de la 23G.
+2. **Una sola condición de Dirichlet y un solo flujo** para todos sus lados (la función puede depender de x e y, con `if`, para valores distintos por lado, como en el ejemplo del anillo); escribir una condición por lado en un móvil sería farragoso.
+3. **c ≥ 0** (con c < 0 el problema puede no tener solución única y el PCG no vale): error tipado.
+4. **El estimador no es una cota garantizada** (lleva constantes desconocidas): se da como indicador y se comprueba que sigue al error real.
+5. **Sin refinamiento adaptativo** (el fichero pide el mapa de error y la convergencia al refinar, que es uniforme).
+
+**Decisiones a validar (fase 23)**
+1. **Paquetes nuevos de `:core`**: `physics`, `mesh` y `fem` (ver la cabecera de la fase).
+2. **Áreas nuevas de los métodos**: `PHYSICS` (Schrödinger, osciladores, N cuerpos) y `FEM` (malla y elementos finitos), con su sección en el modo docente.
+3. **Niveles**: Sturm–Liouville, Schrödinger y elementos finitos son Avanzado (como pide el fichero); osciladores y mecánica orbital, Intermedio; los simplécticos, Intermedio (como los demás integradores de EDO).
+4. **Unidades del electrón (nm, eV)** en Schrödinger en lugar del SI puro, y G como número en N cuerpos.
+5. **El valor de cada autovalor es el de la malla N**, con el extrapolado aparte (no se da el extrapolado como resultado).
+
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
 |---|---|---|

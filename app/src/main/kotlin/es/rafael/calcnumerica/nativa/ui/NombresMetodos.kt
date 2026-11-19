@@ -79,6 +79,22 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.MATRICES_EXPM -> R.string.metodo_matrices_expm
     MetodoId.MATRICES_EIG_SIMETRICA -> R.string.metodo_matrices_eig_simetrica
     MetodoId.MATRICES_EIG_GENERAL -> R.string.metodo_matrices_eig_general
+    MetodoId.MATRICES_EIG_GENERALIZADA -> R.string.metodo_matrices_eig_generalizada
+    MetodoId.MATRICES_EIG_TRIDIAGONAL -> R.string.metodo_matrices_eig_tridiagonal
+    MetodoId.SPARSE_EIGS -> R.string.metodo_sparse_eigs
+    MetodoId.SL_DIFERENCIAS -> R.string.metodo_sl_diferencias
+    MetodoId.SCHRODINGER_1D -> R.string.metodo_schrodinger_1d
+    MetodoId.EDO_VERLET -> R.string.metodo_edo_verlet
+    MetodoId.FIS_MODOS_NORMALES -> R.string.metodo_fis_modos_normales
+    MetodoId.FIS_RESPUESTA_OSCILADORES -> R.string.metodo_fis_respuesta_osciladores
+    MetodoId.FIS_RESPUESTA_FRECUENCIA -> R.string.metodo_fis_respuesta_frecuencia
+    MetodoId.FIS_N_CUERPOS -> R.string.metodo_fis_n_cuerpos
+    MetodoId.MALLA_DELAUNAY -> R.string.metodo_malla_delaunay
+    MetodoId.FEM_POISSON_2D -> R.string.metodo_fem_poisson_2d
+    MetodoId.FEM_POISSON_1D -> R.string.metodo_fem_poisson_1d
+    MetodoId.FEM_MODAL -> R.string.metodo_fem_modal
+    MetodoId.EDO_YOSHIDA4 -> R.string.metodo_edo_yoshida4
+    MetodoId.EDO_PUNTO_MEDIO_IMPLICITO -> R.string.metodo_edo_punto_medio_implicito
     MetodoId.MATRICES_SCHUR -> R.string.metodo_matrices_schur
     MetodoId.MATRICES_ESPACIOS -> R.string.metodo_matrices_espacios
     MetodoId.MATRICES_PROYECCION -> R.string.metodo_matrices_proyeccion

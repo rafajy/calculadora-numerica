@@ -4,7 +4,7 @@ package es.rafael.calcnumerica.core.common
 enum class Nivel { SIMPLE, INTERMEDIO, AVANZADO }
 
 /** Un paquete de algoritmos de `:core` (CLAUDE.md). */
-enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS, POLY, STATS, SERIES, APPROX, SIGNAL, PDE }
+enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS, POLY, STATS, SERIES, APPROX, SIGNAL, PDE, PHYSICS, FEM }
 
 /** Parámetros que un formulario puede habilitar o deshabilitar según el método (SPEC §6). */
 enum class ParametroId {
@@ -428,6 +428,12 @@ enum class MetodoId(
     /** Valores propios de una matriz general por la forma de Schur real (Francis, 1961) y vectores propios por iteración inversa. */
     MATRICES_EIG_GENERAL(Area.LINALG, Nivel.INTERMEDIO),
 
+    /** Autoproblema generalizado K x = λ M x (K simétrica, M SPD) denso: Cholesky de M, Jacobi de L⁻¹KL⁻ᵀ (fase 23A). */
+    MATRICES_EIG_GENERALIZADA(Area.LINALG, Nivel.AVANZADO, setOf(ParametroId.MATRIZ_B)),
+
+    /** Autoproblema generalizado tridiagonal: bisección con la sucesión de Sturm e iteración inversa (fase 23A). */
+    MATRICES_EIG_TRIDIAGONAL(Area.LINALG, Nivel.AVANZADO),
+
     /** Forma de Schur real A = Q·T·Qᵀ (T casi triangular superior: bloques 1×1 y 2×2). */
     MATRICES_SCHUR(Area.LINALG, Nivel.INTERMEDIO),
 
@@ -501,6 +507,9 @@ enum class MetodoId(
 
     /** Comparación de los cuatro precondicionadores con el método elegido. */
     SPARSE_COMPARAR_PREC(Area.SPARSE, Nivel.AVANZADO, DISPERSO + ParametroId.REINICIO_GMRES),
+
+    /** Valores propios de K x = λ M x dispersas por Lanczos con desplazamiento-inversión y recuento de Sturm (fase 23A). */
+    SPARSE_EIGS(Area.SPARSE, Nivel.AVANZADO),
 
     // ---------- sistemas no lineales F(x) = 0 (fase 7C) ----------
     /** Newton con jacobiano central numérico y amortiguación (búsqueda lineal por retroceso sobre ‖F‖₂). */
@@ -667,6 +676,15 @@ enum class MetodoId(
     /** BDF2 (orden 2, L-estable), con Newton interno. */
     EDO_BDF2(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
 
+    /** Störmer–Verlet (velocidad-Verlet, salto de rana) para q″ = a(t, q): simpléctico y reversible, orden 2 (fase 23D). */
+    EDO_VERLET(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
+
+    /** Yoshida de orden 4: composición triple de Verlet, simpléctica y reversible (fase 23D). */
+    EDO_YOSHIDA4(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
+
+    /** Punto medio implícito: simpléctico para cualquier sistema hamiltoniano, conserva los invariantes cuadráticos; orden 2 (fase 23D). */
+    EDO_PUNTO_MEDIO_IMPLICITO(Area.ODE, Nivel.INTERMEDIO, EDO_FIJO),
+
     /** Trapecio implícito de paso variable con estimación embebida. */
     EDO_TRAPECIO_ADAPTATIVO(Area.ODE, Nivel.INTERMEDIO, EDO_ADAPTATIVO),
 
@@ -697,6 +715,38 @@ enum class MetodoId(
         Area.BVP, Nivel.INTERMEDIO,
         setOf(ParametroId.COEFICIENTES_LINEALES, ParametroId.CONDICIONES_CONTORNO, ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTO_EVALUACION),
     ),
+
+    /** Autovalores de Sturm–Liouville −(p y′)′ + q y = λ w y por diferencias conservativas y bisección de Sturm (fase 23B). */
+    SL_DIFERENCIAS(Area.BVP, Nivel.AVANZADO),
+
+    // ---------- física (fase 23) ----------
+    /** Estados ligados de la ecuación de Schrödinger estacionaria 1D, construida sobre Sturm–Liouville (fase 23C). */
+    SCHRODINGER_1D(Area.PHYSICS, Nivel.AVANZADO),
+
+    /** Modos normales K φ = ω² M φ de un sistema de osciladores acoplados (fase 23E). */
+    FIS_MODOS_NORMALES(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    /** Respuesta temporal de M q″ + C q′ + K q = F(t): Verlet sin amortiguamiento, RK45 con él (fase 23E). */
+    FIS_RESPUESTA_OSCILADORES(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    /** Curva de resonancia: amplitud estacionaria de (K − ω²M + iωC) Q = F₀ (fase 23E). */
+    FIS_RESPUESTA_FRECUENCIA(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    /** Gravitación de N cuerpos con Verlet, Yoshida o RK45, colisiones y ápsides, energía y momento angular (fase 23F). */
+    FIS_N_CUERPOS(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    // ---------- mallas y elementos finitos (fase 23G y 23H) ----------
+    /** Malla de calidad de un polígono con agujeros: Delaunay de Bowyer–Watson, lados recuperados y refinamiento de Ruppert (fase 23G). */
+    MALLA_DELAUNAY(Area.FEM, Nivel.AVANZADO),
+
+    /** Elementos finitos lineales en 2D: −∇·(k∇u) + c·u = f con Dirichlet/Neumann por lado, PCG + IC(0) y estimador de residuo (fase 23H). */
+    FEM_POISSON_2D(Area.FEM, Nivel.AVANZADO),
+
+    /** Elementos finitos lineales en 1D: −(k u′)′ + c·u = f con Thomas (fase 23H). */
+    FEM_POISSON_1D(Area.FEM, Nivel.AVANZADO),
+
+    /** Análisis modal por elementos finitos: K u = λ M u con Lanczos (fase 23H). */
+    FEM_MODAL(Area.FEM, Nivel.AVANZADO),
 
     // ---------- integrales múltiples (fase 12A) ----------
     /** Integral doble por Gauss-Legendre en producto tensorial con duplicación de subdivisiones. */

@@ -63,6 +63,11 @@ object Niveles {
             Modulo.INTERPOLACION to METODOS_INTERPOLACION,
             Modulo.EDO to Integrador.METODOS + listOf(MetodoId.EDO_REFINAMIENTO, MetodoId.EDO_COMPARATIVA, MetodoId.EDO_CAMPO_DIRECCIONES),
             Modulo.CONTORNO to METODOS_CONTORNO,
+            Modulo.STURM_LIOUVILLE to listOf(MetodoId.SL_DIFERENCIAS), // fase 23B
+            Modulo.SCHRODINGER to listOf(MetodoId.SCHRODINGER_1D), // fase 23C
+            Modulo.OSCILADORES to es.rafael.calcnumerica.nativa.ui.fisica.OPERACIONES_OSCILADORES, // fase 23E
+            Modulo.ORBITAL to listOf(MetodoId.FIS_N_CUERPOS), // fase 23F
+            Modulo.ELEMENTOS_FINITOS to es.rafael.calcnumerica.nativa.ui.fem.OPERACIONES_EF_2D + MetodoId.FEM_POISSON_1D, // fase 23H
             Modulo.INTEGRALES_MULTIPLES to listOf(MetodoId.MULTI_DOBLE, MetodoId.MULTI_TRIPLE),
             Modulo.GRAFICOS_3D to listOf(MetodoId.GRAF3D_SUPERFICIE, MetodoId.GRAF3D_CURVA),
             Modulo.COMPARACIONES to listOf(MetodoId.COMPARACION_METODOS, MetodoId.ANALISIS_SENSIBILIDAD, MetodoId.LABORATORIO_CONVERGENCIA),
@@ -87,6 +92,7 @@ object Niveles {
         MetodoId.LAPLACE_TALBOT to Modulo.LAPLACE,
         MetodoId.LAPLACE_STEHFEST to Modulo.LAPLACE,
         MetodoId.SIMB_SIMPLIFICAR to Modulo.SIMPLIFICACION, // fase 22B
+        MetodoId.MATRICES_EIG_TRIDIAGONAL to Modulo.MATRICES, // fase 23A (motor sin pantalla propia)
     )
 
     /** El módulo donde se usa [metodo] (el primero cuyo menú lo tiene). */
@@ -110,6 +116,8 @@ object Niveles {
             Area.APPROX -> Modulo.APROXIMACION
             Area.SIGNAL -> Modulo.FOURIER
             Area.PDE -> Modulo.EDP
+            Area.PHYSICS -> Modulo.SCHRODINGER
+            Area.FEM -> Modulo.ELEMENTOS_FINITOS
             Area.EXPR, Area.COMUN -> Modulo.CALCULADORA
         }
 

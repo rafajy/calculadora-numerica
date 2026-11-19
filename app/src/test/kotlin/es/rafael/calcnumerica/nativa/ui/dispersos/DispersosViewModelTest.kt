@@ -158,8 +158,8 @@ class DispersosViewModelTest {
     }
 
     @Test
-    fun `el menu tiene 6 operaciones del area dispersa y cada una pide solo lo que usa`() {
-        assertEquals(6, METODOS_DISPERSOS_PUBLICOS.size)
+    fun `el menu tiene 7 operaciones del area dispersa y cada una pide solo lo que usa`() {
+        assertEquals(7, METODOS_DISPERSOS_PUBLICOS.size) // fase 23A: + valores propios (Lanczos)
         assertTrue(METODOS_DISPERSOS_PUBLICOS.all { it.area == Area.SPARSE })
         assertEquals(setOf(MetodoId.SPARSE_GMRES, MetodoId.SPARSE_COMPARAR, MetodoId.SPARSE_COMPARAR_PREC), METODOS_DISPERSOS_PUBLICOS.filter { es.rafael.calcnumerica.core.common.ParametroId.REINICIO_GMRES in it.parametros }.toSet())
         assertEquals(MetodoId.SPARSE_MINRES, DispersosViewModel(SesionCalculo(), MetodoId.SPARSE_MINRES).estado.value.entrada.operacion)
@@ -212,5 +212,19 @@ class DispersosViewModelTest {
         val e = assertIs<SalidaDispersa.ErrorEntrada>(vm.resolver()).error
         assertEquals(CampoDisperso.ARCHIVO, e.campo)
         assertTrue("bcsstk01.mtx" in assertIs<Motivo.Texto>(e.motivo).mensaje)
+    }
+
+    @Test
+    fun `fase 23A - los valores propios de Poisson 1D por Lanczos, los menores y cerca de sigma, y un sigma mal escrito`() = runBlocking<Unit> {
+        val vm = DispersosViewModel(SesionCalculo())
+        val e = exito(vm.resolver { copy(operacion = MetodoId.SPARSE_EIGS, generador = TipoGeneradorDisperso.POISSON_1D, tamano = "100", numeroAutovalores = "4", sigma = "") })
+        assertEquals(MetodoId.SPARSE_EIGS, e.metodo)
+        val r = e.valor as es.rafael.calcnumerica.core.linalg.AutoparesGeneralizados
+        for (k in 1..4) assertEquals(4 * Math.sin(k * Math.PI / 202).let { it * it }, r.valores[k - 1], 1e-12)
+        val c = exito(vm.resolver { copy(sigma = "2", numeroAutovalores = "2") }).valor as es.rafael.calcnumerica.core.linalg.AutoparesGeneralizados
+        assertTrue(c.valores.aArray().all { Math.abs(it - 2.0) < 0.07 }, c.valores.aArray().toList().toString())
+        assertEquals(50, c.recuento!!.porDebajo)
+        val mal = assertIs<SalidaDispersa.ErrorEntrada>(vm.resolver { copy(sigma = "abc") })
+        assertEquals(CampoDisperso.SIGMA, mal.error.campo)
     }
 }

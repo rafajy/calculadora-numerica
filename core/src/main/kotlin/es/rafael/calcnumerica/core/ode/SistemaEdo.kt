@@ -29,7 +29,16 @@ class EventoEdo(val t: Double, y: DoubleArray, val residuo: Double) {
  * Un sistema de primer orden y′ = f(t, y) con sus estados nombrados (`y`, `y′`, `x`…). [autonomo]: se sabe que f no depende de t (lo decide
  * [ParserSistema] mirando las expresiones; un sistema construido a mano se da por no autónomo salvo que se diga).
  */
-class SistemaEdo(val nombres: List<String>, val autonomo: Boolean = false, val campo: CampoEdo) {
+class SistemaEdo(
+    val nombres: List<String>,
+    val autonomo: Boolean = false,
+    /**
+     * Fase 23D: el sistema es MECÁNICO SEPARABLE q″ = a(t, q): los estados van por parejas (q, q′), la derivada de q es q′ y la aceleración no
+     * depende de las velocidades. Es lo que necesitan Störmer–Verlet y Yoshida.
+     */
+    val mecanico: Boolean = false,
+    val campo: CampoEdo,
+) {
     val dimension: Int get() = nombres.size
     override fun toString() = "SistemaEdo(${nombres.joinToString()})"
 }

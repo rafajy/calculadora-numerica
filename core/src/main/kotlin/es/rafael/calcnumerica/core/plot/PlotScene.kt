@@ -51,6 +51,17 @@ class Rejilla(val xMin: Double, val xMax: Double, val yMin: Double, val yMax: Do
     }
 }
 
+/**
+ * Fase 23G: triángulos (una malla, o un campo sobre ella): [indices] tiene tres índices de ([xs], [ys]) por triángulo; cada uno se rellena con su
+ * color de [colores] (si no es null) y, si [borde] no es null, se dibujan sus lados de ese color. Se pinta con caminos (vectorial también en el PDF).
+ */
+class Triangulos(val xs: DoubleArray, val ys: DoubleArray, val indices: IntArray, val colores: IntArray?, val borde: Int?, val grosorBorde: Float = 0.6f) : Primitiva {
+    init {
+        require(xs.size == ys.size && indices.size % 3 == 0) { "tres índices por triángulo" }
+        require(colores == null || colores.size == indices.size / 3) { "un color por triángulo" }
+    }
+}
+
 class LineaVertical(val x: Double, val color: Int, val grosor: Float = 1f, val discontinua: Boolean = true) : Primitiva
 class LineaHorizontal(val y: Double, val color: Int, val grosor: Float = 1f, val discontinua: Boolean = true) : Primitiva
 
@@ -86,6 +97,7 @@ data class Vista(val xMin: Double, val xMax: Double, val yMin: Double, val yMax:
                     is LineaHorizontal -> y.anadir(p.y)
                     is Texto -> Unit // un texto no estira el rango
                     is Rejilla -> { x.anadir(p.xMin); x.anadir(p.xMax); y.anadir(p.yMin); y.anadir(p.yMax) }
+                    is Triangulos -> { p.xs.forEach(x::anadir); p.ys.forEach(y::anadir) }
                 }
             }
             val xs = x.resolver(escena.ejeX)

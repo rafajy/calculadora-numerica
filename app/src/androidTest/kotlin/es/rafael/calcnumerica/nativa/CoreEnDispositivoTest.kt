@@ -905,4 +905,104 @@ class CoreEnDispositivoTest {
         assertTrue(es.rafael.calcnumerica.core.symbolic.Equivalencia.comprobar(e("(x + 1)^3"), es.rafael.calcnumerica.core.symbolic.Simbolico.expandir(e("(x + 1)^3")), s).exacta)
         assertTrue(!es.rafael.calcnumerica.core.symbolic.Equivalencia.comprobar(e("sqrt(x^2)"), e("x"), s).equivalentes)
     }
+
+    @Test
+    fun elAutoproblemaGeneralizadoDaLoMismoEnArt() {
+        // fase 23A: el par denso de mpmath, la bisección de Sturm (Toeplitz) y Lanczos con los valores dobles de Poisson 2D
+        val r = es.rafael.calcnumerica.core.testutil.ReferenciasEspectrales
+        fun m(a: Array<DoubleArray>) = Valor.Matriz(a.size, a.size, DoubleArray(a.size * a.size) { a[it / a.size][it % a.size] })
+        val d = (es.rafael.calcnumerica.core.linalg.Generalizado.denso(m(r.K5), m(r.M5)) as Resultado.Exito).valor
+        for (i in 0 until 5) assertCercano(r.LAMBDA5[i], d.valores[i], tolRel = 1e-13)
+        val n = 200
+        val t = (es.rafael.calcnumerica.core.linalg.Generalizado.tridiagonal(DoubleArray(n) { 2.0 }, DoubleArray(n - 1) { -1.0 }, DoubleArray(n) { 1.0 }, null, es.rafael.calcnumerica.core.linalg.SeleccionAutovalores.Menores(4)) as Resultado.Exito).valor
+        for (k in 1..4) assertCercano(4 * Math.sin(k * Math.PI / (2.0 * (n + 1))).let { it * it }, t.valores[k - 1], tolRel = 1e-12)
+        val p2 = es.rafael.calcnumerica.core.sparse.Dispersas.poisson2D(15).csr!!
+        val l = (es.rafael.calcnumerica.core.sparse.Lanczos.resolver(p2, null, es.rafael.calcnumerica.core.linalg.SeleccionAutovalores.Menores(4)) as Resultado.Exito).valor
+        val esperados = (1..15).flatMap { i -> (1..15).map { j -> 4 - 2 * Math.cos(i * Math.PI / 16) - 2 * Math.cos(j * Math.PI / 16) } }.sorted()
+        for (k in 0 until 4) assertCercano(esperados[k], l.valores[k], tolRel = 1e-11)
+    }
+
+    @Test
+    fun sturmLiouvilleDaLoMismoEnArt() {
+        // fase 23B: −y″ = λy (n²π²) y p = w = 1 + x frente al cruce de Bessel de mpmath, con su extrapolación
+        val d = es.rafael.calcnumerica.core.bvp.Condicion.dirichlet(0.0)
+        val r = (es.rafael.calcnumerica.core.bvp.SturmLiouville.resolver(es.rafael.calcnumerica.core.bvp.ProblemaSturmLiouville({ 1.0 }, { 0.0 }, { 1.0 }, 0.0, 1.0, d, d), 400, 3) as Resultado.Exito).valor
+        for (n in 1..3) assertCercano(n * n * Math.PI * Math.PI, r.valores[n - 1], tolRel = 1e-4)
+        val b = (es.rafael.calcnumerica.core.bvp.SturmLiouville.resolver(es.rafael.calcnumerica.core.bvp.ProblemaSturmLiouville({ 1 + it }, { 0.0 }, { 1 + it }, 0.0, 1.0, d, d), 400, 3) as Resultado.Exito).valor
+        for (n in 0 until 3) assertCercano(es.rafael.calcnumerica.core.testutil.ReferenciasEspectrales.BESSEL[n], b.extrapolados[n], tolRel = 1e-7)
+    }
+
+    @Test
+    fun schrodingerDaLoMismoEnArt() {
+        // fase 23C: el oscilador (n + ½), el pozo finito de mpmath y el electrón en 1 nm
+        val S = es.rafael.calcnumerica.core.physics.Schrodinger
+        val os = (S.resolver(es.rafael.calcnumerica.core.physics.ProblemaSchrodinger({ 0.5 * it * it }, 1.0, es.rafael.calcnumerica.core.physics.UnidadesSchrodinger.ADIMENSIONALES, -10.0, 10.0, false, false), 1600, 3) as Resultado.Exito).valor
+        for (n in 0..2) assertCercano(n + 0.5, os.energias[n], tolRel = 1e-4)
+        val pf = (S.resolver(es.rafael.calcnumerica.core.physics.ProblemaSchrodinger({ if (Math.abs(it) < 1) 0.0 else 10.0 }, 1.0, es.rafael.calcnumerica.core.physics.UnidadesSchrodinger.ADIMENSIONALES, -6.0, 6.0, false, false), 2400, 3) as Resultado.Exito).valor
+        for (n in 0..2) assertCercano(es.rafael.calcnumerica.core.testutil.ReferenciasEspectrales.POZO_FINITO[n], pf.energias[n], tolRel = 2e-3)
+        val el = (S.resolver(es.rafael.calcnumerica.core.physics.ProblemaSchrodinger({ 0.0 }, 1.0, es.rafael.calcnumerica.core.physics.UnidadesSchrodinger.ELECTRON_NM_EV, 0.0, 1.0, true, true), 800, 1) as Resultado.Exito).valor
+        assertCercano(0.37603, el.energias[0], tolRel = 1e-4)
+    }
+
+    @Test
+    fun losIntegradoresSimplecticosDanLoMismoEnArt() {
+        // fase 23D: Verlet, Yoshida y el punto medio en x″ = −x (sus matrices exactas, mpmath) y la reversibilidad de Kepler
+        val ctx = { ContextoLimitado(Limites.Predeterminados) }
+        val osc = (es.rafael.calcnumerica.core.ode.ParserSistema.analizar("x'' = -x", es.rafael.calcnumerica.core.expr.Contexto()) as Analizado.Ok).valor
+        val esperado = mapOf(
+            es.rafael.calcnumerica.core.common.MetodoId.EDO_VERLET to 0.53995125093350849,
+            es.rafael.calcnumerica.core.common.MetodoId.EDO_YOSHIDA4 to 0.54030788088984056005,
+            es.rafael.calcnumerica.core.common.MetodoId.EDO_PUNTO_MEDIO_IMPLICITO to 0.54100229460035896608,
+        )
+        for ((m, x) in esperado) {
+            val r = (es.rafael.calcnumerica.core.ode.Integrador.resolver(m, osc, 0.0, 1.0, doubleArrayOf(1.0, 0.0), es.rafael.calcnumerica.core.ode.OpcionesEdo(paso = 0.1, comprobar = false), ctx()) as Resultado.Exito).valor
+            assertCercano(x, r.final()[0], tolRel = 1e-9)
+        }
+        val kep = (es.rafael.calcnumerica.core.ode.ParserSistema.analizar("x'' = -x/(x^2 + y^2)^1.5\ny'' = -y/(x^2 + y^2)^1.5", es.rafael.calcnumerica.core.expr.Contexto()) as Analizado.Ok).valor
+        val o = es.rafael.calcnumerica.core.ode.OpcionesEdo(paso = 0.01, comprobar = false)
+        val ida = (es.rafael.calcnumerica.core.ode.Integrador.resolver(es.rafael.calcnumerica.core.common.MetodoId.EDO_VERLET, kep, 0.0, 10.0, doubleArrayOf(1.0, 0.0, 0.0, 1.2), o, ctx()) as Resultado.Exito).valor.final()
+        val vuelta = (es.rafael.calcnumerica.core.ode.Integrador.resolver(es.rafael.calcnumerica.core.common.MetodoId.EDO_VERLET, kep, 10.0, 0.0, ida, o, ctx()) as Resultado.Exito).valor.final()
+        for ((i, v) in doubleArrayOf(1.0, 0.0, 0.0, 1.2).withIndex()) assertEquals(v, vuelta[i], 1e-12)
+    }
+
+    @Test
+    fun losOsciladoresAcopladosDanLoMismoEnArt() {
+        // fase 23E: la cadena de 8 masas (fórmula cerrada) y la curva de resonancia de un grado de libertad
+        val O = es.rafael.calcnumerica.core.physics.Osciladores
+        val cad = O.cadena(DoubleArray(8) { 1.0 }, DoubleArray(9) { 1.0 }, null, true, true).sistema!!
+        val m = (O.modos(cad.m, cad.k) as Resultado.Exito).valor
+        for (j in 1..8) assertCercano(2 * Math.sin(j * Math.PI / 18), m.omegas[j - 1], tolRel = 1e-13)
+        val fr = (O.frecuencia(Valor.Matriz(1, 1, doubleArrayOf(2.0)), Valor.Matriz(1, 1, doubleArrayOf(8.0)), Valor.Matriz(1, 1, doubleArrayOf(0.4)), doubleArrayOf(3.0), 1.7, 2.7, 2) as Resultado.Exito).valor
+        assertCercano(3 / Math.sqrt((8 - 2 * 1.7 * 1.7) * (8 - 2 * 1.7 * 1.7) + 0.68 * 0.68), fr.amplitud[0][0], tolRel = 1e-12)
+    }
+
+    @Test
+    fun losNCuerposDanLoMismoEnArt() {
+        // fase 23F: Kepler circular (periodo y vuelta) y la colisión frontal en el instante de la caída radial
+        val N = es.rafael.calcnumerica.core.physics.NCuerpos
+        val C = { m: Double, x: Double, vy: Double, r: Double -> es.rafael.calcnumerica.core.physics.Cuerpo(m, doubleArrayOf(x, 0.0), doubleArrayOf(0.0, vy), r) }
+        val kep = listOf(C(1.0, -0.5, -Math.sqrt(2.0) / 2, 0.0), C(1.0, 0.5, Math.sqrt(2.0) / 2, 0.0))
+        val o = (N.integrar(es.rafael.calcnumerica.core.physics.ProblemaNCuerpos(kep, 2, 1.0), es.rafael.calcnumerica.core.common.MetodoId.EDO_RK45, 2 * Math.PI * Math.sqrt(0.5), rtol = 1e-11) as Resultado.Exito).valor
+        assertCercano(0.5, o.posiciones.last()[2], tolRel = 1e-7)
+        val col = listOf(C(1.0, -5.0, 0.0, 0.5), C(1.0, 5.0, 0.0, 0.5))
+        val c = (N.integrar(es.rafael.calcnumerica.core.physics.ProblemaNCuerpos(col, 2, 1.0), es.rafael.calcnumerica.core.common.MetodoId.EDO_RK45, 40.0, rtol = 1e-11) as Resultado.Exito).valor
+        val x = 0.1
+        assertCercano(Math.sqrt(1000.0 / 4) * (Math.sqrt(x * (1 - x)) + Math.acos(Math.sqrt(x))), c.eventos.single().t, tolRel = 1e-7)
+    }
+
+    @Test
+    fun laMallaYLosElementosFinitosDanLoMismoEnArt() {
+        // fases 23G y 23H: la malla del cuadrado con agujero (áreas, Euler, ángulo) y Poisson fabricado con orden 2 en L²
+        val ext = es.rafael.calcnumerica.core.mesh.Poligono(doubleArrayOf(0.0, 1.0, 1.0, 0.0), doubleArrayOf(0.0, 0.0, 1.0, 1.0))
+        val ag = es.rafael.calcnumerica.core.mesh.Poligono(doubleArrayOf(0.4, 0.4, 0.6, 0.6), doubleArrayOf(0.4, 0.6, 0.6, 0.4))
+        val m = (es.rafael.calcnumerica.core.mesh.Mallador.generar(ext, listOf(ag), es.rafael.calcnumerica.core.mesh.OpcionesMalla(areaMaxima = 0.01)) as Resultado.Exito).valor
+        assertCercano(0.96, m.areaTotal(), tolRel = 1e-12)
+        assertEquals(2, m.numNodos - m.numAristas + m.numTriangulos + 2)
+        assertTrue(m.anguloMinimo() >= 20.0)
+        val f = { x: Double, y: Double -> 2 * Math.PI * Math.PI * Math.sin(Math.PI * x) * Math.sin(Math.PI * y) }
+        val u = { x: Double, y: Double -> Math.sin(Math.PI * x) * Math.sin(Math.PI * y) }
+        val base = (es.rafael.calcnumerica.core.mesh.Mallador.generar(ext, emptyList(), es.rafael.calcnumerica.core.mesh.OpcionesMalla(areaMaxima = 0.02)) as Resultado.Exito).valor
+        val est = (es.rafael.calcnumerica.core.fem.Fem2D.estudio(es.rafael.calcnumerica.core.fem.ProblemaFem2D(base, { _, _ -> 1.0 }, { _, _ -> 0.0 }, f, { es.rafael.calcnumerica.core.fem.CondicionFem.Dirichlet { _, _ -> 0.0 } }), 2, u) as Resultado.Exito).valor
+        assertEquals(2.0, est.orden(2) { it.errores?.l2 }!!, 0.3)
+    }
 }

@@ -14,6 +14,12 @@ object GraficosEdo {
     /** Como mucho se dibujan tantos estados (los demás siguen en la tabla). */
     const val MAX_ESTADOS = 6
 
+    /** Fase 23D: la deriva E(t) − E(t₀) de una cantidad que debería conservarse, con la línea del cero. */
+    fun deriva(d: es.rafael.calcnumerica.core.ode.DerivaConservada): PlotScene? {
+        if (d.t.size < 2) return null
+        return PlotScene(listOf(LineaHorizontal(0.0, Graficos2D.COLOR_EJES, 1f, discontinua = false), Polilinea(d.t, d.deriva, Graficos2D.color(0), 1.5f)), EjeSpec("t"), EjeSpec("E − E₀"))
+    }
+
     fun estados(s: SolucionEdo): PlotScene? {
         val t = s.t
         if (t.size < 2) return null

@@ -16,6 +16,7 @@ import es.rafael.calcnumerica.core.plot.Marca
 import es.rafael.calcnumerica.core.plot.PlotScene
 import es.rafael.calcnumerica.core.plot.Polilinea
 import es.rafael.calcnumerica.core.plot.Rejilla
+import es.rafael.calcnumerica.core.plot.Triangulos
 import es.rafael.calcnumerica.core.plot.Relleno
 import es.rafael.calcnumerica.core.plot.Puntos
 import es.rafael.calcnumerica.core.plot.Texto
@@ -83,6 +84,21 @@ object RenderizadorEscena {
                             relleno.color = p.colores[f * p.columnas + c]
                             // medio píxel de solape para que no se vean costuras entre celdas
                             canvas.drawRect(minOf(x0, x1) - 0.5f, minOf(y0, y1) - 0.5f, maxOf(x0, x1) + 0.5f, maxOf(y0, y1) + 0.5f, relleno)
+                        }
+                    }
+                    is Triangulos -> {
+                        // fase 23G: cada triángulo como un camino (relleno con su color y, si hay borde, sus lados)
+                        val relleno = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+                        val lados = p.borde?.let { Paint(Paint.ANTI_ALIAS_FLAG).apply { color = it; style = Paint.Style.STROKE; strokeWidth = p.grosorBorde * densidad } }
+                        val camino = android.graphics.Path()
+                        for (t in 0 until p.indices.size / 3) {
+                            val a = p.indices[3 * t]; val b = p.indices[3 * t + 1]; val c = p.indices[3 * t + 2]
+                            val ax = px(p.xs[a]) ?: continue; val ay = py(p.ys[a]) ?: continue
+                            val bx = px(p.xs[b]) ?: continue; val by = py(p.ys[b]) ?: continue
+                            val cx = px(p.xs[c]) ?: continue; val cy = py(p.ys[c]) ?: continue
+                            camino.reset(); camino.moveTo(ax, ay); camino.lineTo(bx, by); camino.lineTo(cx, cy); camino.close()
+                            p.colores?.let { relleno.color = it[t]; canvas.drawPath(camino, relleno) }
+                            lados?.let { canvas.drawPath(camino, it) }
                         }
                     }
                     is Relleno -> {

@@ -52,6 +52,16 @@ import es.rafael.calcnumerica.nativa.dominio.RUTA_SERIES
 import es.rafael.calcnumerica.nativa.dominio.RUTA_TABLA_VALORES
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ITERACIONES
 import es.rafael.calcnumerica.nativa.dominio.RUTA_LAPLACE
+import es.rafael.calcnumerica.nativa.dominio.RUTA_STURM_LIOUVILLE
+import es.rafael.calcnumerica.nativa.dominio.RUTA_SCHRODINGER
+import es.rafael.calcnumerica.nativa.dominio.RUTA_OSCILADORES
+import es.rafael.calcnumerica.nativa.dominio.RUTA_ORBITAL
+import es.rafael.calcnumerica.nativa.dominio.RUTA_ELEMENTOS_FINITOS
+import es.rafael.calcnumerica.nativa.ui.fem.ElementosFinitosScreen
+import es.rafael.calcnumerica.nativa.ui.fisica.OrbitalScreen
+import es.rafael.calcnumerica.nativa.ui.fisica.OsciladoresScreen
+import es.rafael.calcnumerica.nativa.ui.espectral.SchrodingerScreen
+import es.rafael.calcnumerica.nativa.ui.espectral.SturmLiouvilleScreen
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ENTEROS
 import es.rafael.calcnumerica.nativa.dominio.RUTA_COMA_FLOTANTE
 import es.rafael.calcnumerica.nativa.dominio.RUTA_FINANZAS
@@ -145,6 +155,11 @@ object Rutas {
     const val TABLA_VALORES = RUTA_TABLA_VALORES
     const val ITERACIONES = RUTA_ITERACIONES
     const val LAPLACE = RUTA_LAPLACE
+    const val STURM_LIOUVILLE = RUTA_STURM_LIOUVILLE
+    const val SCHRODINGER = RUTA_SCHRODINGER
+    const val OSCILADORES = RUTA_OSCILADORES
+    const val ORBITAL = RUTA_ORBITAL
+    const val ELEMENTOS_FINITOS = RUTA_ELEMENTOS_FINITOS
     const val ENTEROS = RUTA_ENTEROS
     const val COMA_FLOTANTE = RUTA_COMA_FLOTANTE
     const val FINANZAS = RUTA_FINANZAS
@@ -348,6 +363,21 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
         }
         composable(Rutas.LAPLACE) {
             LaplaceScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.STURM_LIOUVILLE) {
+            SturmLiouvilleScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.SCHRODINGER) {
+            SchrodingerScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.OSCILADORES) {
+            OsciladoresScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.ORBITAL) {
+            OrbitalScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.ELEMENTOS_FINITOS) {
+            ElementosFinitosScreen(onVolver = { navController.popBackStack() })
         }
         composable(Rutas.APROXIMACION) {
             AproximacionScreen(onVolver = { navController.popBackStack() })

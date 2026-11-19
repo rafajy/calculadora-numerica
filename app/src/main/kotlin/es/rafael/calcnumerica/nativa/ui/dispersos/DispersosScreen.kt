@@ -219,7 +219,9 @@ fun DispersosContenido(
             }
             OutlinedButton(onClick = onExportarMtx, modifier = Modifier.testTag("dp_exportar_mtx")) { Text(stringResource(R.string.dp_exportar_mtx)) }
             avisoArchivo?.let { Text(it.replaceFirstChar { c -> c.uppercase() }, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("dp_aviso_archivo")) }
-            // ---- el vector b ----
+            val autovalores = op == MetodoId.SPARSE_EIGS
+            // ---- el vector b (no lo usan los valores propios) ----
+            if (!autovalores) {
             Text(stringResource(R.string.dp_b), style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for ((o, nombre) in listOf(OrigenB.SOLUCION_UNOS to R.string.dp_b_solucion, OrigenB.UNOS to R.string.dp_b_unos, OrigenB.LISTA to R.string.dp_b_lista)) {
@@ -228,11 +230,17 @@ fun DispersosContenido(
             }
             if (e.origenB == OrigenB.SOLUCION_UNOS) Text(stringResource(R.string.dp_b_solucion_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (e.origenB == OrigenB.LISTA) CampoDp(stringResource(R.string.dp_lista_b), e.listaB, "dp_lista_b", campoError(CampoDisperso.LISTA_B)) { onEntrada(e.copy(listaB = it)) }
+            }
             TituloParte(ParteFormulario.METODO)
             Selector(stringResource(R.string.dp_metodo), op, METODOS_DISPERSOS_PUBLICOS, "dp_operacion", "dp_op") { onEntrada(e.copy(operacion = it)) }
             EnlaceFicha(op)
             if (comparaPrec) Selector(stringResource(R.string.dp_metodo_base), e.metodoBase, METODOS_BASE_DISPERSOS, "dp_metodo_base", "dp_base") { onEntrada(e.copy(metodoBase = it)) }
-            if (!comparaPrec) {
+            if (autovalores) {
+                Text(stringResource(R.string.dp_eigs_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("dp_eigs_ayuda"))
+                CampoDp(stringResource(R.string.dp_num_autovalores), e.numeroAutovalores, "dp_num_autovalores", campoError(CampoDisperso.NUM_AUTOVALORES)) { onEntrada(e.copy(numeroAutovalores = it)) }
+                CampoDp(stringResource(R.string.dp_sigma), e.sigma, "dp_sigma", campoError(CampoDisperso.SIGMA)) { onEntrada(e.copy(sigma = it)) }
+            }
+            if (!comparaPrec && !autovalores) {
                 Text(stringResource(R.string.dp_precond), style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (t in TipoPrecondicionador.entries) {
@@ -247,7 +255,7 @@ fun DispersosContenido(
                     if (conReinicio) stringResource(R.string.dp_reinicio) to e.reinicio else null,
                 ).toTypedArray(),
             )
-            OpcionesPlegables(resumen, abrir = error?.campo in setOf(CampoDisperso.TOLERANCIA, CampoDisperso.MAX_ITER, CampoDisperso.REINICIO)) {
+            if (!autovalores) OpcionesPlegables(resumen, abrir = error?.campo in setOf(CampoDisperso.TOLERANCIA, CampoDisperso.MAX_ITER, CampoDisperso.REINICIO)) {
                 CampoDp(stringResource(R.string.dp_tolerancia), e.tolerancia, "dp_tolerancia", campoError(CampoDisperso.TOLERANCIA)) { onEntrada(e.copy(tolerancia = it)) }
                 CampoDp(stringResource(R.string.dp_max_iter), e.maxIteraciones, "dp_max_iter", campoError(CampoDisperso.MAX_ITER)) { onEntrada(e.copy(maxIteraciones = it)) }
                 if (metodoEfectivo == MetodoId.SPARSE_GMRES || op == MetodoId.SPARSE_COMPARAR) CampoDp(stringResource(R.string.dp_reinicio), e.reinicio, "dp_reinicio", campoError(CampoDisperso.REINICIO)) { onEntrada(e.copy(reinicio = it)) }

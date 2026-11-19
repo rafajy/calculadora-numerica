@@ -54,8 +54,18 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     ITERACIONES(Nivel.INTERMEDIO, R.string.mod_iteraciones, RUTA_ITERACIONES, R.string.mod_iteraciones_desc),
     APROXIMACION(Nivel.INTERMEDIO, R.string.mod_aproximacion, RUTA_APROXIMACION, R.string.mod_aproximacion_desc),
     FOURIER(Nivel.INTERMEDIO, R.string.mod_fourier, RUTA_FOURIER, R.string.mod_fourier_desc),
+    /** Fase 23E: osciladores acoplados y modos normales. */
+    OSCILADORES(Nivel.INTERMEDIO, R.string.mod_osciladores, RUTA_OSCILADORES, R.string.mod_osciladores_desc),
+    /** Fase 23F: gravitación de N cuerpos. */
+    ORBITAL(Nivel.INTERMEDIO, R.string.mod_orbital, RUTA_ORBITAL, R.string.mod_orbital_desc),
     EDP(Nivel.AVANZADO, R.string.mod_edp, RUTA_EDP, R.string.mod_edp_desc),
     LAPLACE(Nivel.AVANZADO, R.string.mod_laplace, RUTA_LAPLACE, R.string.mod_laplace_desc),
+    /** Fase 23B: autovalores de Sturm–Liouville. */
+    STURM_LIOUVILLE(Nivel.AVANZADO, R.string.mod_sturm_liouville, RUTA_STURM_LIOUVILLE, R.string.mod_sturm_liouville_desc),
+    /** Fase 23C: estados ligados de la ecuación de Schrödinger 1D. */
+    SCHRODINGER(Nivel.AVANZADO, R.string.mod_schrodinger, RUTA_SCHRODINGER, R.string.mod_schrodinger_desc),
+    /** Fase 23H: elementos finitos 1D y 2D (con las mallas de la 23G). */
+    ELEMENTOS_FINITOS(Nivel.AVANZADO, R.string.mod_elementos_finitos, RUTA_ELEMENTOS_FINITOS, R.string.mod_elementos_finitos_desc),
     GRAFICOS_AVANZADOS(Nivel.INTERMEDIO, R.string.mod_graficos_avanzados, RUTA_GRAFICOS, R.string.mod_graficos_avanzados_desc),
     PROYECTOS(Nivel.INTERMEDIO, R.string.mod_proyectos, RUTA_PROYECTOS, R.string.mod_proyectos_desc),
     CUADERNO(Nivel.INTERMEDIO, R.string.mod_cuaderno, RUTA_CUADERNO, R.string.mod_cuaderno_desc),
@@ -98,6 +108,11 @@ const val RUTA_SERIES = "series"
 const val RUTA_TABLA_VALORES = "tabla_valores"
 const val RUTA_ITERACIONES = "iteraciones"
 const val RUTA_LAPLACE = "laplace"
+const val RUTA_STURM_LIOUVILLE = "sturm_liouville"
+const val RUTA_SCHRODINGER = "schrodinger"
+const val RUTA_OSCILADORES = "osciladores"
+const val RUTA_ORBITAL = "mecanica_orbital"
+const val RUTA_ELEMENTOS_FINITOS = "elementos_finitos"
 const val RUTA_ENTEROS = "enteros"
 const val RUTA_COMA_FLOTANTE = "coma_flotante"
 const val RUTA_FINANZAS = "finanzas"

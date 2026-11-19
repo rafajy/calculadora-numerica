@@ -76,6 +76,9 @@ enum class EjemploEdo(
     @StringRes val nombre: Int, val ecuaciones: String, val iniciales: String, val t0: String, val t1: String, val evento: String = "", val metodo: MetodoId? = null,
     /** La ventana (x desde, x hasta, y desde, y hasta) de los ejemplos del campo de direcciones. */
     val ventana: List<String>? = null,
+    /** Fase 23D: la cantidad conservada E(t, estados) cuya deriva se dibuja, y el paso. */
+    val conservada: String = "",
+    val paso: String? = null,
 ) {
     EXPONENCIAL(R.string.ed_ej_exponencial, "y' = y", "1", "0", "1", evento = "y - 2"),
     OSCILADOR(R.string.ed_ej_oscilador, "y'' = -y", "1, 0", "0", "pi"),
@@ -84,6 +87,10 @@ enum class EjemploEdo(
     RIGIDA(R.string.ed_ej_rigida, "y' = -1000*y + 3000 - 2000*exp(-t)", "0", "0", "1", metodo = MetodoId.EDO_BDF2_ADAPTATIVO),
     PENDIENTES(R.string.ed_ej_pendientes, "y' = y - t", "", "0", "1", metodo = MetodoId.EDO_CAMPO_DIRECCIONES, ventana = listOf("-2", "2", "-2", "3")),
     FASES_LOTKA(R.string.ed_ej_fases_lotka, "x' = 2/3*x - 4/3*x*y\ny' = x*y - y", "", "0", "1", metodo = MetodoId.EDO_CAMPO_DIRECCIONES, ventana = listOf("-0.25", "3", "-0.25", "2")),
+    KEPLER(
+        R.string.ed_ej_kepler, "x'' = -x/(x^2 + y^2)^1.5\ny'' = -y/(x^2 + y^2)^1.5", "1, 0, 0, 1", "0", "100", metodo = MetodoId.EDO_VERLET,
+        conservada = "(x'^2 + y'^2)/2 - 1/sqrt(x^2 + y^2)", paso = "0.01",
+    ),
     PENDULO(R.string.ed_ej_pendulo, "x'' = -sin(x) - 0.5*x'", "", "0", "1", metodo = MetodoId.EDO_CAMPO_DIRECCIONES, ventana = listOf("-4", "4", "-3", "3")),
 }
 
@@ -116,6 +123,8 @@ data class EntradaEdo(
     val tiempo: String = "20",
     /** El punto por el que trazar una trayectoria escribiéndolo (la alternativa a tocar la gráfica). */
     val punto: String = "",
+    /** Fase 23D: una cantidad que debería conservarse, E(t, estados) (opcional): se dibuja su deriva. */
+    val conservada: String = "",
 )
 
 enum class CampoEdo(@StringRes val nombre: Int) {
@@ -124,6 +133,7 @@ enum class CampoEdo(@StringRes val nombre: Int) {
     EVENTO(R.string.ed_campo_evento), NIVELES(R.string.ed_campo_niveles), ESQUEMAS(R.string.ed_campo_esquemas),
     X_DESDE(R.string.ed_campo_x_desde), X_HASTA(R.string.ed_campo_x_hasta), Y_DESDE(R.string.ed_campo_y_desde), Y_HASTA(R.string.ed_campo_y_hasta),
     MALLA(R.string.ed_campo_malla), ISOCLINAS(R.string.ed_campo_isoclinas), TIEMPO(R.string.ed_campo_tiempo), PUNTO(R.string.ed_campo_punto),
+    CONSERVADA(R.string.ed_campo_conservada),
 }
 
 /** Lo que se muestra, preparado en segundo plano: la solución (gráfica, tabla, eventos y lo necesario para el diagrama de fases) o una tabla. */
@@ -140,6 +150,9 @@ class PresentacionEdo(
     /** El campo de direcciones (fase 19I): el de pendientes de una ecuación o el plano de fases de un sistema. */
     val pendientes: CampoPendientes? = null,
     val fases: PlanoFases? = null,
+    /** Fase 23D: la deriva de la cantidad conservada y su gráfica. */
+    val deriva: es.rafael.calcnumerica.core.ode.DerivaConservada? = null,
+    val escenaDeriva: PlotScene? = null,
 )
 
 sealed interface SalidaEdo {
@@ -171,6 +184,7 @@ internal class PlanEdo(
     val niveles: Int = 5,
     val esquemas: List<MetodoId> = emptyList(),
     val campo: PlanCampo? = null,
+    val conservada: FuncionEvento? = null,
 ) {
     fun ejecutar(ctx: ContextoCalculo): Resultado<ConSalidas> = when (metodo) {
         MetodoId.EDO_CAMPO_DIRECCIONES -> checkNotNull(campo).let { c ->
@@ -182,7 +196,13 @@ internal class PlanEdo(
     }
 
     fun presentar(v: ConSalidas): PresentacionEdo? = when (v) {
-        is SolucionEdo -> PresentacionEdo(GraficosEdo.estados(v), v.tabla(), v.nombres, v.pasosAceptados, v.pasosRechazados, v, v.tablaEventos().takeIf { v.eventos.isNotEmpty() })
+        is SolucionEdo -> {
+            val d = conservada?.let { es.rafael.calcnumerica.core.ode.DerivaConservada.de(v, it) }
+            PresentacionEdo(
+                GraficosEdo.estados(v), v.tabla(), v.nombres, v.pasosAceptados, v.pasosRechazados, v, v.tablaEventos().takeIf { v.eventos.isNotEmpty() },
+                deriva = d, escenaDeriva = d?.let { GraficosEdo.deriva(it) },
+            )
+        }
         is RefinamientoEdo -> PresentacionEdo(null, v.tabla(), v.nombres, v.filas.last().pasos.toLong(), 0)
         is CampoPendientes -> PresentacionEdo(null, Valor.Tabla(listOf("t"), emptyList()), v.nombres, 0, 0, pendientes = v)
         is PlanoFases -> PresentacionEdo(null, Valor.Tabla(listOf("t"), emptyList()), v.nombres, 0, 0, fases = v)
@@ -245,6 +265,12 @@ internal object InterpreteEdo {
                 }
                 opciones = opciones.copy(evento = g, eventoTerminal = e.eventoTerminal)
             }
+            val conservada: FuncionEvento? = if (m.esIntegrador() && e.conservada.isNotBlank()) {
+                when (val a = ParserSistema.analizarEvento(e.conservada, e.ecuaciones, contexto)) {
+                    is Analizado.Ok -> a.valor
+                    is Analizado.Error -> throw FalloCampo(CampoEdo.CONSERVADA, Motivo.Texto((a.error as? ErrorNumerico.ParametroInvalido)?.motivo ?: a.error.mensaje))
+                }
+            } else null
             var niveles = 5
             if (m == MetodoId.EDO_REFINAMIENTO) {
                 if (e.niveles.isBlank()) throw FalloCampo(CampoEdo.NIVELES, Motivo.Falta)
@@ -252,7 +278,7 @@ internal object InterpreteEdo {
                 if (niveles !in 2..Refinamiento.MAX_NIVELES) throw FalloCampo(CampoEdo.NIVELES, Motivo.Texto("debe estar entre 2 y ${Refinamiento.MAX_NIVELES}"))
             }
             if (m == MetodoId.EDO_COMPARATIVA && e.esquemas.size !in 2..4) throw FalloCampo(CampoEdo.ESQUEMAS, Motivo.Texto("elige de 2 a 4 esquemas (hay ${e.esquemas.size})"))
-            return PlanEdo(m, sistema, t0, t1, y0, opciones, e.base, niveles, e.esquemas) to null
+            return PlanEdo(m, sistema, t0, t1, y0, opciones, e.base, niveles, e.esquemas, conservada = conservada) to null
         } catch (f: FalloCampo) {
             return null to Fallo(f.campo, f.motivo)
         }
@@ -302,7 +328,10 @@ class EdoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewMo
 
     fun ejemplo(e: EjemploEdo) {
         val actual = _estado.value.entrada
-        var nueva = actual.copy(ecuaciones = e.ecuaciones, iniciales = e.iniciales, t0 = e.t0, t1 = e.t1, evento = e.evento, eventoTerminal = false, metodo = e.metodo ?: actual.metodo)
+        var nueva = actual.copy(
+            ecuaciones = e.ecuaciones, iniciales = e.iniciales, t0 = e.t0, t1 = e.t1, evento = e.evento, eventoTerminal = false, metodo = e.metodo ?: actual.metodo,
+            conservada = e.conservada, paso = e.paso ?: actual.paso,
+        )
         e.ventana?.let { (a, b, c, d) -> nueva = nueva.copy(xDesde = a, xHasta = b, yDesde = c, yHasta = d) }
         cambiar(nueva)
     }

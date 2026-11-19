@@ -360,14 +360,14 @@ class MatricesViewModelTest {
     }
 
     @Test
-    fun `el menu tiene las 23 operaciones y las 7 de Algebra mas y cada una pide solo lo que usa`() {
-        assertEquals(23, METODOS_MATRICES.size)
+    fun `el menu tiene las 24 operaciones y las 7 de Algebra mas y cada una pide solo lo que usa`() {
+        assertEquals(24, METODOS_MATRICES.size) // fase 23A: + valores propios generalizados
         assertEquals(7, METODOS_ALGEBRA_MAS_PUBLICOS.size)
         assertTrue(METODOS_ALGEBRA_MAS_PUBLICOS.none { it in METODOS_MATRICES })
         assertEquals(MetodoId.MATRICES_ESPACIOS, MatricesViewModel(SesionCalculo(), METODOS_ALGEBRA_MAS_PUBLICOS.first()).estado.value.entrada.operacion)
         assertTrue(METODOS_MATRICES.all { it.area == es.rafael.calcnumerica.core.common.Area.LINALG })
         val usaB = METODOS_MATRICES.filter { es.rafael.calcnumerica.core.common.ParametroId.MATRIZ_B in it.parametros }
-        assertEquals(setOf(MetodoId.MATRICES_SUMA, MetodoId.MATRICES_RESTA, MetodoId.MATRICES_PRODUCTO, MetodoId.MATRICES_KRON), usaB.toSet())
+        assertEquals(setOf(MetodoId.MATRICES_SUMA, MetodoId.MATRICES_RESTA, MetodoId.MATRICES_PRODUCTO, MetodoId.MATRICES_KRON, MetodoId.MATRICES_EIG_GENERALIZADA), usaB.toSet())
         assertEquals(listOf(MetodoId.MATRICES_POTENCIA), METODOS_MATRICES.filter { es.rafael.calcnumerica.core.common.ParametroId.EXPONENTE_MATRIZ in it.parametros })
     }
 
@@ -508,5 +508,16 @@ class MatricesViewModelTest {
         assertEquals((1.0 / 3.0).toRawBits(), otra[0, 1].toRawBits())
         vm.cambiarCelda(Destino.A, 1, 1, "")
         assertNotNull(vm.matrizDe(Destino.A).second)
+    }
+
+    @Test
+    fun `fase 23A - valores propios generalizados con A = K y B = M, y M no definida positiva`() = runBlocking<Unit> {
+        val vm = MatricesViewModel(SesionCalculo())
+        val s = vm.con(MetodoId.MATRICES_EIG_GENERALIZADA) { copy(a = grilla(listOf("2", "-1"), listOf("-1", "2")), b = grilla(listOf("2", "0"), listOf("0", "1"))) }
+        val v = exito(s).valor.salidas().first().valor as Valor.Vector
+        assertEquals((3 - Math.sqrt(3.0)) / 2, v[0], 1e-14)
+        assertEquals((3 + Math.sqrt(3.0)) / 2, v[1], 1e-14)
+        val mala = vm.con(MetodoId.MATRICES_EIG_GENERALIZADA) { copy(b = grilla(listOf("1", "0"), listOf("0", "-1"))) }
+        assertIs<es.rafael.calcnumerica.core.common.ErrorNumerico.NoSPD>((assertIs<SalidaMatrices.Terminada>(mala).resultado as Resultado.Fallo).error)
     }
 }

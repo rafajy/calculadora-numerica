@@ -549,6 +549,8 @@ object Formularios {
         texto("maxIteraciones", { it.maxIteraciones }) { e, v -> e.copy(maxIteraciones = v) }
         texto("reinicio", { it.reinicio }) { e, v -> e.copy(reinicio = v) }
         texto("nombreArchivo", { it.nombreArchivo }) { e, v -> e.copy(nombreArchivo = v) }
+        texto("numeroAutovalores", { it.numeroAutovalores }) { e, v -> e.copy(numeroAutovalores = v) }
+        texto("sigma", { it.sigma }) { e, v -> e.copy(sigma = v) }
     }
 
     val NO_LINEALES = formulario(EntradaNoLineal()) {
@@ -634,6 +636,7 @@ object Formularios {
         texto("isoclinas", { it.isoclinas }) { e, v -> e.copy(isoclinas = v) }
         texto("tiempo", { it.tiempo }) { e, v -> e.copy(tiempo = v) }
         texto("punto", { it.punto }) { e, v -> e.copy(punto = v) }
+        texto("conservada", { it.conservada }) { e, v -> e.copy(conservada = v) }
     }
 
     private val CONDICION = formulario(EntradaCondicion()) {
@@ -658,6 +661,101 @@ object Formularios {
         texto("rtol", { it.rtol }) { e, v -> e.copy(rtol = v) }
         texto("estimacion", { it.estimacion }) { e, v -> e.copy(estimacion = v) }
         texto("evaluar", { it.evaluar }) { e, v -> e.copy(evaluar = v) }
+    }
+
+    private val CONDICION_HOMOGENEA = formulario(es.rafael.calcnumerica.nativa.ui.espectral.CondicionHomogenea()) {
+        enumerado("tipo", TipoCondicion.entries, { it.tipo }) { e, v -> e.copy(tipo = v) }
+        texto("cy", { it.cy }) { e, v -> e.copy(cy = v) }
+        texto("cd", { it.cd }) { e, v -> e.copy(cd = v) }
+    }
+
+    /** Fase 23B. */
+    val STURM_LIOUVILLE = formulario(es.rafael.calcnumerica.nativa.ui.espectral.EntradaSturmLiouville()) {
+        texto("p", { it.p }) { e, v -> e.copy(p = v) }
+        texto("q", { it.q }) { e, v -> e.copy(q = v) }
+        texto("w", { it.w }) { e, v -> e.copy(w = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+        anidado("izquierda", CONDICION_HOMOGENEA, { it.izquierda }) { e, v -> e.copy(izquierda = v) }
+        anidado("derecha", CONDICION_HOMOGENEA, { it.derecha }) { e, v -> e.copy(derecha = v) }
+        texto("n", { it.n }) { e, v -> e.copy(n = v) }
+        texto("k", { it.k }) { e, v -> e.copy(k = v) }
+    }
+
+    /** Fase 23C. */
+    val SCHRODINGER = formulario(es.rafael.calcnumerica.nativa.ui.espectral.EntradaSchrodinger()) {
+        texto("v", { it.v }) { e, v -> e.copy(v = v) }
+        texto("masa", { it.masa }) { e, v -> e.copy(masa = v) }
+        enumerado("unidades", es.rafael.calcnumerica.core.physics.UnidadesSchrodinger.entries, { it.unidades }) { e, v -> e.copy(unidades = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+        booleano("paredA", { it.paredA }) { e, v -> e.copy(paredA = v) }
+        booleano("paredB", { it.paredB }) { e, v -> e.copy(paredB = v) }
+        texto("n", { it.n }) { e, v -> e.copy(n = v) }
+        texto("k", { it.k }) { e, v -> e.copy(k = v) }
+        booleano("densidad", { it.densidad }) { e, v -> e.copy(densidad = v) }
+    }
+
+    /** Fase 23E. */
+    val OSCILADORES = formulario(es.rafael.calcnumerica.nativa.ui.fisica.EntradaOsciladores()) {
+        metodo("operacion", { it.operacion }) { e, v -> e.copy(operacion = v) }
+        enumerado("tipo", es.rafael.calcnumerica.nativa.ui.fisica.TipoSistemaOsc.entries, { it.tipo }) { e, v -> e.copy(tipo = v) }
+        texto("masas", { it.masas }) { e, v -> e.copy(masas = v) }
+        texto("resortes", { it.resortes }) { e, v -> e.copy(resortes = v) }
+        texto("amortiguadores", { it.amortiguadores }) { e, v -> e.copy(amortiguadores = v) }
+        booleano("izquierdaFija", { it.izquierdaFija }) { e, v -> e.copy(izquierdaFija = v) }
+        booleano("derechaFija", { it.derechaFija }) { e, v -> e.copy(derechaFija = v) }
+        texto("matrizM", { it.matrizM }) { e, v -> e.copy(matrizM = v) }
+        texto("matrizK", { it.matrizK }) { e, v -> e.copy(matrizK = v) }
+        texto("matrizC", { it.matrizC }) { e, v -> e.copy(matrizC = v) }
+        texto("q0", { it.q0 }) { e, v -> e.copy(q0 = v) }
+        texto("v0", { it.v0 }) { e, v -> e.copy(v0 = v) }
+        texto("fuerzas", { it.fuerzas }) { e, v -> e.copy(fuerzas = v) }
+        texto("t1", { it.t1 }) { e, v -> e.copy(t1 = v) }
+        texto("paso", { it.paso }) { e, v -> e.copy(paso = v) }
+        texto("f0", { it.f0 }) { e, v -> e.copy(f0 = v) }
+        texto("wDesde", { it.wDesde }) { e, v -> e.copy(wDesde = v) }
+        texto("wHasta", { it.wHasta }) { e, v -> e.copy(wHasta = v) }
+        texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+    }
+
+    /** Fase 23F. */
+    val ORBITAL = formulario(es.rafael.calcnumerica.nativa.ui.fisica.EntradaOrbital()) {
+        entero("dimension", { it.dimension }, { e, v -> e.copy(dimension = v) }) { if (it == 2) 3 else 2 }
+        texto("cuerpos", { it.cuerpos }) { e, v -> e.copy(cuerpos = v) }
+        texto("g", { it.g }) { e, v -> e.copy(g = v) }
+        texto("suavizado", { it.suavizado }) { e, v -> e.copy(suavizado = v) }
+        metodo("metodo", { it.metodo }) { e, v -> e.copy(metodo = v) }
+        texto("t1", { it.t1 }) { e, v -> e.copy(t1 = v) }
+        texto("paso", { it.paso }) { e, v -> e.copy(paso = v) }
+        texto("rtol", { it.rtol }) { e, v -> e.copy(rtol = v) }
+        texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+    }
+
+    /** Fase 23H. */
+    val ELEMENTOS_FINITOS = formulario(es.rafael.calcnumerica.nativa.ui.fem.EntradaEF()) {
+        entero("dimension", { it.dimension }, { e, v -> e.copy(dimension = v) }) { if (it == 2) 1 else 2 }
+        metodo("operacion", { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("poligono", { it.poligono }) { e, v -> e.copy(poligono = v) }
+        texto("agujeros", { it.agujeros }) { e, v -> e.copy(agujeros = v) }
+        texto("areaMaxima", { it.areaMaxima }) { e, v -> e.copy(areaMaxima = v) }
+        texto("anguloMinimo", { it.anguloMinimo }) { e, v -> e.copy(anguloMinimo = v) }
+        texto("k", { it.k }) { e, v -> e.copy(k = v) }
+        texto("c", { it.c }) { e, v -> e.copy(c = v) }
+        texto("f", { it.f }) { e, v -> e.copy(f = v) }
+        texto("dirichlet", { it.dirichlet }) { e, v -> e.copy(dirichlet = v) }
+        texto("ladosNeumann", { it.ladosNeumann }) { e, v -> e.copy(ladosNeumann = v) }
+        texto("flujo", { it.flujo }) { e, v -> e.copy(flujo = v) }
+        texto("exacta", { it.exacta }) { e, v -> e.copy(exacta = v) }
+        texto("refinamientos", { it.refinamientos }) { e, v -> e.copy(refinamientos = v) }
+        texto("modos", { it.modos }) { e, v -> e.copy(modos = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+        texto("elementos", { it.elementos }) { e, v -> e.copy(elementos = v) }
+        booleano("izqNeumann", { it.izqNeumann }) { e, v -> e.copy(izqNeumann = v) }
+        texto("izqValor", { it.izqValor }) { e, v -> e.copy(izqValor = v) }
+        booleano("derNeumann", { it.derNeumann }) { e, v -> e.copy(derNeumann = v) }
+        texto("derValor", { it.derValor }) { e, v -> e.copy(derValor = v) }
     }
 
     val MULTIPLES = formulario(EntradaMultiple()) {

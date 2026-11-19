@@ -223,6 +223,7 @@ object EjecutorEjemplos {
                     coo = c("coo", d.coo).replace(";", "\n"), cooFilas = c("cooFilas", d.cooFilas), cooColumnas = c("cooColumnas", d.cooColumnas),
                     origenB = c.enum("origenB", d.origenB), listaB = c("listaB", d.listaB), precondicionador = c.enum("precondicionador", d.precondicionador),
                     tolerancia = c("tolerancia", d.tolerancia), maxIteraciones = c("maxIteraciones", d.maxIteraciones), reinicio = c("reinicio", d.reinicio),
+                    numeroAutovalores = c("numeroAutovalores", d.numeroAutovalores), sigma = c("sigma", d.sigma),
                 )
                 plan(InterpreteDispersos.planear(e, contexto), metodo).ejecutar(ctx) {}
             }
@@ -365,6 +366,58 @@ object EjecutorEjemplos {
                     MetodoId.EXPLORADOR_INTERSECCIONES -> Explorador.intersecciones(f, InterpreteRaices.compilar(c("funcion2", ""), contexto) ?: c.invalido("función 2"), a, b, ParametrosRaiz(), ctx)
                     else -> Explorador.raices(f, a, b, ParametrosRaiz(), ctx)
                 }
+            }
+            "sturm_liouville" -> es.rafael.calcnumerica.nativa.ui.espectral.EntradaSturmLiouville().let { d ->
+                val e = d.copy(p = c("p", d.p), q = c("q", d.q), w = c("w", d.w), a = c("a", d.a), b = c("b", d.b), n = c("n", d.n), k = c("k", d.k))
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.espectral.InterpreteSturmLiouville.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "schrodinger" -> es.rafael.calcnumerica.nativa.ui.espectral.EntradaSchrodinger().let { d ->
+                val e = d.copy(
+                    v = c("v", d.v), masa = c("masa", d.masa), unidades = c.enum("unidades", d.unidades), a = c("a", d.a), b = c("b", d.b),
+                    paredA = c("paredA", d.paredA.toString()).toBoolean(), paredB = c("paredB", d.paredB.toString()).toBoolean(), n = c("n", d.n), k = c("k", d.k),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.espectral.InterpreteSchrodinger.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "osciladores" -> es.rafael.calcnumerica.nativa.ui.fisica.EntradaOsciladores().let { d ->
+                val e = d.copy(
+                    operacion = metodo, tipo = c.enum("tipo", d.tipo), masas = c("masas", d.masas), resortes = c("resortes", d.resortes), amortiguadores = c("amortiguadores", d.amortiguadores),
+                    izquierdaFija = c("izquierdaFija", d.izquierdaFija.toString()).toBoolean(), derechaFija = c("derechaFija", d.derechaFija.toString()).toBoolean(),
+                    q0 = c("q0", d.q0), v0 = c("v0", d.v0), fuerzas = c("fuerzas", d.fuerzas), t1 = c("t1", d.t1), paso = c("paso", d.paso),
+                    f0 = c("f0", d.f0), wDesde = c("wDesde", d.wDesde), wHasta = c("wHasta", d.wHasta), puntos = c("puntos", d.puntos),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.fisica.InterpreteOsc.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "orbital" -> es.rafael.calcnumerica.nativa.ui.fisica.EntradaOrbital().let { d ->
+                val e = d.copy(
+                    dimension = c("dimension", d.dimension.toString()).toIntOrNull() ?: c.invalido("dimensión"), cuerpos = c("cuerpos", d.cuerpos).replace(";", "\n"), g = c("g", d.g),
+                    suavizado = c("suavizado", d.suavizado), metodo = c.metodo("metodo", d.metodo), t1 = c("t1", d.t1), paso = c("paso", d.paso), rtol = c("rtol", d.rtol), puntos = c("puntos", d.puntos),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.fisica.InterpreteOrbital.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "elementos_finitos" -> es.rafael.calcnumerica.nativa.ui.fem.EntradaEF().let { d ->
+                val e = d.copy(
+                    dimension = c("dimension", d.dimension.toString()).toIntOrNull() ?: c.invalido("dimensión"), operacion = metodo,
+                    poligono = c("poligono", d.poligono).replace(";", "\n"), agujeros = c("agujeros", d.agujeros).replace(";", "\n"), areaMaxima = c("areaMaxima", d.areaMaxima),
+                    anguloMinimo = c("anguloMinimo", d.anguloMinimo), k = c("k", d.k), c = c("c", d.c), f = c("f", d.f), dirichlet = c("dirichlet", d.dirichlet),
+                    ladosNeumann = c("ladosNeumann", d.ladosNeumann), flujo = c("flujo", d.flujo), exacta = c("exacta", d.exacta), refinamientos = c("refinamientos", d.refinamientos),
+                    modos = c("modos", d.modos), a = c("a", d.a), b = c("b", d.b), elementos = c("elementos", d.elementos),
+                    izqNeumann = c("izqNeumann", d.izqNeumann.toString()).toBoolean(), izqValor = c("izqValor", d.izqValor),
+                    derNeumann = c("derNeumann", d.derNeumann.toString()).toBoolean(), derValor = c("derValor", d.derValor),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.fem.InterpreteEF.planear(e, contexto)
+                plan?.calcular?.invoke(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "eig_tridiagonal" -> {
+                fun lista(clave: String) = c(clave, "").split(',').map { it.trim().toDoubleOrNull() ?: c.invalido("número en «$clave»") }.toDoubleArray()
+                val k = c("k", "").trim()
+                val sel = if (k.isEmpty()) es.rafael.calcnumerica.core.linalg.SeleccionAutovalores.Todos else es.rafael.calcnumerica.core.linalg.SeleccionAutovalores.Menores(k.toIntOrNull() ?: c.invalido("entero en «k»"))
+                val m = c("mDiagonal", "").trim()
+                val kd = lista("diagonal")
+                es.rafael.calcnumerica.core.linalg.Generalizado.tridiagonal(kd, lista("subdiagonal"), if (m.isEmpty()) DoubleArray(kd.size) { 1.0 } else lista("mDiagonal"), null, sel, ctx)
             }
             "thomas" -> {
                 fun lista(clave: String) = c(clave, "").split(',').map { it.trim().toDoubleOrNull() ?: c.invalido("número en «$clave»") }.toDoubleArray()

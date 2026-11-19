@@ -76,10 +76,15 @@ class EdoDisenoTest {
         val sistema = SistemaEdo(listOf("x", "x′", "y")) { t, y, dy -> dy[0] = y[1]; dy[1] = -y[0]; dy[2] = y[0] - y[2] + 0 * t }
         val ctx = ContextoLimitado(Limites.Predeterminados)
         val metodos = METODOS_EDO.filter { !it.esCampo() } // el campo de direcciones tiene su propia prueba
+        // fase 23D: Verlet y Yoshida necesitan un sistema mecánico q″ = a(q)
+        val mecanico = SistemaEdo(listOf("x", "x′"), mecanico = true) { _, y, dy -> dy[0] = y[1]; dy[1] = -y[0] }
         val salidas = metodos.associateWith { m ->
+            val esMecanico = m == MetodoId.EDO_VERLET || m == MetodoId.EDO_YOSHIDA4
             val plan = PlanEdo(
-                m, sistema, 0.0, 10.0, doubleArrayOf(1.0, 0.0, 0.0), OpcionesEdo(paso = 0.01, evento = if (m.esIntegrador()) FuncionEvento { _, y -> y[0] } else null),
+                m, if (esMecanico) mecanico else sistema, 0.0, 10.0, if (esMecanico) doubleArrayOf(1.0, 0.0) else doubleArrayOf(1.0, 0.0, 0.0),
+                OpcionesEdo(paso = 0.01, evento = if (m.esIntegrador()) FuncionEvento { _, y -> y[0] } else null),
                 base = MetodoId.EDO_RK4, niveles = 3, esquemas = listOf(MetodoId.EDO_EULER, MetodoId.EDO_RK4, MetodoId.EDO_RK45),
+                conservada = if (m.esIntegrador()) FuncionEvento { _, y -> y[0] * y[0] + y[1] * y[1] } else null,
             )
             val r = plan.ejecutar(ctx) as Resultado.Exito<ConSalidas>
             SalidaEdo.Terminada(m, r, 3, plan.presentar(r.valor))
@@ -99,7 +104,7 @@ class EdoDisenoTest {
                 if (m.pideTolerancia()) etiquetas += listOf("ed_rtol", "ed_atol")
                 if (Integrador.esAdaptativo(m)) etiquetas += "ed_puntos"
                 when {
-                    m.esIntegrador() -> etiquetas += listOf("ed_evento", "ed_evento_terminal", "ed_pasos", "ed_eventos", "ed_leyenda", "ed_grafica", "ed_fases_x_1", "ed_fases_y_2", "ed_fases", "ed_tabla")
+                    m.esIntegrador() -> etiquetas += listOf("ed_evento", "ed_evento_terminal", "ed_conservada", "ed_pasos", "ed_deriva_maxima", "ed_grafica_deriva", "ed_eventos", "ed_leyenda", "ed_grafica", "ed_fases_x_1", if (m == MetodoId.EDO_VERLET || m == MetodoId.EDO_YOSHIDA4) "ed_fases_y_1" else "ed_fases_y_2", "ed_fases", "ed_tabla")
                     m == MetodoId.EDO_REFINAMIENTO -> etiquetas += listOf("ed_base", "ed_niveles", "ed_refinamiento")
                     else -> etiquetas += listOf("ed_esquemas", "ed_esquema_edo_bdf2", "ed_comparativa")
                 }

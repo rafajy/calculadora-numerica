@@ -34,6 +34,7 @@ object Integrador {
         MetodoId.EDO_EULER, MetodoId.EDO_RALSTON, MetodoId.EDO_HEUN, MetodoId.EDO_PUNTO_MEDIO, MetodoId.EDO_RK4, MetodoId.EDO_RK45,
         MetodoId.EDO_AB2, MetodoId.EDO_AB4, MetodoId.EDO_AB2_AM2, MetodoId.EDO_AB4_AM4,
         MetodoId.EDO_EULER_IMPLICITO, MetodoId.EDO_TRAPECIO_IMPLICITO, MetodoId.EDO_BDF2, MetodoId.EDO_TRAPECIO_ADAPTATIVO, MetodoId.EDO_BDF2_ADAPTATIVO,
+        MetodoId.EDO_VERLET, MetodoId.EDO_YOSHIDA4, MetodoId.EDO_PUNTO_MEDIO_IMPLICITO, // fase 23D
     )
 
     /** Los de paso variable (piden tolerancias en lugar de h). */
@@ -44,6 +45,8 @@ object Integrador {
         MetodoId.EDO_RK45 -> 5
         MetodoId.EDO_EULER_IMPLICITO -> 1
         MetodoId.EDO_TRAPECIO_IMPLICITO, MetodoId.EDO_BDF2, MetodoId.EDO_TRAPECIO_ADAPTATIVO, MetodoId.EDO_BDF2_ADAPTATIVO -> 2
+        MetodoId.EDO_VERLET, MetodoId.EDO_PUNTO_MEDIO_IMPLICITO -> 2
+        MetodoId.EDO_YOSHIDA4 -> 4
         else -> throw IllegalArgumentException("$m no es un método de EDO")
     }
 
@@ -106,6 +109,9 @@ object Integrador {
 
     private fun fijo(metodo: MetodoId, sistema: SistemaEdo, ev: EvaluadorEdo, t0: Double, t1: Double, y0: DoubleArray, o: OpcionesEdo, ctx: ContextoCalculo): Resultado<SolucionEdo> {
         val paso = o.paso ?: return Resultado.fallo(ErrorNumerico.ParametroInvalido("paso", "los métodos de paso fijo necesitan h"))
+        if ((metodo == MetodoId.EDO_VERLET || metodo == MetodoId.EDO_YOSHIDA4) && !sistema.mecanico) {
+            return Resultado.fallo(ErrorNumerico.ProblemaIncompatible("Störmer–Verlet y Yoshida necesitan un sistema mecánico q″ = a(t, q): todas las ecuaciones de orden 2 y sin velocidades (x′) en el lado derecho; para los demás sistemas usa el punto medio implícito"))
+        }
         if (!(paso > 0) || !paso.isFinite()) return Resultado.fallo(ErrorNumerico.ParametroInvalido("paso", "h debe ser positivo"))
         val largo = abs(t1 - t0)
         val nReal = ceil(largo / paso - 1e-9)
@@ -223,6 +229,27 @@ object Integrador {
                 f.addFirst(fn)
                 while (f.size > q) f.removeLast()
                 if (guardar(paso, anterior, y, fn) != null) return fin(paso, true)
+            }
+            return fin(n, false)
+        }
+        // fase 23D: los simplécticos
+        if (metodo == MetodoId.EDO_VERLET || metodo == MetodoId.EDO_YOSHIDA4) {
+            val pesos = if (metodo == MetodoId.EDO_VERLET) doubleArrayOf(1.0) else Simplecticos.PESOS_YOSHIDA4
+            val acel = DoubleArray(dim).also { ev.ev(t0, y, it) }
+            for (paso in 1..n) {
+                val anterior = y
+                y = y.copyOf()
+                var t = tiempo(paso - 1)
+                for (w in pesos) { Simplecticos.verlet(ev, t, y, w * h, acel); t += w * h }
+                if (guardar(paso, anterior, y, null) != null) return fin(paso, true)
+            }
+            return fin(n, false)
+        }
+        if (metodo == MetodoId.EDO_PUNTO_MEDIO_IMPLICITO) {
+            for (paso in 1..n) {
+                val anterior = y
+                y = Simplecticos.puntoMedio(ev, tiempo(paso - 1), y, h, esc) ?: throw NewtonNoConverge(tiempo(paso))
+                if (guardar(paso, anterior, y, null) != null) return fin(paso, true)
             }
             return fin(n, false)
         }

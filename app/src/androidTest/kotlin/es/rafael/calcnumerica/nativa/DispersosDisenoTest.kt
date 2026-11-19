@@ -85,14 +85,15 @@ class DispersosDisenoTest {
                 val donde = "${w}x$h, $modo, $op"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
-                val etiquetas = mutableListOf("dp_operacion", "dp_tolerancia", "dp_max_iter", "dp_calcular")
+                val eigs = op == MetodoId.SPARSE_EIGS // fase 23A: sin b, sin precondicionador ni tolerancias; k y σ
+                val etiquetas = if (eigs) mutableListOf("dp_operacion", "dp_num_autovalores", "dp_sigma", "dp_eigs_ayuda", "dp_calcular") else mutableListOf("dp_operacion", "dp_tolerancia", "dp_max_iter", "dp_calcular")
                 etiquetas += when (modo) {
                     TipoEntradaDispersa.GENERADOR -> listOf("dp_tamano")
                     TipoEntradaDispersa.TRIDIAGONAL -> listOf("dp_n", "dp_inferior", "dp_diagonal", "dp_superior")
                     TipoEntradaDispersa.COO -> listOf("dp_coo", "dp_coo_filas", "dp_coo_columnas")
                     TipoEntradaDispersa.ARCHIVO -> listOf("dp_archivo_ninguno", "dp_archivo_elegir") // con archivo: ImportarMatrizUiTest
                 } + "dp_exportar_mtx"
-                if (op == MetodoId.SPARSE_COMPARAR_PREC) etiquetas += "dp_metodo_base" else etiquetas += "dp_prec_ninguno"
+                if (op == MetodoId.SPARSE_COMPARAR_PREC) etiquetas += "dp_metodo_base" else if (!eigs) etiquetas += "dp_prec_ninguno"
                 if (op == MetodoId.SPARSE_GMRES || op == MetodoId.SPARSE_COMPARAR) etiquetas += "dp_reinicio"
                 if (salida != SalidaDispersa.Nada) etiquetas += listOf("dp_tabla", "dp_info")
                 for (tag in etiquetas) {
