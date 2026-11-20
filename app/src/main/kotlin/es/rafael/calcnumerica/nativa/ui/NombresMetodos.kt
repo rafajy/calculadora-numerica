@@ -89,6 +89,42 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.FIS_RESPUESTA_OSCILADORES -> R.string.metodo_fis_respuesta_osciladores
     MetodoId.FIS_RESPUESTA_FRECUENCIA -> R.string.metodo_fis_respuesta_frecuencia
     MetodoId.CIRC_CONTINUA -> R.string.metodo_circ_continua
+    MetodoId.CALC_VECTORIAL_OPERADORES -> R.string.metodo_calc_vectorial_operadores // fase 25B
+    MetodoId.COMPLEJA_CONTORNO -> R.string.metodo_compleja_contorno // fase 25C
+    MetodoId.RECONOCER_CONSTANTE -> R.string.metodo_reconocer_constante // fase 25D
+    MetodoId.SENAL_FIR -> R.string.metodo_senal_fir // fase 25H
+    MetodoId.SENAL_IIR -> R.string.metodo_senal_iir
+    MetodoId.SENAL_CONVOLUCION -> R.string.metodo_senal_convolucion
+    MetodoId.SENAL_ESPECTROGRAMA -> R.string.metodo_senal_espectrograma
+    MetodoId.SENAL_ONDICULAS -> R.string.metodo_senal_ondiculas
+    MetodoId.CAOS_LYAPUNOV_EDO -> R.string.metodo_caos_lyapunov_edo // fase 25G
+    MetodoId.CAOS_POINCARE -> R.string.metodo_caos_poincare
+    MetodoId.CAOS_HENON -> R.string.metodo_caos_henon
+    MetodoId.FRACTAL_MANDELBROT -> R.string.metodo_fractal_mandelbrot
+    MetodoId.FRACTAL_JULIA -> R.string.metodo_fractal_julia
+    MetodoId.FRACTAL_NEWTON -> R.string.metodo_fractal_newton
+    MetodoId.DDE_PASOS -> R.string.metodo_dde_pasos // fase 25F
+    MetodoId.EDE_EULER_MARUYAMA -> R.string.metodo_ede_euler_maruyama
+    MetodoId.EDE_MILSTEIN -> R.string.metodo_ede_milstein
+    MetodoId.EDE_ORDEN -> R.string.metodo_ede_orden
+    MetodoId.GRAFO_DIJKSTRA -> R.string.metodo_grafo_dijkstra // fase 25E
+    MetodoId.GRAFO_BELLMAN_FORD -> R.string.metodo_grafo_bellman_ford
+    MetodoId.GRAFO_ARBOL_MINIMO -> R.string.metodo_grafo_arbol_minimo
+    MetodoId.GRAFO_FLUJO_MAXIMO -> R.string.metodo_grafo_flujo_maximo
+    MetodoId.GRAFO_COMPONENTES -> R.string.metodo_grafo_componentes
+    MetodoId.GRAFO_PAGERANK -> R.string.metodo_grafo_pagerank
+    MetodoId.GRAFO_LAPLACIANO -> R.string.metodo_grafo_laplaciano
+    MetodoId.MARKOV_PASOS -> R.string.metodo_markov_pasos
+    MetodoId.MARKOV_ESTACIONARIA -> R.string.metodo_markov_estacionaria
+    MetodoId.MARKOV_CLASIFICACION -> R.string.metodo_markov_clasificacion
+    MetodoId.MARKOV_ABSORCION -> R.string.metodo_markov_absorcion
+    MetodoId.COMPLEJA_RESIDUO -> R.string.metodo_compleja_residuo
+    MetodoId.COMPLEJA_CEROS_POLOS -> R.string.metodo_compleja_ceros_polos
+    MetodoId.COMPLEJA_INTEGRAL_REAL -> R.string.metodo_compleja_integral_real
+    MetodoId.CALC_VECTORIAL_LINEA -> R.string.metodo_calc_vectorial_linea
+    MetodoId.CALC_VECTORIAL_SUPERFICIE -> R.string.metodo_calc_vectorial_superficie
+    MetodoId.CALC_VECTORIAL_TEOREMA -> R.string.metodo_calc_vectorial_teorema
+    MetodoId.CALC_VECTORIAL_CONSERVATIVO -> R.string.metodo_calc_vectorial_conservativo
     MetodoId.CIRC_ALTERNA -> R.string.metodo_circ_alterna
     MetodoId.CIRC_BODE -> R.string.metodo_circ_bode
     MetodoId.CIRC_TRANSITORIO -> R.string.metodo_circ_transitorio

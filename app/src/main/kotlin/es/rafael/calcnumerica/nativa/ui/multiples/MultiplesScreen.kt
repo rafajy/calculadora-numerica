@@ -68,14 +68,14 @@ fun MultiplesScreen(onVolver: () -> Unit, viewModel: MultiplesViewModel = viewMo
     )
 }
 
-private fun nombreDe(c: Coordenadas): Int = when (c) {
+internal fun nombreDe(c: Coordenadas): Int = when (c) {
     Coordenadas.CARTESIANAS -> R.string.mu_cartesianas
     Coordenadas.POLARES -> R.string.mu_polares
     Coordenadas.CILINDRICAS -> R.string.mu_cilindricas
     Coordenadas.ESFERICAS -> R.string.mu_esfericas
 }
 
-private fun jacobianoDe(c: Coordenadas): Int = when (c) {
+internal fun jacobianoDe(c: Coordenadas): Int = when (c) {
     Coordenadas.CARTESIANAS -> R.string.mu_jac_cartesianas
     Coordenadas.POLARES -> R.string.mu_jac_polares
     Coordenadas.CILINDRICAS -> R.string.mu_jac_cilindricas

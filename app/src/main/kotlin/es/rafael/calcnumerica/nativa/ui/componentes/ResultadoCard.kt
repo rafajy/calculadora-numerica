@@ -240,8 +240,12 @@ fun ResultadoCard(
             }
             // todo resultado, de cualquier módulo, se puede guardar como informe (SPEC §15)
             val recursos = LocalResources.current
-            BotonInformePdf("boton_pdf$sufijo") {
-                ConstructorInforme.construir(resultado, duracionMs, informe, TextosInforme.deRecursos(recursos), fechaInforme())
+            androidx.compose.foundation.layout.Row {
+                BotonInformePdf("boton_pdf$sufijo") {
+                    ConstructorInforme.construir(resultado, duracionMs, informe, TextosInforme.deRecursos(recursos), fechaInforme())
+                }
+                // fase 25I: copiar el resultado como LaTeX o Markdown (en la misma fila: la tarjeta no crece)
+                if (resultado is Resultado.Exito) BotonCopiar(resultado.valor, sufijo)
             }
         }
     }

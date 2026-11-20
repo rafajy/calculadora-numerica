@@ -83,6 +83,16 @@ class FourierViewModelTest {
                     assertEquals(sin(2 * PI * 5 * 0.13), f.filtrada[13], 1e-9)
                 }
                 OperacionFourier.DFT -> assertEquals(OperacionFourier.DFT, t.operacion)
+                // fase 25H
+                OperacionFourier.FIR, OperacionFourier.IIR -> {
+                    val f = t.resultado.valor as es.rafael.calcnumerica.core.signal.FiltroDigital
+                    assertTrue(f.estable)
+                    assertEquals(4, t.graficos.size) // Bode (2), polos y ceros, señal filtrada
+                    if (op == OperacionFourier.IIR) assertEquals(-3.0103, 20 * kotlin.math.log10(f.respuesta(15.0, 200.0).let { kotlin.math.hypot(it[0], it[1]) }), 1e-3)
+                }
+                OperacionFourier.CONVOLUCION -> kotlin.test.assertContentEquals(doubleArrayOf(0.0, 1.0, 2.5, 4.0, 1.5), (t.resultado.valor as es.rafael.calcnumerica.core.signal.ResultadoConvolucion).valores.map { Math.round(it * 1e12) / 1e12 }.toDoubleArray())
+                OperacionFourier.ESPECTROGRAMA -> assertTrue((t.resultado.valor as es.rafael.calcnumerica.core.signal.ResultadoEspectrograma).tiempos.size > 10)
+                OperacionFourier.ONDICULAS -> assertEquals(512, (t.resultado.valor as es.rafael.calcnumerica.core.signal.TransformadaOndiculas).reconstruida.size)
             }
         }
     }

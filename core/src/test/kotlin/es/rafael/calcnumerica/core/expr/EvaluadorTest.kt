@@ -131,9 +131,10 @@ class EvaluadorErroresTest(private val texto: String, private val posicion: Int,
             // función sin paréntesis
             Triple("sin", 0, "función"), Triple("sin x", 0, "función"),
             // tipos y tamaños
-            Triple("[1,2]+1", 5, "vector"), Triple("1+[1,2]", 1, "vector"), Triple("[1,2]+[1,2,3]", 5, "tamaño"),
-            Triple("[1,2]*[3,4]", 5, "vector"), Triple("1/[1,2]", 1, "vector"), Triple("[1,2]/[1,2]", 5, "vector"),
-            Triple("sin([1,2])", 0, "número"), Triple("[1,2]^2", 5, "potencia"), Triple("2^[1,2]", 1, "potencia"),
+            // fase 25A: [1,2]+1, 1+[1,2], 1/[1,2] y sin([1,2]) ya son válidos (difusión y elemento a elemento)
+            Triple("[1,2]+[1,2,3]", 5, "tamaño"),
+            Triple("[1,2]*[3,4]", 5, "vector"), Triple("[1,2]/[1,2]", 5, "vector"),
+            Triple("[1,2]^2", 5, "potencia"), Triple("2^[1,2]", 1, "potencia"),
             Triple("[1,2]!", 5, "factorial"), Triple("[1,2]%", 5, "porcentaje"),
             Triple("[[1,2],[3,4]]*[[1,2,3]]", 13, "tamaño"), Triple("[[1,2],[2,4]]^-1", 13, "inversa"),
             Triple("[[1,2],[3,4]]^0.5", 13, "entero"), Triple("[[1,2,3],[4,5,6]]^2", 17, "cuadrada"),

@@ -23,6 +23,19 @@ import es.rafael.calcnumerica.core.signal.SenalFiltrada
 import es.rafael.calcnumerica.core.signal.TipoFiltro
 import es.rafael.calcnumerica.core.signal.TransformadaDiscreta
 import es.rafael.calcnumerica.core.signal.Ventana
+import es.rafael.calcnumerica.core.plot.GraficosBode
+import es.rafael.calcnumerica.core.plot.GraficosFiltros
+import es.rafael.calcnumerica.core.signal.Convolucion
+import es.rafael.calcnumerica.core.signal.DisenoFiltros
+import es.rafael.calcnumerica.core.signal.Espectrograma
+import es.rafael.calcnumerica.core.signal.FamiliaIir
+import es.rafael.calcnumerica.core.signal.FamiliaOndicula
+import es.rafael.calcnumerica.core.signal.FiltroDigital
+import es.rafael.calcnumerica.core.signal.Ondiculas
+import es.rafael.calcnumerica.core.signal.ResultadoConvolucion
+import es.rafael.calcnumerica.core.signal.ResultadoEspectrograma
+import es.rafael.calcnumerica.core.signal.TipoFiltroDigital
+import es.rafael.calcnumerica.core.signal.TransformadaOndiculas
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ejecucion.EjecutorCalculos
 import es.rafael.calcnumerica.nativa.ejecucion.EstadoTrabajo
@@ -40,7 +53,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Las tres operaciones del módulo Fourier y señales (fase 17F). */
-enum class OperacionFourier(val metodo: MetodoId) { ESPECTRO(MetodoId.SENAL_ESPECTRO), FILTRO(MetodoId.SENAL_FILTRO), DFT(MetodoId.SENAL_DFT) }
+enum class OperacionFourier(val metodo: MetodoId) {
+    ESPECTRO(MetodoId.SENAL_ESPECTRO), FILTRO(MetodoId.SENAL_FILTRO), DFT(MetodoId.SENAL_DFT),
+    // fase 25H
+    FIR(MetodoId.SENAL_FIR), IIR(MetodoId.SENAL_IIR), CONVOLUCION(MetodoId.SENAL_CONVOLUCION), ESPECTROGRAMA(MetodoId.SENAL_ESPECTROGRAMA), ONDICULAS(MetodoId.SENAL_ONDICULAS),
+}
 
 /** De dónde salen las muestras. */
 enum class FuenteSenal { FUNCION, DATOS }
@@ -48,6 +65,8 @@ enum class FuenteSenal { FUNCION, DATOS }
 enum class CampoFourier(@StringRes val nombre: Int) {
     FUNCION(R.string.fo_campo_funcion), T0(R.string.fo_campo_t0), FS(R.string.fo_campo_fs), N(R.string.fo_campo_n), DATOS(R.string.fo_campo_datos),
     FS_DATOS(R.string.fo_campo_fs), F1(R.string.fo_campo_f1), F2(R.string.fo_campo_f2),
+    // fase 25H
+    ORDEN(R.string.fo_campo_orden), RIZADO(R.string.fo_campo_rizado), DATOS2(R.string.fo_campo_datos2), LONGITUD(R.string.fo_campo_longitud), SALTO(R.string.fo_campo_salto), NIVELES(R.string.fo_campo_niveles),
 }
 
 data class EntradaFourier(
@@ -66,6 +85,23 @@ data class EntradaFourier(
     val tipoFiltro: TipoFiltro = TipoFiltro.PASO_BAJO,
     val f1: String = "10",
     val f2: String = "",
+    // fase 25H: FIR e IIR (tipo, orden, familia, rizado), la segunda señal de la convolución, el espectrograma y las ondículas
+    val tipoDigital: TipoFiltroDigital = TipoFiltroDigital.PASO_BAJO,
+    val orden: String = "4",
+    val familiaIir: FamiliaIir = FamiliaIir.BUTTERWORTH,
+    val rizado: String = "1",
+    val datos2: String = "1, 1, 1",
+    val correlacion: Boolean = false,
+    val longitud: String = "64",
+    val salto: String = "16",
+    val ondicula: FamiliaOndicula = FamiliaOndicula.DAUBECHIES4,
+    val niveles: String = "4",
+)
+
+/** Fase 25H: las opciones de las operaciones nuevas, ya leídas. */
+class OpcionesSenal(
+    val tipoDigital: TipoFiltroDigital = TipoFiltroDigital.PASO_BAJO, val orden: Int = 4, val familia: FamiliaIir = FamiliaIir.BUTTERWORTH, val rizado: Double = 1.0,
+    val h: DoubleArray? = null, val correlacion: Boolean = false, val longitud: Int = 64, val salto: Int = 16, val ondicula: FamiliaOndicula = FamiliaOndicula.DAUBECHIES4, val niveles: Int = 4,
 )
 
 data class GraficoFourier(@StringRes val titulo: Int, val escena: PlotScene, val etiqueta: String)
@@ -87,7 +123,7 @@ data class EstadoFourier(val entrada: EntradaFourier = EntradaFourier(), val sal
 /** Lo que se va a calcular, ya leído: las muestras [y] (datos) o la función [f] con [n] muestras. */
 class PlanFourier(
     val operacion: OperacionFourier, val y: DoubleArray?, val f: ((Double) -> Double)?, val n: Int, val t0: Double, val fs: Double,
-    val ventana: Ventana, val tipo: TipoFiltro, val f1: Double, val f2: Double?,
+    val ventana: Ventana, val tipo: TipoFiltro, val f1: Double, val f2: Double?, val opciones: OpcionesSenal = OpcionesSenal(),
 ) {
     /** Las muestras usadas en el último cálculo (para las gráficas). */
     @Volatile var muestras: DoubleArray? = y
@@ -103,8 +139,21 @@ class PlanFourier(
             OperacionFourier.ESPECTRO -> Espectros.calcular(datos, fs, ventana, ctx)
             OperacionFourier.FILTRO -> Filtros.filtrar(datos, fs, tipo, f1, f2, t0, ctx)
             OperacionFourier.DFT -> Espectros.dft(datos, ctx)
+            OperacionFourier.FIR -> r(DisenoFiltros.fir(opciones.tipoDigital, opciones.orden, f1, f2, fs, ventana))
+            OperacionFourier.IIR -> r(DisenoFiltros.iir(opciones.familia, opciones.tipoDigital, opciones.orden, f1, fs, opciones.rizado))
+            OperacionFourier.CONVOLUCION -> r(if (opciones.correlacion) Convolucion.correlacion(datos, opciones.h!!) else Convolucion.convolucion(datos, opciones.h!!))
+            OperacionFourier.ESPECTROGRAMA -> r(Espectrograma.calcular(datos, fs, opciones.longitud, opciones.salto))
+            OperacionFourier.ONDICULAS -> {
+                // la longitud útil: el mayor múltiplo de 2^niveles
+                val m = 1 shl opciones.niveles.coerceIn(1, 20)
+                r(Ondiculas.eliminarRuido(datos.copyOf(datos.size - datos.size % m), opciones.ondicula, opciones.niveles))
+            }
         }
     }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun <V : ConSalidas> r(x: Resultado<V>): Resultado<ConSalidas> = x as Resultado<ConSalidas>
+
 }
 
 /** Lee el formulario de Fourier. */
@@ -182,7 +231,36 @@ object InterpreteFourier {
                 f1 = positivo(CampoFourier.F1, e.f1)
                 if (e.tipoFiltro == TipoFiltro.PASO_BANDA) f2 = positivo(CampoFourier.F2, e.f2)
             }
-            return PlanFourier(e.operacion, y, f, n, t0, fs, e.ventana, e.tipoFiltro, f1, f2) to null
+            // fase 25H
+            fun entero(campo: CampoFourier, texto: String): Int {
+                val v = numero(campo, texto)
+                if (v != kotlin.math.floor(v) || kotlin.math.abs(v) > 1e6) throw FalloCampo(campo, Motivo.NoEsEntero)
+                return v.toInt()
+            }
+            var opciones = OpcionesSenal()
+            when (e.operacion) {
+                OperacionFourier.FIR, OperacionFourier.IIR -> {
+                    f1 = positivo(CampoFourier.F1, e.f1)
+                    if (e.operacion == OperacionFourier.FIR && (e.tipoDigital == TipoFiltroDigital.PASO_BANDA || e.tipoDigital == TipoFiltroDigital.BANDA_ELIMINADA)) f2 = positivo(CampoFourier.F2, e.f2)
+                    val orden = entero(CampoFourier.ORDEN, e.orden)
+                    val rizado = if (e.operacion == OperacionFourier.IIR && e.familiaIir == FamiliaIir.CHEBYSHEV_I) positivo(CampoFourier.RIZADO, e.rizado) else 1.0
+                    opciones = OpcionesSenal(tipoDigital = e.tipoDigital, orden = orden, familia = e.familiaIir, rizado = rizado)
+                }
+                OperacionFourier.CONVOLUCION -> {
+                    if (e.datos2.isBlank()) throw FalloCampo(CampoFourier.DATOS2, Motivo.Falta)
+                    val (v, motivo) = LecturaDatos.vector(e.datos2, interprete)
+                    opciones = OpcionesSenal(h = v ?: throw FalloCampo(CampoFourier.DATOS2, motivo!!), correlacion = e.correlacion)
+                }
+                OperacionFourier.ESPECTROGRAMA -> opciones = OpcionesSenal(longitud = entero(CampoFourier.LONGITUD, e.longitud), salto = entero(CampoFourier.SALTO, e.salto))
+                OperacionFourier.ONDICULAS -> {
+                    val niv = entero(CampoFourier.NIVELES, e.niveles)
+                    if (niv !in 1..15) throw FalloCampo(CampoFourier.NIVELES, Motivo.Texto("entre 1 y 15"))
+                    if (n < (1 shl niv)) throw FalloCampo(CampoFourier.NIVELES, Motivo.Texto("con $n muestras caben como mucho ${31 - Integer.numberOfLeadingZeros(n)} niveles"))
+                    opciones = OpcionesSenal(ondicula = e.ondicula, niveles = niv)
+                }
+                else -> Unit
+            }
+            return PlanFourier(e.operacion, y, f, n, t0, fs, e.ventana, e.tipoFiltro, f1, f2, opciones) to null
         } catch (x: FalloCampo) {
             return null to Fallo(x.campo, x.motivo)
         }
@@ -205,6 +283,11 @@ class FourierViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vi
                 OperacionFourier.ESPECTRO -> e.copy(fuente = FuenteSenal.FUNCION, funcion = "sin(2*pi*5*t) + 0.5*sin(2*pi*12*t)", t0 = "0", fs = "100", n = "200", ventana = Ventana.HANN)
                 OperacionFourier.FILTRO -> e.copy(fuente = FuenteSenal.FUNCION, funcion = "sin(2*pi*5*t) + 0.5*sin(2*pi*30*t)", t0 = "0", fs = "100", n = "200", tipoFiltro = TipoFiltro.PASO_BAJO, f1 = "10", f2 = "")
                 OperacionFourier.DFT -> e.copy(fuente = FuenteSenal.DATOS, datos = "1, 2, 3, 4", fsDatos = "1")
+                OperacionFourier.FIR -> e.copy(fuente = FuenteSenal.FUNCION, funcion = "sin(2*pi*5*t) + 0.5*sin(2*pi*40*t)", t0 = "0", fs = "200", n = "400", tipoDigital = TipoFiltroDigital.PASO_BAJO, orden = "40", f1 = "15", ventana = Ventana.HAMMING)
+                OperacionFourier.IIR -> e.copy(fuente = FuenteSenal.FUNCION, funcion = "sin(2*pi*5*t) + 0.5*sin(2*pi*40*t)", t0 = "0", fs = "200", n = "400", tipoDigital = TipoFiltroDigital.PASO_BAJO, orden = "4", f1 = "15", familiaIir = FamiliaIir.BUTTERWORTH)
+                OperacionFourier.CONVOLUCION -> e.copy(fuente = FuenteSenal.DATOS, datos = "1, 2, 3", fsDatos = "1", datos2 = "0, 1, 0.5", correlacion = false)
+                OperacionFourier.ESPECTROGRAMA -> e.copy(fuente = FuenteSenal.FUNCION, funcion = "sin(2*pi*(10*t + 20*t^2))", t0 = "0", fs = "200", n = "800", longitud = "64", salto = "16")
+                OperacionFourier.ONDICULAS -> e.copy(fuente = FuenteSenal.FUNCION, funcion = "sin(2*pi*t) + 0.15*sin(2*pi*90*t)", t0 = "0", fs = "256", n = "512", ondicula = FamiliaOndicula.DAUBECHIES4, niveles = "5")
             },
         )
     }
@@ -263,6 +346,23 @@ class FourierViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vi
             }
             is TransformadaDiscreta -> listOfNotNull(
                 GraficosSenal.moduloDft(v.re, v.im)?.let { GraficoFourier(R.string.fo_grafica_dft, it, "fo_grafica_dft") },
+            ) to emptyList()
+            // fase 25H
+            is FiltroDigital -> {
+                val (f, db, fase) = v.bode(plan.fs)
+                val cortes = listOfNotNull(plan.f1, plan.f2)
+                listOfNotNull(
+                    GraficoFourier(R.string.fo_grafica_bode_mag, GraficosBode.magnitud(f, db, cortes = cortes), "fo_grafica_bode_mag"),
+                    GraficoFourier(R.string.fo_grafica_bode_fase, GraficosBode.fase(f, fase, cortes), "fo_grafica_bode_fase"),
+                    GraficoFourier(R.string.fo_grafica_polos_ceros, GraficosFiltros.polosCeros(v), "fo_grafica_polos_ceros"),
+                    GraficosSenal.senal(plan.t0, plan.fs, y, v.aplicar(y))?.let { GraficoFourier(R.string.fo_grafica_filtrada, it, "fo_grafica_filtrada") },
+                ) to emptyList()
+            }
+            is ResultadoConvolucion -> listOf(GraficoFourier(R.string.fo_grafica_convolucion, GraficosFiltros.secuencia(v.retardos, v.valores, if (plan.opciones.correlacion) "r[k]" else "(x∗h)[k]"), "fo_grafica_convolucion")) to emptyList()
+            is ResultadoEspectrograma -> listOf(GraficoFourier(R.string.fo_grafica_espectrograma, GraficosFiltros.espectrograma(v), "fo_grafica_espectrograma")) to emptyList()
+            is TransformadaOndiculas -> listOfNotNull(
+                GraficosSenal.senal(plan.t0, plan.fs, y.copyOf(v.reconstruida.size), v.reconstruida)?.let { GraficoFourier(R.string.fo_grafica_sin_ruido, it, "fo_grafica_sin_ruido") },
+                GraficoFourier(R.string.fo_grafica_coeficientes, GraficosFiltros.coeficientes(v), "fo_grafica_coeficientes"),
             ) to emptyList()
             else -> emptyList<GraficoFourier>() to emptyList()
         }

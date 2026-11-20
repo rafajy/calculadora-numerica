@@ -97,12 +97,29 @@ internal fun OperacionFourier.nombreRes(): Int = when (this) {
     OperacionFourier.ESPECTRO -> R.string.fo_op_espectro
     OperacionFourier.FILTRO -> R.string.fo_op_filtro
     OperacionFourier.DFT -> R.string.fo_op_dft
+    OperacionFourier.FIR -> R.string.fo_op_fir
+    OperacionFourier.IIR -> R.string.fo_op_iir
+    OperacionFourier.CONVOLUCION -> R.string.fo_op_convolucion
+    OperacionFourier.ESPECTROGRAMA -> R.string.fo_op_espectrograma
+    OperacionFourier.ONDICULAS -> R.string.fo_op_ondiculas
+}
+
+internal fun es.rafael.calcnumerica.core.signal.TipoFiltroDigital.nombreRes(): Int = when (this) {
+    es.rafael.calcnumerica.core.signal.TipoFiltroDigital.PASO_BAJO -> R.string.fo_filtro_bajo
+    es.rafael.calcnumerica.core.signal.TipoFiltroDigital.PASO_ALTO -> R.string.fo_filtro_alto
+    es.rafael.calcnumerica.core.signal.TipoFiltroDigital.PASO_BANDA -> R.string.fo_filtro_banda
+    es.rafael.calcnumerica.core.signal.TipoFiltroDigital.BANDA_ELIMINADA -> R.string.fo_filtro_eliminada
 }
 
 private fun OperacionFourier.ayudaRes(): Int = when (this) {
     OperacionFourier.ESPECTRO -> R.string.fo_ayuda_espectro
     OperacionFourier.FILTRO -> R.string.fo_ayuda_filtro
     OperacionFourier.DFT -> R.string.fo_ayuda_dft
+    OperacionFourier.FIR -> R.string.fo_ayuda_fir
+    OperacionFourier.IIR -> R.string.fo_ayuda_iir
+    OperacionFourier.CONVOLUCION -> R.string.fo_ayuda_convolucion
+    OperacionFourier.ESPECTROGRAMA -> R.string.fo_ayuda_espectrograma
+    OperacionFourier.ONDICULAS -> R.string.fo_ayuda_ondiculas
 }
 
 internal fun Ventana.nombreRes(): Int = when (this) {
@@ -193,6 +210,33 @@ fun FourierContenido(
                     }
                 }
                 OperacionFourier.DFT -> Unit
+                // fase 25H
+                OperacionFourier.FIR, OperacionFourier.IIR -> {
+                    val tipos = if (e.operacion == OperacionFourier.FIR) es.rafael.calcnumerica.core.signal.TipoFiltroDigital.entries.toList()
+                    else listOf(es.rafael.calcnumerica.core.signal.TipoFiltroDigital.PASO_BAJO, es.rafael.calcnumerica.core.signal.TipoFiltroDigital.PASO_ALTO)
+                    chips(tipos, e.tipoDigital, "fo_tipo_digital", { it.nombreRes() }, { it.name.lowercase() }) { onEntrada(e.copy(tipoDigital = it)) }
+                    if (e.operacion == OperacionFourier.FIR) chips(Ventana.entries, e.ventana, "fo_ventana", { it.nombreRes() }, { it.name.lowercase() }) { onEntrada(e.copy(ventana = it)) }
+                    else chips(es.rafael.calcnumerica.core.signal.FamiliaIir.entries, e.familiaIir, "fo_familia", { if (it == es.rafael.calcnumerica.core.signal.FamiliaIir.BUTTERWORTH) R.string.fo_butterworth else R.string.fo_chebyshev }, { it.name.lowercase() }) { onEntrada(e.copy(familiaIir = it)) }
+                    val banda = e.operacion == OperacionFourier.FIR && (e.tipoDigital == es.rafael.calcnumerica.core.signal.TipoFiltroDigital.PASO_BANDA || e.tipoDigital == es.rafael.calcnumerica.core.signal.TipoFiltroDigital.BANDA_ELIMINADA)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        campo(R.string.fo_orden, e.orden, "fo_orden", CampoFourier.ORDEN, Modifier.weight(1f)) { onEntrada(e.copy(orden = it)) }
+                        campo(if (banda) R.string.fo_f1_banda else R.string.fo_f1, e.f1, "fo_f1", CampoFourier.F1, Modifier.weight(1f)) { onEntrada(e.copy(f1 = it)) }
+                        if (banda) campo(R.string.fo_f2, e.f2, "fo_f2", CampoFourier.F2, Modifier.weight(1f)) { onEntrada(e.copy(f2 = it)) }
+                        if (e.operacion == OperacionFourier.IIR && e.familiaIir == es.rafael.calcnumerica.core.signal.FamiliaIir.CHEBYSHEV_I) campo(R.string.fo_rizado, e.rizado, "fo_rizado", CampoFourier.RIZADO, Modifier.weight(1f)) { onEntrada(e.copy(rizado = it)) }
+                    }
+                }
+                OperacionFourier.CONVOLUCION -> {
+                    campo(R.string.fo_datos2, e.datos2, "fo_datos2", CampoFourier.DATOS2, ayuda = R.string.fo_datos2_ayuda) { onEntrada(e.copy(datos2 = it)) }
+                    chips(listOf(false, true), e.correlacion, "fo_conv", { if (it) R.string.fo_correlacion else R.string.fo_convolucion }, { if (it) "correlacion" else "convolucion" }) { onEntrada(e.copy(correlacion = it)) }
+                }
+                OperacionFourier.ESPECTROGRAMA -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    campo(R.string.fo_longitud, e.longitud, "fo_longitud", CampoFourier.LONGITUD, Modifier.weight(1f)) { onEntrada(e.copy(longitud = it)) }
+                    campo(R.string.fo_salto, e.salto, "fo_salto", CampoFourier.SALTO, Modifier.weight(1f)) { onEntrada(e.copy(salto = it)) }
+                }
+                OperacionFourier.ONDICULAS -> {
+                    chips(es.rafael.calcnumerica.core.signal.FamiliaOndicula.entries, e.ondicula, "fo_ondicula", { if (it == es.rafael.calcnumerica.core.signal.FamiliaOndicula.HAAR) R.string.fo_haar else R.string.fo_daubechies }, { it.name.lowercase() }) { onEntrada(e.copy(ondicula = it)) }
+                    campo(R.string.fo_niveles, e.niveles, "fo_niveles", CampoFourier.NIVELES) { onEntrada(e.copy(niveles = it)) }
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("fo_calcular")) { Text(stringResource(R.string.cabecera_calcular), maxLines = 1) }
@@ -229,6 +273,10 @@ private fun Resultados(s: SalidaFourier.Terminada, guardar: AccionGuardar?) {
             if (en.fuente == FuenteSenal.FUNCION) CampoFourier.N.nombre to en.n else null,
             if (en.operacion == OperacionFourier.ESPECTRO) R.string.fo_campo_ventana to t(en.ventana.nombreRes()) else null,
             if (en.operacion == OperacionFourier.FILTRO) R.string.fo_campo_filtro to t(en.tipoFiltro.nombreRes()) + " " + en.f1 + (if (en.tipoFiltro == TipoFiltro.PASO_BANDA) "–" + en.f2 else "") else null,
+            if (en.operacion == OperacionFourier.FIR || en.operacion == OperacionFourier.IIR) R.string.fo_campo_filtro to t(en.tipoDigital.nombreRes()) + ", " + en.orden + ", " + en.f1 + (if (en.f2.isNotBlank()) "–" + en.f2 else "") else null,
+            if (en.operacion == OperacionFourier.CONVOLUCION) CampoFourier.DATOS2.nombre to en.datos2 else null,
+            if (en.operacion == OperacionFourier.ESPECTROGRAMA) CampoFourier.LONGITUD.nombre to en.longitud + " / " + en.salto else null,
+            if (en.operacion == OperacionFourier.ONDICULAS) CampoFourier.NIVELES.nombre to en.niveles else null,
         )
     }.orEmpty()
     ResultadoCard(s.resultado, s.duracionMs, sufijo = "_fo", guardar = guardar, resumirVectores = true, informe = DatosInforme(R.string.mod_fourier, entradas, s.graficos.map { it.titulo to it.escena }))
@@ -242,6 +290,14 @@ private fun Resultados(s: SalidaFourier.Terminada, guardar: AccionGuardar?) {
                 TablaTraza(Traza(listOf("f", "amplitud", "fase"), s.picos.map { doubleArrayOf(it.f, it.amplitud, it.fase) }), Modifier.testTag("fo_tabla_picos"), primeraEntera = false, exportar = null)
             }
         }
+        is es.rafael.calcnumerica.core.signal.FiltroDigital -> Text(
+            stringResource(if (v.estable) R.string.fo_filtro_estable else R.string.fo_filtro_inestable, v.b.size, v.a.size - 1),
+            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("fo_resumen_filtro"),
+        )
+        is es.rafael.calcnumerica.core.signal.TransformadaOndiculas -> Text(
+            stringResource(R.string.fo_resumen_ondiculas, (v.sigma ?: 0.0).aTexto(), (v.umbral ?: 0.0).aTexto()),
+            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("fo_resumen_ondiculas"),
+        )
         is SenalFiltrada -> SeccionResultado(stringResource(R.string.fo_seccion_resumen)) {
             Text(stringResource(R.string.fo_energia, (100 * v.energiaRetenida).aTexto()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("fo_energia"))
         }

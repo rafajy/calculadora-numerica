@@ -38,6 +38,12 @@ class FormulariosTest {
         Formularios.ORBITAL to es.rafael.calcnumerica.nativa.ui.fisica.EntradaOrbital(), // fase 23F
         Formularios.CIRCUITOS to es.rafael.calcnumerica.nativa.ui.fisica.EntradaCircuitos(), // fase 24A
         Formularios.CALOR_FISICO to es.rafael.calcnumerica.nativa.ui.fisica.EntradaCalor(), // fase 24B
+        Formularios.VECTORIAL to es.rafael.calcnumerica.nativa.ui.vectorial.EntradaVectorial(), // fase 25B
+        Formularios.COMPLEJA to es.rafael.calcnumerica.nativa.ui.compleja.EntradaCompleja(), // fase 25C
+        Formularios.QUE_NUMERO to es.rafael.calcnumerica.nativa.ui.quenumero.EntradaQueNumero(), // fase 25D
+        Formularios.GRAFOS to es.rafael.calcnumerica.nativa.ui.grafos.EntradaGrafo(), // fase 25E
+        Formularios.RETARDOS to es.rafael.calcnumerica.nativa.ui.retardos.EntradaRetardo(), // fase 25F
+        Formularios.CAOS to es.rafael.calcnumerica.nativa.ui.caos.EntradaCaos(), // fase 25G
         Formularios.CRECIMIENTO to es.rafael.calcnumerica.nativa.ui.bio.EntradaCrecimiento(), // fase 24C
         Formularios.ECOLOGIA to es.rafael.calcnumerica.nativa.ui.bio.EntradaEcologia(), // fase 24E
         Formularios.EPIDEMIAS to es.rafael.calcnumerica.nativa.ui.bio.EntradaEpidemia(), // fase 24F

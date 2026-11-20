@@ -111,6 +111,8 @@ class AccionesCalculadora(
     val onAyuda: () -> Unit = {},
     /** Fase 19G: «Comprobar con Monte Carlo» bajo un resultado con incertidumbre. */
     val onMonteCarlo: () -> Unit = {},
+    /** Fase 25D: «¿Qué número es?» bajo un resultado real (abre el módulo con Ans). */
+    val onQueNumero: (() -> Unit)? = null,
 ) {
     companion object {
         val Vacias = AccionesCalculadora()
@@ -123,6 +125,7 @@ fun CalculadoraScreen(
     onModulos: () -> Unit,
     onAjustes: () -> Unit = {},
     onAyuda: () -> Unit = {},
+    onQueNumero: (() -> Unit)? = null,
     viewModel: CalculadoraViewModel = viewModelConSesion { CalculadoraViewModel(it) },
 ) {
     val estado by viewModel.estado.collectAsState()
@@ -153,6 +156,7 @@ fun CalculadoraScreen(
             onQuitarReciente = viewModel::quitarReciente,
             onAjustes = onAjustes,
             onAyuda = onAyuda,
+            onQueNumero = onQueNumero,
         ),
         recientesPedidos = viewModel.recientesPedidos.collectAsState().value,
         onRecientesAbiertos = viewModel::recientesAbiertos,
@@ -373,7 +377,7 @@ private fun ZonaSalida(estado: EstadoCalculadora, acciones: AccionesCalculadora,
         }
         when (estado.modo) {
             ModoCalculadora.SIMPLE -> estado.salidaSimple?.let {
-                SalidaSimple(it, estado.estimacionSimple, estado.notaSimple, acciones.guardar != null, onGuardar)
+                SalidaSimple(it, estado.estimacionSimple, estado.notaSimple, acciones.guardar != null, onGuardar, acciones.onQueNumero)
                 if (it is Valor.Incierto) DetalleIncertidumbre(it, estado.monteCarloEnCurso, estado.errorMonteCarlo, acciones.onMonteCarlo.takeIf { estado.textoSimple != null })
             }
             ModoCalculadora.HISTORIAL -> for (entrada in estado.historial) EntradaVista(entrada, acciones.onInsertarSesion, onGuardar)
@@ -383,7 +387,7 @@ private fun ZonaSalida(estado: EstadoCalculadora, acciones: AccionesCalculadora,
 }
 
 @Composable
-private fun SalidaSimple(valor: Valor, estimacion: Estimacion?, nota: NotaResultado?, puedeGuardar: Boolean, onGuardar: (Valor) -> Unit) {
+private fun SalidaSimple(valor: Valor, estimacion: Estimacion?, nota: NotaResultado?, puedeGuardar: Boolean, onGuardar: (Valor) -> Unit, onQueNumero: (() -> Unit)? = null) {
     Column(Modifier.fillMaxWidth().padding(end = 4.dp), horizontalAlignment = androidx.compose.ui.Alignment.End) {
         Text(
             valor.comoTexto(),
@@ -398,6 +402,9 @@ private fun SalidaSimple(valor: Valor, estimacion: Estimacion?, nota: NotaResult
         nota?.let { TextoNota(it, EstiloNumerico, "salida") }
         if (puedeGuardar && valor !is Valor.FuncionDefinida) {
             TextButton(onClick = { onGuardar(valor) }, modifier = Modifier.testTag("boton_guardar_salida")) { Text(stringResource(R.string.guardar_boton)) }
+        }
+        if (onQueNumero != null && valor is Valor.Escalar && valor.valor.isFinite()) {
+            TextButton(onClick = onQueNumero, modifier = Modifier.testTag("boton_que_numero")) { Text(stringResource(R.string.qn_desde_calculadora)) }
         }
     }
 }

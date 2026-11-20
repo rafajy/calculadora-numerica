@@ -437,3 +437,76 @@ internal fun EntradaMatrices.paraInforme(t: (Int) -> String): List<Pair<Int, Str
         si(ParametroId.TIPO_NORMA in usa, R.string.mt_norma, t(when (norma) { TipoNorma.UNO -> R.string.mt_norma_1; TipoNorma.DOS -> R.string.mt_norma_2; TipoNorma.INFINITO -> R.string.mt_norma_inf; TipoNorma.FROBENIUS -> R.string.mt_norma_fro })),
     )
 }
+
+/** Fase 25B. */
+internal fun es.rafael.calcnumerica.nativa.ui.vectorial.EntradaVectorial.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val op = operacion
+    val vars = coordenadas.variables(op.dimensionRegion)
+    return listOfNotNull(
+        R.string.cv_operacion to t(op.nombre),
+        si(op.usaFuncion, R.string.cv_funcion, funcion), si(op.usaCampo, R.string.cv_campo, campo), si(op.usaPunto, R.string.cv_punto, punto),
+        si(op.usaCurva, R.string.cv_curva, "$curva; t: $tA … $tB"), si(op.usaSuperficie, R.string.cv_superficie, "$superficie; u: $uA … $uB; v: $vA … $vB"),
+        si(op.usaRegion, R.string.mu_limites, vars.indices.joinToString("; ") { "${vars[it]}: ${limites[it].first} … ${limites[it].second}" }),
+        si(op.usaCaja, R.string.cv_caja_min, cajaMin), si(op.usaCaja, R.string.cv_caja_max, cajaMax),
+    )
+}
+
+/** Fase 25C. */
+internal fun es.rafael.calcnumerica.nativa.ui.compleja.EntradaCompleja.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val op = operacion
+    val contorno = when (tipo) {
+        es.rafael.calcnumerica.nativa.ui.compleja.TipoContorno.CIRCULO -> "|z − ($centro)| = $radio"
+        es.rafael.calcnumerica.nativa.ui.compleja.TipoContorno.RECTANGULO -> "[$x0, $x1] × [$y0, $y1]"
+        es.rafael.calcnumerica.nativa.ui.compleja.TipoContorno.PARAMETRICO -> "$curva; t: $tA … $tB"
+    }
+    return listOfNotNull(
+        R.string.cv_operacion to t(op.nombre), R.string.vc_funcion to funcion,
+        si(op.usaContorno, R.string.vc_contorno, contorno), si(op == es.rafael.calcnumerica.nativa.ui.compleja.OperacionCompleja.RESIDUO, R.string.vc_punto, punto),
+        si(op == es.rafael.calcnumerica.nativa.ui.compleja.OperacionCompleja.INTEGRAL_REAL, R.string.vc_r, r),
+    )
+}
+
+/** Fase 25D. */
+internal fun es.rafael.calcnumerica.nativa.ui.quenumero.EntradaQueNumero.paraInforme(@Suppress("UNUSED_PARAMETER") t: (Int) -> String): List<Pair<Int, String>> =
+    listOfNotNull(R.string.qn_numero to numero, si(cifras.isNotBlank(), R.string.qn_cifras, cifras))
+
+/** Fase 25E. */
+internal fun es.rafael.calcnumerica.nativa.ui.grafos.EntradaGrafo.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val op = operacion
+    return if (op.esMarkov) listOfNotNull(
+        R.string.cv_operacion to t(op.nombre), R.string.gr_matriz to matriz.lines().joinToString("; "),
+        si(op == es.rafael.calcnumerica.nativa.ui.grafos.OperacionGrafo.MARKOV_PASOS, R.string.gr_inicial, inicial),
+        si(op == es.rafael.calcnumerica.nativa.ui.grafos.OperacionGrafo.MARKOV_PASOS, R.string.gr_pasos, pasos),
+    ) else listOfNotNull(
+        R.string.cv_operacion to t(op.nombre), R.string.gr_aristas to aristas.lines().joinToString("; "),
+        R.string.gr_tipo to t(if (dirigido) R.string.gr_dirigido else R.string.gr_no_dirigido),
+        si(op.usaOrigen, R.string.gr_origen, origen), si(op.usaDestino, R.string.gr_destino, destino),
+    )
+}
+
+/** Fase 25F. */
+internal fun es.rafael.calcnumerica.nativa.ui.retardos.EntradaRetardo.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val op = operacion
+    return listOfNotNull(
+        R.string.cv_operacion to t(op.nombre), R.string.re_estados to estados, R.string.re_deriva to deriva,
+        si(op.estocastica, R.string.re_difusion, difusion), si(op.estocastica, R.string.re_x0, x0),
+        si(!op.estocastica, R.string.re_retardos, retardos), si(!op.estocastica, R.string.re_historia, historia),
+        R.string.re_t0 to t0, R.string.re_t1 to t1,
+        si(op.estocastica && op != es.rafael.calcnumerica.nativa.ui.retardos.OperacionRetardo.ORDENES, R.string.re_pasos, pasos),
+        si(op.estocastica, R.string.re_trayectorias, trayectorias), si(op.estocastica, R.string.re_semilla, semilla),
+    )
+}
+
+/** Fase 25G. */
+internal fun es.rafael.calcnumerica.nativa.ui.caos.EntradaCaos.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val op = operacion
+    return listOfNotNull(
+        R.string.cv_operacion to t(op.nombre),
+        si(op.usaEdo, R.string.ca2_estados, estados), si(op.usaEdo, R.string.ca2_ecuaciones, ecuaciones), si(op.usaEdo, R.string.ca2_inicial, inicial),
+        si(op.usaEdo, R.string.ca2_paso, paso), si(op == es.rafael.calcnumerica.nativa.ui.caos.OperacionCaos.LYAPUNOV, R.string.ca2_transitorio, transitorio), si(op.usaEdo, R.string.ca2_tiempo, tiempo),
+        si(op == es.rafael.calcnumerica.nativa.ui.caos.OperacionCaos.POINCARE, R.string.ca2_plano, "$plano = $valorPlano"),
+        si(op == es.rafael.calcnumerica.nativa.ui.caos.OperacionCaos.HENON, R.string.ca2_a, a), si(op == es.rafael.calcnumerica.nativa.ui.caos.OperacionCaos.HENON, R.string.ca2_b, b), si(op == es.rafael.calcnumerica.nativa.ui.caos.OperacionCaos.HENON, R.string.ca2_iteraciones, iteraciones),
+        si(op.usaVentana, R.string.ca2_ventana, "[$x0, $x1] × [$y0, $y1]"), si(op.usaVentana, R.string.ca2_resolucion, resolucion),
+        si(op == es.rafael.calcnumerica.nativa.ui.caos.OperacionCaos.JULIA, R.string.ca2_c, c), si(op == es.rafael.calcnumerica.nativa.ui.caos.OperacionCaos.NEWTON, R.string.ca2_polinomio, polinomio),
+    )
+}

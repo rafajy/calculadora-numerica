@@ -227,6 +227,10 @@ object FuncionesLenguaje {
         f("cumsum", GrupoFuncion.VECTORES, "cumsum(v)", R.string.fn_cumsum, "cumsum([1, 2, 3, 4])", "[1, 3, 6, 10]"),
         f("diff", GrupoFuncion.VECTORES, "diff(v)", R.string.fn_diff, "diff([1, 4, 9, 16])", "[3, 5, 7]"),
         f("trapz", GrupoFuncion.VECTORES, "trapz(y) · trapz(x, y)", R.string.fn_trapz, "trapz([0, 1, 2], [0, 1, 4])", "3"),
+        // fase 25A: rangos y operaciones con cada elemento
+        f("range", GrupoFuncion.VECTORES, "a:b · a:h:b · range(a, b, h)", R.string.fn_range, "0:0.1:0.3", "[0, 0,1, 0,2, 0,3]"),
+        f("map", GrupoFuncion.VECTORES, "map(expr, k, v)", R.string.fn_map, "map(k^2, k, 1:4)", "[1, 4, 9, 16]"),
+        f("filter", GrupoFuncion.VECTORES, "filter(cond, k, v)", R.string.fn_filter, "filter(k > 2, k, 1:5)", "[3, 4, 5]"),
         // fase 19F: números aleatorios (los ejemplos fijan la semilla: dan siempre lo mismo)
         f("rand", GrupoFuncion.ALEATORIOS, "rand() · rand(n)", R.string.fn_rand, "seed(7); rand()", "0,3898297483912715"),
         f("randn", GrupoFuncion.ALEATORIOS, "randn() · randn(μ, σ)", R.string.fn_randn, "seed(7); randn(10, 2)", "9,916516953237096"),

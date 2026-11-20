@@ -4,6 +4,8 @@ internal enum class T {
     NUMERO, IDENT, MAS, MENOS, POR, DIV, POT, FACT, PORC, LPAR, RPAR, LCOR, RCOR, COMA, PUNTOCOMA, IGUAL, UNIDAD, FLECHA, MASMENOS,
     // fase 21A: comparaciones
     MENOR, MENOR_IGUAL, MAYOR, MAYOR_IGUAL, IGUAL_IGUAL, DISTINTO,
+    // fase 25A: operadores elemento a elemento (.*  ./  .^) y rangos (:)
+    EPOR, EDIV, EPOT, DOSPUNTOS,
     FIN,
 }
 
@@ -77,6 +79,17 @@ internal object Lexer {
                     }
                     i += if (doble) 2 else 1
                     tokens.add(Token(tipo, texto.substring(inicio, i), inicio, espacio))
+                }
+                // fase 25A: «.*», «./» y «.^» (elemento a elemento); un número como «2.» ya se ha leído antes
+                c == '.' && i + 1 < n && texto[i + 1] in "*×/÷^" -> {
+                    val tipo = when (texto[i + 1]) { '*', '×' -> T.EPOR; '/', '÷' -> T.EDIV; else -> T.EPOT }
+                    i += 2
+                    tokens.add(Token(tipo, texto.substring(inicio, i), inicio, espacio))
+                }
+                c == ':' -> {
+                    if (i + 1 < n && texto[i + 1] == '=') errorSintaxis(inicio, "carácter no reconocido «:=» (para asignar usa «=»)")
+                    i++
+                    tokens.add(Token(T.DOSPUNTOS, ":", inicio, espacio))
                 }
                 c.isLetter() || c == '_' -> {
                     i++

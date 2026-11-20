@@ -12,7 +12,13 @@ import kotlin.math.floor
  * reales compilables (no valen en gráficos ni en métodos).
  */
 internal object FuncionesVectores {
-    val NOMBRES: Set<String> = linkedSetOf("dot", "cross", "norm", "angle", "proj", "linspace", "cumsum", "diff", "trapz")
+    val NOMBRES: Set<String> = linkedSetOf("dot", "cross", "norm", "angle", "proj", "linspace", "cumsum", "diff", "trapz", "range", "map", "filter")
+
+    /** Fase 25A: como mucho tantos elementos en un rango. */
+    const val MAX_RANGO = 100_000
+
+    /** Exceso relativo (frente al largo) por debajo del cual el último paso llega al final: 8ε, como en las abscisas de la 19C. */
+    private const val TOLERANCIA_PASO = 8 * 2.220446049250313e-16
 
     /** Como mucho, los puntos de `linspace`. */
     const val MAX_PUNTOS = 1_000_000
@@ -57,6 +63,15 @@ internal object FuncionesVectores {
             if (n > MAX_PUNTOS) falla(p, "«linspace»: como mucho $MAX_PUNTOS puntos")
             resultado(Vectores.linspace(ini, fin, n.toInt()), p)
         }
+        // fase 25A: range(a, b[, h]) = a:b o a:h:b, con las abscisas exactas de la 19C (a + k·h en decimal, redondeado una vez)
+        m["range"] = Funcion("range", 2, 3) { a, p, _ ->
+            val ini = numero("range", "el inicio", a[0], p)
+            val fin = numero("range", "el final", a[1], p)
+            val h = if (a.size == 3) numero("range", "el paso", a[2], p) else 1.0
+            resultado(rango(ini, fin, h, p), p)
+        }
+        // fase 25A: map(expr, k, v) y filter(cond, k, v) los evalúa el Evaluador (el 2.º argumento es el NOMBRE del índice)
+        for (n in listOf("map", "filter")) m[n] = Funcion(n, 3, 3) { _, p, _ -> falla(p, "«$n»: el 2.º argumento es el NOMBRE del elemento, como en $n(k^2, k, [1, 2, 3])") }
         m["cumsum"] = Funcion("cumsum", 1, 1) { a, p, _ -> resultado(Vectores.sumaAcumulada(vector("cumsum", a[0], p)), p) }
         m["diff"] = Funcion("diff", 1, 1) { a, p, _ ->
             val v = vector("diff", a[0], p)
@@ -94,6 +109,27 @@ internal object FuncionesVectores {
         if (aj.modoAngulo == ModoAngulo.RADIANES) return Valor.Escalar(a.radianes, exacto)
         val grados = ExactoOps.aGrados(exacto)
         return if (grados != null) Valor.Escalar(ExactoOps.valor(grados), grados) else Valor.Escalar(a.radianes * GRADOS_POR_RADIAN)
+    }
+
+    /** Las abscisas de un rango: de [ini] hacia [fin] con paso [h]; el final entra si b − a es múltiplo de h (en decimal, salvo 8ε). */
+    fun rango(ini: Double, fin: Double, h: Double, p: Int): DoubleArray {
+        if (!ini.isFinite() || !fin.isFinite() || !h.isFinite()) falla(p, "«range»: el inicio, el final y el paso deben ser finitos")
+        if (h == 0.0) falla(p, "«range»: el paso no puede ser 0")
+        if (ini == fin) return doubleArrayOf(ini)
+        if ((h > 0) != (fin > ini)) falla(p, "«range»: el paso debe ir del inicio hacia el final (${if (fin > ini) "positivo" else "negativo"})")
+        val da = java.math.BigDecimal(ini.toString())
+        val db = java.math.BigDecimal(fin.toString())
+        val dh = java.math.BigDecimal(h.toString())
+        val largo = db.subtract(da)
+        var pasos = largo.divideToIntegralValue(dh)
+        var llega = largo.compareTo(dh.multiply(pasos)) == 0
+        if (!llega) {
+            val siguiente = pasos.add(java.math.BigDecimal.ONE)
+            if (dh.multiply(siguiente).subtract(largo).abs() <= largo.abs().multiply(java.math.BigDecimal(TOLERANCIA_PASO))) { pasos = siguiente; llega = true }
+        }
+        if (pasos >= java.math.BigDecimal(MAX_RANGO)) falla(p, "un rango tiene como mucho $MAX_RANGO elementos")
+        val n = pasos.toInt() + 1
+        return DoubleArray(n) { k -> if (llega && k == n - 1) fin else da.add(dh.multiply(java.math.BigDecimal(k))).toDouble() }
     }
 
     private fun resultado(x: DoubleArray, p: Int): Valor = Valor.Vector(DoubleArray(x.size) { Mat.finito(x[it], p) })

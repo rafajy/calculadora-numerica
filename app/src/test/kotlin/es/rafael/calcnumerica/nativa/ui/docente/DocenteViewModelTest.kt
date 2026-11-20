@@ -62,7 +62,7 @@ class DocenteViewModelTest {
         val nombre: (MetodoId) -> String = { nombres[it] ?: it.name }
         assertEquals(listOf(Area.ROOTS to listOf(MetodoId.BISECCION)), fichasFiltradas(fichas, "BISECCION", nombre))
         val newton = fichasFiltradas(fichas, "newton", nombre)
-        assertEquals(listOf(Area.ROOTS, Area.NONLINEAR, Area.OPT, Area.INTERP), newton.map { it.first }) // también la interpolación de Newton
+        assertEquals(listOf(Area.ROOTS, Area.NONLINEAR, Area.OPT, Area.INTERP, Area.CHAOS), newton.map { it.first }) // también la interpolación de Newton y sus cuencas (25G)
         assertTrue(MetodoId.NEWTON in newton[0].second && MetodoId.NOLINEAL_NEWTON in newton[1].second)
         assertTrue(fichasFiltradas(fichas, "nada que coincida", nombre).isEmpty())
         // sin búsqueda están todas, cada una en su área y en el orden del catálogo

@@ -1081,4 +1081,105 @@ class CoreEnDispositivoTest {
         val t = (es.rafael.calcnumerica.core.bio.Tejido.simular(es.rafael.calcnumerica.core.bio.ParametrosTejido(filas = 30, columnas = 30, barridos = 20, fraccionB = 0.3, muerte = doubleArrayOf(0.05, 0.05))) as Resultado.Exito).valor
         for (k in t.area.indices) assertEquals(t.area[0] + t.nacimientos[k] - t.muertes[k], t.area[k])
     }
+    @Test
+    fun elCalculoVectorialYElLenguajeElementoAElementoDanLoMismoEnArt() {
+        // fase 25A: 0:0.1:0.3 acaba en 0,3 exacto y (1:5).^2
+        val i = es.rafael.calcnumerica.core.expr.Interprete()
+        val r = ((i.ejecutar("0:0.1:0.3") as Resultado.Exito).valor as es.rafael.calcnumerica.core.common.Valor.Vector)
+        assertEquals(0.3, r[3], 0.0)
+        val c = ((i.ejecutar("(1:5).^2") as Resultado.Exito).valor as es.rafael.calcnumerica.core.common.Valor.Vector)
+        assertEquals(25.0, c[4], 0.0)
+        // fase 25B: longitud 2π, área de la esfera 4π y Gauss con (x, y, z)
+        val V = es.rafael.calcnumerica.core.multi.CalculoVectorial
+        val circulo = { t: Double -> doubleArrayOf(kotlin.math.cos(t), kotlin.math.sin(t)) }
+        assertCercano(2 * Math.PI, (V.longitud(circulo, 0.0, 2 * Math.PI) as Resultado.Exito).valor.valor, tolRel = 1e-10)
+        val esfera = { u: Double, v: Double -> doubleArrayOf(kotlin.math.sin(u) * kotlin.math.cos(v), kotlin.math.sin(u) * kotlin.math.sin(v), kotlin.math.cos(u)) }
+        assertCercano(4 * Math.PI, (V.area(esfera, 0.0, Math.PI, 0.0, 2 * Math.PI) as Resultado.Exito).valor.valor, tolRel = 1e-10)
+        val bola = listOf(
+            es.rafael.calcnumerica.core.multi.Limite({ _ -> 0.0 }, { _ -> 2 * Math.PI }), es.rafael.calcnumerica.core.multi.Limite({ _ -> 0.0 }, { _ -> Math.PI }),
+            es.rafael.calcnumerica.core.multi.Limite({ _ -> 0.0 }, { _ -> 1.0 }),
+        )
+        val g = (V.gauss(es.rafael.calcnumerica.core.deriv.CampoVectorial { x -> x.copyOf() }, esfera, 0.0, Math.PI, 0.0, 2 * Math.PI, bola, es.rafael.calcnumerica.core.multi.Coordenadas.ESFERICAS) as Resultado.Exito)
+        assertTrue(g.comprobacion!!.superada)
+        assertCercano(4 * Math.PI, g.valor.interior, tolRel = 1e-9)
+    }
+    @Test
+    fun laVariableComplejaDaLoMismoEnArt() {
+        // fase 25C: residuo de 1/(z² + 1) en i = −i/2, el cero de z⁵ + 3z + 1 en |z| < 1 y ∫ dx/(1 + x²) = π por residuos
+        val f = es.rafael.calcnumerica.core.complex.FuncionDeZ { x, y ->
+            val br = x * x - y * y + 1; val bi = 2 * x * y; val d = br * br + bi * bi
+            if (d == 0.0) null else doubleArrayOf(br / d, -bi / d)
+        }
+        val VC = es.rafael.calcnumerica.core.complex.VariableCompleja
+        val r = (VC.residuo(f, 0.0, 1.0) as Resultado.Exito).valor
+        assertEquals(-0.5, r.im, 1e-12)
+        assertEquals(1, r.orden)
+        val p = es.rafael.calcnumerica.core.complex.FuncionDeZ { x, y ->
+            var re = 1.0; var im = 0.0
+            repeat(5) { val t = re * x - im * y; im = re * y + im * x; re = t }
+            doubleArrayOf(re + 3 * x + 1, im + 3 * y)
+        }
+        val cp = (VC.cerosYPolos(p, es.rafael.calcnumerica.core.complex.ContornoComplejo.Circulo(0.0, 0.0, 1.0)) as Resultado.Exito).valor
+        assertEquals(1, cp.balance)
+        assertCercano(-0.3319890295845093, cp.puntos.single().re, tolRel = 1e-12)
+        assertCercano(Math.PI, (VC.integralReal(f) as Resultado.Exito).valor.re, tolRel = 1e-12)
+    }
+    @Test
+    fun losGrafosYMarkovYElReconocimientoDanLoMismoEnArt() {
+        // fase 25D: π²/6 y √2 se reconocen; fase 25E: flujo máximo 23 = corte, la estacionaria de dos estados y la ruina del jugador
+        assertEquals("π²/6", (es.rafael.calcnumerica.core.numtheory.Reconocimiento.reconocer(1.6449340668482264) as Resultado.Exito).valor.candidatos.first().texto)
+        assertEquals("√2", (es.rafael.calcnumerica.core.numtheory.Reconocimiento.reconocer(1.4142135623730951) as Resultado.Exito).valor.candidatos.first().texto)
+        val A = es.rafael.calcnumerica.core.graph.Arista::class
+        val g = es.rafael.calcnumerica.core.graph.Grafo(6, listOf(
+            es.rafael.calcnumerica.core.graph.Arista(0, 1, 16.0), es.rafael.calcnumerica.core.graph.Arista(0, 2, 13.0), es.rafael.calcnumerica.core.graph.Arista(1, 3, 12.0),
+            es.rafael.calcnumerica.core.graph.Arista(2, 1, 4.0), es.rafael.calcnumerica.core.graph.Arista(2, 4, 14.0), es.rafael.calcnumerica.core.graph.Arista(3, 2, 9.0),
+            es.rafael.calcnumerica.core.graph.Arista(3, 5, 20.0), es.rafael.calcnumerica.core.graph.Arista(4, 3, 7.0), es.rafael.calcnumerica.core.graph.Arista(4, 5, 4.0),
+        ), dirigido = true)
+        assertTrue(A.simpleName != null)
+        val f = es.rafael.calcnumerica.core.graph.Grafos.flujoMaximo(g, 0, 5) as Resultado.Exito
+        assertEquals(23.0, f.valor.valor, 1e-12)
+        assertTrue(f.comprobacion!!.superada)
+        val e = (es.rafael.calcnumerica.core.graph.Markov.estacionaria(arrayOf(doubleArrayOf(0.7, 0.3), doubleArrayOf(0.1, 0.9))) as Resultado.Exito).valor
+        assertCercano(0.25, e.pi[0], tolRel = 1e-14)
+        val P = Array(6) { i -> DoubleArray(6) { j -> if (i == 0 || i == 5) (if (j == i) 1.0 else 0.0) else if (j == i - 1 || j == i + 1) 0.5 else 0.0 } }
+        val a = (es.rafael.calcnumerica.core.graph.Markov.absorcion(P) as Resultado.Exito).valor
+        assertCercano(0.6, a.probabilidades[2][1], tolRel = 1e-14)
+    }
+    @Test
+    fun losRetardosYLasEstocasticasDanLoMismoEnArt() {
+        // fase 25F: y′ = −y(t − 1) con historia 1 da y(2) = −1/2 y y(3) = −1/6; el browniano geométrico con semilla tiene media e^0,5
+        val p = es.rafael.calcnumerica.core.ode.ProblemaRetardo({ _, _, r -> doubleArrayOf(-r[0][0]) }, doubleArrayOf(1.0), { doubleArrayOf(1.0) }, 0.0, 3.0)
+        val s = (es.rafael.calcnumerica.core.ode.Retardo.resolver(p) as Resultado.Exito).valor
+        assertEquals(-0.5, s.valor(2.0)[0], 1e-10)
+        assertEquals(-1.0 / 6, s.valor(3.0)[0], 1e-9)
+        val g = es.rafael.calcnumerica.core.ode.ProblemaEstocastico({ _, x -> doubleArrayOf(0.5 * x[0]) }, { _, x -> doubleArrayOf(0.3 * x[0]) }, doubleArrayOf(1.0), 0.0, 1.0)
+        val m = (es.rafael.calcnumerica.core.ode.Estocasticas.simular(g, es.rafael.calcnumerica.core.ode.EsquemaEde.MILSTEIN, 200, 4000, 5) as Resultado.Exito).valor
+        assertEquals(Math.exp(0.5), m.media.last()[0], 0.03)
+    }
+    @Test
+    fun elCaosYLosFractalesDanLoMismoEnArt() {
+        // fase 25G: Hénon λ₁ ≈ 0,419 con Σλ = ln 0,3; c = −1 en Mandelbrot y c = 1 escapa en 3; Lorenz con Σλ = −41/3
+        val h = (es.rafael.calcnumerica.core.chaos.Caos.henon(1.4, 0.3, 100_000) as Resultado.Exito).valor
+        assertEquals(0.419, h.exponentes[0], 0.01)
+        assertEquals(Math.log(0.3), h.exponentes.sum(), 1e-9)
+        assertEquals(500, es.rafael.calcnumerica.core.chaos.Fractales.escapeMandelbrot(-1.0, 0.0, 500))
+        assertEquals(3, es.rafael.calcnumerica.core.chaos.Fractales.escapeMandelbrot(1.0, 0.0, 500))
+        val lorenz = { _: Double, y: DoubleArray -> doubleArrayOf(10 * (y[1] - y[0]), y[0] * (28 - y[2]) - y[1], y[0] * y[1] - 8.0 / 3 * y[2]) }
+        val l = (es.rafael.calcnumerica.core.chaos.Caos.lyapunov(lorenz, doubleArrayOf(1.0, 1.0, 1.0), 0.01, 10.0, 100.0) as Resultado.Exito).valor
+        assertEquals(-41.0 / 3, l.exponentes.sum(), 1e-3)
+        assertTrue(l.caotico)
+    }
+    @Test
+    fun lasSenalesAmpliadasDanLoMismoEnArt() {
+        // fase 25H: Butterworth −3 dB en el corte, convolución por FFT y Parseval en Daubechies-4
+        val f = (es.rafael.calcnumerica.core.signal.DisenoFiltros.iir(es.rafael.calcnumerica.core.signal.FamiliaIir.BUTTERWORTH, es.rafael.calcnumerica.core.signal.TipoFiltroDigital.PASO_BAJO, 6, 100.0, 1000.0) as Resultado.Exito).valor
+        val h = f.respuesta(100.0, 1000.0)
+        assertEquals(-10 * Math.log10(2.0), 20 * Math.log10(Math.hypot(h[0], h[1])), 1e-9)
+        assertTrue(f.estable)
+        val c = (es.rafael.calcnumerica.core.signal.Convolucion.convolucion(doubleArrayOf(1.0, 2.0, 3.0), doubleArrayOf(0.0, 1.0, 0.5)) as Resultado.Exito).valor.valores
+        for ((k, v) in doubleArrayOf(0.0, 1.0, 2.5, 4.0, 1.5).withIndex()) assertEquals(v, c[k], 1e-12)
+        val x = DoubleArray(64) { Math.sin(it * 0.37) + 0.1 * it }
+        val o = (es.rafael.calcnumerica.core.signal.Ondiculas.transformar(x, es.rafael.calcnumerica.core.signal.FamiliaOndicula.DAUBECHIES4, 4) as Resultado.Exito).valor
+        assertEquals(x.sumOf { it * it }, o.aproximacion.sumOf { it * it } + o.detalles.sumOf { d -> d.sumOf { it * it } }, 1e-9)
+    }
 }

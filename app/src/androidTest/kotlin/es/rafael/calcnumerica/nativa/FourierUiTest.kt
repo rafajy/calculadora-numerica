@@ -66,4 +66,16 @@ class FourierUiTest {
         calcular("fo_grafica_dft")
         regla.onNodeWithTag("fo_grafica_dft").performScrollTo().assertIsDisplayed()
     }
+    @Test
+    fun elIirDelEjemploTieneBodePolosYCerosYEsEstable() {
+        // fase 25H: Butterworth de orden 4 del ejemplo
+        kotlinx.coroutines.runBlocking { androidx.test.core.app.ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion.cambiarNivel(es.rafael.calcnumerica.core.common.Nivel.AVANZADO) }
+        abrir()
+        regla.onNodeWithTag("fo_op_iir").performScrollTo().performClick()
+        regla.onNodeWithTag("fo_ejemplo").performScrollTo().performClick()
+        calcular("fo_resumen_filtro")
+        regla.onNodeWithTag("fo_resumen_filtro").performScrollTo().assertTextContains("Estable", substring = true)
+        regla.onNodeWithTag("fo_grafica_polos_ceros").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("fo_grafica_bode_mag").performScrollTo().assertIsDisplayed()
+    }
 }

@@ -213,7 +213,8 @@
         "En la calculadora valen + − * entre matrices, el producto por un número, matriz por vector y A^k (también k negativo: A^−1 es la inversa). El módulo Matrices tiene un editor por celdas y todas las descomposiciones.",
       "Un polinomio es el vector de sus coeficientes de mayor a menor grado: [1, -3, 2] es x² − 3x + 2. roots da todas sus raíces (también complejas), polyval lo evalúa, polyder y polyint lo derivan e integran, y polyadd, polymul, polydiv y polyrem operan con dos. El módulo Polinomios hace lo mismo con un formulario, agrupa las raíces múltiples y dibuja p(x).",
         "Con vectores: dot(u, v) es el producto escalar, cross(u, v) el vectorial (3 componentes), norm(v) la norma (norm(v, 1), norm(v, 2) o norm(v, inf)), angle(u, v) el ángulo entre ellos (en radianes o en grados, según la unidad) y proj(u, v) la proyección de u sobre v. Una matriz de una fila o de una columna vale como vector.",
-        "Para datos: linspace(a, b, n) da n puntos equiespaciados de a a b (los extremos, exactos), cumsum(v) las sumas acumuladas, diff(v) las diferencias entre consecutivos y trapz(y) o trapz(x, y) la integral por el trapecio. Las sumas son compensadas: no acumulan el redondeo de miles de términos."
+        "Para datos: linspace(a, b, n) da n puntos equiespaciados de a a b (los extremos, exactos), cumsum(v) las sumas acumuladas, diff(v) las diferencias entre consecutivos y trapz(y) o trapz(x, y) la integral por el trapecio. Las sumas son compensadas: no acumulan el redondeo de miles de términos.",
+        "Con cada elemento: un número se suma, se resta o divide a cada elemento (v + 2, 2 − v, 1/v); sin(v), sqrt(A), mod(v, 3)… se aplican a cada uno; .*, ./ y .^ operan elemento a elemento entre dos del mismo tamaño ((1:5).^2), mientras que * y ^ siguen siendo los de matrices. 1:10 y a:h:b son rangos (también range(a, b, h); 0:0.1:0.3 acaba en 0,3 exacto), map(k^2, k, v) aplica una expresión y filter(k > 2, k, v) se queda con los que cumplen la condición."
       ],
       "ejemplos": [
         { "entrada": "det([[1, 2], [3, 4]])", "esperado": "-2" },
@@ -228,7 +229,11 @@
         { "entrada": "cross([1, 2, 3], [4, 5, 6])", "esperado": "[-3, 6, -3]" },
         { "entrada": "norm([1, 2, 2])", "esperado": "3" },
         { "entrada": "linspace(-1, 1, 5)", "esperado": "[-1, -0,5, 0, 0,5, 1]" },
-        { "entrada": "trapz(linspace(0, 2, 3), [0, 1, 4])", "esperado": "3" }
+        { "entrada": "trapz(linspace(0, 2, 3), [0, 1, 4])", "esperado": "3" },
+        { "entrada": "sin([0, pi/2])", "esperado": "[0, 1]" },
+        { "entrada": "(1:5).^2", "esperado": "[1, 4, 9, 16, 25]" },
+        { "entrada": "[1, 2, 3] + 10", "esperado": "[11, 12, 13]" },
+        { "entrada": "filter(mod(k, 2) == 0, k, 1:6)", "esperado": "[2, 4, 6]" }
       ]
     },
     {

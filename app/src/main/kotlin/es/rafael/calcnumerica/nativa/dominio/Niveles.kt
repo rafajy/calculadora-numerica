@@ -73,6 +73,12 @@ object Niveles {
             Modulo.ECOLOGIA to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_ECOLOGIA, // fase 24E
             Modulo.EPIDEMIAS to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_EPIDEMIAS, // fase 24F (y los estocásticos de la 24D)
             Modulo.TEJIDO to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_TEJIDO, // fases 24G y 24H
+            Modulo.VECTORIAL to es.rafael.calcnumerica.nativa.ui.vectorial.OPERACIONES_VECTORIAL, // fase 25B
+            Modulo.COMPLEJA to es.rafael.calcnumerica.nativa.ui.compleja.OPERACIONES_COMPLEJA, // fase 25C
+            Modulo.QUE_NUMERO to listOf(MetodoId.RECONOCER_CONSTANTE), // fase 25D
+            Modulo.GRAFOS to es.rafael.calcnumerica.nativa.ui.grafos.OPERACIONES_GRAFOS, // fase 25E
+            Modulo.RETARDOS to es.rafael.calcnumerica.nativa.ui.retardos.OPERACIONES_RETARDOS, // fase 25F
+            Modulo.CAOS to es.rafael.calcnumerica.nativa.ui.caos.OPERACIONES_CAOS, // fase 25G
             Modulo.ELEMENTOS_FINITOS to es.rafael.calcnumerica.nativa.ui.fem.OPERACIONES_EF_2D + MetodoId.FEM_POISSON_1D, // fase 23H
             Modulo.INTEGRALES_MULTIPLES to listOf(MetodoId.MULTI_DOBLE, MetodoId.MULTI_TRIPLE),
             Modulo.GRAFICOS_3D to listOf(MetodoId.GRAF3D_SUPERFICIE, MetodoId.GRAF3D_CURVA),
@@ -125,6 +131,9 @@ object Niveles {
             Area.PHYSICS -> Modulo.SCHRODINGER
             Area.FEM -> Modulo.ELEMENTOS_FINITOS
             Area.BIO -> Modulo.CRECIMIENTO
+            Area.COMPLEX -> Modulo.COMPLEJA
+            Area.GRAPH -> Modulo.GRAFOS
+            Area.CHAOS -> Modulo.CAOS
             Area.EXPR, Area.COMUN -> Modulo.CALCULADORA
         }
 

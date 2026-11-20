@@ -142,6 +142,9 @@ private fun Area.nombre(): Int = when (this) {
     Area.PHYSICS -> R.string.doc_area_physics
     Area.FEM -> R.string.doc_area_fem
     Area.BIO -> R.string.doc_area_bio
+    Area.COMPLEX -> R.string.doc_area_complex
+    Area.GRAPH -> R.string.doc_area_graph
+    Area.CHAOS -> R.string.doc_area_chaos
 }
 
 /**

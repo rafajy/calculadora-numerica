@@ -55,7 +55,7 @@ class FuncionesLenguajeTest {
     fun lasFuncionesDeVectoresTienenSuGrupo() {
         // fase 19E: las 9, en «Todas f(x)» → «Vectores y datos», con un ejemplo comprobado de cada una (cadaEjemploDaSuResultado)
         assertEquals(
-            listOf("dot", "cross", "norm", "angle", "proj", "linspace", "cumsum", "diff", "trapz"),
+            listOf("dot", "cross", "norm", "angle", "proj", "linspace", "cumsum", "diff", "trapz", "range", "map", "filter"),
             FuncionesLenguaje.de(GrupoFuncion.VECTORES).map { it.nombre },
         )
     }

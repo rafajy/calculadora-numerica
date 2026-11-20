@@ -458,6 +458,17 @@ object Formularios {
         enumerado("tipoFiltro", TipoFiltro.entries, { it.tipoFiltro }) { e, v -> e.copy(tipoFiltro = v) }
         texto("f1", { it.f1 }) { e, v -> e.copy(f1 = v) }
         texto("f2", { it.f2 }) { e, v -> e.copy(f2 = v) }
+        // fase 25H
+        enumerado("tipoDigital", es.rafael.calcnumerica.core.signal.TipoFiltroDigital.entries, { it.tipoDigital }) { e, v -> e.copy(tipoDigital = v) }
+        texto("orden", { it.orden }) { e, v -> e.copy(orden = v) }
+        enumerado("familiaIir", es.rafael.calcnumerica.core.signal.FamiliaIir.entries, { it.familiaIir }) { e, v -> e.copy(familiaIir = v) }
+        texto("rizado", { it.rizado }) { e, v -> e.copy(rizado = v) }
+        texto("datos2", { it.datos2 }) { e, v -> e.copy(datos2 = v) }
+        booleano("correlacion", { it.correlacion }) { e, v -> e.copy(correlacion = v) }
+        texto("longitud", { it.longitud }) { e, v -> e.copy(longitud = v) }
+        texto("salto", { it.salto }) { e, v -> e.copy(salto = v) }
+        enumerado("ondicula", es.rafael.calcnumerica.core.signal.FamiliaOndicula.entries, { it.ondicula }) { e, v -> e.copy(ondicula = v) }
+        texto("niveles", { it.niveles }) { e, v -> e.copy(niveles = v) }
     }
 
     val EDP = formulario(EntradaEdp()) {
@@ -732,6 +743,112 @@ object Formularios {
         texto("tFinal", { it.tFinal }) { e, v -> e.copy(tFinal = v) }
         texto("paso", { it.paso }) { e, v -> e.copy(paso = v) }
         booleano("desdeContinua", { it.desdeContinua }) { e, v -> e.copy(desdeContinua = v) }
+    }
+
+    /** Fase 25G. */
+    val CAOS = formulario(es.rafael.calcnumerica.nativa.ui.caos.EntradaCaos()) {
+        enumerado("operacion", es.rafael.calcnumerica.nativa.ui.caos.OperacionCaos.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("estados", { it.estados }) { e, v -> e.copy(estados = v) }
+        texto("ecuaciones", { it.ecuaciones }) { e, v -> e.copy(ecuaciones = v) }
+        texto("inicial", { it.inicial }) { e, v -> e.copy(inicial = v) }
+        texto("paso", { it.paso }) { e, v -> e.copy(paso = v) }
+        texto("transitorio", { it.transitorio }) { e, v -> e.copy(transitorio = v) }
+        texto("tiempo", { it.tiempo }) { e, v -> e.copy(tiempo = v) }
+        texto("plano", { it.plano }) { e, v -> e.copy(plano = v) }
+        texto("valorPlano", { it.valorPlano }) { e, v -> e.copy(valorPlano = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+        texto("iteraciones", { it.iteraciones }) { e, v -> e.copy(iteraciones = v) }
+        texto("x0", { it.x0 }) { e, v -> e.copy(x0 = v) }
+        texto("x1", { it.x1 }) { e, v -> e.copy(x1 = v) }
+        texto("y0", { it.y0 }) { e, v -> e.copy(y0 = v) }
+        texto("y1", { it.y1 }) { e, v -> e.copy(y1 = v) }
+        texto("resolucion", { it.resolucion }) { e, v -> e.copy(resolucion = v) }
+        texto("maxIter", { it.maxIter }) { e, v -> e.copy(maxIter = v) }
+        texto("c", { it.c }) { e, v -> e.copy(c = v) }
+        texto("polinomio", { it.polinomio }) { e, v -> e.copy(polinomio = v) }
+    }
+
+    /** Fase 25F. */
+    val RETARDOS = formulario(es.rafael.calcnumerica.nativa.ui.retardos.EntradaRetardo()) {
+        enumerado("operacion", es.rafael.calcnumerica.nativa.ui.retardos.OperacionRetardo.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("estados", { it.estados }) { e, v -> e.copy(estados = v) }
+        texto("deriva", { it.deriva }) { e, v -> e.copy(deriva = v) }
+        texto("difusion", { it.difusion }) { e, v -> e.copy(difusion = v) }
+        texto("retardos", { it.retardos }) { e, v -> e.copy(retardos = v) }
+        texto("historia", { it.historia }) { e, v -> e.copy(historia = v) }
+        texto("x0", { it.x0 }) { e, v -> e.copy(x0 = v) }
+        texto("t0", { it.t0 }) { e, v -> e.copy(t0 = v) }
+        texto("t1", { it.t1 }) { e, v -> e.copy(t1 = v) }
+        texto("pasos", { it.pasos }) { e, v -> e.copy(pasos = v) }
+        texto("trayectorias", { it.trayectorias }) { e, v -> e.copy(trayectorias = v) }
+        texto("semilla", { it.semilla }) { e, v -> e.copy(semilla = v) }
+    }
+
+    /** Fase 25E. */
+    val GRAFOS = formulario(es.rafael.calcnumerica.nativa.ui.grafos.EntradaGrafo()) {
+        enumerado("operacion", es.rafael.calcnumerica.nativa.ui.grafos.OperacionGrafo.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("aristas", { it.aristas }) { e, v -> e.copy(aristas = v) }
+        booleano("dirigido", { it.dirigido }) { e, v -> e.copy(dirigido = v) }
+        texto("origen", { it.origen }) { e, v -> e.copy(origen = v) }
+        texto("destino", { it.destino }) { e, v -> e.copy(destino = v) }
+        texto("matriz", { it.matriz }) { e, v -> e.copy(matriz = v) }
+        texto("inicial", { it.inicial }) { e, v -> e.copy(inicial = v) }
+        texto("pasos", { it.pasos }) { e, v -> e.copy(pasos = v) }
+    }
+
+    /** Fase 25D. */
+    val QUE_NUMERO = formulario(es.rafael.calcnumerica.nativa.ui.quenumero.EntradaQueNumero()) {
+        texto("numero", { it.numero }) { e, v -> e.copy(numero = v) }
+        texto("cifras", { it.cifras }) { e, v -> e.copy(cifras = v) }
+    }
+
+    /** Fase 25C. */
+    val COMPLEJA = formulario(es.rafael.calcnumerica.nativa.ui.compleja.EntradaCompleja()) {
+        enumerado("operacion", es.rafael.calcnumerica.nativa.ui.compleja.OperacionCompleja.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        enumerado("tipo", es.rafael.calcnumerica.nativa.ui.compleja.TipoContorno.entries, { it.tipo }) { e, v -> e.copy(tipo = v) }
+        texto("funcion", { it.funcion }) { e, v -> e.copy(funcion = v) }
+        texto("centro", { it.centro }) { e, v -> e.copy(centro = v) }
+        texto("radio", { it.radio }) { e, v -> e.copy(radio = v) }
+        texto("x0", { it.x0 }) { e, v -> e.copy(x0 = v) }
+        texto("x1", { it.x1 }) { e, v -> e.copy(x1 = v) }
+        texto("y0", { it.y0 }) { e, v -> e.copy(y0 = v) }
+        texto("y1", { it.y1 }) { e, v -> e.copy(y1 = v) }
+        texto("curva", { it.curva }) { e, v -> e.copy(curva = v) }
+        texto("tA", { it.tA }) { e, v -> e.copy(tA = v) }
+        texto("tB", { it.tB }) { e, v -> e.copy(tB = v) }
+        texto("punto", { it.punto }) { e, v -> e.copy(punto = v) }
+        texto("r", { it.r }) { e, v -> e.copy(r = v) }
+        texto("vx0", { it.vx0 }) { e, v -> e.copy(vx0 = v) }
+        texto("vx1", { it.vx1 }) { e, v -> e.copy(vx1 = v) }
+        texto("vy0", { it.vy0 }) { e, v -> e.copy(vy0 = v) }
+        texto("vy1", { it.vy1 }) { e, v -> e.copy(vy1 = v) }
+    }
+
+    /** Fase 25B. */
+    val VECTORIAL = formulario(es.rafael.calcnumerica.nativa.ui.vectorial.EntradaVectorial()) {
+        enumerado("operacion", es.rafael.calcnumerica.nativa.ui.vectorial.OperacionVectorial.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("funcion", { it.funcion }) { e, v -> e.copy(funcion = v) }
+        texto("campo", { it.campo }) { e, v -> e.copy(campo = v) }
+        texto("punto", { it.punto }) { e, v -> e.copy(punto = v) }
+        texto("curva", { it.curva }) { e, v -> e.copy(curva = v) }
+        texto("tA", { it.tA }) { e, v -> e.copy(tA = v) }
+        texto("tB", { it.tB }) { e, v -> e.copy(tB = v) }
+        texto("superficie", { it.superficie }) { e, v -> e.copy(superficie = v) }
+        texto("uA", { it.uA }) { e, v -> e.copy(uA = v) }
+        texto("uB", { it.uB }) { e, v -> e.copy(uB = v) }
+        texto("vA", { it.vA }) { e, v -> e.copy(vA = v) }
+        texto("vB", { it.vB }) { e, v -> e.copy(vB = v) }
+        enumerado("coordenadas", es.rafael.calcnumerica.core.multi.Coordenadas.entries, { it.coordenadas }) { e, v -> e.copy(coordenadas = v) }
+        agregar(
+            Campo(
+                "limites", { e -> JsonArray(e.limites.map { (a, b) -> JsonArray(listOf(JsonPrimitive(a), JsonPrimitive(b))) }) },
+                { e, j -> e.copy(limites = j.jsonArray.map { p -> p.jsonArray[0].jsonPrimitive.content to p.jsonArray[1].jsonPrimitive.content }) },
+                { e -> e.copy(limites = e.limites.mapIndexed { i, (a, b) -> if (i == 0) "${a}0" to "${b}1" else a to b }) },
+            ),
+        )
+        texto("cajaMin", { it.cajaMin }) { e, v -> e.copy(cajaMin = v) }
+        texto("cajaMax", { it.cajaMax }) { e, v -> e.copy(cajaMax = v) }
     }
 
     /** Fase 24B. */

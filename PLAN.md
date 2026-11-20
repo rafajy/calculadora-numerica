@@ -4032,6 +4032,169 @@ Ocho subfases en el orden del fichero: circuitos y calor físico (independientes
 7. **Los intervalos del crecimiento se validan por cobertura** (100 réplicas), no con una sola semilla.
 8. **El reproductor común sustituye a la animación de la EDP** (17G).
 
+## Fase 25 · Bloque E: análisis y cálculo (PH02, PM05, PM06, PM08, PM12, PM09, PM10, PM11, PH06)
+Nueve subfases en el orden del fichero. Son unas 43–53 h de programación, más la verificación desde cero (unos 120 minutos con los dos emuladores).
+
+**Paquetes nuevos de `:core`** (lógica pura, sin bibliotecas; necesitan tu visto bueno, como los de las fases anteriores): `complex` (variable compleja, PM06), `graph` (grafos y Markov, PM12) y `chaos` (caos continuo y fractales, PM10). El resto va en paquetes que ya existen: elemento a elemento y rangos en `expr`, cálculo vectorial en `multi`, reconocimiento de constantes en `numtheory`, retardos y estocásticas en `ode`, filtros y ondículas en `signal`, LaTeX y Markdown en `common`. Lo tomo por dado al pedirme la fase 25; si no te vale, se cambia aquí.
+
+**Lo que ya existe** (instrucción 7 del fichero):
+- Vectores y matrices en el lenguaje (`+ − *` entre iguales, escalar × vector, `linspace`, `cumsum`, `diff`), comparaciones, `if` y lógica (21A): PH02 añade la difusión de escalares, las funciones elemento a elemento, `.* ./ .^`, los rangos y `map`/`filter`.
+- Integrales múltiples con cambio de coordenadas (12A), gráficos 3D (12B), jacobiano (4A), campo vectorial y plano de fases (19I), derivadas exactas (22D): PM05 añade los operadores, las integrales de línea y de superficie y los teoremas.
+- Evaluación compleja y `CompiladorComplejo` (4A), la fórmula de Cauchy en un círculo (17E), la primitiva `Rejilla`: PM06 añade la gráfica, las integrales de contorno, los residuos y el principio del argumento.
+- Fracciones continuas (PM01) y etiquetas exactas (1B): PM08 añade las formas cerradas y PSLQ.
+- Tarjan y Kahn del cuaderno (13A), valores propios y potencias de matrices: PM12 añade los algoritmos de grafos y las cadenas de Markov.
+- DOPRI5 con salida densa y eventos (10A, 10B), `Rng` (19F), el histograma (17C): PM09 añade los retardos y las estocásticas.
+- Iteraciones de mapas 1D con Lyapunov (19H), regiones de atracción (3B): PM10 añade los sistemas continuos, Hénon y los fractales.
+- FFT y Bluestein (17F), filtros ideales (17F), raíces de polinomios (17B) y el **Bode reutilizable de la 24A**: PM11 añade FIR, IIR, convolución, espectrograma y ondículas.
+- El formateador de números (17A) y las fórmulas legibles (9A, 17E): PH06 añade LaTeX y Markdown.
+
+### [x] 25A · PH02 · Operaciones elemento a elemento y rangos (3-4 h) — hecha el 2026-11-20
+- **Lenguaje** (`expr`): difusión de escalares (`v + 2`, `2 − v`, `v/2`, `2/v`), funciones de una variable aplicadas a cada elemento (`sin(v)`, `sqrt(A)`), operadores `.*`, `./`, `.^` entre tamaños iguales (o escalar), rangos `a:b` y `a:h:b` (con las abscisas exactas de la 19C: `0:0.1:0.3` acaba en 0,3), `map(expr, k, v)` y `filter(cond, k, v)`.
+- **Pruebas:** `sin([0, pi/2]) = [0, 1]`; `(1:5).^2 = [1, 4, 9, 16, 25]`; `0:0.1:0.3` contiene 0,3 exacto; tamaños incompatibles dan un error que los nombra; el compilador real sigue siendo escalar (un vector ahí es un error claro); la prueba diferencial de la 1B sigue pasando.
+- **APK:** calculadora y Ayuda («Todas f(x)» con `map`, `filter` y los rangos).
+
+
+**Resultado de la 25A**
+- `[1,2] + 2`, `2 − v`, `2/v`, `v/2`, `A + 10`: un número con un vector o una matriz se aplica a cada elemento. `sin(v)`, `sqrt(A)`, `mod(v, 3)`, `hypot(u, v)`… (41 funciones de números y las especiales) se aplican elemento a elemento, también con dos argumentos del mismo tamaño o uno escalar; un elemento no real dice cuál («ln», elemento 2: …).
+- `.*`, `./`, `.^` entre vectores o matrices del mismo tamaño (o con un número); `*` y `^` siguen siendo los de matrices y `[1,2]^2` da un error que sugiere `.^`. Los tamaños incompatibles se nombran: «los tamaños no coinciden (3 y 2)».
+- Rangos `a:b` y `a:h:b` (y `range(a, b, h)`) con las abscisas exactas en decimal de la 19C: `0:0.1:0.3` acaba en 0,3 exacto; `5:-2:1`; el rango tiene menos prioridad que la suma (`1:n+1` = 1:(n+1)); como mucho 100 000 elementos; un paso nulo o que no va hacia el final es un error.
+- `map(expr, k, v)` y `filter(cond, k, v)` con el índice local (no pisa una variable); un `filter` sin elementos es un error claro.
+- El compilador real sigue siendo escalar (`x .* 2` es `x*2`; `map` y `filter` dan un error claro). «Todas f(x)» incluye `range`, `map` y `filter`, y la Ayuda de vectores y matrices explica la difusión, los operadores con punto y los rangos.
+- Verificado: verificación desde cero de la 25A a la 25I: JVM `:core` 2549 + `:app` 645 pruebas, lint sin avisos (la primera pasada de lint dio 3 errores: la etiqueta del portapapeles leída con `LocalContext`, ya corregida, y dos falsos «typos» en `y_1`, ignorados en esos textos); la primera tanda de dispositivo dio 2 fallos por emulador (`TablaValoresDisenoTest` y `ComparacionesUiTest`): los botones LaTeX y Markdown añadían una fila a todas las tarjetas; se cambiaron por un solo «Copiar ▾» con menú en la fila de «Informe PDF» y se repitió todo: dispositivo 480 en API 37 y 480 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 10,2 s (API 24)
+
+**Decisiones de la 25A**
+1. Los elementos de un vector son doubles sin etiqueta exacta: `cos([0, pi/2])` da 6,1e-17 en el segundo (como `cos(1.5707963267948966)`), no 0.
+2. `x := 3` sigue siendo un error con el carácter señalado en «:» («carácter no reconocido «:=»»), ahora que «:» es el operador de rango.
+### [x] 25B · PM05 · Cálculo vectorial: integrales de línea y de superficie (6-7 h) — hecha el 2026-11-20
+- **Núcleo** (`multi/CalculoVectorial.kt`): gradiente, divergencia y rotacional (exactos con la 22D o por diferencias); integral de línea escalar y vectorial sobre r(t); flujo y área de una superficie r(u, v); los teoremas de Green, Stokes y Gauss calculando los dos lados por separado; indicador de campo conservativo (rotacional ≈ 0 y potencial por integración).
+- **Pruebas:** longitud de la circunferencia unidad 2π; trabajo de (−y, x) en ella 2π = ∬ 2 dA; área de la esfera 4π; flujo de (x, y, z) 4π = ∭ 3 dV; en un campo conservativo la integral no depende del camino; escala.
+- **APK:** módulo «Cálculo vectorial» (Intermedio) con el dibujo del campo y la curva o la superficie.
+
+
+**Resultado de la 25B**
+- `multi/CalculoVectorial.kt`: gradiente, laplaciano, divergencia y rotacional por diferencias centradas de orden 6; longitud, ∫ f ds y trabajo ∫ F·dr sobre r(t) (Gauss-Kronrod global, r′ por diferencias, laterales en un borde del dominio); área y flujo de una superficie r(u, v) (Gauss-Legendre tensorial de la 12A); Green, Stokes y Gauss con sus dos lados calculados por separado y comparados; campo conservativo por el rotacional relativo en una rejilla de 5ⁿ puntos y potencial por integración desde el centro de la caja.
+- Validación: longitud 2π, trabajo de (−y, x) 2π = ∬ 2 dA, área de la esfera 4π, flujo de (x, y, z) 4π = ∭ 3 dV, Stokes en la semiesfera, el trabajo de ∇(x²y + z) igual por dos caminos (2) y escala 1e-8…1e8.
+- Módulo «Cálculo vectorial» (Intermedio): 10 operaciones, 8 ejemplos, dibujo del campo con la curva (plano) o de la superficie en malla con flechas (espacio).
+- Verificado: verificación desde cero de la 25A a la 25I: JVM `:core` 2549 + `:app` 645 pruebas, lint sin avisos (la primera pasada de lint dio 3 errores: la etiqueta del portapapeles leída con `LocalContext`, ya corregida, y dos falsos «typos» en `y_1`, ignorados en esos textos); la primera tanda de dispositivo dio 2 fallos por emulador (`TablaValoresDisenoTest` y `ComparacionesUiTest`): los botones LaTeX y Markdown añadían una fila a todas las tarjetas; se cambiaron por un solo «Copiar ▾» con menú en la fila de «Informe PDF» y se repitió todo: dispositivo 480 en API 37 y 480 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 10,2 s (API 24)
+
+**Decisiones de la 25B**
+1. La comprobación de las integrales de superficie y volumen es la misma integral con Gauss-Legendre de 3 puntos y SU PROPIA malla (la de la 12A usa la malla final de la de 5 puntos, que con tolerancias finas aún no ha convergido: daba «no superada» en el área de la esfera). La de la 12A no se ha tocado.
+2. Las componentes se separan con «;» y las variables son x, y, z (campo y función), t (curva) y u, v (superficie).
+### [x] 25C · PM06 · Variable compleja (5-6 h) — hecha el 2026-11-20
+- **Núcleo** (`complex/`): coloreado de dominio (tono = argumento, brillo con curvas de nivel de log|f|), superficie |f|, integral de contorno por trapecio (círculo, rectángulo, paramétrico), residuos, ceros y polos encerrados por el principio del argumento (con su orden), imagen de una rejilla por f.
+- **Pruebas:** residuo de 1/(z² + 1) en i = −i/2; ∮ en |z| = 2 de dz/(z² + 1) = 0; z⁵ + 3z + 1 tiene un cero en |z| < 1; ∫ dx/(1 + x²) = π por residuos y por la 4C; convergencia exponencial del trapecio en círculos.
+- **APK:** módulo «Variable compleja» (Avanzado).
+
+
+**Resultado de la 25C**
+- Paquete nuevo `complex/`: ∮ f dz por el trapecio en un círculo (duplicando puntos; convergencia exponencial), y por Gauss-Kronrod en un rectángulo o una curva z(t); residuo y orden del polo por los coeficientes de Laurent (comprobado con ρ/2); ceros y polos con su orden por el principio del argumento (N − P) más una búsqueda en rejilla con Newton y el índice local; ∫ℝ f por residuos en el semiplano superior contrastada con la 4C; coloreado de dominio e imagen de una rejilla.
+- Validación: residuo de 1/(z² + 1) en i = −i/2 (orden 1), polos dobles y triples, ∮ en |z| = 2 = 0, alrededor de i = π (círculo, rectángulo y elipse), z⁵ + 3z + 1 con un cero en |z| < 1 (−0,3319890295845093), (z − 0,5)²/(z² + 1) con un cero doble y dos polos, ∫ dx/(1 + x²) = π y ∫ dx/(1 + x⁴) = π/√2, error del trapecio < 1e-12 con 16 puntos.
+- Módulo «Variable compleja» (Avanzado) con el coloreado (contorno, ceros en blanco y polos en negro) y la imagen de la rejilla. Nueva área `COMPLEX` en el modo docente.
+- Verificado: verificación desde cero de la 25A a la 25I: JVM `:core` 2549 + `:app` 645 pruebas, lint sin avisos (la primera pasada de lint dio 3 errores: la etiqueta del portapapeles leída con `LocalContext`, ya corregida, y dos falsos «typos» en `y_1`, ignorados en esos textos); la primera tanda de dispositivo dio 2 fallos por emulador (`TablaValoresDisenoTest` y `ComparacionesUiTest`): los botones LaTeX y Markdown añadían una fila a todas las tarjetas; se cambiaron por un solo «Copiar ▾» con menú en la fila de «Informe PDF» y se repitió todo: dispositivo 480 en API 37 y 480 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 10,2 s (API 24)
+
+**Decisiones de la 25C**
+1. Un polo sobre el contorno se detecta (un valor 10¹⁰ veces mayor que la mediana) y es un error tipado, no una integral enorme.
+2. La «superficie |f|» del fichero no tiene vista propia: el coloreado ya muestra |f| con sus bandas de brillo (curvas de nivel de log|f|). Se puede dibujar con «Gráficos 3D» escribiendo |f| en x, y.
+3. Los polos de la integral real se buscan en [−R, R] × (0, R] (R = 10 por omisión); si la comprobación con la 4C no coincide, se avisa de que puede haber polos fuera.
+### [x] 25D · PM08 · Reconocimiento de constantes (5-7 h) — hecha el 2026-11-20
+- **Núcleo** (`numtheory/Reconocimiento.kt`): racionales por fracciones continuas; q·πᵏ, q·√r, q·e, ln q; relaciones enteras pequeñas sobre una base (1, π, π², √2, √3, ln 2, e…) por PSLQ en doble precisión, con penalización de la complejidad.
+- **Pruebas:** 1,6449340668482264 → π²/6; 0,7853981633974483 → π/4; 2,5066282746310002 → √(2π); 1,4142135623730951 → √2; 1000 números aleatorios con semilla → «ninguna forma sencilla», sin falsos positivos.
+- **APK:** módulo «¿Qué número es?» (Intermedio) con candidatos, residuo, cifras explicadas y la etiqueta de conjetura; desde la calculadora, sobre `Ans`.
+
+
+**Resultado de la 25D**
+- `numtheory/Reconocimiento.kt`: racionales por fracciones continuas; q·c y q/c (π, π², π³, π⁴, e, e², γ, ζ(3)); √q, √(qπ), √(qe); ln q; relaciones a₀x + a₁ + a₂c = 0 por PSLQ con π, √2, √3, √5, e, ln 2 y π². Cada forma se juzga por las cifras que explica frente a su complejidad (se acepta con 8 cifras de sobra, o la mitad de las fiables si hay menos).
+- Validación: π²/6, π/4, √(2π), √2, 355/113, −3/7, ln 2, ln(3/2), 3e, 2√3/3, √(5/2), π³, 1/π, (1 + √5)/2, 1 + π/2, 1000π, π/1000; 1000 números aleatorios con semilla sin ningún falso positivo (0,5 s).
+- Módulo «¿Qué número es?» (Intermedio) con los candidatos, sus cifras, su complejidad, el residuo y la etiqueta de conjetura; botón «¿Qué número es?» bajo un resultado real de la calculadora (abre el módulo sobre Ans).
+- Verificado: verificación desde cero de la 25A a la 25I: JVM `:core` 2549 + `:app` 645 pruebas, lint sin avisos (la primera pasada de lint dio 3 errores: la etiqueta del portapapeles leída con `LocalContext`, ya corregida, y dos falsos «typos» en `y_1`, ignorados en esos textos); la primera tanda de dispositivo dio 2 fallos por emulador (`TablaValoresDisenoTest` y `ComparacionesUiTest`): los botones LaTeX y Markdown añadían una fila a todas las tarjetas; se cambiaron por un solo «Copiar ▾» con menú en la fila de «Informe PDF» y se repitió todo: dispositivo 480 en API 37 y 480 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 10,2 s (API 24)
+
+**Decisiones de la 25D**
+1. Umbral: D − C ≥ mín(8, D_máx/2). Con un número redondeado se indican sus cifras fiables («0,785398 con 6 cifras» → π/4).
+2. π⁴ se escribe «π^4» (el superíndice ⁴ no está en Latin-1 y podría salir como un rectángulo en el Xiaomi).
+### [x] 25E · PM12 · Grafos y cadenas de Markov (5-6 h) — hecha el 2026-11-20
+- **Núcleo** (`graph/`): Dijkstra, Bellman–Ford (ciclo negativo como error tipado), Kruskal y Prim, Edmonds–Karp (con el corte mínimo), componentes fuertes y orden topológico, PageRank, espectro del laplaciano; Markov a n pasos, estacionaria, clasificación de estados y absorción con (I − Q)⁻¹.
+- **Pruebas:** flujo máximo = corte mínimo; cadena de dos estados (q/(p + q), p/(p + q)); ruina del jugador justa i/N; PageRank suma 1; ciclo negativo detectado; distancias de un grafo conocido.
+- **APK:** módulo «Grafos y Markov» (Intermedio) con el dibujo del grafo y el camino o el árbol resaltado.
+
+
+**Resultado de la 25E**
+- Paquete nuevo `graph/`: Dijkstra, Bellman–Ford (ciclo negativo como error tipado con el ciclo), árbol mínimo de Kruskal comprobado con Prim, Edmonds–Karp con el corte mínimo, componentes fuertes de Tarjan (sin recursión) y orden topológico de Kahn, PageRank, espectro del laplaciano; Markov a n pasos, estacionaria (LU), clases con recurrencia y periodo, absorción con (I − Q)⁻¹.
+- Validación: distancias de Cormen (0, 8, 9, 5, 7), árbol de peso 37, flujo 23 = corte, PageRank suma 1, ciclo negativo detectado, dos triángulos con λ = 0, 0, 3, 3, 3, 3, cadena de dos estados (q/(p+q), p/(p+q)) y π(n) exacto, ruina del jugador i/N con E[T] = i(N − i), periodo 2.
+- Módulo «Grafos y Markov» (Intermedio): aristas por nombres («A B 3»), el grafo dibujado con el camino, el árbol o el corte resaltado y los valores de cada nodo. Nueva área `GRAPH`.
+- Verificado: verificación desde cero de la 25A a la 25I: JVM `:core` 2549 + `:app` 645 pruebas, lint sin avisos (la primera pasada de lint dio 3 errores: la etiqueta del portapapeles leída con `LocalContext`, ya corregida, y dos falsos «typos» en `y_1`, ignorados en esos textos); la primera tanda de dispositivo dio 2 fallos por emulador (`TablaValoresDisenoTest` y `ComparacionesUiTest`): los botones LaTeX y Markdown añadían una fila a todas las tarjetas; se cambiaron por un solo «Copiar ▾» con menú en la fila de «Informe PDF» y se repitió todo: dispositivo 480 en API 37 y 480 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 10,2 s (API 24)
+
+**Decisiones de la 25E**
+1. Los nodos se dibujan en una circunferencia (sin algoritmo de fuerzas): claro hasta unas decenas de nodos.
+2. Un grafo dirigido en el árbol mínimo o el laplaciano se trata como no dirigido, con aviso.
+### [x] 25F · PM09 · Ecuaciones con retardo y estocásticas (6-7 h) — hecha el 2026-11-20
+- **Núcleo** (`ode/Retardo.kt`, `ode/Estocasticas.kt`): método de los pasos con la salida densa de DOPRI5 y las discontinuidades propagadas; Euler–Maruyama y Milstein con N trayectorias, media y bandas, distribución final; laboratorio de orden fuerte y débil.
+- **Pruebas:** y′ = −y(t − 1) con historia 1: 1 − t en [0, 1] y 1 − t + (t − 1)²/2 en [1, 2]; Ornstein–Uhlenbeck con varianza estacionaria σ²/(2θ); browniano geométrico con E[X] = X₀e^(μt); orden fuerte 0,5 y 1.
+- **APK:** módulo «Retardos y EDE» (Avanzado).
+
+
+**Resultado de la 25F**
+- `ode/Retardo.kt`: método de los pasos con DOPRI5 propio y su salida densa; el paso no pasa del menor retardo y cae en las discontinuidades propagadas t0 + Σ τ (hasta 5 sumandos); comprobación con la tolerancia 100 veces menor. `ode/Estocasticas.kt`: Euler–Maruyama y Milstein con ruido diagonal, N trayectorias con semilla, media y bandas del 5 al 95 %, valores finales; laboratorio de órdenes con el mismo browniano.
+- Validación: y′ = −y(t − 1) da 1 − t, 1 − t + (t − 1)²/2 y −1/6 en t = 3 (1e-10); dos retardos; Ornstein–Uhlenbeck con varianza 0,5; browniano geométrico con media e^0,5; órdenes fuertes 0,5 y 1.
+- Módulo «Retardos y EDE» (Avanzado) con la solución y sus discontinuidades, las trayectorias con la banda, el histograma final y los errores en log-log.
+- Verificado: verificación desde cero de la 25A a la 25I: JVM `:core` 2549 + `:app` 645 pruebas, lint sin avisos (la primera pasada de lint dio 3 errores: la etiqueta del portapapeles leída con `LocalContext`, ya corregida, y dos falsos «typos» en `y_1`, ignorados en esos textos); la primera tanda de dispositivo dio 2 fallos por emulador (`TablaValoresDisenoTest` y `ComparacionesUiTest`): los botones LaTeX y Markdown añadían una fila a todas las tarjetas; se cambiaron por un solo «Copiar ▾» con menú en la fila de «Informe PDF» y se repitió todo: dispositivo 480 en API 37 y 480 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 10,2 s (API 24)
+
+**Decisiones de la 25F**
+1. Los valores retardados se escriben `y_1`, `y_2`… (y en t − τ₁, t − τ₂…); los nombres de estado no pueden llevar «_».
+2. El orden débil se calcula y se muestra, pero no se exige en las pruebas: con la referencia del mismo browniano es ruidoso.
+### [x] 25G · PM10 · Caos en sistemas continuos y fractales (5-6 h) — hecha el 2026-11-20
+- **Núcleo** (`chaos/`): espectro de Lyapunov de una EDO por Benettin (renormalización con QR), secciones de Poincaré con los eventos de la 10B, el mapa de Hénon, Julia y Mandelbrot por tiempo de escape, cuencas de Newton en ℂ.
+- **Pruebas:** Lorenz (10, 28, 8/3): λ₁ ≈ 0,906 y Σλ = −41/3; Hénon (1,4; 0,3): λ₁ ≈ 0,419; c = −1 está en Mandelbrot y c = 1 escapa; cada raíz de z³ − 1 atrae su entorno.
+- **APK:** módulo «Caos y fractales» (Avanzado) con el atractor en 3D, la sección y las imágenes.
+
+
+**Resultado de la 25G**
+- Paquete nuevo `chaos/`: espectro de Lyapunov de una EDO (RK4 con la ecuación variacional y Gram–Schmidt en cada paso, J·v por diferencias direccionales), dimensión de Kaplan–Yorke y la convergencia de los exponentes; sección de Poincaré con el corte afinado por bisección; mapa de Hénon con sus exponentes; Mandelbrot y Julia por tiempo de escape; cuencas de Newton de un polinomio real.
+- Validación: Lorenz λ₁ = 0,906 ± 0,04 y Σλ = −41/3 a 1e-3, D_KY ≈ 2,06; oscilador amortiguado no caótico; Hénon λ₁ = 0,419 y Σλ = ln 0,3; c = −1 dentro y c = 1 escapa en 3; fracción de Mandelbrot ≈ 1,506/9 y Julia de c = 0 ≈ π/9; las tres raíces de z³ − 1 atraen su entorno.
+- Módulo «Caos y fractales» (Avanzado): el atractor proyectado en 3D, la sección, la órbita de Hénon y las imágenes. Nueva área `CHAOS`.
+- Verificado: verificación desde cero de la 25A a la 25I: JVM `:core` 2549 + `:app` 645 pruebas, lint sin avisos (la primera pasada de lint dio 3 errores: la etiqueta del portapapeles leída con `LocalContext`, ya corregida, y dos falsos «typos» en `y_1`, ignorados en esos textos); la primera tanda de dispositivo dio 2 fallos por emulador (`TablaValoresDisenoTest` y `ComparacionesUiTest`): los botones LaTeX y Markdown añadían una fila a todas las tarjetas; se cambiaron por un solo «Copiar ▾» con menú en la fila de «Informe PDF» y se repitió todo: dispositivo 480 en API 37 y 480 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 10,2 s (API 24)
+
+**Decisiones de la 25G**
+1. RK4 de paso fijo (no DOPRI5) para Lyapunov: la ecuación variacional y la reortonormalización van paso a paso.
+2. La búsqueda «Newton» del modo docente encuentra ahora también «Cuencas de Newton» (se actualizó la prueba).
+### [x] 25H · PM11 · Señales ampliado (6-7 h) — hecha el 2026-11-20
+- **Núcleo** (`signal/`): FIR por ventana; IIR Butterworth y Chebyshev I por transformación bilineal; respuesta en frecuencia, polos y ceros; convolución y correlación por FFT; espectrograma (STFT); ondículas de Haar y Daubechies-4 con eliminación de ruido por umbral.
+- **Pruebas:** Butterworth con −3 dB exacto en el corte; convolución por FFT = directa; Parseval en la DWT ortogonal; Haar de una constante sin detalles; polos del IIR dentro del círculo unidad.
+- **APK:** el módulo de Fourier/señales con las operaciones nuevas, el **Bode de la 24A** y el diagrama de polos y ceros.
+
+
+**Resultado de la 25H**
+- `signal/`: FIR por ventana (paso bajo, alto, banda y banda eliminada; fase lineal; ceros por las raíces del polinomio), IIR Butterworth y Chebyshev I por la bilineal con predistorsión (paso bajo y alto), respuesta en frecuencia, polos y ceros, estabilidad; convolución y correlación por FFT; espectrograma con ventana de Hann; ondículas de Haar y Daubechies-4 (Mallat, periódica) y eliminación de ruido por umbral universal.
+- Validación: −3,0103 dB exactos en el corte de Butterworth en los órdenes 1 a 8 (paso bajo y alto) con los polos dentro; Chebyshev con su rizado; FIR Hamming con −6 dB en fc y ≤ −50 dB lejos; convolución por FFT = directa a 1e-12; retardo detectado por correlación; espectrograma de un tono y de un chirp; Parseval y reconstrucción exacta; Haar de una constante sin detalles; ruido reducido a menos de la mitad.
+- El módulo de Fourier tiene 5 operaciones más, con el **Bode de la 24A** (magnitud y fase), el diagrama de polos y ceros, la señal filtrada, el espectrograma y los coeficientes de ondícula.
+- Verificado: verificación desde cero de la 25A a la 25I: JVM `:core` 2549 + `:app` 645 pruebas, lint sin avisos (la primera pasada de lint dio 3 errores: la etiqueta del portapapeles leída con `LocalContext`, ya corregida, y dos falsos «typos» en `y_1`, ignorados en esos textos); la primera tanda de dispositivo dio 2 fallos por emulador (`TablaValoresDisenoTest` y `ComparacionesUiTest`): los botones LaTeX y Markdown añadían una fila a todas las tarjetas; se cambiaron por un solo «Copiar ▾» con menú en la fila de «Informe PDF» y se repitió todo: dispositivo 480 en API 37 y 480 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 10,2 s (API 24)
+
+**Decisiones de la 25H**
+1. Los IIR son paso bajo o paso alto (los de banda llegan por FIR). Con orden > 10 se avisa de la precisión de la forma directa.
+2. Las ondículas recortan la señal al mayor múltiplo de 2^niveles.
+### [x] 25I · PH06 · Copiar como LaTeX y Markdown (2-3 h) — hecha el 2026-11-20
+- **Núcleo** (`common/Latex.kt`): LaTeX de números, fracciones, potencias, funciones, matrices (`pmatrix`) y tablas (`tabular`), con los caracteres especiales escapados; tablas Markdown; con «todas las cifras», la ida y vuelta conserva el double.
+- **Pruebas:** `[[1,2],[3,4]]` → `\begin{pmatrix}1 & 2\\ 3 & 4\end{pmatrix}`; escapes; ida y vuelta.
+- **APK:** «Copiar como LaTeX» y «Copiar como Markdown» en la tarjeta de resultado de todos los módulos.
+
+
+**Resultado de la 25I**
+- `common/Latex.kt`: LaTeX de números (coma decimal `{,}` y ×10ⁿ), fracciones y múltiplos de π exactos, complejos, vectores y matrices (`pmatrix`) y tablas (`tabular`) con los caracteres especiales escapados; Markdown de los mismos (tablas con «|» escapado). `expr/LatexExpresion.kt`: una expresión del lenguaje en LaTeX (fracciones, potencias, raíces, valor absoluto, logaritmos con base, combinatorios, matrices).
+- Validación: `[[1,2],[3,4]]` → `\begin{pmatrix}1 & 2\\ 3 & 4\end{pmatrix}`; escapes de & % $ # _ { } ~ ^ \; 2000 números aleatorios (y el mínimo y el máximo double) vuelven bit a bit desde LaTeX y desde Markdown.
+- «Copiar ▾» en la tarjeta de resultado de todos los módulos, junto a «Informe PDF», con «Como LaTeX» y «Como Markdown» y todas las cifras.
+- Verificado: verificación desde cero de la 25A a la 25I: JVM `:core` 2549 + `:app` 645 pruebas, lint sin avisos (la primera pasada de lint dio 3 errores: la etiqueta del portapapeles leída con `LocalContext`, ya corregida, y dos falsos «typos» en `y_1`, ignorados en esos textos); la primera tanda de dispositivo dio 2 fallos por emulador (`TablaValoresDisenoTest` y `ComparacionesUiTest`): los botones LaTeX y Markdown añadían una fila a todas las tarjetas; se cambiaron por un solo «Copiar ▾» con menú en la fila de «Informe PDF» y se repitió todo: dispositivo 480 en API 37 y 480 en API 24 (4 omitidas, las mismas de antes), flujo 6/6 y 5/6 + 1 omitida; Basilea 1e9 en 9,9 s (API 37) y 10,2 s (API 24)
+
+**Decisiones de la 25I**
+1. La coma decimal en LaTeX se escribe `{,}` (el estilo español); el núcleo admite también el punto.
+2. Con varias salidas, cada una va con su nombre (comentario `%` en LaTeX, negrita en Markdown).
+3. Un solo botón «Copiar ▾» con menú, en la fila de «Informe PDF», en lugar de dos botones: dos botones más hacían crecer todas las tarjetas (lo detectaron dos pruebas de dispositivo).
+
+**Decisiones a validar (fase 25)**
+1. Paquetes nuevos de `:core`: `complex`, `graph` y `chaos` (y áreas nuevas `COMPLEX`, `GRAPH` y `CHAOS` en el modo docente).
+2. Difusión de escalares y funciones elemento a elemento en el lenguaje: `[1,2] + 1`, `1/[1,2]` y `sin([1,2])` dejan de ser errores.
+3. Seis módulos nuevos: «Cálculo vectorial» (I), «Variable compleja» (A), «¿Qué número es?» (I), «Grafos y Markov» (I), «Retardos y EDE» (A), «Caos y fractales» (A); las señales nuevas, dentro del módulo de Fourier.
+4. Botón «¿Qué número es?» bajo el resultado real de la calculadora (modo Simple).
+5. «Copiar ▾» (como LaTeX o como Markdown) en todas las tarjetas de resultado, con coma decimal `{,}` en LaTeX.
+
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
 |---|---|---|

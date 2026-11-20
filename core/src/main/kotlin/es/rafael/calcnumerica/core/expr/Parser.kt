@@ -220,14 +220,30 @@ private class Analizador(private val texto: String) {
     /** comparación := aritmética [op aritmética]; `a < b < c` es un error con la forma correcta (en matemáticas se lee distinto que en algunos lenguajes). */
     @Suppress("NOTHING_TO_INLINE")
     private inline fun comparacion(): Nodo {
-        val izq = aritmetica()
+        val izq = rango()
         val op = opComparacion(actual) ?: return izq
         val t = avanzar()
-        val der = aritmetica()
+        val der = rango()
         if (opComparacion(actual) != null) {
             errorSintaxis(actual.pos, "no se pueden encadenar comparaciones: escribe a ${t.texto} b and b ${actual.texto} c")
         }
         return Comparacion(t.pos, op, izq, der)
+    }
+
+    /**
+     * rango := aritmética [: aritmética [: aritmética]] (fase 25A): `a:b` es range(a, b) y `a:h:b`, range(a, b, h); tiene menos prioridad que la
+     * suma, así que `1:n+1` es 1:(n+1).
+     */
+    private fun rango(): Nodo {
+        val a = aritmetica()
+        if (actual.tipo != T.DOSPUNTOS) return a
+        val dp = avanzar()
+        val b = aritmetica()
+        if (actual.tipo != T.DOSPUNTOS) return Llamada(dp.pos, "range", listOf(a, b))
+        avanzar()
+        val c = aritmetica()
+        if (actual.tipo == T.DOSPUNTOS) errorSintaxis(actual.pos, "un rango es a:b o a:paso:b")
+        return Llamada(dp.pos, "range", listOf(a, c, b))
     }
 
     /** aritmética := suma [(→ | -> | en) {unidad}]* (la conversión es lo último que se hace: 3{km}+2{m} → {m}) */
@@ -281,6 +297,11 @@ private class Analizador(private val texto: String) {
                     val der = unario()
                     izq = Binario(t.pos, if (t.tipo == T.POR) OpBinario.MULT else OpBinario.DIV, izq, der)
                 }
+                t.tipo == T.EPOR || t.tipo == T.EDIV -> {
+                    avanzar()
+                    val der = unario()
+                    izq = Binario(t.pos, if (t.tipo == T.EPOR) OpBinario.MULT else OpBinario.DIV, izq, der, elemento = true)
+                }
                 esEn() -> return izq
                 // and, or y not son palabras del lenguaje (fase 21A): no son un factor de un producto implícito
                 esPalabra("and") || esPalabra("or") || esPalabra("not") -> return izq
@@ -312,11 +333,11 @@ private class Analizador(private val texto: String) {
 
     private fun potencia(): Nodo {
         val base = postfijo()
-        if (actual.tipo == T.POT) {
+        if (actual.tipo == T.POT || actual.tipo == T.EPOT) {
             val op = avanzar()
             entrar(op)
             try {
-                return Binario(op.pos, OpBinario.POT, base, unario())
+                return Binario(op.pos, OpBinario.POT, base, unario(), elemento = op.tipo == T.EPOT)
             } finally {
                 salir()
             }

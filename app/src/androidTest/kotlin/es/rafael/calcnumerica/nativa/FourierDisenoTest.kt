@@ -65,12 +65,17 @@ class FourierDisenoTest {
                 val donde = "${w}x$h, $op, $fuente"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
-                val etiquetas = listOf("fo_fuente_funcion", "fo_fuente_datos", "fo_op_espectro", "fo_op_filtro", "fo_op_dft", "fo_ayuda", "fo_calcular", "fo_ejemplo") +
+                val etiquetas = listOf("fo_fuente_funcion", "fo_fuente_datos", "fo_op_espectro", "fo_op_filtro", "fo_op_dft", "fo_op_fir", "fo_op_iir", "fo_op_convolucion", "fo_op_espectrograma", "fo_op_ondiculas", "fo_ayuda", "fo_calcular", "fo_ejemplo") +
                     (if (fuente == FuenteSenal.FUNCION) listOf("fo_funcion", "fo_t0", "fo_fs", "fo_n") else listOf("fo_datos", "fo_fs_datos", "fo_importar_csv")) +
                     when (op) {
                         OperacionFourier.ESPECTRO -> listOf("fo_ventana_rectangular", "fo_ventana_hann", "fo_ventana_hamming", "fo_ventana_blackman")
                         OperacionFourier.FILTRO -> listOf("fo_filtro_paso_bajo", "fo_filtro_paso_alto", "fo_filtro_paso_banda", "fo_f1", "fo_f2")
                         OperacionFourier.DFT -> emptyList()
+                        OperacionFourier.FIR -> listOf("fo_tipo_digital", "fo_ventana", "fo_orden", "fo_f1")
+                        OperacionFourier.IIR -> listOf("fo_tipo_digital", "fo_familia", "fo_orden", "fo_f1")
+                        OperacionFourier.CONVOLUCION -> listOf("fo_datos2", "fo_conv")
+                        OperacionFourier.ESPECTROGRAMA -> listOf("fo_longitud", "fo_salto")
+                        OperacionFourier.ONDICULAS -> listOf("fo_ondicula", "fo_niveles")
                     }
                 for (tag in etiquetas) {
                     val nodo = regla.onNodeWithTag(tag)

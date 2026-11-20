@@ -4,7 +4,7 @@ package es.rafael.calcnumerica.core.common
 enum class Nivel { SIMPLE, INTERMEDIO, AVANZADO }
 
 /** Un paquete de algoritmos de `:core` (CLAUDE.md). */
-enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS, POLY, STATS, SERIES, APPROX, SIGNAL, PDE, PHYSICS, FEM, BIO }
+enum class Area { COMUN, EXPR, ROOTS, DERIV, QUAD, MULTI, LINALG, SPARSE, NONLINEAR, OPT, INTERP, ODE, BVP, UNITS, POLY, STATS, SERIES, APPROX, SIGNAL, PDE, PHYSICS, FEM, BIO, COMPLEX, GRAPH, CHAOS }
 
 /** Parámetros que un formulario puede habilitar o deshabilitar según el método (SPEC §6). */
 enum class ParametroId {
@@ -810,6 +810,121 @@ enum class MetodoId(
         Area.MULTI, Nivel.INTERMEDIO,
         setOf(ParametroId.INTEGRANDO_MULTIPLE, ParametroId.LIMITES_VARIABLES, ParametroId.SISTEMA_COORDENADAS, ParametroId.NUM_MUESTRAS, ParametroId.TIPO_MUESTREO, ParametroId.SEMILLA),
     ),
+
+    // ---------- cálculo vectorial (fase 25B) ----------
+    /** Gradiente, laplaciano, divergencia y rotacional en un punto por diferencias centradas de orden 6. */
+    CALC_VECTORIAL_OPERADORES(Area.MULTI, Nivel.INTERMEDIO),
+
+    /** Integrales de línea: longitud, ∫ f ds y trabajo ∫ F·dr sobre una curva r(t). */
+    CALC_VECTORIAL_LINEA(Area.MULTI, Nivel.INTERMEDIO),
+
+    /** Integrales de superficie: área y flujo ∬ F·(r_u × r_v) de una superficie r(u, v). */
+    CALC_VECTORIAL_SUPERFICIE(Area.MULTI, Nivel.INTERMEDIO),
+
+    /** Teoremas de Green, Stokes y Gauss con sus dos lados calculados por separado. */
+    CALC_VECTORIAL_TEOREMA(Area.MULTI, Nivel.INTERMEDIO),
+
+    /** ¿Es un campo conservativo en una caja? Rotacional relativo y potencial por integración. */
+    CALC_VECTORIAL_CONSERVATIVO(Area.MULTI, Nivel.INTERMEDIO),
+
+    // ---------- reconocimiento de constantes (fase 25D) ----------
+    /** ¿Qué número es? Formas cerradas por fracciones continuas y relaciones enteras por PSLQ. */
+    RECONOCER_CONSTANTE(Area.EXPR, Nivel.INTERMEDIO),
+
+    // ---------- señales ampliado (fase 25H) ----------
+    /** Filtro FIR por el método de la ventana. */
+    SENAL_FIR(Area.SIGNAL, Nivel.INTERMEDIO),
+
+    /** Filtro IIR Butterworth o Chebyshev I por la transformación bilineal. */
+    SENAL_IIR(Area.SIGNAL, Nivel.INTERMEDIO),
+
+    /** Convolución y correlación por FFT. */
+    SENAL_CONVOLUCION(Area.SIGNAL, Nivel.INTERMEDIO),
+
+    /** Espectrograma (transformada de Fourier de tiempo corto). */
+    SENAL_ESPECTROGRAMA(Area.SIGNAL, Nivel.INTERMEDIO),
+
+    /** Ondículas de Haar y Daubechies-4 con eliminación de ruido por umbral. */
+    SENAL_ONDICULAS(Area.SIGNAL, Nivel.AVANZADO),
+
+    // ---------- caos y fractales (fase 25G) ----------
+    /** Espectro de Lyapunov de una EDO (Benettin con reortonormalización). */
+    CAOS_LYAPUNOV_EDO(Area.CHAOS, Nivel.AVANZADO),
+
+    /** Sección de Poincaré: cortes de un plano. */
+    CAOS_POINCARE(Area.CHAOS, Nivel.AVANZADO),
+
+    /** El mapa de Hénon y sus exponentes de Lyapunov. */
+    CAOS_HENON(Area.CHAOS, Nivel.AVANZADO),
+
+    /** El conjunto de Mandelbrot por tiempo de escape. */
+    FRACTAL_MANDELBROT(Area.CHAOS, Nivel.AVANZADO),
+
+    /** Un conjunto de Julia por tiempo de escape. */
+    FRACTAL_JULIA(Area.CHAOS, Nivel.AVANZADO),
+
+    /** Cuencas de atracción de Newton en el plano complejo. */
+    FRACTAL_NEWTON(Area.CHAOS, Nivel.AVANZADO),
+
+    // ---------- retardos y estocásticas (fase 25F) ----------
+    /** Ecuaciones con retardo por el método de los pasos (DOPRI5 con salida densa). */
+    DDE_PASOS(Area.ODE, Nivel.AVANZADO),
+
+    /** Ecuación estocástica por Euler–Maruyama (orden fuerte 0,5). */
+    EDE_EULER_MARUYAMA(Area.ODE, Nivel.AVANZADO),
+
+    /** Ecuación estocástica por Milstein (orden fuerte 1). */
+    EDE_MILSTEIN(Area.ODE, Nivel.AVANZADO),
+
+    /** Laboratorio de órdenes fuerte y débil de los esquemas estocásticos. */
+    EDE_ORDEN(Area.ODE, Nivel.AVANZADO),
+
+    // ---------- grafos y cadenas de Markov (fase 25E) ----------
+    /** Caminos mínimos con pesos ≥ 0 (Dijkstra con montículo). */
+    GRAFO_DIJKSTRA(Area.GRAPH, Nivel.INTERMEDIO),
+
+    /** Caminos mínimos con pesos cualesquiera; detecta ciclos negativos (Bellman–Ford). */
+    GRAFO_BELLMAN_FORD(Area.GRAPH, Nivel.INTERMEDIO),
+
+    /** Árbol generador mínimo (Kruskal, comprobado con Prim). */
+    GRAFO_ARBOL_MINIMO(Area.GRAPH, Nivel.INTERMEDIO),
+
+    /** Flujo máximo y corte mínimo (Edmonds–Karp). */
+    GRAFO_FLUJO_MAXIMO(Area.GRAPH, Nivel.INTERMEDIO),
+
+    /** Componentes fuertes (Tarjan) y orden topológico (Kahn). */
+    GRAFO_COMPONENTES(Area.GRAPH, Nivel.INTERMEDIO),
+
+    /** PageRank por iteración de potencias. */
+    GRAFO_PAGERANK(Area.GRAPH, Nivel.INTERMEDIO),
+
+    /** Espectro del laplaciano: componentes y conectividad algebraica. */
+    GRAFO_LAPLACIANO(Area.GRAPH, Nivel.INTERMEDIO),
+
+    /** Distribución de una cadena de Markov a n pasos. */
+    MARKOV_PASOS(Area.GRAPH, Nivel.INTERMEDIO),
+
+    /** Distribución estacionaria de una cadena de Markov. */
+    MARKOV_ESTACIONARIA(Area.GRAPH, Nivel.INTERMEDIO),
+
+    /** Clasificación de estados: clases, recurrencia y periodo. */
+    MARKOV_CLASIFICACION(Area.GRAPH, Nivel.INTERMEDIO),
+
+    /** Absorción con la matriz fundamental (I − Q)⁻¹. */
+    MARKOV_ABSORCION(Area.GRAPH, Nivel.INTERMEDIO),
+
+    // ---------- variable compleja (fase 25C) ----------
+    /** ∮ f dz en un círculo (trapecio), un rectángulo o un contorno paramétrico (Gauss-Kronrod). */
+    COMPLEJA_CONTORNO(Area.COMPLEX, Nivel.AVANZADO),
+
+    /** Residuo y orden de un polo por los coeficientes de Laurent. */
+    COMPLEJA_RESIDUO(Area.COMPLEX, Nivel.AVANZADO),
+
+    /** Ceros y polos dentro de un contorno con su orden (principio del argumento). */
+    COMPLEJA_CEROS_POLOS(Area.COMPLEX, Nivel.AVANZADO),
+
+    /** ∫ℝ f(x) dx por residuos en el semiplano superior. */
+    COMPLEJA_INTEGRAL_REAL(Area.COMPLEX, Nivel.AVANZADO),
 
     // ---------- gráficos 3D (fase 12B) ----------
     /** Superficie z = f(x, y) en una malla, con orden del pintor y sombreado. */

@@ -18,8 +18,11 @@ class Numero(override val pos: Int, val valor: Double, val texto: String) : Nodo
 class Identificador(override val pos: Int, val nombre: String) : Nodo
 class Unario(override val pos: Int, val op: OpUnario, val operando: Nodo) : Nodo
 
-/** [implicita] indica un producto escrito sin operador (`2x`, `(a)(b)`); se evalúa igual que `*`. */
-class Binario(override val pos: Int, val op: OpBinario, val izq: Nodo, val der: Nodo, val implicita: Boolean = false) : Nodo
+/**
+ * [implicita] indica un producto escrito sin operador (`2x`, `(a)(b)`); se evalúa igual que `*`. [elemento] (fase 25A): `.*`, `./` o `.^`, elemento
+ * a elemento entre vectores o matrices del mismo tamaño (con un escalar, igual que sin punto).
+ */
+class Binario(override val pos: Int, val op: OpBinario, val izq: Nodo, val der: Nodo, val implicita: Boolean = false, val elemento: Boolean = false) : Nodo
 class Postfijo(override val pos: Int, val op: OpPostfijo, val operando: Nodo) : Nodo
 
 /** `nombre(args)`. Si `nombre` resulta ser una variable, la evaluación lo trata como un producto (`x(2)`). */
@@ -130,6 +133,7 @@ internal fun Nodo.recorrer(accion: (Nodo) -> Unit) {
 internal fun Llamada.indiceLigado(): String? {
     val admite = when (nombre) {
         "sum", "prod" -> args.size == 4
+        "map", "filter" -> args.size == 3 // fase 25A
         else -> FuncionesMetodos.admite(nombre, args.size)
     }
     return if (admite) (args[1] as? Identificador)?.nombre else null

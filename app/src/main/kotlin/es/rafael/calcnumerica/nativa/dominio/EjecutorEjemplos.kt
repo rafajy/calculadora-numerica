@@ -297,6 +297,9 @@ object EjecutorEjemplos {
                     operacion = c.enum("operacion", d.operacion), fuente = c.enum("fuente", d.fuente), funcion = c("funcion", d.funcion), t0 = c("t0", d.t0),
                     fs = c("fs", d.fs), n = c("n", d.n), datos = c("datos", d.datos), fsDatos = c("fsDatos", d.fsDatos), ventana = c.enum("ventana", d.ventana),
                     tipoFiltro = c.enum("tipoFiltro", d.tipoFiltro), f1 = c("f1", d.f1), f2 = c("f2", d.f2),
+                    tipoDigital = c.enum("tipoDigital", d.tipoDigital), orden = c("orden", d.orden), familiaIir = c.enum("familiaIir", d.familiaIir), rizado = c("rizado", d.rizado),
+                    datos2 = c("datos2", d.datos2), correlacion = c("correlacion", d.correlacion.toString()).toBoolean(), longitud = c("longitud", d.longitud), salto = c("salto", d.salto),
+                    ondicula = c.enum("ondicula", d.ondicula), niveles = c("niveles", d.niveles),
                 )
                 plan(InterpreteFourier.planear(e, interprete).let { it.first to it.second?.motivo }, metodo).ejecutar(ctx)
             }
@@ -397,6 +400,75 @@ object EjecutorEjemplos {
                     desdeContinua = c("desdeContinua", d.desdeContinua.toString()).toBoolean(),
                 )
                 val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.fisica.InterpreteCirc.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "caos" -> es.rafael.calcnumerica.nativa.ui.caos.EntradaCaos().let { d -> // fase 25G
+                val e = d.copy(
+                    operacion = es.rafael.calcnumerica.nativa.ui.caos.OperacionCaos.entries.first { it.metodo == metodo },
+                    estados = c("estados", d.estados),
+                    ecuaciones = c("ecuaciones", d.ecuaciones),
+                    inicial = c("inicial", d.inicial),
+                    paso = c("paso", d.paso),
+                    transitorio = c("transitorio", d.transitorio),
+                    tiempo = c("tiempo", d.tiempo),
+                    plano = c("plano", d.plano),
+                    valorPlano = c("valorPlano", d.valorPlano),
+                    a = c("a", d.a),
+                    b = c("b", d.b),
+                    iteraciones = c("iteraciones", d.iteraciones),
+                    x0 = c("x0", d.x0),
+                    x1 = c("x1", d.x1),
+                    y0 = c("y0", d.y0),
+                    y1 = c("y1", d.y1),
+                    resolucion = c("resolucion", d.resolucion),
+                    maxIter = c("maxIter", d.maxIter),
+                    c = c("c", d.c),
+                    polinomio = c("polinomio", d.polinomio),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.caos.InterpreteCaos.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "retardos" -> es.rafael.calcnumerica.nativa.ui.retardos.EntradaRetardo().let { d -> // fase 25F
+                val e = d.copy(
+                    operacion = es.rafael.calcnumerica.nativa.ui.retardos.OperacionRetardo.entries.first { it.metodo == metodo },
+                    estados = c("estados", d.estados), deriva = c("deriva", d.deriva), difusion = c("difusion", d.difusion), retardos = c("retardos", d.retardos), historia = c("historia", d.historia),
+                    x0 = c("x0", d.x0), t0 = c("t0", d.t0), t1 = c("t1", d.t1), pasos = c("pasos", d.pasos), trayectorias = c("trayectorias", d.trayectorias), semilla = c("semilla", d.semilla),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.retardos.InterpreteRetardo.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "grafos" -> es.rafael.calcnumerica.nativa.ui.grafos.EntradaGrafo().let { d -> // fase 25E
+                val e = d.copy(
+                    operacion = es.rafael.calcnumerica.nativa.ui.grafos.OperacionGrafo.entries.first { it.metodo == metodo },
+                    aristas = c("aristas", d.aristas).replace(";", "\n"), dirigido = c("dirigido", d.dirigido.toString()).toBoolean(), origen = c("origen", d.origen), destino = c("destino", d.destino),
+                    matriz = c("matriz", d.matriz).replace(";", "\n"), inicial = c("inicial", d.inicial), pasos = c("pasos", d.pasos),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.grafos.InterpreteGrafo.planear(e, contexto)
+                plan?.ejecutar() ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "que_numero" -> es.rafael.calcnumerica.nativa.ui.quenumero.EntradaQueNumero().let { d -> // fase 25D
+                val e = d.copy(numero = c("numero", d.numero), cifras = c("cifras", d.cifras))
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.quenumero.InterpreteQueNumero.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "compleja" -> es.rafael.calcnumerica.nativa.ui.compleja.EntradaCompleja().let { d -> // fase 25C
+                val e = d.copy(
+                    operacion = es.rafael.calcnumerica.nativa.ui.compleja.OperacionCompleja.entries.first { it.metodo == metodo }, tipo = c.enum("tipo", d.tipo),
+                    funcion = c("funcion", d.funcion), centro = c("centro", d.centro), radio = c("radio", d.radio), x0 = c("x0", d.x0), x1 = c("x1", d.x1), y0 = c("y0", d.y0), y1 = c("y1", d.y1),
+                    curva = c("curva", d.curva), tA = c("tA", d.tA), tB = c("tB", d.tB), punto = c("punto", d.punto), r = c("r", d.r),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.compleja.InterpreteCompleja.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "vectorial" -> es.rafael.calcnumerica.nativa.ui.vectorial.EntradaVectorial().let { d -> // fase 25B
+                val e = d.copy(
+                    operacion = c.enum("operacion", es.rafael.calcnumerica.nativa.ui.vectorial.OperacionVectorial.entries.first { it.metodo == metodo }),
+                    funcion = c("funcion", d.funcion), campo = c("campo", d.campo), punto = c("punto", d.punto), curva = c("curva", d.curva), tA = c("tA", d.tA), tB = c("tB", d.tB),
+                    superficie = c("superficie", d.superficie), uA = c("uA", d.uA), uB = c("uB", d.uB), vA = c("vA", d.vA), vB = c("vB", d.vB),
+                    coordenadas = c.enum("coordenadas", d.coordenadas), limites = List(3) { i -> c("inf${i + 1}", d.limites[i].first) to c("sup${i + 1}", d.limites[i].second) },
+                    cajaMin = c("cajaMin", d.cajaMin), cajaMax = c("cajaMax", d.cajaMax),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.vectorial.InterpreteVectorial.planear(e, contexto)
                 plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
             }
             "calor_fisico" -> es.rafael.calcnumerica.nativa.ui.fisica.EntradaCalor().let { d ->

@@ -80,7 +80,70 @@ internal object Operaciones {
             FuncionesComplejas.sumar(a.aCx(), b.aCx()),
             ExactoOps.sumar(exactoRe(a), exactoRe(b)), ExactoOps.sumar(exactoIm(a), exactoIm(b)), pos,
         )
-        else -> combinar("sumar", a, b, pos) { x, y -> x + y }
+        else -> difundir(a, b, pos) { x, y -> x + y } ?: combinar("sumar", a, b, pos) { x, y -> x + y }
+    }
+
+    /** Fase 25A: un escalar real con un vector o una matriz se combina con cada elemento (null si no es el caso). */
+    private fun difundir(a: Valor, b: Valor, pos: Int, f: (Double, Double) -> Double): Valor? = when {
+        a is Valor.Escalar && (b is Valor.Vector || b is Valor.Matriz) -> forma(b, pos) { f(a.valor, it) }
+        b is Valor.Escalar && (a is Valor.Vector || a is Valor.Matriz) -> forma(a, pos) { f(it, b.valor) }
+        else -> null
+    }
+
+    /** Un vector o una matriz con la forma de [v] y cada elemento transformado por [g]. */
+    private fun forma(v: Valor, pos: Int, g: (Double) -> Double): Valor = when (v) {
+        is Valor.Vector -> vector(DoubleArray(v.tamano) { g(v[it]) }, pos)
+        is Valor.Matriz -> v.aArray().let { x -> matriz(v.filas, v.columnas, DoubleArray(x.size) { g(x[it]) }, pos) }
+        else -> throw IllegalArgumentException("forma de un ${Tipos.nombre(v)}")
+    }
+
+    /**
+     * Fase 25A: `.*`, `./` y `.^` entre vectores o matrices del mismo tamaño, o con un escalar; entre números, lo de siempre. Un elemento que no
+     * es un número real (división por cero, potencia no real) es un error que dice cuál.
+     */
+    fun elemento(op: OpBinario, a: Valor, b: Valor, pos: Int): Valor {
+        if (esNumero(a) && esNumero(b)) return aplicar(op, a, b, pos)
+        val f: (Double, Double) -> Double = when (op) {
+            OpBinario.MULT -> { x, y -> x * y }
+            OpBinario.DIV -> { x, y -> x / y }
+            OpBinario.POT -> { x, y -> Math.pow(x, y) }
+            else -> return aplicar(op, a, b, pos)
+        }
+        val verbo = when (op) { OpBinario.MULT -> "multiplicar"; OpBinario.DIV -> "dividir"; else -> "elevar" }
+        val (xa, xb, molde) = when {
+            a is Valor.Escalar && (b is Valor.Vector || b is Valor.Matriz) -> Triple(null, b.aArrayElementos(), b)
+            b is Valor.Escalar && (a is Valor.Vector || a is Valor.Matriz) -> Triple(a.aArrayElementos(), null, a)
+            a is Valor.Vector && b is Valor.Vector -> {
+                if (a.tamano != b.tamano) falla(pos, "no se puede $verbo elemento a elemento: los tamaños no coinciden (${a.tamano} y ${b.tamano})")
+                Triple(a.aArray(), b.aArray(), a)
+            }
+            a is Valor.Matriz && b is Valor.Matriz -> {
+                if (a.filas != b.filas || a.columnas != b.columnas) falla(pos, "no se puede $verbo elemento a elemento: los tamaños no coinciden (${dimensiones(a)} y ${dimensiones(b)})")
+                Triple(a.aArray(), b.aArray(), a)
+            }
+            else -> falla(pos, "no se puede $verbo elemento a elemento ${Tipos.nombre(a)} y ${Tipos.nombre(b)}")
+        }
+        val sa = (a as? Valor.Escalar)?.valor ?: 0.0
+        val sb = (b as? Valor.Escalar)?.valor ?: 0.0
+        val n = (xa ?: xb)!!.size
+        val r = DoubleArray(n) { k ->
+            val x = xa?.get(k) ?: sa
+            val y = xb?.get(k) ?: sb
+            if (op == OpBinario.DIV && y == 0.0) falla(pos, "división por cero en el elemento ${k + 1}")
+            val v = f(x, y)
+            if (v.isNaN()) falla(pos, "el elemento ${k + 1} no es un número real ($x ${if (op == OpBinario.POT) "^" else "/"} $y)")
+            v
+        }
+        return when (molde) {
+            is Valor.Vector -> vector(r, pos)
+            else -> (molde as Valor.Matriz).let { matriz(it.filas, it.columnas, r, pos) }
+        }
+    }
+
+    private fun Valor.aArrayElementos(): DoubleArray = when (this) {
+        is Valor.Vector -> aArray()
+        is Valor.Matriz -> aArray()
+        else -> DoubleArray(0)
     }
 
     fun restar(a: Valor, b: Valor, pos: Int): Valor = when {
@@ -89,7 +152,7 @@ internal object Operaciones {
             FuncionesComplejas.restar(a.aCx(), b.aCx()),
             ExactoOps.restar(exactoRe(a), exactoRe(b)), ExactoOps.restar(exactoIm(a), exactoIm(b)), pos,
         )
-        else -> combinar("restar", a, b, pos) { x, y -> x - y }
+        else -> difundir(a, b, pos) { x, y -> x - y } ?: combinar("restar", a, b, pos) { x, y -> x - y }
     }
 
     private fun escalado(a: Valor, k: Double, pos: Int, f: (Double, Double) -> Double): Valor? = when (a) {
@@ -134,6 +197,8 @@ internal object Operaciones {
             if (b.valor == 0.0) falla(pos, "división por cero")
             return escalado(a, b.valor, pos) { x, k -> x / k }!!
         }
+        // fase 25A: un escalar entre cada elemento
+        if (a is Valor.Escalar && (b is Valor.Vector || b is Valor.Matriz)) return elemento(OpBinario.DIV, a, b, pos)
         falla(pos, "no se puede dividir ${Tipos.nombre(a)} entre ${Tipos.nombre(b)}")
     }
 
@@ -180,6 +245,10 @@ internal object Operaciones {
         if (esNumero(a) && esNumero(b)) return potenciaCompleja(a, b, pos)
         if (a is Valor.Matriz && b is Valor.Escalar) return potenciaMatriz(a, b.valor, pos)
         if (b is Valor.Complejo || a is Valor.Complejo) falla(pos, "$SIN_COMPLEJOS_EN_MATRICES: la potencia no admite números complejos con matrices")
+        // fase 25A: con «^» un vector no se eleva; para cada elemento, «.^»
+        if (a is Valor.Vector || b is Valor.Vector || (a is Valor.Escalar && b is Valor.Matriz)) {
+            falla(pos, "la potencia con ^ no está definida para ${Tipos.nombre(a)} y ${Tipos.nombre(b)}: para elevar cada elemento usa .^")
+        }
         falla(pos, "la potencia solo está definida entre números, o una matriz cuadrada elevada a un entero")
     }
 

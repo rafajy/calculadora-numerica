@@ -314,6 +314,7 @@ private class Compilador(private val contexto: Contexto, private val modo: ModoA
         val nombre = n.nombre
         if (nombre in locales) return producto(identificador(Identificador(n.pos, nombre), locales), n, locales)
         contexto.funcion(nombre)?.let { return usuario(it, n, locales) }
+        if (nombre == "map" || nombre == "filter") falla(n.pos, "«$nombre» da un vector: no puede ser parte de una función real") // fase 25A
         n.indiceLigado()?.let { k -> return if (nombre in FuncionesMetodos.NOMBRES) metodo(n, k, locales) else sumatorio(n, k, locales) }
         if (FuncionesMetodos.admite(nombre, n.args.size)) falla(n.args[1].pos, FuncionesMetodos.errorNombre(nombre))
         if (nombre in FuncionesAleatorias.NOMBRES) falla(n.pos, FuncionesAleatorias.motivoNoCompilable(nombre)) // fase 19F

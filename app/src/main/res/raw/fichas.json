@@ -7235,6 +7235,1057 @@
     ],
     "tolerancia": 0.03
    }
+  },
+  {
+   "metodo": "CALC_VECTORIAL_OPERADORES",
+   "idea": "Cada derivada parcial se aproxima con una diferencia centrada de 7 puntos (orden 6) con paso ε^(1/7) por la escala del problema; con ellas se arman el gradiente, el laplaciano, la divergencia y el rotacional.",
+   "formula": "∇f = (∂f/∂x, ∂f/∂y, ∂f/∂z);  Δf = Σ ∂²f/∂xᵢ²;  div F = ∂P/∂x + ∂Q/∂y + ∂R/∂z\nrot F = (∂R/∂y − ∂Q/∂z, ∂P/∂z − ∂R/∂x, ∂Q/∂x − ∂P/∂y)  (en el plano, ∂Q/∂x − ∂P/∂y)\nf′(x) ≈ [−f(x−3h) + 9f(x−2h) − 45f(x−h) + 45f(x+h) − 9f(x+2h) + f(x+3h)]/(60h)",
+   "hipotesis": [
+    "f y F derivables alrededor del punto",
+    "las funciones definidas a ±3h del punto"
+   ],
+   "convergencia": "Error de truncamiento O(h⁶) y de redondeo O(ε/h): con h = ε^(1/7) unas 13 cifras. Exacto en polinomios de grado ≤ 6.",
+   "cuando": [
+    "Comprobar a mano un gradiente, una divergencia o un rotacional.",
+    "Ver si un campo es solenoidal (div = 0) o irrotacional (rot = 0) en un punto."
+   ],
+   "referencia": "Marsden y Tromba, Vector Calculus (6.ª ed.), cap. 4; Fornberg, Math. Comp. 51 (1988).",
+   "ejemplo": {
+    "modulo": "vectorial",
+    "descripcion": "f = x²y + z en (1, 2, 3): ∇f = (2xy, x², 1) = (4, 1, 1).",
+    "campos": {
+     "operacion": "OPERADORES",
+     "funcion": "x^2*y + z",
+     "campo": "x*y; y*z; z*x",
+     "punto": "1; 2; 3"
+    },
+    "esperado": [
+     4.0,
+     1.0,
+     1.0
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "CALC_VECTORIAL_LINEA",
+   "idea": "La integral sobre la curva se lleva al parámetro: ds = |r′(t)| dt y dr = r′(t) dt; r′ se calcula por diferencias de orden 6 y la integral en t, por Gauss-Kronrod global.",
+   "formula": "L = ∫ₐᵇ |r′(t)| dt;  ∫ f ds = ∫ₐᵇ f(r(t)) |r′(t)| dt;  ∫ F·dr = ∫ₐᵇ F(r(t))·r′(t) dt",
+   "hipotesis": [
+    "r derivable con continuidad en [a, b]",
+    "f o F continuos sobre la curva",
+    "el trabajo depende del sentido de recorrido"
+   ],
+   "convergencia": "La de Gauss-Kronrod (4B) sobre un integrando suave: error estimado por el estimador de QUADPACK y comprobación con otra regla.",
+   "cuando": [
+    "Longitudes de curvas, masas de alambres, trabajo de una fuerza.",
+    "Ver que en un campo conservativo el trabajo no depende del camino."
+   ],
+   "referencia": "Marsden y Tromba, Vector Calculus (6.ª ed.), cap. 7.",
+   "ejemplo": {
+    "modulo": "vectorial",
+    "descripcion": "Trabajo de F = (−y, x) a lo largo de la circunferencia unidad: ∫₀^{2π} (sin²t + cos²t) dt = 2π.",
+    "campos": {
+     "operacion": "TRABAJO",
+     "campo": "-y; x",
+     "curva": "cos(t); sin(t)",
+     "tA": "0",
+     "tB": "2*pi"
+    },
+    "esperado": [
+     6.283185307179586
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "CALC_VECTORIAL_SUPERFICIE",
+   "idea": "La superficie se lleva al rectángulo de sus parámetros: dS = |r_u × r_v| du dv y n dS = (r_u × r_v) du dv; las derivadas, por diferencias, y la integral doble, por Gauss-Legendre en producto tensorial (12A).",
+   "formula": "A = ∬ |r_u × r_v| du dv;  Φ = ∬ F(r(u, v))·(r_u × r_v) du dv",
+   "hipotesis": [
+    "r derivable con continuidad en el rectángulo",
+    "la normal es la de la parametrización: cambiar u y v cambia el signo del flujo"
+   ],
+   "convergencia": "La de la integral doble (12A): se duplica la malla hasta que dos seguidas coinciden.",
+   "cuando": [
+    "Áreas de superficies curvas.",
+    "El flujo de un campo a través de una superficie."
+   ],
+   "referencia": "Marsden y Tromba, Vector Calculus (6.ª ed.), cap. 7.",
+   "ejemplo": {
+    "modulo": "vectorial",
+    "descripcion": "Área de la esfera unidad, r = (sin u cos v, sin u sin v, cos u) con u ∈ [0, π] y v ∈ [0, 2π]: |r_u × r_v| = sin u y el área es 4π.",
+    "campos": {
+     "operacion": "AREA",
+     "superficie": "sin(u)*cos(v); sin(u)*sin(v); cos(u)",
+     "uA": "0",
+     "uB": "pi",
+     "vA": "0",
+     "vB": "2*pi"
+    },
+    "esperado": [
+     12.566370614359172
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "CALC_VECTORIAL_TEOREMA",
+   "idea": "Se calculan los dos lados del teorema por separado: la integral sobre la frontera (de línea o de superficie) y la del interior (doble o triple, con las coordenadas que convengan). Que coincidan comprueba a la vez el teorema, la orientación y la descripción de la región.",
+   "formula": "Green: ∮ P dx + Q dy = ∬ (∂Q/∂x − ∂P/∂y) dA\nStokes: ∮ F·dr = ∬ rot F·n dS\nGauss: ∯ F·n dS = ∭ div F dV",
+   "hipotesis": [
+    "F derivable con continuidad en la región",
+    "la curva o la superficie es exactamente la frontera, con la orientación del teorema (Green antihoraria, Gauss normal exterior)"
+   ],
+   "convergencia": "Cada lado con su método (Gauss-Kronrod o Gauss-Legendre tensorial); la comprobación exige que difieran menos que sus errores estimados.",
+   "cuando": [
+    "Ver un teorema funcionar en un ejemplo.",
+    "Calcular el lado más fácil y comprobarlo con el otro."
+   ],
+   "referencia": "Marsden y Tromba, Vector Calculus (6.ª ed.), cap. 8.",
+   "ejemplo": {
+    "modulo": "vectorial",
+    "descripcion": "Gauss con F = (x, y, z) en la bola unidad: el flujo a través de la esfera es 4π, y ∭ div F dV = ∭ 3 dV = 3·(4π/3) = 4π.",
+    "campos": {
+     "operacion": "GAUSS",
+     "campo": "x; y; z",
+     "superficie": "sin(u)*cos(v); sin(u)*sin(v); cos(u)",
+     "uA": "0",
+     "uB": "pi",
+     "vA": "0",
+     "vB": "2*pi",
+     "coordenadas": "ESFERICAS",
+     "inf1": "0",
+     "sup1": "2*pi",
+     "inf2": "0",
+     "sup2": "pi",
+     "inf3": "0",
+     "sup3": "1"
+    },
+    "esperado": [
+     12.566370614359172
+    ],
+    "tolerancia": 1e-08
+   }
+  },
+  {
+   "metodo": "CALC_VECTORIAL_CONSERVATIVO",
+   "idea": "En una caja (simplemente conexa) un campo derivable es conservativo si su rotacional es nulo: se mide la parte antisimétrica del jacobiano en una rejilla de puntos, relativa a su tamaño. Si lo es, el potencial se obtiene integrando F a lo largo del segmento desde el centro.",
+   "formula": "rot F = 0 ⇔ ∂Fᵢ/∂xⱼ = ∂Fⱼ/∂xᵢ;  φ(p) = ∫₀¹ F(c + s(p − c))·(p − c) ds,  F = ∇φ",
+   "hipotesis": [
+    "F derivable con continuidad en la caja",
+    "la conclusión vale en la caja: un campo con un vórtice fuera puede no tener potencial en todo el plano"
+   ],
+   "convergencia": "Jacobiano por diferencias de orden 6 en 5ⁿ puntos; umbral 1e-6 relativo. El potencial, por Gauss-Kronrod.",
+   "cuando": [
+    "Saber si el trabajo de una fuerza depende del camino.",
+    "Hallar un potencial."
+   ],
+   "referencia": "Marsden y Tromba, Vector Calculus (6.ª ed.), §8.3.",
+   "ejemplo": {
+    "modulo": "vectorial",
+    "descripcion": "F = (2xy, x², 1) = ∇(x²y + z) en [−1, 1]³: conservativo (salida 1).",
+    "campos": {
+     "operacion": "CONSERVATIVO",
+     "campo": "2*x*y; x^2; 1",
+     "cajaMin": "-1; -1; -1",
+     "cajaMax": "1; 1; 1"
+    },
+    "esperado": [
+     1.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "COMPLEJA_CONTORNO",
+   "idea": "En un círculo, ∮ f dz es la regla del trapecio en el ángulo, que para f analítica en un anillo alrededor converge exponencialmente: se duplica el número de puntos hasta que dos seguidas coinciden. En un rectángulo o una curva z(t), Gauss-Kronrod sobre la parte real y la imaginaria.",
+   "formula": "∮ f dz = ∫₀^{2π} f(c + re^{iθ}) · i r e^{iθ} dθ ≈ (2π/N) Σ f(z_j) · i r e^{iθ_j}\nteorema de los residuos: ∮ f dz = 2πi Σ Res(f, polos dentro)",
+   "hipotesis": [
+    "f continua sobre el contorno (sin polos en él)",
+    "el contorno recorrido en sentido antihorario"
+   ],
+   "convergencia": "Trapecio en un círculo: error O(ρ^{−N}) si f es analítica en el anillo de radios r/ρ y rρ (Trefethen y Weideman, 2014). Rectángulo y curva: Gauss-Kronrod (4B).",
+   "cuando": [
+    "Comprobar el teorema de Cauchy y el de los residuos.",
+    "Calcular integrales de contorno que no tienen forma cerrada."
+   ],
+   "referencia": "Trefethen y Weideman, SIAM Review 56 (2014); Henrici, Applied and Computational Complex Analysis, vol. 1, cap. 4.",
+   "ejemplo": {
+    "modulo": "compleja",
+    "descripcion": "∮ dz/(z² + 1) en |z − i| = 1: solo encierra el polo i, de residuo −i/2, así que vale 2πi·(−i/2) = π.",
+    "campos": {
+     "funcion": "1/(z^2 + 1)",
+     "tipo": "CIRCULO",
+     "centro": "i",
+     "radio": "1"
+    },
+    "esperado": [
+     3.141592653589793,
+     0.0
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "COMPLEJA_RESIDUO",
+   "idea": "Los coeficientes de Laurent aₖ alrededor de z₀ salen de la regla del trapecio en un círculo pequeño (es una transformada de Fourier discreta de los valores de f); el residuo es a₋₁ y el orden del polo, el mayor k con a₋ₖ distinto de cero. Se repite con la mitad del radio para comprobar que no hay otra singularidad dentro.",
+   "formula": "aₖ = (1/2πi) ∮ f(z)(z − z₀)^{−k−1} dz ≈ (1/N) Σ f(z₀ + ρω^j) (ρω^j)^{−k},  ω = e^{2πi/N}\nRes(f, z₀) = a₋₁",
+   "hipotesis": [
+    "z₀ es un punto regular o una singularidad aislada",
+    "no hay otra singularidad a distancia ρ de z₀"
+   ],
+   "convergencia": "Exponencial en el número de puntos (N = 128); orden detectado hasta 16 (más: singularidad esencial).",
+   "cuando": [
+    "Calcular residuos sin desarrollar en serie a mano.",
+    "Saber si un polo es simple, doble…"
+   ],
+   "referencia": "Henrici, Applied and Computational Complex Analysis, vol. 3, §13; Ahlfors, Complex Analysis, cap. 4.",
+   "ejemplo": {
+    "modulo": "compleja",
+    "descripcion": "Residuo de 1/(z² + 1) = 1/((z − i)(z + i)) en i: 1/(2i) = −i/2.",
+    "campos": {
+     "funcion": "1/(z^2 + 1)",
+     "punto": "i"
+    },
+    "esperado": [
+     0.0,
+     -0.5
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "COMPLEJA_CEROS_POLOS",
+   "idea": "La variación del argumento de f a lo largo del contorno, en vueltas, es N − P (ceros menos polos dentro, con su orden). Cada punto se localiza buscando mínimos de |f| y de |1/f| en una rejilla y refinando con Newton; su orden es el índice local (las vueltas de f en un círculo pequeño a su alrededor).",
+   "formula": "N − P = (1/2πi) ∮ f′/f dz = (1/2π) Δ_C arg f(z)\norden de un cero o polo z₀ = (1/2π) Δ arg f en |z − z₀| = ρ",
+   "hipotesis": [
+    "f meromorfa dentro del contorno",
+    "f no se anula ni tiene polos sobre el contorno"
+   ],
+   "convergencia": "El recuento N − P es exacto (un entero) si se sigue el argumento con pasos de menos de π/4. La búsqueda en la rejilla puede no ver dos puntos muy próximos: se avisa si la suma de órdenes no da N − P.",
+   "cuando": [
+    "Contar las raíces de un polinomio o una función en una región (teorema de Rouché).",
+    "Estabilidad: ceros en el semiplano derecho."
+   ],
+   "referencia": "Ahlfors, Complex Analysis (3.ª ed.), §5.2; Delves y Lyness, Math. Comp. 21 (1967).",
+   "ejemplo": {
+    "modulo": "compleja",
+    "descripcion": "z⁵ + 3z + 1 en |z| < 1: por Rouché (|3z| > |z⁵ + 1| en |z| = 1) hay exactamente un cero.",
+    "campos": {
+     "funcion": "z^5 + 3*z + 1",
+     "tipo": "CIRCULO",
+     "centro": "0",
+     "radio": "1"
+    },
+    "esperado": [
+     1.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "COMPLEJA_INTEGRAL_REAL",
+   "idea": "Si f decae como 1/|z|² en el semiplano superior, la integral sobre el semicírculo grande se anula y ∫ℝ f = 2πi por la suma de los residuos de los polos del semiplano superior. Los polos se buscan en [−R, R] × (0, R] y el resultado se contrasta con la integral directa por cambio de variable (4C).",
+   "formula": "∫_{−∞}^{∞} f(x) dx = 2πi Σ_{Im p > 0} Res(f, p)   si |z·f(z)| → 0 en |z| → ∞, Im z ≥ 0",
+   "hipotesis": [
+    "f meromorfa, sin polos en el eje real",
+    "|z f(z)| → 0 en el semiplano superior",
+    "todos los polos del semiplano superior dentro de [−R, R] × (0, R]"
+   ],
+   "convergencia": "La de los residuos (exponencial) y la búsqueda de polos; la comprobación con la 4C detecta un polo fuera de la caja.",
+   "cuando": [
+    "Integrales de funciones racionales en toda la recta.",
+    "Ver el teorema de los residuos aplicado a un problema real."
+   ],
+   "referencia": "Ahlfors, Complex Analysis (3.ª ed.), §4.5.3; Marsden y Hoffman, Basic Complex Analysis, §4.3.",
+   "ejemplo": {
+    "modulo": "compleja",
+    "descripcion": "∫ dx/(1 + x⁴) = 2πi·(Res en e^{iπ/4} + Res en e^{3iπ/4}) = π/√2.",
+    "campos": {
+     "funcion": "1/(1 + z^4)",
+     "r": "10"
+    },
+    "esperado": [
+     2.221441469079183,
+     0.0
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "RECONOCER_CONSTANTE",
+   "idea": "Se prueban formas cerradas sencillas: racionales por fracciones continuas, múltiplos racionales de π, π², e…, raíces y logaritmos de racionales, y relaciones enteras a₀x + a₁ + a₂c = 0 por PSLQ. Cada forma se juzga por las cifras de x que explica frente a lo que cuesta escribirla; solo se acepta si explica al menos 8 cifras de sobra.",
+   "formula": "cifras explicadas D = −log₁₀ |x − v|/|x|;  complejidad C = log₁₀|p| + log₁₀ q + coste de las constantes\nse acepta si D − C ≥ mín(8, D_máx/2)\nPSLQ: un vector entero a con a·(x, 1, c) ≈ 0",
+   "hipotesis": [
+    "x tiene todas las cifras de un double (o se dice cuántas son fiables)",
+    "la forma buscada está entre las probadas"
+   ],
+   "convergencia": "Fracciones continuas con denominador hasta 10⁶; PSLQ en doble precisión halla relaciones con coeficientes de hasta ~10⁵. Probabilidad de una coincidencia casual con 8 cifras de sobra ≈ 10⁻⁸ por forma (Gauss-Kuzmin): 1000 números aleatorios no dan ningún falso positivo.",
+   "cuando": [
+    "Reconocer el valor exacto de un resultado numérico (una integral, una serie).",
+    "Comprobar si un número «sospechoso» es una constante conocida."
+   ],
+   "referencia": "Borwein y Bailey, Mathematics by Experiment (2008), cap. 6; Ferguson, Bailey y Arno, Math. Comp. 68 (1999).",
+   "ejemplo": {
+    "modulo": "que_numero",
+    "descripcion": "1,6449340668482264 = π²/6 (ζ(2)): la salida es el propio número y la forma explica sus 15,6 cifras.",
+    "campos": {
+     "numero": "1.6449340668482264"
+    },
+    "esperado": [
+     1.6449340668482264
+    ],
+    "tolerancia": 1e-15
+   }
+  },
+  {
+   "metodo": "GRAFO_DIJKSTRA",
+   "idea": "Desde el origen se fija cada vez el nodo no visitado más cercano y se relajan sus aristas; con un montículo, O((n + m) log n). Solo vale con pesos ≥ 0.",
+   "formula": "d(v) = mín(d(v), d(u) + w(u, v))  al extraer u del montículo",
+   "hipotesis": [
+    "pesos ≥ 0"
+   ],
+   "convergencia": "Exacto: cada nodo se fija con su distancia definitiva.",
+   "cuando": [
+    "Rutas más cortas en redes de carreteras o de comunicaciones."
+   ],
+   "referencia": "Cormen, Leiserson, Rivest y Stein, Introduction to Algorithms (3.ª ed.), §24.3; Dijkstra, Numer. Math. 1 (1959).",
+   "ejemplo": {
+    "modulo": "grafos",
+    "descripcion": "El grafo de Cormen et al. (fig. 24.6) desde s: las distancias a s, t, x, y, z son 0, 8, 9, 5, 7 (tabla nodo, distancia en el orden de aparición s, t, y, x, z).",
+    "campos": {
+     "aristas": "s t 10;s y 5;t x 1;t y 2;x z 4;y t 3;y x 9;y z 2;z s 7;z x 6",
+     "origen": "s",
+     "destino": "x"
+    },
+    "columnas": [
+     1
+    ],
+    "esperado": [
+     0.0,
+     8.0,
+     5.0,
+     9.0,
+     7.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "GRAFO_BELLMAN_FORD",
+   "idea": "Se relajan todas las aristas n − 1 veces; si una ronda más aún mejora alguna distancia, hay un ciclo de peso negativo alcanzable y los caminos mínimos no existen.",
+   "formula": "d(v) = mín(d(v), d(u) + w(u, v)) para cada arista, n − 1 veces",
+   "hipotesis": [
+    "sin ciclos negativos alcanzables desde el origen"
+   ],
+   "convergencia": "Exacto en O(n·m); detecta los ciclos negativos.",
+   "cuando": [
+    "Pesos negativos (costes con descuentos, arbitraje)."
+   ],
+   "referencia": "Cormen et al. (3.ª ed.), §24.1; Bellman (1958), Ford (1956).",
+   "ejemplo": {
+    "modulo": "grafos",
+    "descripcion": "Con un peso negativo y sin ciclo negativo: a → b vale 2 por a → c → b (5 − 3).",
+    "campos": {
+     "aristas": "a b 4;a c 5;c b -3",
+     "origen": "a",
+     "destino": "b"
+    },
+    "columnas": [
+     1
+    ],
+    "esperado": [
+     0.0,
+     2.0,
+     5.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "GRAFO_ARBOL_MINIMO",
+   "idea": "Kruskal toma las aristas de menor a mayor peso y se queda con las que no cierran un ciclo (unión-búsqueda); Prim, que crece el árbol desde un nodo, sirve de comprobación: los dos dan el mismo peso.",
+   "formula": "peso(T) = Σ_{e ∈ T} w(e) mínimo entre los árboles generadores",
+   "hipotesis": [
+    "grafo no dirigido; si no es conexo se obtiene un bosque"
+   ],
+   "convergencia": "Exacto, O(m log m).",
+   "cuando": [
+    "Redes de coste mínimo (cableado, tuberías)."
+   ],
+   "referencia": "Cormen et al. (3.ª ed.), cap. 23; Kruskal (1956), Prim (1957).",
+   "ejemplo": {
+    "modulo": "grafos",
+    "descripcion": "El ejemplo de Cormen et al. (fig. 23.1): peso total 37.",
+    "campos": {
+     "aristas": "a b 4;a h 8;b c 8;b h 11;c d 7;c i 2;c f 4;d e 9;d f 14;e f 10;f g 2;g h 1;g i 6;h i 7",
+     "dirigido": "false"
+    },
+    "esperado": [
+     37.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "GRAFO_FLUJO_MAXIMO",
+   "idea": "Mientras haya un camino de la fuente al sumidero con capacidad residual, se envía por el más corto (en número de aristas) tanto como permita su cuello de botella. Al terminar, lo alcanzable desde la fuente es el lado S del corte mínimo.",
+   "formula": "flujo máximo = capacidad del corte mínimo (Ford–Fulkerson)",
+   "hipotesis": [
+    "capacidades ≥ 0"
+   ],
+   "convergencia": "Exacto, O(n·m²) caminos aumentantes (Edmonds–Karp).",
+   "cuando": [
+    "Capacidad de redes de transporte, emparejamientos."
+   ],
+   "referencia": "Cormen et al. (3.ª ed.), cap. 26; Edmonds y Karp, J. ACM 19 (1972).",
+   "ejemplo": {
+    "modulo": "grafos",
+    "descripcion": "La red de Cormen et al. (fig. 26.6): flujo máximo 23, igual al corte mínimo.",
+    "campos": {
+     "aristas": "s v1 16;s v2 13;v1 v3 12;v2 v1 4;v2 v4 14;v3 v2 9;v3 t 20;v4 v3 7;v4 t 4",
+     "origen": "s",
+     "destino": "t"
+    },
+    "esperado": [
+     23.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "GRAFO_COMPONENTES",
+   "idea": "Tarjan recorre el grafo en profundidad guardando el índice más bajo alcanzable de cada nodo: cuando un nodo es su propia raíz, cierra una componente fuerte. Si el grafo dirigido no tiene ciclos, Kahn da un orden topológico quitando nodos sin entradas.",
+   "formula": "componente fuerte: u ↔ v (camino de u a v y de v a u)",
+   "hipotesis": [
+    "—"
+   ],
+   "convergencia": "Exacto, O(n + m).",
+   "cuando": [
+    "Dependencias (orden de tareas), estructura de una red."
+   ],
+   "referencia": "Tarjan, SIAM J. Comput. 1 (1972); Kahn, CACM 5 (1962).",
+   "ejemplo": {
+    "modulo": "grafos",
+    "descripcion": "Un ciclo a → b → c → a, otro d ↔ e y un nodo f: tres componentes fuertes.",
+    "campos": {
+     "aristas": "a b;b c;c a;c d;d e;e d;e f"
+    },
+    "esperado": [
+     3.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "GRAFO_PAGERANK",
+   "idea": "El rango de un nodo es la probabilidad estacionaria de un paseo aleatorio que sigue un enlace con probabilidad d y salta a un nodo cualquiera con 1 − d (y desde un nodo sin salidas, a cualquiera). Se itera hasta que deja de cambiar.",
+   "formula": "π_v = (1 − d)/n + d·(Σ_{u→v} π_u w_uv / W_u + Σ_{colgantes} π_u / n)",
+   "hipotesis": [
+    "d < 1 (por omisión 0,85)"
+   ],
+   "convergencia": "Convergencia geométrica de razón d.",
+   "cuando": [
+    "Importancia de nodos en redes de enlaces."
+   ],
+   "referencia": "Brin y Page, Comput. Netw. 30 (1998); Langville y Meyer, Google's PageRank and Beyond (2006).",
+   "ejemplo": {
+    "modulo": "grafos",
+    "descripcion": "Un ciclo A → B → C → A con D → C: los rangos suman 1 y C tiene el mayor (le llegan dos enlaces); D, al que no llega ninguno, tiene el mínimo (1 − d)/n.",
+    "campos": {
+     "aristas": "A B;B C;C A;D C"
+    },
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "GRAFO_LAPLACIANO",
+   "idea": "L = D − A (grados menos adyacencia). Sus valores propios son ≥ 0; hay tantos nulos como componentes conexas, y el segundo menor (conectividad algebraica, Fiedler) mide lo bien conectado que está el grafo.",
+   "formula": "L = D − A;  λ₁ = 0 ≤ λ₂ ≤ … ;  nº de λ = 0 = componentes",
+   "hipotesis": [
+    "grafo no dirigido (se ignora el sentido)"
+   ],
+   "convergencia": "Jacobi para matrices simétricas (precisión relativa).",
+   "cuando": [
+    "Conectividad, particiones espectrales."
+   ],
+   "referencia": "Fiedler, Czech. Math. J. 23 (1973); Chung, Spectral Graph Theory (1997).",
+   "ejemplo": {
+    "modulo": "grafos",
+    "descripcion": "Dos triángulos separados: valores propios 0, 0, 3, 3, 3, 3.",
+    "campos": {
+     "aristas": "a b;b c;c a;d e;e f;f d",
+     "dirigido": "false"
+    },
+    "esperado": [
+     0.0,
+     0.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "MARKOV_PASOS",
+   "idea": "La distribución tras n pasos es π(0)·Pⁿ, calculada paso a paso.",
+   "formula": "π(n + 1) = π(n)·P",
+   "hipotesis": [
+    "P estocástica por filas"
+   ],
+   "convergencia": "Exacto (n productos vector-matriz).",
+   "cuando": [
+    "Evolución de una cadena desde un estado inicial."
+   ],
+   "referencia": "Norris, Markov Chains (1997), cap. 1.",
+   "ejemplo": {
+    "modulo": "grafos",
+    "descripcion": "Cadena de dos estados con p = 0,3 y q = 0,1 desde el estado 1: tras 1 paso, (0,7; 0,3).",
+    "campos": {
+     "matriz": "0.7 0.3;0.1 0.9",
+     "inicial": "1 0",
+     "pasos": "1"
+    },
+    "esperado": [
+     0.7,
+     0.3
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "MARKOV_ESTACIONARIA",
+   "idea": "π es el vector propio izquierdo de P de valor 1 normalizado: se resuelve (Pᵀ − I)π = 0 sustituyendo una ecuación por Σπ = 1 (LU). Si hay varias clases cerradas, no es única.",
+   "formula": "πP = π,  Σ π_i = 1",
+   "hipotesis": [
+    "una sola clase cerrada para que sea única"
+   ],
+   "convergencia": "Directo (LU); comprobación ‖πP − π‖∞.",
+   "cuando": [
+    "Comportamiento a largo plazo de una cadena."
+   ],
+   "referencia": "Kemeny y Snell, Finite Markov Chains (1960), cap. 4.",
+   "ejemplo": {
+    "modulo": "grafos",
+    "descripcion": "Dos estados con p = 0,3 y q = 0,1: π = (q/(p + q), p/(p + q)) = (0,25; 0,75).",
+    "campos": {
+     "matriz": "0.7 0.3;0.1 0.9"
+    },
+    "esperado": [
+     0.25,
+     0.75
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "MARKOV_CLASIFICACION",
+   "idea": "Las clases de comunicación son las componentes fuertes del grafo de transiciones; una clase es recurrente si es cerrada (en una cadena finita) y su periodo es el mcd de las longitudes de sus ciclos.",
+   "formula": "i ↔ j;  periodo = mcd{n : Pⁿ_ii > 0}",
+   "hipotesis": [
+    "—"
+   ],
+   "convergencia": "Exacto (Tarjan y búsqueda en anchura).",
+   "cuando": [
+    "Saber qué estados se visitan para siempre y cuáles se abandonan."
+   ],
+   "referencia": "Norris, Markov Chains (1997), §1.2–1.8.",
+   "ejemplo": {
+    "modulo": "grafos",
+    "descripcion": "Ruina del jugador con N = 5 (estados 1…6): {1} y {6} son clases recurrentes (absorbentes) y {2, 3, 4, 5} es transitoria, de periodo 2.",
+    "campos": {
+     "matriz": "1 0 0 0 0 0;0.5 0 0.5 0 0 0;0 0.5 0 0.5 0 0;0 0 0.5 0 0.5 0;0 0 0 0.5 0 0.5;0 0 0 0 0 1"
+    },
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "MARKOV_ABSORCION",
+   "idea": "Con Q la parte de P entre estados transitorios y R la que va a los absorbentes, la matriz fundamental N = (I − Q)⁻¹ cuenta las visitas esperadas: B = N·R da la probabilidad de acabar en cada absorbente y t = N·1 los pasos esperados.",
+   "formula": "N = (I − Q)⁻¹;  B = N R;  t = N 1",
+   "hipotesis": [
+    "desde todo estado transitorio se llega a uno absorbente"
+   ],
+   "convergencia": "Directo (LU); comprobación: cada fila de B suma 1.",
+   "cuando": [
+    "Ruina del jugador, tiempos de absorción."
+   ],
+   "referencia": "Kemeny y Snell, Finite Markov Chains (1960), cap. 3.",
+   "ejemplo": {
+    "modulo": "grafos",
+    "descripcion": "Ruina del jugador justa con N = 5 (estados 0…5): desde i, llegar a N tiene probabilidad i/N (segunda columna) y llegar a 0, 1 − i/N.",
+    "campos": {
+     "matriz": "1 0 0 0 0 0;0.5 0 0.5 0 0 0;0 0.5 0 0.5 0 0;0 0 0.5 0 0.5 0;0 0 0 0.5 0 0.5;0 0 0 0 0 1"
+    },
+    "esperado": [
+     0.8,
+     0.2,
+     0.6,
+     0.4,
+     0.4,
+     0.6,
+     0.2,
+     0.8
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "DDE_PASOS",
+   "idea": "Con un retardo τ, en [t0, t0 + τ] el término retardado es la historia (conocida) y la ecuación es una EDO ordinaria; resuelta, se pasa a [t0 + τ, t0 + 2τ] con la solución anterior como historia, y así sucesivamente. Dormand–Prince con salida densa da y(t − τ) en cualquier punto, y el paso cae exactamente en las discontinuidades propagadas t0 + kτ.",
+   "formula": "y′(t) = f(t, y(t), y(t − τ₁), …, y(t − τₖ)),  y(t) = φ(t) para t ≤ t0\ndiscontinuidades de y⁽ᵐ⁾ en t0 + Σ τ (se suavizan un orden en cada propagación)",
+   "hipotesis": [
+    "retardos constantes y positivos",
+    "f y la historia continuas"
+   ],
+   "convergencia": "Orden 5 con paso adaptativo (tolerancia relativa 1e-9) mientras los pasos respeten las discontinuidades; comprobación con la tolerancia 100 veces menor.",
+   "cuando": [
+    "Dinámica de poblaciones con maduración (Hutchinson), fisiología (Mackey–Glass), control con retraso."
+   ],
+   "referencia": "Bellen y Zennaro, Numerical Methods for Delay Differential Equations (2003), cap. 3; Hairer, Nørsett y Wanner, I, §II.17.",
+   "ejemplo": {
+    "modulo": "retardos",
+    "descripcion": "y′ = −y(t − 1) con historia 1: y = 1 − t en [0, 1], 1 − t + (t − 1)²/2 en [1, 2] y, restando (t − 2)³/6, en [2, 3]: y(3) = −1/6.",
+    "campos": {
+     "estados": "y",
+     "deriva": "-y_1",
+     "retardos": "1",
+     "historia": "1",
+     "t0": "0",
+     "t1": "3"
+    },
+    "esperado": [
+     -0.16666666666666666
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "EDE_EULER_MARUYAMA",
+   "idea": "Como Euler, pero el término de ruido se integra con un incremento browniano ΔW ~ N(0, Δt): X ← X + a·Δt + b·ΔW. Se simulan N trayectorias con una semilla y se resumen con la media y las bandas.",
+   "formula": "Xₙ₊₁ = Xₙ + a(tₙ, Xₙ) Δt + b(tₙ, Xₙ) ΔWₙ,  ΔWₙ ~ N(0, Δt)",
+   "hipotesis": [
+    "a y b lipschitzianas (o crecimiento moderado)",
+    "ruido diagonal: un browniano por componente"
+   ],
+   "convergencia": "Orden fuerte 0,5 y débil 1 (Kloeden y Platen). La media de N trayectorias tiene un error de muestreo ~ σ/√N.",
+   "cuando": [
+    "Simular procesos con ruido: Ornstein–Uhlenbeck, browniano geométrico, poblaciones con ruido."
+   ],
+   "referencia": "Kloeden y Platen, Numerical Solution of SDEs (1992), §9.1; Higham, SIAM Review 43 (2001).",
+   "ejemplo": {
+    "modulo": "retardos",
+    "descripcion": "dX = 0 dt + 1 dW desde 0 con 1 trayectoria y semilla 1: la salida es la media final (un valor de N(0, 1)); se exige solo que termine.",
+    "campos": {
+     "estados": "x",
+     "deriva": "0",
+     "difusion": "1",
+     "x0": "0",
+     "t1": "1",
+     "pasos": "100",
+     "trayectorias": "10",
+     "semilla": "1"
+    }
+   }
+  },
+  {
+   "metodo": "EDE_MILSTEIN",
+   "idea": "Añade a Euler–Maruyama el término de Itô ½·b·∂b/∂x·(ΔW² − Δt), que corrige el error de primer orden del ruido multiplicativo: así el orden fuerte sube a 1.",
+   "formula": "Xₙ₊₁ = Xₙ + a Δt + b ΔW + ½ b (∂b/∂x) (ΔW² − Δt)",
+   "hipotesis": [
+    "b derivable (∂b/∂x por diferencias centradas)",
+    "ruido diagonal"
+   ],
+   "convergencia": "Orden fuerte 1 y débil 1.",
+   "cuando": [
+    "Ruido multiplicativo (browniano geométrico) cuando importa cada trayectoria, no solo la media."
+   ],
+   "referencia": "Milstein (1974); Kloeden y Platen (1992), §10.3.",
+   "ejemplo": {
+    "modulo": "retardos",
+    "descripcion": "Con ruido aditivo (b constante) Milstein coincide con Euler–Maruyama; se exige solo que termine.",
+    "campos": {
+     "estados": "x",
+     "deriva": "-x",
+     "difusion": "1",
+     "x0": "0",
+     "t1": "1",
+     "pasos": "100",
+     "trayectorias": "10",
+     "semilla": "1"
+    }
+   }
+  },
+  {
+   "metodo": "EDE_ORDEN",
+   "idea": "Se compara cada esquema con una referencia muy fina que usa el MISMO browniano (los incrementos gruesos son sumas de los finos): el error fuerte es E|X_h(T) − X_ref(T)| y el débil |E X_h(T) − E X_ref(T)|; sus pendientes en log-log son los órdenes.",
+   "formula": "error fuerte ≈ C·Δt^γ (γ = 0,5 Euler–Maruyama, 1 Milstein);  error débil ≈ C·Δt^β (β = 1)",
+   "hipotesis": [
+    "la referencia (Milstein con Δt/16 del más fino) es mucho más precisa que los niveles comparados"
+   ],
+   "convergencia": "Las pendientes se estiman por mínimos cuadrados con Δt = T/2ᵏ, k = 3…8; el orden débil es más ruidoso (diferencia de medias).",
+   "cuando": [
+    "Ver los órdenes 0,5 y 1 de los esquemas estocásticos."
+   ],
+   "referencia": "Higham, SIAM Review 43 (2001), §5.",
+   "ejemplo": {
+    "modulo": "retardos",
+    "descripcion": "Browniano geométrico con μ = 0,5 y σ = 0,8: órdenes fuertes cercanos a 0,5 y 1; se exige solo que termine.",
+    "campos": {
+     "estados": "S",
+     "deriva": "0.5*S",
+     "difusion": "0.8*S",
+     "x0": "1",
+     "t1": "1",
+     "trayectorias": "100",
+     "semilla": "3"
+    }
+   }
+  },
+  {
+   "metodo": "CAOS_LYAPUNOV_EDO",
+   "idea": "Junto a la trayectoria se integran n vectores tangentes con la ecuación variacional V′ = J·V; en cada paso se reortonormalizan (Gram–Schmidt) y se acumula el logaritmo de lo que creció cada uno. Los promedios son los exponentes de Lyapunov, de mayor a menor.",
+   "formula": "λᵢ = lím (1/T) Σ ln rᵢᵢ  (rᵢᵢ: diagonal de la QR de V tras cada paso)\nΣ λᵢ = ⟨div f⟩;  caos si λ₁ > 0;  D_KY = j + (λ₁ + … + λⱼ)/|λⱼ₊₁|",
+   "hipotesis": [
+    "el atractor es acotado",
+    "tiempo suficiente para que el promedio converja (se muestra la convergencia)"
+   ],
+   "convergencia": "RK4 de paso fijo; J·v por diferencias centradas direccionales. El error del promedio baja como 1/√T aproximadamente.",
+   "cuando": [
+    "Decidir si un sistema es caótico y medir su horizonte de predicción (1/λ₁)."
+   ],
+   "referencia": "Benettin et al., Meccanica 15 (1980); Wolf et al., Physica D 16 (1985).",
+   "ejemplo": {
+    "modulo": "caos",
+    "descripcion": "Oscilador amortiguado x″ + 0,5x′ + x = 0: no caótico, λ₁ + λ₂ = −0,5 (la traza del jacobiano). La salida son los dos exponentes, ≈ −0,25 cada uno.",
+    "campos": {
+     "estados": "x; y",
+     "ecuaciones": "y; -x - 0.5*y",
+     "inicial": "1; 0",
+     "paso": "0.01",
+     "transitorio": "0",
+     "tiempo": "200"
+    },
+    "esperado": [
+     -0.25,
+     -0.25
+    ],
+    "tolerancia": 0.02
+   }
+  },
+  {
+   "metodo": "CAOS_POINCARE",
+   "idea": "Se integra la trayectoria y se apuntan los puntos donde cruza un plano yᵢ = c en sentido creciente, afinando el instante del corte por bisección del paso. Una órbita periódica deja un punto; el caos, una nube con estructura.",
+   "formula": "cortes: yᵢ(t⁻) < c ≤ yᵢ(t⁺)",
+   "hipotesis": [
+    "el flujo corta el plano transversalmente"
+   ],
+   "convergencia": "RK4 de paso fijo; el corte se afina a la precisión de máquina en el paso.",
+   "cuando": [
+    "Reducir un flujo 3D a un mapa 2D; ver órbitas periódicas y caóticas."
+   ],
+   "referencia": "Strogatz, Nonlinear Dynamics and Chaos, §8.7.",
+   "ejemplo": {
+    "modulo": "caos",
+    "descripcion": "Oscilador armónico x′ = y, y′ = −x desde (2, 0) durante 50: corta y = 0 hacia arriba 8 veces, todas en x = −2.",
+    "campos": {
+     "estados": "x; y",
+     "ecuaciones": "y; -x",
+     "inicial": "2; 0",
+     "paso": "0.01",
+     "tiempo": "50",
+     "plano": "y",
+     "valorPlano": "0"
+    },
+    "esperado": [
+     8.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "CAOS_HENON",
+   "idea": "El mapa x′ = 1 − a x² + y, y′ = b x estira y pliega el plano: con a = 1,4 y b = 0,3 sus órbitas caen en un atractor extraño. Sus exponentes salen de los productos de jacobianos reortonormalizados; su suma es ln|b| (el mapa contrae áreas por |b|).",
+   "formula": "J = [[−2ax, 1], [b, 0]];  λ₁ + λ₂ = ln|b|",
+   "hipotesis": [
+    "la órbita no escapa al infinito"
+   ],
+   "convergencia": "Promedio sobre N iteraciones tras 1000 de transitorio.",
+   "cuando": [
+    "El ejemplo clásico de atractor extraño en un mapa."
+   ],
+   "referencia": "Hénon, Commun. Math. Phys. 50 (1976).",
+   "ejemplo": {
+    "modulo": "caos",
+    "descripcion": "Hénon clásico: λ₁ ≈ 0,419 y λ₂ = ln 0,3 − λ₁ ≈ −1,623.",
+    "campos": {
+     "a": "1.4",
+     "b": "0.3",
+     "iteraciones": "200000"
+    },
+    "esperado": [
+     0.419,
+     -1.623
+    ],
+    "tolerancia": 0.02
+   }
+  },
+  {
+   "metodo": "FRACTAL_MANDELBROT",
+   "idea": "Para cada c del plano se itera z ← z² + c desde 0: si |z| supera 2 la órbita escapa y el color dice en cuántas iteraciones; si no escapa en el máximo, c se considera dentro del conjunto (negro).",
+   "formula": "z₀ = 0, zₙ₊₁ = zₙ² + c;  c ∈ M ⇔ |zₙ| ≤ 2 para todo n",
+   "hipotesis": [
+    "el máximo de iteraciones limita la precisión en el borde"
+   ],
+   "convergencia": "Un píxel dudoso (que escapa tarde) se cuenta como dentro: el área se sobrestima un poco.",
+   "cuando": [
+    "Explorar la dinámica de z² + c según el parámetro."
+   ],
+   "referencia": "Peitgen y Richter, The Beauty of Fractals (1986).",
+   "ejemplo": {
+    "modulo": "caos",
+    "descripcion": "En [−2, 1] × [−1,5; 1,5] el conjunto ocupa ≈ 1,506/9 ≈ 0,167 de la ventana (área de Mandelbrot ≈ 1,506).",
+    "campos": {
+     "x0": "-2",
+     "x1": "1",
+     "y0": "-1.5",
+     "y1": "1.5",
+     "resolucion": "60",
+     "maxIter": "200"
+    },
+    "esperado": [
+     0.1674
+    ],
+    "tolerancia": 0.2
+   }
+  },
+  {
+   "metodo": "FRACTAL_JULIA",
+   "idea": "Con c fijo, se itera z ← z² + c desde cada punto z₀ del plano; el conjunto de Julia lleno son los z₀ cuya órbita no escapa. Es conexo si c está en Mandelbrot y polvo de Cantor si no.",
+   "formula": "z₀ = punto, zₙ₊₁ = zₙ² + c",
+   "hipotesis": [
+    "como en Mandelbrot, el máximo de iteraciones limita el borde"
+   ],
+   "convergencia": "Tiempo de escape con |z| > 2.",
+   "cuando": [
+    "Ver cómo cambia la dinámica en el plano para un c dado."
+   ],
+   "referencia": "Devaney, An Introduction to Chaotic Dynamical Systems, §3.",
+   "ejemplo": {
+    "modulo": "caos",
+    "descripcion": "c = 0: el conjunto es el disco unidad, π/9 ≈ 0,349 de la ventana [−1,5; 1,5]².",
+    "campos": {
+     "c": "0",
+     "x0": "-1.5",
+     "x1": "1.5",
+     "y0": "-1.5",
+     "y1": "1.5",
+     "resolucion": "61",
+     "maxIter": "100"
+    },
+    "esperado": [
+     0.3490658503988659
+    ],
+    "tolerancia": 0.1
+   }
+  },
+  {
+   "metodo": "FRACTAL_NEWTON",
+   "idea": "Desde cada punto del plano se aplica Newton a un polinomio y se colorea según la raíz a la que llega (más oscuro cuantas más iteraciones). Las fronteras entre cuencas son fractales: cerca de ellas, un cambio mínimo del punto inicial cambia de raíz.",
+   "formula": "zₙ₊₁ = zₙ − p(zₙ)/p′(zₙ)",
+   "hipotesis": [
+    "polinomio de coeficientes reales"
+   ],
+   "convergencia": "Cuadrática cerca de cada raíz simple; los puntos que no convergen en 100 iteraciones quedan en negro.",
+   "cuando": [
+    "Ver la sensibilidad de Newton al punto inicial."
+   ],
+   "referencia": "Cayley (1879); Peitgen y Richter (1986), cap. 6.",
+   "ejemplo": {
+    "modulo": "caos",
+    "descripcion": "z³ − 1: tres raíces, las cúbicas de la unidad (la salida es la tabla de raíces: 1, e^{2πi/3} y e^{4πi/3}; se comparan las partes reales, 1 y −0,5 dos veces).",
+    "campos": {
+     "polinomio": "1 0 0 -1",
+     "x0": "-2",
+     "x1": "2",
+     "y0": "-2",
+     "y1": "2",
+     "resolucion": "81"
+    },
+    "columnas": [
+     0
+    ],
+    "esperado": [
+     1.0,
+     -0.5,
+     -0.5
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "SENAL_FIR",
+   "idea": "La respuesta ideal (un sinc) es infinita: se trunca a N + 1 coeficientes centrados y se multiplica por una ventana que suaviza el corte. El filtro tiene fase lineal (retrasa todas las frecuencias lo mismo) y es siempre estable.",
+   "formula": "h[n] = h_ideal[n − N/2]·w[n],  h_ideal paso bajo = sin(ω_c n)/(π n)\nH(e^{iω}) = Σ h[n] e^{−iωn}",
+   "hipotesis": [
+    "orden par para paso alto y banda eliminada (tipo I)"
+   ],
+   "convergencia": "Directo. La anchura de la transición es ≈ (constante de la ventana)·fs/N: Hamming 3,3, Blackman 5,5; la atenuación la fija la ventana (Hamming ≈ 53 dB, Blackman ≈ 74 dB).",
+   "cuando": [
+    "Filtrar sin distorsión de fase; diseños sencillos y robustos."
+   ],
+   "referencia": "Oppenheim y Schafer, Discrete-Time Signal Processing (3.ª ed.), §7.5.",
+   "ejemplo": {
+    "modulo": "fourier",
+    "descripcion": "Paso bajo de orden 4 (5 coeficientes) con ventana rectangular y corte fs/4: el sinc truncado es (0, 1/π, 1/2, 1/π, 0), que normalizado a ganancia 1 en continua (dividido por 1/2 + 2/π) da (0; 0,2800; 0,4399; 0,2800; 0).",
+    "campos": {
+     "operacion": "FIR",
+     "fuente": "DATOS",
+     "datos": "1, 2, 3, 4, 5, 6, 7, 8",
+     "fsDatos": "4",
+     "tipoDigital": "PASO_BAJO",
+     "orden": "4",
+     "f1": "1",
+     "ventana": "RECTANGULAR"
+    },
+    "esperado": [
+     0.0,
+     0.2800495767557787,
+     0.4399008464884426,
+     0.2800495767557787,
+     0.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "SENAL_IIR",
+   "idea": "Se parte del prototipo analógico (polos de Butterworth en una circunferencia, o de Chebyshev en una elipse) con la frecuencia de corte predistorsionada, y se pasa al plano z con la transformación bilineal s = 2fs·(z − 1)/(z + 1). El corte digital queda exacto.",
+   "formula": "Ω_c = 2fs·tan(π f_c/fs);  z = (2fs + s)/(2fs − s)\nButterworth: |H|² = 1/(1 + (Ω/Ω_c)^{2N});  Chebyshev I: |H|² = 1/(1 + ε² T_N²(Ω/Ω_c))",
+   "hipotesis": [
+    "paso bajo o paso alto",
+    "orden ≤ 20 (con órdenes altos la forma directa pierde precisión)"
+   ],
+   "convergencia": "Directo. Estable siempre: la bilineal lleva el semiplano izquierdo al interior del círculo unidad.",
+   "cuando": [
+    "Mucha selectividad con pocos coeficientes, cuando la fase no lineal no importa."
+   ],
+   "referencia": "Oppenheim y Schafer (3.ª ed.), §7.1–7.3; Parks y Burrus, Digital Filter Design (1987).",
+   "ejemplo": {
+    "modulo": "fourier",
+    "descripcion": "Butterworth paso bajo de orden 1 con corte fs/4: b = (0,5; 0,5) y a = (1; 0) (el polo cae en z = 0).",
+    "campos": {
+     "operacion": "IIR",
+     "fuente": "DATOS",
+     "datos": "1, 2, 3, 4",
+     "fsDatos": "4",
+     "tipoDigital": "PASO_BAJO",
+     "orden": "1",
+     "f1": "1",
+     "familiaIir": "BUTTERWORTH"
+    },
+    "esperado": [
+     0.5,
+     0.5
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "SENAL_CONVOLUCION",
+   "idea": "La convolución lineal de x (n muestras) y h (m) es la circular de las dos rellenas con ceros hasta n + m − 1, y la circular es un producto en frecuencia: IFFT(FFT(x)·FFT(h)). La correlación es la convolución con la segunda invertida.",
+   "formula": "(x ∗ h)[k] = Σⱼ x[k − j] h[j];  r_xy[k] = Σₙ x[n + k] y[n]",
+   "hipotesis": [
+    "secuencias finitas"
+   ],
+   "convergencia": "Directo, O((n + m) log(n + m)) frente a O(n·m) de la fórmula; el redondeo es del orden de ε·Σ|x||h|.",
+   "cuando": [
+    "Filtrar con una respuesta al impulso larga; detectar un retraso por correlación."
+   ],
+   "referencia": "Oppenheim y Schafer (3.ª ed.), §8.7.",
+   "ejemplo": {
+    "modulo": "fourier",
+    "descripcion": "[1, 2, 3] ∗ [0, 1, 0,5] = [0, 1, 2,5, 4, 1,5].",
+    "campos": {
+     "operacion": "CONVOLUCION",
+     "fuente": "DATOS",
+     "datos": "1, 2, 3",
+     "fsDatos": "1",
+     "datos2": "0, 1, 0.5"
+    },
+    "esperado": [
+     0.0,
+     1.0,
+     2.5,
+     4.0,
+     1.5
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "SENAL_ESPECTROGRAMA",
+   "idea": "La señal se corta en tramos que se solapan; a cada uno se le aplica una ventana de Hann y su FFT. El mapa de niveles (en dB) frente al tiempo y la frecuencia muestra cómo cambia el contenido en frecuencia.",
+   "formula": "S(m, k) = |Σₙ x[n + mH] w[n] e^{−2πikn/L}|²",
+   "hipotesis": [
+    "la resolución en frecuencia es fs/L y en tiempo L/fs: no se pueden tener las dos finas a la vez"
+   ],
+   "convergencia": "Directo (una FFT por tramo).",
+   "cuando": [
+    "Señales cuya frecuencia cambia: chirps, voz, vibraciones."
+   ],
+   "referencia": "Allen y Rabiner, Proc. IEEE 65 (1977).",
+   "ejemplo": {
+    "modulo": "fourier",
+    "descripcion": "Un tono de 25 Hz muestreado a 100 Hz con tramos de 16 y salto 8: 49 tramos en 400 muestras.",
+    "campos": {
+     "operacion": "ESPECTROGRAMA",
+     "fuente": "FUNCION",
+     "funcion": "sin(2*pi*25*t)",
+     "t0": "0",
+     "fs": "100",
+     "n": "400",
+     "longitud": "16",
+     "salto": "8"
+    },
+    "esperado": [
+     49.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "SENAL_ONDICULAS",
+   "idea": "El algoritmo piramidal de Mallat separa la señal en una aproximación (filtro paso bajo h y diezmado) y detalles (filtro g), nivel a nivel; con Haar o Daubechies-4 la transformada es ortogonal. Para quitar ruido se encogen los detalles con un umbral suave y se reconstruye.",
+   "formula": "aⱼ₊₁[k] = Σ h[n] aⱼ[2k + n];  dⱼ₊₁[k] = Σ g[n] aⱼ[2k + n];  g[n] = (−1)ⁿ h[L − 1 − n]\numbral λ = σ√(2 ln N), σ = mediana|d₁|/0,6745;  d ← signo(d)·máx(|d| − λ, 0)",
+   "hipotesis": [
+    "longitud múltiplo de 2^niveles (se recorta)",
+    "extensión periódica en los bordes"
+   ],
+   "convergencia": "Directo, O(N). Parseval: la energía se conserva exactamente.",
+   "cuando": [
+    "Eliminar ruido conservando saltos; comprimir señales."
+   ],
+   "referencia": "Mallat, A Wavelet Tour of Signal Processing, cap. 7; Donoho y Johnstone, Biometrika 81 (1994).",
+   "ejemplo": {
+    "modulo": "fourier",
+    "descripcion": "Haar de [4, 4, 2, 2] con 2 niveles: la aproximación final es la suma/2 = 6.",
+    "campos": {
+     "operacion": "ONDICULAS",
+     "fuente": "DATOS",
+     "datos": "4, 4, 2, 2",
+     "fsDatos": "1",
+     "ondicula": "HAAR",
+     "niveles": "2"
+    },
+    "esperado": [
+     6.0
+    ],
+    "tolerancia": 1e-12
+   }
   }
  ]
 }

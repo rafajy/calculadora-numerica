@@ -78,6 +78,18 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     ELEMENTOS_FINITOS(Nivel.AVANZADO, R.string.mod_elementos_finitos, RUTA_ELEMENTOS_FINITOS, R.string.mod_elementos_finitos_desc),
     /** Fases 24G y 24H: rejillas, autómatas y tejidos. */
     TEJIDO(Nivel.AVANZADO, R.string.mod_tejido, RUTA_TEJIDO, R.string.mod_tejido_desc),
+    /** Fase 25F: ecuaciones con retardo y estocásticas. */
+    RETARDOS(Nivel.AVANZADO, R.string.mod_retardos, RUTA_RETARDOS, R.string.mod_retardos_desc),
+    /** Fase 25G: caos y fractales. */
+    CAOS(Nivel.AVANZADO, R.string.mod_caos, RUTA_CAOS, R.string.mod_caos_desc),
+    /** Fase 25C: variable compleja. */
+    COMPLEJA(Nivel.AVANZADO, R.string.mod_compleja, RUTA_COMPLEJA, R.string.mod_compleja_desc),
+    /** Fase 25D: reconocimiento de constantes. */
+    QUE_NUMERO(Nivel.INTERMEDIO, R.string.mod_que_numero, RUTA_QUE_NUMERO, R.string.mod_que_numero_desc),
+    /** Fase 25E: grafos y cadenas de Markov. */
+    GRAFOS(Nivel.INTERMEDIO, R.string.mod_grafos, RUTA_GRAFOS, R.string.mod_grafos_desc),
+    /** Fase 25B: cálculo vectorial. */
+    VECTORIAL(Nivel.INTERMEDIO, R.string.mod_vectorial, RUTA_VECTORIAL, R.string.mod_vectorial_desc),
     GRAFICOS_AVANZADOS(Nivel.INTERMEDIO, R.string.mod_graficos_avanzados, RUTA_GRAFICOS, R.string.mod_graficos_avanzados_desc),
     PROYECTOS(Nivel.INTERMEDIO, R.string.mod_proyectos, RUTA_PROYECTOS, R.string.mod_proyectos_desc),
     CUADERNO(Nivel.INTERMEDIO, R.string.mod_cuaderno, RUTA_CUADERNO, R.string.mod_cuaderno_desc),
@@ -130,6 +142,12 @@ const val RUTA_CRECIMIENTO = "crecimiento"
 const val RUTA_ECOLOGIA = "ecologia"
 const val RUTA_EPIDEMIAS = "epidemias"
 const val RUTA_TEJIDO = "automatas_tejidos"
+const val RUTA_VECTORIAL = "vectorial"
+const val RUTA_COMPLEJA = "variable_compleja"
+const val RUTA_QUE_NUMERO = "que_numero"
+const val RUTA_GRAFOS = "grafos_markov"
+const val RUTA_RETARDOS = "retardos_ede"
+const val RUTA_CAOS = "caos_fractales"
 const val RUTA_ELEMENTOS_FINITOS = "elementos_finitos"
 const val RUTA_ENTEROS = "enteros"
 const val RUTA_COMA_FLOTANTE = "coma_flotante"

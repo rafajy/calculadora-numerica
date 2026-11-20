@@ -61,6 +61,12 @@ import es.rafael.calcnumerica.nativa.dominio.RUTA_CRECIMIENTO
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ECOLOGIA
 import es.rafael.calcnumerica.nativa.dominio.RUTA_EPIDEMIAS
 import es.rafael.calcnumerica.nativa.dominio.RUTA_TEJIDO
+import es.rafael.calcnumerica.nativa.dominio.RUTA_VECTORIAL
+import es.rafael.calcnumerica.nativa.dominio.RUTA_COMPLEJA
+import es.rafael.calcnumerica.nativa.dominio.RUTA_QUE_NUMERO
+import es.rafael.calcnumerica.nativa.dominio.RUTA_GRAFOS
+import es.rafael.calcnumerica.nativa.dominio.RUTA_RETARDOS
+import es.rafael.calcnumerica.nativa.dominio.RUTA_CAOS
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ORBITAL
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ELEMENTOS_FINITOS
 import es.rafael.calcnumerica.nativa.ui.fem.ElementosFinitosScreen
@@ -72,6 +78,12 @@ import es.rafael.calcnumerica.nativa.ui.bio.CrecimientoScreen
 import es.rafael.calcnumerica.nativa.ui.bio.EcologiaScreen
 import es.rafael.calcnumerica.nativa.ui.bio.EpidemiasScreen
 import es.rafael.calcnumerica.nativa.ui.bio.TejidoScreen
+import es.rafael.calcnumerica.nativa.ui.vectorial.VectorialScreen
+import es.rafael.calcnumerica.nativa.ui.compleja.ComplejaScreen
+import es.rafael.calcnumerica.nativa.ui.quenumero.QueNumeroScreen
+import es.rafael.calcnumerica.nativa.ui.grafos.GrafosScreen
+import es.rafael.calcnumerica.nativa.ui.retardos.RetardosScreen
+import es.rafael.calcnumerica.nativa.ui.caos.CaosScreen
 import es.rafael.calcnumerica.nativa.ui.espectral.SchrodingerScreen
 import es.rafael.calcnumerica.nativa.ui.espectral.SturmLiouvilleScreen
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ENTEROS
@@ -177,6 +189,12 @@ object Rutas {
     const val ECOLOGIA = RUTA_ECOLOGIA
     const val EPIDEMIAS = RUTA_EPIDEMIAS
     const val TEJIDO = RUTA_TEJIDO
+    const val VECTORIAL = RUTA_VECTORIAL
+    const val COMPLEJA = RUTA_COMPLEJA
+    const val QUE_NUMERO = RUTA_QUE_NUMERO
+    const val GRAFOS = RUTA_GRAFOS
+    const val RETARDOS = RUTA_RETARDOS
+    const val CAOS = RUTA_CAOS
     const val ELEMENTOS_FINITOS = RUTA_ELEMENTOS_FINITOS
     const val ENTEROS = RUTA_ENTEROS
     const val COMA_FLOTANTE = RUTA_COMA_FLOTANTE
@@ -271,6 +289,7 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
                 onModulos = { navController.navigate(Rutas.CATALOGO) },
                 onAjustes = { navController.navigate(Rutas.AJUSTES) },
                 onAyuda = { navController.navigate(Rutas.AYUDA) },
+                onQueNumero = { navController.navigate("${Rutas.QUE_NUMERO}?ans=true") },
             )
         }
         composable(Rutas.CATALOGO) {
@@ -411,6 +430,27 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
         }
         composable(Rutas.TEJIDO) {
             TejidoScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.VECTORIAL) {
+            VectorialScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.COMPLEJA) {
+            ComplejaScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.GRAFOS) {
+            GrafosScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.RETARDOS) {
+            RetardosScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.CAOS) {
+            CaosScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(
+            "${Rutas.QUE_NUMERO}?ans={ans}",
+            arguments = listOf(navArgument("ans") { type = NavType.StringType; nullable = true; defaultValue = null }),
+        ) { entrada ->
+            QueNumeroScreen(onVolver = { navController.popBackStack() }, desdeCalculadora = entrada.arguments?.getString("ans") == "true")
         }
         composable(Rutas.ELEMENTOS_FINITOS) {
             ElementosFinitosScreen(onVolver = { navController.popBackStack() })

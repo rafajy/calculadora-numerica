@@ -205,7 +205,12 @@ internal class Evaluador(
             ctx.punto()
             val derecho = evaluar(b.der)
             acumulado = sinEtiquetasSiHaceFalta(
-                if (esExponencial(b)) exponencial(derecho, b.pos) else operar(b.op, acumulado, derecho, b.pos),
+                when {
+                    b.elemento && (acumulado is Valor.Vector || acumulado is Valor.Matriz || derecho is Valor.Vector || derecho is Valor.Matriz) ->
+                        Operaciones.elemento(b.op, acumulado, derecho, b.pos) // fase 25A: .*, ./ y .^
+                    esExponencial(b) -> exponencial(derecho, b.pos)
+                    else -> operar(b.op, acumulado, derecho, b.pos)
+                },
             )
         }
         return acumulado
@@ -312,7 +317,13 @@ internal class Evaluador(
             }
             return llamarUsuario(f, n.args.map { evaluar(it) }, n.pos)
         }
-        n.indiceLigado()?.let { k -> return if (nombre in FuncionesMetodos.NOMBRES) metodo(n, k) else sumatorio(n, k) }
+        n.indiceLigado()?.let { k ->
+            return when {
+                nombre == "map" || nombre == "filter" -> mapear(n, k) // fase 25A
+                nombre in FuncionesMetodos.NOMBRES -> metodo(n, k)
+                else -> sumatorio(n, k)
+            }
+        }
         if ((nombre == "sum" || nombre == "prod") && n.args.size == 4) {
             falla(n.args[1].pos, "«$nombre»: el 2.º argumento es el NOMBRE del índice, como en $nombre(k^2, k, 1, 10)")
         }
@@ -335,6 +346,8 @@ internal class Evaluador(
             val args = n.args.map { Incertidumbre.normalizar(evaluar(it), ajustes.modoAngulo) }
             if (args.any { it is Valor.Incierto }) return Incertidumbre.funcion(nombre, f, args, n.pos, ajustes)
             if (args.any { it is Valor.Magnitud }) return Magnitudes.funcion(nombre, args, n.pos)
+            // fase 25A: sin(v), sqrt(A), mod(v, 3)… elemento a elemento
+            if (nombre in FuncionesElemento.NOMBRES && args.any { it is Valor.Vector || it is Valor.Matriz }) return FuncionesElemento.aplicar(f, args, n.pos, ajustes)
             val r = f.cuerpo(args, n.pos, ajustes)
             FuncionesEnteras.aviso(nombre, args, r)?.let { avisos.add(it) } // fase 21C: rat(x) aproximado
             return sinEtiquetasSiHaceFalta(r)
@@ -356,6 +369,36 @@ internal class Evaluador(
         } finally {
             locales = guardados
         }
+    }
+
+    /**
+     * Fase 25A: `map(expr, k, v)` (la expresión con k valiendo cada elemento de v) y `filter(cond, k, v)` (los elementos que cumplen la
+     * condición); k es local, como el índice de un sumatorio.
+     */
+    private fun mapear(n: Llamada, k: String): Valor {
+        val nombre = n.nombre
+        if (Nombres.esConstante(k) || Nombres.esDeSesion(k)) falla(n.args[1].pos, "«$k» no puede ser el nombre del elemento de «$nombre»")
+        val v = evaluar(n.args[2])
+        val xs = when {
+            v is Valor.Vector -> v.aArray()
+            v is Valor.Matriz && (v.filas == 1 || v.columnas == 1) -> v.aArray()
+            else -> falla(n.args[2].pos, "«$nombre»: el 3.er argumento debe ser un vector, no ${Tipos.nombre(v)}")
+        }
+        val guardados = locales
+        val r = ArrayList<Double>(xs.size)
+        try {
+            for ((i, x) in xs.withIndex()) {
+                ctx.punto()
+                locales = guardados + (k to Valor.Escalar(x))
+                val y = evaluar(n.args[0])
+                val num = (y as? Valor.Escalar)?.valor ?: falla(n.args[0].pos, "«$nombre», elemento ${i + 1}: la expresión debe dar un número, no ${Tipos.nombre(y)}")
+                if (nombre == "map") r.add(num) else if (num != 0.0) r.add(x)
+            }
+        } finally {
+            locales = guardados
+        }
+        if (r.isEmpty()) falla(n.pos, "«filter»: ningún elemento cumple la condición (un vector no puede estar vacío)")
+        return Valor.Vector(r.toDoubleArray())
     }
 
     private fun limiteEntero(n: Nodo, que: String, nombre: String): Long {
