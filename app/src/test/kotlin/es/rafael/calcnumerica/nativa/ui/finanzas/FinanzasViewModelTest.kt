@@ -131,4 +131,24 @@ class FinanzasViewModelTest {
         val e = EntradaFinanzas(OperacionFinanzas.BONO, "a", "b", true, 4, "c", SistemaAmortizacion.AMERICANO, false, "d", "e", true, "f", "g", "h", "i", "j", "k", true)
         assertEquals(e, Formularios.FINANZAS.restaurar(Formularios.FINANZAS.guardar(e)))
     }
+
+    @Test
+    fun `opciones por la interfaz la call del fichero la put americana y los errores`() {
+        val base = EntradaFinanzas(operacion = OperacionFinanzas.OPCIONES)
+        val c = calcular(base) as SalidaFinanzas.Opciones
+        kotlin.test.assertEquals(10.4506, c.v.precio, 5e-5)
+        kotlin.test.assertTrue(c.avisos.any { "asesoramiento" in it })
+        val p = calcular(base.copy(call = false, americana = true, simulaciones = "0")) as SalidaFinanzas.Opciones
+        kotlin.test.assertTrue(p.v.arbol > p.v.blackScholes)
+        val vi = calcular(base.copy(precioMercado = "10.4506", simulaciones = "0")) as SalidaFinanzas.Opciones
+        kotlin.test.assertEquals(0.2, vi.v.volatilidadImplicita!!, 1e-5)
+        fun campo(e: EntradaFinanzas) = (calcular(e) as SalidaFinanzas.ErrorEntrada).campo
+        kotlin.test.assertEquals(CampoFinanzas.SPOT, campo(base.copy(spot = "0")))
+        kotlin.test.assertEquals(CampoFinanzas.VOLATILIDAD, campo(base.copy(volatilidad = "-5")))
+        kotlin.test.assertEquals(CampoFinanzas.PASOS, campo(base.copy(pasos = "0")))
+        kotlin.test.assertEquals(CampoFinanzas.SEMILLA, campo(base.copy(semilla = "x")))
+        kotlin.test.assertEquals(CampoFinanzas.TASA, campo(base.copy(tasa = "300")))
+        // como variable: el precio y las griegas
+        kotlin.test.assertEquals(6, (InterpreteFinanzas.comoValor(c) as es.rafael.calcnumerica.core.common.Valor.Vector).tamano)
+    }
 }

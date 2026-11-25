@@ -75,6 +75,9 @@ class FinanzasDisenoTest {
             formulario(OperacionFinanzas.RENTA, listOf("fi_prepagable")),
             formulario(OperacionFinanzas.VAN_TIR, emptyList()),
             formulario(OperacionFinanzas.BONO, listOf("fi_dar_precio")),
+            formulario(OperacionFinanzas.OPCIONES, listOf("fi_call", "fi_put", "fi_europea", "fi_americana")),
+            base.copy(operacion = OperacionFinanzas.OPCIONES, pasos = "200", simulaciones = "20000").let { o -> EstadoFinanzas(o, salida(o)) } to
+                listOf("fi_opcion_precio", "fi_opcion_bs", "fi_opcion_arbol", "fi_opcion_mc", "fi_opcion_griegas", "fi_grafica_convergencia", "fi_guardar"),
             EstadoFinanzas(base.copy(capital = ""), SalidaFinanzas.ErrorEntrada(CampoFinanzas.CAPITAL, Motivo.Falta)) to listOf("fi_error_entrada"),
             EstadoFinanzas(grande, salida(grande)) to listOf("fi_cuota", "fi_cuota_exacta", "fi_ultima", "fi_pagado", "fi_grafica", "fi_tabla", "fi_ver_todas", "fi_csv", "fi_pdf", "fi_guardar"),
             EstadoFinanzas(base.copy(operacion = OperacionFinanzas.VAN_TIR), salida(base.copy(operacion = OperacionFinanzas.VAN_TIR))) to listOf("fi_van", "fi_descartes", "fi_tir_0", "fi_tir_1", "fi_varias_tir", "fi_guardar"),

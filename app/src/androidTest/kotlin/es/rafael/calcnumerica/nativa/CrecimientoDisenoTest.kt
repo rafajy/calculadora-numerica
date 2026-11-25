@@ -74,8 +74,13 @@ class CrecimientoDisenoTest {
                 val donde = "${w}x$h, ${e.operacion}"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
-                val etiquetas = mutableListOf("cr_op_bio_crecimiento_ajuste", "enlace_ficha", "cr_modelos", "cr_modelo_richards", "cr_calcular", "tarjeta_resultado_cr")
-                etiquetas += if (e.operacion == MetodoId.BIO_CRECIMIENTO_AJUSTE) listOf("cr_datos", "cr_importar_csv", "cr_variable", "cr_nivel", "cr_mejor", "cr_tabla_parametros", "cr_tabla_comparacion", "cr_grafica_ajuste", "cr_grafica_residuos")
+                val etiquetas = mutableListOf("cr_op_bio_crecimiento_ajuste", "cr_op_bio_leslie", "enlace_ficha", "cr_calcular", "tarjeta_resultado_cr")
+                if (e.operacion != MetodoId.BIO_LESLIE) etiquetas += listOf("cr_modelos", "cr_modelo_richards")
+                etiquetas += if (e.operacion == MetodoId.BIO_LESLIE) listOf(
+                    // fase 26B
+                    "cr_leslie_ayuda", "cr_fecundidades", "cr_supervivencias", "cr_matriz_l", "cr_poblacion", "cr_generaciones", "cr_leslie_lambda", "cr_leslie_ritmo",
+                    "cr_tabla_leslie", "cr_tabla_elasticidades", "cr_grafica_proporciones", "cr_grafica_distancia",
+                ) else if (e.operacion == MetodoId.BIO_CRECIMIENTO_AJUSTE) listOf("cr_datos", "cr_importar_csv", "cr_variable", "cr_nivel", "cr_mejor", "cr_tabla_parametros", "cr_tabla_comparacion", "cr_grafica_ajuste", "cr_grafica_residuos")
                 else listOf("cr_n0", "cr_r", "cr_k", "cr_nu", "cr_t_final", "cr_puntos", "cr_tabla_simulacion", "cr_grafica_curvas", "cr_grafica_tasa")
                 for (tag in etiquetas) {
                     val nodo = regla.onNodeWithTag(tag)

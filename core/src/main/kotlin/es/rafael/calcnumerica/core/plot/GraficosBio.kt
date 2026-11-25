@@ -3,6 +3,7 @@ package es.rafael.calcnumerica.core.plot
 import es.rafael.calcnumerica.core.bio.ComparacionCrecimiento
 import es.rafael.calcnumerica.core.bio.Crecimiento
 import es.rafael.calcnumerica.core.bio.ModeloCrecimiento
+import es.rafael.calcnumerica.core.bio.ModeloLeslie
 import es.rafael.calcnumerica.core.bio.SimulacionCrecimiento
 import es.rafael.calcnumerica.core.bio.SimulacionEcologica
 import es.rafael.calcnumerica.core.bio.SimulacionEpidemia
@@ -123,5 +124,41 @@ object GraficosBio {
             if (cuenta > 0) prim.add(Relleno(doubleArrayOf(n + 0.1, n + 0.9, n + 0.9, n + 0.1), doubleArrayOf(0.0, 0.0, cuenta, cuenta), Graficos2D.color(0)))
         }
         return PlotScene(prim, EjeSpec(if (maximo <= 20) "tamaño − 1" else "clase (tamaños 2ᵏ…2ᵏ⁺¹ − 1)", min = 0.0, max = clases.size.toDouble()), EjeSpec("grupos", min = 0.0))
+    }
+
+    /**
+     * La proporción de cada clase xₖ,ᵢ/Σxₖ frente a la generación k (fase 26B), con la estructura estable wᵢ como recta discontinua del mismo
+     * color: se ve cómo cada clase llega a su parte estable (u oscila si la matriz no es primitiva).
+     */
+    fun proporcionesLeslie(m: ModeloLeslie): PlotScene {
+        val n = m.estable.size
+        val filas = m.proyeccion.filas
+        val k = DoubleArray(filas) { it.toDouble() }
+        val prim = ArrayList<Primitiva>()
+        for (i in 0 until n) {
+            val c = Graficos2D.color(i)
+            prim.add(Polilinea(k, DoubleArray(filas) { g -> if (m.totales[g] > 0 && m.totales[g] < Double.MAX_VALUE) m.proyeccion[g, i] / m.totales[g] else 0.0 }, c, 2f))
+            prim.add(Polilinea(doubleArrayOf(0.0, (filas - 1).toDouble()), doubleArrayOf(m.estable[i], m.estable[i]), c, 1f, discontinua = true))
+        }
+        return PlotScene(prim, EjeSpec("generación"), EjeSpec("proporción", min = 0.0, max = 1.0))
+    }
+
+    /** La distancia ‖xₖ/Σxₖ − w‖₁ en escala logarítmica con la recta de pendiente |λ₂|/λ₁ (fase 26B); null si no hay ninguna positiva. */
+    fun distanciaLeslie(m: ModeloLeslie): PlotScene? {
+        val idx = m.distancias.indices.filter { m.distancias[it] > 1e-300 }
+        if (idx.size < 2) return null
+        val xs = DoubleArray(idx.size) { idx[it].toDouble() }
+        val ys = DoubleArray(idx.size) { m.distancias[idx[it]] }
+        val prim = ArrayList<Primitiva>()
+        prim.add(Polilinea(xs, ys, Graficos2D.color(0), 2f))
+        val q = m.modulo2 / m.lambda
+        if (q > 0 && q < 1) {
+            val k0 = idx.first()
+            val d0 = m.distancias[k0]
+            val ref = DoubleArray(idx.size) { d0 * Math.pow(q, (idx[it] - k0).toDouble()) }
+            val validos = ref.indices.filter { ref[it] > 1e-300 }
+            prim.add(Polilinea(DoubleArray(validos.size) { xs[validos[it]] }, DoubleArray(validos.size) { ref[validos[it]] }, Graficos2D.COLOR_EJES, 1f, discontinua = true))
+        }
+        return PlotScene(prim, EjeSpec("generación"), EjeSpec("distancia a w", TipoEscala.LOGARITMICA))
     }
 }

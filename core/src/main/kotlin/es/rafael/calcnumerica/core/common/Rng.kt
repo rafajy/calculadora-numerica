@@ -68,4 +68,108 @@ class Rng(semilla: Long) {
             return u * m
         }
     }
+
+    /**
+     * Fase 26G: una binomial B(n, p), exacta. Con n·min(p, 1 − p) < 10, por inversión (búsqueda secuencial desde 0 con la recurrencia
+     * f(k+1) = f(k)·(n − k)/(k + 1)·p/q); si no, por **BTRD** (Hörmann, «The generation of binomial random variates», *J. Statist. Comput.
+     * Simul.* 46, 1993: rechazo transformado con cuadrado de descomposición y la corrección de Stirling tabulada). Usa `StrictMath`: la misma
+     * semilla da la misma secuencia en la JVM y en ART.
+     */
+    fun siguienteBinomial(n: Int, p: Double): Int {
+        require(n >= 0) { "n debe ser ≥ 0" }
+        require(p in 0.0..1.0) { "p debe estar en [0, 1]" }
+        if (n == 0 || p == 0.0) return 0
+        if (p == 1.0) return n
+        val invertir = p > 0.5
+        val pp = if (invertir) 1 - p else p
+        val k = if (n * pp < 10) binomialInversion(n, pp) else binomialBtrd(n, pp)
+        return if (invertir) n - k else k
+    }
+
+    private fun binomialInversion(n: Int, p: Double): Int {
+        val q = 1 - p
+        val s = p / q
+        while (true) {
+            var f = StrictMath.pow(q, n.toDouble())
+            var u = siguienteDouble()
+            var k = 0
+            while (true) {
+                if (u < f) return k
+                u -= f
+                if (k >= n) break // el redondeo dejó u por encima de la suma: se repite
+                f *= s * (n - k) / (k + 1)
+                k++
+            }
+        }
+    }
+
+    private fun binomialBtrd(n: Int, p: Double): Int {
+        val m = StrictMath.floor((n + 1) * p).toInt()
+        val r = p / (1 - p)
+        val nr = (n + 1) * r
+        val npq = n * p * (1 - p)
+        val raiz = StrictMath.sqrt(npq)
+        val b = 1.15 + 2.53 * raiz
+        val a = -0.0873 + 0.0248 * b + 0.01 * p
+        val c = n * p + 0.5
+        val alfa = (2.83 + 5.1 / b) * raiz
+        val vr = 0.92 - 4.2 / b
+        val urvr = 0.86 * vr
+        while (true) {
+            var v = siguienteDouble()
+            var u: Double
+            if (v <= urvr) {
+                u = v / vr - 0.43
+                return StrictMath.floor((2 * a / (0.5 - StrictMath.abs(u)) + b) * u + c).toInt()
+            }
+            if (v >= vr) {
+                u = siguienteDouble() - 0.5
+            } else {
+                u = v / vr - 0.93
+                u = (if (u < 0) -0.5 else 0.5) - u
+                v = siguienteDouble() * vr
+            }
+            val us = 0.5 - StrictMath.abs(u)
+            val k = StrictMath.floor((2 * a / us + b) * u + c).toInt()
+            if (k < 0 || k > n) continue
+            v = v * alfa / (a / (us * us) + b)
+            val km = StrictMath.abs(k - m)
+            if (km <= 15) {
+                // f(k)/f(m) por la recurrencia
+                var f = 1.0
+                if (m < k) {
+                    for (i in m + 1..k) f *= nr / i - r
+                } else if (m > k) {
+                    for (i in k + 1..m) v *= nr / i - r
+                }
+                if (v <= f) return k
+                continue
+            }
+            // compresión por la normal y, si no basta, la cota exacta con la corrección de Stirling
+            v = StrictMath.log(v)
+            val rho = (km / npq) * (((km / 3.0 + 0.625) * km + 1.0 / 6.0) / npq + 0.5)
+            val t = -km.toDouble() * km / (2 * npq)
+            if (v < t - rho) return k
+            if (v > t + rho) continue
+            val nm = n - m + 1
+            val h = (m + 0.5) * StrictMath.log((m + 1) / (r * nm)) + correccionStirling(m) + correccionStirling(n - m)
+            val nk = n - k + 1
+            if (v <= h + (n + 1) * StrictMath.log(nm.toDouble() / nk) + (k + 0.5) * StrictMath.log(nk * r / (k + 1)) - correccionStirling(k) - correccionStirling(n - k)) return k
+        }
+    }
+
+    private companion object {
+        /** ln k! − [(k + ½)·ln(k + 1) − (k + 1) + ½·ln 2π], tabulada para k ≤ 9 (Hörmann, 1993). */
+        val STIRLING = doubleArrayOf(
+            0.08106146679532726, 0.04134069595540929, 0.02767792568499834, 0.02079067210376509, 0.01664469118982119,
+            0.01387612882307075, 0.01189670994589177, 0.01041126526197209, 0.009255462182712733, 0.008330563433362871,
+        )
+
+        fun correccionStirling(k: Int): Double {
+            if (k <= 9) return STIRLING[k]
+            val r = 1.0 / (k + 1)
+            val r2 = r * r
+            return (1.0 / 12 - (1.0 / 360 - 1.0 / 1260 * r2) * r2) * r
+        }
+    }
 }

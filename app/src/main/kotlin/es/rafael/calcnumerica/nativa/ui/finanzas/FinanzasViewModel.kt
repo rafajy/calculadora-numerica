@@ -37,12 +37,14 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Lo que hace el módulo «Finanzas» (fase 21F). */
-enum class OperacionFinanzas { PRESTAMO, TIPOS, CAPITAL, RENTA, VAN_TIR, BONO }
+enum class OperacionFinanzas { PRESTAMO, TIPOS, CAPITAL, RENTA, VAN_TIR, BONO, OPCIONES }
 
 enum class CampoFinanzas(@StringRes val nombre: Int) {
     CAPITAL(R.string.fi_campo_capital), TIPO(R.string.fi_campo_tipo), ANOS(R.string.fi_campo_anos), CUOTA(R.string.fi_campo_cuota),
     TERMINOS(R.string.fi_campo_terminos), FLUJOS(R.string.fi_campo_flujos), TASA(R.string.fi_campo_tasa), NOMINAL(R.string.fi_campo_nominal),
     CUPON(R.string.fi_campo_cupon), RENDIMIENTO(R.string.fi_campo_rendimiento), PRECIO(R.string.fi_campo_precio),
+    SPOT(R.string.fi_campo_spot), STRIKE(R.string.fi_campo_strike), VOLATILIDAD(R.string.fi_campo_volatilidad), VENCIMIENTO(R.string.fi_campo_vencimiento),
+    PASOS(R.string.fi_campo_pasos), SIMULACIONES(R.string.fi_campo_simulaciones), SEMILLA(R.string.fi_campo_semilla), PRECIO_MERCADO(R.string.fi_campo_precio_mercado),
 }
 
 /** Los pagos al año que se ofrecen (anual, semestral, trimestral, mensual). */
@@ -72,11 +74,24 @@ data class EntradaFinanzas(
     val rendimiento: String = "5",
     val precio: String = "1000",
     val desdePrecio: Boolean = false,
+    /** Opciones (26P): S, K, σ (%), T (años), r en [tasa] (%); pasos del árbol, pares de Monte Carlo y su semilla; precio de mercado (opcional). */
+    val spot: String = "100",
+    val strike: String = "100",
+    val volatilidad: String = "20",
+    val vencimiento: String = "1",
+    val pasos: String = "1000",
+    val simulaciones: String = "100000",
+    val semilla: String = "1",
+    val precioMercado: String = "",
+    val call: Boolean = true,
+    val americana: Boolean = false,
 ) {
     fun valor(c: CampoFinanzas): String = when (c) {
         CampoFinanzas.CAPITAL -> capital; CampoFinanzas.TIPO -> tipo; CampoFinanzas.ANOS -> anos; CampoFinanzas.CUOTA -> cuota
         CampoFinanzas.TERMINOS -> terminos; CampoFinanzas.FLUJOS -> flujos; CampoFinanzas.TASA -> tasa; CampoFinanzas.NOMINAL -> nominal
         CampoFinanzas.CUPON -> cupon; CampoFinanzas.RENDIMIENTO -> rendimiento; CampoFinanzas.PRECIO -> precio
+        CampoFinanzas.SPOT -> spot; CampoFinanzas.STRIKE -> strike; CampoFinanzas.VOLATILIDAD -> volatilidad; CampoFinanzas.VENCIMIENTO -> vencimiento
+        CampoFinanzas.PASOS -> pasos; CampoFinanzas.SIMULACIONES -> simulaciones; CampoFinanzas.SEMILLA -> semilla; CampoFinanzas.PRECIO_MERCADO -> precioMercado
     }
 
     fun con(c: CampoFinanzas, v: String): EntradaFinanzas = when (c) {
@@ -84,6 +99,9 @@ data class EntradaFinanzas(
         CampoFinanzas.CUOTA -> copy(cuota = v); CampoFinanzas.TERMINOS -> copy(terminos = v); CampoFinanzas.FLUJOS -> copy(flujos = v)
         CampoFinanzas.TASA -> copy(tasa = v); CampoFinanzas.NOMINAL -> copy(nominal = v); CampoFinanzas.CUPON -> copy(cupon = v)
         CampoFinanzas.RENDIMIENTO -> copy(rendimiento = v); CampoFinanzas.PRECIO -> copy(precio = v)
+        CampoFinanzas.SPOT -> copy(spot = v); CampoFinanzas.STRIKE -> copy(strike = v); CampoFinanzas.VOLATILIDAD -> copy(volatilidad = v)
+        CampoFinanzas.VENCIMIENTO -> copy(vencimiento = v); CampoFinanzas.PASOS -> copy(pasos = v); CampoFinanzas.SIMULACIONES -> copy(simulaciones = v)
+        CampoFinanzas.SEMILLA -> copy(semilla = v); CampoFinanzas.PRECIO_MERCADO -> copy(precioMercado = v)
     }
 
     /** Los campos de texto que usa la operación elegida, en orden. */
@@ -94,6 +112,10 @@ data class EntradaFinanzas(
         OperacionFinanzas.RENTA -> listOf(CampoFinanzas.CUOTA, CampoFinanzas.TIPO, CampoFinanzas.TERMINOS)
         OperacionFinanzas.VAN_TIR -> listOf(CampoFinanzas.FLUJOS, CampoFinanzas.TASA)
         OperacionFinanzas.BONO -> listOf(CampoFinanzas.NOMINAL, CampoFinanzas.CUPON, CampoFinanzas.ANOS, if (desdePrecio) CampoFinanzas.PRECIO else CampoFinanzas.RENDIMIENTO)
+        OperacionFinanzas.OPCIONES -> listOf(
+            CampoFinanzas.SPOT, CampoFinanzas.STRIKE, CampoFinanzas.TASA, CampoFinanzas.VOLATILIDAD, CampoFinanzas.VENCIMIENTO, CampoFinanzas.PASOS,
+            CampoFinanzas.SIMULACIONES, CampoFinanzas.SEMILLA, CampoFinanzas.PRECIO_MERCADO,
+        )
     }
 }
 
@@ -112,6 +134,9 @@ sealed interface SalidaFinanzas {
     data class Renta(val cuota: Double, val i: Double, val n: Int, val prepagable: Boolean, val actual: Double, val final: Double) : SalidaFinanzas
     data class VanTir(val flujos: DoubleArray, val tasa: Double, val van: Double, val tir: ResultadoTir) : SalidaFinanzas
     data class Bono(val bono: es.rafael.calcnumerica.core.finance.Bono, val precio: Double, val rendimiento: Double, val macaulay: Double, val modificada: Double, val convexidad: Double, val desdePrecio: Boolean) : SalidaFinanzas
+
+    /** Fase 26P: la opción valorada por los tres métodos, sus avisos y la gráfica de la convergencia del árbol. */
+    data class Opciones(val v: es.rafael.calcnumerica.core.finance.ValoracionOpcion, val avisos: List<String>, val escena: PlotScene) : SalidaFinanzas
 }
 
 data class EstadoFinanzas(val entrada: EntradaFinanzas = EntradaFinanzas(), val salida: SalidaFinanzas = SalidaFinanzas.Nada, val enCurso: Boolean = false)
@@ -250,11 +275,33 @@ object InterpreteFinanzas {
                 }
                 SalidaFinanzas.Bono(bono, Bonos.precio(bono, y), y, Bonos.duracionMacaulay(bono, y), Bonos.duracionModificada(bono, y), Bonos.convexidad(bono, y), e.desdePrecio)
             }
+            OperacionFinanzas.OPCIONES -> opciones(e, contexto, ctx)
         }
     } catch (x: FalloCampo) {
         SalidaFinanzas.ErrorEntrada(x.campo, x.motivo)
     } catch (x: IllegalArgumentException) {
         SalidaFinanzas.Interrumpido(x.message ?: x.javaClass.simpleName)
+    }
+
+    /** Fase 26P: la valoración de una opción (r y σ escritos en %). */
+    private fun opciones(e: EntradaFinanzas, contexto: Contexto, ctx: ContextoCalculo): SalidaFinanzas {
+        val s = positivo(CampoFinanzas.SPOT, e.spot, contexto)
+        val k = positivo(CampoFinanzas.STRIKE, e.strike, contexto)
+        val r = numero(CampoFinanzas.TASA, e.tasa, contexto) / 100
+        if (kotlin.math.abs(r) > 1) throw FalloCampo(CampoFinanzas.TASA, Motivo.Texto("entre −100 % y 100 %"))
+        val sigma = positivo(CampoFinanzas.VOLATILIDAD, e.volatilidad, contexto) / 100
+        if (sigma > 5) throw FalloCampo(CampoFinanzas.VOLATILIDAD, Motivo.Texto("como mucho 500 %"))
+        val t = positivo(CampoFinanzas.VENCIMIENTO, e.vencimiento, contexto)
+        if (t > 100) throw FalloCampo(CampoFinanzas.VENCIMIENTO, Motivo.Texto("como mucho 100 años"))
+        val n = entero(CampoFinanzas.PASOS, e.pasos, contexto, 1..es.rafael.calcnumerica.core.finance.Opciones.MAX_PASOS)
+        val m = entero(CampoFinanzas.SIMULACIONES, e.simulaciones, contexto, 0..es.rafael.calcnumerica.core.finance.Opciones.MAX_SIMULACIONES)
+        val semilla = e.semilla.trim().toLongOrNull() ?: throw FalloCampo(CampoFinanzas.SEMILLA, if (e.semilla.isBlank()) Motivo.Falta else Motivo.NoEsEntero)
+        val mercado = if (e.precioMercado.isBlank()) null else positivo(CampoFinanzas.PRECIO_MERCADO, e.precioMercado, contexto)
+        val o = es.rafael.calcnumerica.core.finance.Opcion(s, k, r, sigma, t, e.call, e.americana)
+        return when (val res = es.rafael.calcnumerica.core.finance.Opciones.valorar(o, n, m, semilla, mercado, ctx)) {
+            is es.rafael.calcnumerica.core.common.Resultado.Exito -> SalidaFinanzas.Opciones(res.valor, res.avisos.map { it.mensaje }, GraficosFinanzas.convergenciaArbol(res.valor))
+            is es.rafael.calcnumerica.core.common.Resultado.Fallo -> SalidaFinanzas.Interrumpido(res.error.mensaje)
+        }
     }
 
     /**
@@ -271,6 +318,7 @@ object InterpreteFinanzas {
         is SalidaFinanzas.Renta -> Valor.Vector(doubleArrayOf(s.actual, s.final))
         is SalidaFinanzas.VanTir -> Valor.Vector((listOf(s.van) + s.tir.tirs).toDoubleArray())
         is SalidaFinanzas.Bono -> Valor.Vector(doubleArrayOf(s.precio, s.rendimiento, s.macaulay, s.modificada, s.convexidad))
+        is SalidaFinanzas.Opciones -> Valor.Vector(doubleArrayOf(s.v.precio, s.v.griegas.delta, s.v.griegas.gamma, s.v.griegas.vega, s.v.griegas.theta, s.v.griegas.rho))
         else -> null
     }
 
@@ -281,6 +329,7 @@ object InterpreteFinanzas {
         is SalidaFinanzas.Renta -> "renta"
         is SalidaFinanzas.VanTir -> "vantir"
         is SalidaFinanzas.Bono -> "bono"
+        is SalidaFinanzas.Opciones -> "opcion"
         else -> "r"
     }
 }
@@ -305,6 +354,7 @@ class FinanzasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : V
                 OperacionFinanzas.RENTA -> e.copy(cuota = "1000", tipo = "5", terminos = "10", prepagable = false)
                 OperacionFinanzas.VAN_TIR -> e.copy(flujos = "-100; 230; -132", tasa = "5")
                 OperacionFinanzas.BONO -> e.copy(nominal = "1000", cupon = "5", anos = "10", periodos = 2, rendimiento = "5", desdePrecio = false)
+                OperacionFinanzas.OPCIONES -> e.copy(spot = "100", strike = "100", tasa = "5", volatilidad = "20", vencimiento = "1", pasos = "1000", simulaciones = "100000", semilla = "1", precioMercado = "", call = true, americana = false)
             },
         )
     }

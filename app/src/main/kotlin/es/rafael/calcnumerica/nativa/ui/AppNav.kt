@@ -57,6 +57,18 @@ import es.rafael.calcnumerica.nativa.dominio.RUTA_STURM_LIOUVILLE
 import es.rafael.calcnumerica.nativa.dominio.RUTA_SCHRODINGER
 import es.rafael.calcnumerica.nativa.dominio.RUTA_OSCILADORES
 import es.rafael.calcnumerica.nativa.dominio.RUTA_CIRCUITOS
+import es.rafael.calcnumerica.nativa.dominio.RUTA_MECANICA
+import es.rafael.calcnumerica.nativa.dominio.RUTA_ELECTROSTATICA
+import es.rafael.calcnumerica.nativa.dominio.RUTA_GENETICA
+import es.rafael.calcnumerica.nativa.dominio.RUTA_NEURONAS
+import es.rafael.calcnumerica.nativa.dominio.RUTA_SCHRODINGER_TIEMPO
+import es.rafael.calcnumerica.nativa.dominio.RUTA_TUBERIAS
+import es.rafael.calcnumerica.nativa.ui.fisica.TuberiasScreen
+import es.rafael.calcnumerica.nativa.ui.fisica.SchrodingerTiempoScreen
+import es.rafael.calcnumerica.nativa.ui.bio.NeuronasScreen
+import es.rafael.calcnumerica.nativa.ui.bio.GeneticaScreen
+import es.rafael.calcnumerica.nativa.ui.fisica.ElectrostaticaScreen
+import es.rafael.calcnumerica.nativa.ui.fisica.MecanicaScreen
 import es.rafael.calcnumerica.nativa.dominio.RUTA_CALOR_FISICO
 import es.rafael.calcnumerica.nativa.dominio.RUTA_CRECIMIENTO
 import es.rafael.calcnumerica.nativa.dominio.RUTA_ECOLOGIA
@@ -192,6 +204,12 @@ object Rutas {
     const val OSCILADORES = RUTA_OSCILADORES
     const val ORBITAL = RUTA_ORBITAL
     const val CIRCUITOS = RUTA_CIRCUITOS
+    const val MECANICA = RUTA_MECANICA
+    const val ELECTROSTATICA = RUTA_ELECTROSTATICA
+    const val GENETICA = RUTA_GENETICA
+    const val NEURONAS = RUTA_NEURONAS
+    const val SCHRODINGER_TIEMPO = RUTA_SCHRODINGER_TIEMPO
+    const val TUBERIAS = RUTA_TUBERIAS
     const val CALOR_FISICO = RUTA_CALOR_FISICO
     const val CRECIMIENTO = RUTA_CRECIMIENTO
     const val ECOLOGIA = RUTA_ECOLOGIA
@@ -448,6 +466,24 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
         }
         composable(Rutas.CIRCUITOS) {
             CircuitosScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.MECANICA) {
+            MecanicaScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.ELECTROSTATICA) {
+            ElectrostaticaScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.GENETICA) {
+            GeneticaScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.NEURONAS) {
+            NeuronasScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.SCHRODINGER_TIEMPO) {
+            SchrodingerTiempoScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.TUBERIAS) {
+            TuberiasScreen(onVolver = { navController.popBackStack() })
         }
         composable(Rutas.CALOR_FISICO) {
             CalorFisicoScreen(onVolver = { navController.popBackStack() })

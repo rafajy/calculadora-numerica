@@ -3045,6 +3045,28 @@
     <string name="fi_op_renta">Rentas</string>
     <string name="fi_op_van_tir">VAN y TIR</string>
     <string name="fi_op_bono">Bono</string>
+    <string name="fi_op_opciones">Opciones</string>
+    <string name="fi_ayuda_opciones">Precio de una opción sobre una acción sin dividendos por Black–Scholes, por el árbol binomial de Cox–Ross–Rubinstein (también americanas) y por Monte Carlo, con las griegas y la volatilidad implícita de un precio de mercado. El tipo y la volatilidad, en %; el vencimiento, en años. Modelo teórico: no es asesoramiento financiero.</string>
+    <string name="fi_campo_spot">precio de la acción S</string>
+    <string name="fi_campo_strike">precio de ejercicio K</string>
+    <string name="fi_campo_volatilidad">volatilidad σ (%)</string>
+    <string name="fi_campo_vencimiento">vencimiento T (años)</string>
+    <string name="fi_campo_pasos">pasos del árbol</string>
+    <string name="fi_campo_simulaciones">simulaciones de Monte Carlo (0: sin ellas)</string>
+    <string name="fi_campo_semilla">semilla</string>
+    <string name="fi_campo_precio_mercado">precio de mercado (opcional, para la volatilidad implícita)</string>
+    <string name="fi_call">Compra (call)</string>
+    <string name="fi_put">Venta (put)</string>
+    <string name="fi_europea">Europea</string>
+    <string name="fi_americana">Americana</string>
+    <string name="fi_linea_opcion_precio">Precio: %1$s</string>
+    <string name="fi_linea_opcion_bs">Black–Scholes (europea): %1$s</string>
+    <string name="fi_linea_opcion_arbol">Árbol de %1$d pasos: %2$s</string>
+    <string name="fi_linea_opcion_mc">Monte Carlo (europea): %1$s ± %2$s (IC 95 %%)</string>
+    <string name="fi_linea_opcion_griegas">Δ = %1$s; Γ = %2$s; ν = %3$s; Θ = %4$s; ρ = %5$s</string>
+    <string name="fi_linea_opcion_vi">Volatilidad implícita: %1$s</string>
+    <string name="fi_grafica_convergencia">Precio del árbol frente a los pasos (recta: Black–Scholes)</string>
+    <string name="metodo_fin_opciones">Valoración de opciones</string>
     <string name="fi_ayuda_prestamo">La cuota y el cuadro de amortización (francés: cuota constante; alemán: amortización constante; americano: solo intereses y el capital al final). Al céntimo, la última cuota se ajusta para que no quede nada pendiente.</string>
     <string name="fi_ayuda_tipos">El tipo nominal anual (TIN) y la TAE equivalentes, con la periodicidad de los pagos.</string>
     <string name="fi_ayuda_capital">Lo que vale un capital al cabo de un tiempo con interés simple, compuesto y continuo, con un tipo anual.</string>
@@ -3653,6 +3675,308 @@
     <!-- Fase 24B: calor físico -->
     <string name="mod_calor_fisico">Calor físico</string>
     <string name="mod_calor_fisico_desc">Conducción en una barra con k, ρ y c, convección y radiación en los extremos, flujo de calor y balance de energía</string>
+    <!-- Fase 26N: tuberías -->
+    <string name="mod_tuberias">Tuberías</string>
+    <string name="mod_tuberias_desc">Factor de fricción (Colebrook y Haaland), pérdida de carga, diagrama de Moody y redes de tuberías</string>
+    <string name="metodo_fis_tuberia">Una tubería</string>
+    <string name="metodo_fis_red_tuberias">Red de tuberías</string>
+    <string name="tu_ayuda">El rozamiento de un fluido en una tubería según el régimen (Reynolds): laminar, de transición o turbulento con la ecuación de Colebrook; y el reparto de caudales y alturas en una red con depósitos y consumos. Unidades del SI.</string>
+    <string name="tu_diametro">Diámetro D (m)</string>
+    <string name="tu_rugosidad">Rugosidad ε (m)</string>
+    <string name="tu_caudal">Caudal Q (m³/s)</string>
+    <string name="tu_longitud">Longitud L (m)</string>
+    <string name="tu_viscosidad">Viscosidad cinemática ν (m²/s)</string>
+    <string name="tu_densidad">Densidad ρ (kg/m³)</string>
+    <string name="tu_nudos">Nudos</string>
+    <string name="tu_nudos_ayuda">Uno por línea: «nombre, H, altura» para un depósito o «nombre, Q, consumo» (m³/s, positivo si sale)</string>
+    <string name="tu_tramos">Tramos</string>
+    <string name="tu_tramos_ayuda">Uno por línea: «desde, hasta, L, D, ε» con los nombres de los nudos</string>
+    <string name="tu_calcular">Calcular</string>
+    <string name="tu_campo_diametro">diámetro</string>
+    <string name="tu_campo_rugosidad">rugosidad</string>
+    <string name="tu_campo_caudal">caudal</string>
+    <string name="tu_campo_viscosidad">viscosidad</string>
+    <string name="tu_campo_longitud">longitud</string>
+    <string name="tu_campo_densidad">densidad</string>
+    <string name="tu_campo_nudos">nudos</string>
+    <string name="tu_campo_tramos">tramos</string>
+    <string name="tu_laminar">laminar</string>
+    <string name="tu_transicion">de transición</string>
+    <string name="tu_turbulento">turbulento</string>
+    <string name="tu_res_friccion">Re = %1$s (flujo %2$s); f = %3$s (Haaland: %4$s)</string>
+    <string name="tu_res_perdida">V = %1$s m/s; pérdida de carga %2$s m; caída de presión %3$s Pa</string>
+    <string name="tu_res_red">Newton: %1$d iteraciones; continuidad a %2$s m³/s; %3$d mallas con suma de pérdidas %4$s m</string>
+    <string name="tu_res_cross">Método de Cross: %1$d barridos; diferencia con Newton %2$s m</string>
+    <string name="tu_tabla_tramos">Tramos: caudal (m³/s), velocidad (m/s) y pérdida (m)</string>
+    <string name="tu_fila_tramo">%1$d (%2$s → %3$s): Q = %4$s, V = %5$s, h = %6$s</string>
+    <string name="tu_grafica_moody">Diagrama de Moody con el punto de la tubería</string>
+    <string name="tu_grafica_red">Esquema de la red (grosor: caudal; azul: depósitos)</string>
+    <string name="tu_ej_agua">Agua en acero comercial</string>
+    <string name="tu_ej_aceite">Aceite laminar</string>
+    <string name="tu_ej_red">Red con dos depósitos</string>
+    <string name="tu_ej_dos_depositos">Una tubería entre dos depósitos</string>
+    <!-- Fase 26J: Schrödinger en el tiempo -->
+    <string name="mod_schrodinger_tiempo">Schrödinger en el tiempo</string>
+    <string name="mod_schrodinger_tiempo_desc">Paquetes de ondas en 1D: dispersión, efecto túnel, reflexión y transmisión, por Crank–Nicolson</string>
+    <string name="metodo_fis_schrodinger_tiempo">Crank–Nicolson (unitario)</string>
+    <string name="sq_ayuda">Un paquete de ondas gaussiano se mueve por un potencial V(x) según i·∂ψ/∂t = −ψ″/(2m) + V·ψ (unidades con ħ = 1). Se ve cómo se ensancha, rebota o atraviesa una barrera por efecto túnel.</string>
+    <string name="sq_potencial">Potencial V(x)</string>
+    <string name="sq_potencial_ayuda">Una expresión en x; por ejemplo, una barrera: if(x &gt;= 0, if(x &lt;= 1, 1, 0), 0)</string>
+    <string name="sq_a">a</string>
+    <string name="sq_b">b</string>
+    <string name="sq_masa">Masa m</string>
+    <string name="sq_paquete">Paquete inicial: centro x₀, anchura σ₀ y número de onda k₀ (energía k₀²/2m)</string>
+    <string name="sq_x0">x₀</string>
+    <string name="sq_sigma0">σ₀</string>
+    <string name="sq_k0">k₀</string>
+    <string name="sq_n">Nodos N</string>
+    <string name="sq_dt">Δt</string>
+    <string name="sq_t_final">t final</string>
+    <string name="sq_absorbente">Borde absorbente (si no, paredes que reflejan)</string>
+    <string name="sq_umbral">Punto de la transmisión</string>
+    <string name="sq_umbral_ayuda">Se mide la probabilidad de encontrar la partícula a su derecha</string>
+    <string name="sq_calcular">Calcular</string>
+    <string name="sq_campo_potencial">potencial</string>
+    <string name="sq_campo_masa">masa</string>
+    <string name="sq_campo_a">a</string>
+    <string name="sq_campo_b">b</string>
+    <string name="sq_campo_n">N</string>
+    <string name="sq_campo_x0">x₀</string>
+    <string name="sq_campo_sigma0">σ₀</string>
+    <string name="sq_campo_k0">k₀</string>
+    <string name="sq_campo_dt">Δt</string>
+    <string name="sq_campo_t_final">t final</string>
+    <string name="sq_campo_umbral">punto de la transmisión</string>
+    <string name="sq_res_transmitida">Probabilidad a la derecha de x = %2$s al final: %1$s</string>
+    <string name="sq_res_observables">Norma %1$s; ⟨x⟩ = %2$s; ⟨p⟩ = %3$s</string>
+    <string name="sq_animacion">|ψ|² (continua), Re ψ (discontinua) y V (gris)</string>
+    <string name="sq_instante">t = %1$s</string>
+    <string name="sq_grafica_posicion">⟨x⟩ y ⟨x⟩ ± σ frente a t</string>
+    <string name="sq_grafica_probabilidades">Norma y probabilidad a la derecha frente a t</string>
+    <string name="sq_ej_tunel">Efecto túnel</string>
+    <string name="sq_ej_encima">Por encima de la barrera</string>
+    <string name="sq_ej_libre">Paquete libre</string>
+    <string name="sq_ej_oscilador">Oscilador armónico</string>
+    <string name="sq_ej_escalon">Escalón</string>
+    <string name="sq_inf_dominio">Dominio</string>
+    <string name="sq_inf_paquete">Paquete</string>
+    <string name="sq_inf_tiempo">Tiempo</string>
+    <string name="sq_si">sí</string>
+    <string name="sq_no">no</string>
+    <!-- Fase 26H: neuronas -->
+    <string name="mod_neuronas">Neuronas</string>
+    <string name="mod_neuronas_desc">Hodgkin–Huxley y FitzHugh–Nagumo: potenciales de acción, umbral, plano de fases, curva f–I y bifurcación de Hopf</string>
+    <string name="metodo_bio_neurona_hh">Hodgkin–Huxley</string>
+    <string name="metodo_bio_neurona_fhn">FitzHugh–Nagumo</string>
+    <string name="ne_ayuda">Una neurona responde a una corriente: por debajo del umbral vuelve al reposo; por encima dispara potenciales de acción. Barriendo la corriente se ve dónde empieza a disparar y dónde el reposo pierde la estabilidad (bifurcación de Hopf).</string>
+    <string name="ne_modo_simular">Simular</string>
+    <string name="ne_modo_barrido">Curva f–I y Hopf</string>
+    <string name="ne_formula_hh">C·V′ = I − gNa·m³h(V − ENa) − gK·n⁴(V − EK) − gL(V − EL), con las compuertas m, h y n (parámetros de 1952; reposo en −65 mV)</string>
+    <string name="ne_formula_fhn">v′ = v − v³/3 − w + I;  w′ = ε(v + a − b·w), con a = 0,7, b = 0,8 y ε = 0,08</string>
+    <string name="ne_corriente_hh">Corriente I (µA/cm²)</string>
+    <string name="ne_corriente">Corriente I</string>
+    <string name="ne_t_final_hh">Tiempo (ms)</string>
+    <string name="ne_t_final">Tiempo</string>
+    <string name="ne_i_min">I mínima</string>
+    <string name="ne_i_max">I máxima</string>
+    <string name="ne_puntos">Corrientes</string>
+    <string name="ne_calcular">Calcular</string>
+    <string name="ne_campo_corriente">corriente</string>
+    <string name="ne_campo_t_final">tiempo</string>
+    <string name="ne_campo_i_min">I mínima</string>
+    <string name="ne_campo_i_max">I máxima</string>
+    <string name="ne_campo_puntos">número de corrientes</string>
+    <string name="ne_res_disparos">%1$d potenciales de acción; frecuencia en régimen: %2$s</string>
+    <string name="ne_res_pico">Pico del primer potencial de acción: %1$s</string>
+    <string name="ne_res_equilibrio_estable">Equilibrio en V = %1$s, estable</string>
+    <string name="ne_res_equilibrio_inestable">Equilibrio en V = %1$s, inestable (oscila)</string>
+    <string name="ne_res_hopf">Bifurcación de Hopf en I = %1$s: ahí el equilibrio pasa de estable a inestable</string>
+    <string name="ne_res_sin_hopf">El equilibrio no cambia de estabilidad en este intervalo</string>
+    <string name="ne_grafica_v">Potencial frente al tiempo (puntos: disparos)</string>
+    <string name="ne_grafica_fases">Plano de fases (discontinuas: nulclinas)</string>
+    <string name="ne_grafica_compuertas">Compuertas o recuperación</string>
+    <string name="ne_grafica_fi">Frecuencia frente a la corriente (vertical: Hopf)</string>
+    <string name="ne_grafica_estabilidad">Mayor parte real de los valores propios del equilibrio</string>
+    <string name="ne_ej_hh_tren">Tren de potenciales (I = 10)</string>
+    <string name="ne_ej_hh_subumbral">Subumbral (I = 3)</string>
+    <string name="ne_ej_hh_fi">Curva f–I de Hodgkin–Huxley</string>
+    <string name="ne_ej_fhn_ciclo">FitzHugh–Nagumo oscilando</string>
+    <string name="ne_ej_fhn_hopf">Hopf de FitzHugh–Nagumo</string>
+    <string name="ne_inf_modo">Modo</string>
+    <string name="ne_inf_intervalo">Corrientes</string>
+    <!-- Fase 26G: genética de poblaciones -->
+    <string name="mod_genetica">Genética de poblaciones</string>
+    <string name="mod_genetica_desc">Hardy–Weinberg, selección y mutación, y deriva de Wright–Fisher con la probabilidad y el tiempo de fijación</string>
+    <string name="metodo_bio_hardy_weinberg">Contraste de Hardy–Weinberg</string>
+    <string name="metodo_bio_seleccion">Selección y mutación</string>
+    <string name="metodo_bio_wright_fisher">Deriva (Wright–Fisher)</string>
+    <string name="ge_ayuda">Un gen con dos alelos, A y a, en una población diploide: si sus genotipos están en equilibrio de Hardy–Weinberg, cómo cambia la frecuencia p de A por selección y mutación, y cómo deriva al azar en una población finita.</string>
+    <string name="ge_formula_seleccion">p′ = (p²·w_AA + pq·w_Aa)/w̄;  luego la mutación A → a (μ) y a → A (ν)</string>
+    <string name="ge_naa">AA</string>
+    <string name="ge_naa_het">Aa</string>
+    <string name="ge_naa_rec">aa</string>
+    <string name="ge_p0">p₀ (frecuencia de A)</string>
+    <string name="ge_eficacias">Eficacias AA, Aa, aa</string>
+    <string name="ge_mu">μ (A → a)</string>
+    <string name="ge_nu">ν (a → A)</string>
+    <string name="ge_generaciones">Generaciones</string>
+    <string name="ge_n">N (individuos)</string>
+    <string name="ge_replicas">Réplicas</string>
+    <string name="ge_semilla">Semilla</string>
+    <string name="ge_calcular">Calcular</string>
+    <string name="ge_campo_naa">recuento AA</string>
+    <string name="ge_campo_naa_het">recuento Aa</string>
+    <string name="ge_campo_naa_rec">recuento aa</string>
+    <string name="ge_campo_p0">p₀</string>
+    <string name="ge_campo_eficacias">eficacias</string>
+    <string name="ge_campo_mu">μ</string>
+    <string name="ge_campo_nu">ν</string>
+    <string name="ge_campo_generaciones">generaciones</string>
+    <string name="ge_campo_n">N</string>
+    <string name="ge_campo_replicas">réplicas</string>
+    <string name="ge_campo_semilla">semilla</string>
+    <string name="ge_res_hw">p = %1$s; χ² = %2$s (p-valor %3$s); prueba exacta: p-valor %4$s</string>
+    <string name="ge_res_esperados">Esperados por Hardy–Weinberg (AA; Aa; aa): %1$s</string>
+    <string name="ge_res_rechaza">La prueba exacta rechaza el equilibrio al 5 %.</string>
+    <string name="ge_res_no_rechaza">Los datos son compatibles con el equilibrio de Hardy–Weinberg (al 5 %).</string>
+    <string name="ge_res_final">Frecuencia de A al final: %1$s</string>
+    <string name="ge_res_equilibrios">Equilibrios: %1$s</string>
+    <string name="ge_estable">estable</string>
+    <string name="ge_inestable">inestable</string>
+    <string name="ge_res_fijacion">Probabilidad de fijación de A: %1$s (IC 95 %%: %2$s a %3$s; %4$d de %5$d réplicas)</string>
+    <string name="ge_res_tiempo">Tiempo medio hasta la fijación (de las que se fijan): %1$s generaciones</string>
+    <string name="ge_grafica_hw">Observados (barras) y esperados (puntos)</string>
+    <string name="ge_grafica_seleccion">p(t) y los equilibrios (verde: estable)</string>
+    <string name="ge_grafica_trayectorias">Trayectorias de p en las primeras réplicas</string>
+    <string name="ge_grafica_tiempos">Generaciones hasta fijarse o perderse</string>
+    <string name="ge_ej_mn">Grupo MN (1000 personas)</string>
+    <string name="ge_ej_sobredominancia">Sobredominancia</string>
+    <string name="ge_ej_direccional">Selección direccional</string>
+    <string name="ge_ej_deriva">Deriva neutral (N = 20)</string>
+    <string name="ge_ej_deriva_seleccion">Deriva con selección</string>
+    <string name="ge_inf_recuentos">Recuentos AA; Aa; aa</string>
+    <string name="ge_inf_mutacion">Mutación μ; ν</string>
+    <!-- Fase 26E: electrostática -->
+    <string name="mod_electrostatica">Electrostática</string>
+    <string name="mod_electrostatica_desc">Campos y potenciales de cargas, hilos y corrientes en el plano, líneas de campo, Gauss, Ampère y condensadores</string>
+    <string name="metodo_fis_electrostatica">Cargas e hilos</string>
+    <string name="metodo_fis_magnetostatica">Corrientes (Biot–Savart)</string>
+    <string name="metodo_fis_conductores">Conductores y capacidad</string>
+    <string name="el_ayuda">Campos en el plano: cargas puntuales (en el plano), hilos con carga o con corriente (perpendiculares al plano) y conductores a potencial fijo dentro de una caja a 0 V. Unidades del SI.</string>
+    <string name="el_cargas">Cargas puntuales: x, y, q (en culombios)</string>
+    <string name="el_cargas_ayuda">Una por línea; su campo va como 1/r²</string>
+    <string name="el_hilos">Hilos con carga: x, y, λ (C/m)</string>
+    <string name="el_hilos_ayuda">Una por línea; perpendiculares al plano, su campo va como 1/r</string>
+    <string name="el_corrientes">Corrientes: x, y, I (A)</string>
+    <string name="el_corrientes_ayuda">Una por línea; I &gt; 0 sale del plano (•) e I &lt; 0 entra (×)</string>
+    <string name="el_conductores">Conductores</string>
+    <string name="el_conductores_ayuda">Uno por línea: «disco cx cy r V» o «rect x1 y1 x2 y2 V» (con y1 = y2, una placa); la capacidad es la del primero con los demás a 0 V</string>
+    <string name="el_vista">Vista: x mín, x máx, y mín, y máx</string>
+    <string name="el_vista_caja">Es también la caja conectada a tierra (0 V)</string>
+    <string name="el_punto">Punto (x, y)</string>
+    <string name="el_circulo">Circunferencia (cx, cy, r)</string>
+    <string name="el_celdas">Celdas por eje</string>
+    <string name="el_lineas">Líneas por fuente</string>
+    <string name="el_calcular">Calcular</string>
+    <string name="el_campo_cargas">cargas puntuales</string>
+    <string name="el_campo_hilos">hilos con carga</string>
+    <string name="el_campo_corrientes">corrientes</string>
+    <string name="el_campo_conductores">conductores</string>
+    <string name="el_campo_vista">vista</string>
+    <string name="el_campo_punto">punto</string>
+    <string name="el_campo_circulo">circunferencia</string>
+    <string name="el_campo_celdas">celdas</string>
+    <string name="el_campo_lineas">líneas por fuente</string>
+    <string name="el_res_e">E = (%1$s; %2$s) V/m, |E| = %3$s; V = %4$s V</string>
+    <string name="el_res_b">B = (%1$s; %2$s) T, |B| = %3$s; A_z = %4$s</string>
+    <string name="el_res_gauss">Flujo por la circunferencia: %1$s; Gauss (Σλ/ε₀ de dentro): %2$s</string>
+    <string name="el_res_ampere">Circulación de B: %1$s; Ampère (μ₀·ΣI de dentro): %2$s</string>
+    <string name="el_res_cargas">Carga por unidad de longitud de cada conductor (C/m): %1$s</string>
+    <string name="el_res_capacidad">Capacidad del primero: %1$s F/m (por la energía: %2$s F/m)</string>
+    <string name="el_grafica_e">Equipotenciales (de colores) y líneas de E</string>
+    <string name="el_grafica_b">Líneas de B</string>
+    <string name="el_ej_dipolo">Dipolo</string>
+    <string name="el_ej_gauss">Gauss con hilos</string>
+    <string name="el_ej_corrientes">Dos corrientes</string>
+    <string name="el_ej_condensador">Condensador plano</string>
+    <string name="el_ej_cilindro">Cilindro en una caja</string>
+    <!-- Fase 26D: mecánica -->
+    <string name="mod_mecanica">Mecánica</string>
+    <string name="mod_mecanica_desc">Período exacto del péndulo, doble péndulo caótico y proyectiles con rozamiento con su ángulo óptimo</string>
+    <string name="metodo_fis_pendulo">Péndulo exacto</string>
+    <string name="metodo_fis_doble_pendulo">Doble péndulo</string>
+    <string name="metodo_fis_proyectil">Proyectil</string>
+    <string name="me_ayuda">El péndulo de amplitud cualquiera con su período exacto, el doble péndulo (el ejemplo más vistoso de caos) y el tiro parabólico con y sin rozamiento.</string>
+    <string name="me_formula_pendulo">θ″ = −(g/L)·sin θ;  T = 4√(L/g)·K(sin²(θ₀/2)), con K la integral elíptica completa</string>
+    <string name="me_formula_doble">Ecuaciones de Hamilton del doble péndulo integradas con Gauss–Legendre de 2 etapas (simpléctico: la energía no deriva)</string>
+    <string name="me_longitud">Longitud L</string>
+    <string name="me_amplitud">Amplitud θ₀ (°)</string>
+    <string name="me_g">Gravedad g</string>
+    <string name="me_m1">Masa m₁</string>
+    <string name="me_m2">Masa m₂</string>
+    <string name="me_l1">Longitud l₁</string>
+    <string name="me_l2">Longitud l₂</string>
+    <string name="me_theta1">θ₁ inicial (°)</string>
+    <string name="me_theta2">θ₂ inicial (°)</string>
+    <string name="me_omega1">ω₁ inicial (rad/s)</string>
+    <string name="me_omega2">ω₂ inicial (rad/s)</string>
+    <string name="me_t_final">Tiempo final</string>
+    <string name="me_paso">Paso h</string>
+    <string name="me_delta">Perturbación δ</string>
+    <string name="me_delta_ayuda">Cuánto se desplaza θ₁ en la trayectoria vecina</string>
+    <string name="me_v0">Rapidez v₀</string>
+    <string name="me_angulo">Ángulo α (°)</string>
+    <string name="me_rozamiento">Rozamiento del aire</string>
+    <string name="me_rozamiento_ninguno">Sin rozamiento</string>
+    <string name="me_rozamiento_lineal">Lineal (−k·v)</string>
+    <string name="me_rozamiento_cuadratico">Cuadrático (−k·|v|·v)</string>
+    <string name="me_k">Coeficiente k</string>
+    <string name="me_k_lineal">Aceleración de frenado por unidad de velocidad (1/s)</string>
+    <string name="me_k_cuadratico">Aceleración de frenado por unidad de velocidad al cuadrado (1/m)</string>
+    <string name="me_calcular">Calcular</string>
+    <string name="me_campo_g">gravedad</string>
+    <string name="me_campo_longitud">longitud</string>
+    <string name="me_campo_amplitud">amplitud</string>
+    <string name="me_campo_m1">masa m₁</string>
+    <string name="me_campo_m2">masa m₂</string>
+    <string name="me_campo_l1">longitud l₁</string>
+    <string name="me_campo_l2">longitud l₂</string>
+    <string name="me_campo_theta1">θ₁ inicial</string>
+    <string name="me_campo_theta2">θ₂ inicial</string>
+    <string name="me_campo_omega1">ω₁ inicial</string>
+    <string name="me_campo_omega2">ω₂ inicial</string>
+    <string name="me_campo_t_final">tiempo final</string>
+    <string name="me_campo_paso">paso</string>
+    <string name="me_campo_delta">perturbación</string>
+    <string name="me_campo_v0">rapidez</string>
+    <string name="me_campo_angulo">ángulo</string>
+    <string name="me_campo_k">coeficiente de rozamiento</string>
+    <string name="me_res_periodo">T = %1$s (T₀ = 2π√(L/g) = %2$s; T/T₀ = %3$s)</string>
+    <string name="me_res_periodo_edo">Con la EDO: %1$s · serie de amplitud pequeña: %2$s</string>
+    <string name="me_res_energia">La energía varía como mucho un %1$s relativo en %2$d pasos</string>
+    <string name="me_res_lyapunov">Dos trayectorias vecinas se separan como e^(λt) con λ ≈ %1$s (caos si λ &gt; 0)</string>
+    <string name="me_res_sin_lyapunov">Las dos trayectorias vecinas no se separan exponencialmente en este tiempo (movimiento regular)</string>
+    <string name="me_animacion">Movimiento (con la estela de la segunda masa)</string>
+    <string name="me_instante">t = %1$s</string>
+    <string name="me_res_alcance">Alcance %1$s · tiempo de vuelo %2$s · altura máxima %3$s</string>
+    <string name="me_res_optimo">Alcance máximo con α = %1$s°: %2$s</string>
+    <string name="me_grafica_periodo">T/T₀ frente a la amplitud</string>
+    <string name="me_grafica_angulo">θ(t) y θ′(t) (discontinua)</string>
+    <string name="me_grafica_separacion">Separación de las dos trayectorias</string>
+    <string name="me_grafica_energia">Variación relativa de la energía</string>
+    <string name="me_grafica_trayectorias">Trayectoria (discontinua: la de alcance máximo)</string>
+    <string name="me_grafica_alcance">Alcance frente al ángulo</string>
+    <string name="me_ej_pendulo_90">Péndulo a 90°</string>
+    <string name="me_ej_pendulo_pequeno">Péndulo a 5°</string>
+    <string name="me_ej_doble_caotico">Doble péndulo caótico</string>
+    <string name="me_ej_doble_regular">Doble péndulo en un modo</string>
+    <string name="me_ej_proyectil_vacio">Proyectil sin aire</string>
+    <string name="me_ej_proyectil_lineal">Con rozamiento lineal</string>
+    <string name="me_ej_proyectil_cuadratico">Con rozamiento cuadrático</string>
+    <string name="me_inf_masas">Masas</string>
+    <string name="me_inf_longitudes">Longitudes</string>
+    <string name="me_inf_angulos">Ángulos iniciales</string>
+    <string name="me_inf_velocidades">Velocidades angulares iniciales</string>
     <string name="metodo_fis_calor_conduccion">Conducción con pérdidas (Newton en la radiación)</string>
     <string name="ca_ayuda">Calcula la temperatura T(x, t) de una barra (o de una pared, por unidad de área) con su material, una fuente de calor interna y lo que pasa en cada extremo: temperatura fijada, flujo, aislado, convección, radiación o las dos.</string>
     <string name="ca_forma">ρ·c·∂T/∂t = ∂/∂x(k·∂T/∂x) + q(x, t),  0 ≤ x ≤ L</string>
@@ -3786,6 +4110,38 @@
     <string name="cr_ej_declive">Declive</string>
     <string name="cr_inf_modelos">Modelos</string>
     <string name="cr_inf_parametros">N₀, r, K, ν</string>
+    <!-- Fase 26B: Leslie -->
+    <string name="metodo_bio_leslie">Clases de edad (Leslie)</string>
+    <string name="cr_leslie_ayuda">La población por clases de edad (o de estado) crece como x(n + 1) = L·x(n). La tasa por generación es el valor propio dominante λ₁; la estructura estable y el valor reproductivo son sus vectores propios.</string>
+    <string name="cr_fecundidades">Fecundidades (una por clase)</string>
+    <string name="cr_fecundidades_ayuda">Crías por individuo de cada clase y generación, en orden, separadas por comas</string>
+    <string name="cr_supervivencias">Supervivencias (una menos)</string>
+    <string name="cr_supervivencias_ayuda">Probabilidad de pasar de cada clase a la siguiente, entre 0 y 1</string>
+    <string name="cr_matriz_l">O la matriz de proyección</string>
+    <string name="cr_matriz_l_ayuda">Una fila por línea, o el nombre de una variable; si se escribe, manda sobre fecundidades y supervivencias (vale cualquier matriz no negativa, como las de Lefkovitch por estados)</string>
+    <string name="cr_poblacion">Población inicial (por clase)</string>
+    <string name="cr_generaciones">Generaciones</string>
+    <string name="cr_campo_fecundidades">fecundidades</string>
+    <string name="cr_campo_supervivencias">supervivencias</string>
+    <string name="cr_campo_matriz_l">matriz de proyección</string>
+    <string name="cr_campo_poblacion">población inicial</string>
+    <string name="cr_campo_generaciones">generaciones</string>
+    <string name="cr_leslie_lambda">λ₁ = %1$s: %2$s</string>
+    <string name="cr_leslie_crece">la población crece un %1$s %% por generación</string>
+    <string name="cr_leslie_decrece">la población decrece un %1$s %% por generación</string>
+    <string name="cr_leslie_estable">la población se mantiene estable</string>
+    <string name="cr_leslie_ritmo">r = ln λ₁ = %1$s; amortiguamiento λ₁/|λ₂| = %2$s (cuanto mayor, antes se llega a la estructura estable)</string>
+    <string name="cr_leslie_clases">Por clase</string>
+    <string name="cr_col_clase">Clase</string>
+    <string name="cr_col_estable">estable w</string>
+    <string name="cr_col_reproductivo">reproductivo v</string>
+    <string name="cr_leslie_elasticidades">Elasticidades (de la fila a la columna)</string>
+    <string name="cr_leslie_elasticidades_ayuda">Parte de λ₁ que se debe a cada transición: suman 1. La mayor señala el dato del ciclo de vida al que más responde el crecimiento.</string>
+    <string name="cr_grafica_proporciones">Proporción de cada clase (discontinua: la estable)</string>
+    <string name="cr_grafica_distancia">Distancia a la estructura estable (discontinua: ritmo |λ₂|/λ₁)</string>
+    <string name="cr_ej_leslie">Cuatro clases de edad</string>
+    <string name="cr_ej_leslie_aurea">L = [[1, 2], [0,5, 0]]</string>
+    <string name="cr_inf_leslie">Fecundidades; supervivencias; población inicial; generaciones</string>
     <!-- Fase 24E: ecología -->
     <string name="mod_ecologia">Ecología</string>
     <string name="mod_ecologia_desc">Depredador y presa, competencia y mutualismo: series, periodo, invariante, plano de fases y barrido de parámetros</string>

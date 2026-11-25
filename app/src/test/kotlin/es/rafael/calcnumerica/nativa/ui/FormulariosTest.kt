@@ -52,6 +52,12 @@ class FormulariosTest {
         Formularios.RETARDOS to es.rafael.calcnumerica.nativa.ui.retardos.EntradaRetardo(), // fase 25F
         Formularios.CAOS to es.rafael.calcnumerica.nativa.ui.caos.EntradaCaos(), // fase 25G
         Formularios.CRECIMIENTO to es.rafael.calcnumerica.nativa.ui.bio.EntradaCrecimiento(), // fase 24C
+        Formularios.MECANICA to es.rafael.calcnumerica.nativa.ui.fisica.EntradaMecanica(), // fase 26D
+        Formularios.ELECTROSTATICA to es.rafael.calcnumerica.nativa.ui.fisica.EntradaElectrostatica(), // fase 26E
+        Formularios.GENETICA to es.rafael.calcnumerica.nativa.ui.bio.EntradaGenetica(), // fase 26G
+        Formularios.NEURONAS to es.rafael.calcnumerica.nativa.ui.bio.EntradaNeuronas(), // fase 26H
+        Formularios.SCHRODINGER_TIEMPO to es.rafael.calcnumerica.nativa.ui.fisica.EntradaSchrodingerTiempo(), // fase 26J
+        Formularios.TUBERIAS to es.rafael.calcnumerica.nativa.ui.fisica.EntradaTuberias(), // fase 26N
         Formularios.ECOLOGIA to es.rafael.calcnumerica.nativa.ui.bio.EntradaEcologia(), // fase 24E
         Formularios.EPIDEMIAS to es.rafael.calcnumerica.nativa.ui.bio.EntradaEpidemia(), // fase 24F
         Formularios.TEJIDO to es.rafael.calcnumerica.nativa.ui.bio.EntradaTejido(), // fases 24G y 24H

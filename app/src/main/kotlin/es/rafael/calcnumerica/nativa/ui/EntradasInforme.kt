@@ -227,10 +227,109 @@ internal fun es.rafael.calcnumerica.nativa.ui.fisica.EntradaCalor.paraInforme(t:
     )
 }
 
+/** Fase 26N. */
+internal fun es.rafael.calcnumerica.nativa.ui.fisica.EntradaTuberias.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val c = { x: es.rafael.calcnumerica.nativa.ui.fisica.CampoTub -> x.nombre }
+    return listOf(R.string.inf_metodo to t(operacion.nombreRes())) + if (operacion == MetodoId.FIS_TUBERIA) listOf(
+        c(es.rafael.calcnumerica.nativa.ui.fisica.CampoTub.DIAMETRO) to diametro, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoTub.RUGOSIDAD) to rugosidad,
+        c(es.rafael.calcnumerica.nativa.ui.fisica.CampoTub.CAUDAL) to caudal, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoTub.LONGITUD) to longitud,
+        c(es.rafael.calcnumerica.nativa.ui.fisica.CampoTub.VISCOSIDAD) to viscosidad, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoTub.DENSIDAD) to densidad,
+    ) else listOf(
+        c(es.rafael.calcnumerica.nativa.ui.fisica.CampoTub.NUDOS) to nudos.lines().filter { it.isNotBlank() }.joinToString("; "),
+        c(es.rafael.calcnumerica.nativa.ui.fisica.CampoTub.TRAMOS) to tramos.lines().filter { it.isNotBlank() }.joinToString("; "),
+        c(es.rafael.calcnumerica.nativa.ui.fisica.CampoTub.VISCOSIDAD) to viscosidad,
+    )
+}
+
+/** Fase 26J. */
+internal fun es.rafael.calcnumerica.nativa.ui.fisica.EntradaSchrodingerTiempo.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val c = { x: es.rafael.calcnumerica.nativa.ui.fisica.CampoSchT -> x.nombre }
+    return listOf(
+        R.string.inf_metodo to t(MetodoId.FIS_SCHRODINGER_TIEMPO.nombreRes()), c(es.rafael.calcnumerica.nativa.ui.fisica.CampoSchT.POTENCIAL) to potencial,
+        R.string.sq_inf_dominio to "[$a, $b], N = $n, m = $masa", R.string.sq_inf_paquete to "x₀ = $x0, σ₀ = $sigma0, k₀ = $k0",
+        R.string.sq_inf_tiempo to "Δt = $dt, t = $tFinal", R.string.sq_absorbente to t(if (absorbente) R.string.sq_si else R.string.sq_no),
+        c(es.rafael.calcnumerica.nativa.ui.fisica.CampoSchT.UMBRAL) to umbral,
+    )
+}
+
+/** Fase 26H. */
+internal fun es.rafael.calcnumerica.nativa.ui.bio.EntradaNeuronas.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val c = { x: es.rafael.calcnumerica.nativa.ui.bio.CampoNeu -> x.nombre }
+    val simular = modo == es.rafael.calcnumerica.nativa.ui.bio.ModoNeurona.SIMULAR
+    return listOfNotNull(
+        R.string.inf_metodo to t(operacion.nombreRes()), R.string.ne_inf_modo to t(modo.nombre),
+        si(simular, c(es.rafael.calcnumerica.nativa.ui.bio.CampoNeu.CORRIENTE), corriente),
+        si(!simular, R.string.ne_inf_intervalo, "$iMin … $iMax ($puntos)"),
+        c(es.rafael.calcnumerica.nativa.ui.bio.CampoNeu.T_FINAL) to tFinal,
+    )
+}
+
+/** Fase 26G. */
+internal fun es.rafael.calcnumerica.nativa.ui.bio.EntradaGenetica.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val c = { x: es.rafael.calcnumerica.nativa.ui.bio.CampoGen -> x.nombre }
+    val base = listOf(R.string.inf_metodo to t(operacion.nombreRes()))
+    return base + when (operacion) {
+        MetodoId.BIO_HARDY_WEINBERG -> listOf(R.string.ge_inf_recuentos to "$nAA; $nAa; $naa")
+        else -> listOfNotNull(
+            c(es.rafael.calcnumerica.nativa.ui.bio.CampoGen.P0) to p0, c(es.rafael.calcnumerica.nativa.ui.bio.CampoGen.EFICACIAS) to eficacias,
+            R.string.ge_inf_mutacion to "$mu; $nu", c(es.rafael.calcnumerica.nativa.ui.bio.CampoGen.GENERACIONES) to generaciones,
+            si(operacion == MetodoId.BIO_WRIGHT_FISHER, c(es.rafael.calcnumerica.nativa.ui.bio.CampoGen.N), n),
+            si(operacion == MetodoId.BIO_WRIGHT_FISHER, c(es.rafael.calcnumerica.nativa.ui.bio.CampoGen.REPLICAS), replicas),
+            si(operacion == MetodoId.BIO_WRIGHT_FISHER, c(es.rafael.calcnumerica.nativa.ui.bio.CampoGen.SEMILLA), semilla),
+        )
+    }
+}
+
+/** Fase 26E. */
+internal fun es.rafael.calcnumerica.nativa.ui.fisica.EntradaElectrostatica.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val c = { x: es.rafael.calcnumerica.nativa.ui.fisica.CampoElec -> x.nombre }
+    val fuentes = when (operacion) {
+        MetodoId.FIS_ELECTROSTATICA -> listOfNotNull(
+            si(cargas.isNotBlank(), c(es.rafael.calcnumerica.nativa.ui.fisica.CampoElec.CARGAS), cargas.lines().filter { it.isNotBlank() }.joinToString("; ")),
+            si(hilos.isNotBlank(), c(es.rafael.calcnumerica.nativa.ui.fisica.CampoElec.HILOS), hilos.lines().filter { it.isNotBlank() }.joinToString("; ")),
+        )
+        MetodoId.FIS_MAGNETOSTATICA -> listOf(c(es.rafael.calcnumerica.nativa.ui.fisica.CampoElec.CORRIENTES) to corrientes.lines().filter { it.isNotBlank() }.joinToString("; "))
+        else -> listOf(c(es.rafael.calcnumerica.nativa.ui.fisica.CampoElec.CONDUCTORES) to conductores.lines().filter { it.isNotBlank() }.joinToString("; "))
+    }
+    return listOf(R.string.inf_metodo to t(operacion.nombreRes())) + fuentes + listOfNotNull(
+        c(es.rafael.calcnumerica.nativa.ui.fisica.CampoElec.VISTA) to vista, si(punto.isNotBlank(), c(es.rafael.calcnumerica.nativa.ui.fisica.CampoElec.PUNTO), punto),
+        si(circulo.isNotBlank() && operacion != MetodoId.FIS_CONDUCTORES, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoElec.CIRCULO), circulo),
+        c(es.rafael.calcnumerica.nativa.ui.fisica.CampoElec.CELDAS) to celdas,
+    )
+}
+
+/** Fase 26D. */
+internal fun es.rafael.calcnumerica.nativa.ui.fisica.EntradaMecanica.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val c = { x: es.rafael.calcnumerica.nativa.ui.fisica.CampoMec -> x.nombre }
+    val base = listOf(R.string.inf_metodo to t(operacion.nombreRes()), c(es.rafael.calcnumerica.nativa.ui.fisica.CampoMec.GRAVEDAD) to gravedad)
+    return base + when (operacion) {
+        MetodoId.FIS_PENDULO -> listOf(c(es.rafael.calcnumerica.nativa.ui.fisica.CampoMec.LONGITUD) to longitud, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoMec.AMPLITUD) to "$amplitud°")
+        MetodoId.FIS_DOBLE_PENDULO -> listOf(
+            R.string.me_inf_masas to "$m1; $m2", R.string.me_inf_longitudes to "$l1; $l2", R.string.me_inf_angulos to "$theta1°; $theta2°", R.string.me_inf_velocidades to "$omega1; $omega2",
+            c(es.rafael.calcnumerica.nativa.ui.fisica.CampoMec.T_FINAL) to tFinal, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoMec.PASO) to paso, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoMec.DELTA) to delta,
+        )
+        else -> listOfNotNull(
+            c(es.rafael.calcnumerica.nativa.ui.fisica.CampoMec.V0) to v0, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoMec.ANGULO) to "$angulo°",
+            R.string.me_rozamiento to t(es.rafael.calcnumerica.nativa.ui.fisica.nombreRozamiento(rozamiento)),
+            si(rozamiento != es.rafael.calcnumerica.core.physics.Rozamiento.NINGUNO, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoMec.K), k),
+        )
+    }
+}
+
 /** Fase 24C. */
 internal fun es.rafael.calcnumerica.nativa.ui.bio.EntradaCrecimiento.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
     val c = { x: es.rafael.calcnumerica.nativa.ui.bio.CampoCrec -> x.nombre }
     val ajuste = operacion == MetodoId.BIO_CRECIMIENTO_AJUSTE
+    if (operacion == MetodoId.BIO_LESLIE) {
+        // fase 26B
+        return listOfNotNull(
+            R.string.inf_metodo to t(operacion.nombreRes()),
+            si(matrizLeslie.isBlank(), R.string.cr_inf_leslie, "$fecundidades; $supervivencias; $poblacion; $generaciones"),
+            si(matrizLeslie.isNotBlank(), c(es.rafael.calcnumerica.nativa.ui.bio.CampoCrec.MATRIZ_L), matrizLeslie.lines().filter { it.isNotBlank() }.joinToString("; ")),
+            si(matrizLeslie.isNotBlank(), c(es.rafael.calcnumerica.nativa.ui.bio.CampoCrec.POBLACION), poblacion),
+            si(matrizLeslie.isNotBlank(), c(es.rafael.calcnumerica.nativa.ui.bio.CampoCrec.GENERACIONES), generaciones),
+        )
+    }
     val ms = es.rafael.calcnumerica.nativa.ui.bio.InterpreteCrec.modelos(this).joinToString(", ") { t(es.rafael.calcnumerica.nativa.ui.bio.nombreModelo(it)) }
     return listOfNotNull(
         R.string.inf_metodo to t(operacion.nombreRes()), R.string.cr_inf_modelos to ms,

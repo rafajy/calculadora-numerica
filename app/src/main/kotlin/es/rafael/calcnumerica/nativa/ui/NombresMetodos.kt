@@ -161,6 +161,22 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.FIS_CALOR_CONDUCCION -> R.string.metodo_fis_calor_conduccion
     MetodoId.BIO_CRECIMIENTO_SIMULACION -> R.string.metodo_bio_crecimiento_simulacion
     MetodoId.BIO_CRECIMIENTO_AJUSTE -> R.string.metodo_bio_crecimiento_ajuste
+    MetodoId.BIO_LESLIE -> R.string.metodo_bio_leslie
+    MetodoId.BIO_HARDY_WEINBERG -> R.string.metodo_bio_hardy_weinberg
+    MetodoId.BIO_SELECCION -> R.string.metodo_bio_seleccion
+    MetodoId.BIO_WRIGHT_FISHER -> R.string.metodo_bio_wright_fisher
+    MetodoId.BIO_NEURONA_HH -> R.string.metodo_bio_neurona_hh
+    MetodoId.BIO_NEURONA_FHN -> R.string.metodo_bio_neurona_fhn
+    MetodoId.FIS_PENDULO -> R.string.metodo_fis_pendulo
+    MetodoId.FIS_DOBLE_PENDULO -> R.string.metodo_fis_doble_pendulo
+    MetodoId.FIS_PROYECTIL -> R.string.metodo_fis_proyectil
+    MetodoId.FIS_ELECTROSTATICA -> R.string.metodo_fis_electrostatica
+    MetodoId.FIS_MAGNETOSTATICA -> R.string.metodo_fis_magnetostatica
+    MetodoId.FIS_CONDUCTORES -> R.string.metodo_fis_conductores
+    MetodoId.FIS_SCHRODINGER_TIEMPO -> R.string.metodo_fis_schrodinger_tiempo
+    MetodoId.FIS_TUBERIA -> R.string.metodo_fis_tuberia
+    MetodoId.FIS_RED_TUBERIAS -> R.string.metodo_fis_red_tuberias
+    MetodoId.FIN_OPCIONES -> R.string.metodo_fin_opciones
     MetodoId.BIO_ECOLOGIA -> R.string.metodo_bio_ecologia
     MetodoId.BIO_ECOLOGIA_BARRIDO -> R.string.metodo_bio_ecologia_barrido
     MetodoId.BIO_EPIDEMIA -> R.string.metodo_bio_epidemia

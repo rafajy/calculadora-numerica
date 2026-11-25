@@ -73,6 +73,7 @@ private fun OperacionFinanzas.nombreRes(): Int = when (this) {
     OperacionFinanzas.RENTA -> R.string.fi_op_renta
     OperacionFinanzas.VAN_TIR -> R.string.fi_op_van_tir
     OperacionFinanzas.BONO -> R.string.fi_op_bono
+    OperacionFinanzas.OPCIONES -> R.string.fi_op_opciones
 }
 
 private fun OperacionFinanzas.ayudaRes(): Int = when (this) {
@@ -82,6 +83,7 @@ private fun OperacionFinanzas.ayudaRes(): Int = when (this) {
     OperacionFinanzas.RENTA -> R.string.fi_ayuda_renta
     OperacionFinanzas.VAN_TIR -> R.string.fi_ayuda_van_tir
     OperacionFinanzas.BONO -> R.string.fi_ayuda_bono
+    OperacionFinanzas.OPCIONES -> R.string.fi_ayuda_opciones
 }
 
 private fun periodicidadRes(m: Int): Int = when (m) {
@@ -121,7 +123,12 @@ fun FinanzasContenido(
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("fi_operaciones")) {
-                for (op in OperacionFinanzas.entries) opcion(e.operacion == op, op.nombreRes(), "fi_op_${op.name.lowercase()}") { onEntrada(e.copy(operacion = op)) }
+                // las opciones (26P) son de nivel Avanzado; la elegida se sigue viendo
+                val avanzado = es.rafael.calcnumerica.nativa.ui.conNivel(es.rafael.calcnumerica.core.common.Nivel.AVANZADO)
+                for (op in OperacionFinanzas.entries) {
+                    if (op == OperacionFinanzas.OPCIONES && !avanzado && e.operacion != op) continue
+                    opcion(e.operacion == op, op.nombreRes(), "fi_op_${op.name.lowercase()}") { onEntrada(e.copy(operacion = op)) }
+                }
             }
             Text(stringResource(e.operacion.ayudaRes()), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("fi_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
@@ -159,6 +166,12 @@ fun FinanzasContenido(
                 OperacionFinanzas.BONO -> FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     opcion(!e.desdePrecio, R.string.fi_dar_rendimiento, "fi_dar_rendimiento") { onEntrada(e.copy(desdePrecio = false)) }
                     opcion(e.desdePrecio, R.string.fi_dar_precio, "fi_dar_precio") { onEntrada(e.copy(desdePrecio = true)) }
+                }
+                OperacionFinanzas.OPCIONES -> FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("fi_clase_opcion")) {
+                    opcion(e.call, R.string.fi_call, "fi_call") { onEntrada(e.copy(call = true)) }
+                    opcion(!e.call, R.string.fi_put, "fi_put") { onEntrada(e.copy(call = false)) }
+                    opcion(!e.americana, R.string.fi_europea, "fi_europea") { onEntrada(e.copy(americana = false)) }
+                    opcion(e.americana, R.string.fi_americana, "fi_americana") { onEntrada(e.copy(americana = true)) }
                 }
                 else -> Unit
             }
@@ -214,6 +227,7 @@ private fun Resultado(s: SalidaFinanzas, guardar: AccionGuardar?) {
             Linea(stringResource(R.string.fi_linea_final, FormatoFinanzas.euros(s.final)), "fi_valor_final")
         }
         is SalidaFinanzas.VanTir -> VanTir(s)
+        is SalidaFinanzas.Opciones -> OpcionesResultado(s)
         is SalidaFinanzas.Bono -> SeccionResultado(stringResource(R.string.fi_resultado)) {
             Linea(stringResource(R.string.fi_linea_precio, FormatoFinanzas.euros(s.precio)), "fi_precio_resultado")
             Linea(stringResource(R.string.fi_linea_rendimiento, FormatoFinanzas.porcentaje(s.rendimiento)), "fi_rendimiento_resultado")
@@ -223,6 +237,25 @@ private fun Resultado(s: SalidaFinanzas, guardar: AccionGuardar?) {
         }
     }
     if (guardar != null && s !is SalidaFinanzas.Interrumpido) BotonGuardar(s, guardar)
+}
+
+/** Fase 26P: el precio por los tres métodos, las griegas, la volatilidad implícita, los avisos y la convergencia del árbol. */
+@Composable
+private fun OpcionesResultado(s: SalidaFinanzas.Opciones) {
+    val v = s.v
+    fun n(x: Double, p: Int = 6) = "%.${p}g".format(java.util.Locale.ROOT, x).replace('.', ',')
+    SeccionResultado(stringResource(R.string.fi_resultado)) {
+        Linea(stringResource(R.string.fi_linea_opcion_precio, n(v.precio, 8)), "fi_opcion_precio")
+        Linea(stringResource(R.string.fi_linea_opcion_bs, n(v.blackScholes, 10)), "fi_opcion_bs")
+        Linea(stringResource(R.string.fi_linea_opcion_arbol, v.pasos, n(v.arbol, 10)), "fi_opcion_arbol")
+        v.monteCarlo?.let { mc -> Linea(stringResource(R.string.fi_linea_opcion_mc, n(mc, 8), n(1.959963984540054 * (v.errorMonteCarlo ?: 0.0), 3)), "fi_opcion_mc") }
+        Linea(stringResource(R.string.fi_linea_opcion_griegas, n(v.griegas.delta, 5), n(v.griegas.gamma, 5), n(v.griegas.vega, 5), n(v.griegas.theta, 5), n(v.griegas.rho, 5)), "fi_opcion_griegas")
+        v.volatilidadImplicita?.let { Linea(stringResource(R.string.fi_linea_opcion_vi, FormatoFinanzas.porcentaje(it)), "fi_opcion_vi") }
+        for (a in s.avisos) Text(a, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    SeccionResultado(stringResource(R.string.fi_grafica_convergencia)) {
+        es.rafael.calcnumerica.nativa.ui.graficos.LinePlot(s.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.fi_grafica_convergencia)), Modifier.testTag("fi_grafica_convergencia"))
+    }
 }
 
 @Composable

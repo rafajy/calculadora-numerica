@@ -797,6 +797,50 @@ class CoreEnDispositivoTest {
         assertCercano(6100.0 / 27, leo.produccion[0], tolRel = 1e-13)
     }
 
+    /**
+     * Fase 26 en ART: Leslie, el péndulo exacto y la energía del doble péndulo, Gauss con hilos, la binomial con semilla (la misma secuencia que en
+     * la JVM), Hardy–Weinberg, Hodgkin–Huxley y FitzHugh–Nagumo, Crank–Nicolson, Colebrook y Black–Scholes, con las tolerancias de la JVM.
+     */
+    @Test
+    fun lasHerramientasDeLa26DanLoMismoEnArt() {
+        val ctx = es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados)
+        val ref = es.rafael.calcnumerica.core.testutil.ReferenciasFase26
+        // 26B
+        val l = (es.rafael.calcnumerica.core.bio.Leslie.analizar(Valor.Matriz(4, 4, ref.LESLIE_EDADES4), doubleArrayOf(1.0, 1.0, 1.0, 1.0), 50) as Resultado.Exito).valor
+        assertEquals(ref.LESLIE_EDADES4_LAMBDA, l.lambda, 1e-14 * l.lambda)
+        assertEquals(1.0, l.elasticidades.aArray().sum(), 1e-14)
+        // 26D
+        val p = (es.rafael.calcnumerica.core.physics.Mecanica.pendulo(1.0, 9.81, Math.PI / 2) as Resultado.Exito)
+        assertEquals(ref.PENDULO_COCIENTES[3][1], p.valor.cociente, 1e-14)
+        assertTrue(p.comprobacion!!.superada)
+        val dp = (es.rafael.calcnumerica.core.physics.Mecanica.doblePendulo(es.rafael.calcnumerica.core.physics.ParametrosDoblePendulo(1.0, 1.0, 1.0, 1.0, 9.81), 2.0, -0.5, 0.0, 0.0, 10.0, 1e-3) as Resultado.Exito).valor
+        assertTrue(dp.derivaMaxima < 1e-9, "deriva en ART ${dp.derivaMaxima}")
+        // 26E
+        val g = (es.rafael.calcnumerica.core.physics.Electrostatica.campo(emptyList(), listOf(es.rafael.calcnumerica.core.physics.Fuente(0.0, 0.0, 2e-9), es.rafael.calcnumerica.core.physics.Fuente(0.3, 0.2, -1e-9)), false, es.rafael.calcnumerica.core.plot.Vista(-2.0, 2.0, -2.0, 2.0), circulo = doubleArrayOf(0.0, 0.0, 1.0)) as Resultado.Exito)
+        assertTrue(g.comprobacion!!.superada)
+        // 26G: la binomial con semilla da en ART la secuencia de la JVM
+        val rng = es.rafael.calcnumerica.core.common.Rng(2026)
+        assertEquals(listOf(399, 422, 402, 399, 393, 399, 392, 396, 7, 4, 4, 5), List(8) { rng.siguienteBinomial(1000, 0.4) } + List(4) { rng.siguienteBinomial(20, 0.3) })
+        for (f in ref.HARDY_WEINBERG) {
+            val hw = (es.rafael.calcnumerica.core.bio.Genetica.hardyWeinberg(f[0].toLong(), f[1].toLong(), f[2].toLong()) as Resultado.Exito).valor
+            assertEquals(f[5], hw.pValorExacto, 1e-11)
+        }
+        // 26H
+        assertEquals(ref.HH_REPOSO, es.rafael.calcnumerica.core.bio.Neuronas.equilibrio(es.rafael.calcnumerica.core.bio.ModeloNeurona.HODGKIN_HUXLEY, 0.0)[0], 1e-9)
+        val fhn = (es.rafael.calcnumerica.core.bio.Neuronas.barrido(es.rafael.calcnumerica.core.bio.ModeloNeurona.FITZHUGH_NAGUMO, 0.0, 1.0, 5, 100.0) as Resultado.Exito).valor
+        assertEquals(ref.FHN_HOPF, fhn.hopf!!, 1e-9)
+        // 26J
+        val sch = (es.rafael.calcnumerica.core.physics.SchrodingerTiempo.evolucionar({ 0.0 }, 1.0, -30.0, 30.0, 600, es.rafael.calcnumerica.core.physics.PaqueteGaussiano(0.0, 2.0, 1.0), 0.02, 5.0, false, 0.0) as Resultado.Exito)
+        assertTrue(sch.comprobacion!!.superada, sch.comprobacion.toString())
+        // 26N
+        for (f in ref.COLEBROOK) assertEquals(f[2], es.rafael.calcnumerica.core.physics.Tuberias.colebrook(f[0], f[1], ctx)!!, 1e-14 * f[2])
+        // 26P
+        for (f in ref.BLACK_SCHOLES) {
+            val o = es.rafael.calcnumerica.core.finance.Opcion(f[0], f[1], f[2], f[3], f[4], call = f[5] == 1.0, americana = false)
+            assertEquals(f[6], es.rafael.calcnumerica.core.finance.Opciones.blackScholes(o), 1e-13 * f[6])
+        }
+    }
+
     /** Fase 19E: vectores y datos en ART (producto exacto de Dekker, escalado por potencias de 2, ángulo de Kahan y sumas compensadas). */
     @Test
     fun lasFuncionesDeVectoresDanLoMismoEnArt() {

@@ -69,6 +69,12 @@ object Niveles {
             Modulo.ORBITAL to listOf(MetodoId.FIS_N_CUERPOS), // fase 23F
             Modulo.CIRCUITOS to es.rafael.calcnumerica.nativa.ui.fisica.OPERACIONES_CIRCUITOS, // fase 24A
             Modulo.CALOR_FISICO to listOf(MetodoId.FIS_CALOR_CONDUCCION), // fase 24B
+            Modulo.MECANICA to es.rafael.calcnumerica.nativa.ui.fisica.OPERACIONES_MECANICA, // fase 26D
+            Modulo.ELECTROSTATICA to es.rafael.calcnumerica.nativa.ui.fisica.OPERACIONES_ELECTROSTATICA, // fase 26E
+            Modulo.GENETICA to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_GENETICA, // fase 26G
+            Modulo.NEURONAS to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_NEURONAS, // fase 26H
+            Modulo.SCHRODINGER_TIEMPO to es.rafael.calcnumerica.nativa.ui.fisica.OPERACIONES_SCHRODINGER_TIEMPO, // fase 26J
+            Modulo.TUBERIAS to es.rafael.calcnumerica.nativa.ui.fisica.OPERACIONES_TUBERIAS, // fase 26N
             Modulo.CRECIMIENTO to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_CRECIMIENTO, // fase 24C
             Modulo.ECOLOGIA to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_ECOLOGIA, // fase 24E
             Modulo.EPIDEMIAS to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_EPIDEMIAS, // fase 24F (y los estocásticos de la 24D)
@@ -113,6 +119,7 @@ object Niveles {
         MetodoId.LAPLACE_STEHFEST to Modulo.LAPLACE,
         MetodoId.SIMB_SIMPLIFICAR to Modulo.SIMPLIFICACION, // fase 22B
         MetodoId.MATRICES_EIG_TRIDIAGONAL to Modulo.MATRICES, // fase 23A (motor sin pantalla propia)
+        MetodoId.FIN_OPCIONES to Modulo.FINANZAS, // fase 26P (una operación de Finanzas, que no tiene menú de métodos)
     )
 
     /** El módulo donde se usa [metodo] (el primero cuyo menú lo tiene). */

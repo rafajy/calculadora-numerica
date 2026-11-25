@@ -4195,6 +4195,507 @@ Nueve subfases en el orden del fichero. Son unas 43–53 h de programación, má
 4. Botón «¿Qué número es?» bajo el resultado real de la calculadora (modo Simple).
 5. «Copiar ▾» (como LaTeX o como Markdown) en todas las tarjetas de resultado, con coma decimal `{,}` en LaTeX.
 
+## Fase 26 · Bloque F: ciencias aplicadas (PB01, PB02, PB03, PF01, PF02, PQ02, PB04, PB05, PB06, PF03, PF04, PF05, PF06, PF07, PQ03, PE02)
+Dieciséis subfases, una por módulo, en el orden del fichero. **Por decisión tuya (2026-11-25) se desarrollan ahora ocho: 26B, 26D, 26E, 26G, 26H, 26J, 26N y 26P (unas 31–39 h, más la verificación desde cero); las otras ocho (26A, 26C, 26F, 26I, 26K, 26L, 26M y 26O) quedan almacenadas al final de esta fase, con su diseño completo, para más adelante.** Todas las dependencias ya están hechas: T5 (23D), T6 (24D), T7 (24G) y F01 (23C). Son unas 64–79 h de programación (el fichero dice 67–83; PF04, PQ03 y PB02 se reducen porque una parte ya existe), más la verificación desde cero al final (unos 140 minutos con los dos emuladores).
+
+**Sin paquetes nuevos de `:core`:**
+- PB01, PB02, PB04, PB05 y PB06 van en `bio`.
+- PF01, PF02, PF03, PF04, PF05, PF06 y PF07 van en `physics`.
+- PQ02 va en `chem` y PQ03 en `reactions`.
+- PE02 va en `finance`.
+
+**Pantallas:**
+- 14 módulos nuevos en el catálogo, cada uno con su nivel del fichero.
+- Leslie (PB02) es una pestaña nueva de «Crecimiento poblacional» (24C), al que el fichero dice que complementa.
+- La valoración de opciones (PE02) es una operación nueva de «Finanzas» (21F).
+
+**Lo que ya existe** (instrucción 7 del fichero):
+- **PF04:** las integrales de Fresnel C(x) y S(x) ya existen (28A, `fresnelc` y `fresnels`). PF04 solo las usa.
+- **PQ03:**
+  - El motor T6 (24D) ya hace la acción de masas desde el mecanismo escrito, el jacobiano analítico, las cantidades conservadas y la simulación estocástica (Gillespie y tau-leaping).
+  - PQ03 añade la comparación con estado estacionario y preequilibrio, el ajuste de k a datos y el problema de Robertson con los implícitos.
+- **PB02:** la recurrencia matricial de la 28E ya da la proyección xₙ₊₁ = L·xₙ y el valor propio dominante. PB02 añade los vectores izquierdo y derecho, las sensibilidades, las elasticidades y la interpretación.
+- **PB06 y PF06:** las rejillas de la 24G (T7) traen ya el reproductor de animaciones, la regla de Metropolis (24H) y el `Rng` con semilla. El KDoc de `Rejilla` ya anunciaba Ising, percolación y reacción-difusión.
+- **PF03:** el hamiltoniano discreto y los potenciales de F01 (23C), Thomas (6A) y la animación de EDP (17G) ya existen. Falta Thomas con aritmética compleja.
+- **PB03:**
+  - Levenberg–Marquardt con intervalos de confianza e IRLS (9B) ya existen.
+  - Los modelos con parámetros positivos en escala logarítmica ya se usan en la 24C.
+- **PE02:** `normcdf` (17C), TOMS 748 (3A) y Monte Carlo con semilla (19F) ya existen.
+- **PB01:** el módulo de compartimentos de T6, los eventos (10B) y el ajuste (9B) ya existen.
+
+**Validaciones mínimas del fichero:** las he comprobado a mano y son correctas. Algunos valores de referencia:
+- T(90°)/T₀ = 2K(½)/π = 1,18034.
+- Ácido acético 0,1 M: x²/(0,1 − x) = 1,8e-5, x = 1,333e-3, pH = 2,875.
+- HCl 1e-8 M: [H⁺] = (1e-8 + √(1e-16 + 4e-14))/2 = 1,051e-7, pH = 6,978.
+- L = [[1, 2], [0,5, 0]]: λ² − λ − 1 = 0.
+- Rendija de anchura a: mínimos en a·sin θ = mλ.
+- Ángulo crítico: arcsin(1/1,5) = 41,81°.
+
+Hay dos matices, que van en las decisiones:
+- **Doble péndulo (PF01):** su hamiltoniano no es separable (la energía cinética depende de los ángulos), así que el Verlet y el Yoshida de T5 no son simplécticos para él.
+- **Robertson (PQ03):** conservar la masa a 1e-10 exige que Newton use el jacobiano exacto, que T6 ya da.
+
+### [x] 26B · PB02 · Matrices de Leslie (2–3 h) — hecha el 2026-11-25
+- **Núcleo** (`bio/Leslie.kt`):
+  - Matriz a partir de las fecundidades y supervivencias, o escrita.
+  - λ₁ por Schur (6C), con aviso si no es primitiva (λ dominante no único).
+  - Vectores derecho (estructura estable) e izquierdo (valor reproductivo).
+  - Sensibilidades sᵢⱼ = vᵢwⱼ/⟨v, w⟩ y elasticidades eᵢⱼ = (aᵢⱼ/λ)·sᵢⱼ.
+  - Proyección por la recurrencia matricial de la 28E y tasa de convergencia |λ₂/λ₁|.
+- **Pruebas:**
+  - L = [[1, 2], [0,5, 0]] da λ = (1 + √5)/2.
+  - Las elasticidades suman 1.
+  - La distancia a la estructura estable decrece como |λ₂/λ₁|ⁿ.
+  - Matriz de 4 clases de Caswell (*Matrix Population Models*, 2001) con su λ publicado.
+- **APK:** pestaña «Clases de edad (Leslie)» en «Crecimiento poblacional» (Intermedio): evolución por clases, λ con su lectura (crece, decrece o estable), distribución estable y mapa de elasticidades.
+
+
+**Resultado de la 26B**
+- **Núcleo** (`bio/Leslie.kt`):
+  - Matriz de Leslie a partir de fecundidades y supervivencias (validadas: f ≥ 0, s ∈ [0, 1]), o cualquier matriz de proyección no negativa (Lefkovitch).
+  - λ₁ por Schur (6C), refinado con Newton sobre el residuo del sistema orlado y, si la matriz es de Leslie, sobre Euler–Lotka (con fecundidades de 1e-8 Schur solo daba λ₁ con error relativo 1e-9; ahora Euler–Lotka se cumple a 1e-12).
+  - w (estructura estable) y v (valor reproductivo) por el sistema orlado [[L − λ₁I, 1], [1ᵀ, 0]].
+  - Sensibilidades vᵢwⱼ/⟨v, w⟩, elasticidades y proyección con la distancia a la estructura estable.
+  - Avisos: matriz imprimitiva (|λ₂| = λ₁: la estructura oscila), reducible (clases posreproductivas) y desbordamiento. Una población sin reproducción (todos los valores propios 0) es un error tipado.
+- **Validación del fichero:** L = [[1, 2], [0,5, 0]] da λ = (1 + √5)/2 a 1e-15; las elasticidades suman 1; la distancia a w decrece con el cociente |λ₂|/λ₁.
+- **Referencias de mpmath** (`tools/referencia/fase26.py` → `ReferenciasFase26`): una matriz de cuatro edades y una de tres estados con permanencia (λ, |λ₂|, w, v y elasticidades a 1e-14). c·L da c·λ con la misma w y las mismas elasticidades, para c = 1e-8, 1 y 1e8.
+- **APK:** pestaña «Clases de edad (Leslie)» en «Crecimiento poblacional» (Intermedio):
+  - fecundidades y supervivencias, o una matriz escrita o de una variable; población inicial y generaciones;
+  - λ₁ con su lectura (crece o decrece un tanto por ciento por generación), r = ln λ₁ y el amortiguamiento;
+  - tabla por clase (w, v y población final) y matriz de elasticidades;
+  - gráficas de la proporción de cada clase (con la estable discontinua) y de la distancia a la estructura estable en escala logarítmica, con la recta de ritmo |λ₂|/λ₁;
+  - dos ejemplos y su ficha docente.
+- **Verificado** (desde cero, árbol completo de la fase 26): `:core:test` 2691/2691, `test` 697/697, lint sin avisos, APK debug, medición y release (R8); `connectedDebugAndroidTest` 529/529 en API 37 y 529/529 en API 24; flujo completo 6/6 en ambos (Basilea 1e9: 9,9 s en API 37 y 10,4 s en API 24).
+
+**Decisiones de la 26B**
+1. La referencia «de Caswell» del plan se sustituye por dos matrices contrastadas con mpmath a 50 dígitos: no tengo a mano los λ publicados con todas sus cifras, y mpmath es independiente del motor.
+2. La prueba de escala usa c·L (la escala natural del problema: λ escala y la estructura no cambia). Escalar solo las fecundidades cambia el problema; ese caso se prueba aparte, con Euler–Lotka.
+
+### [x] 26D · PF01 · Péndulo exacto, doble péndulo y proyectiles (4–5 h) — hecha el 2026-11-25
+- **Núcleo** (`physics/Mecanica.kt`):
+  - Período T = 4√(L/g)·K(sin²(θ₀/2)) con `ellipk` (19D), contrastado con la integración de la EDO y un evento en θ′ = 0.
+  - Doble péndulo por las ecuaciones de Lagrange, con un integrador simpléctico implícito (Gauss–Legendre de 2 etapas, orden 4).
+  - Separación de dos trayectorias cercanas y su exponente de Lyapunov (25G).
+  - Proyectil con rozamiento lineal o cuadrático, y el ángulo de alcance máximo por Brent.
+- **Pruebas:**
+  - T → 2π√(L/g) cuando θ₀ → 0.
+  - T(90°)/T₀ = 1,18034.
+  - Sin rozamiento, el alcance máximo es v²/g a 45°.
+  - El rozamiento lineal tiene solución cerrada (con la W de Lambert de la 19D para el alcance).
+  - La energía del doble péndulo se conserva a 1e-8 en 10⁵ pasos.
+- **APK:** módulo «Mecánica» (Intermedio): período frente a amplitud, animación del doble péndulo con la separación de dos trayectorias, y trayectorias del proyectil con el ángulo óptimo.
+
+
+**Resultado de la 26D**
+- **Núcleo** (`physics/Mecanica.kt`):
+  - **Péndulo exacto:** T = 4√(L/g)·K(sin²(θ₀/2)), con K calculada por la media aritmético-geométrica a partir de cos(θ₀/2), sin la cancelación cerca de 180°. Se contrasta con la EDO θ″ = −(g/L)·sin θ (RK45, rtol 1e-12) hasta el evento θ = 0, que es T/4. Incluye la serie de amplitud pequeña y la curva T/T₀.
+  - **Doble péndulo:** ecuaciones de Hamilton en las variables canónicas (θ, p), con la matriz de masas M(θ), y Gauss–Legendre de 2 etapas (orden 4, simpléctico), con las etapas resueltas por punto fijo hasta el redondeo. Se integra a la vez una trayectoria vecina (θ₁ + δ), y el exponente de Lyapunov se estima por la pendiente de ln(separación).
+  - **Proyectil:** sin rozamiento; con rozamiento lineal cerrado (tiempo de vuelo con la W de Lambert, rama 0); con rozamiento cuadrático por la EDO (RK45 con el evento y = 0). El ángulo de alcance máximo sale de Brent, y la comprobación es el alcance de la EDO a rtol 1e-12.
+- **Validación del fichero:**
+  - T → 2π√(L/g) a 1e-12 cuando θ₀ → 0;
+  - T(90°)/T₀ = 1,18034;
+  - sin rozamiento, alcance máximo v²/g a 45° (a 1e-9 y 1e-6);
+  - **la energía del doble péndulo se conserva por debajo de 1e-8 en 10⁵ pasos** (120°, −30°; h = 1e-3).
+- **Referencias de mpmath:**
+  - T/T₀ en 8 amplitudes, de 1° a 179°, a 1e-14;
+  - rozamiento lineal (findroot sobre y(T) = 0, no con la W de Lambert) a 1e-13;
+  - rozamiento cuadrático (odefun de Taylor a 25 dígitos) a 1e-9.
+  - Con amplitud pequeña en un modo normal, el doble péndulo vuelve a su posición tras un período del modo y es regular.
+- **APK:** módulo «Mecánica» (Intermedio), con tres operaciones, siete ejemplos y tres fichas:
+  - el período con su curva T/T₀ y θ(t);
+  - la animación del doble péndulo con la estela de la segunda masa (reproductor de la 24G), la separación de las trayectorias en escala logarítmica y la energía;
+  - las trayectorias, la de alcance máximo y el alcance frente al ángulo.
+- **Verificado** (desde cero, árbol completo de la fase 26): `:core:test` 2691/2691, `test` 697/697, lint sin avisos, APK debug, medición y release (R8); `connectedDebugAndroidTest` 529/529 en API 37 y 529/529 en API 24; flujo completo 6/6 en ambos (Basilea 1e9: 9,9 s en API 37 y 10,4 s en API 24).
+
+**Decisiones de la 26D**
+1. El doble péndulo se integra en las variables canónicas (θ, p) y no en (θ, ω). Gauss–Legendre es simpléctico solo en variables canónicas; en (θ, ω) la energía derivaría poco a poco.
+2. El exponente de Lyapunov es una estimación: la pendiente de ln(separación) mientras la separación crece de 10·δ a 1e-2, sin renormalizar como Benettin. El módulo «Caos» de la 25G tiene el cálculo completo.
+3. El proyectil sale siempre desde el suelo (y₀ = 0). El coeficiente k se da por unidad de masa.
+
+### [x] 26E · PF02 · Electrostática y magnetostática (5–6 h) — hecha el 2026-11-25
+- **Núcleo** (`physics/Electrostatica.kt`):
+  - Superposición de cargas puntuales y de hilos con carga (en el plano) e hilos con corriente (Biot–Savart en el plano).
+  - Líneas de campo por RK45 sobre la dirección de E, con un evento que las para junto a una carga o al salir de la vista.
+  - Equipotenciales por marching squares (5A).
+  - Conductores (rectángulos y discos) como Dirichlet en el Poisson de la 17G/18C.
+  - Capacidad por unidad de longitud a partir de la carga inducida (flujo de E sobre el conductor) y, como comprobación, por la energía.
+- **Pruebas:**
+  - |E| ∝ 1/r² para una carga y ∝ 1/r³ lejos de un dipolo (pendiente log-log).
+  - El flujo a través de una curva que rodea hilos con carga es Σλ/ε₀.
+  - Condensador plano: C → ε₀·w/d al reducir los bordes.
+  - El campo de un hilo con corriente es μ₀I/(2πr).
+- **APK:** módulo «Electrostática» (Intermedio): mapa de potencial con líneas de campo y equipotenciales, E en un punto tocando la gráfica y capacidad.
+
+
+**Resultado de la 26E**
+- **Núcleo** (`physics/Electrostatica.kt`), en el plano y en unidades del SI:
+  - **Superposición:** cargas puntuales (en el plano z = 0, E ∝ 1/r²), hilos con carga perpendiculares al plano (E ∝ 1/r) e hilos con corriente (Biot–Savart, B = μ₀I/(2πr)).
+  - **Líneas:** las de E con RK4 en la longitud de arco, desde las fuentes positivas hasta una negativa o el borde; las de B, como curvas de nivel del potencial vector A_z; las equipotenciales, por marching squares (5A).
+  - **Gauss y Ampère:** ∮E·n dl y ∮B·dl por una circunferencia (Gauss-Kronrod en 16 tramos), contrastados con Σλ/ε₀ y μ₀ΣI.
+  - **Conductores:** discos y rectángulos (una placa si y₁ = y₂) en una caja a 0 V. Laplace por SOR rojo-negro con el ω óptimo hasta el redondeo; la carga de cada conductor, por la ley de Gauss discreta; la capacidad, por la carga y por la energía.
+- **Validación del fichero:**
+  - pendiente log-log −2 de una carga y −3 lejos de un dipolo (a 1e-3), con el valor 2kp/r³ en el eje;
+  - el flujo por una circunferencia es Σλ/ε₀ de los hilos de dentro (a 1e-9) y 0 si no encierra ninguno;
+  - el condensador plano se acerca a ε₀w/d al aumentar w/d.
+- **Más:**
+  - Ampère y B = μ₀I/(2πr), con B tangente;
+  - un cilindro en una caja cuadrada frente a 2πε₀/ln(R/a), con el radio conforme del cuadrado calculado con mpmath por la serie de Fourier de la función de Green (a 2 %, con convergencia en la malla: 0,978, 0,990 y 0,995);
+  - la carga y la energía dan la misma capacidad a 1e-9;
+  - escala de las cargas (1e-8 y 1e8).
+- **APK:** módulo «Electrostática» (Intermedio):
+  - tres operaciones: cargas e hilos, corrientes y conductores, con una fuente o un conductor por línea;
+  - vista, punto, circunferencia, celdas y líneas por fuente;
+  - mapa con las equipotenciales de colores, las líneas de campo, las fuentes (+/−, •/×) y los conductores;
+  - E o B y V en el punto, Gauss o Ampère, cargas y capacidad;
+  - cinco ejemplos y tres fichas.
+- **Verificado** (desde cero, árbol completo de la fase 26): `:core:test` 2691/2691, `test` 697/697, lint sin avisos, APK debug, medición y release (R8); `connectedDebugAndroidTest` 529/529 en API 37 y 529/529 en API 24; flujo completo 6/6 en ambos (Basilea 1e9: 9,9 s en API 37 y 10,4 s en API 24).
+
+**Decisiones de la 26E**
+1. Las cargas puntuales no cumplen la ley de Gauss en el plano: su campo es tridimensional. El flujo solo cuenta los hilos, y un aviso lo explica.
+2. Los conductores están dentro de una caja rectangular a 0 V (la vista), con celdas cuadradas. La capacidad es la del primer conductor con los demás a 0 V. Un disco en la malla es una escalera, así que el error baja como h y no como h².
+3. Al validar encontré que mi valor de memoria del radio conforme del cuadrado (0,59017·lado) era erróneo. El correcto es 0,5393526·lado: lo calcula `fase26.py` con la serie de Fourier de la función de Green.
+4. Una corriente positiva sale del plano y se marca con •; una negativa entra y se marca con ×. No uso ⊙ ni ⊗ porque podrían no verse en la fuente del móvil.
+
+### [x] 26G · PB04 · Genética de poblaciones (4–5 h) — hecha el 2026-11-25
+- **Núcleo** (`bio/Genetica.kt`):
+  - Contraste de Hardy–Weinberg por χ² (17C) y, con recuentos pequeños, por el exacto.
+  - Recursión determinista con selección (eficacias de los tres genotipos) y mutación.
+  - Wright–Fisher con muestreo binomial: nuevo `Rng.binomial` por inversión, y BTRD de Hörmann (1993) para N·p grande.
+  - Probabilidad y tiempo de fijación por Monte Carlo con IC.
+- **Pruebas:**
+  - Neutral: la probabilidad de fijación es p₀ dentro del IC 99 % de 2000 réplicas.
+  - Sobredominancia con eficacias 1 − s, 1, 1 − t: equilibrio p* = t/(s + t).
+  - Hardy–Weinberg se alcanza en una generación.
+  - La media y la varianza de `binomial` coinciden con np y np(1 − p) (y es la misma en JVM y en ART).
+- **APK:** módulo «Genética de poblaciones» (Intermedio): trayectorias de varias réplicas, histograma de tiempos de fijación y equilibrios.
+
+
+**Resultado de la 26G**
+- **`Rng.siguienteBinomial`:** binomial exacta, por inversión con n·min(p, q) < 10 y por BTRD de Hörmann (1993) en otro caso, con `StrictMath` para que la secuencia sea la misma en la JVM y en ART. Probada con 2·10⁵ muestras en cinco casos, de n = 20 a n = 10⁵ y p de 0,01 a 0,93: la media, la varianza y el χ² de bondad del ajuste frente a la distribución exacta (p > 1e-4).
+- **Núcleo** (`bio/Genetica.kt`):
+  - Hardy–Weinberg por χ² y por la prueba exacta de Wigginton, Cutler y Abecasis (recurrencia de Levene).
+  - Recursión determinista con selección (tres eficacias) y mutación (μ, ν), con los equilibrios: cerrados sin mutación y por bisección con ella; su estabilidad, por |f′(p*)| < 1.
+  - Wright–Fisher (2N copias, muestreo binomial tras la selección y la mutación) en réplicas con semilla: probabilidad de fijación con su IC de Wilson, tiempo medio hasta la fijación e histograma de los tiempos de absorción.
+- **Validación del fichero:**
+  - neutral: la probabilidad de fijación (4000 réplicas, N = 20, p₀ = 0,25) contiene p₀ en su IC, y el tiempo medio está a menos de un 10 % del de Kimura;
+  - sobredominancia (1 − s, 1, 1 − t): p* = t/(s + t) desde tres p₀, con los equilibrios 0 y 1 inestables;
+  - Hardy–Weinberg se alcanza en una generación.
+- **Más:**
+  - χ², su p-valor y el p-valor exacto en cuatro casos contra mpmath y la enumeración con fracciones exactas;
+  - selección direccional que fija el alelo;
+  - equilibrio mutación-selección de un recesivo deletéreo, q* ≈ √(μ/s);
+  - reproducibilidad por la semilla.
+- **APK:** módulo «Genética de poblaciones» (Intermedio), con tres operaciones, cinco ejemplos y tres fichas:
+  - observados y esperados con el veredicto;
+  - p(t) con los equilibrios estables e inestables;
+  - trayectorias de las réplicas e histograma de los tiempos de absorción.
+- **Verificado** (desde cero, árbol completo de la fase 26): `:core:test` 2691/2691, `test` 697/697, lint sin avisos, APK debug, medición y release (R8); `connectedDebugAndroidTest` 529/529 en API 37 y 529/529 en API 24; flujo completo 6/6 en ambos (Basilea 1e9: 9,9 s en API 37 y 10,4 s en API 24).
+
+**Decisiones de la 26G**
+1. Con mutación no hay absorción, así que no se cuentan fijaciones y un aviso lo dice. La comprobación «P(fijación) = p₀ dentro del IC 99 %» solo se hace en el caso neutral.
+2. Generaciones × réplicas, como mucho 5·10⁷: el cálculo dura unos segundos en el móvil.
+
+### [x] 26H · PB05 · Neuronas: Hodgkin–Huxley y FitzHugh–Nagumo (4–5 h) — hecha el 2026-11-25
+- **Núcleo** (`bio/Neuronas.kt`):
+  - Hodgkin–Huxley (1952) con sus parámetros originales, en la convención moderna (reposo en −65 mV), y FitzHugh–Nagumo.
+  - Integración con los implícitos adaptativos (10B).
+  - Potenciales de acción por un evento de cruce de V hacia arriba.
+  - Curva frecuencia-corriente por barrido de I.
+  - Equilibrios y autovalores del jacobiano a lo largo de I, con el punto de Hopf por TOMS 748 sobre la parte real.
+- **Pruebas:**
+  - El reposo de Hodgkin–Huxley es −65,0 mV.
+  - El pico del potencial de acción se contrasta con la literatura (Hodgkin y Huxley, 1952; Ermentrout y Terman, 2010).
+  - FitzHugh–Nagumo: el Hopf cae donde la traza del jacobiano se anula, contrastado con los equilibrios de la 19I y con la fórmula cerrada.
+- **APK:** módulo «Neuronas» (Avanzado): V(t) con las compuertas, plano de fases con nulclinas (19I), curva f–I y punto de bifurcación.
+
+
+**Resultado de la 26H**
+- **Núcleo** (`bio/Neuronas.kt`):
+  - **Hodgkin–Huxley** (1952) en la convención moderna, con las tasas acotadas a |V| ≤ 300 mV para que un paso de prueba no desborde. **FitzHugh–Nagumo** con a = 0,7, b = 0,8 y ε = 0,08.
+  - Integración con Dormand-Prince (rtol 1e-8). Los potenciales de acción son eventos del umbral subiendo (0 mV; v = 1). La frecuencia en régimen sale del intervalo medio entre disparos de la segunda mitad.
+  - El equilibrio, por bisección con las compuertas estacionarias (o la cúbica); su estabilidad, por los valores propios del jacobiano con Schur.
+  - Curva f–I con la bifurcación de Hopf por bisección sobre la mayor parte real.
+- **Validación del fichero:**
+  - reposo de HH = −64,99638 mV contra mpmath (a 1e-9);
+  - pico del potencial de acción entre +30 y +50 mV y disparo repetitivo a 68,3 Hz con I = 10 µA/cm² (literatura: ≈ 68 Hz);
+  - FitzHugh–Nagumo pasa de estable a inestable donde la traza del jacobiano se anula: el Hopf numérico coincide con la fórmula cerrada a 1e-9.
+- **Más:**
+  - **el Hopf de HH, I = 9,775438 µA/cm², contra mpmath a 1e-7** (el de Rinzel y Miller);
+  - por debajo del umbral (I = 3) no hay disparo repetitivo;
+  - el ciclo límite de FHN tiene período regular.
+- **APK:** módulo «Neuronas» (Avanzado), con dos modelos, dos modos (simular y curva f–I con el Hopf), cinco ejemplos y dos fichas:
+  - V(t) con los disparos;
+  - plano de fases: en FHN con las nulclinas y en HH la proyección (V, n), con el equilibrio en verde si es estable y en rojo si no;
+  - las compuertas;
+  - la curva f–I y la mayor parte real de los valores propios con el Hopf marcado.
+- **Verificado** (desde cero, árbol completo de la fase 26): `:core:test` 2691/2691, `test` 697/697, lint sin avisos, APK debug, medición y release (R8); `connectedDebugAndroidTest` 529/529 en API 37 y 529/529 en API 24; flujo completo 6/6 en ambos (Basilea 1e9: 9,9 s en API 37 y 10,4 s en API 24).
+
+**Decisiones de la 26H**
+1. Integro con Dormand-Prince y no con BDF2, como decía el plan. Con los parámetros de 1952 el sistema no es rígido: RK45 a rtol 1e-8 es más preciso y rápido, y su detector de rigidez avisaría si lo fuera.
+2. El orden de las salidas es fijo (disparos, frecuencia, equilibrio, trayectoria y, si lo hay, el pico) para que las fichas y «Guardar en variable» no dependan de si hubo disparos.
+
+### [x] 26J · PF03 · Schrödinger dependiente del tiempo 1D (5–6 h) — hecha el 2026-11-25
+- **Núcleo** (`physics/SchrodingerTiempo.kt`):
+  - Crank–Nicolson (unitario) con Thomas complejo, sobre el hamiltoniano discreto y los potenciales de F01.
+  - Paquete gaussiano inicial (x₀, k₀, σ₀).
+  - Contorno reflejante, o absorbente por potencial imaginario en los bordes.
+  - ⟨x⟩, ⟨p⟩ y la norma en cada paso, y la probabilidad transmitida (la masa a la derecha de la barrera al final).
+- **Pruebas:**
+  - Sin absorbente, la norma se conserva a 1e-12.
+  - Paquete libre: σ(t) = σ₀√(1 + (ħt/(2mσ₀²))²).
+  - Ehrenfest en el oscilador: ⟨x⟩(t) = x₀cos(ωt).
+  - Transmisión por una barrera rectangular frente a ∫|φ(k)|²T(k)dk con T(k) analítica (la integral, por Gauss-Kronrod).
+- **APK:** módulo «Schrödinger en el tiempo» (Avanzado): animación de |ψ|² y Re ψ sobre V(x), ⟨x⟩(t), la norma y la probabilidad transmitida.
+
+
+**Resultado de la 26J**
+- **Núcleo** (`physics/SchrodingerTiempo.kt`), en unidades con ħ = 1:
+  - Crank–Nicolson (transformada de Cayley, unitaria) con el hamiltoniano de diferencias de orden 2 de la 23C. Thomas complejo con la matriz factorizada una sola vez: O(N) por paso.
+  - Paredes, o potencial absorbente complejo −iW (cuadrático en el 10 % de cada borde).
+  - Paquete gaussiano (x₀, σ₀, k₀) y observables en cada paso: norma, ⟨x⟩, ⟨p⟩ (derivada de orden 4), σₓ y la probabilidad a la derecha de un punto. Hasta 150 fotogramas de |ψ|² y Re ψ.
+  - Avisos si el paquete llega a las paredes o si kΔx > 0,5 (dispersión numérica).
+- **Validación del fichero:**
+  - **la norma se conserva a 2e-12 en 1600 pasos**, solo el redondeo acumulado;
+  - paquete libre σ(t) = σ₀√(1 + (t/(2mσ₀²))²) a 5e-4;
+  - **Ehrenfest en el oscilador** ⟨x⟩ = x₀cos t, con convergencia de orden 2: el error baja de 7,3e-3 a 1,8e-3 al reducir a la mitad Δx y Δt;
+  - **transmisión por una barrera frente a ∫|φ(k)|²T(k)dk calculada con mpmath** en tres casos (túnel y por encima), a 4e-3.
+- **Más:**
+  - ⟨p⟩ = k₀ constante a 1e-6 y ⟨x⟩ = x₀ + k₀t/m en el paquete libre;
+  - el borde absorbente se lleva el paquete (norma final < 2e-2) sin que la norma crezca nunca.
+- **APK:** módulo «Schrödinger en el tiempo» (Avanzado):
+  - potencial escrito en x, dominio, masa, paquete, N, Δt, t final, borde absorbente y punto de la transmisión;
+  - animación de |ψ|², Re ψ y V con el reproductor de la 24G;
+  - gráficas de ⟨x⟩ ± σ y de la norma con la probabilidad transmitida;
+  - cinco ejemplos (túnel, por encima, libre, oscilador y escalón) y su ficha.
+- **Verificado** (desde cero, árbol completo de la fase 26): `:core:test` 2691/2691, `test` 697/697, lint sin avisos, APK debug, medición y release (R8); `connectedDebugAndroidTest` 529/529 en API 37 y 529/529 en API 24; flujo completo 6/6 en ambos (Basilea 1e9: 9,9 s en API 37 y 10,4 s en API 24).
+
+**Decisiones de la 26J**
+1. Solo en unidades adimensionales (ħ = 1). La conversión a nm y eV de la 23C no se ofrece aquí.
+2. En el móvil, N está limitado a 4000 nodos (el motor admite 8000) y a 2·10⁵ pasos.
+3. La conservación de la norma se comprueba a 1e-10 en la propia APK. Con borde absorbente, la comprobación es que la norma no crece nunca.
+
+### [x] 26N · PF07 · Fluidos en tuberías (3–4 h) — hecha el 2026-11-25
+- **Núcleo** (`physics/Tuberias.kt`):
+  - Reynolds y factor de fricción: laminar 64/Re; Colebrook–White por TOMS 748 en la variable 1/√f, con encierro analítico; Haaland como aproximación.
+  - Pérdida de carga de Darcy–Weisbach y Bernoulli con pérdidas.
+  - Redes por nudos y tramos, resueltas por Newton sobre las alturas (7C) y por Hardy Cross como comparación.
+  - Todo con las unidades de la 17H.
+- **Pruebas:**
+  - Laminar: f = 64/Re.
+  - Haaland se separa de Colebrook menos de un 2 % en Re ∈ [4e3, 1e8].
+  - Colebrook contrastado con mpmath.
+  - La red cumple la continuidad en cada nudo (a 1e-10 del caudal) y su suma de pérdidas es nula en cada malla.
+  - Newton y Hardy Cross coinciden.
+- **APK:** módulo «Tuberías» (Intermedio): f y pérdida de carga, diagrama de Moody con el punto, y caudales de la red.
+
+
+**Resultado de la 26N**
+- **Núcleo** (`physics/Tuberias.kt`):
+  - **Una tubería:** Reynolds y régimen (laminar < 2300, transición hasta 4000, turbulento). f = 64/Re o Colebrook por TOMS 748 en x = 1/√f (encierro fijo: la función es monótona), Haaland como comparación, Darcy–Weisbach y la caída de presión.
+  - **Red:** dada la pérdida unitaria, Colebrook se despeja en forma cerrada en la velocidad (o Hagen–Poiseuille si sale laminar), así que el caudal de cada tramo es explícito y monótono en la diferencia de alturas. La continuidad en los nudos se resuelve por Newton (jacobiano por diferencias, con amortiguación) y por el método de Cross de equilibrio de alturas, para comparar.
+  - Las comprobaciones recalculan las pérdidas por Darcy–Weisbach: continuidad en cada nudo y suma de pérdidas en cada malla independiente, una por tramo fuera del árbol generador, contando también las mallas entre depósitos a través de la tierra.
+- **Validación del fichero:**
+  - laminar: f = 64/Re exacto y Hagen–Poiseuille;
+  - **Haaland se separa de Colebrook como mucho un 2 %** en 287 puntos (Re de 4·10³ a 10⁸ y ε/D de 0 a 0,05);
+  - la red de 5 nudos y 6 tramos cumple la continuidad a 1e-10 del caudal y la suma de pérdidas es nula en sus 3 mallas; Newton y Cross coinciden a 1e-7 m.
+- **Más:**
+  - Colebrook frente a findroot de mpmath en 6 casos, a 1e-14;
+  - **el caudal entre dos depósitos frente a mpmath a 1e-12**;
+  - h_f ∝ L con L × 10⁻³ y × 10³.
+- **APK:** módulo «Tuberías» (Intermedio), con dos operaciones, cuatro ejemplos y dos fichas:
+  - una tubería, con su diagrama de Moody en escala logarítmica (la recta laminar, Colebrook para seis rugosidades y para la de la tubería, y el punto);
+  - una red por nudos y tramos escritos, con la tabla de tramos y el esquema de la red: grosor según el caudal, depósitos en azul y altura de cada nudo.
+- **Verificado** (desde cero, árbol completo de la fase 26): `:core:test` 2691/2691, `test` 697/697, lint sin avisos, APK debug, medición y release (R8); `connectedDebugAndroidTest` 529/529 en API 37 y 529/529 en API 24; flujo completo 6/6 en ambos (Basilea 1e9: 9,9 s en API 37 y 10,4 s en API 24).
+
+**Decisiones de la 26N**
+1. El método de Cross es el de equilibrio de alturas: cada nudo corrige su altura con su desequilibrio, en lugar de corregir caudales malla a malla. Así no hay que dar las mallas, y se compara con Newton.
+2. No hay pérdidas locales ni bombas. En la zona de transición, los tramos quedan avisados.
+
+### [x] 26P · PE02 · Valoración de opciones (4–5 h) — hecha el 2026-11-25
+- **Núcleo** (`finance/Opciones.kt`):
+  - Black–Scholes y las griegas (Δ, Γ, ν, Θ, ρ).
+  - Árbol de Cox–Ross–Rubinstein para europeas y americanas.
+  - Monte Carlo con variables antitéticas e IC, solo para europeas.
+  - Volatilidad implícita por TOMS 748, con el encierro dado por las cotas de no arbitraje.
+- **Pruebas:**
+  - Call con S = K = 100, r = 5 %, σ = 20 %, T = 1: 10,4506 (contrastado con mpmath).
+  - Paridad put-call a 1e-12.
+  - El árbol con 1000 pasos queda a menos de 1e-2.
+  - La put americana es mayor o igual que la europea; la call americana sin dividendos es igual a la europea.
+  - El IC de Monte Carlo contiene el precio exacto.
+  - La volatilidad implícita recupera σ.
+  - Griegas frente a las diferencias finitas de la 4A.
+- **APK:** operación «Opciones» en «Finanzas» (Avanzado): precio por los tres métodos con su error, griegas y convergencia del árbol.
+
+**Decisiones a validar**
+1. **Doble péndulo (26D):** Gauss–Legendre implícito de 2 etapas, que es simpléctico para cualquier hamiltoniano. El péndulo simple y el proyectil sin rozamiento siguen con el Verlet y el Yoshida de T5.
+2. **Pantallas:** con las ocho subfases de ahora, 6 módulos nuevos (Mecánica, Electrostática, Genética de poblaciones, Neuronas, Schrödinger en el tiempo y Tuberías; el catálogo pasa de 67 a 73). Leslie va en «Crecimiento poblacional» y Opciones en «Finanzas».
+3. **Electrostática (26E) en el plano:** las cargas son hilos perpendiculares al plano (campo ∝ 1/r). Las cargas puntuales se dibujan en el plano z = 0 con su campo ∝ 1/r². La capacidad se da por unidad de longitud.
+4. **(Aplazada con la 26M.) Monte Carlo de Física estadística en el móvil:** el «Comprobar este móvil» y `CoreEnDispositivoTest` usan redes pequeñas (L ≤ 16). Las pruebas de T_c con L = 32 van solo en la JVM.
+5. **Opciones (26P):** las americanas, solo por el árbol (Longstaff–Schwartz queda fuera).
+6. **`Rng.binomial` (26G):** nuevo, con la misma secuencia en JVM y ART, comprobada en `CoreEnDispositivoTest`.
+7. **Avisos fijos:**
+   - Farmacocinética (aplazada con la 26A): «No es una herramienta clínica».
+   - Opciones: «Modelo teórico; no es asesoramiento financiero».
+
+
+**Resultado de la 26P**
+- **Núcleo** (`finance/Opciones.kt`):
+  - Black–Scholes con las griegas cerradas (Δ, Γ, ν, Θ y ρ).
+  - Árbol de Cox–Ross–Rubinstein, europeo y americano (O(N²) operaciones, O(N) memoria), con su convergencia de 10 hasta N pasos.
+  - Monte Carlo con variables antitéticas y el IC 95 %, solo para europeas.
+  - Volatilidad implícita por TOMS 748, tras comprobar las cotas de no arbitraje.
+  - Aviso fijo: «Modelo teórico […]; no es asesoramiento financiero».
+- **Validación del fichero:**
+  - **la call con S = K = 100, r = 5 %, σ = 20 % y T = 1 vale 10,4506**;
+  - paridad put-call a 1e-12;
+  - el árbol de 1000 pasos queda a menos de 1e-2;
+  - el IC de Monte Carlo (10⁵ pares, semilla 1) contiene el precio exacto.
+- **Más:**
+  - cuatro opciones (calls y puts) y sus griegas contra mpmath, con las griegas por derivación numérica de mpmath, independiente de las fórmulas (a 1e-12);
+  - la put americana vale más que la europea y la call americana igual que la europea;
+  - la volatilidad implícita recupera σ (0,05, 0,2 y 0,8) a 1e-10 y rechaza un precio imposible;
+  - escala de S y K (1e-8 y 1e8).
+- **APK:** operación «Opciones» en «Finanzas», visible solo en el nivel Avanzado:
+  - compra o venta, europea o americana, S, K, r, σ, T, pasos, simulaciones, semilla y precio de mercado opcional;
+  - el precio por los tres métodos, las griegas y la volatilidad implícita;
+  - la gráfica del precio del árbol frente a los pasos, con Black–Scholes como recta;
+  - «Guardar en variable» guarda el precio y las griegas;
+  - su ficha (`FIN_OPCIONES`).
+- **Verificado** (desde cero, árbol completo de la fase 26): `:core:test` 2691/2691, `test` 697/697, lint sin avisos, APK debug, medición y release (R8); `connectedDebugAndroidTest` 529/529 en API 37 y 529/529 en API 24; flujo completo 6/6 en ambos (Basilea 1e9: 9,9 s en API 37 y 10,4 s en API 24).
+
+**Decisiones de la 26P**
+1. «Finanzas» no usa el contrato Resultado ni tiene menú de métodos. La operación nueva sigue su esquema (`SalidaFinanzas.Opciones`), y el `MetodoId` `FIN_OPCIONES` sirve para el nivel, la ficha y «Comprobar este móvil». La ficha ejecuta el motor directamente.
+2. Para el tipo de interés se reutiliza el campo «Tasa» del VAN, en %. Las americanas solo se valoran por el árbol.
+
+### Subfases aplazadas de la fase 26 (almacenadas; no se implementan a corto plazo)
+Su diseño se conserva tal cual para retomarlas. Ninguna de las ocho que se desarrollan depende de ellas.
+
+### [aplazada] 26A · PB01 · Farmacocinética: compartimentos y dosis (5–6 h)
+- **Núcleo** (`bio/Farmacocinetica.kt`):
+  - Modelos de 1 y 2 compartimentos con bolo IV, infusión de duración T_inf y vía oral (con biodisponibilidad F).
+  - Solución cerrada cuando existe: bolo, infusión, Bateman y las biexponenciales de 2 compartimentos.
+  - En general, EDO del motor T6, con las dosis múltiples como eventos (10B) que suman la dosis al compartimento.
+  - Cmax y Tmax por la salida densa y Brent; t½; AUC por trapecio lineal-logarítmico (lineal al subir, logarítmico al bajar).
+  - Estado estacionario y factor de acumulación.
+  - Ajuste de ka, k y V a datos C(t) por Levenberg–Marquardt con parámetros logarítmicos e IC 95 %.
+- **Pruebas:**
+  - Bolo IV: C = (D/V)e^(−kt).
+  - Oral: Tmax = ln(ka/k)/(ka − k).
+  - Acumulación: 1/(1 − e^(−kτ)).
+  - AUC = D/(V·k).
+  - La solución cerrada y la EDO coinciden a 1e-8.
+  - Datos sintéticos recuperan ka, k y V.
+  - casosDeEscala en la dosis.
+- **APK:** módulo «Farmacocinética» (Intermedio): C(t) con las dosis marcadas, tabla de Cmax, Tmax, t½ y AUC, y el aviso fijo «No es una herramienta clínica», también en el PDF.
+
+### [aplazada] 26C · PB03 · Cinética enzimática y dosis-respuesta (3–4 h)
+- **Núcleo** (`bio/Enzimas.kt`):
+  - Michaelis–Menten.
+  - Inhibición competitiva, no competitiva y acompetitiva, con [I] como segunda variable.
+  - Hill y logística de 4 parámetros (EC50 o IC50, pendiente, mínimo y máximo).
+  - Ajuste directo por Levenberg–Marquardt con IC 95 %, comparado con Lineweaver–Burk y Eadie–Hofstee por mínimos cuadrados lineales.
+  - Las réplicas se usan tal cual, sin promediar.
+- **Pruebas:**
+  - Datos sintéticos recuperan Vmax y Km.
+  - Hill con n = 1 coincide con Michaelis–Menten.
+  - Con ruido de semilla fija, en 200 réplicas, Lineweaver–Burk se aleja más de los parámetros verdaderos que el ajuste directo.
+  - EC50 de un 4PL sintético.
+- **APK:** módulo «Cinética enzimática» (Simple): parámetros con IC, las tres estimaciones lado a lado y gráficas lineal, doble recíproca y logarítmica de la dosis.
+
+### [aplazada] 26F · PQ02 · Equilibrio ácido-base y valoraciones (4–5 h)
+- **Núcleo** (`chem/AcidoBase.kt`):
+  - Ácidos y bases fuertes, débiles y polipróticos (hasta 4 pKa), y sales.
+  - Balance de carga como función monótona de pH = −log[H⁺], con Kw.
+  - Raíz con encierro garantizado en [−2, 16] por TOMS 748.
+  - Fracciones de especiación αᵢ.
+  - Curva de valoración frente al volumen, con dilución; puntos de equivalencia por el máximo de dpH/dV (Brent sobre la derivada).
+- **Pruebas:**
+  - HCl 0,01 M da pH 2.
+  - Ácido acético 0,1 M (Ka = 1,8e-5) da pH 2,875.
+  - Tampón equimolar: pH = pKa (con la corrección exacta de Kw).
+  - HCl 1e-8 M da pH 6,978 y no 8.
+  - H₃PO₄ con sus tres pKa.
+  - Valoración de HCl con NaOH: equivalencia en V = C·V₀/C′ y pH 7.
+  - Las especiaciones suman 1.
+- **APK:** módulo «Ácido-base» (Intermedio): pH, tabla de especies, diagrama de especiación y curva de valoración con las equivalencias.
+
+### [aplazada] 26I · PB06 · Reacción-difusión y patrones de Turing (5–6 h)
+- **Núcleo** (`bio/ReaccionDifusion.kt`):
+  - Separación de operadores de Strang: la difusión implícita por ADI con Thomas (O(N) por paso) y la reacción explícita con RK4.
+  - Dominio 1D o 2D de hasta 128×128, con contorno Neumann o periódico.
+  - Velocidad del frente por el cruce de u = ½.
+  - Análisis lineal de Turing: relación de dispersión λ(k) por los autovalores 2×2, banda de k inestables y longitud de onda dominante.
+  - Modelos predefinidos: Fisher–KPP, Gray–Scott y Schnakenberg; también f y g escritas.
+- **Pruebas:**
+  - Fisher–KPP: la velocidad del frente tiende a 2√(rD).
+  - Schnakenberg: la longitud de onda medida en el patrón simulado (por FFT de la 17F) cae en la banda que predice el análisis lineal.
+  - Difusión pura con Neumann conserva la masa a 1e-12.
+  - Orden 2 en el tiempo de Strang.
+- **APK:** módulo «Reacción-difusión» (Avanzado): frente 1D y patrón 2D animados con el reproductor de la 24G, y la relación de dispersión con su banda.
+
+### [aplazada] 26K · PF04 · Óptica geométrica y ondulatoria (4–5 h)
+- **Núcleo** (`physics/Optica.kt`):
+  - Matrices ABCD paraxiales de traslación, lente delgada, lente gruesa, dioptrio y espejo.
+  - Focal efectiva, planos principales, imagen y aumento.
+  - Trazado de rayos con Snell exacto y reflexión total.
+  - Fraunhofer cerrado (rendija simple, doble y red) y por FFT (17F) para una abertura escrita.
+  - Fresnel de un borde con `fresnelc` y `fresnels` (28A).
+- **Pruebas:**
+  - Lente delgada: 1/f = 1/s + 1/s′.
+  - Dos lentes pegadas: 1/f = 1/f₁ + 1/f₂.
+  - Ángulo crítico vidrio (n = 1,5)–aire: 41,81°.
+  - Mínimos de la rendija en a·sin θ = mλ.
+  - La FFT de una rendija coincide con el sinc² cerrado.
+  - En el borde de la sombra geométrica, la intensidad de Fresnel es 1/4 de la libre.
+- **APK:** módulo «Óptica» (Intermedio): diagrama de rayos con los elementos en orden, tabla de focal, imagen y aumento, y perfil de intensidad.
+
+### [aplazada] 26L · PF05 · Termodinámica: gases reales y ciclos (4–5 h)
+- **Núcleo** (`physics/Termodinamica.kt`):
+  - Gas ideal, Van der Waals y Redlich–Kwong.
+  - Isotermas; volúmenes de la cúbica por raíces protegidas (17B y TOMS 748).
+  - Regla de las áreas iguales de Maxwell (raíz en P con las áreas por integración exacta de la ecuación).
+  - Trabajo y calor de cada proceso (isotermo, isobaro, isócoro y adiabático).
+  - Ciclos de Carnot, Otto, Diesel y Brayton, y ciclos escritos por estados.
+  - Todo con las unidades de la 17H.
+- **Pruebas:**
+  - Carnot: η = 1 − T_f/T_c.
+  - Otto: η = 1 − r^(1−γ).
+  - Diesel con su fórmula.
+  - Punto crítico de Van der Waals: V_c = 3b, P_c = a/(27b²) y T_c = 8a/(27Rb).
+  - Trabajo isotermo nRT·ln(V₂/V₁).
+  - Maxwell da áreas iguales a 1e-10 y la presión de vapor del CO₂ con los a y b de tabla, contrastada con mpmath.
+- **APK:** módulo «Termodinámica» (Intermedio): diagrama P–V con el ciclo e isotermas, tabla de estados y procesos, trabajo neto y rendimiento.
+
+### [aplazada] 26M · PF06 · Física estadística por Monte Carlo (5–6 h)
+- **Núcleo** (`physics/MonteCarloFisico.kt`, sobre las rejillas de la 24G):
+  - Ising 2D por Metropolis, y Wolff como opción.
+  - Barrido de T con termalización y medida.
+  - Observables (M, E, calor específico, susceptibilidad) con error por bloques.
+  - Caminatas aleatorias en 1D, 2D y 3D, con ⟨r²⟩ frente a n.
+  - Percolación de sitios con Hoshen–Kopelman, probabilidad de cruce y umbral por bisección sobre réplicas.
+- **Pruebas:**
+  - El pico del calor específico se acerca a T_c = 2/ln(1 + √2) al pasar de L = 8 a L = 32.
+  - Por debajo de T_c, la M media coincide con la de Onsager–Yang dentro del error.
+  - ⟨x²⟩ = n dentro del IC.
+  - El umbral de la red cuadrada es 0,5927 ± el error con L = 64.
+  - Misma semilla, mismo resultado en JVM y ART.
+- **APK:** módulo «Física estadística» (Avanzado): animación de espines, M(T), C(T) y χ(T) con barras de error, caminatas y racimos de percolación.
+
+### [aplazada] 26O · PQ03 · Cinética química y redes de reacciones (3–4 h)
+- **Núcleo** (`reactions/Cinetica.kt`, sobre T6):
+  - Mecanismo con la sintaxis de T6 e integración por los implícitos (10B) con el jacobiano analítico de T6.
+  - Aproximación de estado estacionario (o de preequilibrio) para las especies intermedias marcadas, resuelta en cada instante.
+  - Ajuste de las k por Levenberg–Marquardt en escala logarítmica, con IC.
+  - Simulación estocástica de la 24D para pocas moléculas.
+- **Pruebas:**
+  - A → B: [A] = [A]₀e^(−kt).
+  - A → B → C con su solución cerrada.
+  - Robertson hasta t = 4e10, con la masa conservada a 1e-10 y contrastado con los valores de referencia de Hairer y Wanner.
+  - Michaelis–Menten por estado estacionario frente al mecanismo completo cuando E₀ ≪ S₀.
+  - Datos sintéticos recuperan k.
+- **APK:** módulo «Cinética química» (Avanzado): concentraciones frente al tiempo, comparación con la aproximación y constantes ajustadas con su IC.
+
 ## Fase 27 · Bloque G: simbólico avanzado y herramientas (PM13, PM14, PM15, PM16, PM17, PM18, PH07, PH08, PH09, PH10)
 Diez subfases en el orden del fichero (la fase 26, bloque F, queda para más tarde, a petición tuya). **Ninguno de los diez módulos depende del bloque F**: dependen de T1, M01 y M02 (fase 22), T4 (23G), T7 (24), PM05 (25B) y PM13/PM14, que son de este bloque; así que de la 26 no hace falta adelantar nada. Son unas 58–74 h de programación (PM13 se reduce: buena parte ya existe), más la verificación desde cero (unos 140 minutos con los dos emuladores).
 

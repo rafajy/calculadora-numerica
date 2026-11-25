@@ -62,12 +62,24 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     CIRCUITOS(Nivel.INTERMEDIO, R.string.mod_circuitos, RUTA_CIRCUITOS, R.string.mod_circuitos_desc),
     /** Fase 24B: transferencia de calor física y radiación. */
     CALOR_FISICO(Nivel.INTERMEDIO, R.string.mod_calor_fisico, RUTA_CALOR_FISICO, R.string.mod_calor_fisico_desc),
+    /** Fase 26D: péndulo exacto, doble péndulo y proyectiles. */
+    MECANICA(Nivel.INTERMEDIO, R.string.mod_mecanica, RUTA_MECANICA, R.string.mod_mecanica_desc),
+    /** Fase 26E: electrostática y magnetostática en el plano. */
+    ELECTROSTATICA(Nivel.INTERMEDIO, R.string.mod_electrostatica, RUTA_ELECTROSTATICA, R.string.mod_electrostatica_desc),
+    /** Fase 26J: Schrödinger dependiente del tiempo. */
+    SCHRODINGER_TIEMPO(Nivel.AVANZADO, R.string.mod_schrodinger_tiempo, RUTA_SCHRODINGER_TIEMPO, R.string.mod_schrodinger_tiempo_desc),
+    /** Fase 26N: fluidos en tuberías. */
+    TUBERIAS(Nivel.INTERMEDIO, R.string.mod_tuberias, RUTA_TUBERIAS, R.string.mod_tuberias_desc),
     /** Fase 24C: crecimiento poblacional y ajuste de modelos. */
     CRECIMIENTO(Nivel.INTERMEDIO, R.string.mod_crecimiento, RUTA_CRECIMIENTO, R.string.mod_crecimiento_desc),
     /** Fase 24E: ecología de dos especies. */
     ECOLOGIA(Nivel.INTERMEDIO, R.string.mod_ecologia, RUTA_ECOLOGIA, R.string.mod_ecologia_desc),
     /** Fase 24F: modelos epidemiológicos (con el motor de reacciones de la 24D). */
     EPIDEMIAS(Nivel.INTERMEDIO, R.string.mod_epidemias, RUTA_EPIDEMIAS, R.string.mod_epidemias_desc),
+    /** Fase 26G: genética de poblaciones. */
+    GENETICA(Nivel.INTERMEDIO, R.string.mod_genetica, RUTA_GENETICA, R.string.mod_genetica_desc),
+    /** Fase 26H: neuronas excitables. */
+    NEURONAS(Nivel.AVANZADO, R.string.mod_neuronas, RUTA_NEURONAS, R.string.mod_neuronas_desc),
     EDP(Nivel.AVANZADO, R.string.mod_edp, RUTA_EDP, R.string.mod_edp_desc),
     LAPLACE(Nivel.AVANZADO, R.string.mod_laplace, RUTA_LAPLACE, R.string.mod_laplace_desc),
     /** Fase 23B: autovalores de Sturm–Liouville. */
@@ -151,6 +163,12 @@ const val RUTA_SCHRODINGER = "schrodinger"
 const val RUTA_OSCILADORES = "osciladores"
 const val RUTA_ORBITAL = "mecanica_orbital"
 const val RUTA_CIRCUITOS = "circuitos"
+const val RUTA_MECANICA = "mecanica"
+const val RUTA_ELECTROSTATICA = "electrostatica"
+const val RUTA_GENETICA = "genetica_poblaciones"
+const val RUTA_NEURONAS = "neuronas"
+const val RUTA_SCHRODINGER_TIEMPO = "schrodinger_tiempo"
+const val RUTA_TUBERIAS = "tuberias"
 const val RUTA_CALOR_FISICO = "calor_fisico"
 const val RUTA_CRECIMIENTO = "crecimiento"
 const val RUTA_ECOLOGIA = "ecologia"

@@ -565,12 +565,76 @@ object EjecutorEjemplos {
                 val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.fisica.InterpreteCalor.planear(e, contexto)
                 plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
             }
+            "opciones" -> {
+                // fase 26P: «Opciones» es una operación de Finanzas, que no usa el contrato Resultado; la ficha llama al motor directamente
+                fun n(clave: String, defecto: String) = c(clave, defecto).trim().toDoubleOrNull() ?: c.invalido("número en «$clave»")
+                val o = es.rafael.calcnumerica.core.finance.Opcion(
+                    n("spot", "100"), n("strike", "100"), n("tasa", "5") / 100, n("volatilidad", "20") / 100, n("vencimiento", "1"),
+                    call = c("call", "true").toBoolean(), americana = c("americana", "false").toBoolean(),
+                )
+                es.rafael.calcnumerica.core.finance.Opciones.valorar(o, n("pasos", "1000").toInt(), n("simulaciones", "0").toInt(), n("semilla", "1").toLong(), null, ctx)
+            }
+            "tuberias" -> es.rafael.calcnumerica.nativa.ui.fisica.EntradaTuberias().let { d ->
+                val e = d.copy(
+                    operacion = metodo, diametro = c("diametro", d.diametro), rugosidad = c("rugosidad", d.rugosidad), caudal = c("caudal", d.caudal),
+                    viscosidad = c("viscosidad", d.viscosidad), longitud = c("longitud", d.longitud), densidad = c("densidad", d.densidad),
+                    nudos = c("nudos", d.nudos).replace("|", "\n"), tramos = c("tramos", d.tramos).replace("|", "\n"),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.fisica.InterpreteTub.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "schrodinger_tiempo" -> es.rafael.calcnumerica.nativa.ui.fisica.EntradaSchrodingerTiempo().let { d ->
+                val e = d.copy(
+                    potencial = c("potencial", d.potencial), masa = c("masa", d.masa), a = c("a", d.a), b = c("b", d.b), n = c("n", d.n), x0 = c("x0", d.x0),
+                    sigma0 = c("sigma0", d.sigma0), k0 = c("k0", d.k0), dt = c("dt", d.dt), tFinal = c("tFinal", d.tFinal),
+                    absorbente = c("absorbente", d.absorbente.toString()).toBoolean(), umbral = c("umbral", d.umbral),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.fisica.InterpreteSchT.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "neuronas" -> es.rafael.calcnumerica.nativa.ui.bio.EntradaNeuronas().let { d ->
+                val e = d.copy(
+                    operacion = metodo, modo = c.enum("modo", d.modo), corriente = c("corriente", d.corriente), tFinal = c("tFinal", d.tFinal),
+                    iMin = c("iMin", d.iMin), iMax = c("iMax", d.iMax), puntos = c("puntos", d.puntos),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.bio.InterpreteNeu.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "genetica" -> es.rafael.calcnumerica.nativa.ui.bio.EntradaGenetica().let { d ->
+                val e = d.copy(
+                    operacion = metodo, nAA = c("nAA", d.nAA), nAa = c("nAa", d.nAa), naa = c("naa", d.naa), p0 = c("p0", d.p0), eficacias = c("eficacias", d.eficacias),
+                    mu = c("mu", d.mu), nu = c("nu", d.nu), generaciones = c("generaciones", d.generaciones), n = c("n", d.n), replicas = c("replicas", d.replicas), semilla = c("semilla", d.semilla),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.bio.InterpreteGen.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "electrostatica" -> es.rafael.calcnumerica.nativa.ui.fisica.EntradaElectrostatica().let { d ->
+                val e = d.copy(
+                    operacion = metodo, cargas = c("cargas", d.cargas).replace(";", "\n"), hilos = c("hilos", d.hilos).replace(";", "\n"),
+                    corrientes = c("corrientes", d.corrientes).replace(";", "\n"), conductores = c("conductores", d.conductores).replace(";", "\n"),
+                    vista = c("vista", d.vista), punto = c("punto", d.punto), circulo = c("circulo", d.circulo), celdas = c("celdas", d.celdas), lineas = c("lineas", d.lineas),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.fisica.InterpreteElec.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "mecanica" -> es.rafael.calcnumerica.nativa.ui.fisica.EntradaMecanica().let { d ->
+                val e = d.copy(
+                    operacion = metodo, gravedad = c("gravedad", d.gravedad), longitud = c("longitud", d.longitud), amplitud = c("amplitud", d.amplitud),
+                    m1 = c("m1", d.m1), m2 = c("m2", d.m2), l1 = c("l1", d.l1), l2 = c("l2", d.l2), theta1 = c("theta1", d.theta1), theta2 = c("theta2", d.theta2),
+                    omega1 = c("omega1", d.omega1), omega2 = c("omega2", d.omega2), tFinal = c("tFinal", d.tFinal), paso = c("paso", d.paso), delta = c("delta", d.delta),
+                    v0 = c("v0", d.v0), angulo = c("angulo", d.angulo), rozamiento = c.enum("rozamiento", d.rozamiento), k = c("k", d.k),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.fisica.InterpreteMec.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
             "crecimiento" -> es.rafael.calcnumerica.nativa.ui.bio.EntradaCrecimiento().let { d ->
                 val e = d.copy(
                     operacion = metodo, exponencial = c("exponencial", d.exponencial.toString()).toBoolean(), logistico = c("logistico", d.logistico.toString()).toBoolean(),
                     gompertz = c("gompertz", d.gompertz.toString()).toBoolean(), richards = c("richards", d.richards.toString()).toBoolean(),
                     n0 = c("n0", d.n0), r = c("r", d.r), k = c("k", d.k), nu = c("nu", d.nu), tFinal = c("tFinal", d.tFinal), puntos = c("puntos", d.puntos),
                     datos = c("datos", d.datos).replace(";", "\n"), nivel = c("nivel", d.nivel),
+                    fecundidades = c("fecundidades", d.fecundidades), supervivencias = c("supervivencias", d.supervivencias),
+                    matrizLeslie = c("matrizLeslie", d.matrizLeslie).replace(";", "\n"), poblacion = c("poblacion", d.poblacion), generaciones = c("generaciones", d.generaciones),
                 )
                 val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.bio.InterpreteCrec.planear(e, contexto)
                 plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")

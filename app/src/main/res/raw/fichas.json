@@ -6917,6 +6917,303 @@
    }
   },
   {
+   "metodo": "FIS_PENDULO",
+   "idea": "El período del péndulo solo es 2π√(L/g) para oscilaciones pequeñas. Con cualquier amplitud θ₀ hay una fórmula exacta con la integral elíptica completa K: crece con la amplitud y se hace infinito al acercarse a 180°.",
+   "formula": "θ″ = −(g/L)·sin θ\nT = 4√(L/g)·K(m),  m = sin²(θ₀/2)\nK(m) = π/(2·agm(1, √(1 − m)))\nserie: T ≈ T₀(1 + θ₀²/16 + 11θ₀⁴/3072)",
+   "hipotesis": [
+    "masa puntual, hilo rígido sin masa",
+    "sin rozamiento",
+    "0 < θ₀ < 180°"
+   ],
+   "convergencia": "K por la media aritmético-geométrica (convergencia cuadrática, error de máquina). Se contrasta con la EDO integrada con RK45 (rtol 1e-12) hasta el evento θ = 0, que es T/4.",
+   "cuando": [
+    "Saber cuánto se aparta el período del de pequeñas oscilaciones.",
+    "Ver por qué la aproximación sin θ ≈ θ falla con amplitudes grandes."
+   ],
+   "referencia": "Abramowitz y Stegun, 17.3 y 17.6; Goldstein, Poole y Safko, Classical Mechanics, 3.ª ed., §3.",
+   "ejemplo": {
+    "modulo": "mecanica",
+    "descripcion": "A 90° el período es 2K(½)/π = 1,18034… veces el de pequeñas oscilaciones.",
+    "campos": {
+     "longitud": "1",
+     "amplitud": "90",
+     "gravedad": "9.81"
+    },
+    "salida": 2,
+    "esperado": [
+     1.180340599016096
+    ],
+    "tolerancia": 1e-13
+   }
+  },
+  {
+   "metodo": "FIS_DOBLE_PENDULO",
+   "idea": "Dos péndulos, uno colgado del otro. Con energía pequeña oscila en sus dos modos normales; con energía grande es caótico: dos movimientos que empiezan casi igual se separan exponencialmente, aunque la energía se conserve.",
+   "formula": "M(θ) = [[(m₁+m₂)l₁², m₂l₁l₂cos Δ], [m₂l₁l₂cos Δ, m₂l₂²]],  Δ = θ₁ − θ₂,  p = M·ω\nθ′ = M⁻¹p;  p₁′ = −m₂l₁l₂ω₁ω₂ sin Δ − (m₁+m₂)gl₁ sin θ₁;  p₂′ = m₂l₁l₂ω₁ω₂ sin Δ − m₂gl₂ sin θ₂\nE = ½ωᵀMω − (m₁+m₂)gl₁cos θ₁ − m₂gl₂cos θ₂",
+   "hipotesis": [
+    "masas puntuales y varillas rígidas sin masa",
+    "sin rozamiento"
+   ],
+   "convergencia": "Gauss–Legendre de 2 etapas (orden 4) en las variables canónicas (θ, p): es simpléctico, así que el error de la energía queda acotado y no deriva. Las etapas se resuelven por punto fijo hasta el redondeo; si no convergen, hay que reducir h.",
+   "cuando": [
+    "Ver el caos determinista y la sensibilidad a las condiciones iniciales.",
+    "Comprobar que un integrador simpléctico conserva la energía en tiempos largos."
+   ],
+   "referencia": "Hairer, Lubich y Wanner, Geometric Numerical Integration, 2.ª ed. (2006), §II.1 y §VI.4; Shinbrot et al., Am. J. Phys. 60 (1992).",
+   "ejemplo": {
+    "modulo": "mecanica",
+    "descripcion": "θ₁ = 120°, θ₂ = −30° en reposo, 2 s con h = 0,001: termina con la energía conservada.",
+    "campos": {
+     "theta1": "120",
+     "theta2": "-30",
+     "tFinal": "2",
+     "paso": "0.001"
+    }
+   }
+  },
+  {
+   "metodo": "FIS_PROYECTIL",
+   "idea": "Un tiro desde el suelo con rapidez v₀ y ángulo α. Sin aire, la parábola de siempre; con rozamiento lineal hay fórmula cerrada (con la W de Lambert); con rozamiento cuadrático, el realista a velocidades normales, solo la integración numérica. El ángulo de alcance máximo baja de 45° al haber rozamiento.",
+   "formula": "sin rozamiento: alcance v₀²·sin 2α/g\nlineal: x = (v₀cos α/k)(1 − e^(−kt)),  y = ((v₀sin α + g/k)/k)(1 − e^(−kt)) − gt/k\ntiempo de vuelo kT = A + W₀(−Ae^(−A)),  A = 1 + kv₀sin α/g\ncuadrático: x″ = −k|v|·vₓ,  y″ = −g − k|v|·v_y",
+   "hipotesis": [
+    "lanzamiento desde el suelo, tierra plana y g constante",
+    "coeficiente de rozamiento constante"
+   ],
+   "convergencia": "Fórmulas cerradas exactas (lineal y sin rozamiento); EDO con RK45 (rtol 1e-11) y el evento y = 0 (cuadrático). El ángulo óptimo, por Brent sobre −alcance(α). Se contrasta el alcance con la EDO a rtol 1e-12.",
+   "cuando": [
+    "Comparar el tiro con y sin aire.",
+    "Encontrar el ángulo de alcance máximo con rozamiento."
+   ],
+   "referencia": "Warburton y Wang, Am. J. Phys. 72 (2004) 1404; Taylor, Classical Mechanics (2005), cap. 2.",
+   "ejemplo": {
+    "modulo": "mecanica",
+    "descripcion": "Sin rozamiento, v₀ = 20 m/s a 45°: alcance v₀²/g = 40,7747… m.",
+    "campos": {
+     "v0": "20",
+     "angulo": "45",
+     "rozamiento": "NINGUNO",
+     "gravedad": "9.81"
+    },
+    "esperado": [
+     40.774719673802245
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "FIS_ELECTROSTATICA",
+   "idea": "El campo de varias cargas es la suma de los campos de cada una (superposición). En el plano se dibujan las equipotenciales y las líneas de campo, que salen de las cargas positivas y acaban en las negativas, siempre perpendiculares a las equipotenciales.",
+   "formula": "carga puntual: E = k·q·r̂/r²,  V = k·q/r,  k = 1/(4πε₀)\nhilo con carga λ: E = λ/(2πε₀r)·r̂,  V = −λ/(2πε₀)·ln r\nGauss en el plano: ∮ E·n dl = Σλ(dentro)/ε₀\nlíneas de campo: dr/ds = E/|E|",
+   "hipotesis": [
+    "vacío (permitividad ε₀)",
+    "hilos rectos e infinitos, perpendiculares al plano"
+   ],
+   "convergencia": "Superposición exacta. Las líneas, con RK4 de paso fijo en la longitud de arco; las equipotenciales, con marching squares en la malla. El flujo, con Gauss-Kronrod en 16 tramos de ángulo, contrastado con Σλ/ε₀.",
+   "cuando": [
+    "Visualizar el campo y el potencial de una distribución de cargas.",
+    "Comprobar la ley de Gauss con hilos cargados."
+   ],
+   "referencia": "Purcell y Morin, Electricity and Magnetism, 3.ª ed. (2013), cap. 1 y 2; Jackson, Classical Electrodynamics, 3.ª ed., cap. 1.",
+   "ejemplo": {
+    "modulo": "electrostatica",
+    "descripcion": "Un hilo de 2 nC/m en el origen y otro de −1 nC/m en (0,6; 0,3): el flujo por la circunferencia de radio 1 es 1e-9/ε₀ = 112,940906737…",
+    "campos": {
+     "cargas": "",
+     "hilos": "0, 0, 2e-9;0.6, 0.3, -1e-9",
+     "circulo": "0, 0, 1",
+     "punto": "1.5, 1.5"
+    },
+    "salida": 2,
+    "esperado": [
+     112.94090673730192
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "FIS_MAGNETOSTATICA",
+   "idea": "Cada hilo con corriente crea un campo magnético que gira a su alrededor (Biot–Savart). En el plano, las líneas de B son las curvas de nivel del potencial vector A_z, y la circulación de B por una curva cerrada es μ₀ por la corriente que encierra (Ampère).",
+   "formula": "B = μ₀I/(2πr)·φ̂\nA_z = −μ₀I/(2π)·ln r,  B = ∇ × (0, 0, A_z)\n∮ B·dl = μ₀·ΣI(dentro)",
+   "hipotesis": [
+    "hilos rectos e infinitos, perpendiculares al plano",
+    "corrientes estacionarias en el vacío"
+   ],
+   "convergencia": "Superposición exacta; la circulación, con Gauss-Kronrod en 16 tramos de ángulo, contrastada con la ley de Ampère.",
+   "cuando": [
+    "Ver el campo de varias corrientes paralelas o antiparalelas.",
+    "Comprobar la ley de Ampère."
+   ],
+   "referencia": "Purcell y Morin, Electricity and Magnetism, 3.ª ed. (2013), cap. 6; Jackson, cap. 5.",
+   "ejemplo": {
+    "modulo": "electrostatica",
+    "descripcion": "Un hilo de 2,5 MA (un rayo): a 0,5 m, B = μ₀I/(2πr) = 1,0000000005 T, tangente (en el eje y).",
+    "campos": {
+     "corrientes": "0, 0, 2.5e6",
+     "punto": "0.5, 0"
+    },
+    "esperado": [
+     0.0,
+     1.0000000005443757
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "FIS_CONDUCTORES",
+   "idea": "Con conductores a potencial fijo, el potencial del resto del espacio cumple la ecuación de Laplace. Resuelta en una malla, la carga de cada conductor es el flujo del campo que sale de él, y la capacidad es carga entre potencial.",
+   "formula": "ΔV = 0 fuera de los conductores;  V = V_k en el conductor k;  V = 0 en la caja\nQ_k = ε₀·Σ(V_k − V_vecino) (Gauss discreta)\nC = Q₁/V₁;  energía W = (ε₀/2)·∫|∇V|² = ½·C·V₁²",
+   "hipotesis": [
+    "problema plano (por unidad de longitud)",
+    "caja exterior conectada a tierra"
+   ],
+   "convergencia": "Fórmula de 5 puntos (orden 2 lejos de los bordes; en la escalera de un disco el error baja como h) resuelta por SOR rojo-negro con el ω óptimo hasta el redondeo. La capacidad por la carga y por la energía coinciden por la identidad de Green discreta.",
+   "cuando": [
+    "Capacidad de un condensador con efectos de borde.",
+    "Ver cómo se curvan las líneas de campo junto a los conductores."
+   ],
+   "referencia": "Purcell y Morin, cap. 3; LeVeque, Finite Difference Methods (2007), cap. 3; Palmer, Proc. IRE 25 (1937).",
+   "ejemplo": {
+    "modulo": "electrostatica",
+    "descripcion": "Cilindro de radio 0,5 a 1 V en el centro de una caja de lado 4: C ≈ 2πε₀/ln(0,5394·4/0,5) = 3,80e-11 F/m.",
+    "campos": {
+     "conductores": "disco 0 0 0.5 1",
+     "vista": "-2, 2, -2, 2",
+     "celdas": "200",
+     "punto": "1, 0"
+    }
+   }
+  },
+  {
+   "metodo": "FIS_SCHRODINGER_TIEMPO",
+   "idea": "La ecuación de Schrödinger hace evolucionar la función de onda ψ(x, t). Un paquete gaussiano libre avanza a velocidad k₀/m y se ensancha; ante una barrera, una parte rebota y otra la atraviesa aunque no tenga energía para pasarla (efecto túnel). Crank–Nicolson es la forma de integrarla que conserva exactamente la probabilidad total.",
+   "formula": "i·∂ψ/∂t = −ψ″/(2m) + V(x)·ψ  (ħ = 1)\n(I + iΔt·H/2)ψⁿ⁺¹ = (I − iΔt·H/2)ψⁿ  (transformada de Cayley: unitaria)\npaquete libre: σ(t) = σ₀√(1 + (t/(2mσ₀²))²)\nbarrera: T(E) = 1/(1 + V₀²sinh²(κw)/(4E(V₀ − E))),  κ = √(2m(V₀ − E))",
+   "hipotesis": [
+    "una partícula en 1D, unidades con ħ = 1",
+    "paredes en los extremos o un borde absorbente que se lleva lo que llega"
+   ],
+   "convergencia": "Orden 2 en Δx y en Δt; la norma se conserva hasta el redondeo. La dispersión numérica cambia la velocidad en (kΔx)²/6: hace falta kΔx ≪ 1 (se avisa si pasa de 0,5).",
+   "cuando": [
+    "Ver el efecto túnel y la reflexión cuántica.",
+    "Comprobar el teorema de Ehrenfest (⟨x⟩ sigue la trayectoria clásica en un oscilador)."
+   ],
+   "referencia": "Goldberg, Schey y Schwartz, Am. J. Phys. 35 (1967) 177; Griffiths, Introduction to Quantum Mechanics, 2.ª ed., cap. 2; Muga et al., Phys. Rep. 395 (2004).",
+   "ejemplo": {
+    "modulo": "schrodinger_tiempo",
+    "descripcion": "Paquete libre (σ₀ = 2, k₀ = 0) con paredes: la norma final es 1 (Crank–Nicolson es unitario).",
+    "campos": {
+     "potencial": "0",
+     "a": "-40",
+     "b": "40",
+     "n": "800",
+     "x0": "0",
+     "sigma0": "2",
+     "k0": "0",
+     "dt": "0.05",
+     "tFinal": "5",
+     "absorbente": "false",
+     "umbral": "0"
+    },
+    "salida": 1,
+    "esperado": [
+     1.0
+    ],
+    "tolerancia": 1e-11
+   }
+  },
+  {
+   "metodo": "FIS_TUBERIA",
+   "idea": "La pérdida de energía de un fluido en una tubería depende del régimen. Con Reynolds bajo (laminar) el factor de fricción es 64/Re; en régimen turbulento depende también de la rugosidad relativa, según la ecuación implícita de Colebrook. El diagrama de Moody la representa para todas las rugosidades.",
+   "formula": "Re = V·D/ν,  V = 4Q/(πD²)\nlaminar: f = 64/Re\nColebrook: 1/√f = −2·log₁₀(ε/(3,7D) + 2,51/(Re·√f))\nHaaland: 1/√f = −1,8·log₁₀((ε/D/3,7)^1,11 + 6,9/Re)\nDarcy–Weisbach: h_f = f·(L/D)·V²/(2g),  Δp = ρ·g·h_f",
+   "hipotesis": [
+    "flujo estacionario, incompresible y desarrollado",
+    "tubería circular llena"
+   ],
+   "convergencia": "Colebrook por TOMS 748 en x = 1/√f con un encierro fijo (la función es monótona): precisión de máquina. Entre Re = 2300 y 4000 el régimen es incierto (se avisa).",
+   "cuando": [
+    "Pérdida de carga y caída de presión en una conducción.",
+    "Comparar la fórmula implícita con la explícita de Haaland."
+   ],
+   "referencia": "Colebrook, J. Inst. Civil Eng. 11 (1939); Moody, Trans. ASME 66 (1944); Haaland, J. Fluids Eng. 105 (1983); White, Fluid Mechanics, 7.ª ed., cap. 6.",
+   "ejemplo": {
+    "modulo": "tuberias",
+    "descripcion": "Re = 10⁵ y ε/D = 10⁻⁴ (D = 0,1 m, ε = 0,01 mm, V = 1 m/s, ν = 10⁻⁶): f = 0,018514 (Colebrook).",
+    "campos": {
+     "diametro": "0.1",
+     "rugosidad": "1e-5",
+     "caudal": "pi*0.1^2/4",
+     "viscosidad": "1e-6",
+     "longitud": "100",
+     "densidad": "1000"
+    },
+    "esperado": [
+     0.01851386607747164
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "FIS_RED_TUBERIAS",
+   "idea": "En una red de tuberías, el caudal de cada tramo depende de la diferencia de alturas piezométricas entre sus extremos, y en cada nudo lo que entra es igual a lo que sale más el consumo. Se buscan las alturas que cumplen la continuidad en todos los nudos.",
+   "formula": "caudal de un tramo (Colebrook despejado en V):  V = −2√(2gDJ)·log₁₀(ε/(3,7D) + 2,51ν/(D√(2gDJ))),  J = ΔH/L\ncontinuidad:  Σ Q(entra) − Σ Q(sale) = consumo  en cada nudo\nmallas:  Σ ±h_f = 0",
+   "hipotesis": [
+    "al menos un depósito de altura conocida",
+    "flujo estacionario; sin bombas ni pérdidas locales"
+   ],
+   "convergencia": "Newton en las alturas (jacobiano por diferencias, con amortiguación) y, como comparación, el método de Cross de equilibrio de alturas. Se comprueba la continuidad a 1e-10 del caudal y la suma de pérdidas en cada malla recalculándolas por Darcy–Weisbach.",
+   "cuando": [
+    "Reparto de caudales en una red de abastecimiento.",
+    "Ver el sistema no lineal de una red y dos formas de resolverlo."
+   ],
+   "referencia": "Cross, Univ. Illinois Eng. Exp. Station Bull. 286 (1936); Swamee y Sharma, Design of Water Supply Pipe Networks (2008), cap. 3.",
+   "ejemplo": {
+    "modulo": "tuberias",
+    "descripcion": "Una tubería de 1000 m, D = 0,2 m y ε = 0,05 mm entre depósitos a 100 y 80 m: Q = 0,069504 m³/s.",
+    "campos": {
+     "nudos": "A, H, 100|B, H, 80",
+     "tramos": "A, B, 1000, 0.2, 5e-5",
+     "viscosidad": "1e-6"
+    },
+    "salida": 1,
+    "esperado": [
+     0.06950389894238643
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "FIN_OPCIONES",
+   "idea": "Una opción da el derecho a comprar (call) o vender (put) una acción a un precio K en una fecha T. Su precio sale de suponer que la acción sigue un movimiento browniano geométrico: Black–Scholes lo da en forma cerrada para las europeas; el árbol binomial vale también para las americanas (que se pueden ejercer antes); Monte Carlo lo estima simulando el precio final.",
+   "formula": "C = S·N(d₁) − K·e^(−rT)·N(d₂),  P = K·e^(−rT)·N(−d₂) − S·N(−d₁)\nd₁ = (ln(S/K) + (r + σ²/2)T)/(σ√T),  d₂ = d₁ − σ√T\nparidad: C − P = S − K·e^(−rT)\nárbol: u = e^(σ√Δt), d = 1/u, p = (e^(rΔt) − d)/(u − d)",
+   "hipotesis": [
+    "volatilidad y tipo de interés constantes, sin dividendos ni costes",
+    "mercado sin arbitraje; modelo teórico, no asesoramiento financiero"
+   ],
+   "convergencia": "Black–Scholes es exacto; el árbol converge como 1/N (oscilando); Monte Carlo como 1/√M, con variables antitéticas que reducen la varianza. La volatilidad implícita, por TOMS 748.",
+   "cuando": [
+    "Comparar tres métodos que deben dar lo mismo.",
+    "Ver el valor del ejercicio anticipado de una put americana."
+   ],
+   "referencia": "Black y Scholes, J. Polit. Econ. 81 (1973); Cox, Ross y Rubinstein, J. Financ. Econ. 7 (1979); Hull, Options, Futures and Other Derivatives, 10.ª ed.",
+   "ejemplo": {
+    "modulo": "opciones",
+    "descripcion": "Call europea con S = K = 100, r = 5 %, σ = 20 % y T = 1 año: 10,4506 por Black–Scholes.",
+    "campos": {
+     "spot": "100",
+     "strike": "100",
+     "tasa": "5",
+     "volatilidad": "20",
+     "vencimiento": "1",
+     "pasos": "200",
+     "simulaciones": "0"
+    },
+    "salida": 1,
+    "esperado": [
+     10.450583572185565
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
    "metodo": "BIO_CRECIMIENTO_SIMULACION",
    "idea": "Cuatro modelos clásicos del crecimiento de una población: sin límite (exponencial) o frenado por la capacidad de carga K de tres formas distintas (logístico, Gompertz y Richards). Cada uno tiene fórmula cerrada, que se contrasta con su ecuación diferencial integrada.",
    "formula": "exponencial N = N₀e^(rt);  logístico N = K/(1 + (K/N₀ − 1)e^(−rt))\nGompertz N = K·exp(ln(N₀/K)e^(−rt));  Richards N = K/(1 + ((K/N₀)^ν − 1)e^(−νrt))^(1/ν)\ninflexión del logístico en N = K/2, t = ln((K − N₀)/N₀)/r",
@@ -6985,6 +7282,179 @@
      10.0
     ],
     "tolerancia": 1e-07
+   }
+  },
+  {
+   "metodo": "BIO_LESLIE",
+   "idea": "Una población dividida en clases de edad (o de estado) avanza una generación multiplicando por la matriz de proyección L: las fecundidades en la primera fila y las supervivencias debajo de la diagonal. A largo plazo crece con el valor propio dominante λ₁ y su estructura se acerca a la estable, el vector propio derecho; el izquierdo da el valor reproductivo de cada clase.",
+   "formula": "xₙ₊₁ = L·xₙ;  L·w = λ₁w (estructura estable, suma 1);  vᵀL = λ₁vᵀ (valor reproductivo, v₁ = 1)\nEuler–Lotka: Σ fᵢ·ℓᵢ·λ⁻ⁱ = 1, con ℓᵢ = s₁⋯sᵢ₋₁\nsensibilidad ∂λ/∂aᵢⱼ = vᵢwⱼ/⟨v, w⟩;  elasticidad eᵢⱼ = (aᵢⱼ/λ)·∂λ/∂aᵢⱼ, con Σ eᵢⱼ = 1\nla estructura converge a w como (|λ₂|/λ₁)ⁿ",
+   "hipotesis": [
+    "tasas constantes (sin densodependencia ni azar)",
+    "L no negativa; para un único λ₁ con w y v positivos, irreducible; para que la estructura converja, primitiva (|λ₂| < λ₁)"
+   ],
+   "convergencia": "λ₁ por la forma de Schur, refinado con Newton sobre el sistema orlado (y sobre Euler–Lotka si L es de Leslie); w y v por el sistema orlado [[L − λ₁I, 1], [1ᵀ, 0]]. Se comprueba que L·w = λ₁w, Lᵀv = λ₁v y que las elasticidades suman 1.",
+   "cuando": [
+    "Tasa de crecimiento y estructura por edades de una población con ciclo de vida.",
+    "Qué transición del ciclo de vida importa más para el crecimiento (elasticidades)."
+   ],
+   "referencia": "Leslie, Biometrika 33 (1945); Caswell, Matrix Population Models, 2.ª ed. (2001), cap. 4 y 9.",
+   "ejemplo": {
+    "modulo": "crecimiento",
+    "descripcion": "L = [[1, 2], [0,5, 0]] (fecundidades 1 y 2, supervivencia 0,5): λ₁ es la raíz positiva de λ² − λ − 1 = 0, la razón áurea (1 + √5)/2 = 1,6180339887…",
+    "campos": {
+     "fecundidades": "1, 2",
+     "supervivencias": "0.5",
+     "poblacion": "10, 0",
+     "generaciones": "30"
+    },
+    "esperado": [
+     1.618033988749895
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "BIO_HARDY_WEINBERG",
+   "idea": "Con apareamiento aleatorio y sin selección, mutación ni migración, las frecuencias de los genotipos de un gen con dos alelos son p², 2pq y q² desde la primera generación. Comparar los recuentos con esas proporciones dice si la población se aparta del equilibrio.",
+   "formula": "p = (2·n_AA + n_Aa)/(2n),  q = 1 − p\nesperados: n·p², 2n·pq, n·q²\nχ² = Σ (obs − esp)²/esp con 1 grado de libertad\nexacta: P(h heterocigotos | alelos) ∝ n!·2ʰ/(n_AA!·h!·n_aa!), sumando las ≤ la observada",
+   "hipotesis": [
+    "un gen autosómico con dos alelos",
+    "individuos muestreados al azar"
+   ],
+   "convergencia": "Fórmulas exactas; la distribución exacta, por la recurrencia de Levene normalizada.",
+   "cuando": [
+    "Comprobar datos genotípicos (errores de genotipado, endogamia, estructura).",
+    "Con muestras pequeñas, la prueba exacta en lugar del χ²."
+   ],
+   "referencia": "Hartl y Clark, Principles of Population Genetics, 4.ª ed. (2007), cap. 2; Wigginton, Cutler y Abecasis, Am. J. Hum. Genet. 76 (2005) 887.",
+   "ejemplo": {
+    "modulo": "genetica",
+    "descripcion": "Grupo sanguíneo MN en 1000 personas (298, 489, 213): χ² = 0,2215, compatible con el equilibrio.",
+    "campos": {
+     "nAA": "298",
+     "nAa": "489",
+     "naa": "213"
+    },
+    "salida": 1,
+    "esperado": [
+     0.221489587646587
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "BIO_SELECCION",
+   "idea": "Si los genotipos dejan distinta descendencia (eficacias w), la frecuencia de un alelo cambia de forma determinista. El heterocigoto más eficaz que los dos homocigotos (sobredominancia) mantiene los dos alelos en un equilibrio estable; la mutación los mantiene aunque uno sea perjudicial.",
+   "formula": "p′ = (p²w_AA + pq·w_Aa)/w̄,  w̄ = p²w_AA + 2pq·w_Aa + q²w_aa\nsobredominancia (1 − s, 1, 1 − t): p* = t/(s + t), estable\nmutación-selección de un recesivo deletéreo: q* ≈ √(μ/s)",
+   "hipotesis": [
+    "población infinita (sin deriva)",
+    "apareamiento aleatorio y generaciones separadas"
+   ],
+   "convergencia": "La recursión es exacta; los equilibrios, en forma cerrada sin mutación y por bisección con ella; la estabilidad, por |f′(p*)| < 1.",
+   "cuando": [
+    "Ver cómo de rápido actúa la selección según la dominancia.",
+    "Equilibrios por sobredominancia y por mutación."
+   ],
+   "referencia": "Hartl y Clark (2007), cap. 5; Crow y Kimura, An Introduction to Population Genetics Theory (1970).",
+   "ejemplo": {
+    "modulo": "genetica",
+    "descripcion": "Sobredominancia con eficacias 0,8; 1; 0,7: p tiende a 0,3/(0,2 + 0,3) = 0,6.",
+    "campos": {
+     "p0": "0.05",
+     "eficacias": "0.8, 1, 0.7",
+     "generaciones": "400"
+    },
+    "esperado": [
+     0.6
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "BIO_WRIGHT_FISHER",
+   "idea": "En una población finita de N individuos, cada generación es una muestra al azar de 2N copias de la anterior: la frecuencia deriva y acaba fijándose o perdiéndose. Sin selección, la probabilidad de que un alelo se fije es su frecuencia inicial.",
+   "formula": "k′ ~ Binomial(2N, p_s), con p_s la frecuencia tras la selección y la mutación\nneutral: P(fijación) = p₀;  tiempo medio hasta la fijación ≈ −4N(1 − p₀)·ln(1 − p₀)/p₀ (Kimura)\nIC de Wilson de la proporción de réplicas que se fijan",
+   "hipotesis": [
+    "generaciones separadas y apareamiento aleatorio",
+    "tamaño N constante"
+   ],
+   "convergencia": "Monte Carlo: el error de la probabilidad de fijación baja como 1/√réplicas. La binomial es exacta (inversión o BTRD de Hörmann) y reproducible con la semilla en cualquier dispositivo.",
+   "cuando": [
+    "Ver el papel del azar en poblaciones pequeñas.",
+    "Comparar la deriva con la selección (selección eficaz si N·s ≫ 1)."
+   ],
+   "referencia": "Ewens, Mathematical Population Genetics (2004), cap. 1 y 3; Kimura, Genetics 47 (1962) 713; Hörmann, J. Statist. Comput. Simul. 46 (1993).",
+   "ejemplo": {
+    "modulo": "genetica",
+    "descripcion": "Deriva neutral con N = 20, p₀ = 0,25, 500 réplicas y semilla 1: la proporción de fijaciones está cerca de 0,25.",
+    "campos": {
+     "n": "20",
+     "p0": "0.25",
+     "generaciones": "5000",
+     "replicas": "500",
+     "semilla": "1"
+    }
+   }
+  },
+  {
+   "metodo": "BIO_NEURONA_HH",
+   "idea": "El modelo con el que Hodgkin y Huxley explicaron el potencial de acción del axón del calamar: la membrana es un condensador, y las corrientes de sodio y potasio pasan por canales que se abren y cierran (compuertas m, h y n) según el voltaje. Con poca corriente la neurona vuelve al reposo; con bastante, dispara.",
+   "formula": "C·V′ = I − gNa·m³h(V − ENa) − gK·n⁴(V − EK) − gL(V − EL)\nx′ = αx(V)(1 − x) − βx(V)·x  para x = m, h, n\ngNa, gK, gL = 120, 36, 0,3 mS/cm² (conductancias máximas);  E = 50, −77, −54,387 mV;  C = 1 µF/cm²",
+   "hipotesis": [
+    "membrana isopotencial (sin propagación por el axón)",
+    "convención moderna: reposo en −65 mV"
+   ],
+   "convergencia": "Dormand-Prince adaptativo (rtol 1e-8) con los disparos como eventos V = 0 subiendo. El equilibrio, por bisección con las compuertas estacionarias; su estabilidad, por los valores propios del jacobiano (Schur). El Hopf, por bisección de la corriente.",
+   "cuando": [
+    "Ver un potencial de acción, el umbral y el periodo refractario.",
+    "Curva frecuencia-corriente y la bifurcación del reposo (Hopf subcrítico en I ≈ 9,78)."
+   ],
+   "referencia": "Hodgkin y Huxley, J. Physiol. 117 (1952) 500; Ermentrout y Terman, Mathematical Foundations of Neuroscience (2010), cap. 1 y 3; Rinzel y Miller, Math. Biosci. 49 (1980).",
+   "ejemplo": {
+    "modulo": "neuronas",
+    "descripcion": "Con I = 0 la neurona reposa: el equilibrio está en V = −64,996… mV.",
+    "campos": {
+     "modo": "SIMULAR",
+     "corriente": "0",
+     "tFinal": "20"
+    },
+    "salida": 2,
+    "esperado": [
+     -64.99637933119206,
+     0.05295508681300813,
+     0.5959941247398638,
+     0.3177323997608658
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "BIO_NEURONA_FHN",
+   "idea": "Una versión de dos variables de Hodgkin–Huxley que conserva lo esencial: una variable rápida v (el potencial) y una lenta w (la recuperación). En el plano de fases, sus nulclinas explican el umbral y el ciclo límite de los disparos.",
+   "formula": "v′ = v − v³/3 − w + I\nw′ = ε(v + a − b·w),  a = 0,7, b = 0,8, ε = 0,08\nnulclinas: w = v − v³/3 + I  y  w = (v + a)/b\nHopf: traza del jacobiano 1 − v*² − εb = 0",
+   "hipotesis": [
+    "modelo cualitativo, sin unidades fisiológicas"
+   ],
+   "convergencia": "Dormand-Prince adaptativo con los disparos como eventos v = 1 subiendo; el Hopf numérico coincide con la fórmula cerrada a 1e-9.",
+   "cuando": [
+    "Entender la excitabilidad con el plano de fases.",
+    "Ver cómo el reposo se vuelve inestable y aparece un ciclo límite."
+   ],
+   "referencia": "FitzHugh, Biophys. J. 1 (1961) 445; Nagumo, Arimoto y Yoshizawa, Proc. IRE 50 (1962); Strogatz, Nonlinear Dynamics and Chaos (2015), §7.5.",
+   "ejemplo": {
+    "modulo": "neuronas",
+    "descripcion": "Curva f–I en [0; 1,5]: el reposo se vuelve inestable en I = 0,33128… (traza nula).",
+    "campos": {
+     "modo": "BARRIDO",
+     "iMin": "0",
+     "iMax": "1.5",
+     "puntos": "7",
+     "tFinal": "200"
+    },
+    "esperado": [
+     0.3312813374547458
+    ],
+    "tolerancia": 1e-09
    }
   },
   {

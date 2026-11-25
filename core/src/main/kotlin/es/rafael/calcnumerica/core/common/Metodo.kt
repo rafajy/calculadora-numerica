@@ -773,6 +773,40 @@ enum class MetodoId(
     /** Conducción del calor en una barra con k, ρ y c, convección y radiación (Newton por paso) y balance de energía (fase 24B). */
     FIS_CALOR_CONDUCCION(Area.PHYSICS, Nivel.INTERMEDIO),
 
+    // ---------- mecánica (fase 26D) ----------
+    /** Péndulo simple de amplitud cualquiera: período exacto con la integral elíptica K, contrastado con la EDO (fase 26D). */
+    FIS_PENDULO(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    /** Doble péndulo por las ecuaciones de Hamilton con Gauss–Legendre de 2 etapas (simpléctico), energía y separación de trayectorias (fase 26D). */
+    FIS_DOBLE_PENDULO(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    /** Proyectil sin rozamiento, con rozamiento lineal (cerrado, W de Lambert) o cuadrático (EDO), y ángulo de alcance máximo por Brent (fase 26D). */
+    FIS_PROYECTIL(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    // ---------- electrostática y magnetostática (fase 26E) ----------
+    /** Cargas puntuales e hilos con carga en el plano: potencial, equipotenciales, líneas de E, E en un punto y ley de Gauss (fase 26E). */
+    FIS_ELECTROSTATICA(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    /** Hilos con corriente (Biot–Savart): B, sus líneas (curvas de nivel de A_z), B en un punto y ley de Ampère (fase 26E). */
+    FIS_MAGNETOSTATICA(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    /** Conductores a potencial fijo: Laplace por SOR, cargas por la ley de Gauss discreta y capacidad por unidad de longitud (fase 26E). */
+    FIS_CONDUCTORES(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    /** Schrödinger dependiente del tiempo 1D por Crank–Nicolson (unitario): paquetes, efecto túnel, ⟨x⟩, ⟨p⟩ y transmisión (fase 26J). */
+    FIS_SCHRODINGER_TIEMPO(Area.PHYSICS, Nivel.AVANZADO),
+
+    // ---------- fluidos en tuberías (fase 26N) ----------
+    /** Una tubería: Reynolds, factor de fricción (laminar, Colebrook por TOMS 748, Haaland), pérdida de carga y diagrama de Moody (fase 26N). */
+    FIS_TUBERIA(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    /** Red de tuberías por nudos: alturas y caudales por Newton y por el método de Cross, con continuidad y mallas comprobadas (fase 26N). */
+    FIS_RED_TUBERIAS(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    // ---------- valoración de opciones (fase 26P) ----------
+    /** Opciones europeas y americanas: Black–Scholes y griegas, árbol de Cox–Ross–Rubinstein, Monte Carlo antitético y volatilidad implícita (fase 26P). */
+    FIN_OPCIONES(Area.COMUN, Nivel.AVANZADO),
+
     // ---------- biología (fase 24) ----------
     /** Simulación de los modelos exponencial, logístico, de Gompertz y de Richards, con su EDO de contraste (fase 24C). */
     BIO_CRECIMIENTO_SIMULACION(Area.BIO, Nivel.INTERMEDIO),
@@ -791,6 +825,26 @@ enum class MetodoId(
 
     /** Barrido de un parámetro epidemiológico: pico, instante del pico o tamaño final, con su sensibilidad (fase 24F). */
     BIO_EPIDEMIA_BARRIDO(Area.BIO, Nivel.INTERMEDIO),
+
+    /** Matriz de Leslie (o de proyección no negativa): λ₁, estructura estable, valor reproductivo, sensibilidades, elasticidades y proyección (fase 26B). */
+    BIO_LESLIE(Area.BIO, Nivel.INTERMEDIO),
+
+    // ---------- genética de poblaciones (fase 26G) ----------
+    /** Contraste de Hardy–Weinberg de unos recuentos genotípicos: χ² y prueba exacta (fase 26G). */
+    BIO_HARDY_WEINBERG(Area.BIO, Nivel.INTERMEDIO),
+
+    /** Recursión determinista de la frecuencia alélica con selección y mutación, y sus equilibrios (fase 26G). */
+    BIO_SELECCION(Area.BIO, Nivel.INTERMEDIO),
+
+    /** Deriva de Wright–Fisher por muestreo binomial: trayectorias, probabilidad y tiempo de fijación por Monte Carlo (fase 26G). */
+    BIO_WRIGHT_FISHER(Area.BIO, Nivel.INTERMEDIO),
+
+    // ---------- neuronas excitables (fase 26H) ----------
+    /** Hodgkin–Huxley: potencial de acción, disparos, equilibrio y su estabilidad, curva f–I y bifurcación de Hopf (fase 26H). */
+    BIO_NEURONA_HH(Area.BIO, Nivel.AVANZADO),
+
+    /** FitzHugh–Nagumo: plano de fases con nulclinas, disparos, curva f–I y bifurcación de Hopf (fase 26H). */
+    BIO_NEURONA_FHN(Area.BIO, Nivel.AVANZADO),
 
     // ---------- rejillas y tejidos (fases 24G y 24H) ----------
     /** Autómata celular en una rejilla (reglas B/S de tipo «vida», síncrono o aleatorio con semilla) (fase 24G). */

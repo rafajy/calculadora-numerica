@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlin.math.abs
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,9 +39,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import es.rafael.calcnumerica.core.bio.ComparacionCrecimiento
 import es.rafael.calcnumerica.core.bio.ModeloCrecimiento
+import es.rafael.calcnumerica.core.bio.ModeloLeslie
 import es.rafael.calcnumerica.core.bio.SimulacionCrecimiento
 import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.plot.Graficos2D
 import es.rafael.calcnumerica.core.plot.GraficosBio
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.informes.DatosInforme
@@ -129,6 +132,7 @@ fun CrecimientoContenido(
         )
     }
     val ajuste = e.operacion == MetodoId.BIO_CRECIMIENTO_AJUSTE
+    val leslie = e.operacion == MetodoId.BIO_LESLIE
     Scaffold(
         modifier = modifier.testTag("pantalla_crecimiento"),
         topBar = { CabeceraModulo(stringResource(R.string.mod_crecimiento), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
@@ -141,22 +145,33 @@ fun CrecimientoContenido(
             }
             EnlaceFicha(e.operacion)
             TituloParte(ParteFormulario.PROBLEMA)
-            Text(stringResource(R.string.cr_modelos), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("cr_modelos")) {
-                for (m in ModeloCrecimiento.entries) {
-                    val sel = when (m) { ModeloCrecimiento.EXPONENCIAL -> e.exponencial; ModeloCrecimiento.LOGISTICO -> e.logistico; ModeloCrecimiento.GOMPERTZ -> e.gompertz; ModeloCrecimiento.RICHARDS -> e.richards }
-                    FilterChip(
-                        selected = sel,
-                        onClick = {
-                            onEntrada(when (m) { ModeloCrecimiento.EXPONENCIAL -> e.copy(exponencial = !sel); ModeloCrecimiento.LOGISTICO -> e.copy(logistico = !sel); ModeloCrecimiento.GOMPERTZ -> e.copy(gompertz = !sel); ModeloCrecimiento.RICHARDS -> e.copy(richards = !sel) })
-                        },
-                        label = { Text(stringResource(nombreModelo(m)), fontSize = 12.sp, color = if (sel) Color(GraficosBio.color(m)) else Color.Unspecified) },
-                        modifier = Modifier.testTag("cr_modelo_${m.name.lowercase()}"),
-                    )
+            if (leslie) {
+                Text(stringResource(R.string.cr_leslie_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("cr_leslie_ayuda"))
+                campo(R.string.cr_fecundidades, e.fecundidades, "cr_fecundidades", CampoCrec.FECUNDIDADES, ayuda = R.string.cr_fecundidades_ayuda) { onEntrada(e.copy(fecundidades = it)) }
+                campo(R.string.cr_supervivencias, e.supervivencias, "cr_supervivencias", CampoCrec.SUPERVIVENCIAS, ayuda = R.string.cr_supervivencias_ayuda) { onEntrada(e.copy(supervivencias = it)) }
+                campo(R.string.cr_matriz_l, e.matrizLeslie, "cr_matriz_l", CampoCrec.MATRIZ_L, ayuda = R.string.cr_matriz_l_ayuda, lineas = 3) { onEntrada(e.copy(matrizLeslie = it)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    campo(R.string.cr_poblacion, e.poblacion, "cr_poblacion", CampoCrec.POBLACION, Modifier.weight(2f)) { onEntrada(e.copy(poblacion = it)) }
+                    campo(R.string.cr_generaciones, e.generaciones, "cr_generaciones", CampoCrec.GENERACIONES, Modifier.weight(1f)) { onEntrada(e.copy(generaciones = it)) }
                 }
+            } else {
+                Text(stringResource(R.string.cr_modelos), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("cr_modelos")) {
+                    for (m in ModeloCrecimiento.entries) {
+                        val sel = when (m) { ModeloCrecimiento.EXPONENCIAL -> e.exponencial; ModeloCrecimiento.LOGISTICO -> e.logistico; ModeloCrecimiento.GOMPERTZ -> e.gompertz; ModeloCrecimiento.RICHARDS -> e.richards }
+                        FilterChip(
+                            selected = sel,
+                            onClick = {
+                                onEntrada(when (m) { ModeloCrecimiento.EXPONENCIAL -> e.copy(exponencial = !sel); ModeloCrecimiento.LOGISTICO -> e.copy(logistico = !sel); ModeloCrecimiento.GOMPERTZ -> e.copy(gompertz = !sel); ModeloCrecimiento.RICHARDS -> e.copy(richards = !sel) })
+                            },
+                            label = { Text(stringResource(nombreModelo(m)), fontSize = 12.sp, color = if (sel) Color(GraficosBio.color(m)) else Color.Unspecified) },
+                            modifier = Modifier.testTag("cr_modelo_${m.name.lowercase()}"),
+                        )
+                    }
+                }
+                error?.takeIf { it.campo == CampoCrec.MODELOS }?.let { Text(textoDelError(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("cr_error_entrada")) }
+                Text(stringResource(R.string.cr_formulas), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Default)
             }
-            error?.takeIf { it.campo == CampoCrec.MODELOS }?.let { Text(textoDelError(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("cr_error_entrada")) }
-            Text(stringResource(R.string.cr_formulas), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Default)
             if (ajuste) {
                 campo(R.string.cr_datos, e.datos, "cr_datos", CampoCrec.DATOS, ayuda = R.string.cr_datos_ayuda, lineas = 6) { onEntrada(e.copy(datos = it)) }
                 OutlinedButton(onClick = onImportarCsv, modifier = Modifier.fillMaxWidth().testTag("cr_importar_csv")) { Text(stringResource(R.string.cr_importar_csv), maxLines = 1) }
@@ -165,7 +180,7 @@ fun CrecimientoContenido(
                     campo(R.string.cr_variable, e.variable, "cr_variable", CampoCrec.VARIABLE, Modifier.weight(1f), ayuda = R.string.cr_variable_ayuda) { onEntrada(e.copy(variable = it)) }
                     campo(R.string.cr_nivel, e.nivel, "cr_nivel", CampoCrec.NIVEL, Modifier.weight(1f)) { onEntrada(e.copy(nivel = it)) }
                 }
-            } else {
+            } else if (!leslie) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     campo(R.string.cr_n0, e.n0, "cr_n0", CampoCrec.N0, Modifier.weight(1f)) { onEntrada(e.copy(n0 = it)) }
                     campo(R.string.cr_r, e.r, "cr_r", CampoCrec.TASA, Modifier.weight(1f)) { onEntrada(e.copy(r = it)) }
@@ -220,7 +235,11 @@ private fun TablaTexto(cabecera: List<String>, filas: List<List<String>>, colore
 @Composable
 private fun Resultados(s: SalidaCrec.Terminada, guardar: AccionGuardar?) {
     val p = s.presentacion
-    val graficas = listOfNotNull(p?.curvas?.let { R.string.cr_grafica_curvas to it }, p?.segunda?.let { R.string.cr_grafica_tasa to it }, p?.residuos?.let { R.string.cr_grafica_residuos to it })
+    val graficas = if (s.metodo == MetodoId.BIO_LESLIE) {
+        listOfNotNull(p?.curvas?.let { R.string.cr_grafica_proporciones to it }, p?.segunda?.let { R.string.cr_grafica_distancia to it })
+    } else {
+        listOfNotNull(p?.curvas?.let { R.string.cr_grafica_curvas to it }, p?.segunda?.let { R.string.cr_grafica_tasa to it }, p?.residuos?.let { R.string.cr_grafica_residuos to it })
+    }
     val informe = DatosInforme(R.string.mod_crecimiento, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficas)
     when (val v = (s.resultado as? Resultado.Exito)?.valor) {
         is SimulacionCrecimiento -> {
@@ -269,7 +288,43 @@ private fun Resultados(s: SalidaCrec.Terminada, guardar: AccionGuardar?) {
                 pr.residuos?.let { esc -> SeccionResultado(stringResource(R.string.cr_grafica_residuos)) { LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cr_grafica_residuos)), Modifier.testTag("cr_grafica_residuos")) } }
             }
         }
+        is ModeloLeslie -> ResultadosLeslie(v, p)
         else -> Unit
     }
     ResultadoCard(s.resultado, s.duracionMs, sufijo = "_cr", guardar = guardar, informe = informe)
+}
+
+/** Los resultados de Leslie (26B): λ₁ con su lectura, la tabla por clases (w, v), las elasticidades y las dos gráficas. */
+@Composable
+private fun ResultadosLeslie(m: ModeloLeslie, p: PresentacionCrec?) {
+    val lectura = when {
+        abs(m.lambda - 1) <= 1e-9 -> stringResource(R.string.cr_leslie_estable)
+        m.lambda > 1 -> stringResource(R.string.cr_leslie_crece, fmt((m.lambda - 1) * 100, 4))
+        else -> stringResource(R.string.cr_leslie_decrece, fmt((1 - m.lambda) * 100, 4))
+    }
+    Text(stringResource(R.string.cr_leslie_lambda, fmt(m.lambda, 10), lectura), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("cr_leslie_lambda"))
+    Text(
+        stringResource(R.string.cr_leslie_ritmo, fmt(m.tasaIntrinseca, 6), if (m.amortiguamiento.isInfinite()) "∞" else fmt(m.amortiguamiento, 5)),
+        style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("cr_leslie_ritmo"),
+    )
+    val n = m.estable.size
+    SeccionResultado(stringResource(R.string.cr_leslie_clases)) {
+        TablaTexto(
+            listOf(stringResource(R.string.cr_col_clase), stringResource(R.string.cr_col_estable), stringResource(R.string.cr_col_reproductivo), stringResource(R.string.cr_col_final)),
+            (0 until n).map { i -> listOf("${i + 1}", fmt(m.estable[i], 6), fmt(m.reproductivo[i], 6), fmt(m.proyeccion[m.proyeccion.filas - 1, i], 6)) },
+            List(n) { Color(Graficos2D.color(it)) }, "cr_tabla_leslie",
+        )
+    }
+    SeccionResultado(stringResource(R.string.cr_leslie_elasticidades)) {
+        TablaTexto(
+            listOf("") + (1..n).map { "→ $it" },
+            (0 until n).map { i -> listOf("${i + 1}") + (0 until n).map { j -> fmt(m.elasticidades[i, j], 4) } },
+            List(n) { Color.Unspecified }, "cr_tabla_elasticidades",
+        )
+        Text(stringResource(R.string.cr_leslie_elasticidades_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    p?.let { pr ->
+        SeccionResultado(stringResource(R.string.cr_grafica_proporciones)) { LinePlot(pr.curvas, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cr_grafica_proporciones)), Modifier.testTag("cr_grafica_proporciones")) }
+        pr.segunda?.let { esc -> SeccionResultado(stringResource(R.string.cr_grafica_distancia)) { LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cr_grafica_distancia)), Modifier.testTag("cr_grafica_distancia")) } }
+    }
 }
