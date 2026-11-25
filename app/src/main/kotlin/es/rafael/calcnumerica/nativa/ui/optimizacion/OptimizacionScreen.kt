@@ -145,7 +145,7 @@ fun OptimizacionContenido(
                 Campo(stringResource(R.string.ot_b), e.b, "ot_b", errorDe(CampoOptimizacion.B)) { onEntrada(e.copy(b = it)) }
             } else {
                 Campo(stringResource(R.string.ot_variables), e.variables, "ot_variables", errorDe(CampoOptimizacion.VARIABLES)) { onEntrada(e.copy(variables = it)) }
-                if (op != MetodoId.OPT_MULTINICIO && !lin) {
+                if (!enCaja(op) && !lin) {
                     Campo(stringResource(if (op == MetodoId.OPT_CLASIFICAR) R.string.ot_punto_clasificar else R.string.ot_punto), e.punto, "ot_punto", errorDe(CampoOptimizacion.PUNTO)) { onEntrada(e.copy(punto = it)) }
                 }
             }
@@ -162,7 +162,7 @@ fun OptimizacionContenido(
                 if (op == MetodoId.OPT_PROGRAMACION_ENTERA) Campo(stringResource(R.string.ot_enteras), e.enteras, "ot_enteras", errorDe(CampoOptimizacion.ENTERAS)) { onEntrada(e.copy(enteras = it)) }
             }
             if (conCotas(op)) {
-                val multinicio = op == MetodoId.OPT_MULTINICIO
+                val multinicio = enCaja(op)
                 Campo(stringResource(if (multinicio) R.string.ot_caja_inferior else R.string.ot_inferiores), e.inferiores, "ot_inferiores", errorDe(CampoOptimizacion.INFERIORES)) { onEntrada(e.copy(inferiores = it)) }
                 Campo(stringResource(if (multinicio) R.string.ot_caja_superior else R.string.ot_superiores), e.superiores, "ot_superiores", errorDe(CampoOptimizacion.SUPERIORES)) { onEntrada(e.copy(superiores = it)) }
             }
@@ -170,16 +170,14 @@ fun OptimizacionContenido(
             Selector(stringResource(R.string.ot_metodo), e.operacion, METODOS_OPTIMIZACION_PUBLICOS) { onEntrada(e.copy(operacion = it)) }
             AyudaMetodo(e.operacion, asistente) { onEntrada(e.copy(operacion = it)) }
             // fase 22D: los métodos con gradiente o hessiana (no los de una variable, ni los sin derivadas, ni la programación lineal)
-            if (!una && e.operacion !in setOf(MetodoId.OPT_NELDER_MEAD, MetodoId.OPT_COORDENADAS, MetodoId.OPT_PROGRAMACION_LINEAL, MetodoId.OPT_PROGRAMACION_ENTERA, MetodoId.OPT_SENSIBILIDAD)) {
+            if (!una && e.operacion !in setOf(MetodoId.OPT_NELDER_MEAD, MetodoId.OPT_COORDENADAS, MetodoId.OPT_PROGRAMACION_LINEAL, MetodoId.OPT_PROGRAMACION_ENTERA, MetodoId.OPT_SENSIBILIDAD) && !esGlobal(e.operacion)) {
                 es.rafael.calcnumerica.nativa.ui.componentes.SelectorDerivada(e.derivadaAutomatica, { onEntrada(e.copy(derivadaAutomatica = it)) })
             }
-            if (op == MetodoId.OPT_MULTINICIO) {
-                Campo(stringResource(R.string.ot_arranques), e.arranques, "ot_arranques", errorDe(CampoOptimizacion.ARRANQUES)) { onEntrada(e.copy(arranques = it)) }
-                Campo(stringResource(R.string.ot_semilla), e.semilla, "ot_semilla", errorDe(CampoOptimizacion.SEMILLA)) { onEntrada(e.copy(semilla = it)) }
-            }
+            if (op == MetodoId.OPT_MULTINICIO) Campo(stringResource(R.string.ot_arranques), e.arranques, "ot_arranques", errorDe(CampoOptimizacion.ARRANQUES)) { onEntrada(e.copy(arranques = it)) }
+            if (enCaja(op)) Campo(stringResource(R.string.ot_semilla), e.semilla, "ot_semilla", errorDe(CampoOptimizacion.SEMILLA)) { onEntrada(e.copy(semilla = it)) }
             if (esPareto(op) || op == MetodoId.OPT_SENSIBILIDAD) Campo(stringResource(R.string.ot_puntos), e.puntos, "ot_puntos", errorDe(CampoOptimizacion.PUNTOS)) { onEntrada(e.copy(puntos = it)) }
             if (op == MetodoId.OPT_PROGRAMACION_ENTERA) Campo(stringResource(R.string.ot_max_nodos), e.maxNodos, "ot_max_nodos", errorDe(CampoOptimizacion.MAX_NODOS)) { onEntrada(e.copy(maxNodos = it)) }
-            if (op != MetodoId.OPT_CLASIFICAR && !lin) {
+            if (op != MetodoId.OPT_CLASIFICAR && !lin && !esGlobal(op)) {
                 OpcionesPlegables(
                     resumenOpciones(stringResource(R.string.ot_tolerancia) to e.tolerancia, stringResource(R.string.ot_max_iter) to e.maxIteraciones),
                     abrir = error?.campo == CampoOptimizacion.TOLERANCIA || error?.campo == CampoOptimizacion.MAX_ITER,
@@ -229,6 +227,7 @@ private fun Resultados(s: SalidaOptimizacion.Terminada, guardar: AccionGuardar?)
         esPareto(s.metodo) -> R.string.ot_grafica_pareto
         s.metodo == MetodoId.OPT_SENSIBILIDAD -> R.string.ot_grafica_sensibilidad
         s.metodo == MetodoId.OPT_MULTINICIO -> R.string.ot_grafica_multinicio
+        esGlobal(s.metodo) -> R.string.ot_grafica_historia
         esLineal(s.metodo) -> R.string.ot_grafica_lineal
         else -> R.string.ot_grafica_curvas
     }

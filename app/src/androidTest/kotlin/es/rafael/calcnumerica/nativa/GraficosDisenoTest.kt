@@ -111,12 +111,14 @@ class GraficosDisenoTest {
                     ModoGrafico.POLARES -> etiquetas += listOf("grafico_curva_0", "grafico_tmin", "grafico_tmax")
                     ModoGrafico.IMPLICITAS -> etiquetas += "grafico_curva_0"
                     ModoGrafico.CONTORNO -> etiquetas += listOf("grafico_curva_0", "grafico_niveles")
+                    ModoGrafico.INECUACIONES -> etiquetas += listOf("grafico_curva_0", "grafico_anadir_curva")
+                    ModoGrafico.DATOS -> etiquetas += listOf("grafico_dispersion", "grafico_curva_0", "grafico_anadir_curva")
                 }
                 // fase 20F: el intervalo de dibujo, en cartesianas, implícitas y contorno
-                if (modo == ModoGrafico.CARTESIANAS || modo == ModoGrafico.IMPLICITAS || modo == ModoGrafico.CONTORNO) {
+                if (modo == ModoGrafico.CARTESIANAS || modo == ModoGrafico.IMPLICITAS || modo == ModoGrafico.CONTORNO || modo == ModoGrafico.INECUACIONES) {
                     etiquetas += listOf("grafico_intervalo_ayuda", "grafico_xdesde", "grafico_xhasta", "grafico_ydesde", "grafico_yhasta")
                 }
-                etiquetas += listOf("grafico_deslizar", "grafico_deslizador_a", "grafico_deslizador_b", "grafico_deslizador_c", "grafico_rango_min_c", "grafico_rango_max_c")
+                etiquetas += listOf("grafico_deslizar", "grafico_deslizador_a", "grafico_deslizador_b", "grafico_deslizador_c", "grafico_animar_c", "grafico_rango_min_c", "grafico_rango_max_c")
                 for (tag in etiquetas) {
                     val nodo = regla.onNodeWithTag(tag)
                     nodo.performScrollTo()

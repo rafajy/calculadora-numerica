@@ -84,4 +84,29 @@ class CuadernoUiTest {
         regla.onNodeWithTag("dialogo_guardar").assertIsDisplayed()
         regla.onNodeWithTag("boton_guardar_confirmar").performClick()
     }
+
+    @Test
+    fun unaCeldaDeGraficaYUnaDeMetodoSeCalculanYHayPdf() {
+        // fase 27I
+        abrir()
+        escribir("a = 2")
+        ver("cu_anadir_grafica")
+        regla.onNodeWithTag("cu_anadir_grafica").performClick()
+        ver("cu_editor")
+        regla.onNodeWithTag("cu_editor").performTextReplacement("a*sin(x); [0, 6]")
+        ver("cu_aplicar")
+        regla.onNodeWithTag("cu_aplicar").performClick()
+        ver("cu_anadir_metodo")
+        regla.onNodeWithTag("cu_anadir_metodo").performClick()
+        ver("cu_editor")
+        regla.onNodeWithTag("cu_editor").performTextReplacement("r = raiz(x^2 - a, 0, 2)")
+        ver("cu_aplicar")
+        regla.onNodeWithTag("cu_aplicar").performClick()
+        esperar("cu_grafica_2")
+        esperar("cu_resultado_3")
+        ver("cu_resultado_3")
+        regla.onNodeWithTag("cu_resultado_3").assertTextContains("r = 1,41421356", substring = true)
+        ver("cu_pdf")
+        regla.onNodeWithTag("cu_pdf").assertIsDisplayed()
+    }
 }

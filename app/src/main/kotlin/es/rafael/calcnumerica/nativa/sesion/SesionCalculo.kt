@@ -167,6 +167,7 @@ class SesionCalculo(
         interprete.restaurar(almacen.cargarDefiniciones(p.id))
         recientesBase = almacen.cargarRecientes(p.id)
         _cuaderno.value = almacen.cargarCuaderno(p.id)
+        cargarProgramas(p.id)
         siguienteId = (recientesBase.maxOfOrNull { it.id } ?: 0L) + 1
         ultimoGuardado = interprete.contexto.exportarDefiniciones()
         idActivo = p.id
@@ -433,6 +434,50 @@ class SesionCalculo(
         return ResultadoFusion(fusion.definiciones, fusion.renombradas)
     }
 
+    // ---------- programas (fase 27J) ----------
+
+    private val _programas = MutableStateFlow<List<String>>(emptyList())
+
+    /** Las fuentes de los programas del proyecto abierto (registrados en el intérprete). */
+    val programas: StateFlow<List<String>> = _programas
+
+    private fun claveProgramas(id: Long) = "programas_$id"
+
+    /** Con el cerrojo tomado: lee los programas del proyecto [id] y registra los que se analizan bien. */
+    private suspend fun cargarProgramas(id: Long) {
+        val fuentes = almacen.leerAjustes()[claveProgramas(id)]?.split(SEPARADOR_PROGRAMAS)?.filter { it.isNotBlank() }.orEmpty()
+        for (f in fuentes) (es.rafael.calcnumerica.core.expr.Programas.analizar(f) as? es.rafael.calcnumerica.core.expr.Analizado.Ok)?.let { interprete.contexto.definirPrograma(it.valor) }
+        _programas.value = fuentes
+    }
+
+    private suspend fun guardarProgramas(fuentes: List<String>) {
+        val ajustes = almacen.leerAjustes().toMutableMap()
+        ajustes[claveProgramas(idActivo)] = fuentes.joinToString(SEPARADOR_PROGRAMAS)
+        almacen.guardarAjustes(ajustes)
+        _programas.value = fuentes
+    }
+
+    /** Analiza [fuente], la registra (sustituye a la del mismo nombre, o a [anterior] si se renombró) y la guarda; `null` o el error. */
+    suspend fun guardarPrograma(fuente: String, anterior: String? = null): es.rafael.calcnumerica.core.common.ErrorNumerico? = cerrojo.withLock {
+        val p = when (val a = es.rafael.calcnumerica.core.expr.Programas.analizar(fuente)) {
+            is es.rafael.calcnumerica.core.expr.Analizado.Ok -> a.valor
+            is es.rafael.calcnumerica.core.expr.Analizado.Error -> return@withLock a.error
+        }
+        val previo = anterior?.let { interprete.contexto.programa(it) }
+        if (anterior != null && anterior != p.nombre) interprete.contexto.eliminarPrograma(anterior)
+        interprete.contexto.definirPrograma(p)?.let { e -> previo?.let { interprete.contexto.definirPrograma(it) }; return@withLock e }
+        val resto = _programas.value.filter { f -> nombreDe(f) != p.nombre && nombreDe(f) != anterior }
+        guardarProgramas(resto + fuente)
+        null
+    }
+
+    suspend fun eliminarPrograma(nombre: String) = cerrojo.withLock {
+        interprete.contexto.eliminarPrograma(nombre)
+        guardarProgramas(_programas.value.filter { nombreDe(it) != nombre })
+    }
+
+    private fun nombreDe(fuente: String): String? = (es.rafael.calcnumerica.core.expr.Programas.analizar(fuente) as? es.rafael.calcnumerica.core.expr.Analizado.Ok)?.valor?.nombre
+
     // ---------- cuaderno ----------
 
     /** Guarda el cuaderno del proyecto abierto (todas sus celdas, en orden). */
@@ -486,3 +531,6 @@ class SesionCalculo(
         publicar()
     }
 }
+
+/** Separa las fuentes de los programas guardadas en los ajustes (un carácter que no se escribe con el teclado). */
+private const val SEPARADOR_PROGRAMAS = "\u001E"

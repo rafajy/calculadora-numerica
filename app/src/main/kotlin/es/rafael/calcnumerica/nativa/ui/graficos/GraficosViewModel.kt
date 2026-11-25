@@ -20,6 +20,8 @@ import es.rafael.calcnumerica.core.plot.Contorno
 import es.rafael.calcnumerica.core.plot.Curva
 import es.rafael.calcnumerica.core.plot.Curva2D
 import es.rafael.calcnumerica.core.plot.Graficos2D
+import es.rafael.calcnumerica.core.plot.GraficosEstadisticos
+import es.rafael.calcnumerica.core.plot.Inecuaciones
 import es.rafael.calcnumerica.core.plot.MuestreoAdaptativo
 import es.rafael.calcnumerica.core.plot.Parametrica
 import es.rafael.calcnumerica.core.plot.ParametrosLibres
@@ -63,6 +65,9 @@ enum class ModoGrafico(@StringRes val nombre: Int) {
     POLARES(R.string.gr_modo_polares),
     IMPLICITAS(R.string.gr_modo_implicitas),
     CONTORNO(R.string.gr_modo_contorno),
+    /** Fase 27H: regiones {gᵢ(x, y) ≤ 0} y diagramas de caja o de dispersión de datos. */
+    INECUACIONES(R.string.gr_modo_inecuaciones),
+    DATOS(R.string.gr_modo_datos),
 }
 
 /** Los textos del formulario (se interpretan al graficar). */
@@ -87,6 +92,8 @@ data class EntradaGraficos(
     val xHasta: String = "",
     val yDesde: String = "",
     val yHasta: String = "",
+    /** Fase 27H, modo Datos: dispersión (curvas 1 y 2 = x e y) en vez de diagramas de caja (una caja por serie). */
+    val dispersion: Boolean = false,
 ) {
     companion object {
         const val MAX_CURVAS = 6
@@ -172,6 +179,9 @@ internal class PlanGrafico(
     val intervaloX: Pair<Double, Double>? = null,
     /** Fase 20F: la ventana vertical (y, en implícitas y contorno, la región de y que se dibuja); `null` = automática. */
     val intervaloY: Pair<Double, Double>? = null,
+    /** Fase 27H: las series del modo Datos. */
+    val datos: List<DoubleArray> = emptyList(),
+    val dispersion: Boolean = false,
 )
 
 internal object InterpreteGraficos {
@@ -198,7 +208,30 @@ internal object InterpreteGraficos {
         // (campo, índice, texto) de cada expresión y las variables de la gráfica
         val fuentes = ArrayList<Triple<CampoGrafico, Int, String>>()
         val fijas: List<String>
+        if (modo == ModoGrafico.DATOS) {
+            val series = ArrayList<DoubleArray>()
+            for ((i, c) in entrada.curvas.withIndex()) {
+                if (c.isBlank()) continue
+                val v = c.split(',', ';', ' ', '\t').map { it.trim() }.filter { it.isNotEmpty() }.map { InterpreteRaices.escalar(it, contexto) ?: return fallo(CampoGrafico.CURVA, i, Motivo.NoEsNumero) }
+                if (v.size < 2) return fallo(CampoGrafico.CURVA, i, Motivo.Texto("al menos dos datos separados por comas"))
+                series.add(v.toDoubleArray())
+            }
+            if (series.isEmpty()) return fallo(CampoGrafico.CURVA, 0, Motivo.Falta)
+            if (entrada.dispersion) {
+                if (series.size < 2) return fallo(CampoGrafico.CURVA, 1, Motivo.Texto("la dispersión necesita las x (serie 1) y las y (serie 2)"))
+                if (series[0].size != series[1].size) return fallo(CampoGrafico.CURVA, 1, Motivo.Texto("tantas y como x (${series[0].size})"))
+            }
+            return PlanGrafico(modo, emptyList(), emptyList(), 0.0, 1.0, 0, datos = series, dispersion = entrada.dispersion) to null
+        }
         when (modo) {
+            ModoGrafico.DATOS -> error("tratado arriba")
+            ModoGrafico.INECUACIONES -> {
+                entrada.curvas.forEachIndexed { i, c ->
+                    if (c.isNotBlank()) fuentes.add(Triple(CampoGrafico.CURVA, i, Inecuaciones.normalizar(c) ?: return fallo(CampoGrafico.CURVA, i, Motivo.Texto("escribe una desigualdad con un solo signo: ≤, ≥, < o >"))))
+                }
+                if (fuentes.isEmpty()) return fallo(CampoGrafico.CURVA, 0, Motivo.Falta)
+                fijas = listOf("x", "y")
+            }
             ModoGrafico.CARTESIANAS -> {
                 entrada.curvas.forEachIndexed { i, c -> if (c.isNotBlank()) fuentes.add(Triple(CampoGrafico.CURVA, i, sinPrefijo(c))) }
                 if (fuentes.isEmpty()) return fallo(CampoGrafico.CURVA, 0, Motivo.Falta)
@@ -243,7 +276,7 @@ internal object InterpreteGraficos {
         // fase 20F: el intervalo de dibujo (en paramétricas y polares manda el de t)
         var intervaloX: Pair<Double, Double>? = null
         var intervaloY: Pair<Double, Double>? = null
-        if (modo == ModoGrafico.CARTESIANAS || modo == ModoGrafico.IMPLICITAS || modo == ModoGrafico.CONTORNO) {
+        if (modo == ModoGrafico.CARTESIANAS || modo == ModoGrafico.IMPLICITAS || modo == ModoGrafico.CONTORNO || modo == ModoGrafico.INECUACIONES) {
             when (val r = intervalo(entrada.xDesde, entrada.xHasta, CampoGrafico.X_DESDE, CampoGrafico.X_HASTA, "x", contexto)) {
                 is Intervalo.Mal -> return null to r.fallo
                 is Intervalo.Bien -> intervaloX = r.valor
@@ -328,7 +361,8 @@ internal object Muestreo {
             }
             Vistas.igualar(Vistas.ajustarPuntos(xs, ys, 0.1, robusto = true) ?: Vista(-5.0, 5.0, -5.0, 5.0), proporcion)
         }
-        ModoGrafico.IMPLICITAS, ModoGrafico.CONTORNO -> {
+        ModoGrafico.DATOS -> escenaDatos(plan).vista()
+        ModoGrafico.IMPLICITAS, ModoGrafico.CONTORNO, ModoGrafico.INECUACIONES -> {
             val x = plan.intervaloX
             val y = plan.intervaloY
             if (x != null && y != null) {
@@ -343,16 +377,32 @@ internal object Muestreo {
     fun region(plan: PlanGrafico, vista: Vista): Vista? {
         val x0 = maxOf(vista.xMin, plan.intervaloX?.first ?: vista.xMin)
         val x1 = minOf(vista.xMax, plan.intervaloX?.second ?: vista.xMax)
-        val conY = plan.modo == ModoGrafico.IMPLICITAS || plan.modo == ModoGrafico.CONTORNO
+        val conY = plan.modo == ModoGrafico.IMPLICITAS || plan.modo == ModoGrafico.CONTORNO || plan.modo == ModoGrafico.INECUACIONES
         val y0 = if (conY) maxOf(vista.yMin, plan.intervaloY?.first ?: vista.yMin) else vista.yMin
         val y1 = if (conY) minOf(vista.yMax, plan.intervaloY?.second ?: vista.yMax) else vista.yMax
         return if (x1 > x0 && y1 > y0) Vista(x0, x1, y0, y1) else null
     }
 
+    /** Fase 27H: los diagramas de caja (una por serie) o la dispersión de la serie 2 frente a la 1 con su recta. */
+    fun escenaDatos(plan: PlanGrafico): PlotScene =
+        if (plan.dispersion) GraficosEstadisticos.escenaDispersion(plan.datos[0], plan.datos[1], conRecta = true)
+        else GraficosEstadisticos.escenaCajas(plan.datos.mapIndexedNotNull { i, d -> GraficosEstadisticos.caja((i + 1).toString(), d) })
+
     fun muestrear(plan: PlanGrafico, params: DoubleArray, vista: Vista, anchoPx: Int, altoPx: Int, ctx: ContextoCalculo): Muestra {
         val celdasX = Contorno.celdasPara(anchoPx)
         val celdasY = Contorno.celdasPara(altoPx)
         when (plan.modo) {
+            ModoGrafico.DATOS -> {
+                val e = escenaDatos(plan)
+                return Muestra(e.primitivas, e.primitivas.filterIsInstance<Polilinea>(), vista, plan.datos.size, null)
+            }
+            ModoGrafico.INECUACIONES -> {
+                val r = region(plan, vista) ?: return Muestra(emptyList(), emptyList(), vista, 1, R.string.gr_aviso_sin_region)
+                val gs = plan.funciones.map { fr -> val a = valores(plan, params, 2); { x: Double, y: Double -> a[0] = x; a[1] = y; fr.evaluar(a) } }
+                val reg = Inecuaciones.region(gs, r, (celdasX / 8).coerceAtLeast(8), (celdasY / 8).coerceAtLeast(8), ctx, profundidad = 3)
+                val prim = reg.primitivas(0x553F7FBF, Graficos2D.color(0))
+                return Muestra(prim, prim.filterIsInstance<Polilinea>(), vista, 1, if (reg.vacia) R.string.gr_aviso_sin_region else null)
+            }
             ModoGrafico.CARTESIANAS -> {
                 val prim = ArrayList<Primitiva>()
                 val lineas = ArrayList<Polilinea>()
@@ -480,6 +530,8 @@ class GraficosViewModel(
             ModoGrafico.POLARES -> e.copy(curvas = listOf("cos(4*t)"), tMin = "0", tMax = "2*pi")
             ModoGrafico.IMPLICITAS -> e.copy(curvas = listOf("x^2+y^2=4"))
             ModoGrafico.CONTORNO -> e.copy(curvas = listOf("sin(x)*cos(y)"), niveles = "8")
+            ModoGrafico.INECUACIONES -> e.copy(curvas = listOf("x^2 + y^2 <= a^2", "y >= x"), deslizar = "a")
+            ModoGrafico.DATOS -> e.copy(curvas = listOf("1, 2, 3, 4, 5, 6, 7, 8, 9, 40", "2, 4, 4, 5, 5, 6, 7, 9"), dispersion = false)
         }
         _estado.update { it.copy(entrada = nueva) }
     }

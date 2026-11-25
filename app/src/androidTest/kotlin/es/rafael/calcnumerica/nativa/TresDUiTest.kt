@@ -70,4 +70,16 @@ class TresDUiTest {
         dibujar()
         regla.onNodeWithTag("td_lienzo").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun elToroLaEsferaImplicitaYElCampoSeDibujan() {
+        // fase 27G: los tipos nuevos, cada uno con su lienzo y el botón de PNG
+        abrir()
+        for (ej in listOf("td_ej_toro", "td_ej_esfera", "td_ej_remolino")) {
+            regla.elegirEjemplo(ej)
+            dibujar()
+            regla.onNodeWithTag("td_lienzo").performScrollTo().assertIsDisplayed()
+            regla.onNodeWithTag("td_exportar_png").performScrollTo().assertIsDisplayed()
+        }
+    }
 }

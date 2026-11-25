@@ -827,6 +827,92 @@ enum class MetodoId(
     /** ¿Es un campo conservativo en una caja? Rotacional relativo y potencial por integración. */
     CALC_VECTORIAL_CONSERVATIVO(Area.MULTI, Nivel.INTERMEDIO),
 
+    // ---------- programas sencillos (fase 27J) ----------
+    /** Un programa del usuario (si, mientras, para, devolver) ejecutado sobre el árbol de expresiones. */
+    PROGRAMA(Area.EXPR, Nivel.AVANZADO),
+
+    // ---------- gráficos 3D ampliados (fase 27G) ----------
+    /** Superficie paramétrica r(u, v). */
+    GRAF3D_PARAMETRICA(Area.COMUN, Nivel.AVANZADO, setOf(ParametroId.FUNCION_3D, ParametroId.INTERVALO, ParametroId.RESOLUCION_3D)),
+
+    /** Superficie de revolución de y = f(x) alrededor del eje x. */
+    GRAF3D_REVOLUCION(Area.COMUN, Nivel.AVANZADO, setOf(ParametroId.FUNCION_3D, ParametroId.INTERVALO, ParametroId.RESOLUCION_3D)),
+
+    /** Superficie implícita F(x, y, z) = 0 por marching tetrahedra. */
+    GRAF3D_IMPLICITA(Area.COMUN, Nivel.AVANZADO, setOf(ParametroId.FUNCION_3D, ParametroId.INTERVALO, ParametroId.RESOLUCION_3D)),
+
+    /** Campo vectorial F(x, y, z) con flechas. */
+    GRAF3D_CAMPO(Area.COMUN, Nivel.AVANZADO, setOf(ParametroId.FUNCION_3D, ParametroId.INTERVALO, ParametroId.RESOLUCION_3D)),
+
+    // ---------- optimización global y combinatoria (fase 27F) ----------
+    /** Evolución diferencial DE/rand/1/bin en una caja. */
+    OPT_EVOLUCION_DIFERENCIAL(Area.OPT, Nivel.AVANZADO),
+
+    /** Recocido simulado en una caja. */
+    OPT_RECOCIDO(Area.OPT, Nivel.AVANZADO),
+
+    /** Enjambre de partículas en una caja. */
+    OPT_ENJAMBRE(Area.OPT, Nivel.AVANZADO),
+
+    /** Problema de asignación por el algoritmo húngaro. */
+    OPT_HUNGARO(Area.OPT, Nivel.AVANZADO),
+
+    /** Problema de transporte (programa lineal). */
+    OPT_TRANSPORTE(Area.OPT, Nivel.AVANZADO),
+
+    /** Programa cuadrático convexo con sus KKT. */
+    OPT_QP(Area.OPT, Nivel.AVANZADO),
+
+    /** Mínimos cuadrados con variables no negativas (NNLS). */
+    OPT_NNLS(Area.OPT, Nivel.AVANZADO),
+
+    // ---------- multivariante y datos en el plano (fase 27E) ----------
+    /** Componentes principales por la SVD de los datos centrados (y estandarizados). */
+    MULTI_PCA(Area.STATS, Nivel.AVANZADO),
+
+    /** k-medias de Lloyd con inicio k-means++ y semilla. */
+    MULTI_KMEDIAS(Area.STATS, Nivel.AVANZADO),
+
+    /** Interpolación lineal sobre la triangulación de Delaunay. */
+    MULTI_DELAUNAY(Area.STATS, Nivel.AVANZADO),
+
+    /** Funciones de base radial de placa delgada. */
+    MULTI_RBF(Area.STATS, Nivel.AVANZADO),
+
+    /** Regresión polinómica en dos variables. */
+    MULTI_REGRESION_2D(Area.STATS, Nivel.AVANZADO),
+
+    // ---------- ecuaciones integrales (fase 27D) ----------
+    /** Fredholm de 2.ª especie por Nyström con Gauss-Legendre e interpolación natural. */
+    INTEGRAL_FREDHOLM(Area.QUAD, Nivel.AVANZADO),
+
+    /** Volterra de 2.ª especie por trapecio en marcha con extrapolación de Richardson. */
+    INTEGRAL_VOLTERRA(Area.QUAD, Nivel.AVANZADO),
+
+    /** Valores característicos de un núcleo (valores propios del operador integral discretizado). */
+    INTEGRAL_VALORES_NUCLEO(Area.QUAD, Nivel.AVANZADO),
+
+    // ---------- EDO con solución exacta (fase 27C) ----------
+    /** EDO lineales: coeficientes constantes (polinomio característico y coeficientes indeterminados) y primer orden con factor integrante. */
+    EDO_EXACTA(Area.ODE, Nivel.AVANZADO),
+
+    // ---------- integración simbólica (fase 27B) ----------
+    /** Primitiva simbólica verificada (su derivada es el integrando) e integral definida por Barrow. */
+    SIMB_PRIMITIVA(Area.EXPR, Nivel.AVANZADO),
+
+    // ---------- álgebra exacta de polinomios (fase 27A) ----------
+    /** Factorización exacta sobre ℚ (libre de cuadrados, raíces racionales y factores de grado ≥ 2 verificados). */
+    POLI_FACTORIZAR_EXACTO(Area.POLY, Nivel.INTERMEDIO),
+
+    /** Fracciones simples de un cociente de polinomios. */
+    POLI_FRACCIONES_SIMPLES(Area.POLY, Nivel.INTERMEDIO),
+
+    /** Máximo común divisor, mínimo común múltiplo e identidad de Bézout de dos polinomios. */
+    POLI_MCD(Area.POLY, Nivel.INTERMEDIO),
+
+    /** Raíces exactas (racionales, con radicales y complejas) hasta grado 2 en cada factor. */
+    POLI_RAICES_EXACTAS(Area.POLY, Nivel.INTERMEDIO),
+
     // ---------- reconocimiento de constantes (fase 25D) ----------
     /** ¿Qué número es? Formas cerradas por fracciones continuas y relaciones enteras por PSLQ. */
     RECONOCER_CONSTANTE(Area.EXPR, Nivel.INTERMEDIO),

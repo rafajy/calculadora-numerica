@@ -42,6 +42,12 @@ import es.rafael.calcnumerica.core.notebook.Cuaderno
 import es.rafael.calcnumerica.core.notebook.EstadoCelda
 import es.rafael.calcnumerica.core.notebook.TipoCelda
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.informes.InformeCuaderno
+import es.rafael.calcnumerica.nativa.informes.TextosInforme
+import es.rafael.calcnumerica.nativa.ui.componentes.BotonInformePdf
+import es.rafael.calcnumerica.nativa.ui.componentes.fechaInforme
+import es.rafael.calcnumerica.nativa.ui.graficos.LinePlot
+import androidx.compose.ui.platform.LocalResources
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
 import es.rafael.calcnumerica.nativa.ui.componentes.DialogoGuardarVariable
@@ -127,7 +133,11 @@ fun CuadernoContenido(estado: EstadoCuaderno, acciones: AccionesCuaderno, guarda
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Button(onClick = { acciones.anadir(TipoCelda.EXPRESION, null) }, modifier = Modifier.testTag("cu_anadir_expresion")) { Text(stringResource(R.string.cu_anadir_expresion), maxLines = 1) }
                         OutlinedButton(onClick = { acciones.anadir(TipoCelda.NOTA, null) }, modifier = Modifier.testTag("cu_anadir_nota")) { Text(stringResource(R.string.cu_anadir_nota), maxLines = 1) }
+                        OutlinedButton(onClick = { acciones.anadir(TipoCelda.GRAFICA, null) }, modifier = Modifier.testTag("cu_anadir_grafica")) { Text(stringResource(R.string.cu_anadir_grafica), maxLines = 1) }
+                        OutlinedButton(onClick = { acciones.anadir(TipoCelda.METODO, null) }, modifier = Modifier.testTag("cu_anadir_metodo")) { Text(stringResource(R.string.cu_anadir_metodo), maxLines = 1) }
                         OutlinedButton(onClick = acciones.recalcularTodo, enabled = !estado.enCurso, modifier = Modifier.testTag("cu_recalcular_todo")) { Text(stringResource(R.string.cu_recalcular_todo), maxLines = 1) }
+                        val recursos = LocalResources.current
+                        BotonInformePdf("cu_pdf", R.string.cu_exportar_pdf) { InformeCuaderno.modelo(estado.celdas, TextosInforme.deRecursos(recursos), fechaInforme()) }
                     }
                 }
             }
@@ -153,7 +163,7 @@ private fun Celda(numero: Int, c: CeldaVista, editando: Boolean, borrador: Strin
         Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stringResource(if (nota) R.string.cu_numero_nota else R.string.cu_numero, numero),
+                    stringResource(when (c.tipo) { TipoCelda.NOTA -> R.string.cu_numero_nota; TipoCelda.GRAFICA -> R.string.cu_numero_grafica; TipoCelda.METODO -> R.string.cu_numero_metodo; else -> R.string.cu_numero }, numero),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -164,7 +174,7 @@ private fun Celda(numero: Int, c: CeldaVista, editando: Boolean, borrador: Strin
                 CampoTexto(
                     etiqueta = stringResource(if (nota) R.string.cu_editor_nota else R.string.cu_editor_expresion),
                     valor = borrador, etiquetaTest = "cu_editor", lineas = if (nota) 3 else 1,
-                    ayuda = if (nota) null else stringResource(R.string.cu_ayuda_editor),
+                    ayuda = when (c.tipo) { TipoCelda.NOTA -> null; TipoCelda.GRAFICA -> stringResource(R.string.cu_ayuda_grafica); TipoCelda.METODO -> stringResource(R.string.cu_ayuda_metodo); else -> stringResource(R.string.cu_ayuda_editor) },
                     alCambiar = acciones.cambiarBorrador,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -198,6 +208,12 @@ private fun Resultado(c: CeldaVista, onGuardar: ((Valor) -> Unit)?) {
                 modifier = Modifier.weight(1f).testTag("cu_resultado_${c.id}"),
             )
             if (onGuardar != null) TextButton(onClick = { onGuardar(e.valor) }, modifier = Modifier.testTag("cu_guardar_${c.id}")) { Text(stringResource(R.string.cu_guardar), maxLines = 1, fontSize = 12.sp) }
+        }
+        is EstadoCelda.Grafica -> LinePlot(e.escena, stringResource(R.string.rz_grafica_descripcion, e.expresiones.joinToString("; ")), Modifier.testTag("cu_grafica_${c.id}"))
+        is EstadoCelda.Metodo -> Row(verticalAlignment = Alignment.CenterVertically) {
+            val recursos = LocalResources.current
+            Text(InformeCuaderno.texto(e, TextosInforme.deRecursos(recursos)), style = EstiloNumerico.copy(fontSize = 15.sp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f).testTag("cu_resultado_${c.id}"))
+            if (onGuardar != null) TextButton(onClick = { onGuardar(Valor.Escalar(e.valor)) }, modifier = Modifier.testTag("cu_guardar_${c.id}")) { Text(stringResource(R.string.cu_guardar), maxLines = 1, fontSize = 12.sp) }
         }
         is EstadoCelda.Funcion -> Text(stringResource(R.string.cu_funcion, e.firma), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag("cu_resultado_${c.id}"))
         is EstadoCelda.Fallida -> Text(e.error.mensaje, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("cu_error_${c.id}"))

@@ -298,4 +298,25 @@ class GraficosUiTest {
         graficar()
         regla.onNodeWithTag("gr_error_grafico_xhasta", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun laRegionDeUnaInecuacionSeAnimaConSuDeslizadorYLosDatosDanCajas() {
+        // fase 27H: el ejemplo de inecuaciones (disco de radio a e y ≥ x) con ▶ en el deslizador de a, y el de datos (cajas)
+        abrir()
+        modo(ModoGrafico.INECUACIONES)
+        regla.onNodeWithTag("grafico_ejemplo").performScrollTo().performClick()
+        graficar()
+        esperar()
+        regla.onNodeWithTag("grafico_lienzo").assertIsDisplayed()
+        regla.waitUntil(10_000) { existe("grafico_param_valor_a") }
+        val antes = texto("grafico_param_valor_a")
+        regla.onNodeWithTag("grafico_animar_a").performScrollTo().performClick()
+        regla.waitUntil(20_000) { texto("grafico_param_valor_a") != antes }
+        modo(ModoGrafico.DATOS)
+        regla.onNodeWithTag("grafico_ejemplo").performScrollTo().performClick()
+        graficar()
+        esperar()
+        regla.onNodeWithTag("grafico_lienzo").assertIsDisplayed()
+        regla.onNodeWithTag("grafico_dispersion").performScrollTo().assertIsDisplayed()
+    }
 }

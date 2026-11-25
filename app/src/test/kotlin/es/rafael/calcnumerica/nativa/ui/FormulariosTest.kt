@@ -41,6 +41,13 @@ class FormulariosTest {
         Formularios.VECTORIAL to es.rafael.calcnumerica.nativa.ui.vectorial.EntradaVectorial(), // fase 25B
         Formularios.COMPLEJA to es.rafael.calcnumerica.nativa.ui.compleja.EntradaCompleja(), // fase 25C
         Formularios.QUE_NUMERO to es.rafael.calcnumerica.nativa.ui.quenumero.EntradaQueNumero(), // fase 25D
+        Formularios.PROGRAMAS to es.rafael.calcnumerica.nativa.ui.programas.EntradaProgramas(), // fase 27J
+        Formularios.COMBINATORIA to es.rafael.calcnumerica.nativa.ui.combinatoria.EntradaCombinatoria(), // fase 27F
+        Formularios.MULTIVARIANTE to es.rafael.calcnumerica.nativa.ui.multivariante.EntradaMultivariante(), // fase 27E
+        Formularios.EC_INTEGRAL to es.rafael.calcnumerica.nativa.ui.integralesecuaciones.EntradaEcIntegral(), // fase 27D
+        Formularios.EDO_EXACTA to es.rafael.calcnumerica.nativa.ui.edoexacta.EntradaEdoExacta(), // fase 27C
+        Formularios.PRIMITIVAS to es.rafael.calcnumerica.nativa.ui.primitivas.EntradaPrimitiva(), // fase 27B
+        Formularios.ALGEBRA_POLI to es.rafael.calcnumerica.nativa.ui.algebrapoli.EntradaAlgebraPoli(), // fase 27A
         Formularios.GRAFOS to es.rafael.calcnumerica.nativa.ui.grafos.EntradaGrafo(), // fase 25E
         Formularios.RETARDOS to es.rafael.calcnumerica.nativa.ui.retardos.EntradaRetardo(), // fase 25F
         Formularios.CAOS to es.rafael.calcnumerica.nativa.ui.caos.EntradaCaos(), // fase 25G

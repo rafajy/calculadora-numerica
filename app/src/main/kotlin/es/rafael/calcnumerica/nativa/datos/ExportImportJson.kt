@@ -104,7 +104,7 @@ object ExportImportJson {
                 JsonArray(
                     p.cuaderno.map { c ->
                         buildJsonObject {
-                            put("tipo", if (c.tipo == TipoCelda.NOTA) "nota" else "expresion")
+                            put("tipo", when (c.tipo) { TipoCelda.NOTA -> "nota"; TipoCelda.EXPRESION -> "expresion"; TipoCelda.GRAFICA -> "grafica"; TipoCelda.METODO -> "metodo" })
                             put("texto", c.texto)
                         }
                     },
@@ -197,6 +197,8 @@ object ExportImportJson {
             val tipo = when (val t = o["tipo"]?.jsonPrimitive?.contentOrNull) {
                 "nota" -> TipoCelda.NOTA
                 "expresion" -> TipoCelda.EXPRESION
+                "grafica" -> TipoCelda.GRAFICA
+                "metodo" -> TipoCelda.METODO
                 else -> throw ImportacionInvalida("una celda del cuaderno tiene un tipo desconocido («$t»)")
             }
             val t = o["texto"]?.jsonPrimitive?.contentOrNull ?: throw ImportacionInvalida("una celda del cuaderno no tiene texto")

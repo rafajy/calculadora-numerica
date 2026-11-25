@@ -31,6 +31,7 @@ class NivelesTest {
         Modulo.OSCILADORES, Modulo.ORBITAL, // fases 23E y 23F
         Modulo.CIRCUITOS, Modulo.CALOR_FISICO, Modulo.CRECIMIENTO, Modulo.ECOLOGIA, Modulo.EPIDEMIAS, // fases 24A, 24B, 24C, 24E y 24F
         Modulo.VECTORIAL, Modulo.QUE_NUMERO, Modulo.GRAFOS, // fases 25B, 25D y 25E
+        Modulo.ALGEBRA_POLI, // fase 27A
     )
     private val modulosAvanzado = setOf(
         Modulo.LABORATORIOS, Modulo.ALGEBRA_MAS, Modulo.ALGEBRA_DISPERSA, Modulo.GRAFICOS_3D, Modulo.ESPECIALIZADOS, Modulo.PRACTICAS,
@@ -39,6 +40,12 @@ class NivelesTest {
         Modulo.STURM_LIOUVILLE, Modulo.SCHRODINGER, Modulo.ELEMENTOS_FINITOS, // fases 23B, 23C y 23H
         Modulo.TEJIDO, // fases 24G y 24H
         Modulo.COMPLEJA, Modulo.RETARDOS, Modulo.CAOS, // fases 25C, 25F y 25G
+        Modulo.PRIMITIVAS, // fase 27B
+        Modulo.EDO_EXACTA, // fase 27C
+        Modulo.EC_INTEGRAL, // fase 27D
+        Modulo.MULTIVARIANTE, // fase 27E
+        Modulo.COMBINATORIA, // fase 27F
+        Modulo.PROGRAMAS, // fase 27J
     )
 
     private val metodosIntermedio = setOf(
@@ -68,6 +75,7 @@ class NivelesTest {
         "RECONOCER_CONSTANTE", // fase 25D
         "SENAL_FIR", "SENAL_IIR", "SENAL_CONVOLUCION", "SENAL_ESPECTROGRAMA", // fase 25H
         "GRAFO_DIJKSTRA", "GRAFO_BELLMAN_FORD", "GRAFO_ARBOL_MINIMO", "GRAFO_FLUJO_MAXIMO", "GRAFO_COMPONENTES", "GRAFO_PAGERANK", "GRAFO_LAPLACIANO", "MARKOV_PASOS", "MARKOV_ESTACIONARIA", "MARKOV_CLASIFICACION", "MARKOV_ABSORCION", // fase 25E
+        "POLI_FACTORIZAR_EXACTO", "POLI_FRACCIONES_SIMPLES", "POLI_MCD", "POLI_RAICES_EXACTAS", // fase 27A
     )
     private val metodosAvanzado = setOf(
         "SUMA_COMPENSADA", "TOMS748", "REGIONES_ATRACCION", "SENSIBILIDAD_RAIZ", "DERIV_PASO_COMPLEJO", "DERIV_BARRIDO_H", "INTEG_GK_GLOBAL",
@@ -87,6 +95,13 @@ class NivelesTest {
         "DDE_PASOS", "EDE_EULER_MARUYAMA", "EDE_MILSTEIN", "EDE_ORDEN", // fase 25F
         "SENAL_ONDICULAS", // fase 25H
         "CAOS_LYAPUNOV_EDO", "CAOS_POINCARE", "CAOS_HENON", "FRACTAL_MANDELBROT", "FRACTAL_JULIA", "FRACTAL_NEWTON", // fase 25G
+        "SIMB_PRIMITIVA", // fase 27B
+        "EDO_EXACTA", // fase 27C
+        "INTEGRAL_FREDHOLM", "INTEGRAL_VOLTERRA", "INTEGRAL_VALORES_NUCLEO", // fase 27D
+        "MULTI_PCA", "MULTI_KMEDIAS", "MULTI_DELAUNAY", "MULTI_RBF", "MULTI_REGRESION_2D", // fase 27E
+        "OPT_EVOLUCION_DIFERENCIAL", "OPT_RECOCIDO", "OPT_ENJAMBRE", "OPT_HUNGARO", "OPT_TRANSPORTE", "OPT_QP", "OPT_NNLS", // fase 27F
+        "GRAF3D_PARAMETRICA", "GRAF3D_REVOLUCION", "GRAF3D_IMPLICITA", "GRAF3D_CAMPO", // fase 27G
+        "PROGRAMA", // fase 27J
     )
 
     @Test

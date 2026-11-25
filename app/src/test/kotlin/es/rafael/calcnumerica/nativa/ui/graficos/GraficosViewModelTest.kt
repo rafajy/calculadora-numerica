@@ -477,4 +477,30 @@ class GraficosViewModelTest {
         val circulo = vm().con(EntradaGraficos(modo = ModoGrafico.IMPLICITAS, curvas = listOf("x^2+y^2=4")))
         assertTrue(circulo.tablaDeCurvas()!!.numFilas > 100)
     }
+
+    @Test
+    fun `fase 27H la region de un sistema de inecuaciones se sombrea y su frontera es la circunferencia`() {
+        val v = vm().con(EntradaGraficos(modo = ModoGrafico.INECUACIONES, curvas = listOf("x^2 + y^2 <= 4", "y >= 0"), xDesde = "-3", xHasta = "3", yDesde = "-3", yHasta = "3"))
+        val e = v.estado.value
+        assertEquals(null, e.error)
+        val t = e.primitivas.filterIsInstance<es.rafael.calcnumerica.core.plot.Triangulos>().single()
+        // todos los vértices sombreados en el semidisco (con la tolerancia de un rectángulo)
+        for (i in t.xs.indices) assertTrue(t.ys[i] >= -0.2 && Math.hypot(t.xs[i], t.ys[i]) <= 2.2, "(${t.xs[i]}, ${t.ys[i]})")
+        // la frontera: puntos de la circunferencia con y ≥ 0 y del eje y = 0 con |x| ≤ 2
+        for (l in lineas(v)) for (i in l.xs.indices) if (l.xs[i].isFinite()) assertTrue(Math.abs(Math.hypot(l.xs[i], l.ys[i]) - 2) < 0.05 || (Math.abs(l.ys[i]) < 1e-9 && Math.abs(l.xs[i]) <= 2.05), "(${l.xs[i]}, ${l.ys[i]})")
+        // errores: sin desigualdad
+        assertEquals(CampoGrafico.CURVA, vm().con(EntradaGraficos(modo = ModoGrafico.INECUACIONES, curvas = listOf("x = y"))).estado.value.error?.campo)
+    }
+
+    @Test
+    fun `fase 27H datos en cajas y en dispersion`() {
+        val v = vm().con(EntradaGraficos(modo = ModoGrafico.DATOS, curvas = listOf("1, 2, 3, 4, 5, 6, 7, 8, 9, 40", "2, 4, 4, 5")))
+        assertEquals(null, v.estado.value.error)
+        assertTrue(v.estado.value.primitivas.any { it is es.rafael.calcnumerica.core.plot.Puntos }) // el atípico 40
+        val d = vm().con(EntradaGraficos(modo = ModoGrafico.DATOS, dispersion = true, curvas = listOf("1, 2, 3", "2, 4, 6")))
+        assertEquals(null, d.estado.value.error)
+        assertEquals(1, lineas(d).size) // la recta
+        assertEquals(CampoGrafico.CURVA, vm().con(EntradaGraficos(modo = ModoGrafico.DATOS, dispersion = true, curvas = listOf("1, 2, 3", "2, 4"))).estado.value.error?.campo)
+        assertEquals(CampoGrafico.CURVA, vm().con(EntradaGraficos(modo = ModoGrafico.DATOS, curvas = listOf("1, x"))).estado.value.error?.campo)
+    }
 }

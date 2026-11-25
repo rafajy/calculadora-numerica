@@ -112,6 +112,29 @@ class Contexto {
     @Synchronized
     internal fun funcion(nombre: String): FuncionUsuario? = funciones[nombre]
 
+    // ---------- programas (fase 27J) ----------
+    private val programas = LinkedHashMap<String, Programa>()
+
+    /** El programa [nombre], si está definido. */
+    fun programa(nombre: String): Programa? = programas[nombre]
+
+    fun nombresProgramas(): List<String> = programas.keys.toList()
+
+    /**
+     * Registra (o sustituye) [p]. No puede llamarse como una variable, una función del usuario, una incorporada o una constante; `null` si se
+     * registró, o el error.
+     */
+    fun definirPrograma(p: Programa): ErrorNumerico? {
+        val n = p.nombre
+        if (n in variables || n in funciones) return ErrorNumerico.ExpresionInvalida(0, "«$n» ya es una variable o una función del proyecto")
+        if (Funciones.buscar(n) != null || FuncionesLogicas.PEREZOSAS.contains(n) || n in FuncionesMetodos.NOMBRES) return ErrorNumerico.ExpresionInvalida(0, "«$n» es una función de la calculadora: elija otro nombre")
+        Nombres.motivoReservado(n)?.let { return ErrorNumerico.ExpresionInvalida(0, "«$n»: $it") }
+        programas[n] = p
+        return null
+    }
+
+    fun eliminarPrograma(nombre: String): Boolean = programas.remove(nombre) != null
+
     @Synchronized
     internal fun esDefinido(nombre: String): Boolean = nombre in variables || nombre in funciones
 
@@ -132,6 +155,7 @@ class Contexto {
     fun vaciar() {
         variables.clear()
         funciones.clear()
+        programas.clear()
         sesion.clear()
         ultimoResultado = null
     }

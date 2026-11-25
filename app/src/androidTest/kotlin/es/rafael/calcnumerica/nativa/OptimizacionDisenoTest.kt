@@ -127,9 +127,10 @@ class OptimizacionDisenoTest {
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
                 val etiquetas = mutableListOf("ot_operacion", "seccion_ejemplos", "ot_funcion", "ot_calcular")
-                if (op != MetodoId.OPT_CLASIFICAR && !esLineal(op)) etiquetas += listOf("ot_tolerancia", "ot_max_iter")
+                if (op != MetodoId.OPT_CLASIFICAR && !esLineal(op) && !es.rafael.calcnumerica.nativa.ui.optimizacion.esGlobal(op)) etiquetas += listOf("ot_tolerancia", "ot_max_iter")
                 etiquetas += if (esUnaVariable(op)) listOf("ot_a", "ot_b") else listOf("ot_variables")
-                if (!esUnaVariable(op) && op != MetodoId.OPT_MULTINICIO && !esLineal(op)) etiquetas += "ot_punto"
+                if (!esUnaVariable(op) && !es.rafael.calcnumerica.nativa.ui.optimizacion.enCaja(op) && !esLineal(op)) etiquetas += "ot_punto"
+                if (es.rafael.calcnumerica.nativa.ui.optimizacion.esGlobal(op)) etiquetas += "ot_semilla"
                 if (esPareto(op)) etiquetas += listOf("ot_funcion2", "ot_puntos")
                 if (op == MetodoId.OPT_MULTINICIO) etiquetas += listOf("ot_arranques", "ot_semilla", "ot_minimos", "ot_grafica")
                 if (op == MetodoId.OPT_SENSIBILIDAD) etiquetas += listOf("ot_parametro", "ot_p0", "ot_p1", "ot_puntos")

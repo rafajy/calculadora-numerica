@@ -186,4 +186,28 @@ class InformePdfTest {
         }
         regla.onNodeWithTag("boton_pdf_t").assertIsDisplayed()
     }
+
+    @Test
+    fun elPdfDelCuadernoLlevaTodasLasCeldasYLasGraficasEnVectorial() {
+        // fase 27I: un cuaderno con expresión, gráfica, método y nota
+        val cu = es.rafael.calcnumerica.core.notebook.Cuaderno()
+        val fuentes = listOf(
+            es.rafael.calcnumerica.core.notebook.CeldaFuente(1, es.rafael.calcnumerica.core.notebook.TipoCelda.EXPRESION, "a = 2"),
+            es.rafael.calcnumerica.core.notebook.CeldaFuente(2, es.rafael.calcnumerica.core.notebook.TipoCelda.GRAFICA, "a*sin(x); x^2/4; [-3, 3]"),
+            es.rafael.calcnumerica.core.notebook.CeldaFuente(3, es.rafael.calcnumerica.core.notebook.TipoCelda.METODO, "r = raiz(x^2 - a, 0, 2)"),
+            es.rafael.calcnumerica.core.notebook.CeldaFuente(4, es.rafael.calcnumerica.core.notebook.TipoCelda.NOTA, "Conclusión: ñandú"),
+        )
+        cu.sincronizar(fuentes)
+        cu.recalcular()
+        val celdas = fuentes.map { es.rafael.calcnumerica.nativa.ui.cuaderno.CeldaVista(it.id, it.tipo, it.texto, cu.estados[it.id]) }
+        val modelo = es.rafael.calcnumerica.nativa.informes.InformeCuaderno.modelo(celdas, es.rafael.calcnumerica.nativa.informes.TextosInforme.deRecursos(contexto.resources), "hoy")
+        val bytes = EscritorPdf.bytes(modelo)
+        val texto = String(bytes, Charsets.ISO_8859_1)
+        assertFalse("el PDF contiene una imagen", Regex("/Subtype\\s*/Image").containsMatchIn(texto))
+        val contenidos = flujos(bytes)
+        val lineas = contenidos.maxOf { Regex("[-0-9.]+ [-0-9.]+ l\\b").findAll(it).count() }
+        assertTrue("la gráfica no está como trazos ($lineas segmentos)", lineas >= 100)
+        val mapeados = caracteresMapeados(contenidos)
+        assertTrue("falta la ñ de la nota", 'ñ'.code in mapeados)
+    }
 }

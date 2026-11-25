@@ -73,6 +73,13 @@ object Niveles {
             Modulo.ECOLOGIA to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_ECOLOGIA, // fase 24E
             Modulo.EPIDEMIAS to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_EPIDEMIAS, // fase 24F (y los estocásticos de la 24D)
             Modulo.TEJIDO to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_TEJIDO, // fases 24G y 24H
+            Modulo.ALGEBRA_POLI to es.rafael.calcnumerica.nativa.ui.algebrapoli.OPERACIONES_ALGEBRA_POLI, // fase 27A
+            Modulo.PRIMITIVAS to es.rafael.calcnumerica.nativa.ui.primitivas.OPERACIONES_PRIMITIVAS, // fase 27B
+            Modulo.EDO_EXACTA to es.rafael.calcnumerica.nativa.ui.edoexacta.OPERACIONES_EDO_EXACTA, // fase 27C
+            Modulo.EC_INTEGRAL to es.rafael.calcnumerica.nativa.ui.integralesecuaciones.OPERACIONES_EC_INTEGRAL, // fase 27D
+            Modulo.MULTIVARIANTE to es.rafael.calcnumerica.nativa.ui.multivariante.OPERACIONES_MULTIVARIANTE, // fase 27E
+            Modulo.COMBINATORIA to es.rafael.calcnumerica.nativa.ui.combinatoria.OPERACIONES_COMBINATORIA, // fase 27F
+            Modulo.PROGRAMAS to es.rafael.calcnumerica.nativa.ui.programas.OPERACIONES_PROGRAMAS, // fase 27J
             Modulo.VECTORIAL to es.rafael.calcnumerica.nativa.ui.vectorial.OPERACIONES_VECTORIAL, // fase 25B
             Modulo.COMPLEJA to es.rafael.calcnumerica.nativa.ui.compleja.OPERACIONES_COMPLEJA, // fase 25C
             Modulo.QUE_NUMERO to listOf(MetodoId.RECONOCER_CONSTANTE), // fase 25D
@@ -81,7 +88,7 @@ object Niveles {
             Modulo.CAOS to es.rafael.calcnumerica.nativa.ui.caos.OPERACIONES_CAOS, // fase 25G
             Modulo.ELEMENTOS_FINITOS to es.rafael.calcnumerica.nativa.ui.fem.OPERACIONES_EF_2D + MetodoId.FEM_POISSON_1D, // fase 23H
             Modulo.INTEGRALES_MULTIPLES to listOf(MetodoId.MULTI_DOBLE, MetodoId.MULTI_TRIPLE),
-            Modulo.GRAFICOS_3D to listOf(MetodoId.GRAF3D_SUPERFICIE, MetodoId.GRAF3D_CURVA),
+            Modulo.GRAFICOS_3D to listOf(MetodoId.GRAF3D_SUPERFICIE, MetodoId.GRAF3D_CURVA, MetodoId.GRAF3D_PARAMETRICA, MetodoId.GRAF3D_REVOLUCION, MetodoId.GRAF3D_IMPLICITA, MetodoId.GRAF3D_CAMPO),
             Modulo.COMPARACIONES to listOf(MetodoId.COMPARACION_METODOS, MetodoId.ANALISIS_SENSIBILIDAD, MetodoId.LABORATORIO_CONVERGENCIA),
         )
     }

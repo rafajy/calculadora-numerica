@@ -38,6 +38,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -343,12 +345,21 @@ private fun Controles(
             }
         }
         when (e.modo) {
-            ModoGrafico.CARTESIANAS -> {
+            ModoGrafico.CARTESIANAS, ModoGrafico.INECUACIONES, ModoGrafico.DATOS -> {
+                if (e.modo == ModoGrafico.DATOS) {
+                    FilterChip(selected = e.dispersion, onClick = { onEntrada(e.copy(dispersion = !e.dispersion)) }, label = { Text(stringResource(R.string.gr_dispersion), fontSize = 12.sp) }, modifier = Modifier.testTag("grafico_dispersion"))
+                    Text(stringResource(if (e.dispersion) R.string.gr_datos_ayuda_dispersion else R.string.gr_datos_ayuda_cajas), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                val (unaRes, variasRes) = when (e.modo) {
+                    ModoGrafico.INECUACIONES -> R.string.gr_campo_inecuacion to R.string.gr_campo_inecuacion_n
+                    ModoGrafico.DATOS -> R.string.gr_campo_serie to R.string.gr_campo_serie_n
+                    else -> R.string.gr_campo_curva to R.string.gr_campo_curva_n
+                }
                 e.curvas.forEachIndexed { i, texto ->
                     Row(verticalAlignment = androidx.compose.ui.Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Box(Modifier.padding(top = 22.dp).size(12.dp).background(Color(Graficos2D.color(i))))
                         campo(
-                            if (e.curvas.size == 1) stringResource(R.string.gr_campo_curva) else stringResource(R.string.gr_campo_curva_n, i + 1),
+                            if (e.curvas.size == 1) stringResource(unaRes) else stringResource(variasRes, i + 1),
                             texto, "grafico_curva_$i", CampoGrafico.CURVA, i, Modifier.weight(1f),
                         ) { nuevo -> onEntrada(e.copy(curvas = e.curvas.toMutableList().also { it[i] = nuevo })) }
                         if (e.curvas.size > 1) {
@@ -384,7 +395,7 @@ private fun Controles(
             }
         }
         // fase 20F: el intervalo de dibujo (en paramétricas y polares manda el de t)
-        if (e.modo == ModoGrafico.CARTESIANAS || e.modo == ModoGrafico.IMPLICITAS || e.modo == ModoGrafico.CONTORNO) {
+        if (e.modo == ModoGrafico.CARTESIANAS || e.modo == ModoGrafico.IMPLICITAS || e.modo == ModoGrafico.CONTORNO || e.modo == ModoGrafico.INECUACIONES) {
             Text(stringResource(R.string.gr_intervalo_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("grafico_intervalo_ayuda"))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 campo(stringResource(R.string.gr_campo_xdesde), e.xDesde, "grafico_xdesde", CampoGrafico.X_DESDE, mod = Modifier.weight(1f)) { onEntrada(e.copy(xDesde = it)) }
@@ -419,8 +430,22 @@ internal fun FilaDeslizador(d: Deslizador, onParametro: (String, Double) -> Unit
     var textoMin by remember(d.nombre, d.min) { mutableStateOf(d.min.aTexto()) }
     var textoMax by remember(d.nombre, d.max) { mutableStateOf(d.max.aTexto()) }
     fun numero(t: String) = t.replace(',', '.').trim().toDoubleOrNull()
+    // fase 27H: ▶ recorre el rango del deslizador en 60 pasos (animación del parámetro, al ritmo del reproductor de la 24)
+    var animando by remember(d.nombre) { mutableStateOf(false) }
+    val actual by rememberUpdatedState(d)
+    val alCambiar by rememberUpdatedState(onParametro)
+    LaunchedEffect(animando) {
+        if (animando) {
+            val (a, b) = actual.min to actual.max
+            for (k in 0..60) { alCambiar(actual.nombre, a + (b - a) * k / 60); delay(90) }
+            animando = false
+        }
+    }
     Column(Modifier.fillMaxWidth().testTag("grafico_param_${d.nombre}")) {
-        Text(stringResource(R.string.gr_parametro_valor, d.nombre, d.valor.aTexto4()), style = EstiloNumerico.copy(fontSize = 14.sp), modifier = Modifier.testTag("grafico_param_valor_${d.nombre}"))
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.gr_parametro_valor, d.nombre, d.valor.aTexto4()), style = EstiloNumerico.copy(fontSize = 14.sp), modifier = Modifier.weight(1f).testTag("grafico_param_valor_${d.nombre}"))
+            TextButton(onClick = { animando = !animando }, modifier = Modifier.testTag("grafico_animar_${d.nombre}")) { Text(stringResource(if (animando) R.string.rep_pausa else R.string.rep_reproducir), maxLines = 1) }
+        }
         Slider(
             value = d.valor.toFloat().coerceIn(d.min.toFloat(), d.max.toFloat()),
             onValueChange = { onParametro(d.nombre, it.toDouble()) },

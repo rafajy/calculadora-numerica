@@ -46,6 +46,10 @@ import es.rafael.calcnumerica.core.opt.ResultadoRestringido
 import es.rafael.calcnumerica.core.opt.ResultadoSensibilidad
 import es.rafael.calcnumerica.core.opt.SensibilidadParametrica
 import es.rafael.calcnumerica.core.plot.GraficosOpt
+import es.rafael.calcnumerica.core.opt.Global
+import es.rafael.calcnumerica.core.opt.MetodoGlobal
+import es.rafael.calcnumerica.core.opt.OpcionesGlobal
+import es.rafael.calcnumerica.core.opt.ResultadoGlobal
 import es.rafael.calcnumerica.core.plot.PlotScene
 import es.rafael.calcnumerica.core.opt.CompararRestringida
 import es.rafael.calcnumerica.core.opt.LBfgsB
@@ -80,12 +84,18 @@ import kotlinx.coroutines.launch
 val METODOS_OPTIMIZACION_PUBLICOS: List<MetodoId> = listOf(
     MetodoId.OPT_SECCION_AUREA, MetodoId.OPT_BRENT_1D, MetodoId.OPT_GRADIENTE, MetodoId.OPT_NEWTON, MetodoId.OPT_BFGS, MetodoId.OPT_NELDER_MEAD, MetodoId.OPT_COORDENADAS, MetodoId.OPT_COMPARAR,
     MetodoId.OPT_PENALIZACION, MetodoId.OPT_LAGRANGIANO, MetodoId.OPT_SQP, MetodoId.OPT_LBFGSB, MetodoId.OPT_REGION_CONFIANZA, MetodoId.OPT_COMPARAR_RESTRINGIDO,
-    MetodoId.OPT_MULTINICIO, MetodoId.OPT_PARETO_PONDERADA, MetodoId.OPT_PARETO_EPSILON, MetodoId.OPT_CLASIFICAR, MetodoId.OPT_SENSIBILIDAD,
+    MetodoId.OPT_MULTINICIO, MetodoId.OPT_EVOLUCION_DIFERENCIAL, MetodoId.OPT_RECOCIDO, MetodoId.OPT_ENJAMBRE, MetodoId.OPT_PARETO_PONDERADA, MetodoId.OPT_PARETO_EPSILON, MetodoId.OPT_CLASIFICAR, MetodoId.OPT_SENSIBILIDAD,
     MetodoId.OPT_PROGRAMACION_LINEAL, MetodoId.OPT_PROGRAMACION_ENTERA,
 )
 
 /** ¿Es programación lineal (continua o entera)? Objetivo y restricciones lineales, sin punto inicial. */
 fun esLineal(m: MetodoId): Boolean = m == MetodoId.OPT_PROGRAMACION_LINEAL || m == MetodoId.OPT_PROGRAMACION_ENTERA
+
+/** ¿Es un método global heurístico en una caja (fase 27F)? */
+fun esGlobal(m: MetodoId): Boolean = m == MetodoId.OPT_EVOLUCION_DIFERENCIAL || m == MetodoId.OPT_RECOCIDO || m == MetodoId.OPT_ENJAMBRE
+
+/** ¿Trabaja en una caja sin punto inicial (multinicio y los globales)? */
+fun enCaja(m: MetodoId): Boolean = m == MetodoId.OPT_MULTINICIO || esGlobal(m)
 
 fun esPareto(m: MetodoId): Boolean = m == MetodoId.OPT_PARETO_PONDERADA || m == MetodoId.OPT_PARETO_EPSILON
 
@@ -93,7 +103,7 @@ fun esPareto(m: MetodoId): Boolean = m == MetodoId.OPT_PARETO_PONDERADA || m == 
 fun conRestricciones(m: MetodoId): Boolean = m == MetodoId.OPT_PENALIZACION || m == MetodoId.OPT_LAGRANGIANO || m == MetodoId.OPT_SQP || m == MetodoId.OPT_COMPARAR_RESTRINGIDO || m == MetodoId.OPT_CLASIFICAR
 
 /** ¿Admite cotas l ≤ x ≤ u? (los de restricciones generales y los dos de solo cotas). */
-fun conCotas(m: MetodoId): Boolean = conRestricciones(m) || m == MetodoId.OPT_LBFGSB || m == MetodoId.OPT_REGION_CONFIANZA || m == MetodoId.OPT_MULTINICIO
+fun conCotas(m: MetodoId): Boolean = conRestricciones(m) || m == MetodoId.OPT_LBFGSB || m == MetodoId.OPT_REGION_CONFIANZA || enCaja(m)
 
 /** ¿Es un método de UNA variable en un intervalo [a, b]? */
 fun esUnaVariable(m: MetodoId): Boolean = m == MetodoId.OPT_SECCION_AUREA || m == MetodoId.OPT_BRENT_1D
@@ -142,6 +152,7 @@ enum class EjemploOptimizacion(@StringRes val nombre: Int, val entrada: EntradaO
     CAJA(R.string.ot_ej_caja, EntradaOptimizacion(operacion = MetodoId.OPT_LBFGSB, funcion = "(x - 3)^2 + (y + 1)^2", punto = "1, 1", inferiores = "0, 0", superiores = "2, 2", maxIteraciones = "200")),
     DESIGUALDAD(R.string.ot_ej_desigualdad, EntradaOptimizacion(operacion = MetodoId.OPT_SQP, funcion = "(x - 1)^2 + (y - 2)^2", punto = "0, 0", restricciones = "x + y <= 2", inferiores = "0, 0", superiores = "inf, inf", maxIteraciones = "200")),
     INFACTIBLE(R.string.ot_ej_infactible, EntradaOptimizacion(operacion = MetodoId.OPT_SQP, funcion = "x^2 + y^2", punto = "0.3, 0.2", restricciones = "x + y >= 3; x + y <= 1", maxIteraciones = "200")),
+    RASTRIGIN(R.string.ot_ej_rastrigin, EntradaOptimizacion(operacion = MetodoId.OPT_EVOLUCION_DIFERENCIAL, funcion = "20 + x^2 - 10*cos(2*pi*x) + y^2 - 10*cos(2*pi*y)", inferiores = "-5.12, -5.12", superiores = "5.12, 5.12", semilla = "42")),
     HIMMELBLAU(R.string.ot_ej_himmelblau, EntradaOptimizacion(operacion = MetodoId.OPT_MULTINICIO, funcion = "(x^2 + y - 11)^2 + (x + y^2 - 7)^2", inferiores = "-5, -5", superiores = "5, 5", arranques = "30")),
     PARETO(R.string.ot_ej_pareto, EntradaOptimizacion(operacion = MetodoId.OPT_PARETO_EPSILON, funcion = "(x - 1)^2 + y^2", segundaFuncion = "(x + 1)^2 + y^2", punto = "0, 1", puntos = "11")),
     CLASIFICAR(R.string.ot_ej_clasificar, EntradaOptimizacion(operacion = MetodoId.OPT_CLASIFICAR, funcion = "x^2 - y^2", punto = "0, 0")),
@@ -209,6 +220,7 @@ internal class PlanOptimizacion(
             valor is ResultadoOptimizacion && f2d != null && valor.trayectoria.size >= 2 -> GraficosOpt.curvasConTrayectoria(f2d, valor.trayectoria, etiquetaX = etiquetaX, etiquetaY = etiquetaY)
             valor is ResultadoRestringido && f2d != null && valor.trayectoria.isNotEmpty() -> GraficosOpt.curvasConTrayectoria(f2d, valor.trayectoria, restricciones2d, etiquetaX = etiquetaX, etiquetaY = etiquetaY)
             valor is ResultadoMultinicio && f2d != null -> GraficosOpt.curvasConTrayectoria(f2d, emptyList(), marcas = valor.minimos.map { it.x }, etiquetaX = etiquetaX, etiquetaY = etiquetaY)
+            valor is ResultadoGlobal -> GraficosOpt.serie(DoubleArray(valor.historia.size) { it.toDouble() }, valor.historia, "generación", "mejor f")
             valor is FrenteDePareto -> GraficosOpt.frentePareto(valor.puntos.map { it.f1 to it.f2 })
             valor is ResultadoSensibilidad -> GraficosOpt.serie(DoubleArray(valor.puntos.size) { valor.puntos[it].p }, DoubleArray(valor.puntos.size) { valor.puntos[it].fx }, "p", "f*(p)")
             else -> null
@@ -235,6 +247,10 @@ internal class PlanOptimizacion(
         MetodoId.OPT_REGION_CONFIANZA -> RegionConfianza.minimizar(checkNotNull(restringido), x0, opcionesR(), ctx)
         MetodoId.OPT_COMPARAR_RESTRINGIDO -> CompararRestringida.de(checkNotNull(restringido), x0, opcionesR(), ctx)
         MetodoId.OPT_MULTINICIO -> checkNotNull(restringido).let { r -> Multinicio.minimizar(checkNotNull(multi), checkNotNull(r.inferior), checkNotNull(r.superior), OpcionesMultinicio(arranques, semilla, opciones), ctx) }
+        MetodoId.OPT_EVOLUCION_DIFERENCIAL, MetodoId.OPT_RECOCIDO, MetodoId.OPT_ENJAMBRE -> checkNotNull(restringido).let { r ->
+            val m = MetodoGlobal.entries.first { it.metodo == metodo }
+            Global.minimizar(checkNotNull(multi), checkNotNull(r.inferior), checkNotNull(r.superior), m, OpcionesGlobal(semilla), ctx)
+        }
         MetodoId.OPT_PARETO_PONDERADA -> Pareto.sumaPonderada(checkNotNull(multi), checkNotNull(segunda), x0, OpcionesPareto(puntos, opciones), ctx)
         MetodoId.OPT_PARETO_EPSILON -> Pareto.epsilonRestriccion(checkNotNull(multi), checkNotNull(segunda), x0, OpcionesPareto(puntos, opciones), ctx)
         MetodoId.OPT_CLASIFICAR -> restringido?.let { ClasificarEstacionario.conRestricciones(it, x0, ctx) } ?: ClasificarEstacionario.sinRestricciones(checkNotNull(multi), x0, ctx)
@@ -369,7 +385,7 @@ internal object InterpreteOptimizacion {
                 val f = FuncionEscalar { t -> funcion.evaluar(doubleArrayOf(t)) }
                 return PlanOptimizacion(e.operacion, null, f, DoubleArray(0), a, b, OpcionesOptimizacion(), ParametrosMinimo(tolRel = tolerancia, maxIter = maxIter)) to null
             }
-            val multinicio = e.operacion == MetodoId.OPT_MULTINICIO
+            val multinicio = enCaja(e.operacion)
             val x0 = if (multinicio) DoubleArray(variables.size) else {
                 val valores = e.punto.split(',').map { it.trim() }.filter { it.isNotEmpty() }
                 if (valores.isEmpty()) fallo(CampoOptimizacion.PUNTO, Motivo.Falta)
@@ -409,7 +425,7 @@ internal object InterpreteOptimizacion {
                 segunda = FuncionMultivariable { v -> f2.evaluar(v) }
             }
             val puntos = if (esPareto(e.operacion) || sensibilidad) entero(e.puntos, CampoOptimizacion.PUNTOS) else 21
-            val arranques = if (multinicio) entero(e.arranques, CampoOptimizacion.ARRANQUES) else 30
+            val arranques = if (e.operacion == MetodoId.OPT_MULTINICIO) entero(e.arranques, CampoOptimizacion.ARRANQUES) else 30
             val semilla = if (multinicio) {
                 if (e.semilla.isBlank()) fallo(CampoOptimizacion.SEMILLA, Motivo.Falta)
                 e.semilla.trim().toLongOrNull() ?: fallo(CampoOptimizacion.SEMILLA, Motivo.NoEsEntero)
@@ -484,7 +500,7 @@ class OptimizacionViewModel(private val sesion: SesionCalculo = SesionCalculo(),
         val inicio = System.nanoTime()
         _estado.update { it.copy(salida = SalidaOptimizacion.Nada, enCurso = true) }
         val escena = java.util.concurrent.atomic.AtomicReference<PlotScene?>(null)
-        val largo = plan.metodo == MetodoId.OPT_MULTINICIO
+        val largo = enCaja(plan.metodo)
         val flujo = ejecutor.lanzar(Trabajo<ConSalidas> { ctx -> plan.ejecutarConEscena(ctx) { escena.set(it) } }, sesion.limites, largo = largo)
         observador?.cancel()
         observador = viewModelScope.launch {

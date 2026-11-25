@@ -317,6 +317,7 @@ internal class Evaluador(
             }
             return llamarUsuario(f, n.args.map { evaluar(it) }, n.pos)
         }
+        contexto.programa(nombre)?.let { p -> return Programas.llamar(p, n.args.map { evaluar(it) }, contexto, ctx, n.pos, 0) } // fase 27J
         n.indiceLigado()?.let { k ->
             return when {
                 nombre == "map" || nombre == "filter" -> mapear(n, k) // fase 25A

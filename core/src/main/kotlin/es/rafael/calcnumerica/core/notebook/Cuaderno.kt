@@ -18,8 +18,10 @@ import es.rafael.calcnumerica.core.expr.SentenciaAsignacion
 import es.rafael.calcnumerica.core.expr.SentenciaExpresion
 import es.rafael.calcnumerica.core.expr.SentenciaFuncion
 import es.rafael.calcnumerica.core.expr.referencias
+import es.rafael.calcnumerica.core.plot.PlotScene
 
-enum class TipoCelda { EXPRESION, NOTA }
+/** Fase 27I: GRAFICA («f(x); g(x); [a, b]») y METODO («r = raiz(f(x), a, b)», «integral(…)», «minimo(…)», «derivada(f(x), x0)»). */
+enum class TipoCelda { EXPRESION, NOTA, GRAFICA, METODO }
 
 /** Una celda tal como la escribe el usuario. [id] es estable mientras la celda exista (no depende de su posición). */
 data class CeldaFuente(val id: Long, val tipo: TipoCelda, val texto: String)
@@ -39,6 +41,12 @@ sealed interface EstadoCelda {
     data class Funcion(val firma: String) : EstadoCelda
 
     data class Fallida(val error: ErrorNumerico) : EstadoCelda
+
+    /** Fase 27I: una gráfica de las expresiones en x sobre su ventana. */
+    data class Grafica(val escena: PlotScene, val expresiones: List<String>) : EstadoCelda
+
+    /** Fase 27I: el resultado de un método; [nombre] si la celda lo guarda (`r = raiz(…)`); [errorEstimado] si el método lo da. */
+    data class Metodo(val valor: Double, val nombre: String?, val metodo: String, val errorEstimado: Double?) : EstadoCelda
 }
 
 /**
@@ -70,6 +78,9 @@ class Cuaderno {
         val errorPropio: ErrorNumerico?,
         val esFuncion: Boolean,
         val firma: String?,
+        /** Fase 27I: las partes ya separadas de una celda de gráfica (expresiones y ventana) o de método (método y argumentos). */
+        val partes: List<String> = emptyList(),
+        val metodo: String? = null,
     )
 
     private var contexto = Contexto()
@@ -190,6 +201,24 @@ class Cuaderno {
             if (estados[analisis[d].celda.id] is EstadoCelda.Fallida) return fallo("usa «$r», cuya celda tiene un error")
         }
         val interno = ContextoLimitado(limitesCelda, cancelado = { estaCancelado(ctx) })
+        if (a.celda.tipo == TipoCelda.GRAFICA) return CeldasEspeciales.grafica(a.partes, contexto, interno).let { r ->
+            when (r) { is CeldasEspeciales.Salida.Error -> { if (r.error == ErrorNumerico.Cancelado) ctx.punto(); EstadoCelda.Fallida(r.error) }; is CeldasEspeciales.Salida.Escena -> EstadoCelda.Grafica(r.escena, r.expresiones); else -> error("") }
+        }
+        if (a.celda.tipo == TipoCelda.METODO) return when (val r = CeldasEspeciales.metodo(checkNotNull(a.metodo), a.partes, contexto, interno)) {
+            is CeldasEspeciales.Salida.Error -> {
+                if (r.error == ErrorNumerico.Cancelado) ctx.punto()
+                if (a.define != null) descartar(a.define)
+                EstadoCelda.Fallida(r.error)
+            }
+            is CeldasEspeciales.Salida.Numero -> {
+                if (a.define != null) {
+                    contexto.guardarVariable(a.define, Contexto.Constante(Valor.Escalar(r.valor)))
+                    registrados.add(a.define)
+                }
+                EstadoCelda.Metodo(r.valor, a.define, a.metodo, r.errorEstimado)
+            }
+            else -> error("")
+        }
         return when (val r = Interprete(contexto).ejecutar(a.celda.texto, interno, enSesion = false)) {
             is Resultado.Exito -> when {
                 a.esFuncion -> {
@@ -225,6 +254,20 @@ class Cuaderno {
     private fun analizar(c: CeldaFuente): Analisis {
         fun error(e: ErrorNumerico) = Analisis(c, null, emptySet(), e, false, null)
         if (c.tipo == TipoCelda.NOTA || c.texto.isBlank()) return Analisis(c, null, emptySet(), null, false, null)
+        if (c.tipo == TipoCelda.GRAFICA) return when (val g = CeldasEspeciales.analizarGrafica(c.texto)) {
+            is CeldasEspeciales.Analizada.Error -> error(g.error)
+            is CeldasEspeciales.Analizada.Ok -> Analisis(c, null, g.referencias, null, false, null, g.partes)
+        }
+        if (c.tipo == TipoCelda.METODO) return when (val m = CeldasEspeciales.analizarMetodo(c.texto)) {
+            is CeldasEspeciales.Analizada.Error -> error(m.error)
+            is CeldasEspeciales.Analizada.Ok -> {
+                m.nombre?.let { n ->
+                    contexto.motivoNombreInvalido(n)?.let { return error(ErrorNumerico.ExpresionInvalida(0, it)) }
+                    if (n in nombresBase) return error(ErrorNumerico.ExpresionInvalida(0, "«$n» ya es un nombre del proyecto: en el cuaderno use otro"))
+                }
+                Analisis(c, m.nombre, m.referencias, null, false, null, m.partes, m.metodo)
+            }
+        }
         val sentencias = when (val p = Parser.parsear(c.texto)) {
             is Parseo.Error -> return error(p.error)
             is Parseo.Ok -> p.sentencias

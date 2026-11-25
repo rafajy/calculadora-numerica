@@ -90,4 +90,31 @@ class TresDViewModelTest {
         // «z = …» delante se acepta
         assertIs<Superficie3D>(valor(vm.resolver(e.copy(funcion = "z = x*y"))))
     }
+
+    @Test
+    fun `los tipos de la fase 27G`() = runBlocking<Unit> {
+        val vm = TresDViewModel(es.rafael.calcnumerica.nativa.sesion.SesionCalculo())
+        for (ej in EjemploTresD.entries.filter { it.tipo != TipoTresD.SUPERFICIE && it.tipo != TipoTresD.CURVA }) {
+            vm.ejemplo(ej)
+            vm.calcular()
+            val t = kotlinx.coroutines.withTimeout(60_000) { vm.estado.first { !it.enCurso && it.salida is SalidaTresD.Terminada }.salida } as SalidaTresD.Terminada
+            val r = t.resultado as? es.rafael.calcnumerica.core.common.Resultado.Exito ?: error("${ej.name}: ${t.resultado}")
+            kotlin.test.assertEquals(ej.tipo.metodo, t.metodo, ej.name)
+            val v = r.valor
+            kotlin.test.assertTrue(v is es.rafael.calcnumerica.core.plot.Malla3D || v is es.rafael.calcnumerica.core.plot.Flechas3D, ej.name)
+        }
+        // el toro de 60 divisiones: área cerca de 4π²·2·0,5
+        vm.ejemplo(EjemploTresD.TORO)
+        vm.calcular()
+        val t = kotlinx.coroutines.withTimeout(60_000) { vm.estado.first { !it.enCurso && it.salida is SalidaTresD.Terminada }.salida } as SalidaTresD.Terminada
+        val m = (t.resultado as es.rafael.calcnumerica.core.common.Resultado.Exito).valor as es.rafael.calcnumerica.core.plot.Malla3D
+        kotlin.test.assertEquals(4 * Math.PI * Math.PI, m.area(), 0.01 * 4 * Math.PI * Math.PI)
+        // errores
+        vm.cambiar(vm.estado.value.entrada.copy(tipo = TipoTresD.IMPLICITA, funcion = "x^2 + y^2 + z^2 - 1", malla = "100"))
+        vm.calcular()
+        kotlin.test.assertEquals(CampoTresD.MALLA, (vm.estado.value.salida as SalidaTresD.ErrorEntrada).campo)
+        vm.cambiar(vm.estado.value.entrada.copy(tipo = TipoTresD.PARAMETRICA, u0 = "1", u1 = "0", malla = "20"))
+        vm.calcular()
+        kotlin.test.assertEquals(CampoTresD.U1, (vm.estado.value.salida as SalidaTresD.ErrorEntrada).campo)
+    }
 }

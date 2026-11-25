@@ -104,7 +104,7 @@ class AlmacenRoom(private val db: AppDatabase, private val reloj: () -> Long = S
     }
 
     override suspend fun cargarCuaderno(proyecto: Long): List<CeldaGuardada> = db.cuaderno().todas(proyecto).map {
-        CeldaGuardada(if (it.tipo == TipoCelda.NOTA.name) TipoCelda.NOTA else TipoCelda.EXPRESION, it.texto)
+        CeldaGuardada(TipoCelda.entries.firstOrNull { t -> t.name == it.tipo } ?: TipoCelda.EXPRESION, it.texto) // fase 27I: también GRAFICA y METODO
     }
 
     override suspend fun guardarCuaderno(proyecto: Long, celdas: List<CeldaGuardada>) {

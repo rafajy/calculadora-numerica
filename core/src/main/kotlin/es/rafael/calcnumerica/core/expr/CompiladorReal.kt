@@ -314,6 +314,11 @@ private class Compilador(private val contexto: Contexto, private val modo: ModoA
         val nombre = n.nombre
         if (nombre in locales) return producto(identificador(Identificador(n.pos, nombre), locales), n, locales)
         contexto.funcion(nombre)?.let { return usuario(it, n, locales) }
+        contexto.programa(nombre)?.let { p -> // fase 27J: el programa se ejecuta en cada evaluación; un fallo es NaN
+            if (n.args.size != p.parametros.size) falla(n.pos, "${p.nombre} espera ${p.parametros.size} argumentos, pero recibió ${n.args.size}")
+            val args = n.args.map { compilar(it, locales) }.toTypedArray()
+            return NodoReal { x -> Programas.llamarReal(p, DoubleArray(args.size) { args[it].ev(x) }, contexto) }
+        }
         if (nombre == "map" || nombre == "filter") falla(n.pos, "«$nombre» da un vector: no puede ser parte de una función real") // fase 25A
         n.indiceLigado()?.let { k -> return if (nombre in FuncionesMetodos.NOMBRES) metodo(n, k, locales) else sumatorio(n, k, locales) }
         if (FuncionesMetodos.admite(nombre, n.args.size)) falla(n.args[1].pos, FuncionesMetodos.errorNombre(nombre))

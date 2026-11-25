@@ -76,7 +76,7 @@ class CuadernoDisenoTest {
                 val donde = "${w}x$h, editando $editando"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
-                val etiquetas = mutableListOf("cu_estado", "cu_celda_1", "cu_celda_2", "cu_resultado_3", "cu_error_4", "cu_resultado_5", "cu_texto_6", "cu_menu_2", "cu_anadir_expresion", "cu_anadir_nota", "cu_recalcular_todo")
+                val etiquetas = mutableListOf("cu_estado", "cu_celda_1", "cu_celda_2", "cu_resultado_3", "cu_error_4", "cu_resultado_5", "cu_texto_6", "cu_menu_2", "cu_anadir_expresion", "cu_anadir_nota", "cu_anadir_grafica", "cu_anadir_metodo", "cu_recalcular_todo", "cu_pdf")
                 etiquetas += if (editando != null) listOf("cu_editor", "cu_aplicar", "cu_descartar", "cu_cancelar") else listOf("cu_resultado_2", "cu_texto_2")
                 for (tag in etiquetas) {
                     regla.onNodeWithTag("cu_lista").performScrollToNode(hasTestTag(tag))

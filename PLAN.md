@@ -4195,6 +4195,278 @@ Nueve subfases en el orden del fichero. Son unas 43–53 h de programación, má
 4. Botón «¿Qué número es?» bajo el resultado real de la calculadora (modo Simple).
 5. «Copiar ▾» (como LaTeX o como Markdown) en todas las tarjetas de resultado, con coma decimal `{,}` en LaTeX.
 
+## Fase 27 · Bloque G: simbólico avanzado y herramientas (PM13, PM14, PM15, PM16, PM17, PM18, PH07, PH08, PH09, PH10)
+Diez subfases en el orden del fichero (la fase 26, bloque F, queda para más tarde, a petición tuya). **Ninguno de los diez módulos depende del bloque F**: dependen de T1, M01 y M02 (fase 22), T4 (23G), T7 (24), PM05 (25B) y PM13/PM14, que son de este bloque; así que de la 26 no hace falta adelantar nada. Son unas 58–74 h de programación (PM13 se reduce: buena parte ya existe), más la verificación desde cero (unos 140 minutos con los dos emuladores).
+
+**Sin paquetes nuevos de `:core`:** PM13–PM15 van en `symbolic`, PM16 en `quad`, PM17 en `stats`, PM18 en `opt`, PH07 y PH08 en `plot`, PH09 en `notebook` y PH10 en `expr`.
+
+**Lo que ya existe** (instrucción 7 del fichero):
+- `symbolic/Polinomio` (22B): polinomios exactos sobre ℚ, división, MCD de Euclides, libre de cuadrados (Yun) y factores lineales por raíces racionales. PM13 añade los factores cuadráticos (y el producto de dos cuadráticos), las fracciones simples, las raíces exactas hasta grado 2 y su pantalla.
+- Derivación simbólica (M01, 22C), simplificación (M02, 22B) y equivalencia por evaluación (T1): PM14 añade la integración con verificación obligatoria.
+- Módulo EDO, raíces de polinomios (17B) y «Comparar con el valor exacto» (19B): PM15 añade la solución exacta.
+- Gauss-Legendre de 5 puntos, LU y valores propios: PM16 añade Gauss-Legendre de n puntos y Nyström.
+- SVD (6B), Delaunay (23G), 3D (12B), `Rng`: PM17 añade PCA, k-medias, interpolación dispersa y regresión en dos variables.
+- Multinicio (8C), QP y NNLS internos (8B), símplex (19J): PM18 añade las metaheurísticas, el húngaro, el transporte y expone QP y NNLS.
+- Proyección 3D, pintor y mallas (12B), cálculo vectorial (25B): PH07 añade superficies paramétricas, de revolución e implícitas, flechas 3D y la 3D en el PDF.
+- Gráficos 2D (5A), región factible (19J), estadística descriptiva (17C), reproductor (24): PH08 añade inecuaciones, diagramas de caja y dispersión y la animación de un parámetro.
+- Cuaderno reactivo (13A) y maquetador PDF (13C): PH09 añade celdas de gráfica y de método y el PDF del cuaderno.
+- Intérprete con cancelación y límites: PH10 añade funciones de varias líneas.
+
+### [x] 27A · PM13 · Álgebra exacta de polinomios y fracciones racionales (4-5 h) — hecha el 2026-11-20
+- **Núcleo** (`symbolic/AlgebraPolinomios.kt`): factorización sobre ℚ con factores cuadráticos (también un cuártico producto de dos cuadráticos, por coeficientes indeterminados con raíces racionales), mcd y mcm, fracciones simples de P/Q (con factores lineales y cuadráticos repetidos), raíces exactas hasta grado 2 (con radicales), comparación con las raíces numéricas de la 17B.
+- **Pruebas:** x⁴ − 1 = (x − 1)(x + 1)(x² + 1); 1/(x² − 1) = ½/(x − 1) − ½/(x + 1); mcd(x² − 1, x² − 2x + 1) = x − 1; x² − 2 irreducible sobre ℚ; recomponer la factorización y las fracciones simples devuelve el original exacto.
+- **APK:** módulo «Álgebra de polinomios» (Intermedio).
+
+
+**Resultado de la 27A**
+- `symbolic/AlgebraPolinomios.kt`: factorización sobre ℚ que completa la de la 22B. Los factores sin raíces racionales se parten probando los productos de grupos de raíces numéricas conjugadas (17B), con los coeficientes redondeados a racionales por fracciones continuas; un candidato solo se acepta si divide EXACTAMENTE (así nunca hay un factor falso). Más mcd, mcm y Euclides extendido (Bézout), fracciones simples (Bézout entre los factores y desarrollo en potencias de cada factor), raíces exactas de los factores de grado 1 y 2 (racionales, con radicales simplificados y complejas) comparadas con las numéricas, y lectura de una fracción racional escrita en el lenguaje.
+- Validación: x⁴ − 1 = (x − 1)(x + 1)(x² + 1); (x² + 1)(x² + 2); (x³ − 2)(x² + x + 1)(x − 1)²·3; x² − 2 y x⁴ + 1 irreducibles; mcd(x² − 1, x² − 2x + 1) = x − 1 con Bézout; 1/(x² − 1) = ½/(x − 1) − ½/(x + 1); x³/(x² − 1) con parte entera; recomponer da siempre el original exacto.
+- Módulo «Álgebra de polinomios» (Intermedio): factorizar, fracciones simples, mcd y mcm, raíces exactas; las formas expandida, factorizada y en fracciones simples se muestran escritas.
+- Verificado: verificación completa desde cero el 2026-11-20 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2599 pruebas en `:core` y 668 en `:app`, todas en verde; lint «No issues found»; en dispositivo 506 de 506 en API 37 y 506 en API 24 (4 omitidas por exigir API ≥ 26, las de píxeles de siempre); flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 12,0 s en API 24)
+
+**Decisiones de la 27A**
+1. Una prueba mía (no del fichero) esperaba tres términos en las fracciones simples de (x³ + 2)/((x − 1)²(x² + 1)), y era incorrecta: el término en 1/(x − 1) vale 0 (a mano: x = 1 da B = 3/2, y x³, x = 0 y x = −1 dan A = 0, C = 1, D = 1/2). La prueba exige ahora los dos términos (3/2)/(x − 1)² y (x + 1/2)/(x² + 1).
+2. Los factores de grado > 12 no se intentan partir (se avisa). Las raíces de un factor irreducible de grado ≥ 3 se dan solo en forma numérica (los radicales de grado 3 y 4, opcionales en el fichero, no se han hecho).
+
+### [x] 27B · PM14 · Integración simbólica con verificación (10-13 h) — hecha el 2026-11-20
+- **Núcleo** (`symbolic/Integrar.kt`): tabla de inmediatas, linealidad, sustitución cuando g′(x) aparece como factor, partes (LIATE) con profundidad limitada, racionales por fracciones simples (27A), potencias de seno y coseno. **Solo se da una primitiva si su derivada (M01) es equivalente al integrando (M02 + evaluación)**; si no, «no encontrada». Integral definida por Barrow contrastada con Gauss-Kronrod.
+- **Pruebas:** ∫x·eˣ = (x − 1)eˣ; ∫1/(1 + x²) = atan x; ∫sin²x = x/2 − sin(2x)/4; ∫e^(x²) → «no encontrada»; Barrow = 4B a 1e-12.
+- **APK:** operación «Primitiva» en el módulo de derivación simbólica (o módulo propio), con los pasos.
+
+
+**Resultado de la 27B**
+- `symbolic/Integrar.kt`: linealidad y constantes; funciones racionales por las fracciones simples de la 27A (ln|x − r|, potencias negativas y, con cuadráticos irreducibles, ln y atan); tabla de inmediatas con argumento lineal a·x + b (potencias, exponenciales de cualquier base, trigonométricas, hiperbólicas, 1/cos², asin); potencias de seno y coseno (pares por el ángulo doble, impares por sin² = 1 − cos²); sustitución u = g(x) cuando f/g′ solo depende de x a través de g (hasta 30 candidatos); partes con u elegida por LIATE y profundidad 3. **Toda primitiva se verifica**: su derivada simbólica (22C) debe ser equivalente al integrando (T1); si no, «no encontrada». Integral definida por Barrow (con la primitiva definida en todo el intervalo) contrastada con Gauss-Kronrod.
+- Validación: ∫x·eˣ = (x − 1)eˣ; ∫1/(1 + x²) = atan x; ∫sin²x = x/2 − sin(2x)/4; e^(x²), sin(x)/x, eˣ/x, √(1 + x³) y sin(x²) → «no encontrada»; 20 primitivas más (sustitución, partes, racionales, potencias impares); Barrow = Gauss-Kronrod a 1e-12 (también con límites de 1e-8 a 1e8); 1/x en [−1, 1] → no se aplica Barrow.
+- Módulo «Primitivas» (Avanzado): la primitiva con «+ C», los pasos, la integral definida, «Guardar como función» y la gráfica de f y F.
+- Verificado: verificación completa desde cero el 2026-11-20 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2599 pruebas en `:core` y 668 en `:app`, todas en verde; lint «No issues found»; en dispositivo 506 de 506 en API 37 y 506 en API 24 (4 omitidas por exigir API ≥ 26, las de píxeles de siempre); flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 12,0 s en API 24)
+
+**Decisiones de la 27B**
+1. Módulo propio «Primitivas» (en lugar de una operación dentro de Derivadas): tiene campos y gráfica distintos.
+2. ∫1/x = ln|x| salvo que se marque «x > 0» (entonces ln x). Los cuadráticos irreducibles repetidos ((x² + 1)²) y los factores irreducibles de grado ≥ 3 no se integran todavía («no encontrada»).
+
+### [x] 27C · PM15 · EDO con solución exacta (6-7 h) — hecha el 2026-11-20
+- **Núcleo** (`symbolic/EdoExacta.kt`): lineales de coeficientes constantes (polinomio característico con raíces múltiples y complejas), coeficientes indeterminados (forzamiento polinómico, exponencial y trigonométrico), separables y lineales de primer orden (factor integrante con 27B), condiciones iniciales; la solución se comprueba sustituyéndola en la EDO (M01).
+- **Pruebas:** y″ + y = 0, y(0) = 1, y′(0) = 0 → cos t; y″ − 3y′ + 2y = 0 → c₁eᵗ + c₂e²ᵗ; y′ = −2ty → Ce^(−t²); la solución satisface la EDO.
+- **APK:** operación en el módulo EDO: solución general y particular escritas, superpuestas a la numérica, y «Comparar con el valor exacto» automático.
+
+
+**Resultado de la 27C**
+- `symbolic/EdoExacta.kt`: EDO lineales hasta orden 6. Con coeficientes constantes, el polinomio característico se factoriza sobre ℚ (27A): raíces múltiples tʲ·e^(rt), pares reales irracionales α ± √d y pares complejos e^(αt)·{cos βt, sin βt}. La solución particular sale por coeficientes indeterminados para sumas de P(t)·e^(at)·{1, cos bt, sin bt}: con λ = a + ib de multiplicidad s, u = tˢ·R(t) cumple Σ p⁽ᵏ⁾(λ)/k!·u⁽ᵏ⁾ = F, un sistema triangular en racionales gaussianos exactos, así que las resonancias quedan cubiertas. Las de primer orden con coeficientes variables van por factor integrante, con las primitivas verificadas de la 27B (si aparecen logaritmos de t, se supone t > 0 con aviso). Las constantes se fijan con las condiciones iniciales (Gauss sobre el árbol simbólico). **Comprobación:** la solución general se sustituye en la ecuación (derivación simbólica y equivalencia) y la particular en las condiciones.
+- Validación:
+  - y″ + y = 0, y(0) = 1, y′(0) = 0 → cos t; y″ − 3y′ + 2y = 0 → {eᵗ, e²ᵗ}; y′ = −2ty → e^(−t²);
+  - raíz doble (1 + t)e^(−t); e^(−t) sin 2t; y‴ − y = 0;
+  - forzamientos t, e^(2t), cos t (resonante, t·sin t/2), t² + sin 2t, eᵗ con raíz doble (t²eᵗ/2);
+  - factor integrante y′ + y = t, y′ = cos(t)·y, y′ + y/t = 1;
+  - no lineal, Airy, forzamiento tan t y condiciones que faltan → fallo tipado.
+- Módulo «EDO exactas» (Avanzado): solución general con C1, C2…, solución con las condiciones, soluciones fundamentales, método usado, gráfica y «Guardar como función».
+- Verificado: verificación completa desde cero el 2026-11-20 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2599 pruebas en `:core` y 668 en `:app`, todas en verde; lint «No issues found»; en dispositivo 506 de 506 en API 37 y 506 en API 24 (4 omitidas por exigir API ≥ 26, las de píxeles de siempre); flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 12,0 s en API 24)
+
+**Decisiones de la 27C**
+1. Módulo propio («EDO exactas»), no una operación del módulo EDO numérico: los campos son otros (una sola ecuación, condiciones opcionales) y el resultado es simbólico.
+2. No se resuelven exactamente:
+   - las de orden ≥ 2 con coeficientes variables (Airy, Bessel, Cauchy-Euler);
+   - los polinomios característicos con un factor irreducible de grado ≥ 3 sobre ℚ;
+   - los forzamientos fuera de la familia P·e^(at)·{cos, sin} (no hay variación de parámetros).
+   En esos casos se responde «no se resuelve exactamente» con el motivo. Los datos decimales se convierten a racionales exactos.
+
+### [x] 27D · PM16 · Ecuaciones integrales de Fredholm y Volterra (4-5 h) — hecha el 2026-11-20
+- **Núcleo** (`quad/EcuacionesIntegrales.kt`): Gauss-Legendre de n puntos (Newton sobre Pₙ), Nyström para Fredholm de 2.ª especie con interpolación natural, Volterra por trapecio en marcha, valores propios del núcleo; error por refinamiento.
+- **Pruebas:** u = x + ∫₀¹ x·t·u dt → 3x/2; u = 1 + ∫₀ˣ u dt → eˣ; convergencia exponencial con núcleos suaves.
+- **APK:** módulo «Ecuaciones integrales» (Avanzado), u(x) guardable como función.
+
+
+**Resultado de la 27D**
+- `quad/EcuacionesIntegrales.kt`:
+  - Gauss-Legendre de n puntos (Newton sobre Pₙ, exacta hasta grado 2n − 1).
+  - **Fredholm** de 2.ª especie por **Nyström**: (I − λKW)u = f, con la interpolación natural fuera de los nodos. n se duplica desde 8 hasta que dos interpolantes coinciden en 41 puntos.
+  - **Volterra** de 2.ª especie por **trapecio en marcha** con N, 2N y 4N pasos y extrapolación de Richardson. El error suma la diferencia entre dos extrapolaciones y el error de interpolación del spline.
+  - **Valores característicos** λ = 1/μ: Jacobi sobre W^½KW^½ si el núcleo es simétrico; si no, Schur real sobre KW. El error estimado sale del orden observado en tres mallas.
+  - **Comprobación:** u se sustituye en la ecuación en 7 puntos, con la integral calculada por Gauss-Kronrod global.
+- Validación:
+  - u = x + ∫₀¹x·t·u → 3x/2 a 1e-14; u = 1 + ∫₀ˣu → eˣ a 1e-8 (error real ≤ 3 × el estimado).
+  - u = sin x − ∫₀ˣ(x − t)u → (sin x + x cos x)/2.
+  - Núcleo eˣᵗ: el error baja de 1e-3 a 1e-12 entre 2 y 8 nodos (convergencia exponencial).
+  - Núcleo de Green min(x,t)(1 − max(x,t)) → (kπ)², con un error estimado que cubre el real; x·t → un único valor característico, 3.
+  - Escala 1e-8 y 1e8. Fallos tipados: λ = 3 con x·t (sin unicidad), núcleo singular 1/(x − t), intervalo invertido.
+- Módulo «Ecuaciones integrales» (Avanzado): Fredholm, Volterra y valores del núcleo; gráfica de u y tabla. u(x) se guarda como función tabulada spline que se puede llamar en la calculadora.
+- Verificado: verificación completa desde cero el 2026-11-20 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2599 pruebas en `:core` y 668 en `:app`, todas en verde; lint «No issues found»; en dispositivo 506 de 506 en API 37 y 506 en API 24 (4 omitidas por exigir API ≥ 26, las de píxeles de siempre); flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 12,0 s en API 24)
+
+**Decisiones de la 27D**
+1. Los núcleos singulares (1/|x − t|^α, log) no se tratan: Nyström con Gauss falla con «no definida» y no da un número. Los núcleos con una arista en x = t convergen solo de forma algebraica: valores característicos con unos 4 dígitos con 256 nodos, y el error estimado lo dice.
+2. u(x) se guarda como función tabulada (spline en 201 puntos para Fredholm, malla de 2N para Volterra), no como expresión: la interpolación de Nyström con 16–512 términos sería una expresión enorme.
+
+### [x] 27E · PM17 · Análisis multivariante y datos en el plano (6-7 h) — hecha el 2026-11-20
+- **Núcleo** (`stats/Multivariante.kt`): PCA por SVD de los datos centrados (y estandarizados), k-medias con k-means++ y semilla, interpolación lineal sobre Delaunay, funciones de base radial thin-plate, regresión polinómica en dos variables.
+- **Pruebas:** datos sobre una recta: una componente con el 100 %; tres grupos separados recuperados con sus centros; RBF interpola los nodos; Delaunay lineal exacta en planos.
+- **APK:** módulo «Multivariante» (Avanzado): varianza explicada, biplot, grupos coloreados y la superficie interpolada en 3D.
+
+
+**Resultado de la 27E**
+- `stats/Multivariante.kt`:
+  - **PCA** por la SVD de Jacobi (6B) de los datos centrados, con estandarización opcional. Da varianzas, proporción, acumulada, componentes y puntuaciones. Comprobación: la reconstrucción U·Σ·Vᵀ y la suma de varianzas.
+  - **k-medias** de Lloyd con inicio **k-means++** y 10 arranques con semilla; un grupo vacío se recoloca en el dato más lejano.
+  - **Delaunay** por Bowyer-Watson en coordenadas normalizadas, con interpolación baricéntrica. Comprobación: la propiedad de círculos vacíos. Fuera de la envolvente convexa no se extrapola.
+  - **Placa delgada** (r² ln r con parte lineal; sistema de n + 3).
+  - **Regresión z(x, y)** de grado 1 a 6 sobre la regresión múltiple de la 21J. Comprobación propia: residuos ortogonales a los términos.
+- Validación:
+  - datos sobre una recta → CP1 con el 100 % y la dirección (1, 2, −1)/√6;
+  - PCA estandarizado: las varianzas suman p e es invariante si una columna se multiplica por 1e8;
+  - tres grupos separados → sus centros a 0,3, cada grupo entero y reproducible con la semilla;
+  - Delaunay exacta en un plano y con círculos vacíos;
+  - la placa delgada interpola los 40 nodos a 1e-9 y reproduce planos;
+  - la regresión de grado 2 es exacta en una cuadrática y escala bien con z·1e8.
+- Módulo «Multivariante» (Avanzado):
+  - datos en filas (cada valor puede ser una expresión; «#» empieza un comentario);
+  - varianza explicada y **biplot** (puntuaciones y flechas de las variables);
+  - **grupos coloreados** con sus centros;
+  - **superficie interpolada en 3D** (gira y se acerca como en Gráficos 3D), con la fórmula o R² y la malla guardable.
+- Verificado: verificación completa desde cero el 2026-11-20 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2599 pruebas en `:core` y 668 en `:app`, todas en verde; lint «No issues found»; en dispositivo 506 de 506 en API 37 y 506 en API 24 (4 omitidas por exigir API ≥ 26, las de píxeles de siempre); flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 12,0 s en API 24)
+
+**Decisiones de la 27E**
+1. k-medias trabaja en las unidades de los datos (sin estandarizar): con columnas de escalas muy distintas, manda la mayor. El aviso del resultado lo dice.
+2. Límite de 3000 puntos en el plano: Delaunay es O(n²) en esta versión y la placa delgada resuelve un sistema denso. Los datos se escriben en el propio módulo; aún no se cargan desde una variable o un CSV.
+
+### [x] 27F · PM18 · Optimización global y combinatoria (5-6 h) — hecha el 2026-11-20
+- **Núcleo** (`opt/Global.kt`, `opt/Asignacion.kt`): evolución diferencial, recocido simulado y enjambre de partículas (semilla; «mejor encontrado»), algoritmo húngaro, transporte (sobre el símplex de la 19J), QP y NNLS expuestos con sus KKT.
+- **Pruebas:** Rastrigin 2D → 0 en el origen con semilla fija (sin afirmar que es global); un húngaro 4×4 conocido; transporte equilibrado = 19J; NNLS con sus KKT.
+- **APK:** operaciones nuevas en Optimización con la historia de convergencia, la asignación y el plan de transporte.
+
+
+**Resultado de la 27F**
+- `opt/Global.kt`: **evolución diferencial** (DE/rand/1/bin), **recocido simulado** (propuesta gaussiana que se estrecha con √T, enfriamiento geométrico) y **enjambre de partículas** (constricción de Clerc y Kennedy). Los tres trabajan en una caja, con semilla, y terminan con un **pulido local** por patrones (Hooke y Jeeves). Dan la historia del mejor valor y siempre el aviso «no se garantiza que sea el mínimo global». Comprobación: ningún vecino a ±1e-6 de la caja mejora f.
+- `opt/Asignacion.kt`:
+  - **húngaro** O(n³) con potenciales (también rectangular y maximizando); el certificado dual es u + v ≤ c, con igualdad en la asignación;
+  - **transporte** como programa lineal sobre el símplex de la 19J (equilibrado o con sobrante en origen);
+  - **QP** (el subproblema de la 8B) y **NNLS** (Lawson y Hanson) expuestos, con sus KKT comprobadas aparte (multiplicadores por mínimos cuadrados sobre las activas).
+- Validación:
+  - Rastrigin 2D → f < 1e-10 en el origen con los tres métodos (semilla 42), con historia monótona y resultado reproducible;
+  - escala f·1e8;
+  - el 4×4 clásico → 140 con la asignación (3, 2, 1, 4), maximizar rectangular, y 20 aleatorias iguales a la fuerza bruta;
+  - Powerco → 1020;
+  - NNLS (1,5; 0) con multiplicador 1,5;
+  - QP con igualdad (½, ½) y con desigualdades (½; 3/2) con multiplicador 1;
+  - fallos tipados: infactibles, G no definida positiva y oferta insuficiente.
+- App:
+  - los tres globales son operaciones nuevas de **Optimización** (caja y semilla, sin punto inicial; gráfica de la historia; ejemplo Rastrigin);
+  - módulo nuevo **«Asignación y transporte»** (Avanzado) con húngaro, transporte, QP y NNLS: la asignación fila → columna, el plan de envíos, x con sus multiplicadores y la tarjeta con el certificado.
+- Verificado: verificación completa desde cero el 2026-11-20 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2599 pruebas en `:core` y 668 en `:app`, todas en verde; lint «No issues found»; en dispositivo 506 de 506 en API 37 y 506 en API 24 (4 omitidas por exigir API ≥ 26, las de píxeles de siempre); flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 12,0 s en API 24)
+
+**Decisiones de la 27F**
+1. El húngaro, el transporte, el QP y el NNLS van en un módulo propio y no dentro de Optimización: se escriben con matrices y vectores, no con una función f, y el formulario de Optimización ya tiene 24 operaciones.
+2. Los globales gastan como mucho 30 000 evaluaciones más 4000 del pulido; ese tope no se puede cambiar desde la pantalla, solo la semilla.
+
+### [x] 27G · PH07 · Gráficos 3D ampliados (6-7 h) — hecha el 2026-11-20
+- **Núcleo** (`plot/Superficies3D.kt`): superficies paramétricas r(u, v) (toro, Möbius), de revolución, implícitas F(x, y, z) = 0 por marching tetrahedra, campos vectoriales con flechas 3D; la escena 3D en el informe PDF (vectorial).
+- **Pruebas:** toro con área 4π²Rr y volumen 2π²Rr² (con la 25B); los vértices de la implícita cumplen |F| ≤ tolerancia de la celda; misma escena, mismo fotograma.
+- **APK:** tipos nuevos en «Gráficos 3D», exportación PNG y PDF.
+
+
+**Resultado de la 27G**
+- `plot/Superficies3D.kt`:
+  - **paramétricas** r(u, v), con huecos donde no está definida;
+  - **de revolución** de y = f(x) alrededor del eje x;
+  - **implícitas** F(x, y, z) = 0 por **marching tetrahedra**: 6 tetraedros por cubo, vértice por interpolación lineal en cada arista con cambio de signo, polos descartados con aviso y triángulos orientados hacia F creciente;
+  - **campos vectoriales** con flechas 3D (tallo y cuatro trazos de punta, color por el módulo).
+- `Malla3D` calcula su área y su volumen (teorema de la divergencia) y se dibuja con la misma escala en los tres ejes. Su fotograma reutiliza el renderizador de superficies (cada triángulo es una «celda» abc + acc).
+- `Superficies3D.comoEscena` convierte el fotograma 3D en primitivas 2D (triángulos, segmentos, textos) para el **informe PDF vectorial**.
+- Validación:
+  - toro R = 2, r = ½: área 4π²Rr y volumen 2π²Rr² a 1e-3 con 200×200; los mismos a 1e-9 con el área y el flujo de la 25B; convergencia de orden 2;
+  - banda de Möbius: área igual a la de la 25B;
+  - esfera por revolución: área 4π y volumen 4π/3;
+  - esfera implícita: todos los vértices con |F| ≤ h², volumen y área a un 2-3 %;
+  - el polo de 1/x − y no deja pared;
+  - campo de 125 flechas con su módulo máximo;
+  - misma escena y misma cámara dan el mismo fotograma.
+- App: «Gráficos 3D» tiene ahora 6 tipos (superficie, curva, paramétrica, revolución, implícita, campo) con 6 ejemplos nuevos (toro, Möbius, jarrón, esfera, giroide, remolino). Añade **«Exportar PNG»** (1600×1600, con el renderizador 3D) y la escena 3D en el **PDF** del informe, con la vista actual.
+- Verificado: verificación completa desde cero el 2026-11-20 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2599 pruebas en `:core` y 668 en `:app`, todas en verde; lint «No issues found»; en dispositivo 506 de 506 en API 37 y 506 en API 24 (4 omitidas por exigir API ≥ 26, las de píxeles de siempre); flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 12,0 s en API 24)
+
+**Decisiones de la 27G**
+1. Las superficies nuevas usan la misma escala en x, y, z (un toro se ve redondo); z = f(x, y) y las curvas siguen con la «caja cúbica» de la 12B (cada eje a [−1, 1] por separado).
+2. En el PDF la escena 3D va con la vista que haya en pantalla al pulsar «Informe PDF», sobre unos ejes 2D fijos en [−1,95; 1,95] que no tienen significado propio.
+3. Límites: 300 divisiones por parámetro, 64 cubos por eje en las implícitas y 16 flechas por eje.
+
+### [x] 27H · PH08 · Gráficas 2D: inecuaciones, estadísticas y animación (4-5 h) — hecha el 2026-11-20
+- **Núcleo** (`plot/Inecuaciones.kt`, `plot/GraficosEstadisticos.kt`): región {f(x, y) ≤ 0} y sistemas de inecuaciones con refinamiento en la frontera, diagrama de caja y de dispersión, animación de un parámetro con el reproductor de la 24.
+- **Pruebas:** la frontera sombreada coincide con la implícita f = 0; los cuartiles del diagrama de caja son los de la 17C.
+- **APK:** tipos «Inecuación» y «Datos» en Gráficos, botón ▶ en los deslizadores.
+
+
+**Resultado de la 27H**
+- `plot/Inecuaciones.kt`: región {gᵢ(x, y) ≤ 0 para todo i} por **árbol cuaternario** sobre una rejilla gruesa. Una celda que cumple en sus esquinas y su centro se sombrea entera, una que falla siempre en la misma inecuación se descarta, y el resto se subdivide en la frontera. La frontera se traza con marching squares (5A) en cada gᵢ = 0, conservando solo los trozos que cumplen las demás. Lee «a ≤ b», «a >= b», «<» y «>». Se dibuja con triángulos (vectorial en el PDF).
+- `plot/GraficosEstadisticos.kt`: **diagrama de caja** con los cuartiles de la 17C (tipo 7), bigotes de Tukey a 1,5·RIC y atípicos; **dispersión** con la recta de mínimos cuadrados (datos centrados) y r.
+- Validación:
+  - disco x² + y² ≤ 4: área 4π con error ≤ perímetro × lado mínimo (también al refinar), rectángulos dentro del disco salvo la diagonal mínima, frontera sobre la circunferencia a 1e-2;
+  - triángulo x, y ≥ 0, x + y ≤ 2: área 2, frontera recortada a las demás inecuaciones;
+  - región vacía detectada;
+  - cuartiles 3,25 / 5,5 / 7,75 iguales a los de la 17C, con el atípico 40;
+  - recta exacta y = 3 − 2x con r = −1, también con abscisas de 1e8.
+- App, módulo Gráficos:
+  - modo **«Inecuaciones»**: hasta 6 inecuaciones con parámetros, intervalo de dibujo y aviso si no hay región;
+  - modo **«Datos»**: una caja por serie, o la dispersión de la serie 2 frente a la 1 con su recta;
+  - botón **▶/⏸ en cada deslizador**: recorre su rango en 60 pasos y vuelve a dibujar en cada uno.
+- Verificado: verificación completa desde cero el 2026-11-20 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2599 pruebas en `:core` y 668 en `:app`, todas en verde; lint «No issues found»; en dispositivo 506 de 506 en API 37 y 506 en API 24 (4 omitidas por exigir API ≥ 26, las de píxeles de siempre); flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 12,0 s en API 24)
+
+**Decisiones de la 27H**
+1. El ▶ es un botón por deslizador, no el reproductor completo de la 24 (velocidades y paso a paso): con varios deslizadores, un reproductor por cada uno ocuparía media pantalla. El ritmo es parecido, unos 90 ms por paso.
+2. Los datos se escriben en el propio campo, separados por comas; todavía no se cargan desde una variable o un CSV. La región de inecuaciones usa como mucho 3 niveles de subdivisión sobre una rejilla de 1/8 de la de las implícitas, para que el gesto de zoom siga fluido.
+
+### [x] 27I · PH09 · Cuaderno ampliado (5-6 h) — hecha el 2026-11-20
+- **Núcleo** (`notebook/`): celdas de gráfica (expresiones y ventana) y de método (solve, integral…) que dependen de sus nombres como las demás (recálculo reactivo); exportación del cuaderno a PDF con el maquetador de la 13C.
+- **Pruebas:** cambiar una variable redibuja solo las gráficas que la usan; el PDF contiene las gráficas en vectorial y todas las celdas.
+- **APK:** celdas nuevas y «Exportar a PDF» en el cuaderno.
+
+
+**Resultado de la 27I**
+- `notebook/CeldasEspeciales.kt` y `Cuaderno`: tipos de celda nuevos.
+  - **GRÁFICA**: `a*sin(x); x^2; [−3, 3]`, hasta 6 expresiones en x y la ventana, que también puede usar nombres.
+  - **MÉTODO**: `r = raiz(f, a, b)` (automático, 3A), `integral(f, a, b)` (GK global, 4B), `minimo(f, a, b)` (Brent, 5B) o `derivada(f, x0)` (4A); si lleva nombre, las demás celdas lo usan.
+  - Ambas entran en el **grafo de dependencias** como las de expresión: cambiar un nombre recalcula y redibuja solo lo que lo usa.
+  - Los errores son de su celda: método desconocido, argumentos, ventana, función no definida y autorreferencia (ciclo).
+- **PDF del cuaderno** (`informes/InformeCuaderno`, maquetador de la 13C): todas las celdas en orden con su texto y su resultado, las gráficas en vectorial y las notas como párrafos.
+- Persistencia: Room guarda el tipo por su nombre (sin migración) y el JSON de proyectos admite «grafica» y «metodo».
+- Validación:
+  - cambiar `a` deja sucias solo la celda 1 y la gráfica que usa `a`; la otra gráfica conserva el mismo objeto (no se redibuja);
+  - raíz √2 (y √3 tras cambiar k), ∫₀¹ eˣ = e − 1, mínimo en 1, derivada de sin en 0 = 1, y su uso en otra celda;
+  - siete casos de error;
+  - el PDF no tiene imágenes, la gráfica va como trazos y la ñ de la nota está.
+- App: botones «+ Gráfica», «+ Método» y **«Exportar a PDF»**; la gráfica se dibuja dentro de la celda y el método muestra su error estimado y «Guardar en variable».
+- Verificado: verificación completa desde cero el 2026-11-20 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2599 pruebas en `:core` y 668 en `:app`, todas en verde; lint «No issues found»; en dispositivo 506 de 506 en API 37 y 506 en API 24 (4 omitidas por exigir API ≥ 26, las de píxeles de siempre); flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 12,0 s en API 24)
+
+**Decisiones de la 27I**
+1. Los métodos del cuaderno tienen sintaxis propia (`raiz`, `integral`, `minimo`, `derivada`) en celdas de tipo Método; no son funciones del lenguaje de la calculadora.
+2. La variable de las gráficas y de los métodos es siempre x. Una celda de método con nombre guarda solo el número; el error estimado se muestra, pero no se guarda.
+
+### [x] 27J · PH10 · Programas sencillos (10-12 h) — hecha el 2026-11-20
+- **Núcleo** (`expr/Programas.kt`): funciones de varias líneas con variables locales, if/else, for, while y return; intérprete sobre el AST con un punto de cancelación por iteración, límite de pasos y ejecución paso a paso con la tabla de variables.
+- **Pruebas:** una bisección escrita por el usuario da lo mismo que la de la 3A; un bucle infinito se corta con el límite y error tipado; la cancelación responde en < 500 ms.
+- **APK:** editor de programas (Avanzado); los programas se usan en la calculadora y en los módulos.
+
+
+**Resultado de la 27J**
+- `expr/Programas.kt`: programas de varias líneas sobre el MISMO árbol de expresiones (nada de motores de scripting).
+  - Sintaxis: `programa nombre(p1, p2) … fin`, asignaciones locales, `si … [entonces]` / `sino si` / `sino` / `fin`, `mientras … fin`, `para i = a hasta b [paso s] … fin`, `devolver`, comentarios con `#`; alias en inglés (`program/function`, `if/else if/else/end`, `while`, `for … to … step`, `return`).
+  - Errores de análisis y de ejecución con su número de línea.
+  - Ejecución: cada instrucción es un paso, con un punto de cancelación por paso y un **límite de 10⁶ pasos** (error tipado `LimiteEvaluaciones`); hasta 50 llamadas anidadas (recursión controlada); **paso a paso** con la línea, la instrucción y las variables (hasta 2000 pasos).
+  - Registro en el `Contexto`: un programa se llama como una función en la calculadora (evaluador y validación), dentro de otras expresiones y **compilado en los módulos** (1B; un fallo da NaN = «no definida»). No puede usar el nombre de una variable, una función, una incorporada ni una constante.
+- Validación:
+  - la bisección escrita como programa da 2,0945514815423265, igual que la de la 3A a 2e-12;
+  - si / sino si / sino, «para» con paso −1, factorial recursivo, recursión infinita cortada por profundidad;
+  - bucle infinito → `LimiteEvaluaciones`;
+  - cancelación desde otro hilo atendida en menos de 500 ms;
+  - `cubo(2) + 3^2` = 17 en la calculadora y ∫₀¹ cubo(x) dx = 1/4 con Gauss-Kronrod;
+  - también en ART.
+- Módulo **«Programas»** (Avanzado):
+  - editor de 12 líneas, «Guardar en el proyecto», «Nuevo» y lista de los programas del proyecto (Abrir / Eliminar);
+  - argumentos y «Paso a paso» con la tabla línea · instrucción · variables;
+  - cuatro ejemplos: bisección, factorial, suma armónica y bucle sin final.
+  - «Ejecutar» guarda antes el programa, así que queda disponible en la calculadora y en los módulos.
+- Verificado: verificación completa desde cero el 2026-11-20 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2599 pruebas en `:core` y 668 en `:app`, todas en verde; lint «No issues found»; en dispositivo 506 de 506 en API 37 y 506 en API 24 (4 omitidas por exigir API ≥ 26, las de píxeles de siempre); flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 12,0 s en API 24)
+
+**Decisiones de la 27J**
+1. Los programas se guardan por proyecto en la tabla de ajustes (sin migración de la base de datos) y todavía no van en el JSON de exportación de proyectos.
+2. «Ejecutar» guarda el programa en el proyecto: así una llamada recursiva usa la versión que se ve en el editor.
+3. Los argumentos del módulo son números (o expresiones que dan un número); desde la calculadora un programa recibe cualquier valor (vectores, matrices), pero sus condiciones deben ser números reales. Dentro de un módulo compilado cada llamada interpreta el programa entero: es mucho más lento que una función de una línea.
+
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
 |---|---|---|

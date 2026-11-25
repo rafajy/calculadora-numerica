@@ -1182,4 +1182,85 @@ class CoreEnDispositivoTest {
         val o = (es.rafael.calcnumerica.core.signal.Ondiculas.transformar(x, es.rafael.calcnumerica.core.signal.FamiliaOndicula.DAUBECHIES4, 4) as Resultado.Exito).valor
         assertEquals(x.sumOf { it * it }, o.aproximacion.sumOf { it * it } + o.detalles.sumOf { d -> d.sumOf { it * it } }, 1e-9)
     }
+    @Test
+    fun elAlgebraExactaDePolinomiosDaLoMismoEnArt() {
+        // fase 27A: x⁴ − 1 = (x − 1)(x + 1)(x² + 1); 1/(x² − 1) = ½/(x − 1) − ½/(x + 1) (comprobado al recomponer)
+        val A = es.rafael.calcnumerica.core.symbolic.AlgebraPolinomios
+        val (n, _) = A.leerFraccion("x^4 - 1", "x")!!
+        assertEquals("(x - 1)*(x + 1)*(x^2 + 1)", A.texto(A.factorizar(n)))
+        val (a, b) = A.leerFraccion("1/(x^2 - 1)", "x")!!
+        val f = A.fraccionesSimples(a, b) as Resultado.Exito
+        assertEquals(2, f.valor.terminos.size)
+        assertTrue(f.comprobacion!!.superada)
+    }
+    @Test
+    fun laIntegracionSimbolicaDaLoMismoEnArt() {
+        // fase 27B: ∫x·eˣ verificada, ∫₀¹ x·eˣ = 1 por Barrow y e^(x²) «no encontrada»
+        val sup = es.rafael.calcnumerica.core.symbolic.Supuestos()
+        val ctx = es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados)
+        val r = es.rafael.calcnumerica.core.symbolic.Integrar.definida("x*exp(x)", "x", 0.0, 1.0, sup, es.rafael.calcnumerica.core.expr.ModoAngulo.RADIANES, null, ctx) as Resultado.Exito
+        assertEquals(1.0, r.valor.valor!!, 1e-12)
+        assertTrue(r.comprobacion!!.superada)
+        assertTrue(es.rafael.calcnumerica.core.symbolic.Integrar.primitiva("exp(x^2)", "x", sup, es.rafael.calcnumerica.core.expr.ModoAngulo.RADIANES, null, ctx) is Resultado.Fallo)
+    }
+    @Test
+    fun lasEdoExactasDanLoMismoEnArt() {
+        // fase 27C: y″ + y = cos t, y(0) = y′(0) = 0 → t·sin(t)/2 (resonancia), comprobada al sustituirla
+        val ctx = es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados)
+        val r = es.rafael.calcnumerica.core.symbolic.EdoExacta.resolver("y'' + y = cos(t)", "t", "y", 0.0, listOf(0.0, 0.0), ctx) as Resultado.Exito
+        assertTrue(r.comprobacion!!.superada)
+        val f = (es.rafael.calcnumerica.core.expr.CompiladorReal.compilar(es.rafael.calcnumerica.core.symbolic.Simbolico.aTexto(r.valor.particular!!), listOf("t"), es.rafael.calcnumerica.core.expr.Contexto()) as es.rafael.calcnumerica.core.expr.Analizado.Ok).valor
+        assertEquals(2.0 * kotlin.math.sin(2.0) / 2, f.evaluar(doubleArrayOf(2.0)), 1e-14)
+    }
+    @Test
+    fun lasEcuacionesIntegralesDanLoMismoEnArt() {
+        // fase 27D: u = x + ∫₀¹ x·t·u → 3x/2; u = 1 + ∫₀ˣ u → eˣ
+        val ctx = es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados)
+        val cx = es.rafael.calcnumerica.core.expr.Contexto()
+        val f = es.rafael.calcnumerica.core.quad.EcuacionesIntegrales.fredholm("x", "x*t", 1.0, 0.0, 1.0, cx, ctx) as Resultado.Exito
+        assertEquals(0.6, f.valor.evaluar(0.4), 1e-14)
+        val v = es.rafael.calcnumerica.core.quad.EcuacionesIntegrales.volterra("1", "1", 1.0, 0.0, 1.0, cx, ctx) as Resultado.Exito
+        assertEquals(kotlin.math.E, v.valor.evaluar(1.0), 1e-9)
+        assertTrue(v.comprobacion!!.superada)
+    }
+    @Test
+    fun elMultivarianteDaLoMismoEnArt() {
+        // fase 27E: PCA de datos alineados (100 %) y Delaunay exacta en un plano
+        val ctx = es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados)
+        val datos = List(10) { doubleArrayOf(it.toDouble(), 2.0 * it) }
+        val p = es.rafael.calcnumerica.core.stats.Multivariante.componentesPrincipales(datos, false, ctx) as Resultado.Exito
+        assertEquals(1.0, p.valor.proporcion[0], 1e-14)
+        val xs = doubleArrayOf(0.0, 1.0, 0.0, 1.0, 0.3); val ys = doubleArrayOf(0.0, 0.0, 1.0, 1.0, 0.6)
+        val d = es.rafael.calcnumerica.core.stats.Multivariante.delaunay(xs, ys, DoubleArray(5) { xs[it] + 2 * ys[it] }, ctx) as Resultado.Exito
+        assertEquals(0.4 + 2 * 0.7, d.valor.evaluar(0.4, 0.7)!!, 1e-13)
+    }
+    @Test
+    fun laOptimizacionGlobalYCombinatoriaDaLoMismoEnArt() {
+        // fase 27F: Rastrigin con evolución diferencial (semilla 42) y el húngaro 4×4 (140)
+        val ctx = es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados)
+        val f = es.rafael.calcnumerica.core.deriv.FuncionMultivariable { x -> 20 + x.sumOf { it * it - 10 * kotlin.math.cos(2 * Math.PI * it) } }
+        val g = es.rafael.calcnumerica.core.opt.Global.minimizar(f, doubleArrayOf(-5.12, -5.12), doubleArrayOf(5.12, 5.12), es.rafael.calcnumerica.core.opt.MetodoGlobal.EVOLUCION_DIFERENCIAL, es.rafael.calcnumerica.core.opt.OpcionesGlobal(42), ctx) as Resultado.Exito
+        assertTrue(g.valor.f < 1e-10)
+        val c = arrayOf(doubleArrayOf(82.0, 83.0, 69.0, 92.0), doubleArrayOf(77.0, 37.0, 49.0, 92.0), doubleArrayOf(11.0, 69.0, 5.0, 86.0), doubleArrayOf(8.0, 9.0, 98.0, 23.0))
+        assertEquals(140.0, (es.rafael.calcnumerica.core.opt.Combinatoria.asignar(c, false, ctx) as Resultado.Exito).valor.coste, 0.0)
+    }
+    @Test
+    fun lasSuperficies3dAmpliadasDanLoMismoEnArt() {
+        // fase 27G: toro (área 4π²Rr) y esfera implícita (volumen 4π/3)
+        val ctx = es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados)
+        val toro = es.rafael.calcnumerica.core.plot.Superficies3D.parametrica({ u, v -> doubleArrayOf((2 + 0.5 * kotlin.math.cos(v)) * kotlin.math.cos(u), (2 + 0.5 * kotlin.math.cos(v)) * kotlin.math.sin(u), 0.5 * kotlin.math.sin(v)) }, 0.0, 2 * Math.PI, 0.0, 2 * Math.PI, 200, 200, ctx) as Resultado.Exito
+        assertEquals(4 * Math.PI * Math.PI, toro.valor.area(), 4e-3 * Math.PI * Math.PI)
+        val esf = es.rafael.calcnumerica.core.plot.Superficies3D.implicita(es.rafael.calcnumerica.core.deriv.FuncionMultivariable { p -> p[0] * p[0] + p[1] * p[1] + p[2] * p[2] - 1 }, doubleArrayOf(-1.3, -1.3, -1.3), doubleArrayOf(1.3, 1.3, 1.3), 32, ctx) as Resultado.Exito
+        assertEquals(4 * Math.PI / 3, esf.valor.volumen(), 0.02 * 4 * Math.PI / 3)
+    }
+    @Test
+    fun losProgramasDanLoMismoEnArt() {
+        // fase 27J: una bisección escrita como programa y un bucle sin final cortado por el límite
+        val ctx = es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados)
+        val p = (es.rafael.calcnumerica.core.expr.Programas.analizar("programa bis(a, b)\n fa = a^3 - 2*a - 5\n mientras b - a > 1e-12\n  m = (a + b)/2\n  fm = m^3 - 2*m - 5\n  si fm*fa <= 0\n   b = m\n  sino\n   a = m\n   fa = fm\n  fin\n fin\n devolver (a + b)/2\nfin") as es.rafael.calcnumerica.core.expr.Analizado.Ok).valor
+        val r = es.rafael.calcnumerica.core.expr.Programas.ejecutar(p, listOf(Valor.Escalar(2.0), Valor.Escalar(3.0)), es.rafael.calcnumerica.core.expr.Contexto(), ctx) as Resultado.Exito
+        assertEquals(2.0945514815423265, (r.valor.valor as Valor.Escalar).valor, 1e-11)
+        val bucle = (es.rafael.calcnumerica.core.expr.Programas.analizar("programa eterno(x)\n mientras 1\n  x = x + 1\n fin\n devolver x\nfin") as es.rafael.calcnumerica.core.expr.Analizado.Ok).valor
+        assertTrue(es.rafael.calcnumerica.core.expr.Programas.ejecutar(bucle, listOf(Valor.Escalar(0.0)), es.rafael.calcnumerica.core.expr.Contexto(), ctx, maxPasos = 5000) is Resultado.Fallo)
+    }
 }

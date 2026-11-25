@@ -348,7 +348,7 @@ internal fun EntradaOptimizacion.paraInforme(t: (Int) -> String): List<Pair<Int,
         CampoOptimizacion.FUNCION.nombre to funcion, si(esPareto(op), CampoOptimizacion.FUNCION2.nombre, segundaFuncion),
         si(esLineal(op), R.string.inf_sentido, t(if (maximizar) R.string.ot_maximizar else R.string.ot_minimizar)),
         si(una, CampoOptimizacion.A.nombre, a), si(una, CampoOptimizacion.B.nombre, b),
-        si(!una, CampoOptimizacion.VARIABLES.nombre, variables), si(!una && op != MetodoId.OPT_MULTINICIO && !esLineal(op), CampoOptimizacion.PUNTO.nombre, punto),
+        si(!una, CampoOptimizacion.VARIABLES.nombre, variables), si(!una && !es.rafael.calcnumerica.nativa.ui.optimizacion.enCaja(op) && !esLineal(op), CampoOptimizacion.PUNTO.nombre, punto),
         si(op == MetodoId.OPT_SENSIBILIDAD, CampoOptimizacion.PARAMETRO.nombre, parametro),
         si(op == MetodoId.OPT_SENSIBILIDAD, CampoOptimizacion.P0.nombre, p0), si(op == MetodoId.OPT_SENSIBILIDAD, CampoOptimizacion.P1.nombre, p1),
         si(conRestricciones(op) || esLineal(op), CampoOptimizacion.RESTRICCIONES.nombre, restricciones),
@@ -356,7 +356,7 @@ internal fun EntradaOptimizacion.paraInforme(t: (Int) -> String): List<Pair<Int,
         si(op == MetodoId.OPT_PROGRAMACION_ENTERA, CampoOptimizacion.ENTERAS.nombre, enteras.ifBlank { t(R.string.inf_todas) }),
         si(op == MetodoId.OPT_PROGRAMACION_ENTERA, CampoOptimizacion.MAX_NODOS.nombre, maxNodos),
         si(conCotas(op), CampoOptimizacion.INFERIORES.nombre, inferiores), si(conCotas(op), CampoOptimizacion.SUPERIORES.nombre, superiores),
-        si(op == MetodoId.OPT_MULTINICIO, CampoOptimizacion.ARRANQUES.nombre, arranques), si(op == MetodoId.OPT_MULTINICIO, CampoOptimizacion.SEMILLA.nombre, semilla),
+        si(op == MetodoId.OPT_MULTINICIO, CampoOptimizacion.ARRANQUES.nombre, arranques), si(es.rafael.calcnumerica.nativa.ui.optimizacion.enCaja(op), CampoOptimizacion.SEMILLA.nombre, semilla),
         si(esPareto(op) || op == MetodoId.OPT_SENSIBILIDAD, CampoOptimizacion.PUNTOS.nombre, puntos),
         si(op != MetodoId.OPT_CLASIFICAR && !esLineal(op), CampoOptimizacion.TOLERANCIA.nombre, tolerancia), si(op != MetodoId.OPT_CLASIFICAR && !esLineal(op), CampoOptimizacion.MAX_ITER.nombre, maxIteraciones),
     )
@@ -410,7 +410,16 @@ internal fun EntradaCmp.paraInforme(t: (Int) -> String): List<Pair<Int, String>>
     )
 }
 
-internal fun EntradaTresD.paraInforme(t: (Int) -> String): List<Pair<Int, String>> = if (tipo == TipoTresD.SUPERFICIE) listOf(
+internal fun EntradaTresD.paraInforme(t: (Int) -> String): List<Pair<Int, String>> = if (tipo == TipoTresD.PARAMETRICA) listOf(
+    CampoTresD.FX.nombre to fx, CampoTresD.FY.nombre to fy, CampoTresD.FZ.nombre to fz, CampoTresD.U0.nombre to u0, CampoTresD.U1.nombre to u1,
+    CampoTresD.V0.nombre to v0, CampoTresD.V1.nombre to v1, CampoTresD.MALLA.nombre to malla,
+) else if (tipo == TipoTresD.CAMPO) listOf(
+    CampoTresD.FX.nombre to fx, CampoTresD.FY.nombre to fy, CampoTresD.FZ.nombre to fz, CampoTresD.X_MIN.nombre to xMin, CampoTresD.X_MAX.nombre to xMax,
+    CampoTresD.Y_MIN.nombre to yMin, CampoTresD.Y_MAX.nombre to yMax, CampoTresD.Z_MIN.nombre to zMin, CampoTresD.Z_MAX.nombre to zMax, CampoTresD.MALLA.nombre to malla,
+) else if (tipo == TipoTresD.IMPLICITA) listOf(
+    CampoTresD.FUNCION.nombre to funcion, CampoTresD.X_MIN.nombre to xMin, CampoTresD.X_MAX.nombre to xMax, CampoTresD.Y_MIN.nombre to yMin, CampoTresD.Y_MAX.nombre to yMax,
+    CampoTresD.Z_MIN.nombre to zMin, CampoTresD.Z_MAX.nombre to zMax, CampoTresD.MALLA.nombre to malla,
+) else if (tipo == TipoTresD.SUPERFICIE || tipo == TipoTresD.REVOLUCION) listOf(
     CampoTresD.FUNCION.nombre to funcion, CampoTresD.X_MIN.nombre to xMin, CampoTresD.X_MAX.nombre to xMax,
     CampoTresD.Y_MIN.nombre to yMin, CampoTresD.Y_MAX.nombre to yMax, CampoTresD.MALLA.nombre to malla,
 ) else listOf(
@@ -509,4 +518,42 @@ internal fun es.rafael.calcnumerica.nativa.ui.caos.EntradaCaos.paraInforme(t: (I
         si(op.usaVentana, R.string.ca2_ventana, "[$x0, $x1] × [$y0, $y1]"), si(op.usaVentana, R.string.ca2_resolucion, resolucion),
         si(op == es.rafael.calcnumerica.nativa.ui.caos.OperacionCaos.JULIA, R.string.ca2_c, c), si(op == es.rafael.calcnumerica.nativa.ui.caos.OperacionCaos.NEWTON, R.string.ca2_polinomio, polinomio),
     )
+}
+
+/** Fase 27A. */
+internal fun es.rafael.calcnumerica.nativa.ui.algebrapoli.EntradaAlgebraPoli.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    return listOfNotNull(
+        R.string.cv_operacion to t(operacion.nombre), R.string.ap_expresion to expresion, R.string.ap_variable to variable,
+        if (operacion == es.rafael.calcnumerica.nativa.ui.algebrapoli.OperacionAlgebraPoli.MCD) R.string.ap_segunda to segunda else null,
+    )
+}
+
+/** Fase 27B. */
+internal fun es.rafael.calcnumerica.nativa.ui.primitivas.EntradaPrimitiva.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    return listOfNotNull(R.string.pri_funcion to funcion, R.string.pri_variable to variable + (if (positiva) " > 0" else ""), if (a.isNotBlank()) R.string.pri_limites to "[$a, $b]" else null)
+}
+
+/** Fase 27C. */
+internal fun es.rafael.calcnumerica.nativa.ui.edoexacta.EntradaEdoExacta.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    return listOfNotNull(R.string.ee_ecuacion to ecuacion, if (t0.isNotBlank()) R.string.ee_valores to "$incognita($t0) = $valores" else null)
+}
+
+/** Fase 27D. */
+internal fun es.rafael.calcnumerica.nativa.ui.integralesecuaciones.EntradaEcIntegral.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    return listOfNotNull(R.string.ei_nucleo to nucleo, if (operacion != es.rafael.calcnumerica.nativa.ui.integralesecuaciones.OperacionEcIntegral.VALORES) R.string.ei_f to f else null, if (operacion != es.rafael.calcnumerica.nativa.ui.integralesecuaciones.OperacionEcIntegral.VALORES) R.string.ei_lambda to lambda else null, R.string.ei_a to a, R.string.ei_b to b)
+}
+
+/** Fase 27E. */
+internal fun es.rafael.calcnumerica.nativa.ui.multivariante.EntradaMultivariante.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    return listOf(R.string.mv_datos to datos.lines().count { it.isNotBlank() }.toString())
+}
+
+/** Fase 27F. */
+internal fun es.rafael.calcnumerica.nativa.ui.combinatoria.EntradaCombinatoria.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    return listOfNotNull(R.string.cb_matriz to matriz.lines().joinToString("; "), if (vector1.isNotBlank()) R.string.cb_vector1 to vector1 else null, if (vector2.isNotBlank()) R.string.cb_demanda to vector2 else null)
+}
+
+/** Fase 27J. */
+internal fun es.rafael.calcnumerica.nativa.ui.programas.EntradaProgramas.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    return listOf(R.string.pg_fuente to fuente, R.string.pg_argumentos to argumentos)
 }

@@ -92,6 +92,32 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.CALC_VECTORIAL_OPERADORES -> R.string.metodo_calc_vectorial_operadores // fase 25B
     MetodoId.COMPLEJA_CONTORNO -> R.string.metodo_compleja_contorno // fase 25C
     MetodoId.RECONOCER_CONSTANTE -> R.string.metodo_reconocer_constante // fase 25D
+    MetodoId.PROGRAMA -> R.string.metodo_programa // fase 27J
+    MetodoId.GRAF3D_PARAMETRICA -> R.string.metodo_graf3d_parametrica // fase 27G
+    MetodoId.GRAF3D_REVOLUCION -> R.string.metodo_graf3d_revolucion
+    MetodoId.GRAF3D_IMPLICITA -> R.string.metodo_graf3d_implicita
+    MetodoId.GRAF3D_CAMPO -> R.string.metodo_graf3d_campo
+    MetodoId.OPT_EVOLUCION_DIFERENCIAL -> R.string.metodo_opt_evolucion_diferencial // fase 27F
+    MetodoId.OPT_RECOCIDO -> R.string.metodo_opt_recocido
+    MetodoId.OPT_ENJAMBRE -> R.string.metodo_opt_enjambre
+    MetodoId.OPT_HUNGARO -> R.string.metodo_opt_hungaro
+    MetodoId.OPT_TRANSPORTE -> R.string.metodo_opt_transporte
+    MetodoId.OPT_QP -> R.string.metodo_opt_qp
+    MetodoId.OPT_NNLS -> R.string.metodo_opt_nnls
+    MetodoId.MULTI_PCA -> R.string.metodo_multi_pca // fase 27E
+    MetodoId.MULTI_KMEDIAS -> R.string.metodo_multi_kmedias
+    MetodoId.MULTI_DELAUNAY -> R.string.metodo_multi_delaunay
+    MetodoId.MULTI_RBF -> R.string.metodo_multi_rbf
+    MetodoId.MULTI_REGRESION_2D -> R.string.metodo_multi_regresion_2d
+    MetodoId.INTEGRAL_FREDHOLM -> R.string.metodo_integral_fredholm // fase 27D
+    MetodoId.INTEGRAL_VOLTERRA -> R.string.metodo_integral_volterra
+    MetodoId.INTEGRAL_VALORES_NUCLEO -> R.string.metodo_integral_valores_nucleo
+    MetodoId.EDO_EXACTA -> R.string.metodo_edo_exacta // fase 27C
+    MetodoId.SIMB_PRIMITIVA -> R.string.metodo_simb_primitiva // fase 27B
+    MetodoId.POLI_FACTORIZAR_EXACTO -> R.string.metodo_poli_factorizar_exacto // fase 27A
+    MetodoId.POLI_FRACCIONES_SIMPLES -> R.string.metodo_poli_fracciones_simples
+    MetodoId.POLI_MCD -> R.string.metodo_poli_mcd
+    MetodoId.POLI_RAICES_EXACTAS -> R.string.metodo_poli_raices_exactas
     MetodoId.SENAL_FIR -> R.string.metodo_senal_fir // fase 25H
     MetodoId.SENAL_IIR -> R.string.metodo_senal_iir
     MetodoId.SENAL_CONVOLUCION -> R.string.metodo_senal_convolucion

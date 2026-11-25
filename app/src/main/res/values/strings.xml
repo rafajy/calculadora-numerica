@@ -4270,4 +4270,292 @@
     <string name="res_copiado_latex">Copiado como LaTeX (con todas las cifras)</string>
     <string name="res_copiado_markdown">Copiado como Markdown (con todas las cifras)</string>
     <string name="res_portapapeles">Resultado</string>
+    <!-- fase 27A -->
+    <string name="mod_algebra_poli">Álgebra de polinomios</string>
+    <string name="mod_algebra_poli_desc">Factorización exacta sobre ℚ, fracciones simples, mcd y mcm, y raíces exactas con radicales</string>
+    <string name="ap_ayuda" tools:ignore="TypographyFractions">Coeficientes exactos: 0.5 es 1/2. Los resultados se comprueban recomponiéndolos en aritmética racional exacta.</string>
+    <string name="ap_op_factorizar">Factorizar</string>
+    <string name="ap_op_fracciones">Fracciones simples</string>
+    <string name="ap_op_mcd">MCD y MCM</string>
+    <string name="ap_op_raices">Raíces exactas</string>
+    <string name="ap_expresion">Expresión</string>
+    <string name="ap_expresion_ayuda" tools:ignore="TypographyDashes">Un polinomio: x^4 - 1</string>
+    <string name="ap_expresion_ayuda_fraccion" tools:ignore="TypographyDashes">Un cociente de polinomios: 1/(x^2 - 1)</string>
+    <string name="ap_segunda">Segundo polinomio</string>
+    <string name="ap_variable">Variable</string>
+    <string name="ap_calcular">Calcular</string>
+    <string name="ap_ej_cuartica">x⁴ − 1</string>
+    <string name="ap_ej_cuadraticos">(x² + 1)(x² + 2)</string>
+    <string name="ap_ej_fraccion">1/(x² − 1)</string>
+    <string name="ap_ej_repetida">Factores repetidos</string>
+    <string name="ap_ej_mcd">mcd(x² − 1, (x − 1)²)</string>
+    <string name="ap_ej_raices">Raíces con radicales</string>
+    <string name="ap_seccion_resultado">Resultado exacto</string>
+    <string name="ap_expandido">Expandido</string>
+    <string name="ap_factorizado">Factorizado</string>
+    <string name="ap_fraccion_reducida">Fracción reducida</string>
+    <string name="ap_fracciones">Fracciones simples</string>
+    <string name="ap_mcd">mcd</string>
+    <string name="ap_mcm">mcm</string>
+    <string name="ap_bezout">Identidad de Bézout</string>
+    <string name="ap_raices">Raíces exactas</string>
+    <string name="metodo_poli_factorizar_exacto">Factorización exacta sobre ℚ</string>
+    <string name="metodo_poli_fracciones_simples">Fracciones simples</string>
+    <string name="metodo_poli_mcd">MCD, MCM y Bézout de polinomios</string>
+    <string name="metodo_poli_raices_exactas">Raíces exactas</string>
+    <!-- fase 27B -->
+    <string name="mod_primitivas">Primitivas</string>
+    <string name="mod_primitivas_desc">Integración simbólica con verificación: inmediatas, sustitución, partes, fracciones simples; integral definida por Barrow</string>
+    <string name="pri_enunciado">∫ %1$s d%2$s =</string>
+    <string name="pri_paso">• %1$s</string>
+    <string name="pri_ayuda">Solo se da una primitiva si su derivada coincide con el integrando. Si las reglas no la encuentran, se dice «no encontrada»: nunca una respuesta dudosa.</string>
+    <string name="pri_funcion">Integrando f</string>
+    <string name="pri_variable">Variable</string>
+    <string name="pri_positiva">Suponer %1$s > 0</string>
+    <string name="pri_a">Desde a</string>
+    <string name="pri_b">Hasta b</string>
+    <string name="pri_limites_ayuda">Opcionales: la integral definida por Barrow</string>
+    <string name="pri_limites">Límites</string>
+    <string name="pri_calcular">Integrar</string>
+    <string name="pri_seccion_primitiva">Primitiva</string>
+    <string name="pri_seccion_pasos">Pasos</string>
+    <string name="pri_grafica">f y su primitiva</string>
+    <string name="pri_definida">∫ de %1$s a %2$s = %3$s (Barrow, contrastada con Gauss-Kronrod)</string>
+    <string name="pri_guardar_funcion">Guardar como función</string>
+    <string name="pri_leyenda_f">f (azul)</string>
+    <string name="pri_leyenda_primitiva">F, con F(a) = 0</string>
+    <string name="pri_ej_partes">x·eˣ (partes)</string>
+    <string name="pri_ej_atan">1/(1 + x²)</string>
+    <string name="pri_ej_seno2">sin²x</string>
+    <string name="pri_ej_sustitucion">x·e^(x²) (sustitución)</string>
+    <string name="pri_ej_racional">Racional</string>
+    <string name="pri_ej_no_elemental">e^(x²): no encontrada</string>
+    <string name="metodo_simb_primitiva">Primitiva simbólica verificada</string>
+    <!-- fase 27C -->
+    <string name="mod_edo_exacta">EDO exactas</string>
+    <string name="mod_edo_exacta_desc">Solución simbólica de EDO lineales: coeficientes constantes, coeficientes indeterminados y factor integrante, comprobada al sustituirla</string>
+    <string name="ee_ayuda">Ecuaciones lineales: de coeficientes constantes de cualquier orden (hasta 6) o de primer orden con coeficientes variables. La solución se comprueba sustituyéndola en la ecuación.</string>
+    <string name="ee_ecuacion">Ecuación</string>
+    <string name="ee_ecuacion_ayuda">Con primas: y\'\' + 2*y\' + y = exp(t)</string>
+    <string name="ee_tiempo">Variable</string>
+    <string name="ee_incognita">Incógnita</string>
+    <string name="ee_t0">t0 (opcional)</string>
+    <string name="ee_valores">y(t0), y\'(t0), …</string>
+    <string name="ee_valores_ayuda">Separados por comas; tantos como el orden</string>
+    <string name="ee_calcular">Resolver</string>
+    <string name="ee_seccion_solucion">Solución</string>
+    <string name="ee_metodo_usado">Método: %1$s</string>
+    <string name="ee_general">Solución general: %1$s(%2$s) = %3$s</string>
+    <string name="ee_particular">Con las condiciones: %1$s(%2$s) = %3$s</string>
+    <string name="ee_base">Soluciones fundamentales:</string>
+    <string name="ee_grafica">Solución</string>
+    <string name="ee_ej_oscilador">y″ + y = 0</string>
+    <string name="ee_ej_dos_exp">y″ − 3y′ + 2y = 0</string>
+    <string name="ee_ej_gaussiana">y′ = −2ty</string>
+    <string name="ee_ej_amortiguado">Amortiguado</string>
+    <string name="ee_ej_resonancia">Resonancia</string>
+    <string name="ee_ej_factor">Factor integrante</string>
+    <string name="metodo_edo_exacta">Solución exacta de una EDO lineal</string>
+    <!-- fase 27D -->
+    <string name="mod_ec_integral">Ecuaciones integrales</string>
+    <string name="mod_ec_integral_desc">Fredholm y Volterra de segunda especie (Nyström, trapecio en marcha) y valores característicos de un núcleo</string>
+    <string name="ei_ayuda">u(x) = f(x) + λ∫K(x, t)u(t) dt. La solución se comprueba sustituyéndola en la ecuación; el error sale de refinar la malla.</string>
+    <string name="ei_op_fredholm">Fredholm</string>
+    <string name="ei_op_volterra">Volterra</string>
+    <string name="ei_op_valores">Valores del núcleo</string>
+    <string name="ei_forma_fredholm">u(x) = f(x) + λ ∫ₐᵇ K(x, t) u(t) dt</string>
+    <string name="ei_forma_volterra">u(x) = f(x) + λ ∫ₐˣ K(x, t) u(t) dt</string>
+    <string name="ei_forma_valores">λ tales que u = λ ∫ₐᵇ K(x, t) u(t) dt tiene solución u ≠ 0</string>
+    <string name="ei_f">f(x)</string>
+    <string name="ei_nucleo">Núcleo K(x, t)</string>
+    <string name="ei_nucleo_ayuda">En x y t, como x*t o exp(-abs(x - t))</string>
+    <string name="ei_lambda">λ</string>
+    <string name="ei_a">a</string>
+    <string name="ei_b">b</string>
+    <string name="ei_cuantos">Cuántos</string>
+    <string name="ei_calcular">Resolver</string>
+    <string name="ei_grafica">u(x)</string>
+    <string name="ei_guardar_ayuda">«Guardar en variable» sobre u(x) la deja como función de la calculadora.</string>
+    <string name="ei_seccion_valores">Valores característicos</string>
+    <string name="ei_valor_k">λ%1$d = %2$s</string>
+    <string name="ei_simetrico">Núcleo simétrico: valores reales (Jacobi).</string>
+    <string name="ei_no_simetrico">Núcleo no simétrico: solo se muestran los valores reales (Schur).</string>
+    <string name="ei_ej_degenerado">u = x + ∫x·t·u</string>
+    <string name="ei_ej_suave">Núcleo eˣᵗ</string>
+    <string name="ei_ej_exponencial">u = 1 + ∫u (Volterra)</string>
+    <string name="ei_ej_oscilador">Núcleo x − t</string>
+    <string name="ei_ej_green">Núcleo de Green</string>
+    <string name="metodo_integral_fredholm">Fredholm de 2.ª especie (Nyström)</string>
+    <string name="metodo_integral_volterra">Volterra de 2.ª especie (trapecio en marcha)</string>
+    <string name="metodo_integral_valores_nucleo">Valores característicos de un núcleo</string>
+    <!-- fase 27E -->
+    <string name="mod_multivariante">Multivariante</string>
+    <string name="mod_multivariante_desc">Componentes principales, k-medias y superficies a partir de datos dispersos (Delaunay, placa delgada, regresión en x e y)</string>
+    <string name="mv_ayuda">Datos en filas: una observación por línea, los valores separados por espacios o comas. Las superficies usan tres columnas: x, y, z.</string>
+    <string name="mv_op_pca">Componentes principales</string>
+    <string name="mv_op_kmedias">k-medias</string>
+    <string name="mv_op_delaunay">Delaunay</string>
+    <string name="mv_op_rbf">Placa delgada</string>
+    <string name="mv_op_regresion">Regresión z(x, y)</string>
+    <string name="mv_datos">Datos</string>
+    <string name="mv_datos_ayuda">Una fila por línea; cualquier número de columnas</string>
+    <string name="mv_datos_ayuda_plano">Una fila por línea: x y z</string>
+    <string name="mv_k">Grupos k</string>
+    <string name="mv_semilla">Semilla</string>
+    <string name="mv_grado">Grado</string>
+    <string name="mv_estandarizar">Estandarizar (cada columna con varianza 1)</string>
+    <string name="mv_calcular">Analizar</string>
+    <string name="mv_seccion_pca">Varianza explicada</string>
+    <string name="mv_componente">CP%1$d: %2$s %% (acumulada %3$s %%)</string>
+    <string name="mv_seccion_grupos">Grupos</string>
+    <string name="mv_grupo">Grupo %1$d: %2$d datos, centro (%3$s)</string>
+    <string name="mv_inercia">Inercia: %1$s</string>
+    <string name="mv_seccion_superficie">Superficie</string>
+    <string name="mv_r2">R² = %1$s</string>
+    <string name="mv_grafica">Gráfica</string>
+    <string name="mv_grafica_3d">Superficie interpolada (arrastra para girar)</string>
+    <string name="mv_ej_pca">PCA de 3 variables</string>
+    <string name="mv_ej_grupos">Tres grupos</string>
+    <string name="mv_ej_delaunay">Delaunay</string>
+    <string name="mv_ej_rbf">Placa delgada</string>
+    <string name="mv_ej_regresion">Plano de regresión</string>
+    <string name="metodo_multi_pca">Componentes principales (PCA)</string>
+    <string name="metodo_multi_kmedias">k-medias (k-means++)</string>
+    <string name="metodo_multi_delaunay">Interpolación sobre Delaunay</string>
+    <string name="metodo_multi_rbf">Base radial de placa delgada</string>
+    <string name="metodo_multi_regresion_2d">Regresión polinómica en dos variables</string>
+    <!-- fase 27F -->
+    <string name="mod_combinatoria">Asignación y transporte</string>
+    <string name="mod_combinatoria_desc">Algoritmo húngaro, problema de transporte, programas cuadráticos y NNLS con su certificado de optimalidad</string>
+    <string name="cb_ayuda">Las matrices en filas: una por línea, los valores separados por espacios o comas. Cada resultado lleva su certificado: potenciales duales, optimalidad del símplex o las condiciones KKT.</string>
+    <string name="cb_op_hungaro">Asignación</string>
+    <string name="cb_op_transporte">Transporte</string>
+    <string name="cb_op_qp">QP</string>
+    <string name="cb_op_nnls">NNLS</string>
+    <string name="cb_matriz">Costes (filas × columnas)</string>
+    <string name="cb_matriz_g">G (simétrica definida positiva)</string>
+    <string name="cb_matriz_a">A</string>
+    <string name="cb_matriz_ayuda">Una fila por línea</string>
+    <string name="cb_vector1">Vector</string>
+    <string name="cb_oferta">Oferta de cada origen</string>
+    <string name="cb_c">c (min ½xᵀGx + cᵀx)</string>
+    <string name="cb_b">b (min ‖Ax − b‖, x ≥ 0)</string>
+    <string name="cb_demanda">Demanda de cada destino</string>
+    <string name="cb_igualdades">Igualdades a·x = b</string>
+    <string name="cb_desigualdades">Desigualdades a·x ≤ b</string>
+    <string name="cb_restricciones_ayuda">Una por línea: los coeficientes y el término al final</string>
+    <string name="cb_maximizar">Maximizar (beneficios en lugar de costes)</string>
+    <string name="cb_calcular">Resolver</string>
+    <string name="cb_seccion_asignacion">Asignación</string>
+    <string name="cb_fila_columna">Fila %1$d → columna %2$d</string>
+    <string name="cb_fila_libre">Fila %1$d: sin asignar</string>
+    <string name="cb_coste_total">Coste total: %1$s</string>
+    <string name="cb_beneficio_total">Beneficio total: %1$s</string>
+    <string name="cb_seccion_transporte">Plan de transporte</string>
+    <string name="cb_envios_origen">Origen %1$d: %2$s</string>
+    <string name="cb_sobrante">Sobrante en cada origen: %1$s</string>
+    <string name="cb_seccion_solucion">Solución</string>
+    <string name="cb_x">x = (%1$s)</string>
+    <string name="cb_objetivo">Objetivo: %1$s</string>
+    <string name="cb_multiplicadores">Multiplicadores: %1$s</string>
+    <string name="cb_ej_hungaro">Asignación 4×4</string>
+    <string name="cb_ej_transporte">Transporte 3×4</string>
+    <string name="cb_ej_qp">QP con desigualdades</string>
+    <string name="cb_ej_nnls">NNLS</string>
+    <string name="ot_grafica_historia">Historia del mejor valor</string>
+    <string name="ot_ej_rastrigin">Rastrigin (global)</string>
+    <string name="metodo_opt_evolucion_diferencial">Evolución diferencial</string>
+    <string name="metodo_opt_recocido">Recocido simulado</string>
+    <string name="metodo_opt_enjambre">Enjambre de partículas</string>
+    <string name="metodo_opt_hungaro">Asignación (algoritmo húngaro)</string>
+    <string name="metodo_opt_transporte">Problema de transporte</string>
+    <string name="metodo_opt_qp">Programa cuadrático (QP)</string>
+    <string name="metodo_opt_nnls">Mínimos cuadrados no negativos (NNLS)</string>
+    <!-- fase 27G -->
+    <string name="td_parametrica">Paramétrica</string>
+    <string name="td_revolucion">Revolución</string>
+    <string name="td_tipo_implicita">Implícita</string>
+    <string name="td_tipo_campo">Campo</string>
+    <string name="td_rx">x(u, v)</string>
+    <string name="td_ry">y(u, v)</string>
+    <string name="td_rz">z(u, v)</string>
+    <string name="td_u0">u₀</string>
+    <string name="td_u1">u₁</string>
+    <string name="td_v0">v₀</string>
+    <string name="td_v1">v₁</string>
+    <string name="td_perfil">Perfil y = f(x) (gira alrededor del eje x)</string>
+    <string name="td_implicita">F(x, y, z) = 0</string>
+    <string name="td_cubos">Cubos por eje (4 a 64)</string>
+    <string name="td_flechas">Flechas por eje (2 a 16)</string>
+    <string name="td_campo_x">Fx(x, y, z)</string>
+    <string name="td_campo_y">Fy(x, y, z)</string>
+    <string name="td_campo_z">Fz(x, y, z)</string>
+    <string name="td_z_min">z mín</string>
+    <string name="td_z_max">z máx</string>
+    <string name="td_campo_z_min">z mín</string>
+    <string name="td_campo_z_max">z máx</string>
+    <string name="td_campo_u0">u₀</string>
+    <string name="td_campo_u1">u₁</string>
+    <string name="td_campo_v0">v₀</string>
+    <string name="td_campo_v1">v₁</string>
+    <string name="td_ej_toro">Toro</string>
+    <string name="td_ej_mobius">Banda de Möbius</string>
+    <string name="td_ej_jarron">Jarrón (revolución)</string>
+    <string name="td_ej_esfera">Esfera implícita</string>
+    <string name="td_ej_giroide">Giroide</string>
+    <string name="td_ej_remolino">Campo en remolino</string>
+    <string name="metodo_graf3d_parametrica">Superficie paramétrica r(u, v)</string>
+    <string name="metodo_graf3d_revolucion">Superficie de revolución</string>
+    <string name="metodo_graf3d_implicita">Superficie implícita (marching tetrahedra)</string>
+    <string name="metodo_graf3d_campo">Campo vectorial con flechas</string>
+    <!-- fase 27H -->
+    <string name="gr_modo_inecuaciones">Inecuaciones</string>
+    <string name="gr_modo_datos">Datos</string>
+    <string name="gr_campo_inecuacion">Inecuación (como x^2 + y^2 &lt;= 4)</string>
+    <string name="gr_campo_inecuacion_n">Inecuación %1$d</string>
+    <string name="gr_campo_serie">Serie de datos (separados por comas)</string>
+    <string name="gr_campo_serie_n">Serie %1$d</string>
+    <string name="gr_dispersion">Dispersión (serie 2 frente a serie 1)</string>
+    <string name="gr_datos_ayuda_cajas">Un diagrama de caja por serie: cuartiles, bigotes hasta 1,5 veces el recorrido intercuartílico y los valores atípicos como puntos.</string>
+    <string name="gr_datos_ayuda_dispersion">La serie 1 son las x y la serie 2 las y; se dibuja la recta de mínimos cuadrados.</string>
+    <string name="gr_aviso_sin_region">Ningún punto de la vista cumple todas las inecuaciones</string>
+    <!-- fase 27I -->
+    <string name="cu_anadir_grafica">+ Gráfica</string>
+    <string name="cu_anadir_metodo">+ Método</string>
+    <string name="cu_numero_grafica">Gráfica %1$d</string>
+    <string name="cu_numero_metodo">Método %1$d</string>
+    <string name="cu_ayuda_grafica">Expresiones en x separadas por «;» y la ventana al final: a*sin(x); x^2; [-3, 3]</string>
+    <string name="cu_ayuda_metodo" tools:ignore="Typos">r = raiz(f, a, b), integral(f, a, b), minimo(f, a, b) o derivada(f, x0), con f en x</string>
+    <string name="cu_exportar_pdf">Exportar a PDF</string>
+    <string name="cu_informe_titulo">Cuaderno</string>
+    <string name="cu_informe_celda">[%1$d] %2$s</string>
+    <string name="cu_informe_vacio">El cuaderno está vacío.</string>
+    <string name="cu_error_estimado">  (error estimado %1$s)</string>
+    <!-- fase 27J -->
+    <string name="mod_programas">Programas</string>
+    <string name="mod_programas_desc">Funciones de varias líneas con si, mientras, para y devolver; se usan en la calculadora y en los módulos, con ejecución paso a paso</string>
+    <string name="pg_ayuda">Un programa es una función de varias líneas. Al guardarlo (o ejecutarlo) queda en el proyecto y se llama como cualquier función: biseccion(2, 3, 1e-10) en la calculadora, o dentro de una integral.</string>
+    <string name="pg_fuente">Programa</string>
+    <string name="pg_fuente_ayuda">programa nombre(p1, p2) … fin; si … sino … fin; mientras … fin; para i = a hasta b paso s … fin; devolver valor; # comentario</string>
+    <string name="pg_argumentos">Argumentos (separados por comas)</string>
+    <string name="pg_paso_a_paso">Paso a paso (tabla de variables)</string>
+    <string name="pg_guardar">Guardar en el proyecto</string>
+    <string name="pg_nuevo">Nuevo</string>
+    <string name="pg_guardado_ok">Guardado: %1$s ya se puede usar en la calculadora</string>
+    <string name="pg_guardados">Programas del proyecto</string>
+    <string name="pg_abrir">Abrir</string>
+    <string name="pg_eliminar">Eliminar</string>
+    <string name="pg_calcular">Ejecutar</string>
+    <string name="pg_seccion_resultado">Resultado</string>
+    <string name="pg_devuelve">Devuelve %1$s</string>
+    <string name="pg_pasos">%1$d pasos</string>
+    <string name="pg_seccion_traza">Paso a paso</string>
+    <string name="pg_traza_cabecera">línea · instrucción · variables</string>
+    <string name="pg_traza_fila">%1$d · %2$s · %3$s</string>
+    <string name="pg_traza_mas">… y %1$d pasos más</string>
+    <string name="pg_ej_biseccion">Bisección</string>
+    <string name="pg_ej_factorial">Factorial (recursivo)</string>
+    <string name="pg_ej_armonica">Suma armónica paso a paso</string>
+    <string name="pg_ej_bucle">Bucle sin final</string>
+    <string name="metodo_programa">Programa del usuario</string>
 </resources>

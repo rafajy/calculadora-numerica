@@ -88,6 +88,20 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     QUE_NUMERO(Nivel.INTERMEDIO, R.string.mod_que_numero, RUTA_QUE_NUMERO, R.string.mod_que_numero_desc),
     /** Fase 25E: grafos y cadenas de Markov. */
     GRAFOS(Nivel.INTERMEDIO, R.string.mod_grafos, RUTA_GRAFOS, R.string.mod_grafos_desc),
+    /** Fase 27A. */
+    ALGEBRA_POLI(Nivel.INTERMEDIO, R.string.mod_algebra_poli, RUTA_ALGEBRA_POLI, R.string.mod_algebra_poli_desc),
+    /** Fase 27B. */
+    PRIMITIVAS(Nivel.AVANZADO, R.string.mod_primitivas, RUTA_PRIMITIVAS, R.string.mod_primitivas_desc),
+    /** Fase 27C. */
+    EDO_EXACTA(Nivel.AVANZADO, R.string.mod_edo_exacta, RUTA_EDO_EXACTA, R.string.mod_edo_exacta_desc),
+    /** Fase 27D. */
+    EC_INTEGRAL(Nivel.AVANZADO, R.string.mod_ec_integral, RUTA_EC_INTEGRAL, R.string.mod_ec_integral_desc),
+    /** Fase 27E. */
+    MULTIVARIANTE(Nivel.AVANZADO, R.string.mod_multivariante, RUTA_MULTIVARIANTE, R.string.mod_multivariante_desc),
+    /** Fase 27F. */
+    COMBINATORIA(Nivel.AVANZADO, R.string.mod_combinatoria, RUTA_COMBINATORIA, R.string.mod_combinatoria_desc),
+    /** Fase 27J. */
+    PROGRAMAS(Nivel.AVANZADO, R.string.mod_programas, RUTA_PROGRAMAS, R.string.mod_programas_desc),
     /** Fase 25B: cálculo vectorial. */
     VECTORIAL(Nivel.INTERMEDIO, R.string.mod_vectorial, RUTA_VECTORIAL, R.string.mod_vectorial_desc),
     GRAFICOS_AVANZADOS(Nivel.INTERMEDIO, R.string.mod_graficos_avanzados, RUTA_GRAFICOS, R.string.mod_graficos_avanzados_desc),
@@ -143,6 +157,13 @@ const val RUTA_ECOLOGIA = "ecologia"
 const val RUTA_EPIDEMIAS = "epidemias"
 const val RUTA_TEJIDO = "automatas_tejidos"
 const val RUTA_VECTORIAL = "vectorial"
+const val RUTA_PROGRAMAS = "programas"
+const val RUTA_COMBINATORIA = "combinatoria"
+const val RUTA_MULTIVARIANTE = "multivariante"
+const val RUTA_EC_INTEGRAL = "ecuaciones_integrales"
+const val RUTA_EDO_EXACTA = "edo_exacta"
+const val RUTA_PRIMITIVAS = "primitivas"
+const val RUTA_ALGEBRA_POLI = "algebra_polinomios"
 const val RUTA_COMPLEJA = "variable_compleja"
 const val RUTA_QUE_NUMERO = "que_numero"
 const val RUTA_GRAFOS = "grafos_markov"

@@ -8286,6 +8286,754 @@
     ],
     "tolerancia": 1e-12
    }
+  },
+  {
+   "metodo": "POLI_FACTORIZAR_EXACTO",
+   "idea": "Primero se separan los factores repetidos (descomposición libre de cuadrados de Yun) y las raíces racionales; lo que queda se intenta partir probando los productos de grupos de raíces numéricas conjugadas: un candidato, con sus coeficientes redondeados a racionales, solo se acepta si divide exactamente al polinomio.",
+   "formula": "p = c · Π fᵢ^mᵢ  (fᵢ mónicos e irreducibles sobre ℚ)\nraíz racional p/q: p | a₀, q | aₙ",
+   "hipotesis": [
+    "coeficientes racionales",
+    "los factores de grado > 12 no se intentan partir"
+   ],
+   "convergencia": "Exacto: todas las divisiones son en aritmética racional; recomponer los factores devuelve el polinomio original.",
+   "cuando": [
+    "Simplificar fracciones, integrar racionales, ver la estructura de un polinomio."
+   ],
+   "referencia": "von zur Gathen y Gerhard, Modern Computer Algebra (3.ª ed.), caps. 14 y 15; Yun (1976).",
+   "ejemplo": {
+    "modulo": "algebra_poli",
+    "descripcion": "x⁴ − 1 = (x − 1)(x + 1)(x² + 1): la tabla de factores (grado, multiplicidad) es (1, 1), (1, 1), (2, 1).",
+    "campos": {
+     "expresion": "x^4 - 1",
+     "variable": "x"
+    },
+    "salida": 1,
+    "esperado": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     2.0,
+     1.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "POLI_FRACCIONES_SIMPLES",
+   "idea": "Se divide P entre Q (parte entera) y el resto se reparte entre los factores del denominador con la identidad de Bézout; cada numerador se desarrolla en potencias de su factor para los factores repetidos.",
+   "formula": "P/Q = E + Σᵢ Σₖ Aᵢₖ(x)/qᵢ(x)ᵏ,  grado(Aᵢₖ) < grado(qᵢ)\ns·F + t·G = 1  ⇒  R/(FG) = (R·t mod F)/F + (R·s mod G)/G",
+   "hipotesis": [
+    "coeficientes racionales"
+   ],
+   "convergencia": "Exacto; la comprobación recompone la suma y la compara con la fracción original.",
+   "cuando": [
+    "Integrar funciones racionales; transformadas inversas."
+   ],
+   "referencia": "Geddes, Czapor y Labahn, Algorithms for Computer Algebra (1992), §6.2.",
+   "ejemplo": {
+    "modulo": "algebra_poli",
+    "descripcion": "1/(x² − 1) = (1/2)/(x − 1) − (1/2)/(x + 1): dos términos.",
+    "campos": {
+     "operacion": "FRACCIONES",
+     "expresion": "1/(x^2 - 1)",
+     "variable": "x"
+    },
+    "esperado": [
+     2.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "POLI_MCD",
+   "idea": "El algoritmo de Euclides con división de polinomios sobre ℚ (sin pseudo-restos) da el mcd; el extendido da además s y t con s·a + t·b = mcd. El mcm es a·b/mcd.",
+   "formula": "mcd(a, b) = mcd(b, a mod b);  s·a + t·b = mcd;  mcm = a·b/mcd",
+   "hipotesis": [
+    "coeficientes racionales"
+   ],
+   "convergencia": "Exacto, a lo sumo grado(b) + 1 divisiones.",
+   "cuando": [
+    "Simplificar fracciones; resolver congruencias de polinomios."
+   ],
+   "referencia": "Knuth, TAOCP 2, §4.6.1.",
+   "ejemplo": {
+    "modulo": "algebra_poli",
+    "descripcion": "mcd(x² − 1, x² − 2x + 1) = x − 1: coeficientes (−1, 1).",
+    "campos": {
+     "operacion": "MCD",
+     "expresion": "x^2 - 1",
+     "segunda": "x^2 - 2*x + 1",
+     "variable": "x"
+    },
+    "esperado": [
+     -1.0,
+     1.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "POLI_RAICES_EXACTAS",
+   "idea": "Se factoriza sobre ℚ y se resuelve cada factor de grado 1 o 2 con la fórmula exacta, simplificando el radical; los factores irreducibles de grado ≥ 3 se dan en forma numérica (17B), con aviso.",
+   "formula": "x² + bx + c = 0  ⇒  x = −b/2 ± √(b²/4 − c)",
+   "hipotesis": [
+    "coeficientes racionales"
+   ],
+   "convergencia": "Exacto en los factores de grado ≤ 2; se compara con las raíces numéricas del polinomio original.",
+   "cuando": [
+    "Obtener las raíces en forma cerrada."
+   ],
+   "referencia": "Cohen, Computer Algebra and Symbolic Computation (2003), cap. 4.",
+   "ejemplo": {
+    "modulo": "algebra_poli",
+    "descripcion": "x² − 2: raíces −√2 y √2.",
+    "campos": {
+     "operacion": "RAICES",
+     "expresion": "x^2 - 2",
+     "variable": "x"
+    },
+    "esperado": [
+     -1.4142135623730951,
+     1.4142135623730951
+    ],
+    "tolerancia": 1e-14
+   }
+  },
+  {
+   "metodo": "SIMB_PRIMITIVA",
+   "idea": "Se aplican reglas en orden: linealidad, funciones racionales por fracciones simples, tabla de inmediatas con argumento lineal, potencias de seno y coseno, sustitución u = g(x) cuando g′(x) aparece como factor y partes (LIATE) con profundidad limitada. La primitiva solo se da si su derivada simbólica es equivalente al integrando.",
+   "formula": "∫ u dv = u v − ∫ v du;  ∫ f(g(x)) g′(x) dx = F(g(x));  ∫ₐᵇ f = F(b) − F(a)",
+   "hipotesis": [
+    "no hay algoritmo de Risch: una «no encontrada» no prueba que no exista primitiva elemental",
+    "la integral definida exige F definida y continua en [a, b]"
+   ],
+   "convergencia": "Exacto (simbólico); la verificación deriva la primitiva y la compara con el integrando en 50 puntos; Barrow se contrasta con Gauss-Kronrod.",
+   "cuando": [
+    "Primitivas de los ejercicios de clase.",
+    "Integrales definidas exactas."
+   ],
+   "referencia": "Cohen, Computer Algebra and Symbolic Computation (2003), cap. 5; Bronstein, Symbolic Integration I (2005), cap. 1.",
+   "ejemplo": {
+    "modulo": "primitivas",
+    "descripcion": "∫₀¹ x·eˣ dx = [(x − 1)eˣ]₀¹ = 1.",
+    "campos": {
+     "funcion": "x*exp(x)",
+     "variable": "x",
+     "a": "0",
+     "b": "1"
+    },
+    "esperado": [
+     1.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "EDO_EXACTA",
+   "idea": "Con coeficientes constantes se factoriza el polinomio característico sobre los racionales: cada raíz r de multiplicidad m da tʲ·e^(rt), j < m, y cada par complejo α ± iβ da e^(αt)cos βt y e^(αt)sin βt. Un forzamiento P(t)e^(at)cos/sin(bt) se resuelve por coeficientes indeterminados, multiplicando por tˢ si a + ib es raíz de multiplicidad s (resonancia). Las de primer orden con coeficientes variables usan el factor integrante μ = e^(∫p). Las constantes C1, C2… se fijan con las condiciones iniciales.",
+   "formula": "y = Σ Cᵢ·yᵢ(t) + y_p(t);  y′ + p y = q  ⇒  y = (∫ μ q dt + C)/μ,  μ = e^(∫p)",
+   "hipotesis": [
+    "ecuación lineal en y y sus derivadas",
+    "orden ≥ 2: coeficientes constantes y polinomio característico con factores de grado ≤ 2 sobre ℚ",
+    "forzamiento: sumas de P(t)·e^(at)·{1, cos bt, sin bt}"
+   ],
+   "convergencia": "Exacta (simbólica); la solución se sustituye en la ecuación y en las condiciones iniciales para comprobarla.",
+   "cuando": [
+    "Ejercicios de EDO lineales de clase.",
+    "Comprobar un integrador numérico con la solución exacta."
+   ],
+   "referencia": "Boyce y DiPrima, Elementary Differential Equations, 10.ª ed. (2012), caps. 2–4.",
+   "ejemplo": {
+    "modulo": "edo_exacta",
+    "descripcion": "y″ + y = 0, y(0) = 1, y′(0) = 0: y = cos t, de orden 2.",
+    "campos": {
+     "ecuacion": "y'' + y = 0",
+     "tiempo": "t",
+     "incognita": "y",
+     "t0": "0",
+     "valores": "1, 0"
+    },
+    "esperado": [
+     2.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "INTEGRAL_FREDHOLM",
+   "idea": "La integral se sustituye por la regla de Gauss-Legendre de n puntos en los propios nodos: queda el sistema lineal (I − λKW)u = f. Fuera de los nodos se usa la interpolación natural de Nyström, que hereda la precisión de la regla. n se duplica hasta que dos soluciones seguidas coinciden.",
+   "formula": "uᵢ − λ Σⱼ wⱼ K(tᵢ, tⱼ) uⱼ = f(tᵢ);  u(x) = f(x) + λ Σⱼ wⱼ K(x, tⱼ) uⱼ",
+   "hipotesis": [
+    "K y f continuos en [a, b] (si son suaves, la convergencia es exponencial)",
+    "λ no es un valor característico del núcleo"
+   ],
+   "convergencia": "La de la regla de cuadratura: exponencial para núcleos analíticos, algebraica si K tiene una arista en x = t.",
+   "cuando": [
+    "Problemas de contorno reformulados con su función de Green.",
+    "Ecuaciones de transferencia radiativa o de potencial."
+   ],
+   "referencia": "Atkinson, The Numerical Solution of Integral Equations of the Second Kind (1997), cap. 4.",
+   "ejemplo": {
+    "modulo": "ecuaciones_integrales",
+    "descripcion": "u = x + ∫₀¹ x·t·u dt: u = 3x/2, u(1) = 1,5.",
+    "campos": {
+     "operacion": "FREDHOLM",
+     "f": "x",
+     "nucleo": "x*t",
+     "lambda": "1",
+     "a": "0",
+     "b": "1"
+    },
+    "esperado": [
+     1.5
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "INTEGRAL_VOLTERRA",
+   "idea": "La integral de a a xᵢ se aproxima con el trapecio en los nodos ya calculados, y uᵢ se despeja paso a paso (el último término la contiene). Con N, 2N y 4N pasos se extrapola por Richardson (el error del trapecio va en h²), y la diferencia entre dos extrapolaciones da el error estimado.",
+   "formula": "uᵢ (1 − λh/2·K(xᵢ, xᵢ)) = f(xᵢ) + λh[½K(xᵢ, x₀)u₀ + Σ₀<ⱼ<ᵢ K(xᵢ, xⱼ)uⱼ]",
+   "hipotesis": [
+    "K y f suaves",
+    "1 − λh/2·K(x, x) ≠ 0"
+   ],
+   "convergencia": "Orden 2 el trapecio; orden 4 tras la extrapolación.",
+   "cuando": [
+    "Problemas con memoria (viscoelasticidad, renovación).",
+    "EDO reescritas como ecuación integral."
+   ],
+   "referencia": "Linz, Analytical and Numerical Methods for Volterra Equations (1985), cap. 7.",
+   "ejemplo": {
+    "modulo": "ecuaciones_integrales",
+    "descripcion": "u = 1 + ∫₀ˣ u dt: u = eˣ, u(1) = e.",
+    "campos": {
+     "operacion": "VOLTERRA",
+     "f": "1",
+     "nucleo": "1",
+     "lambda": "1",
+     "a": "0",
+     "b": "1"
+    },
+    "esperado": [
+     2.718281828459045
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "INTEGRAL_VALORES_NUCLEO",
+   "idea": "Los valores propios μ del operador integral se aproximan con los de la matriz de Nyström KW (o W^½KW^½ si el núcleo es simétrico, que es simétrica y se diagonaliza con Jacobi). Los valores característicos son λ = 1/μ: para ellos la ecuación homogénea tiene soluciones no nulas.",
+   "formula": "μ u(x) = ∫ₐᵇ K(x, t) u(t) dt,  λ = 1/μ",
+   "hipotesis": [
+    "núcleo continuo; si es simétrico los valores son reales"
+   ],
+   "convergencia": "La de la cuadratura; se refina hasta 256 nodos y se informa del cambio relativo.",
+   "cuando": [
+    "Saber para qué λ falla Fredholm.",
+    "Frecuencias propias a partir de la función de Green."
+   ],
+   "referencia": "Atkinson (1997), cap. 3; Courant y Hilbert, Methods of Mathematical Physics I, cap. 3.",
+   "ejemplo": {
+    "modulo": "ecuaciones_integrales",
+    "descripcion": "Núcleo degenerado x·t en [0, 1]: un único valor característico, 3.",
+    "campos": {
+     "operacion": "VALORES",
+     "nucleo": "x*t",
+     "a": "0",
+     "b": "1",
+     "cuantos": "3"
+    },
+    "esperado": [
+     3.0
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "MULTI_PCA",
+   "idea": "Se centran los datos (y, si se pide, se divide cada columna por su desviación típica) y se calcula la SVD Z = UΣVᵀ. Las columnas de V son las direcciones principales, UΣ las puntuaciones y σ²/(m − 1) la varianza de cada componente.",
+   "formula": "Z = U Σ Vᵀ;  varianza_k = σ_k²/(m − 1);  proporción_k = σ_k²/Σσ²",
+   "hipotesis": [
+    "datos numéricos sin huecos",
+    "estandarizar si las columnas tienen unidades distintas"
+   ],
+   "convergencia": "Directo (SVD de Jacobi, 6B); se comprueba que las puntuaciones por las componentes reconstruyen los datos.",
+   "cuando": [
+    "Reducir la dimensión antes de dibujar o agrupar.",
+    "Ver qué variables van juntas (biplot)."
+   ],
+   "referencia": "Jolliffe, Principal Component Analysis, 2.ª ed. (2002), cap. 3.",
+   "ejemplo": {
+    "modulo": "multivariante",
+    "descripcion": "Datos sobre la recta (t, 2t): la primera componente explica el 100 %.",
+    "campos": {
+     "operacion": "PCA",
+     "datos": "0 0\n1 2\n2 4\n3 6",
+     "estandarizar": "false"
+    },
+    "esperado": [
+     1.0,
+     0.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "MULTI_KMEDIAS",
+   "idea": "Se eligen k centros iniciales con k-means++ (cada uno con probabilidad proporcional al cuadrado de la distancia a los ya elegidos) y se alterna asignar cada dato a su centro más cercano y mover cada centro a la media de su grupo, hasta que nada cambia. Se repite con 10 arranques y se queda el de menor inercia.",
+   "formula": "min Σᵢ ‖xᵢ − c_{g(i)}‖²",
+   "hipotesis": [
+    "grupos más o menos esféricos y de tamaño parecido",
+    "variables en unidades comparables"
+   ],
+   "convergencia": "Lloyd converge en un número finito de pasos a un óptimo local; varios arranques lo mejoran.",
+   "cuando": [
+    "Segmentar datos.",
+    "Cuantizar colores o puntos."
+   ],
+   "referencia": "Arthur y Vassilvitskii, «k-means++: the advantages of careful seeding», SODA 2007.",
+   "ejemplo": {
+    "modulo": "multivariante",
+    "descripcion": "Dos parejas de puntos alejadas: inercia 1 (cada punto a 0,5 de su centro).",
+    "campos": {
+     "operacion": "KMEDIAS",
+     "datos": "0 0\n1 0\n10 0\n11 0",
+     "k": "2",
+     "semilla": "1"
+    },
+    "esperado": [
+     1.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "MULTI_DELAUNAY",
+   "idea": "Los puntos se triangulan de forma que ningún círculo circunscrito contenga otro punto (Bowyer-Watson: se inserta cada punto, se quitan los triángulos cuyo círculo lo contiene y se rellena la cavidad). Dentro de cada triángulo z se interpola linealmente con coordenadas baricéntricas.",
+   "formula": "z(p) = λ₁z_a + λ₂z_b + λ₃z_c,  λ baricéntricas de p en el triángulo abc",
+   "hipotesis": [
+    "puntos distintos, no todos alineados",
+    "solo dentro de la envolvente convexa"
+   ],
+   "convergencia": "Exacta en planos; error O(h²) para superficies suaves.",
+   "cuando": [
+    "Mapas de alturas o temperaturas medidas en puntos sueltos."
+   ],
+   "referencia": "de Berg et al., Computational Geometry, 3.ª ed. (2008), cap. 9.",
+   "ejemplo": {
+    "modulo": "multivariante",
+    "descripcion": "Plano z = x + 2y sobre cuatro esquinas y el centro: en el centro de los datos (0,5; 0,5) vale 1,5.",
+    "campos": {
+     "operacion": "DELAUNAY",
+     "datos": "0 0 0\n1 0 1\n0 1 2\n1 1 3\n0.5 0.5 1.5"
+    },
+    "esperado": [
+     1.5
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "MULTI_RBF",
+   "idea": "La superficie es una suma de funciones radiales r² ln r centradas en los datos más un plano; los pesos salen de imponer que pase por todos los puntos y que sea ortogonal a los planos. Minimiza la energía de flexión de una placa delgada.",
+   "formula": "s(x) = Σ wᵢ φ(‖x − xᵢ‖) + a + b·x + c·y,  φ(r) = r² ln r",
+   "hipotesis": [
+    "puntos distintos y no todos alineados",
+    "sistema denso de n + 3 incógnitas: hasta 3000 puntos"
+   ],
+   "convergencia": "Interpola exactamente; reproduce planos.",
+   "cuando": [
+    "Superficies suaves a partir de puntos dispersos, también fuera de la envolvente."
+   ],
+   "referencia": "Wendland, Scattered Data Approximation (2005), cap. 8; Duchon (1977).",
+   "ejemplo": {
+    "modulo": "multivariante",
+    "descripcion": "Los cinco puntos del plano z = x + 2y: en el centro de los datos vale 1,5 (reproduce planos).",
+    "campos": {
+     "operacion": "RBF",
+     "datos": "0 0 0\n1 0 1\n0 1 2\n1 1 3\n0.5 0.5 1.5"
+    },
+    "esperado": [
+     1.5
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "MULTI_REGRESION_2D",
+   "idea": "Mínimos cuadrados con los términos xⁱyʲ, 1 ≤ i + j ≤ grado, y la constante, resueltos por QR con pivoteo sobre las columnas centradas (como la regresión múltiple de la 21J).",
+   "formula": "z ≈ c₀ + Σ c_{ij} xⁱ yʲ",
+   "hipotesis": [
+    "más datos que términos",
+    "grado bajo: los altos oscilan"
+   ],
+   "convergencia": "Directo; R² y los avisos de colinealidad de la regresión múltiple.",
+   "cuando": [
+    "Superficies de respuesta (diseño de experimentos)."
+   ],
+   "referencia": "Box y Draper, Response Surfaces, Mixtures, and Ridge Analyses (2007).",
+   "ejemplo": {
+    "modulo": "multivariante",
+    "descripcion": "Plano z = x + 2y: en el centro de los datos (0,5; 0,5) vale 1,5.",
+    "campos": {
+     "operacion": "REGRESION",
+     "datos": "0 0 0\n1 0 1\n0 1 2\n1 1 3\n0.5 0.5 1.5",
+     "grado": "1"
+    },
+    "esperado": [
+     1.5
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "OPT_EVOLUCION_DIFERENCIAL",
+   "idea": "Una población de puntos de la caja evoluciona: para cada uno se forma un mutante a + F·(b − c) con otros tres al azar, se cruza componente a componente con el original y el hijo sustituye al padre si no es peor. Al final se pule el mejor con una búsqueda por patrones.",
+   "formula": "vᵢ = x_a + F·(x_b − x_c);  uᵢⱼ = vᵢⱼ si rand < CR (o j = j_r), si no xᵢⱼ",
+   "hipotesis": [
+    "una caja finita",
+    "f puede ser no diferenciable o multimodal"
+   ],
+   "convergencia": "Heurística: no hay garantía de óptimo global; el resultado es el mejor encontrado con la semilla.",
+   "cuando": [
+    "Funciones con muchos mínimos locales (Rastrigin, Ackley).",
+    "Ajustes con parámetros acotados."
+   ],
+   "referencia": "Storn y Price, J. Global Optimization 11 (1997) 341–359.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "Rastrigin en [−5,12; 5,12]² con semilla 42: el mejor encontrado es el origen, f = 0.",
+    "campos": {
+     "funcion": "20 + x^2 - 10*cos(2*pi*x) + y^2 - 10*cos(2*pi*y)",
+     "variables": "x, y",
+     "inferiores": "-5.12, -5.12",
+     "superiores": "5.12, 5.12",
+     "semilla": "42"
+    },
+    "esperado": [
+     0.0,
+     0.0
+    ],
+    "tolerancia": 1e-06
+   }
+  },
+  {
+   "metodo": "OPT_RECOCIDO",
+   "idea": "Un punto se mueve con pasos gaussianos; un paso peor se acepta con probabilidad e^(−Δf/T), y la temperatura T baja geométricamente, de modo que al principio explora y al final solo baja. Se guarda el mejor visto y se pule al final.",
+   "formula": "P(aceptar) = min(1, e^(−Δf/T)),  T_{k+1} = α·T_k",
+   "hipotesis": [
+    "una caja finita"
+   ],
+   "convergencia": "Heurística; con enfriamiento logarítmico convergería en probabilidad, pero aquí es geométrico (práctico): el mejor encontrado.",
+   "cuando": [
+    "Problemas con muchos mínimos locales y evaluación barata."
+   ],
+   "referencia": "Kirkpatrick, Gelatt y Vecchi, Science 220 (1983) 671–680.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "(x − 1)² + (y + 2)² en [−5, 5]²: el mejor encontrado es (1, −2).",
+    "campos": {
+     "funcion": "(x - 1)^2 + (y + 2)^2",
+     "variables": "x, y",
+     "inferiores": "-5, -5",
+     "superiores": "5, 5",
+     "semilla": "1"
+    },
+    "esperado": [
+     1.0,
+     -2.0
+    ],
+    "tolerancia": 1e-06
+   }
+  },
+  {
+   "metodo": "OPT_ENJAMBRE",
+   "idea": "Un enjambre de partículas se mueve por la caja; la velocidad de cada una combina su inercia, la atracción hacia su mejor posición y hacia la mejor del enjambre. Se pule al final el mejor punto.",
+   "formula": "vᵢ ← w·vᵢ + c₁r₁(pᵢ − xᵢ) + c₂r₂(g − xᵢ);  xᵢ ← xᵢ + vᵢ",
+   "hipotesis": [
+    "una caja finita"
+   ],
+   "convergencia": "Heurística (coeficientes de constricción de Clerc y Kennedy): el mejor encontrado.",
+   "cuando": [
+    "Optimización sin derivadas de funciones multimodales."
+   ],
+   "referencia": "Clerc y Kennedy, IEEE Trans. Evolutionary Computation 6 (2002) 58–73.",
+   "ejemplo": {
+    "modulo": "optimizacion",
+    "descripcion": "(x − 1)² + (y + 2)² en [−5, 5]²: el mejor encontrado es (1, −2).",
+    "campos": {
+     "funcion": "(x - 1)^2 + (y + 2)^2",
+     "variables": "x, y",
+     "inferiores": "-5, -5",
+     "superiores": "5, 5",
+     "semilla": "1"
+    },
+    "esperado": [
+     1.0,
+     -2.0
+    ],
+    "tolerancia": 1e-06
+   }
+  },
+  {
+   "metodo": "OPT_HUNGARO",
+   "idea": "Se asigna fila a fila buscando el camino aumentante más barato con costes reducidos c − u − v, y se actualizan los potenciales u, v. Al terminar, u + v ≤ c en todas las casillas con igualdad en la asignación: eso certifica que es óptima.",
+   "formula": "min Σ c_{i,σ(i)};  dual: max Σuᵢ + Σvⱼ con uᵢ + vⱼ ≤ cᵢⱼ",
+   "hipotesis": [
+    "costes finitos; si hay más filas que columnas, sobran filas"
+   ],
+   "convergencia": "Exacto, O(n³).",
+   "cuando": [
+    "Asignar trabajadores a tareas, alumnos a grupos."
+   ],
+   "referencia": "Kuhn (1955); Munkres (1957); Burkard, Dell'Amico y Martello, Assignment Problems (2009), cap. 4.",
+   "ejemplo": {
+    "modulo": "combinatoria",
+    "descripcion": "La matriz 4×4 clásica: coste mínimo 140.",
+    "campos": {
+     "operacion": "HUNGARO",
+     "matriz": "82 83 69 92\n77 37 49 92\n11 69 5 86\n8 9 98 23",
+     "maximizar": "false"
+    },
+    "esperado": [
+     140.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "OPT_TRANSPORTE",
+   "idea": "Se plantea como programa lineal: enviar xᵢⱼ ≥ 0 de cada origen a cada destino con coste mínimo, sin pasar la oferta de cada origen y cubriendo la demanda de cada destino; se resuelve con el símplex de dos fases (19J).",
+   "formula": "min Σ cᵢⱼxᵢⱼ;  Σⱼ xᵢⱼ ≤ aᵢ;  Σᵢ xᵢⱼ = bⱼ;  x ≥ 0",
+   "hipotesis": [
+    "oferta total ≥ demanda total"
+   ],
+   "convergencia": "Exacto (símplex con la regla de Bland).",
+   "cuando": [
+    "Distribución desde fábricas a almacenes."
+   ],
+   "referencia": "Winston, Operations Research (2004), cap. 7 (ejemplo Powerco).",
+   "ejemplo": {
+    "modulo": "combinatoria",
+    "descripcion": "Powerco: coste mínimo 1020.",
+    "campos": {
+     "operacion": "TRANSPORTE",
+     "matriz": "8 6 10 9\n9 12 13 7\n14 9 16 5",
+     "vector1": "35, 50, 40",
+     "vector2": "45, 20, 30, 30"
+    },
+    "esperado": [
+     1020.0
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "OPT_QP",
+   "idea": "Se eliminan las igualdades con la SVD, se factoriza la hessiana reducida por Cholesky y el problema pasa a uno de distancia mínima que se resuelve con NNLS (Lawson y Hanson). Después se comprueban las KKT con multiplicadores calculados aparte.",
+   "formula": "min ½xᵀGx + cᵀx;  A_E x = b_E;  A_I x ≤ b_I;  KKT: Gx + c + A_Eᵀλ + A_Iᵀμ = 0, μ ≥ 0, μ·(b_I − A_I x) = 0",
+   "hipotesis": [
+    "G simétrica definida positiva (estrictamente convexo)"
+   ],
+   "convergencia": "Exacto en un número finito de pasos.",
+   "cuando": [
+    "Carteras de Markowitz, mínimos cuadrados con restricciones."
+   ],
+   "referencia": "Lawson y Hanson, Solving Least Squares Problems (1974), cap. 23; Nocedal y Wright, cap. 16.",
+   "ejemplo": {
+    "modulo": "combinatoria",
+    "descripcion": "min (x − 1)² + (y − 2)² con x + y ≤ 2, x, y ≥ 0: x = (0,5; 1,5).",
+    "campos": {
+     "operacion": "QP",
+     "matriz": "2 0\n0 2",
+     "vector1": "-2, -4",
+     "desigualdades": "1 1 2\n-1 0 0\n0 -1 0"
+    },
+    "esperado": [
+     0.5,
+     1.5
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "OPT_NNLS",
+   "idea": "Conjunto activo: empiezan todas las variables en 0 y se libera la de mayor gradiente dual w = Aᵀ(b − Ax); se resuelve el problema sin restricciones en las libres y, si alguna se hace negativa, se retrocede hasta la frontera y se vuelve a fijar.",
+   "formula": "min ‖Ax − b‖₂ con x ≥ 0;  KKT: x ≥ 0, w ≤ 0, xⱼwⱼ = 0",
+   "hipotesis": [
+    "A de cualquier forma"
+   ],
+   "convergencia": "Exacto en un número finito de pasos.",
+   "cuando": [
+    "Mezclas y concentraciones que no pueden ser negativas; deconvolución."
+   ],
+   "referencia": "Lawson y Hanson, Solving Least Squares Problems (1974), cap. 23.",
+   "ejemplo": {
+    "modulo": "combinatoria",
+    "descripcion": "A = [[1, 0], [0, 1], [1, 1]], b = (2, −1, 1): x = (1,5; 0).",
+    "campos": {
+     "operacion": "NNLS",
+     "matriz": "1 0\n0 1\n1 1",
+     "vector1": "2, -1, 1"
+    },
+    "esperado": [
+     1.5,
+     0.0
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "GRAF3D_PARAMETRICA",
+   "idea": "La superficie r(u, v) se muestrea en una rejilla de (n + 1)² nodos del rectángulo de parámetros; cada celda da dos triángulos, que se ordenan por profundidad (pintor) y se sombrean por su normal. Los tres ejes usan la misma escala.",
+   "formula": "r(u, v) = (x(u, v), y(u, v), z(u, v));  área ≈ Σ |(b − a) × (c − a)|/2",
+   "hipotesis": [
+    "r continua; un punto no definido deja un hueco"
+   ],
+   "convergencia": "El área y el volumen de la malla convergen con orden 2 al refinar.",
+   "cuando": [
+    "Toros, bandas de Möbius, helicoides, superficies de la geometría diferencial."
+   ],
+   "referencia": "do Carmo, Differential Geometry of Curves and Surfaces (1976), cap. 2; Foley et al., Computer Graphics, §15.5.",
+   "ejemplo": {
+    "modulo": "tresd",
+    "descripcion": "Toro R = 2, r = 0,5 con 60 divisiones: área ≈ 4π²Rr = 39,48 (la malla da algo menos).",
+    "campos": {
+     "fx": "(2 + 0.5*cos(v))*cos(u)",
+     "fy": "(2 + 0.5*cos(v))*sin(u)",
+     "fz": "0.5*sin(v)",
+     "u0": "0",
+     "u1": "2*pi",
+     "v0": "0",
+     "v1": "2*pi",
+     "malla": "60"
+    },
+    "esperado": [
+     39.47841760435743
+    ],
+    "tolerancia": 0.005
+   }
+  },
+  {
+   "metodo": "GRAF3D_REVOLUCION",
+   "idea": "La curva y = f(x) gira alrededor del eje x: (x, f(x)·cos θ, f(x)·sin θ), y se dibuja como una superficie paramétrica en (x, θ).",
+   "formula": "A = 2π∫ f √(1 + f′²) dx;  V = π∫ f² dx",
+   "hipotesis": [
+    "f ≥ 0 continua en [a, b]"
+   ],
+   "convergencia": "Orden 2 en el área y el volumen de la malla.",
+   "cuando": [
+    "Sólidos de revolución de cálculo integral."
+   ],
+   "referencia": "Stewart, Cálculo, §6.2 y §8.2.",
+   "ejemplo": {
+    "modulo": "tresd",
+    "descripcion": "La esfera como revolución de √(1 − x²) en [−1, 1]: área ≈ 4π.",
+    "campos": {
+     "funcion": "sqrt(1 - x^2)",
+     "xMin": "-1",
+     "xMax": "1",
+     "malla": "200"
+    },
+    "esperado": [
+     12.566370614359172
+    ],
+    "tolerancia": 0.003
+   }
+  },
+  {
+   "metodo": "GRAF3D_IMPLICITA",
+   "idea": "La caja se divide en cubos y cada cubo en 6 tetraedros por su diagonal; en cada arista con cambio de signo de F se interpola linealmente un vértice, y cada tetraedro da 0, 1 o 2 triángulos (no hay casos ambiguos como en marching cubes). Un cambio de signo cuyo punto medio tiene |F| mayor que los extremos es un polo y se descarta.",
+   "formula": "p = a + F(a)/(F(a) − F(b))·(b − a)",
+   "hipotesis": [
+    "F continua cerca de la superficie; detalles menores que un cubo no aparecen"
+   ],
+   "convergencia": "Los vértices cumplen |F| = O(h²); área y volumen convergen al refinar.",
+   "cuando": [
+    "Cuádricas, superficies mínimas (giroide), isosuperficies."
+   ],
+   "referencia": "Doi y Koide, IEICE Transactions E74 (1991) 214–224; Lorensen y Cline, SIGGRAPH (1987).",
+   "ejemplo": {
+    "modulo": "tresd",
+    "descripcion": "La esfera x² + y² + z² = 1 con 32 cubos por eje: área ≈ 4π.",
+    "campos": {
+     "funcion": "x^2 + y^2 + z^2 - 1",
+     "xMin": "-1.3",
+     "xMax": "1.3",
+     "yMin": "-1.3",
+     "yMax": "1.3",
+     "zMin": "-1.3",
+     "zMax": "1.3",
+     "malla": "32"
+    },
+    "esperado": [
+     12.566370614359172
+    ],
+    "tolerancia": 0.03
+   }
+  },
+  {
+   "metodo": "GRAF3D_CAMPO",
+   "idea": "Se evalúa F en una rejilla de n³ puntos y se dibuja en cada uno una flecha proporcional a F (la mayor mide 0,9 de la separación), coloreada por su módulo.",
+   "formula": "flecha en p: de p a p + s·F(p),  s = 0,9·h/máx|F|",
+   "hipotesis": [
+    "F definida en la rejilla"
+   ],
+   "convergencia": "Directo.",
+   "cuando": [
+    "Ver campos de velocidades, fuerzas o gradientes."
+   ],
+   "referencia": "Marsden y Tromba, Cálculo vectorial, cap. 4.",
+   "ejemplo": {
+    "modulo": "tresd",
+    "descripcion": "F = (−y, x, 0,3) en [−1, 1]³: módulo máximo √2,09.",
+    "campos": {
+     "fx": "-y",
+     "fy": "x",
+     "fz": "0.3",
+     "xMin": "-1",
+     "xMax": "1",
+     "yMin": "-1",
+     "yMax": "1",
+     "zMin": "-1",
+     "zMax": "1",
+     "malla": "5"
+    },
+    "esperado": [
+     1.445683229480096
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "PROGRAMA",
+   "idea": "El programa se analiza línea a línea en instrucciones (asignación, si/sino si/sino, mientras, para, devolver) cuyas expresiones son árboles del mismo analizador de la calculadora; se ejecuta con sus variables locales, contando cada instrucción como un paso. Hay un punto de cancelación por paso y un límite de un millón de pasos: un bucle sin final se corta con un error, no cuelga la aplicación.",
+   "formula": "programa nombre(p1, …) · instrucciones · devolver valor · fin",
+   "hipotesis": [
+    "las expresiones usan las variables locales, los parámetros y los nombres del proyecto",
+    "como mucho 50 llamadas anidadas entre programas"
+   ],
+   "convergencia": "Lo que programe el usuario; el intérprete garantiza que termina (límite de pasos) y que se puede cancelar.",
+   "cuando": [
+    "Métodos que no están en la app (bisección propia, Horner, recurrencias).",
+    "Funciones definidas a trozos con bucles, para usarlas en los módulos."
+   ],
+   "referencia": "Aho, Lam, Sethi y Ullman, Compilers (2006), cap. 2 (intérpretes sobre el árbol sintáctico).",
+   "ejemplo": {
+    "modulo": "programas",
+    "descripcion": "Suma de 1/k para k = 1…4: 25/12.",
+    "campos": {
+     "fuente": "programa armonica(n)\n  s = 0\n  para k = 1 hasta n\n    s = s + 1/k\n  fin\n  devolver s\nfin",
+     "argumentos": "4",
+     "pasoAPaso": "false"
+    },
+    "esperado": [
+     2.0833333333333335
+    ],
+    "tolerancia": 1e-14
+   }
   }
  ]
 }

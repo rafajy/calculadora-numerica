@@ -131,7 +131,7 @@ object Derivar {
     }
 
     /** Sustituye las llamadas a funciones del usuario por su definición (con los argumentos), hasta 50 niveles. */
-    private fun expandirFunciones(e: Expr, contexto: Contexto, nivel: Int): Expr {
+    internal fun expandirFunciones(e: Expr, contexto: Contexto, nivel: Int): Expr {
         if (nivel > 50) return e
         val r = Simbolico.reconstruir(e) { expandirFunciones(it, contexto, nivel) }
         if (r is Expr.Fun) {

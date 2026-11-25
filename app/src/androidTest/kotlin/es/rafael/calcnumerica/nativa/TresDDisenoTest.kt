@@ -67,19 +67,31 @@ class TresDDisenoTest {
         val sup = MallaSuperficie.muestrear(FuncionMultivariable { it[0] * it[1] }, -1.0, 1.0, -1.0, 1.0, 20) as Resultado<ConSalidas>
         @Suppress("UNCHECKED_CAST")
         val cur = Curva3D.muestrear(FuncionEscalar { Math.cos(it) }, FuncionEscalar { Math.sin(it) }, FuncionEscalar { it }, 0.0, 6.0, 100) as Resultado<ConSalidas>
+        // fase 27G: un toro y un campo para los tipos nuevos
+        @Suppress("UNCHECKED_CAST")
+        val toro = es.rafael.calcnumerica.core.plot.Superficies3D.parametrica({ u, v -> doubleArrayOf((2 + 0.5 * Math.cos(v)) * Math.cos(u), (2 + 0.5 * Math.cos(v)) * Math.sin(u), 0.5 * Math.sin(v)) }, 0.0, 6.3, 0.0, 6.3, 20, 20, es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados)) as Resultado<ConSalidas>
+        @Suppress("UNCHECKED_CAST")
+        val campo = es.rafael.calcnumerica.core.plot.Superficies3D.campo({ p -> doubleArrayOf(-p[1], p[0], 0.3) }, doubleArrayOf(-1.0, -1.0, -1.0), doubleArrayOf(1.0, 1.0, 1.0), 4, es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados)) as Resultado<ConSalidas>
         for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
             for (tipo in TipoTresD.entries) {
                 ancho = w
                 alto = h
-                val salida = if (tipo == TipoTresD.SUPERFICIE) SalidaTresD.Terminada(MetodoId.GRAF3D_SUPERFICIE, sup, 3) else SalidaTresD.Terminada(MetodoId.GRAF3D_CURVA, cur, 3)
+                val salida = SalidaTresD.Terminada(tipo.metodo, when (tipo) { TipoTresD.SUPERFICIE -> sup; TipoTresD.CURVA -> cur; TipoTresD.CAMPO -> campo; else -> toro }, 3)
                 estado = EstadoTresD(EntradaTresD(tipo = tipo), salida)
                 regla.waitForIdle()
                 val donde = "${w}x$h, $tipo"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
-                val etiquetas = mutableListOf("td_tipo_superficie", "td_tipo_curva", "seccion_ejemplos", "td_dibujar")
-                etiquetas += if (tipo == TipoTresD.SUPERFICIE) listOf("td_funcion", "td_x_min", "td_x_max", "td_y_min", "td_y_max", "td_malla") else listOf("td_fx", "td_fy", "td_fz", "td_t0", "td_t1", "td_puntos")
-                etiquetas += listOf("td_lienzo", "td_vista_inicial", "td_acercar", "td_alejar", "tarjeta_resultado_td")
+                val etiquetas = mutableListOf("td_tipo_superficie", "td_tipo_curva", "td_tipo_parametrica", "td_tipo_campo", "seccion_ejemplos", "td_dibujar")
+                etiquetas += when (tipo) {
+                    TipoTresD.SUPERFICIE -> listOf("td_funcion", "td_x_min", "td_x_max", "td_y_min", "td_y_max", "td_malla")
+                    TipoTresD.CURVA -> listOf("td_fx", "td_fy", "td_fz", "td_t0", "td_t1", "td_puntos")
+                    TipoTresD.PARAMETRICA -> listOf("td_fx", "td_fy", "td_fz", "td_u0", "td_u1", "td_v0", "td_v1", "td_malla")
+                    TipoTresD.REVOLUCION -> listOf("td_funcion", "td_x_min", "td_x_max", "td_malla")
+                    TipoTresD.IMPLICITA -> listOf("td_funcion", "td_x_min", "td_y_max", "td_z_min", "td_z_max", "td_malla")
+                    TipoTresD.CAMPO -> listOf("td_fx", "td_fy", "td_fz", "td_z_min", "td_z_max", "td_malla")
+                }
+                etiquetas += listOf("td_lienzo", "td_exportar_png", "td_vista_inicial", "td_acercar", "td_alejar", "tarjeta_resultado_td")
                 for (tag in etiquetas) {
                     val nodo = regla.onNodeWithTag(tag)
                     nodo.performScrollTo()

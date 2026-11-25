@@ -522,6 +522,7 @@ object Formularios {
         texto("xHasta", { it.xHasta }) { e, v -> e.copy(xHasta = v) }
         texto("yDesde", { it.yDesde }) { e, v -> e.copy(yDesde = v) }
         texto("yHasta", { it.yHasta }) { e, v -> e.copy(yHasta = v) }
+        booleano("dispersion", { it.dispersion }) { e, v -> e.copy(dispersion = v) }
     }
 
     val MATRICES = formulario(EntradaMatrices()) {
@@ -797,6 +798,72 @@ object Formularios {
         texto("pasos", { it.pasos }) { e, v -> e.copy(pasos = v) }
     }
 
+    /** Fase 27A. */
+    val ALGEBRA_POLI = formulario(es.rafael.calcnumerica.nativa.ui.algebrapoli.EntradaAlgebraPoli()) {
+        enumerado("operacion", es.rafael.calcnumerica.nativa.ui.algebrapoli.OperacionAlgebraPoli.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("expresion", { it.expresion }) { e, v -> e.copy(expresion = v) }
+        texto("segunda", { it.segunda }) { e, v -> e.copy(segunda = v) }
+        texto("variable", { it.variable }) { e, v -> e.copy(variable = v) }
+    }
+
+    /** Fase 27B. */
+    val PRIMITIVAS = formulario(es.rafael.calcnumerica.nativa.ui.primitivas.EntradaPrimitiva()) {
+        texto("funcion", { it.funcion }) { e, v -> e.copy(funcion = v) }
+        texto("variable", { it.variable }) { e, v -> e.copy(variable = v) }
+        booleano("positiva", { it.positiva }) { e, v -> e.copy(positiva = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+    }
+
+    /** Fase 27C. */
+    val EDO_EXACTA = formulario(es.rafael.calcnumerica.nativa.ui.edoexacta.EntradaEdoExacta()) {
+        texto("ecuacion", { it.ecuacion }) { e, v -> e.copy(ecuacion = v) }
+        texto("tiempo", { it.tiempo }) { e, v -> e.copy(tiempo = v) }
+        texto("incognita", { it.incognita }) { e, v -> e.copy(incognita = v) }
+        texto("t0", { it.t0 }) { e, v -> e.copy(t0 = v) }
+        texto("valores", { it.valores }) { e, v -> e.copy(valores = v) }
+    }
+
+    /** Fase 27D. */
+    val EC_INTEGRAL = formulario(es.rafael.calcnumerica.nativa.ui.integralesecuaciones.EntradaEcIntegral()) {
+        enumerado("operacion", es.rafael.calcnumerica.nativa.ui.integralesecuaciones.OperacionEcIntegral.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("f", { it.f }) { e, v -> e.copy(f = v) }
+        texto("nucleo", { it.nucleo }) { e, v -> e.copy(nucleo = v) }
+        texto("lambda", { it.lambda }) { e, v -> e.copy(lambda = v) }
+        texto("a", { it.a }) { e, v -> e.copy(a = v) }
+        texto("b", { it.b }) { e, v -> e.copy(b = v) }
+        texto("cuantos", { it.cuantos }) { e, v -> e.copy(cuantos = v) }
+    }
+
+    /** Fase 27E. */
+    val MULTIVARIANTE = formulario(es.rafael.calcnumerica.nativa.ui.multivariante.EntradaMultivariante()) {
+        enumerado("operacion", es.rafael.calcnumerica.nativa.ui.multivariante.OperacionMultivariante.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("datos", { it.datos }) { e, v -> e.copy(datos = v) }
+        booleano("estandarizar", { it.estandarizar }) { e, v -> e.copy(estandarizar = v) }
+        texto("k", { it.k }) { e, v -> e.copy(k = v) }
+        texto("semilla", { it.semilla }) { e, v -> e.copy(semilla = v) }
+        texto("grado", { it.grado }) { e, v -> e.copy(grado = v) }
+    }
+
+    /** Fase 27F. */
+    val COMBINATORIA = formulario(es.rafael.calcnumerica.nativa.ui.combinatoria.EntradaCombinatoria()) {
+        enumerado("operacion", es.rafael.calcnumerica.nativa.ui.combinatoria.OperacionCombinatoria.entries, { it.operacion }) { e, v -> e.copy(operacion = v) }
+        texto("matriz", { it.matriz }) { e, v -> e.copy(matriz = v) }
+        texto("vector1", { it.vector1 }) { e, v -> e.copy(vector1 = v) }
+        texto("vector2", { it.vector2 }) { e, v -> e.copy(vector2 = v) }
+        texto("igualdades", { it.igualdades }) { e, v -> e.copy(igualdades = v) }
+        texto("desigualdades", { it.desigualdades }) { e, v -> e.copy(desigualdades = v) }
+        booleano("maximizar", { it.maximizar }) { e, v -> e.copy(maximizar = v) }
+    }
+
+    /** Fase 27J. */
+    val PROGRAMAS = formulario(es.rafael.calcnumerica.nativa.ui.programas.EntradaProgramas()) {
+        texto("fuente", { it.fuente }) { e, v -> e.copy(fuente = v) }
+        texto("argumentos", { it.argumentos }) { e, v -> e.copy(argumentos = v) }
+        booleano("pasoAPaso", { it.pasoAPaso }) { e, v -> e.copy(pasoAPaso = v) }
+        texto("editando", { it.editando.orEmpty() }) { e, v -> e.copy(editando = v.ifEmpty { null }) }
+    }
+
     /** Fase 25D. */
     val QUE_NUMERO = formulario(es.rafael.calcnumerica.nativa.ui.quenumero.EntradaQueNumero()) {
         texto("numero", { it.numero }) { e, v -> e.copy(numero = v) }
@@ -1027,6 +1094,12 @@ object Formularios {
         texto("t0", { it.t0 }) { e, v -> e.copy(t0 = v) }
         texto("t1", { it.t1 }) { e, v -> e.copy(t1 = v) }
         texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+        texto("zMin", { it.zMin }) { e, v -> e.copy(zMin = v) }
+        texto("zMax", { it.zMax }) { e, v -> e.copy(zMax = v) }
+        texto("u0", { it.u0 }) { e, v -> e.copy(u0 = v) }
+        texto("u1", { it.u1 }) { e, v -> e.copy(u1 = v) }
+        texto("v0", { it.v0 }) { e, v -> e.copy(v0 = v) }
+        texto("v1", { it.v1 }) { e, v -> e.copy(v1 = v) }
     }
 
     val CONVERSOR = formulario(EntradaConversor()) {

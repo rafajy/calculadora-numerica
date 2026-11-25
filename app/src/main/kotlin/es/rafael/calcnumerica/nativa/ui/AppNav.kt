@@ -62,6 +62,13 @@ import es.rafael.calcnumerica.nativa.dominio.RUTA_ECOLOGIA
 import es.rafael.calcnumerica.nativa.dominio.RUTA_EPIDEMIAS
 import es.rafael.calcnumerica.nativa.dominio.RUTA_TEJIDO
 import es.rafael.calcnumerica.nativa.dominio.RUTA_VECTORIAL
+import es.rafael.calcnumerica.nativa.dominio.RUTA_PROGRAMAS
+import es.rafael.calcnumerica.nativa.dominio.RUTA_COMBINATORIA
+import es.rafael.calcnumerica.nativa.dominio.RUTA_MULTIVARIANTE
+import es.rafael.calcnumerica.nativa.dominio.RUTA_EC_INTEGRAL
+import es.rafael.calcnumerica.nativa.dominio.RUTA_EDO_EXACTA
+import es.rafael.calcnumerica.nativa.dominio.RUTA_PRIMITIVAS
+import es.rafael.calcnumerica.nativa.dominio.RUTA_ALGEBRA_POLI
 import es.rafael.calcnumerica.nativa.dominio.RUTA_COMPLEJA
 import es.rafael.calcnumerica.nativa.dominio.RUTA_QUE_NUMERO
 import es.rafael.calcnumerica.nativa.dominio.RUTA_GRAFOS
@@ -190,6 +197,13 @@ object Rutas {
     const val EPIDEMIAS = RUTA_EPIDEMIAS
     const val TEJIDO = RUTA_TEJIDO
     const val VECTORIAL = RUTA_VECTORIAL
+    const val PROGRAMAS = RUTA_PROGRAMAS
+    const val COMBINATORIA = RUTA_COMBINATORIA
+    const val MULTIVARIANTE = RUTA_MULTIVARIANTE
+    const val EC_INTEGRAL = RUTA_EC_INTEGRAL
+    const val EDO_EXACTA = RUTA_EDO_EXACTA
+    const val PRIMITIVAS = RUTA_PRIMITIVAS
+    const val ALGEBRA_POLI = RUTA_ALGEBRA_POLI
     const val COMPLEJA = RUTA_COMPLEJA
     const val QUE_NUMERO = RUTA_QUE_NUMERO
     const val GRAFOS = RUTA_GRAFOS
@@ -430,6 +444,27 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
         }
         composable(Rutas.TEJIDO) {
             TejidoScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.ALGEBRA_POLI) {
+            es.rafael.calcnumerica.nativa.ui.algebrapoli.AlgebraPoliScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.PRIMITIVAS) {
+            es.rafael.calcnumerica.nativa.ui.primitivas.PrimitivasScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.EDO_EXACTA) {
+            es.rafael.calcnumerica.nativa.ui.edoexacta.EdoExactaScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.EC_INTEGRAL) {
+            es.rafael.calcnumerica.nativa.ui.integralesecuaciones.EcIntegralScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.MULTIVARIANTE) {
+            es.rafael.calcnumerica.nativa.ui.multivariante.MultivarianteScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.COMBINATORIA) {
+            es.rafael.calcnumerica.nativa.ui.combinatoria.CombinatoriaScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.PROGRAMAS) {
+            es.rafael.calcnumerica.nativa.ui.programas.ProgramasScreen(onVolver = { navController.popBackStack() })
         }
         composable(Rutas.VECTORIAL) {
             VectorialScreen(onVolver = { navController.popBackStack() })

@@ -125,4 +125,28 @@ class CuadernoViewModelTest {
         assertEquals(2, vm.listo { it.recalculadas == 2 }.recalculadas)
         assertIs<EstadoCelda.Calculada>(vm.estado.value.celdas[1].estado)
     }
+
+    @Test
+    fun `fase 27I celdas de grafica y de metodo y su informe PDF`() = runBlocking<Unit> {
+        val sesion = SesionCalculo()
+        val vm = CuadernoViewModel(sesion)
+        vm.escribir("a = 2")
+        vm.escribir("a*sin(x); [0, 2*pi]", TipoCelda.GRAFICA)
+        vm.escribir("r = raiz(x^2 - a, 0, 2)", TipoCelda.METODO)
+        vm.escribir("Una nota", TipoCelda.NOTA)
+        var e = vm.listo { it.celdas.size == 4 && it.celdas[2].estado is EstadoCelda.Metodo }
+        assertTrue(e.celdas[1].estado is EstadoCelda.Grafica)
+        assertEquals(Math.sqrt(2.0), (e.celdas[2].estado as EstadoCelda.Metodo).valor, 1e-12)
+        // se guardan con su tipo
+        assertEquals(listOf(TipoCelda.EXPRESION, TipoCelda.GRAFICA, TipoCelda.METODO, TipoCelda.NOTA), sesion.cuaderno.value.map { it.tipo })
+        // cambiar a: se recalculan a, la gráfica y la raíz (3 celdas)
+        vm.editar(e.celdas[0].id); vm.cambiarBorrador("a = 3"); vm.aplicar()
+        e = vm.listo { it.recalculadas == 3 }
+        assertEquals(Math.sqrt(3.0), (e.celdas[2].estado as EstadoCelda.Metodo).valor, 1e-12)
+        // el modelo del PDF: todas las celdas, la gráfica como gráfico (vectorial) y la nota como párrafo
+        val m = es.rafael.calcnumerica.nativa.informes.InformeCuaderno.modelo(e.celdas, es.rafael.calcnumerica.nativa.informes.TextosInforme { _, args -> args.joinToString(" ") }, "hoy")
+        assertEquals(1, m.bloques.count { it is es.rafael.calcnumerica.nativa.informes.BloqueInforme.Grafico })
+        val textos = m.bloques.filterIsInstance<es.rafael.calcnumerica.nativa.informes.BloqueInforme.Parrafo>().map { it.texto }
+        assertTrue(textos.any { "a = 3" in it } && textos.any { "raiz" in it } && textos.any { it == "Una nota" }, textos.toString())
+    }
 }

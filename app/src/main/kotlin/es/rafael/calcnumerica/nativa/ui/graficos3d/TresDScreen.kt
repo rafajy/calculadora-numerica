@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import es.rafael.calcnumerica.core.plot.Malla3D
+import es.rafael.calcnumerica.core.plot.Flechas3D
+import es.rafael.calcnumerica.nativa.ui.componentes.BotonExportarPngBytes
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -119,12 +123,52 @@ fun TresDContenido(
             Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (t in TipoTresD.entries) FilterChip(
                     selected = e.tipo == t, onClick = { onEntrada(e.copy(tipo = t)) },
-                    label = { Text(stringResource(if (t == TipoTresD.SUPERFICIE) R.string.td_superficie else R.string.td_curva), fontSize = 12.sp) },
+                    label = { Text(stringResource(nombreTipo(t)), fontSize = 12.sp) },
                     modifier = Modifier.testTag("td_tipo_${t.name.lowercase()}"),
                 )
+            }
+            @Composable
+            fun par(a: Int, va: String, ta: String, ca: CampoTresD, b: Int, vb: String, tb: String, cb: CampoTresD, fa: (String) -> EntradaTresD, fb: (String) -> EntradaTresD) =
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    campo(a, va, ta, ca, Modifier.weight(1f)) { onEntrada(fa(it)) }
+                    campo(b, vb, tb, cb, Modifier.weight(1f)) { onEntrada(fb(it)) }
+                }
+            @Composable
+            fun cajaCompleta() {
+                par(R.string.td_x_min, e.xMin, "td_x_min", CampoTresD.X_MIN, R.string.td_x_max, e.xMax, "td_x_max", CampoTresD.X_MAX, { e.copy(xMin = it) }, { e.copy(xMax = it) })
+                par(R.string.td_y_min, e.yMin, "td_y_min", CampoTresD.Y_MIN, R.string.td_y_max, e.yMax, "td_y_max", CampoTresD.Y_MAX, { e.copy(yMin = it) }, { e.copy(yMax = it) })
+                par(R.string.td_z_min, e.zMin, "td_z_min", CampoTresD.Z_MIN, R.string.td_z_max, e.zMax, "td_z_max", CampoTresD.Z_MAX, { e.copy(zMin = it) }, { e.copy(zMax = it) })
+            }
+            when (e.tipo) {
+                TipoTresD.PARAMETRICA -> {
+                    campo(R.string.td_rx, e.fx, "td_fx", CampoTresD.FX) { onEntrada(e.copy(fx = it)) }
+                    campo(R.string.td_ry, e.fy, "td_fy", CampoTresD.FY) { onEntrada(e.copy(fy = it)) }
+                    campo(R.string.td_rz, e.fz, "td_fz", CampoTresD.FZ) { onEntrada(e.copy(fz = it)) }
+                    par(R.string.td_u0, e.u0, "td_u0", CampoTresD.U0, R.string.td_u1, e.u1, "td_u1", CampoTresD.U1, { e.copy(u0 = it) }, { e.copy(u1 = it) })
+                    par(R.string.td_v0, e.v0, "td_v0", CampoTresD.V0, R.string.td_v1, e.v1, "td_v1", CampoTresD.V1, { e.copy(v0 = it) }, { e.copy(v1 = it) })
+                    campo(R.string.td_malla, e.malla, "td_malla", CampoTresD.MALLA) { onEntrada(e.copy(malla = it)) }
+                }
+                TipoTresD.REVOLUCION -> {
+                    campo(R.string.td_perfil, e.funcion, "td_funcion", CampoTresD.FUNCION) { onEntrada(e.copy(funcion = it)) }
+                    par(R.string.td_x_min, e.xMin, "td_x_min", CampoTresD.X_MIN, R.string.td_x_max, e.xMax, "td_x_max", CampoTresD.X_MAX, { e.copy(xMin = it) }, { e.copy(xMax = it) })
+                    campo(R.string.td_malla, e.malla, "td_malla", CampoTresD.MALLA) { onEntrada(e.copy(malla = it)) }
+                }
+                TipoTresD.IMPLICITA -> {
+                    campo(R.string.td_implicita, e.funcion, "td_funcion", CampoTresD.FUNCION) { onEntrada(e.copy(funcion = it)) }
+                    cajaCompleta()
+                    campo(R.string.td_cubos, e.malla, "td_malla", CampoTresD.MALLA) { onEntrada(e.copy(malla = it)) }
+                }
+                TipoTresD.CAMPO -> {
+                    campo(R.string.td_campo_x, e.fx, "td_fx", CampoTresD.FX) { onEntrada(e.copy(fx = it)) }
+                    campo(R.string.td_campo_y, e.fy, "td_fy", CampoTresD.FY) { onEntrada(e.copy(fy = it)) }
+                    campo(R.string.td_campo_z, e.fz, "td_fz", CampoTresD.FZ) { onEntrada(e.copy(fz = it)) }
+                    cajaCompleta()
+                    campo(R.string.td_flechas, e.malla, "td_malla", CampoTresD.MALLA) { onEntrada(e.copy(malla = it)) }
+                }
+                else -> {}
             }
             if (e.tipo == TipoTresD.SUPERFICIE) {
                 campo(R.string.td_funcion, e.funcion, "td_funcion", CampoTresD.FUNCION) { onEntrada(e.copy(funcion = it)) }
@@ -137,7 +181,7 @@ fun TresDContenido(
                     campo(R.string.td_y_max, e.yMax, "td_y_max", CampoTresD.Y_MAX, Modifier.weight(1f)) { onEntrada(e.copy(yMax = it)) }
                 }
                 campo(R.string.td_malla, e.malla, "td_malla", CampoTresD.MALLA) { onEntrada(e.copy(malla = it)) }
-            } else {
+            } else if (e.tipo == TipoTresD.CURVA) {
                 campo(R.string.td_fx, e.fx, "td_fx", CampoTresD.FX) { onEntrada(e.copy(fx = it)) }
                 campo(R.string.td_fy, e.fy, "td_fy", CampoTresD.FY) { onEntrada(e.copy(fy = it)) }
                 campo(R.string.td_fz, e.fz, "td_fz", CampoTresD.FZ) { onEntrada(e.copy(fz = it)) }
@@ -159,8 +203,9 @@ fun TresDContenido(
             }
             (estado.salida as? SalidaTresD.Terminada)?.let { s ->
                 val valor = (s.resultado as? Resultado.Exito)?.valor
-                if (valor is Superficie3D || valor is Curva3D) {
+                if (valor is Superficie3D || valor is Curva3D || valor is Malla3D || valor is Flechas3D) {
                     Lienzo3D(valor, estado.camara, onGirar, onAcercar, onVistaInicial)
+                    BotonExportarPngBytes({ ExportarPng3D.bytes(valor, estado.camara) }, "grafico_3d.png", "td_exportar_png")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = onVistaInicial, modifier = Modifier.testTag("td_vista_inicial")) { Text(stringResource(R.string.td_vista_inicial), maxLines = 1) }
                         OutlinedButton(onClick = { onAcercar(1.25) }, modifier = Modifier.testTag("td_acercar")) { Text(stringResource(R.string.td_mas)) }
@@ -168,7 +213,8 @@ fun TresDContenido(
                     }
                     Text(stringResource(R.string.td_gestos), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                ResultadoCard(s.resultado, s.duracionMs, sufijo = "_td", guardar = guardar, informe = DatosInforme(R.string.mod_graficos_3d, s.entrada?.paraInforme(textosRecursos()).orEmpty()))
+                val escenaPdf = valor?.let { ExportarPng3D.escena(it, estado.camara) }
+                ResultadoCard(s.resultado, s.duracionMs, sufijo = "_td", guardar = guardar, informe = DatosInforme(R.string.mod_graficos_3d, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(escenaPdf?.let { R.string.td_titulo to it })))
             }
         }
     }
@@ -197,11 +243,19 @@ private fun Lienzo3D(valor: Any, camara: Camara, onGirar: (Double, Double) -> Un
                 }
                 .pointerInput(Unit) { detectTapGestures(onDoubleTap = { inicial() }) },
         ) {
-            val sup = (valor as? Superficie3D)?.fotograma(camara)
-            val cur = (valor as? Curva3D)?.fotograma(camara)
+            val (sup, cur) = ExportarPng3D.fotogramas(valor, camara)
             drawIntoCanvas { RenderizadorTresD.dibujar(it.nativeCanvas, sup, cur, size.width, size.height, density, if (oscuro) TemaGrafico.Oscuro else TemaGrafico.Claro, formato) }
         }
     }
+}
+
+private fun nombreTipo(t: TipoTresD): Int = when (t) {
+    TipoTresD.SUPERFICIE -> R.string.td_superficie
+    TipoTresD.CURVA -> R.string.td_curva
+    TipoTresD.PARAMETRICA -> R.string.td_parametrica
+    TipoTresD.REVOLUCION -> R.string.td_revolucion
+    TipoTresD.IMPLICITA -> R.string.td_tipo_implicita
+    TipoTresD.CAMPO -> R.string.td_tipo_campo
 }
 
 @Composable

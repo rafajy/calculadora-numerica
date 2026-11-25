@@ -29,7 +29,12 @@ import kotlinx.coroutines.withContext
  * cualquier módulo). La escena se pide al pulsar ([escena]) y se dibuja fuera del hilo de la interfaz.
  */
 @Composable
-fun BotonExportarPng(escena: () -> PlotScene, nombreArchivo: String, etiqueta: String, modifier: Modifier = Modifier) {
+fun BotonExportarPng(escena: () -> PlotScene, nombreArchivo: String, etiqueta: String, modifier: Modifier = Modifier) =
+    BotonExportarPngBytes({ ExportarPng.bytes(escena()) }, nombreArchivo, etiqueta, modifier)
+
+/** Fase 27G: lo mismo con los bytes del PNG ya preparados por quien llama (se piden al pulsar y se calculan fuera del hilo de la interfaz). */
+@Composable
+fun BotonExportarPngBytes(bytes: () -> ByteArray, nombreArchivo: String, etiqueta: String, modifier: Modifier = Modifier) {
     val resolver = LocalContext.current.contentResolver
     val ambito = rememberCoroutineScope()
     val guardado = stringResource(R.string.gr_exportado)
@@ -52,9 +57,8 @@ fun BotonExportarPng(escena: () -> PlotScene, nombreArchivo: String, etiqueta: S
     Column(modifier) {
         OutlinedButton(onClick = {
             mensaje = null
-            val e = escena()
             ambito.launch {
-                pendiente = withContext(Dispatchers.Default) { ExportarPng.bytes(e) }
+                pendiente = withContext(Dispatchers.Default) { bytes() }
                 crear(nombreArchivo)
             }
         }, modifier = Modifier.testTag(etiqueta)) { Text(stringResource(R.string.rep_exportar_png), maxLines = 1) }

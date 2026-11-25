@@ -118,8 +118,8 @@ class OptimizacionViewModelTest {
     }
 
     @Test
-    fun `el menu tiene 21 operaciones del area de optimizacion y las de una variable no piden punto inicial`() {
-        assertEquals(21, METODOS_OPTIMIZACION_PUBLICOS.size)
+    fun `el menu tiene 24 operaciones del area de optimizacion y las de una variable no piden punto inicial`() {
+        assertEquals(24, METODOS_OPTIMIZACION_PUBLICOS.size) // 21 + los tres globales de la fase 27F
         assertTrue(conRestricciones(MetodoId.OPT_SQP) && !conRestricciones(MetodoId.OPT_LBFGSB) && conCotas(MetodoId.OPT_LBFGSB) && !conCotas(MetodoId.OPT_BFGS))
         assertTrue(METODOS_OPTIMIZACION_PUBLICOS.all { it.area == Area.OPT })
         assertTrue(esUnaVariable(MetodoId.OPT_BRENT_1D) && !esUnaVariable(MetodoId.OPT_BFGS))

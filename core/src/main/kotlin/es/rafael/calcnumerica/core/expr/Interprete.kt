@@ -304,6 +304,10 @@ class Interprete(val contexto: Contexto = Contexto()) {
             Funciones.comprobarAridad(f, n.args.size, n.pos)
             return
         }
+        contexto.programa(nombre)?.let { p -> // fase 27J
+            if (n.args.size != p.parametros.size) falla(n.pos, "${p.nombre} espera ${p.parametros.size} argumentos, pero recibió ${n.args.size}")
+            return
+        }
         if (Nombres.esConstante(nombre) || contexto.variable(nombre) != null) {
             if (n.args.size != 1) falla(n.pos, "«$nombre» es una variable, no una función (para multiplicar usa *)")
             return

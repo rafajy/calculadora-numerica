@@ -248,9 +248,10 @@ object EjecutorEjemplos {
             }
             "tresd" -> EntradaTresD().let { d ->
                 val e = EntradaTresD(
-                    tipo = if (metodo == MetodoId.GRAF3D_CURVA) TipoTresD.CURVA else TipoTresD.SUPERFICIE, funcion = c("funcion", d.funcion),
+                    tipo = TipoTresD.entries.first { it.metodo == metodo }, funcion = c("funcion", d.funcion),
                     xMin = c("xMin", d.xMin), xMax = c("xMax", d.xMax), yMin = c("yMin", d.yMin), yMax = c("yMax", d.yMax), malla = c("malla", d.malla),
                     fx = c("fx", d.fx), fy = c("fy", d.fy), fz = c("fz", d.fz), t0 = c("t0", d.t0), t1 = c("t1", d.t1), puntos = c("puntos", d.puntos),
+                    zMin = c("zMin", d.zMin), zMax = c("zMax", d.zMax), u0 = c("u0", d.u0), u1 = c("u1", d.u1), v0 = c("v0", d.v0), v1 = c("v1", d.v1),
                 )
                 plan(InterpreteTresD.planear(e, contexto), metodo).second.ejecutar(ctx)
             }
@@ -445,6 +446,85 @@ object EjecutorEjemplos {
                 )
                 val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.grafos.InterpreteGrafo.planear(e, contexto)
                 plan?.ejecutar() ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "algebra_poli" -> es.rafael.calcnumerica.nativa.ui.algebrapoli.EntradaAlgebraPoli().let { d -> // fase 27A
+                val e = d.copy(
+                    operacion = es.rafael.calcnumerica.nativa.ui.algebrapoli.OperacionAlgebraPoli.entries.first { it.metodo == metodo },
+                    expresion = c("expresion", d.expresion),
+                    segunda = c("segunda", d.segunda),
+                    variable = c("variable", d.variable),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.algebrapoli.InterpreteAlgebraPoli.planear(e)
+                plan?.ejecutar() ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "primitivas" -> es.rafael.calcnumerica.nativa.ui.primitivas.EntradaPrimitiva().let { d -> // fase 27B
+                val e = d.copy(
+                    funcion = c("funcion", d.funcion),
+                    variable = c("variable", d.variable),
+                    positiva = c("positiva", d.positiva.toString()).toBoolean(),
+                    a = c("a", d.a),
+                    b = c("b", d.b),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.primitivas.InterpretePrimitiva.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "edo_exacta" -> es.rafael.calcnumerica.nativa.ui.edoexacta.EntradaEdoExacta().let { d -> // fase 27C
+                val e = d.copy(
+                    ecuacion = c("ecuacion", d.ecuacion),
+                    tiempo = c("tiempo", d.tiempo),
+                    incognita = c("incognita", d.incognita),
+                    t0 = c("t0", d.t0),
+                    valores = c("valores", d.valores),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.edoexacta.InterpreteEdoExacta.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "ecuaciones_integrales" -> es.rafael.calcnumerica.nativa.ui.integralesecuaciones.EntradaEcIntegral().let { d -> // fase 27D
+                val e = d.copy(
+                    operacion = es.rafael.calcnumerica.nativa.ui.integralesecuaciones.OperacionEcIntegral.entries.first { it.metodo == metodo },
+                    f = c("f", d.f),
+                    nucleo = c("nucleo", d.nucleo),
+                    lambda = c("lambda", d.lambda),
+                    a = c("a", d.a),
+                    b = c("b", d.b),
+                    cuantos = c("cuantos", d.cuantos),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.integralesecuaciones.InterpreteEcIntegral.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "multivariante" -> es.rafael.calcnumerica.nativa.ui.multivariante.EntradaMultivariante().let { d -> // fase 27E
+                val e = d.copy(
+                    operacion = es.rafael.calcnumerica.nativa.ui.multivariante.OperacionMultivariante.entries.first { it.metodo == metodo },
+                    datos = c("datos", d.datos),
+                    estandarizar = c("estandarizar", d.estandarizar.toString()).toBoolean(),
+                    k = c("k", d.k),
+                    semilla = c("semilla", d.semilla),
+                    grado = c("grado", d.grado),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.multivariante.InterpreteMultivariante.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "combinatoria" -> es.rafael.calcnumerica.nativa.ui.combinatoria.EntradaCombinatoria().let { d -> // fase 27F
+                val e = d.copy(
+                    operacion = es.rafael.calcnumerica.nativa.ui.combinatoria.OperacionCombinatoria.entries.first { it.metodo == metodo },
+                    matriz = c("matriz", d.matriz),
+                    vector1 = c("vector1", d.vector1),
+                    vector2 = c("vector2", d.vector2),
+                    igualdades = c("igualdades", d.igualdades),
+                    desigualdades = c("desigualdades", d.desigualdades),
+                    maximizar = c("maximizar", d.maximizar.toString()).toBoolean(),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.combinatoria.InterpreteCombinatoria.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "programas" -> es.rafael.calcnumerica.nativa.ui.programas.EntradaProgramas().let { d -> // fase 27J
+                val e = d.copy(
+                    fuente = c("fuente", d.fuente),
+                    argumentos = c("argumentos", d.argumentos),
+                    pasoAPaso = c("pasoAPaso", d.pasoAPaso.toString()).toBoolean(),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.programas.InterpreteProgramas.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
             }
             "que_numero" -> es.rafael.calcnumerica.nativa.ui.quenumero.EntradaQueNumero().let { d -> // fase 25D
                 val e = d.copy(numero = c("numero", d.numero), cifras = c("cifras", d.cifras))
