@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.graficos
 
+import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
+import es.rafael.calcnumerica.nativa.sesion.Apertura
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -513,6 +515,20 @@ class GraficosViewModel(
     }
 
     /** La interfaz avisa del tamaño en píxeles de la zona de dibujo (fija la proporción 1:1 y las celdas de las mallas). */
+    /** Fase 28G: la función que otro módulo dejó con «Abrir en…»: una curva cartesiana en su intervalo (o en la ventana automática), y se dibuja. */
+    fun recibirApertura(): Boolean {
+        val ap = sesion.tomarApertura(DestinoApertura.GRAFICOS) as? Apertura.Funcion ?: return false
+        val e = _estado.value.entrada
+        cambiar(
+            e.copy(
+                modo = ModoGrafico.CARTESIANAS, curvas = listOf(ap.expresion), xDesde = ap.a ?: "", xHasta = ap.b ?: "",
+                yDesde = "", yHasta = "",
+            ),
+        )
+        graficar()
+        return true
+    }
+
     fun fijarTamano(ancho: Int, alto: Int) {
         if (ancho > 0 && alto > 0) {
             anchoPx = ancho

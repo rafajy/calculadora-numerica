@@ -39,6 +39,13 @@ object GraficosInteg {
                 val v = c.indexOf("evaluaciones")
                 if (e < 0 || v < 0) null else serie(traza, v, e, "evaluaciones", "error estimado", "Convergencia del método global", logX = true)
             }
+            MetodoId.INTEG_OSCILATORIA_INFINITA -> {
+                // fase 28C: lo que cambia la extrapolación de Wynn al añadir cada media onda
+                val n = c.indexOf("onda")
+                val d = c.indexOf("cambio")
+                if (n < 0 || d < 0) null else serie(traza, n, d, "medias ondas", "cambio de la extrapolación", "Convergencia de la extrapolación ε de Wynn", logX = false)
+            }
+            MetodoId.INTEG_GAUSS_PESO -> null // fase 28B: una regla fija; su tabla son los nodos y los pesos
             MetodoId.INTEG_SIMPSON_ADAPTATIVO, MetodoId.INTEG_GK_ADAPTATIVO, MetodoId.INTEG_VALOR_PRINCIPAL, MetodoId.INTEG_ACUMULADA -> null // su gráfica es la partición o la propia curva
             else -> {
                 val n = c.indexOf("n")

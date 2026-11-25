@@ -27,7 +27,9 @@ import androidx.compose.ui.unit.dp
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.series.Bifurcacion
 import es.rafael.calcnumerica.core.series.Estabilidad
+import es.rafael.calcnumerica.core.series.ComportamientoRecurrencia
 import es.rafael.calcnumerica.core.series.Orbita
+import es.rafael.calcnumerica.core.series.Recurrencia
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import es.rafael.calcnumerica.nativa.ui.Formularios
@@ -58,11 +60,15 @@ fun IteracionesScreen(onVolver: () -> Unit, viewModel: IteracionesViewModel = vi
 internal fun OperacionIteracion.nombreRes(): Int = when (this) {
     OperacionIteracion.ORBITA -> R.string.it_op_orbita
     OperacionIteracion.BIFURCACION -> R.string.it_op_bifurcacion
+    OperacionIteracion.RECURRENCIA -> R.string.it_op_recurrencia
+    OperacionIteracion.RECURRENCIA_MATRICIAL -> R.string.it_op_recurrencia_matricial
 }
 
 private fun OperacionIteracion.ayudaRes(): Int = when (this) {
     OperacionIteracion.ORBITA -> R.string.it_ayuda_orbita
     OperacionIteracion.BIFURCACION -> R.string.it_ayuda_bifurcacion
+    OperacionIteracion.RECURRENCIA -> R.string.it_ayuda_recurrencia
+    OperacionIteracion.RECURRENCIA_MATRICIAL -> R.string.it_ayuda_recurrencia_matricial
 }
 
 private fun CampoIteracion.etiquetaRes(): Int = when (this) {
@@ -77,6 +83,10 @@ private fun CampoIteracion.etiquetaRes(): Int = when (this) {
     CampoIteracion.VALORES_R -> R.string.it_valores_r
     CampoIteracion.TRANSITORIO -> R.string.it_transitorio
     CampoIteracion.PUNTOS -> R.string.it_puntos
+    CampoIteracion.COEFICIENTES -> R.string.it_coeficientes
+    CampoIteracion.INICIALES -> R.string.it_iniciales
+    CampoIteracion.MATRIZ -> R.string.it_matriz
+    CampoIteracion.VECTOR_X0 -> R.string.it_vector_x0
 }
 
 private fun EntradaIteraciones.con(c: CampoIteracion, v: String): EntradaIteraciones = when (c) {
@@ -84,6 +94,8 @@ private fun EntradaIteraciones.con(c: CampoIteracion, v: String): EntradaIteraci
     CampoIteracion.DESDE -> copy(desde = v); CampoIteracion.HASTA -> copy(hasta = v); CampoIteracion.R_DESDE -> copy(rDesde = v)
     CampoIteracion.R_HASTA -> copy(rHasta = v); CampoIteracion.VALORES_R -> copy(valoresR = v); CampoIteracion.TRANSITORIO -> copy(transitorio = v)
     CampoIteracion.PUNTOS -> copy(puntos = v)
+    CampoIteracion.COEFICIENTES -> copy(coeficientes = v); CampoIteracion.INICIALES -> copy(iniciales = v); CampoIteracion.MATRIZ -> copy(matriz = v)
+    CampoIteracion.VECTOR_X0 -> copy(vectorX0 = v)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -124,7 +136,8 @@ fun IteracionesContenido(
             }
             Text(stringResource(e.operacion.ayudaRes()).conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("it_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
-            campo(CampoIteracion.FUNCION, R.string.it_funcion_ayuda)
+            val lineal = e.operacion == OperacionIteracion.RECURRENCIA || e.operacion == OperacionIteracion.RECURRENCIA_MATRICIAL
+            if (!lineal) campo(CampoIteracion.FUNCION, R.string.it_funcion_ayuda)
             when (e.operacion) {
                 OperacionIteracion.ORBITA -> {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -150,6 +163,17 @@ fun IteracionesContenido(
                         campo(CampoIteracion.PUNTOS, mod = Modifier.weight(1f))
                     }
                     Text(stringResource(R.string.it_bifurcacion_campos_ayuda), style = MaterialTheme.typography.bodySmall)
+                }
+                // fase 28E
+                OperacionIteracion.RECURRENCIA -> {
+                    campo(CampoIteracion.COEFICIENTES, R.string.it_coeficientes_ayuda)
+                    campo(CampoIteracion.INICIALES, R.string.it_iniciales_ayuda)
+                    campo(CampoIteracion.N)
+                }
+                OperacionIteracion.RECURRENCIA_MATRICIAL -> {
+                    campo(CampoIteracion.MATRIZ, R.string.it_matriz_ayuda)
+                    campo(CampoIteracion.VECTOR_X0)
+                    campo(CampoIteracion.N)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -209,6 +233,24 @@ private fun lineasOrbita(o: Orbita): List<Pair<String, String>> = buildList {
 private fun lineasBifurcacion(b: Bifurcacion): List<Pair<String, String>> =
     b.cambios.mapIndexed { k, c -> "it_cambio_$k" to stringResource(R.string.it_linea_cambio, c.de, c.a, c.rDesde.cifras(), c.rHasta.cifras()) }
 
+/** Fase 28E: ρ y lo que implica, y la fórmula cerrada de cada componente. */
+@Composable
+private fun lineasRecurrencia(r: Recurrencia): List<Pair<String, String>> = buildList {
+    add(
+        "it_radio" to stringResource(
+            when (r.comportamiento) {
+                ComportamientoRecurrencia.CONVERGE_A_CERO -> R.string.it_linea_radio_converge
+                ComportamientoRecurrencia.DIVERGE -> R.string.it_linea_radio_diverge
+                ComportamientoRecurrencia.ACOTADA -> R.string.it_linea_radio_acotada
+                ComportamientoRecurrencia.CRECE_POLINOMICAMENTE -> R.string.it_linea_radio_polinomica
+            },
+            r.radio.cifras(),
+        ),
+    )
+    if (r.formula.isEmpty()) add("it_sin_formula" to stringResource(R.string.it_linea_sin_formula))
+    r.formula.forEachIndexed { k, f -> add("it_formula_$k" to f) }
+}
+
 @Composable
 private fun Resultados(s: SalidaIteraciones.Terminada, guardar: AccionGuardar?) {
     val t = textosRecursos()
@@ -216,6 +258,7 @@ private fun Resultados(s: SalidaIteraciones.Terminada, guardar: AccionGuardar?) 
     val lineas = when (val v = exito?.valor) {
         is Orbita -> lineasOrbita(v)
         is Bifurcacion -> lineasBifurcacion(v)
+        is Recurrencia -> lineasRecurrencia(v)
         else -> emptyList()
     }
     val entradas = s.entrada?.let { en -> listOf(R.string.it_campo_operacion to t(en.operacion.nombreRes())) + en.operacion.campos().map { c -> c.nombre to en.valor(c) } }.orEmpty()
@@ -224,7 +267,7 @@ private fun Resultados(s: SalidaIteraciones.Terminada, guardar: AccionGuardar?) 
         informe = DatosInforme(R.string.mod_iteraciones, entradas, s.graficos.map { it.titulo to it.escena }, notas = lineas.map { it.second }),
     )
     if (lineas.isNotEmpty() || exito?.valor is Bifurcacion) {
-        SeccionResultado(stringResource(if (s.operacion == OperacionIteracion.ORBITA) R.string.it_analisis else R.string.it_cambios)) {
+        SeccionResultado(stringResource(if (s.operacion == OperacionIteracion.BIFURCACION) R.string.it_cambios else R.string.it_analisis)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.testTag("it_analisis")) {
                 if (lineas.isEmpty()) Text(stringResource(R.string.it_sin_cambios), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("it_sin_cambios"))
                 for ((tag, linea) in lineas) Text(linea.conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag(tag))
@@ -237,8 +280,9 @@ private fun Resultados(s: SalidaIteraciones.Terminada, guardar: AccionGuardar?) 
         }
     }
     s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
-        SeccionResultado(stringResource(if (s.operacion == OperacionIteracion.ORBITA) R.string.it_tabla_orbita else R.string.it_tabla_bifurcacion), abiertaAlEmpezar = false) {
-            TablaTraza(traza, primeraEntera = s.operacion == OperacionIteracion.ORBITA, maxFilas = 200, exportar = if (s.operacion == OperacionIteracion.ORBITA) "iteraciones.csv" else "bifurcacion.csv")
+        val bif = s.operacion == OperacionIteracion.BIFURCACION
+        SeccionResultado(stringResource(if (bif) R.string.it_tabla_bifurcacion else R.string.it_tabla_orbita), abiertaAlEmpezar = false) {
+            TablaTraza(traza, primeraEntera = !bif, maxFilas = 200, exportar = if (bif) "bifurcacion.csv" else if (s.operacion == OperacionIteracion.ORBITA) "iteraciones.csv" else "recurrencia.csv")
         }
     }
 }

@@ -18,6 +18,8 @@ import es.rafael.calcnumerica.core.plot.PlotScene
 import es.rafael.calcnumerica.core.series.Aplicacion
 import es.rafael.calcnumerica.core.series.Bifurcacion
 import es.rafael.calcnumerica.core.series.Iteraciones
+import es.rafael.calcnumerica.core.series.Recurrencia
+import es.rafael.calcnumerica.core.series.Recurrencias
 import es.rafael.calcnumerica.core.series.Orbita
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ejecucion.EjecutorCalculos
@@ -37,12 +39,18 @@ import kotlin.math.abs
 import kotlin.math.floor
 
 /** Lo que se calcula en el módulo Iteraciones (fase 19H): la órbita de un x₀ o el diagrama de bifurcación en r. */
-enum class OperacionIteracion { ORBITA, BIFURCACION }
+enum class OperacionIteracion {
+    ORBITA, BIFURCACION,
+
+    /** Fase 28E: xₙ₊ₖ = c₁xₙ₊ₖ₋₁ + … + cₖxₙ y xₙ₊₁ = A·xₙ. */
+    RECURRENCIA, RECURRENCIA_MATRICIAL,
+}
 
 enum class CampoIteracion(@StringRes val nombre: Int) {
     FUNCION(R.string.it_campo_funcion), PARAMETRO(R.string.it_campo_r), X0(R.string.it_campo_x0), N(R.string.it_campo_n), DESDE(R.string.it_campo_desde),
     HASTA(R.string.it_campo_hasta), R_DESDE(R.string.it_campo_r_desde), R_HASTA(R.string.it_campo_r_hasta), VALORES_R(R.string.it_campo_valores_r),
     TRANSITORIO(R.string.it_campo_transitorio), PUNTOS(R.string.it_campo_puntos),
+    COEFICIENTES(R.string.it_campo_coeficientes), INICIALES(R.string.it_campo_iniciales), MATRIZ(R.string.it_campo_matriz), VECTOR_X0(R.string.it_campo_vector_x0),
 }
 
 fun OperacionIteracion.campos(): List<CampoIteracion> = when (this) {
@@ -50,6 +58,8 @@ fun OperacionIteracion.campos(): List<CampoIteracion> = when (this) {
     OperacionIteracion.BIFURCACION -> listOf(
         CampoIteracion.FUNCION, CampoIteracion.X0, CampoIteracion.R_DESDE, CampoIteracion.R_HASTA, CampoIteracion.VALORES_R, CampoIteracion.TRANSITORIO, CampoIteracion.PUNTOS,
     )
+    OperacionIteracion.RECURRENCIA -> listOf(CampoIteracion.COEFICIENTES, CampoIteracion.INICIALES, CampoIteracion.N)
+    OperacionIteracion.RECURRENCIA_MATRICIAL -> listOf(CampoIteracion.MATRIZ, CampoIteracion.VECTOR_X0, CampoIteracion.N)
 }
 
 data class EntradaIteraciones(
@@ -67,11 +77,17 @@ data class EntradaIteraciones(
     val valoresR: String = "400",
     val transitorio: String = "500",
     val puntos: String = "100",
+    /** Fase 28E: c₁, …, cₖ y x₀, …, xₖ₋₁ (escalar); A (como [[…]] o «a, b; c, d») y x₀ (matricial). */
+    val coeficientes: String = "1, 1",
+    val iniciales: String = "0, 1",
+    val matriz: String = "1, 1; 1, 0",
+    val vectorX0: String = "1, 0",
 ) {
     fun valor(c: CampoIteracion): String = when (c) {
         CampoIteracion.FUNCION -> funcion; CampoIteracion.PARAMETRO -> r; CampoIteracion.X0 -> x0; CampoIteracion.N -> n; CampoIteracion.DESDE -> desde
         CampoIteracion.HASTA -> hasta; CampoIteracion.R_DESDE -> rDesde; CampoIteracion.R_HASTA -> rHasta; CampoIteracion.VALORES_R -> valoresR
         CampoIteracion.TRANSITORIO -> transitorio; CampoIteracion.PUNTOS -> puntos
+        CampoIteracion.COEFICIENTES -> coeficientes; CampoIteracion.INICIALES -> iniciales; CampoIteracion.MATRIZ -> matriz; CampoIteracion.VECTOR_X0 -> vectorX0
     }
 }
 
@@ -103,6 +119,7 @@ object InterpreteIteraciones {
     private class FalloCampo(val campo: CampoIteracion, val motivo: Motivo) : Exception()
 
     fun planear(e: EntradaIteraciones, contexto: Contexto): Pair<PlanIteraciones?, Fallo?> {
+        if (e.operacion == OperacionIteracion.RECURRENCIA || e.operacion == OperacionIteracion.RECURRENCIA_MATRICIAL) return planearRecurrencia(e, contexto)
         try {
             val fuente = e.funcion.trim().removePrefix("g(x) =").removePrefix("g(x)=").trim()
             if (fuente.isEmpty()) throw FalloCampo(CampoIteracion.FUNCION, Motivo.Falta)
@@ -155,6 +172,58 @@ object InterpreteIteraciones {
         }
     }
 
+    /** Una lista de números separados por comas (o por espacios); cada uno puede ser una expresión. */
+    private fun lista(campo: CampoIteracion, texto: String, contexto: Contexto): DoubleArray {
+        if (texto.isBlank()) throw FalloCampo(campo, Motivo.Falta)
+        val trozos = texto.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        return DoubleArray(trozos.size) { i -> InterpreteRaices.escalar(trozos[i], contexto) ?: throw FalloCampo(campo, Motivo.Texto("«${trozos[i]}» no es un número")) }
+    }
+
+    /** A escrita como en la calculadora ([[1, 1], [1, 0]] o el nombre de una variable) o por filas «1, 1; 1, 0». */
+    private fun matriz(texto: String, contexto: Contexto): Valor.Matriz {
+        val t = texto.trim()
+        if (t.isEmpty()) throw FalloCampo(CampoIteracion.MATRIZ, Motivo.Falta)
+        if (t.startsWith("[") || (!t.contains(',') && !t.contains(';'))) {
+            val v = (es.rafael.calcnumerica.core.expr.Interprete(contexto).ejecutar(t, es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados), enSesion = false) as? Resultado.Exito)?.valor
+            return when (v) {
+                is Valor.Matriz -> v
+                is Valor.Escalar -> Valor.Matriz(1, 1, doubleArrayOf(v.valor))
+                else -> throw FalloCampo(CampoIteracion.MATRIZ, Motivo.Texto("no es una matriz"))
+            }
+        }
+        val filas = t.split(';').map { f -> lista(CampoIteracion.MATRIZ, f, contexto) }
+        if (filas.any { it.size != filas[0].size }) throw FalloCampo(CampoIteracion.MATRIZ, Motivo.Texto("todas las filas deben tener los mismos elementos"))
+        return Valor.Matriz(filas.size, filas[0].size, filas.flatMap { it.toList() }.toDoubleArray())
+    }
+
+    /** Fase 28E: las recurrencias lineales. */
+    private fun planearRecurrencia(e: EntradaIteraciones, contexto: Contexto): Pair<PlanIteraciones?, Fallo?> {
+        try {
+            val nn = InterpreteRaices.escalar(e.n, contexto) ?: throw FalloCampo(CampoIteracion.N, if (e.n.isBlank()) Motivo.Falta else Motivo.NoEsNumero)
+            if (nn != floor(nn)) throw FalloCampo(CampoIteracion.N, Motivo.NoEsEntero)
+            if (nn < 1 || nn > Recurrencias.MAX_PASOS) throw FalloCampo(CampoIteracion.N, Motivo.Texto("de 1 a ${Recurrencias.MAX_PASOS}"))
+            val n = nn.toInt()
+            val nada = Aplicacion { _, _ -> 0.0 }
+            return if (e.operacion == OperacionIteracion.RECURRENCIA) {
+                val c = lista(CampoIteracion.COEFICIENTES, e.coeficientes, contexto)
+                if (c.size > Recurrencias.MAX_DIMENSION) throw FalloCampo(CampoIteracion.COEFICIENTES, Motivo.Texto("como mucho ${Recurrencias.MAX_DIMENSION} (el orden)"))
+                if (c.last() == 0.0) throw FalloCampo(CampoIteracion.COEFICIENTES, Motivo.Texto("el último, cₖ, no puede ser 0"))
+                val x0 = lista(CampoIteracion.INICIALES, e.iniciales, contexto)
+                if (x0.size != c.size) throw FalloCampo(CampoIteracion.INICIALES, Motivo.Texto("hacen falta ${c.size} (tantos como coeficientes)"))
+                PlanIteraciones(e.operacion, nada, 0.0) { ctx -> Recurrencias.escalar(c, x0, n, ctx) } to null
+            } else {
+                val a = matriz(e.matriz, contexto)
+                if (a.filas != a.columnas) throw FalloCampo(CampoIteracion.MATRIZ, Motivo.Texto("debe ser cuadrada (es ${a.filas}×${a.columnas})"))
+                if (a.filas > Recurrencias.MAX_DIMENSION) throw FalloCampo(CampoIteracion.MATRIZ, Motivo.Texto("como mucho ${Recurrencias.MAX_DIMENSION}×${Recurrencias.MAX_DIMENSION}"))
+                val x0 = lista(CampoIteracion.VECTOR_X0, e.vectorX0, contexto)
+                if (x0.size != a.filas) throw FalloCampo(CampoIteracion.VECTOR_X0, Motivo.Texto("debe tener ${a.filas} componentes, como A"))
+                PlanIteraciones(e.operacion, nada, 0.0) { ctx -> Recurrencias.matricial(a, x0, n, ctx) } to null
+            }
+        } catch (x: FalloCampo) {
+            return null to Fallo(x.campo, x.motivo)
+        }
+    }
+
     /** Las gráficas de un resultado: telaraña y serie temporal (órbita); diagrama de bifurcación y λ(r). */
     fun graficos(plan: PlanIteraciones, r: Resultado<ConSalidas>): List<GraficoIteracion> {
         val v = (r as? Resultado.Exito<*>)?.valor ?: return emptyList()
@@ -163,6 +232,7 @@ object InterpreteIteraciones {
                 GraficoIteracion(R.string.it_grafica_telarana, GraficosIteraciones.telarana({ x -> plan.g.en(x, plan.r) }, v), "it_grafica_telarana"),
                 GraficoIteracion(R.string.it_grafica_serie, GraficosIteraciones.serieTemporal(v), "it_grafica_serie"),
             )
+            is Recurrencia -> listOf(GraficoIteracion(R.string.it_grafica_recurrencia, GraficosIteraciones.recurrencia(v), "it_grafica_recurrencia"))
             is Bifurcacion -> listOfNotNull(
                 GraficoIteracion(R.string.it_grafica_bifurcacion, GraficosIteraciones.bifurcacion(v), "it_grafica_bifurcacion"),
                 GraficosIteraciones.lyapunov(v)?.let { GraficoIteracion(R.string.it_grafica_lyapunov, it, "it_grafica_lyapunov") },
@@ -188,11 +258,20 @@ class IteracionesViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
             when (e.operacion) {
                 OperacionIteracion.ORBITA -> e.copy(funcion = "r*x*(1-x)", r = "3.2", x0 = "0.1", n = "50", desde = "0", hasta = "1")
                 OperacionIteracion.BIFURCACION -> e.copy(funcion = "r*x*(1-x)", x0 = "0.2", rDesde = "2.5", rHasta = "4", valoresR = "400", transitorio = "500", puntos = "100")
+                // fase 28E: Fibonacci (Binet) y la misma con su matriz
+                OperacionIteracion.RECURRENCIA -> e.copy(coeficientes = "1, 1", iniciales = "0, 1", n = "30")
+                OperacionIteracion.RECURRENCIA_MATRICIAL -> e.copy(matriz = "0.5, 0.2; 0.1, 0.3", vectorX0 = "1, 1", n = "30")
             },
         )
     }
 
-    fun nombreSugerido(): String = sesion.nombreLibre(if (_estado.value.entrada.operacion == OperacionIteracion.ORBITA) "orbita" else "bif")
+    fun nombreSugerido(): String = sesion.nombreLibre(
+        when (_estado.value.entrada.operacion) {
+            OperacionIteracion.ORBITA -> "orbita"
+            OperacionIteracion.BIFURCACION -> "bif"
+            else -> "rec"
+        },
+    )
 
     fun guardarComoVariable(nombre: String, valor: Valor, alTerminar: (ErrorNumerico?) -> Unit) {
         viewModelScope.launch { alTerminar(sesion.guardarComoVariable(nombre, valor)) }

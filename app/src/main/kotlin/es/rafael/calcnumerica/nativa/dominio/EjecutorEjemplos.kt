@@ -150,6 +150,8 @@ object EjecutorEjemplos {
                     omega = c("omega", d.omega), seno = c("seno", "${d.seno}") == "true", singular = c("singular", d.singular),
                     puntosEspeciales = c("puntosEspeciales", d.puntosEspeciales), puntosSalida = c("puntosSalida", d.puntosSalida),
                     muestras = c("muestras", d.muestras), semilla = c("semilla", d.semilla), halton = c("halton", "${d.halton}") == "true",
+                    peso = es.rafael.calcnumerica.core.quad.PesoGauss.valueOf(c("peso", d.peso.name)), alfa = c("alfa", d.alfa), beta = c("beta", d.beta),
+                    nodos = c("nodos", d.nodos), // fase 28B
                 )
                 plan(InterpreteInteg.planear(e, contexto), metodo).ejecutar(ctx)
             }
@@ -318,6 +320,8 @@ object EjecutorEjemplos {
                     operacion = c.enum("operacion", d.operacion), funcion = c("funcion", d.funcion), r = c("r", d.r), x0 = c("x0", d.x0), n = c("n", d.n),
                     desde = c("desde", d.desde), hasta = c("hasta", d.hasta), rDesde = c("rDesde", d.rDesde), rHasta = c("rHasta", d.rHasta),
                     valoresR = c("valoresR", d.valoresR), transitorio = c("transitorio", d.transitorio), puntos = c("puntos", d.puntos),
+                    coeficientes = c("coeficientes", d.coeficientes), iniciales = c("iniciales", d.iniciales), matriz = c("matriz", d.matriz),
+                    vectorX0 = c("vectorX0", d.vectorX0), // fase 28E
                 )
                 plan(InterpreteIteraciones.planear(e, contexto).let { it.first to it.second?.motivo }, metodo).ejecutar(ctx)
             }

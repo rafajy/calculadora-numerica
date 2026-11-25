@@ -33,8 +33,10 @@ import es.rafael.calcnumerica.core.linalg.SchurReal
 import es.rafael.calcnumerica.core.linalg.ValoresPropios
 import es.rafael.calcnumerica.core.linalg.Condicion
 import es.rafael.calcnumerica.core.linalg.Expm
+import es.rafael.calcnumerica.core.linalg.FuncionesMatriz
 import es.rafael.calcnumerica.core.linalg.Generadores
 import es.rafael.calcnumerica.core.linalg.LDLt
+import es.rafael.calcnumerica.core.linalg.Leontief
 import es.rafael.calcnumerica.core.linalg.LU
 import es.rafael.calcnumerica.core.linalg.Operaciones
 import es.rafael.calcnumerica.core.linalg.Pseudoinversa
@@ -61,6 +63,8 @@ val METODOS_MATRICES_PUBLICOS: List<MetodoId> = listOf(
     MetodoId.MATRICES_TRANSPUESTA, MetodoId.MATRICES_POTENCIA, MetodoId.MATRICES_TRAZA, MetodoId.MATRICES_NORMA,
     MetodoId.MATRICES_LU, MetodoId.MATRICES_QR, MetodoId.MATRICES_QR_PIVOTEO, MetodoId.MATRICES_CHOLESKY, MetodoId.MATRICES_LDLT,
     MetodoId.MATRICES_SVD, MetodoId.MATRICES_RANGO, MetodoId.MATRICES_PINV, MetodoId.MATRICES_COND, MetodoId.MATRICES_KRON, MetodoId.MATRICES_EXPM,
+    MetodoId.MATRICES_SQRTM, MetodoId.MATRICES_LOGM, // fase 28D
+   
     MetodoId.MATRICES_EIG_SIMETRICA, MetodoId.MATRICES_EIG_GENERAL, MetodoId.MATRICES_SCHUR, MetodoId.MATRICES_EIG_GENERALIZADA,
 )
 
@@ -74,7 +78,7 @@ val METODOS_ALGEBRA_MAS_PUBLICOS: List<MetodoId> = listOf(
 val METODOS_SISTEMAS_PUBLICOS: List<MetodoId> = listOf(
     MetodoId.SISTEMAS_LU, MetodoId.SISTEMAS_QR, MetodoId.SISTEMAS_JACOBI, MetodoId.SISTEMAS_GAUSS_SEIDEL, MetodoId.SISTEMAS_SOR,
     MetodoId.SISTEMAS_SOR_BARRIDO, MetodoId.SISTEMAS_GRADIENTE_CONJUGADO, MetodoId.SISTEMAS_RECOMENDADOR, MetodoId.SISTEMAS_COMPARAR,
-    MetodoId.SISTEMAS_DIAGNOSTICO, MetodoId.MATRICES_PERTURBACION,
+    MetodoId.SISTEMAS_DIAGNOSTICO, MetodoId.MATRICES_PERTURBACION, MetodoId.SISTEMAS_LEONTIEF, // fase 28F
 )
 
 internal val METODOS_MATRICES: List<MetodoId> get() = METODOS_MATRICES_PUBLICOS
@@ -171,6 +175,14 @@ data class EntradaMatrices(
             b = GrillaMatriz(3, 1, listOf("8", "-11", "-3")),
             c = GrillaMatriz.ceros(3, 1),
         )
+
+        /** Fase 28F: los tres sectores de Lay (§2.6), de producción exacta (6100/27, 3200/27, 700/9). */
+        fun ejemploLeontief(): EntradaMatrices = EntradaMatrices(
+            operacion = MetodoId.SISTEMAS_LEONTIEF,
+            a = GrillaMatriz(3, 3, listOf("0.5", "0.4", "0.2", "0.2", "0.3", "0.1", "0.1", "0.1", "0.3")),
+            b = GrillaMatriz(3, 1, listOf("50", "30", "20")),
+            c = GrillaMatriz.ceros(3, 1),
+        )
     }
 }
 
@@ -224,6 +236,8 @@ internal class PlanMatrices(
         MetodoId.MATRICES_COND -> Condicion.de(a, norma, ctx)
         MetodoId.MATRICES_KRON -> Operaciones.kron(a, b!!, ctx)
         MetodoId.MATRICES_EXPM -> Expm.de(a, ctx)
+        MetodoId.MATRICES_SQRTM -> FuncionesMatriz.sqrtm(a, ctx)
+        MetodoId.MATRICES_LOGM -> FuncionesMatriz.logm(a, ctx)
         MetodoId.MATRICES_EIG_SIMETRICA -> JacobiSimetrica.de(a, ctx)
         MetodoId.MATRICES_EIG_GENERAL -> ValoresPropios.general(a, ctx)
         MetodoId.MATRICES_SCHUR -> SchurReal.factorizar(a, ctx)
@@ -245,6 +259,7 @@ internal class PlanMatrices(
         MetodoId.SISTEMAS_RECOMENDADOR -> Recomendador.de(a, ctx)
         MetodoId.SISTEMAS_COMPARAR -> CompararSistemas.de(a, vector!!, omega, opciones(), ctx)
         MetodoId.SISTEMAS_DIAGNOSTICO -> DiagnosticoSolucion.de(a, vector!!, x!!, ctx)
+        MetodoId.SISTEMAS_LEONTIEF -> Leontief.resolver(a, vector!!, ctx)
         else -> throw IllegalArgumentException("$metodo no es una operación del módulo Matrices")
     }
 }

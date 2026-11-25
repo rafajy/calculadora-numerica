@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.derivadas
 
+import es.rafael.calcnumerica.nativa.ui.componentes.BotonAbrirEn
+import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
+import es.rafael.calcnumerica.nativa.sesion.Apertura
 import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
@@ -203,6 +206,10 @@ private fun Resultados(s: SalidaDeriv.Terminada, guardar: AccionGuardar?, onGuar
         }
     }
     ResultadoCard(s.resultado, s.duracionMs, sufijo = "_dv", guardar = guardar, informe = informe)
+    // fase 28G: f a Gráficos (solo las de una variable, x)
+    s.entrada?.takeIf { it.funcion.isNotBlank() && it.variables.trim() in setOf("", "x") }?.let { en ->
+        BotonAbrirEn(Apertura.Funcion(en.funcion), listOf(DestinoApertura.GRAFICOS), sufijo = "_dv")
+    }
     when {
         // el barrido y el tablero de Richardson vienen como traza
         s.metodo == MetodoId.DERIV_BARRIDO_H || s.metodo == MetodoId.DERIV_RICHARDSON -> s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let {

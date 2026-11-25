@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui
 
+import androidx.compose.runtime.LaunchedEffect
 import es.rafael.calcnumerica.core.expr.ModoAngulo
 import es.rafael.calcnumerica.nativa.ui.componentes.LocalModoAngulo
 
@@ -283,9 +284,27 @@ fun AppNav(navController: NavHostController = rememberNavController()) {
             ayuda = { navController.navigate(Rutas.AYUDA) { launchSingleTop = true } },
             perfil = { p -> alcance.launch { app.sesion.cambiarAjustes { it.copy(perfilTeclado = p.name) } } },
             ficha = { m -> navController.navigate("${Rutas.DOCENTE}?metodo=${m.name}") { launchSingleTop = true } },
+            abrirEn = { destino, apertura ->
+                app.sesion.pedirApertura(destino, apertura)
+                abrir(destino.ruta)
+            },
         )
     }
     val actual by navController.currentBackStackEntryAsState()
+    // fase 28H: el módulo que pidió un acceso directo de Android, y el acceso dinámico «último módulo» al abrir uno
+    val rutaPedida by app.sesion.rutaPendiente.collectAsState()
+    LaunchedEffect(rutaPedida) {
+        rutaPedida?.let { r ->
+            app.sesion.consumirRuta()
+            abrir(r)
+        }
+    }
+    val rutaActual = actual?.destination?.route
+    LaunchedEffect(rutaActual) {
+        es.rafael.calcnumerica.nativa.plataforma.Atajos.moduloDe(rutaActual)?.let { m ->
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { es.rafael.calcnumerica.nativa.plataforma.Atajos.actualizarUltimo(app, m) }
+        }
+    }
     CompositionLocalProvider(LocalNivel provides activo.nivel, LocalModoAngulo provides activo.modoAngulo, LocalNavegacion provides navegacion, LocalSeccion provides seccionDe(actual?.destination?.route), es.rafael.calcnumerica.nativa.ui.componentes.LocalValoresExactos provides app.sesion.valoresExactos) {
         // fase 18B: los campos de los módulos se escriben con el teclado de la app (si así está en Ajustes); la calculadora tiene el suyo
         es.rafael.calcnumerica.nativa.ui.teclado.HostTecladoApp(app.sesion) {

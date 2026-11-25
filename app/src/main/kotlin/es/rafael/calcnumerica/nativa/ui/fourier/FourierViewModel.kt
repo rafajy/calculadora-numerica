@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.fourier
 
+import es.rafael.calcnumerica.nativa.sesion.numeroApertura
+import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
+import es.rafael.calcnumerica.nativa.sesion.Apertura
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -164,7 +167,7 @@ object InterpreteFourier {
 
     private val NOMBRE = Regex("[A-Za-z_][A-Za-z0-9_]*")
 
-    fun planear(e: EntradaFourier, interprete: Interprete): Pair<PlanFourier?, Fallo?> {
+    fun planear(e: EntradaFourier, interprete: Interprete, externa: Apertura.Senal? = null): Pair<PlanFourier?, Fallo?> {
         val contexto = interprete.contexto
         try {
             fun numero(campo: CampoFourier, texto: String): Double {
@@ -194,6 +197,8 @@ object InterpreteFourier {
                 }
                 FuenteSenal.DATOS -> {
                     if (e.datos.isBlank()) throw FalloCampo(CampoFourier.DATOS, Motivo.Falta)
+                    // fase 28G: la señal que llegó con «Abrir en…» (si el campo sigue mostrando su etiqueta)
+                    val externa = externa?.takeIf { e.datos.trim() == it.etiqueta }
                     // una tabla o una matriz de dos columnas son (t, y)
                     val columnas = if (NOMBRE.matches(e.datos.trim()) || e.datos.trim().startsWith("[")) {
                         when (val v = (interprete.evaluar(e.datos.trim()) as? Resultado.Exito)?.valor) {
@@ -204,7 +209,10 @@ object InterpreteFourier {
                     } else {
                         null
                     }
-                    if (columnas != null) {
+                    if (externa != null) {
+                        y = externa.valores
+                        fs = if (e.fsDatos.isBlank()) externa.fs else positivo(CampoFourier.FS_DATOS, e.fsDatos)
+                    } else if (columnas != null) {
                         y = columnas.second
                         t0 = columnas.first[0]
                         fs = if (e.fsDatos.isBlank()) {
@@ -276,6 +284,19 @@ class FourierViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vi
 
     fun cambiar(entrada: EntradaFourier) = _estado.update { it.copy(entrada = entrada) }
 
+    /** Fase 28G: la señal recibida de otro módulo (se usa mientras el campo de datos muestre su etiqueta). */
+    private var externa: Apertura.Senal? = null
+
+    /** Fase 28G: la señal que otro módulo (la EDO) dejó con «Abrir en…»: sus muestras como datos, con su frecuencia de muestreo. */
+    fun recibirApertura(): Boolean {
+        val ap = sesion.tomarApertura(DestinoApertura.FOURIER) as? Apertura.Senal ?: return false
+        val e = _estado.value.entrada
+        externa = ap
+        val nueva = e.copy(fuente = FuenteSenal.DATOS, datos = ap.etiqueta, fsDatos = numeroApertura(ap.fs))
+        _estado.update { it.copy(entrada = nueva, salida = SalidaFourier.Nada) }
+        return true
+    }
+
     fun ejemplo() {
         val e = _estado.value.entrada
         cambiar(
@@ -311,7 +332,7 @@ class FourierViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vi
 
     fun calcular() {
         val entrada = _estado.value.entrada
-        val (plan, fallo) = InterpreteFourier.planear(entrada, sesion.interprete)
+        val (plan, fallo) = InterpreteFourier.planear(entrada, sesion.interprete, externa)
         if (plan == null) {
             _estado.update { it.copy(salida = SalidaFourier.ErrorEntrada(fallo!!.campo, fallo.motivo), enCurso = false) }
             return

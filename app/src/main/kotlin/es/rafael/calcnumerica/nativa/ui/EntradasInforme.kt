@@ -2,6 +2,7 @@ package es.rafael.calcnumerica.nativa.ui
 
 import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.ParametroId
+import es.rafael.calcnumerica.core.quad.PesoGauss
 import es.rafael.calcnumerica.core.deriv.Esquema
 import es.rafael.calcnumerica.core.interp.Perdida
 import es.rafael.calcnumerica.core.linalg.TipoNorma
@@ -102,7 +103,11 @@ internal fun EntradaDeriv.paraInforme(t: (Int) -> String): List<Pair<Int, String
 internal fun EntradaInteg.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
     val usa = metodo.parametros
     return listOfNotNull(
-        CampoInteg.FUNCION.nombre to funcion, CampoInteg.A.nombre to a, CampoInteg.B.nombre to b,
+        CampoInteg.FUNCION.nombre to funcion, si(ParametroId.INTERVALO in usa, CampoInteg.A.nombre, a), si(ParametroId.INTERVALO in usa, CampoInteg.B.nombre, b),
+        si(ParametroId.PESO_GAUSS in usa, R.string.ig_peso, t(when (peso) { PesoGauss.LAGUERRE -> R.string.ig_peso_formula_laguerre; PesoGauss.HERMITE -> R.string.ig_peso_formula_hermite; PesoGauss.JACOBI -> R.string.ig_peso_formula_jacobi })),
+        si(ParametroId.PESO_GAUSS in usa && peso != PesoGauss.HERMITE, CampoInteg.ALFA.nombre, alfa),
+        si(ParametroId.PESO_GAUSS in usa && peso == PesoGauss.JACOBI, CampoInteg.BETA.nombre, beta),
+        si(ParametroId.NUM_NODOS in usa, CampoInteg.NODOS.nombre, nodos),
         si(ParametroId.NUM_SUBINTERVALOS in usa, CampoInteg.N.nombre, n),
         si(ParametroId.FRECUENCIA in usa, CampoInteg.OMEGA.nombre, omega),
         si(ParametroId.TIPO_OSCILACION in usa, R.string.inf_oscilacion, if (seno) "sin(ωx)" else "cos(ωx)"),

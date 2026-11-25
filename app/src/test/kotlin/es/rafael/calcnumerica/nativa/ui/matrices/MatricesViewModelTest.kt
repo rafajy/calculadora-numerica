@@ -266,6 +266,13 @@ class MatricesViewModelTest {
         assertEquals(4, k.filas); assertEquals(5.0, k[0, 0]); assertEquals(32.0, k[3, 3])
         val e = matriz(vm.con(MetodoId.MATRICES_EXPM) { copy(a = grilla(listOf("0", "1"), listOf("0", "0"))) }, "exp(A)")
         assertEquals(1.0, e[0, 1], 1e-14); assertEquals(1.0, e[0, 0], 1e-14)
+        // fase 28D: raíz y logaritmo principales
+        val r = matriz(vm.con(MetodoId.MATRICES_SQRTM) { copy(a = grilla(listOf("4", "0"), listOf("0", "9"))) }, "sqrt(A)")
+        assertEquals(2.0, r[0, 0], 1e-15); assertEquals(3.0, r[1, 1], 1e-15)
+        val l = matriz(vm.con(MetodoId.MATRICES_LOGM) { copy(a = grilla(listOf("0", "-1"), listOf("1", "0"))) }, "log(A)")
+        assertEquals(-Math.PI / 2, l[0, 1], 1e-14); assertEquals(0.0, l[0, 0], 1e-14)
+        val neg = vm.con(MetodoId.MATRICES_LOGM) { copy(a = grilla(listOf("-1", "0"), listOf("0", "2"))) }
+        assertIs<ErrorNumerico.ProblemaIncompatible>(assertIs<Resultado.Fallo>(assertIs<SalidaMatrices.Terminada>(neg).resultado).error)
         // una singular no tiene condición finita
         val c = vm.con(MetodoId.MATRICES_COND) { copy(a = grilla(listOf("1", "2"), listOf("2", "4"))) }
         assertIs<ErrorNumerico.MatrizSingular>(assertIs<Resultado.Fallo>(assertIs<SalidaMatrices.Terminada>(c).resultado).error)
@@ -360,8 +367,8 @@ class MatricesViewModelTest {
     }
 
     @Test
-    fun `el menu tiene las 24 operaciones y las 7 de Algebra mas y cada una pide solo lo que usa`() {
-        assertEquals(24, METODOS_MATRICES.size) // fase 23A: + valores propios generalizados
+    fun `el menu tiene las 26 operaciones y las 7 de Algebra mas y cada una pide solo lo que usa`() {
+        assertEquals(26, METODOS_MATRICES.size) // fase 23A: + valores propios generalizados; 28D: + sqrtm y logm
         assertEquals(7, METODOS_ALGEBRA_MAS_PUBLICOS.size)
         assertTrue(METODOS_ALGEBRA_MAS_PUBLICOS.none { it in METODOS_MATRICES })
         assertEquals(MetodoId.MATRICES_ESPACIOS, MatricesViewModel(SesionCalculo(), METODOS_ALGEBRA_MAS_PUBLICOS.first()).estado.value.entrada.operacion)
@@ -453,8 +460,8 @@ class MatricesViewModelTest {
     }
 
     @Test
-    fun `el menu de sistemas tiene 11 operaciones y cada una pide solo lo que usa`() {
-        assertEquals(11, METODOS_SISTEMAS_PUBLICOS.size)
+    fun `el menu de sistemas tiene 12 operaciones (Leontief en la 28F) y cada una pide solo lo que usa`() {
+        assertEquals(12, METODOS_SISTEMAS_PUBLICOS.size)
         assertTrue(METODOS_SISTEMAS_PUBLICOS.all { it.area == es.rafael.calcnumerica.core.common.Area.LINALG })
         assertEquals(setOf(MetodoId.SISTEMAS_SOR, MetodoId.SISTEMAS_COMPARAR), METODOS_SISTEMAS_PUBLICOS.filter { ParametroId.OMEGA in it.parametros }.toSet())
         assertEquals(setOf(MetodoId.SISTEMAS_DIAGNOSTICO), METODOS_SISTEMAS_PUBLICOS.filter { ParametroId.VECTOR_X in it.parametros && ParametroId.TOLERANCIA_RELATIVA !in it.parametros }.toSet())
@@ -519,5 +526,17 @@ class MatricesViewModelTest {
         assertEquals((3 + Math.sqrt(3.0)) / 2, v[1], 1e-14)
         val mala = vm.con(MetodoId.MATRICES_EIG_GENERALIZADA) { copy(b = grilla(listOf("1", "0"), listOf("0", "-1"))) }
         assertIs<es.rafael.calcnumerica.core.common.ErrorNumerico.NoSPD>((assertIs<SalidaMatrices.Terminada>(mala).resultado as Resultado.Fallo).error)
+    }
+
+    @Test
+    fun `fase 28F Leontief con su ejemplo y la economia no productiva`() = runBlocking<Unit> {
+        val vm = MatricesViewModel(SesionCalculo(), MetodoId.SISTEMAS_LU)
+        vm.cambiar(EntradaMatrices.ejemploLeontief())
+        val r = exito(vm.con(MetodoId.SISTEMAS_LEONTIEF)).valor as es.rafael.calcnumerica.core.linalg.ModeloLeontief
+        assertEquals(6100.0 / 27, r.produccion[0], 1e-12)
+        assertEquals(700.0 / 9, r.produccion[2], 1e-12)
+        assertTrue(MetodoId.SISTEMAS_LEONTIEF in METODOS_SISTEMAS_PUBLICOS)
+        val malo = vm.con(MetodoId.SISTEMAS_LEONTIEF) { copy(a = grilla(listOf("0.6", "0.5", "0"), listOf("0.5", "0.6", "0"), listOf("0", "0", "0.1"))) }
+        assertIs<ErrorNumerico.ProblemaIncompatible>(assertIs<Resultado.Fallo>(assertIs<SalidaMatrices.Terminada>(malo).resultado).error)
     }
 }

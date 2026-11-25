@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fase 28H: accesos directos de la pulsación larga en el icono (API ≥ 25: en la 24 se usa el res/xml/atajos.xml vacío). El dinámico, «último módulo», lo pone
+     plataforma/Atajos.kt. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="raices"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/atajo_raices_corto"
+        android:shortcutLongLabel="@string/atajo_raices_largo">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="es.rafael.calcnumerica.nativa"
+            android:targetClass="es.rafael.calcnumerica.nativa.MainActivity">
+            <extra android:name="ruta" android:value="raices" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="integrales"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/atajo_integrales_corto"
+        android:shortcutLongLabel="@string/atajo_integrales_largo">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="es.rafael.calcnumerica.nativa"
+            android:targetClass="es.rafael.calcnumerica.nativa.MainActivity">
+            <extra android:name="ruta" android:value="integrales" />
+        </intent>
+    </shortcut>
+</shortcuts>

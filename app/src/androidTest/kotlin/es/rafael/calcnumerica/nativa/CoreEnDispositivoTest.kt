@@ -742,6 +742,61 @@ class CoreEnDispositivoTest {
         assertTrue("polo" in (i.ejecutar("gamma(-2)") as Resultado.Fallo).error.mensaje)
     }
 
+    /** Fase 28A: las especiales nuevas en ART frente a mpmath (los polinomios, frente a su fórmula exacta), con las tolerancias de la JVM. */
+    @Test
+    fun lasEspecialesDeLa28ADanLasReferenciasEnArt() {
+        val r = es.rafael.calcnumerica.core.testutil.ReferenciasEspeciales28
+        val tablas = listOf(
+            Triple("fresnelc", 1, r.FRESNEL_C), Triple("fresnels", 1, r.FRESNEL_S), Triple("airyai", 1, r.AIRY_AI), Triple("airybi", 1, r.AIRY_BI),
+            Triple("ei", 1, r.EI), Triple("expint", 1, r.E1), Triple("sinint", 1, r.SI), Triple("cosint", 1, r.CI), Triple("digamma", 1, r.DIGAMMA),
+            Triple("legendre", 2, r.LEGENDRE), Triple("chebyshevt", 2, r.CHEBYSHEV_T), Triple("chebyshevu", 2, r.CHEBYSHEV_U),
+            Triple("hermite", 2, r.HERMITE), Triple("laguerre", 2, r.LAGUERRE),
+        )
+        var puntos = 0
+        for ((nombre, aridad, filas) in tablas) for (fila in filas) {
+            val args = fila.copyOfRange(0, aridad)
+            val v = es.rafael.calcnumerica.core.special.Especiales.evaluar(nombre, args)
+            val tol = if (aridad == 2) 4 * (args[0] + 1) * 2.2e-16 else 1e-14
+            assertCercano(fila[aridad], v, tolRel = tol, tolAbs = tol / 5 * fila[aridad + 1], mensaje = "$nombre(${args.joinToString()}) en ART")
+            puntos++
+        }
+        assertTrue(puntos > 400)
+        val i = Interprete()
+        assertCercano(-2.338107410459767, (i.ejecutar("solve(airyai(x), x, -3, -2)") as Resultado.Exito).valor.let { (it as Valor.Escalar).valor }, tolRel = 1e-15)
+        assertTrue("x > 0" in (i.ejecutar("expint(-1)") as Resultado.Fallo).error.mensaje)
+    }
+
+    /** Fase 28B–28F en ART: Gauss con peso y oscilatorias frente a mpmath, sqrtm y logm, Fibonacci y Leontief, con las tolerancias de la JVM. */
+    @Test
+    fun lasHerramientasDeLa28DanLoMismoEnArt() {
+        val ctx = es.rafael.calcnumerica.core.common.ContextoLimitado(es.rafael.calcnumerica.core.common.Limites.Predeterminados)
+        val contexto = es.rafael.calcnumerica.core.expr.Contexto()
+        fun f(t: String): es.rafael.calcnumerica.core.roots.FuncionEscalar {
+            val c = (es.rafael.calcnumerica.core.expr.CompiladorReal.compilar(t, listOf("x"), contexto) as es.rafael.calcnumerica.core.expr.Analizado.Ok).valor
+            return es.rafael.calcnumerica.core.roots.FuncionEscalar { x -> c.evaluar(doubleArrayOf(x)) }
+        }
+        val q = es.rafael.calcnumerica.core.testutil.ReferenciasCuadraturas28
+        for (caso in q.INTEGRALES) {
+            val r = es.rafael.calcnumerica.core.quad.GaussPeso.integrar(f(caso[4] as String), es.rafael.calcnumerica.core.quad.PesoGauss.valueOf(caso[0] as String), caso[3] as Int, caso[1] as Double, caso[2] as Double, ctx)
+            val v = (r as Resultado.Exito).valor.valor
+            assertTrue(Math.abs(v - caso[5] as Double) <= r.errorEstimado!!.absoluto!! + 4e-16 * Math.abs(caso[5] as Double), "${caso[4]} en ART: $v")
+        }
+        for (caso in q.OSCILATORIAS) {
+            val r = es.rafael.calcnumerica.core.quad.OscilatoriaInfinita.integrar(f(caso[3] as String), caso[0] as Double, caso[1] as Double, caso[2] as Boolean, es.rafael.calcnumerica.core.quad.ParametrosIntegral(0.0, 1e-10), ctx)
+            assertCercano(caso[4] as Double, (r as Resultado.Exito).valor.valor, tolRel = 1e-9, tolAbs = 1e-9, mensaje = "oscilatoria ${caso[3]} en ART")
+        }
+        val giro = Valor.Matriz(2, 2, doubleArrayOf(0.0, -1.0, 1.0, 0.0))
+        val l = (es.rafael.calcnumerica.core.linalg.FuncionesMatriz.logm(giro) as Resultado.Exito).valor.valor
+        assertEquals(Math.PI / 2, l[1, 0], 1e-14)
+        val raiz = (es.rafael.calcnumerica.core.linalg.FuncionesMatriz.sqrtm(Valor.Matriz(2, 2, doubleArrayOf(5.0, 1.0, -2.0, 4.0))) as Resultado.Exito)
+        assertTrue(raiz.comprobacion!!.superada)
+        val fib = (es.rafael.calcnumerica.core.series.Recurrencias.escalar(doubleArrayOf(1.0, 1.0), doubleArrayOf(0.0, 1.0), 70, ctx) as Resultado.Exito).valor
+        assertEquals(190392490709135.0, fib.orbita[70][0], 0.0)
+        assertCercano(190392490709135.0, fib.cerrada(70)!!, tolRel = 1e-14)
+        val leo = (es.rafael.calcnumerica.core.linalg.Leontief.resolver(Valor.Matriz(3, 3, doubleArrayOf(0.5, 0.4, 0.2, 0.2, 0.3, 0.1, 0.1, 0.1, 0.3)), doubleArrayOf(50.0, 30.0, 20.0)) as Resultado.Exito).valor
+        assertCercano(6100.0 / 27, leo.produccion[0], tolRel = 1e-13)
+    }
+
     /** Fase 19E: vectores y datos en ART (producto exacto de Dekker, escalado por potencias de 2, ángulo de Kahan y sumas compensadas). */
     @Test
     fun lasFuncionesDeVectoresDanLoMismoEnArt() {

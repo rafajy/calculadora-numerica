@@ -44,9 +44,14 @@ class FuncionesLenguajeTest {
 
     @Test
     fun lasFuncionesEspecialesTienenSuGrupo() {
-        // fase 19D: las 14, en «Todas f(x)» → «Funciones especiales», con un ejemplo comprobado de cada una (cadaEjemploDaSuResultado)
+        // fase 19D: las 14 (y 14 más de la 28A), en «Todas f(x)» → «Funciones especiales», con un ejemplo comprobado de cada una (cadaEjemploDaSuResultado)
         assertEquals(
-            listOf("gamma", "lgamma", "beta", "erf", "erfc", "erfinv", "besselj", "bessely", "besseli", "besselk", "zeta", "lambertw", "ellipk", "ellipe"),
+            listOf(
+                "gamma", "lgamma", "beta", "erf", "erfc", "erfinv", "besselj", "bessely", "besseli", "besselk", "zeta", "lambertw", "ellipk", "ellipe",
+                // fase 28A
+                "fresnelc", "fresnels", "airyai", "airybi", "ei", "expint", "sinint", "cosint", "digamma", "legendre", "chebyshevt", "chebyshevu",
+                "hermite", "laguerre",
+            ),
             FuncionesLenguaje.de(GrupoFuncion.ESPECIALES).map { it.nombre },
         )
     }

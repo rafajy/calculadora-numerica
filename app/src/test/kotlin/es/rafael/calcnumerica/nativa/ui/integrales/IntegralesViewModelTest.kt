@@ -51,7 +51,7 @@ class IntegralesViewModelTest {
     fun `cada metodo se interpreta con su formulario`() {
         for (m in METODOS_INTEGRACION) {
             val n = if (m == MetodoId.INTEG_SIMPSON_38) "9" else "8"
-            val e = base.copy(metodo = m, n = n, omega = "10", singular = "0.5", puntosSalida = "11")
+            val e = base.copy(metodo = m, n = n, omega = "10", singular = "0.5", puntosSalida = "11", b = if (m == MetodoId.INTEG_OSCILATORIA_INFINITA) "inf" else base.b)
             assertNull(planear(e).second, m.name)
         }
     }
@@ -94,7 +94,7 @@ class IntegralesViewModelTest {
             vm.cambiar(EntradaInteg(metodo = m))
             vm.ejemplo()
             val s = assertIs<SalidaInteg.Terminada>(vm.calcularYEsperar(), m.name)
-            if (m in setOf(MetodoId.INTEG_FILON, MetodoId.INTEG_VALOR_PRINCIPAL, MetodoId.INTEG_ACUMULADA, MetodoId.INTEG_INFINITOS, MetodoId.INTEG_TANH_SINH)) {
+            if (m in setOf(MetodoId.INTEG_FILON, MetodoId.INTEG_VALOR_PRINCIPAL, MetodoId.INTEG_ACUMULADA, MetodoId.INTEG_INFINITOS, MetodoId.INTEG_TANH_SINH, MetodoId.INTEG_GAUSS_PESO, MetodoId.INTEG_OSCILATORIA_INFINITA)) {
                 assertIs<Resultado.Exito<*>>(s.resultado, "$m: ${s.resultado}")
                 continue // su ejemplo no es la gaussiana en [0, 1]: tienen prueba propia
             }
@@ -179,10 +179,56 @@ class IntegralesViewModelTest {
     }
 
     @Test
-    fun `el menu ofrece los diecisiete metodos de integracion (Monte Carlo en la 19F)`() {
-        assertEquals(17, METODOS_INTEGRACION.size)
+    fun `el menu ofrece los diecinueve metodos de integracion (Monte Carlo en la 19F, Gauss con peso y oscilatoria en la 28)`() {
+        assertEquals(19, METODOS_INTEGRACION.size)
         assertEquals(MetodoId.INTEG_GK_ADAPTATIVO, METODOS_INTEGRACION[0])
         assertTrue(METODOS_INTEGRACION.all { it.area == es.rafael.calcnumerica.core.common.Area.QUAD })
+    }
+
+    // ---------- 28B y 28C ----------
+
+    @Test
+    fun `Gauss con peso lee el peso, alfa, beta y los nodos, sin intervalo`() = runBlocking<Unit> {
+        val g = base.copy(metodo = MetodoId.INTEG_GAUSS_PESO, funcion = "cos(x)", peso = es.rafael.calcnumerica.core.quad.PesoGauss.JACOBI, alfa = "-0.5", beta = "-0.5", nodos = "12")
+        // a y b no se leen (el peso fija el intervalo); con Hermite tampoco α ni β, y con Laguerre no β
+        assertNull(planear(g.copy(a = "basura", b = "")).second)
+        assertNull(planear(g.copy(peso = es.rafael.calcnumerica.core.quad.PesoGauss.HERMITE, alfa = "x", beta = "x")).second)
+        assertNull(planear(g.copy(peso = es.rafael.calcnumerica.core.quad.PesoGauss.LAGUERRE, beta = "x")).second)
+        assertEquals(CampoInteg.ALFA, fallo(g.copy(alfa = "-1")).campo)
+        assertEquals(CampoInteg.BETA, fallo(g.copy(beta = "-2")).campo)
+        assertEquals(CampoInteg.NODOS, fallo(g.copy(nodos = "0")).campo)
+        assertEquals(CampoInteg.NODOS, fallo(g.copy(nodos = "201")).campo)
+        val vm = IntegralesViewModel(SesionCalculo())
+        vm.cambiar(g)
+        val s = assertIs<SalidaInteg.Terminada>(vm.calcularYEsperar())
+        val r = assertIs<Resultado.Exito<*>>(s.resultado)
+        // ∫₋₁¹ cos x/√(1 − x²) = π·J₀(1)
+        assertEquals(Math.PI * 0.7651976865579666, (r.valor as es.rafael.calcnumerica.core.quad.IntegralConPeso).valor, 1e-14)
+        assertEquals(listOf("i", "xᵢ", "wᵢ", "f(xᵢ)"), r.traza!!.columnas)
+        assertTrue(r.comprobacion!!.superada)
+        // el ejemplo: Hermite con cos x
+        vm.cambiar(EntradaInteg(metodo = MetodoId.INTEG_GAUSS_PESO))
+        vm.ejemplo()
+        val ej = assertIs<Resultado.Exito<*>>(assertIs<SalidaInteg.Terminada>(vm.calcularYEsperar()).resultado)
+        assertEquals(Math.sqrt(Math.PI) * Math.exp(-0.25), (ej.valor as es.rafael.calcnumerica.core.quad.IntegralConPeso).valor, 1e-14)
+    }
+
+    @Test
+    fun `la oscilatoria exige b infinito y da pi medios en su ejemplo`() = runBlocking<Unit> {
+        val o = base.copy(metodo = MetodoId.INTEG_OSCILATORIA_INFINITA, funcion = "1/x", a = "0", b = "inf", omega = "1")
+        assertNull(planear(o).second)
+        assertEquals(CampoInteg.B, fallo(o.copy(b = "10")).campo)
+        assertEquals(CampoInteg.A, fallo(o.copy(a = "-inf")).campo)
+        assertEquals(CampoInteg.OMEGA, fallo(o.copy(omega = "")).campo)
+        val vm = IntegralesViewModel(SesionCalculo())
+        vm.cambiar(EntradaInteg(metodo = MetodoId.INTEG_OSCILATORIA_INFINITA))
+        vm.ejemplo()
+        val s = assertIs<SalidaInteg.Terminada>(vm.calcularYEsperar())
+        assertEquals(Math.PI / 2, valor(s), 1e-9)
+        assertEquals(listOf("ig_grafica_convergencia"), s.graficos.map { it.etiqueta }) // la de Wynn; la función no (intervalo infinito)
+        // f = 1: la integral no existe y lo dice
+        vm.cambiar(o.copy(funcion = "1"))
+        assertIs<Resultado.Fallo>(assertIs<SalidaInteg.Terminada>(vm.calcularYEsperar()).resultado)
     }
 
     // ---------- 4C ----------

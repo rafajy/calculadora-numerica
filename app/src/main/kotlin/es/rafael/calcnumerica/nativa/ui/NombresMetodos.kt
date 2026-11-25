@@ -51,6 +51,8 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.INTEG_VALOR_PRINCIPAL -> R.string.metodo_integ_valor_principal
     MetodoId.INTEG_ACUMULADA -> R.string.metodo_integ_acumulada
     MetodoId.INTEG_MONTE_CARLO -> R.string.metodo_integ_monte_carlo
+    MetodoId.INTEG_GAUSS_PESO -> R.string.metodo_integ_gauss_peso
+    MetodoId.INTEG_OSCILATORIA_INFINITA -> R.string.metodo_integ_oscilatoria_infinita
     MetodoId.OPT_SECCION_AUREA -> R.string.metodo_opt_seccion_aurea
     MetodoId.OPT_BRENT_1D -> R.string.metodo_opt_brent_1d
     MetodoId.EXPLORADOR_RAICES -> R.string.metodo_explorador_raices
@@ -77,6 +79,8 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.MATRICES_COND -> R.string.metodo_matrices_cond
     MetodoId.MATRICES_KRON -> R.string.metodo_matrices_kron
     MetodoId.MATRICES_EXPM -> R.string.metodo_matrices_expm
+    MetodoId.MATRICES_SQRTM -> R.string.metodo_matrices_sqrtm
+    MetodoId.MATRICES_LOGM -> R.string.metodo_matrices_logm
     MetodoId.MATRICES_EIG_SIMETRICA -> R.string.metodo_matrices_eig_simetrica
     MetodoId.MATRICES_EIG_GENERAL -> R.string.metodo_matrices_eig_general
     MetodoId.MATRICES_EIG_GENERALIZADA -> R.string.metodo_matrices_eig_generalizada
@@ -190,6 +194,7 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.SISTEMAS_RECOMENDADOR -> R.string.metodo_sistemas_recomendador
     MetodoId.SISTEMAS_COMPARAR -> R.string.metodo_sistemas_comparar
     MetodoId.SISTEMAS_DIAGNOSTICO -> R.string.metodo_sistemas_diagnostico
+    MetodoId.SISTEMAS_LEONTIEF -> R.string.metodo_sistemas_leontief
     MetodoId.SPARSE_PCG -> R.string.metodo_sparse_pcg
     MetodoId.SPARSE_MINRES -> R.string.metodo_sparse_minres
     MetodoId.SPARSE_GMRES -> R.string.metodo_sparse_gmres
@@ -299,6 +304,7 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.TABLA_VALORES -> R.string.metodo_tabla_valores
     MetodoId.ITERACION_ORBITA -> R.string.metodo_iteracion_orbita
     MetodoId.ITERACION_BIFURCACION -> R.string.metodo_iteracion_bifurcacion
+    MetodoId.ITERACION_RECURRENCIA -> R.string.metodo_iteracion_recurrencia
     MetodoId.LAPLACE_DIRECTA -> R.string.metodo_laplace_directa
     MetodoId.LAPLACE_TALBOT -> R.string.metodo_laplace_talbot
     MetodoId.LAPLACE_STEHFEST -> R.string.metodo_laplace_stehfest

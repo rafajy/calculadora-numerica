@@ -210,6 +210,12 @@ enum class ParametroId {
 
     /** Las funciones base φ₁(x), φ₂(x)… de un ajuste lineal en los coeficientes, una por línea (fase 19M). */
     FUNCIONES_BASE,
+
+    /** El peso w(x) de una cuadratura gaussiana (Laguerre, Hermite o Jacobi) con sus exponentes α y β (fase 28B). */
+    PESO_GAUSS,
+
+    /** El número n de nodos de una cuadratura gaussiana (exacta hasta grado 2n − 1) (fase 28B). */
+    NUM_NODOS,
 }
 
 private val INTEG_REGLA = setOf(ParametroId.INTERVALO, ParametroId.NUM_SUBINTERVALOS, ParametroId.PUNTOS_ESPECIALES)
@@ -350,6 +356,12 @@ enum class MetodoId(
     /** Función acumulada F(x) = ∫ₐˣ f: tabla, gráfica, CSV y función tabulada. */
     INTEG_ACUMULADA(Area.QUAD, Nivel.SIMPLE, setOf(ParametroId.INTERVALO, ParametroId.NUM_PUNTOS_SALIDA, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA)),
 
+    /** Cuadratura gaussiana con peso (Laguerre, Hermite o Jacobi) por Golub–Welsch (fase 28B). */
+    INTEG_GAUSS_PESO(Area.QUAD, Nivel.AVANZADO, setOf(ParametroId.PESO_GAUSS, ParametroId.NUM_NODOS)),
+
+    /** ∫ₐ^∞ f(x)·sin(ωx) o f(x)·cos(ωx): medias ondas entre ceros y extrapolación ε de Wynn (fase 28C). */
+    INTEG_OSCILATORIA_INFINITA(Area.QUAD, Nivel.AVANZADO, setOf(ParametroId.INTERVALO, ParametroId.FRECUENCIA, ParametroId.TIPO_OSCILACION, ParametroId.TOLERANCIA_ABSOLUTA, ParametroId.TOLERANCIA_RELATIVA)),
+
     /** Monte Carlo (fase 19F): la media de f en N puntos pseudoaleatorios (con semilla) o de Halton, con su intervalo de confianza del 95 %. */
     INTEG_MONTE_CARLO(Area.QUAD, Nivel.SIMPLE, setOf(ParametroId.INTERVALO, ParametroId.NUM_MUESTRAS, ParametroId.TIPO_MUESTREO, ParametroId.SEMILLA)),
 
@@ -421,6 +433,12 @@ enum class MetodoId(
     /** Exponencial de una matriz por escalado y cuadrado con aproximantes de Padé (Higham, 2005). */
     MATRICES_EXPM(Area.LINALG, Nivel.INTERMEDIO),
 
+    /** Raíz cuadrada principal A^(1/2) por Denman–Beavers con escalado (fase 28D). */
+    MATRICES_SQRTM(Area.LINALG, Nivel.INTERMEDIO),
+
+    /** Logaritmo principal log A por escalado inverso y cuadrado (fase 28D). */
+    MATRICES_LOGM(Area.LINALG, Nivel.INTERMEDIO),
+
     // ---------- matrices: valores propios y Álgebra + (fase 6C) ----------
     /** Valores y vectores propios de una matriz SIMÉTRICA por el método de Jacobi cíclico (Rutishauser, 1966). */
     MATRICES_EIG_SIMETRICA(Area.LINALG, Nivel.SIMPLE),
@@ -488,6 +506,9 @@ enum class MetodoId(
 
     /** Diagnóstico de una solución x dada: residuo, error hacia atrás, cota y error relativo. */
     SISTEMAS_DIAGNOSTICO(Area.LINALG, Nivel.SIMPLE, setOf(ParametroId.VECTOR_B, ParametroId.VECTOR_X)),
+
+    /** Modelo input-output de Leontief (I − A)·x = d con la condición de productividad (fase 28F). */
+    SISTEMAS_LEONTIEF(Area.LINALG, Nivel.SIMPLE, setOf(ParametroId.VECTOR_B)),
 
     // ---------- sistemas dispersos (fase 7B) ----------
     /** Gradiente conjugado precondicionado (A simétrica definida positiva, precondicionador SPD: Jacobi o IC(0)). */
@@ -1150,6 +1171,9 @@ enum class MetodoId(
 
     /** Diagrama de bifurcación de xₙ₊₁ = g(xₙ, r) y exponente de Lyapunov λ(r) (fase 19H). */
     ITERACION_BIFURCACION(Area.SERIES, Nivel.INTERMEDIO),
+
+    /** Recurrencias lineales xₙ₊₁ = A·xₙ o de orden k: órbita, radio espectral y fórmula cerrada (fase 28E). */
+    ITERACION_RECURRENCIA(Area.SERIES, Nivel.INTERMEDIO),
 
     /** Transformada de Laplace directa F(s) = ∫₀^∞ e^(−st)·f(t) dt con la cuadratura de intervalo infinito (fase 19L). */
     LAPLACE_DIRECTA(Area.SIGNAL, Nivel.AVANZADO),

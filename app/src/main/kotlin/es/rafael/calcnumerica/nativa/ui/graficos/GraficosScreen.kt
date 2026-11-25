@@ -84,6 +84,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 fun GraficosScreen(onVolver: () -> Unit, viewModel: GraficosViewModel = viewModelConSesion { GraficosViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.GRAFICOS, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    LaunchedEffect(Unit) { viewModel.recibirApertura() } // fase 28G: lo que otro módulo dejó con «Abrir en…»
     val resolver = LocalContext.current.contentResolver
     val ambito = rememberCoroutineScope()
     val sinDatos = stringResource(R.string.gr_exportar_sin_datos)

@@ -50,6 +50,35 @@ class EspecialesEnLenguajeTest {
         }
     }
 
+    private val ORTOGONALES = setOf("legendre", "chebyshevt", "chebyshevu", "hermite", "laguerre")
+
+    @Test
+    fun `fase 28A en la calculadora`() {
+        cerca(valor("integral(cos(pi*t^2/2), t, 0, 1.3)"), valor("fresnelc(1.3)"), 1e-13, "C(x) = ∫₀ˣ cos(πt²/2)")
+        cerca(valor("integral(sin(t)/t, t, 1e-300, 4)"), valor("sinint(4)"), 1e-13, "Si(x) = ∫₀ˣ sin t/t")
+        cerca(kotlin.math.exp(2.0) / 2, valor("deriv(ei(x), x, 2)"), 1e-9, "Ei′(x) = eˣ/x")
+        cerca(0.3550280538878172, valor("airyai(0)"), 1e-16, "Ai(0)")
+        cerca(-2.338107410459767, valor("solve(airyai(x), x, -3, -2)"), 1e-15, "primer cero de Ai")
+        cerca(-0.5772156649015329, valor("digamma(1)"), 1e-15, "ψ(1) = −γ")
+        cerca(valor("-ei(-2)"), valor("expint(2)"), 1e-15, "E₁(x) = −Ei(−x)")
+        assertEquals(-0.125, valor("legendre(2, 0.5)"))
+        assertEquals(40.0, valor("hermite(3, 2)"), "H₃(x) = 8x³ − 12x")
+        assertEquals(-1.0, valor("chebyshevt(3, 0.5)"), 1e-15)
+        assertEquals(1.0 - 3 + 1.5 - 1.0 / 6, valor("laguerre(3, 1)"), 1e-15)
+        // las referencias de mpmath, también por el evaluador
+        for (fila in es.rafael.calcnumerica.core.testutil.ReferenciasEspeciales28.AIRY_BI.filter { it[2] == 0.0 }) {
+            cerca(fila[1], valor("airybi(${fila[0]})"), 1e-14, "airybi(${fila[0]})")
+        }
+        val casos = mapOf(
+            "expint(-1)" to "x > 0", "expint(0)" to "polo", "digamma(-3)" to "polo", "legendre(1.5, 2)" to "entero", "ei(0)" to "polo",
+            "cosint(-2)" to "x > 0", "hermite(-1, 2)" to "entero", "chebyshevu(20000, 0.5)" to "como mucho", "ei(800)" to "rango",
+        )
+        for ((texto, clave) in casos) {
+            val m = error(texto)
+            assertTrue(clave in m, "«$texto»: «$m» debería decir «$clave»")
+        }
+    }
+
     @Test
     fun `polos y dominios con un error claro`() {
         val casos = mapOf(
@@ -76,7 +105,11 @@ class EspecialesEnLenguajeTest {
             val (min, _) = Especiales.ARIDAD.getValue(nombre)
             fun texto(a: String, b: String) = when (min) {
                 1 -> "$nombre($a)"
-                else -> if (nombre.startsWith("bessel")) "$nombre(round($b), $a)" else "$nombre($a, $b)"
+                else -> when {
+                    nombre.startsWith("bessel") -> "$nombre(round($b), $a)"
+                    nombre in ORTOGONALES -> "$nombre(round(abs($b)), $a)" // fase 28A: el grado primero
+                    else -> "$nombre($a, $b)"
+                }
             }
             val fuente = texto("x", "y")
             val compilada = (CompiladorReal.compilar(fuente, listOf("x", "y"), contexto) as Analizado.Ok).valor

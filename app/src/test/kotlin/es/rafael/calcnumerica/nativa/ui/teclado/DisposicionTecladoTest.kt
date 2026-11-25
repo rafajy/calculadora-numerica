@@ -61,6 +61,8 @@ class DisposicionTecladoTest {
                         es.rafael.calcnumerica.nativa.dominio.GrupoFuncion.DISTRIBUCIONES,
                     )
                 }
+                // fase 28D: expm, sqrtm y logm están en Matrices solo con la ⇧ (y en «Todas f(x)»)
+                .filter { alternativas || it.nombre !in setOf("expm", "sqrtm", "logm") }
                 .map { it.nombre }.filter { it !in funciones }
             assertTrue("funciones sin tecla (alternativas = $alternativas): $faltan", faltan.isEmpty())
             // y las constantes: π y e entre las fijas, i en Complejos o como alternativa de π

@@ -37,7 +37,10 @@ internal object Funciones {
 
     /** Las funciones añadidas en las fases 17 y 19, además de las 46 de SPEC §3. */
     val AMPLIACIONES: Set<String> get() = FuncionesPolinomios.NOMBRES + FuncionesEstadistica.NOMBRES + FuncionesSeries.NOMBRES + FuncionesMetodos.NOMBRES + FuncionesEspeciales.NOMBRES + FuncionesVectores.NOMBRES + FuncionesAleatorias.NOMBRES + FuncionesIncertidumbre.NOMBRES +
-        FuncionesLogicas.NOMBRES + FuncionesEnteras.NOMBRES + FuncionesComaFlotante.NOMBRES
+        FuncionesLogicas.NOMBRES + FuncionesEnteras.NOMBRES + FuncionesComaFlotante.NOMBRES + MATRICIALES
+
+    /** Fase 28D: las funciones de matrices de la calculadora (fuera de la lista de SPEC §3). */
+    val MATRICIALES: Set<String> = setOf("expm", "sqrtm", "logm")
 
     private fun plural(k: Int) = if (k == 1) "1 argumento" else "$k argumentos"
 
@@ -488,6 +491,10 @@ internal object Funciones {
             val tipo = if (a.size == 2) tipoDeNorma("matnorm", a[1], p) else TipoNorma.FROBENIUS
             (unico("matnorm", OperacionesLineales.norma(matriz, tipo), p).valor)
         }
+        // fase 28D: funciones de matrices (expm, de la 6B, no estaba en la calculadora)
+        m["expm"] = Funcion("expm", 1, 1) { a, p, _ -> unico("expm", es.rafael.calcnumerica.core.linalg.Expm.de(comoMatriz("expm", a[0], p)), p).exponencial }
+        m["sqrtm"] = Funcion("sqrtm", 1, 1) { a, p, _ -> unico("sqrtm", es.rafael.calcnumerica.core.linalg.FuncionesMatriz.sqrtm(comoMatriz("sqrtm", a[0], p)), p).valor }
+        m["logm"] = Funcion("logm", 1, 1) { a, p, _ -> unico("logm", es.rafael.calcnumerica.core.linalg.FuncionesMatriz.logm(comoMatriz("logm", a[0], p)), p).valor }
         // ampliaciones de la fase 17 (fuera de la lista de SPEC §3)
         FuncionesPolinomios.anadir(m)
         FuncionesEstadistica.anadir(m)

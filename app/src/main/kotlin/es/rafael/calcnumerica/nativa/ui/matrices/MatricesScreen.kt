@@ -282,6 +282,11 @@ fun MatricesContenido(
             SelectorOperacion(e.operacion, operaciones) { onEntrada(e.copy(operacion = it)) }
             EnlaceFicha(e.operacion)
             if (e.operacion in METODOS_SISTEMAS_PUBLICOS) Text(stringResource(R.string.ss_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ss_ayuda"))
+            if (e.operacion == MetodoId.SISTEMAS_LEONTIEF) {
+                // fase 28F: qué es A y qué es b en el modelo, y el ejemplo de tres sectores
+                Text(stringResource(R.string.ss_ayuda_leontief), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ss_ayuda_leontief"))
+                OutlinedButton(onClick = { onEntrada(EntradaMatrices.ejemploLeontief()) }, modifier = Modifier.fillMaxWidth().testTag("ss_ejemplo_leontief")) { Text(stringResource(R.string.ss_ejemplo_leontief)) }
+            }
             if (ParametroId.OMEGA in usa) {
                 CampoTexto(
                     etiqueta = stringResource(R.string.mt_omega), valor = e.omega, etiquetaTest = "mt_omega",

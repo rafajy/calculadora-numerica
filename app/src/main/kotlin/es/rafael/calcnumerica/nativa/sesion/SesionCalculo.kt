@@ -284,6 +284,31 @@ class SesionCalculo(
 
     fun consumirInsercion() = _insercion.update { null }
 
+    // ---------- fase 28G: «Abrir en…» ----------
+
+    private val aperturas = java.util.concurrent.ConcurrentHashMap<DestinoApertura, Apertura>()
+
+    /** Deja [apertura] para que la recoja el módulo [destino] al abrirse (sustituye a una anterior sin recoger). */
+    fun pedirApertura(destino: DestinoApertura, apertura: Apertura) {
+        aperturas[destino] = apertura
+    }
+
+    /** Lo que otro módulo dejó para [destino], o `null`; se recoge una sola vez. */
+    fun tomarApertura(destino: DestinoApertura): Apertura? = aperturas.remove(destino)
+
+    // ---------- fase 28H: accesos directos ----------
+
+    private val _rutaPendiente = MutableStateFlow<String?>(null)
+
+    /** La pantalla que pidió un acceso directo de Android (la navegación la abre y la consume). */
+    val rutaPendiente: StateFlow<String?> = _rutaPendiente
+
+    fun pedirRuta(ruta: String) {
+        _rutaPendiente.value = ruta
+    }
+
+    fun consumirRuta() = _rutaPendiente.update { null }
+
     private val _recientesPedidos = MutableStateFlow(false)
 
     /** Fase 20A: «Resultados recientes» del menú ⋮ de cualquier pantalla; la calculadora abre su panel y lo consume. */

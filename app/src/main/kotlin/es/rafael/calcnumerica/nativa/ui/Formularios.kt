@@ -257,6 +257,10 @@ object Formularios {
         texto("muestras", { it.muestras }) { e, v -> e.copy(muestras = v) }
         texto("semilla", { it.semilla }) { e, v -> e.copy(semilla = v) }
         booleano("halton", { it.halton }) { e, v -> e.copy(halton = v) }
+        enumerado("peso", es.rafael.calcnumerica.core.quad.PesoGauss.entries, { it.peso }) { e, v -> e.copy(peso = v) } // fase 28B
+        texto("alfa", { it.alfa }) { e, v -> e.copy(alfa = v) }
+        texto("beta", { it.beta }) { e, v -> e.copy(beta = v) }
+        texto("nodos", { it.nodos }) { e, v -> e.copy(nodos = v) }
     }
 
     val POLINOMIOS = formulario(EntradaPolinomios()) {
@@ -312,6 +316,10 @@ object Formularios {
         texto("valoresR", { it.valoresR }) { e, v -> e.copy(valoresR = v) }
         texto("transitorio", { it.transitorio }) { e, v -> e.copy(transitorio = v) }
         texto("puntos", { it.puntos }) { e, v -> e.copy(puntos = v) }
+        texto("coeficientes", { it.coeficientes }) { e, v -> e.copy(coeficientes = v) } // fase 28E
+        texto("iniciales", { it.iniciales }) { e, v -> e.copy(iniciales = v) }
+        texto("matriz", { it.matriz }) { e, v -> e.copy(matriz = v) }
+        texto("vectorX0", { it.vectorX0 }) { e, v -> e.copy(vectorX0 = v) }
     }
 
     /** Fase 21C: módulo «Números enteros». */

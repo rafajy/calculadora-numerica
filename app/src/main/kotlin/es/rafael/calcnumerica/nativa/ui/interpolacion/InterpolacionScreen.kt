@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.interpolacion
 
+import es.rafael.calcnumerica.nativa.ui.componentes.BotonAbrirEn
+import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
 import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
@@ -333,6 +335,8 @@ private fun Resultados(s: SalidaInterp.Terminada, guardar: AccionGuardar?, accio
                     modifier = Modifier.weight(1f).testTag("ip_guardar_funcion"),
                 ) { Text(stringResource(R.string.ip_guardar_funcion), maxLines = 2, fontSize = 13.sp) }
             }
+            // fase 28G: la función interpolada (o el spline) a Integrales, Raíces o Gráficos, sin guardarla antes
+            BotonAbrirEn(p.apertura, listOf(DestinoApertura.INTEGRALES, DestinoApertura.RAICES, DestinoApertura.GRAFICOS), stringResource(R.string.abrir_en_sin_funcion), "_ip")
             if (copiado) Text(stringResource(R.string.ip_copiado), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ip_copiado"))
             if (p.copia == null) Text(stringResource(R.string.ip_sin_copia), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             when {

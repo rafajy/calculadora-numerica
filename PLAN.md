@@ -4467,6 +4467,218 @@ Diez subfases en el orden del fichero (la fase 26, bloque F, queda para más tar
 2. «Ejecutar» guarda el programa en el proyecto: así una llamada recursiva usa la versión que se ve en el editor.
 3. Los argumentos del módulo son números (o expresiones que dan un número); desde la calculadora un programa recibe cualquier valor (vectores, matrices), pero sus condiciones deben ser números reales. Dentro de un módulo compilado cada llamada interpreta el programa entero: es mucho más lento que una función de una línea.
 
+## Fase 28 · Opcionales: mejoras pequeñas (funciones especiales, cuadraturas con peso, oscilatorias, logm y sqrtm, recurrencias, Leontief, «Abrir en…», accesos directos)
+Ocho subfases, una por mejora del fichero (sección «OPCIONAL»), en su orden. La fase 26 sigue aplazada: **ninguna de las ocho depende de ella** (usan 19D, 4B-4C, 17D, 6B-6C, 19H, 7A y la navegación). Son unas 17–21 h de programación, más una verificación desde cero al final (unos 140 minutos con los dos emuladores).
+
+**Sin paquetes nuevos de `:core`:** las funciones van en `special`, las cuadraturas en `quad`, logm y sqrtm en `linalg`, las recurrencias en `series` y Leontief en `linalg`. «Abrir en…» y los accesos directos son de `:app`. Los accesos directos usan `ShortcutManagerCompat` de `androidx.core`, que ya está en el proyecto: no hace falta ninguna biblioteca nueva.
+
+### [x] 28A · Funciones especiales extra (3 h) — hecha el 2026-11-25
+- **Núcleo** (`special/`):
+  - Fresnel C(x) y S(x), con serie para |x| pequeño y la función auxiliar f, g asintótica o por fracción continua para el resto.
+  - Airy Ai y Bi, por serie de Maclaurin cerca de 0, desarrollo asintótico para |x| grande y Bessel de orden 1/3 en medio (o integración de la EDO).
+  - Ei(x) y E₁(x), por serie y fracción continua de Lentz.
+  - Si(x) y Ci(x), por serie y por la fracción continua de E₁(ix).
+  - digamma ψ(x), con recurrencia, desarrollo asintótico y reflexión.
+  - Polinomios de Legendre P_n, Chebyshev T_n y U_n, Hermite H_n (físicos) y Laguerre L_n, por la recurrencia de tres términos.
+  - Todas en el lenguaje (calculadora, compilado, ayuda con ejemplo) y en la derivación simbólica cuando la derivada es elemental.
+- **Pruebas:** frente a mpmath a 60 dígitos (`tools/referencia/especiales.py` ampliado), con error relativo ≤ 1e-14 (o absoluto frente a la escala cerca de los ceros); identidades como Wronskiano de Airy = 1/π, ψ(1) = −γ, Ei(x) − E₁(−x)…; los polinomios contra su fórmula explícita en racionales exactos.
+- **APK:** las funciones en la calculadora, el teclado (familia «Especiales» si existe) y la Ayuda.
+
+
+**Resultado de la 28A**
+- `special/`: 14 funciones reales nuevas en el lenguaje (calculadora, funciones compiladas de gráficos y métodos, Ayuda y catálogo con ejemplo comprobado):
+  - `fresnelc`, `fresnels`: serie de potencias para |x| < 1,5 y fracción continua de erfc en complejos para el resto. La fase πx²/2 se reduce en doble-doble (x² exacto con Dekker, módulo 4), así que C(10⁸) conserva las cifras de C − ½.
+  - `airyai`, `airybi`: desarrollos asintóticos para |x| ≥ 10, con ζ = ⅔|x|^(3/2) en doble-doble. Entre medias, serie de Taylor de y″ = xy a pasos de ½ y siempre en la dirección estable (Bi desde 0 hacia la derecha; Ai desde 10 hacia la izquierda; en el lado oscilante, desde 0 o desde −10).
+  - `ei`, `expint` (E₁; `e1` está reservado para los resultados de la sesión), `sinint`, `cosint`: series y fracciones continuas. Lentz solo decide cuántos términos hacen falta y la fracción se evalúa de atrás hacia delante: el error en E₁(1) bajó de 2e-15 a 1 ulp.
+  - `digamma`: serie de Taylor alrededor de su raíz positiva en [1, 2] (42 coeficientes de mpmath, `tools/referencia/coef_digamma.py`), recurrencia para llegar a [1, 2], desarrollo asintótico para x ≥ 10 y reflexión con cot(πx) reducido. ψ(1) = −γ sale exacta al último bit.
+  - `legendre`, `chebyshevt`, `chebyshevu`, `hermite`, `laguerre` (n, x): recurrencia de tres términos, grado de 0 a 10000; si se desborda da ±∞, nunca NaN.
+  - Derivadas simbólicas: Fresnel, Ei, E₁, Si, Ci y los cinco polinomios (con sus condiciones x ≠ ±1 o x ≠ 0). Airy y digamma dicen «no derivable».
+- Validación:
+  - Frente a mpmath a 60 dígitos (`tools/referencia/especiales28.py`, 360 puntos): error relativo máximo de 2,9e-16 en Fresnel, 2e-16 en ψ, 8e-16 en Ei, 5e-16 en E₁, 2e-16 en Si y Ci, y 1,4e-15 y 2,8e-15 en Ai y Bi. En los ceros se mide el error absoluto frente a la envolvente.
+  - Los polinomios, frente a su fórmula explícita en racionales exactos (contrastada con mpmath): ≤ 4(n + 1)ε.
+  - Identidades: Ei(−x) = −E₁(x), ψ(x + 1) = ψ(x) + 1/x, ∫₀ˣ cos(πt²/2) = C(x), primer cero de Ai = −2,338107410459767.
+  - Errores de dominio en español: polos, x > 0 y grado entero.
+  - Las mismas referencias en ART.
+
+**Decisiones de la 28A**
+1. Nombres: `expint` para E₁ (como MATLAB), porque `e1` es el primer resultado de la sesión; `sinint` y `cosint` para Si y Ci, porque `si` es la palabra de los programas (27J). Los polinomios llevan el grado delante, como `besselj`.
+2. Los coeficientes de ψ junto a su raíz salen de mpmath (son constantes del método, como los de un aproximante minimax); las pruebas comparan con valores de mpmath en OTROS puntos.
+
+- Verificado: verificación completa desde cero el 2026-11-25 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2627 pruebas en `:core` y 677 en `:app`, todas en verde; lint «No issues found»; en dispositivo 514 pruebas en API 37 y en API 24 (4 omitidas en API 24 por exigir API ≥ 26). Dos fallos corregidos después: `IntegralesDisenoTest` buscaba a y b con Gauss con peso (ahora espera la explicación del dominio) y una vez «Comprobar este móvil» dio 630 de 631 en API 37, sin repetirse en 5 ejecuciones sueltas ni tras las 11 clases que la preceden (la prueba dice ahora qué caso discrepa); las dos pasan en API 37 y API 24. Flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 9,9 s en API 24)
+
+### [x] 28B · Cuadraturas gaussianas con peso (2–3 h) — hecha el 2026-11-25
+- **Núcleo** (`quad/GaussPeso.kt`): Golub–Welsch (valores y primeras componentes de los vectores propios de la matriz de Jacobi, 6C) para Gauss–Laguerre (∫₀^∞ e^(−x) f), Gauss–Hermite (∫ℝ e^(−x²) f) y Gauss–Jacobi (∫₋₁¹ (1−x)^α (1+x)^β f) con n puntos; error estimado comparando n y 2n.
+- **Pruebas:** nodos y pesos contra mpmath; exactitud en polinomios de grado 2n − 1; ∫₀^∞ e^(−x) x⁵ = 120; ∫ℝ e^(−x²) cos x = √π e^(−1/4); Jacobi con α = β = −½ (Chebyshev) frente a π·J₀(1).
+- **APK:** método «Gauss con peso» en Integrales 1D (Avanzado), con el peso, α, β y n.
+
+
+**Resultado de la 28B**
+- `quad/GaussPeso.kt`: Gauss–Laguerre (generalizada, x^α·e^(−x) en [0, ∞)), Gauss–Hermite (e^(−x²) en ℝ) y Gauss–Jacobi ((1 − x)^α(1 + x)^β en [−1, 1]) con n de 1 a 200.
+  - Nodos por Golub–Welsch: valores propios de la matriz de Jacobi por QL implícito, pulidos con dos pasos de Newton sobre la recurrencia.
+  - Pesos por la fórmula de Christoffel μ₀/Σp̂ₖ(xᵢ)², equivalente a la de Golub–Welsch pero con error relativo pequeño también en los pesos diminutos.
+  - Error estimado con la regla de 2n nodos: 2·|Q₂ₙ − Qₙ| más el redondeo.
+  - Comprobación con un método adaptativo sobre w·f: límites infinitos en Laguerre y Hermite; en Jacobi, Gauss-Kronrod tras el cambio 1 − x = t^(1/(α+1)), que quita la singularidad de cada extremo.
+- Validación:
+  - Nodos y pesos frente a mpmath, con los ceros de Lₙ^(α) y Hₙ a 40 dígitos y los pesos por su fórmula cerrada de A&S 25.4.45–46: relativo ≤ 1e-14 en los nodos y ≤ 1e-13 en los pesos.
+  - Chebyshev con nodos cos((2i − 1)π/2n) y pesos π/n.
+  - Exacta en xᵏ hasta grado 2n − 1 en las tres familias.
+  - Once integrales de referencia: ∫e^(−x)x⁵ = 120, ∫e^(−x²)cos x = √π·e^(−1/4), ∫cos x/√(1 − x²) = π·J₀(1) y una de Jacobi con α = −0,75 y β = 0,3.
+  - Las dos con un polo junto al dominio (1/(1 + x) con Laguerre y 1/(1 + x²) con Hermite) convergen despacio, y la estimación cubre siempre el error real.
+  - Escala 1e-8 y 1e8; errores tipados con α ≤ −1, n fuera de rango o f no definida en un nodo.
+- App: método «Gauss con peso (Laguerre, Hermite, Jacobi)» en Integrales 1D (Avanzado), con el peso, α y β (habilitados según el peso, con su motivo) y los nodos. El intervalo no se pide (lo fija el peso). La tabla muestra los nodos, los pesos y f(xᵢ). Tiene ficha con ejemplo.
+
+**Decisiones de la 28B**
+1. La referencia de mpmath para la Jacobi singular se calcula con cambios de variable: el `quad` directo de mpmath perdía cifras con (1 − x)^(−3/4) (daba 13,854644924881 frente a 13,854644924999).
+2. Se da el valor de la regla de n nodos (la elegida), no el de la de 2n, que solo sirve para estimar el error (se muestra como segunda salida).
+
+- Verificado: verificación completa desde cero el 2026-11-25 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2627 pruebas en `:core` y 677 en `:app`, todas en verde; lint «No issues found»; en dispositivo 514 pruebas en API 37 y en API 24 (4 omitidas en API 24 por exigir API ≥ 26). Dos fallos corregidos después: `IntegralesDisenoTest` buscaba a y b con Gauss con peso (ahora espera la explicación del dominio) y una vez «Comprobar este móvil» dio 630 de 631 en API 37, sin repetirse en 5 ejecuciones sueltas ni tras las 11 clases que la preceden (la prueba dice ahora qué caso discrepa); las dos pasan en API 37 y API 24. Flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 9,9 s en API 24)
+
+### [x] 28C · Integrales oscilatorias en [a, ∞) (2–3 h) — hecha el 2026-11-25
+- **Núcleo** (`quad/OscilatoriaInfinita.kt`): ∫ₐ^∞ f(x)·sin(ωx) o f(x)·cos(ωx), integrando entre ceros consecutivos del factor oscilante con Gauss-Kronrod y extrapolando las sumas parciales con el ε de Wynn (17D); error por la diferencia entre las dos últimas extrapolaciones.
+- **Pruebas:** ∫₀^∞ sin x / x = π/2; ∫₀^∞ cos x/(1 + x²) = π/(2e); ∫₁^∞ sin x / x² frente a mpmath; ω = 1e-3 y 1e3 (escala); un integrando que no decae da error tipado.
+- **APK:** método «Oscilatoria en [a, ∞)» en Integrales 1D (Avanzado), con los campos ω y seno/coseno de Filon.
+
+
+**Resultado de la 28C**
+- `quad/OscilatoriaInfinita.kt`: ∫ₐ^∞ f(x)·sin(ωx) o f(x)·cos(ωx) por el método de Longman.
+  - Cada media onda entre ceros consecutivos del factor se integra con Gauss-Kronrod adaptativo.
+  - Las sumas parciales se extrapolan con el ε de Wynn sobre las 50 últimas, como QUADPACK QAWF.
+  - Se para cuando dos extrapolaciones seguidas cambian menos que la tolerancia. El error estimado es ese cambio más los errores de las medias ondas.
+  - Si las medias ondas no decrecen (f no tiende a 0), da un error tipado: el ε de Wynn «sumaría» 1 − 1 + 1 − … y daría ½.
+  - Admite ω < 0.
+- Validación frente a mpmath (`quadosc`) y valores exactos, con error ≤ 1e-9:
+  - ∫₀^∞ sin x/x = π/2, también con ω = 1e-3 y 1e3;
+  - ∫₀^∞ cos x/(1 + x²) = π/(2e);
+  - ∫₁^∞ sin x/x², ∫₂^∞ cos 3x/√x, ∫₀^∞ x·sin 2x/(x² + 1) y ∫ e^(−x/10)·sin(−x) desde −1,5.
+  - El error estimado cubre el real.
+  - Escala 1e-8 y 1e8.
+  - f = 1 y f = x dan error tipado; ε de Wynn sobre la serie de ln 2 a 1e-12.
+- App: método «Oscilatoria en [a, ∞) (ceros y Wynn)» en Integrales 1D (Avanzado), con ω y seno/coseno de Filon; b tiene que ser «inf». Incluye la tabla de medias ondas, la curva de convergencia de la extrapolación y su ficha con ejemplo.
+
+- Verificado: verificación completa desde cero el 2026-11-25 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2627 pruebas en `:core` y 677 en `:app`, todas en verde; lint «No issues found»; en dispositivo 514 pruebas en API 37 y en API 24 (4 omitidas en API 24 por exigir API ≥ 26). Dos fallos corregidos después: `IntegralesDisenoTest` buscaba a y b con Gauss con peso (ahora espera la explicación del dominio) y una vez «Comprobar este móvil» dio 630 de 631 en API 37, sin repetirse en 5 ejecuciones sueltas ni tras las 11 clases que la preceden (la prueba dice ahora qué caso discrepa); las dos pasan en API 37 y API 24. Flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 9,9 s en API 24)
+
+### [x] 28D · Funciones de matrices: logm y sqrtm (2–3 h) — hecha el 2026-11-25
+- **Núcleo** (`linalg/FuncionesMatriz.kt`): sqrtm por Denman–Beavers con escalado por determinante, logm por escalado inverso y cuadrado (raíces sucesivas hasta ‖A − I‖ < 0,25 y Padé o serie de Gregory); error tipado si hay valores propios reales negativos o nulos (sin raíz o logaritmo principal real).
+- **Pruebas:** sqrtm(A)² = A y expm(logm(A)) = A en matrices aleatorias SPD y no simétricas; logm(expm(B)) = B; sqrtm([[4,0],[0,9]]) = diag(2, 3); escala 1e-8 y 1e8.
+- **APK:** operaciones en Matrices (Intermedio) y funciones `sqrtm(A)` y `logm(A)` (y `expm(A)` si no está) en la calculadora.
+
+
+**Resultado de la 28D**
+- `linalg/FuncionesMatriz.kt`: raíz cuadrada y logaritmo principales de una matriz real.
+  - Si A es simétrica, por su descomposición espectral de Jacobi, V·f(Λ)·Vᵀ: exactamente simétrica.
+  - sqrtm en las demás: Denman–Beavers en forma de producto con escalado por el determinante.
+  - logm en las demás: escalado inverso y cuadrado. Se toman raíces hasta ‖B − I‖₁ < 0,9 y se aplica la serie de Gregory de log((I + Y)(I − Y)⁻¹), que converge porque ‖Y‖ ≤ 0,82.
+  - Error tipado si A es singular o tiene valores propios reales negativos, según la forma de Schur: la función principal no es real.
+  - Comprobación posterior: ‖X² − A‖ y ‖e^L − A‖ (con la expm de la 6B).
+- Validación:
+  - sqrtm(diag(4, 9)) = diag(2, 3) y logm(diag(4, 9)) = diag(ln 4, ln 9), al último bit.
+  - Rotación de 90°: su raíz es la de 45° y su logaritmo, (π/2)·J.
+  - Bloque de Jordan [[1, 1], [0, 1]]: √ = [[1, ½], [0, 1]] y log = [[0, 1], [0, 0]].
+  - SPD de 2×2 a 10×10: X² = A y e^L = A; la iteración, con una perturbación antisimétrica de 1e-12, da lo mismo.
+  - No simétricas de hasta 12×12: sqrtm(A)² = A, expm(logm(A)) = A y logm(expm(B)) = B.
+  - Escala 1e-8 y 1e8: sqrtm(cA) = √c·sqrtm(A) y logm(cA) = logm(A) + ln c·I.
+- App: operaciones «Raíz cuadrada principal sqrtm(A)» y «Logaritmo principal logm(A)» en Matrices (Intermedio), con su ficha. Funciones `expm`, `sqrtm` y `logm` en la calculadora, en el catálogo y en la Ayuda.
+
+**Decisiones de la 28D**
+1. Con matrices simétricas se usa la descomposición espectral en lugar de Denman–Beavers: el escalado inverso y cuadrado amplificaba el redondeo (ln 9 salía con un error relativo de 1e-14).
+2. `expm` no estaba en la calculadora (solo en el módulo) y se añade con las otras dos.
+
+- Verificado: verificación completa desde cero el 2026-11-25 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2627 pruebas en `:core` y 677 en `:app`, todas en verde; lint «No issues found»; en dispositivo 514 pruebas en API 37 y en API 24 (4 omitidas en API 24 por exigir API ≥ 26). Dos fallos corregidos después: `IntegralesDisenoTest` buscaba a y b con Gauss con peso (ahora espera la explicación del dominio) y una vez «Comprobar este móvil» dio 630 de 631 en API 37, sin repetirse en 5 ejecuciones sueltas ni tras las 11 clases que la preceden (la prueba dice ahora qué caso discrepa); las dos pasan en API 37 y API 24. Flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 9,9 s en API 24)
+
+### [x] 28E · Recurrencias lineales en Iteraciones (2 h) — hecha el 2026-11-25
+- **Núcleo** (`series/Recurrencias.kt`): xₙ₊₁ = A·xₙ (y la escalar de orden k, xₙ₊ₖ = c₁xₙ₊ₖ₋₁ + … + cₖxₙ, por su matriz compañera): la órbita, el radio espectral (6C) con el comportamiento (converge a 0, diverge o se queda acotada) y la fórmula cerrada xₙ = Σ cᵢ λᵢⁿ vᵢ cuando A es diagonalizable.
+- **Pruebas:** Fibonacci → Binet (F₇₀ exacto con la fórmula a 1e-15 relativo); la órbita iterada coincide con la fórmula; radio espectral < 1 converge.
+- **APK:** operación «Recurrencia lineal» en Iteraciones, con tabla y gráfica.
+
+
+**Resultado de la 28E**
+- `series/Recurrencias.kt`: recurrencias lineales xₙ₊₁ = A·xₙ y xₙ₊ₖ = c₁xₙ₊ₖ₋₁ + … + cₖxₙ (con la matriz compañera), de orden o dimensión hasta 12 y hasta 10⁵ pasos.
+  - La órbita se itera (exacta con enteros mientras caben).
+  - El espectro sale de la forma de Schur (6C). Con el radio espectral ρ clasifica: tiende a 0, crece como ρⁿ, acotada o creciente como una potencia de n (si A no es diagonalizable).
+  - La fórmula cerrada xₙ = Σ wᵢ·λᵢⁿ con los λ distintos sale de un sistema de Vandermonde complejo con los primeros términos de la órbita, sin vectores propios. Se comprueba contra la órbita entera; si no cuadra (A no diagonalizable), no se da y se explica por qué.
+  - Los pares conjugados se escriben como rⁿ·(a·cos nθ + b·sin nθ).
+- Validación:
+  - Fibonacci hasta F₇₈, exacto frente a BigInteger, con F₇₀ = 190392490709135; Binet a 1e-14 y coeficientes ±1/√5.
+  - [[1, 1], [1, 0]] da (Fₙ₊₁, Fₙ).
+  - xₙ₊₂ = xₙ₊₁ − xₙ tiene periodo 6 con ρ = 1 (acotada).
+  - Una matriz con ρ < 1 converge a 0.
+  - 2·I tiene un valor propio doble pero es diagonalizable: un solo término.
+  - El bloque de Jordan no tiene fórmula y crece como n.
+  - Errores tipados en los datos; escala 1e-8 y 1e8.
+- App: operaciones «Recurrencia lineal» (coeficientes y valores iniciales) y «Recurrencia matricial» (A por filas, como en la calculadora o como variable, y x₀) en Iteraciones (Intermedio).
+  - Muestran ρ con lo que implica, la fórmula cerrada de cada componente y la tabla exportable.
+  - La gráfica de xₙ va en escala logarítmica si crece y es positiva.
+  - Tienen ficha (F₃₀ = 832040).
+
+- Verificado: verificación completa desde cero el 2026-11-25 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2627 pruebas en `:core` y 677 en `:app`, todas en verde; lint «No issues found»; en dispositivo 514 pruebas en API 37 y en API 24 (4 omitidas en API 24 por exigir API ≥ 26). Dos fallos corregidos después: `IntegralesDisenoTest` buscaba a y b con Gauss con peso (ahora espera la explicación del dominio) y una vez «Comprobar este móvil» dio 630 de 631 en API 37, sin repetirse en 5 ejecuciones sueltas ni tras las 11 clases que la preceden (la prueba dice ahora qué caso discrepa); las dos pasan en API 37 y API 24. Flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 9,9 s en API 24)
+
+### [x] 28F · Leontief en Sistemas (1–2 h) — hecha el 2026-11-25
+- **Núcleo** (`linalg/Leontief.kt`): (I − A)x = d con la condición de productividad: A ≥ 0, ρ(A) < 1 (equivalente a Hawkins–Simon). Devuelve la producción, la inversa de Leontief (multiplicadores) y el residuo.
+- **Pruebas:** un ejemplo de 3 sectores de libro con su solución; ρ(A) ≥ 1 da error tipado; una matriz con negativos da error tipado.
+- **APK:** operación y ejemplo «Leontief (input-output)» en Sistemas de ecuaciones.
+
+
+**Resultado de la 28F**
+- `linalg/Leontief.kt`: el modelo input-output (I − A)·x = d.
+  - Comprueba la productividad: A ≥ 0 (un coeficiente negativo es un error tipado) y ρ(A) < 1 por la forma de Schur. Si ρ(A) ≥ 1, da un error tipado que explica que la economía no es productiva.
+  - Calcula x por LU, la inversa de Leontief y los multiplicadores (las sumas de sus columnas).
+  - Comprobación: los menores principales de Hawkins–Simon y el residuo verdadero.
+  - Avisos: demanda negativa y ρ cerca de 1.
+- Validación:
+  - Los tres sectores de Lay (§2.6) dan exactamente x = (6100/27, 3200/27, 700/9), calculado en fracciones.
+  - (I − A)⁻¹ coincide con la serie de Neumann Σ Aᵏ y no tiene elementos negativos.
+  - Escala 1e-8 y 1e8 de la demanda.
+  - Errores con ρ ≥ 1, coeficientes negativos y d de otro tamaño.
+- App: operación «Leontief (input-output)» en Sistemas de ecuaciones (Simple), con su explicación (qué son A y b), el botón «Ejemplo de Leontief (tres sectores)» y su ficha.
+
+- Verificado: verificación completa desde cero el 2026-11-25 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2627 pruebas en `:core` y 677 en `:app`, todas en verde; lint «No issues found»; en dispositivo 514 pruebas en API 37 y en API 24 (4 omitidas en API 24 por exigir API ≥ 26). Dos fallos corregidos después: `IntegralesDisenoTest` buscaba a y b con Gauss con peso (ahora espera la explicación del dominio) y una vez «Comprobar este móvil» dio 630 de 631 en API 37, sin repetirse en 5 ejecuciones sueltas ni tras las 11 clases que la preceden (la prueba dice ahora qué caso discrepa); las dos pasan en API 37 y API 24. Flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 9,9 s en API 24)
+
+### [x] 28G · «Abrir en…» entre módulos (3 h) — hecha el 2026-11-25
+- **App:** un botón «Abrir en…» en la tarjeta de resultado, cuando el resultado se puede llevar a otro módulo; lleva el dato sin pasar por una variable:
+  - la función interpolada (y el spline) a Integrales, Raíces o Gráficos;
+  - la solución de una EDO (tabla) a Fourier y Señales;
+  - una función de cualquier módulo a Gráficos.
+  - Se implementa con un «paquete de apertura» en la sesión, que el módulo de destino lee al abrirse.
+- **Pruebas:** VM (el destino recibe la expresión o la tabla); interfaz (de Interpolación a Integrales con el valor correcto).
+
+
+**Resultado de la 28G**
+- App: botón «Abrir en…» (un menú con los módulos de destino) que lleva un resultado a otro módulo sin pasar por una variable.
+  - Funciona así: un paquete en la sesión por destino (`sesion/Apertura.kt`), que `Navegacion.abrirEn` deja antes de abrir el módulo; el destino lo recoge una sola vez al entrar.
+  - Interpolación → Integrales, Raíces y Gráficos: la función interpolada o ajustada, con el intervalo de los datos. El spline viaja como `piecewise` de sus tramos a precisión completa (hasta 200 tramos; si son más, el botón explica por qué no se puede).
+  - EDO → Fourier y señales: la primera componente como señal uniforme. Tal cual si los pasos son fijos; con pasos variables se remuestrea con la función tabulada de la solución (spline con f(t, y)), hasta 4096 muestras. Viaja aparte, no como texto: el campo de datos muestra una etiqueta y, si se cambia, deja de usarse.
+  - Integrales → Gráficos y Raíces, Raíces → Gráficos e Integrales, Derivadas → Gráficos: la función con su intervalo.
+  - En el destino: Integrales pasa a Gauss-Kronrod si el método elegido no integra en [a, b]; Raíces toma [a, b] como encierro y su centro como x₀; Gráficos dibuja la curva en [a, b]; Fourier pone los datos y su fs.
+- Validación (JVM):
+  - El `piecewise` del spline da lo mismo que su función tabulada (1e-13) y su integral en Integrales coincide con la exacta (Simpson por tramos, exacto en cúbicas).
+  - No se crea ninguna variable y el paquete se recoge una sola vez.
+  - El polinomio llega a Raíces y a Gráficos con su intervalo.
+  - y″ = −(2π·5)²·y, con RK4 y con RK45, da 5 Hz en Fourier.
+
+**Decisiones de la 28G**
+1. La señal de la EDO no va como texto en el campo de datos de Fourier (es una expresión de 10 000 caracteres como mucho); va aparte, en el ViewModel, y no se guarda en el proyecto.
+
+- Verificado: verificación completa desde cero el 2026-11-25 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2627 pruebas en `:core` y 677 en `:app`, todas en verde; lint «No issues found»; en dispositivo 514 pruebas en API 37 y en API 24 (4 omitidas en API 24 por exigir API ≥ 26). Dos fallos corregidos después: `IntegralesDisenoTest` buscaba a y b con Gauss con peso (ahora espera la explicación del dominio) y una vez «Comprobar este móvil» dio 630 de 631 en API 37, sin repetirse en 5 ejecuciones sueltas ni tras las 11 clases que la preceden (la prueba dice ahora qué caso discrepa); las dos pasan en API 37 y API 24. Flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 9,9 s en API 24)
+
+### [x] 28H · Accesos directos de Android (1–2 h) — hecha el 2026-11-25
+- **App:** accesos estáticos (`res/xml/shortcuts.xml`) a Raíces e Integrales y uno dinámico al último módulo usado (`ShortcutManagerCompat`). `MainActivity` lee la ruta del intent.
+- **Pruebas:** el intent con la ruta abre el módulo; el acceso dinámico se actualiza al abrir otro módulo; el manifiesto sigue sin permisos.
+
+
+**Resultado de la 28H**
+- App: accesos directos de Android (pulsación larga en el icono, API ≥ 25), sin bibliotecas nuevas (`ShortcutManagerCompat` de androidx.core, que ya estaba).
+  - Dos estáticos, Raíces e Integrales, en `res/xml/atajos.xml`.
+  - Uno dinámico, «Último módulo: …», que se rehace al abrir cada módulo.
+  - Todos abren `MainActivity` con la ruta en un extra. La actividad la pasa a la sesión (también con la app ya abierta, por `onNewIntent`) y la navegación la abre.
+  - Solo se aceptan rutas de módulos del catálogo: el intent puede venir de fuera.
+  - En la API 24 no hay accesos y no estorban.
+- Validación:
+  - JVM: el XML apunta a esta app y a su actividad con rutas de módulos que existen, y el manifiesto lo declara; las rutas que no son de módulos se rechazan.
+  - Dispositivo: el intent abre Integrales y deja el acceso «último» con su ruta (API ≥ 25).
+  - El manifiesto sigue sin permisos.
+
+- Verificado: verificación completa desde cero el 2026-11-25 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2627 pruebas en `:core` y 677 en `:app`, todas en verde; lint «No issues found»; en dispositivo 514 pruebas en API 37 y en API 24 (4 omitidas en API 24 por exigir API ≥ 26). Dos fallos corregidos después: `IntegralesDisenoTest` buscaba a y b con Gauss con peso (ahora espera la explicación del dominio) y una vez «Comprobar este móvil» dio 630 de 631 en API 37, sin repetirse en 5 ejecuciones sueltas ni tras las 11 clases que la preceden (la prueba dice ahora qué caso discrepa); las dos pasan en API 37 y API 24. Flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 9,9 s en API 24)
+
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
 |---|---|---|

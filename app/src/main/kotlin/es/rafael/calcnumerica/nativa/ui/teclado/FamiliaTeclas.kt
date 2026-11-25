@@ -144,7 +144,8 @@ object DisposicionTeclado {
             ),
             FamiliaTeclas.MATRICES to listOf(
                 listOf(p("det", "trace"), p("rank", "cond"), p("matnorm", "abs"), p("^-1", "^2"), p("[[", "]]"), p("max", "min")),
-                listOf(p("mean", "median"), p("std", "var"), p("round", "trunc"), p("floor", "ceil"), p("exp", "ln"), p("log", "10^")),
+                // fase 28D: expm, sqrtm y logm en lugar de los redondeos (que están en Enteros)
+                listOf(p("mean", "median"), p("std", "var"), p("expm", "sqrtm"), p("logm", "round"), p("exp", "ln"), p("log", "10^")),
             ),
             FamiliaTeclas.POLINOMIOS to listOf(
                 listOf(p("roots", "polyval"), p("polyder", "polyint"), p("polyadd", "polyrem"), p("polymul", "polydiv"), p("sum", "prod"), p("re", "im")),
@@ -208,6 +209,7 @@ object DisposicionTeclado {
         ),
         FamiliaTeclas.MATRICES to listOf(
             listOf(f("det"), f("trace"), f("rank"), f("cond"), f("matnorm"), s("^-1")),
+            // fase 28D: expm, sqrtm y logm solo con la ⇧ (como los bits en Teoría) y en «Todas f(x)»
             listOf(s("[["), s("]]"), s("["), s("]"), s(";"), s("^2")),
         ),
         // fase 17B: un polinomio es [coeficientes de mayor a menor grado]

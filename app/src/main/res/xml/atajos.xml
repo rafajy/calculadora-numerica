@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fase 28H: en la API 24 no hay accesos directos; los de verdad están en res/xml-v25/atajos.xml. -->
+<shortcuts />

@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.interpolacion
 
+import es.rafael.calcnumerica.nativa.sesion.numeroApertura
+import es.rafael.calcnumerica.nativa.sesion.Apertura
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -129,6 +131,8 @@ class PresentacionInterp(
     /** Suavizado: la tabla (x, y, suavizado, residuo[, derivada]); la función tabulada va en [funcionSpline]. */
     val esSuavizado: Boolean = false,
     val suavizado: Valor.Tabla? = null,
+    /** Fase 28G: la función para «Abrir en…» (la expresión, o el spline como `piecewise` de sus tramos), con el intervalo de los datos. */
+    val apertura: Apertura.Funcion? = null,
 )
 
 sealed interface SalidaInterp {
@@ -207,9 +211,13 @@ internal class PlanInterp(
         ctx.punto()
         val spline = i as? SplineCubico
         val copia = if (spline != null && spline.funcion.numPuntos > MAX_TRAMOS_COPIA) null else i.copiaCompleta().takeIf { it.length <= MAX_COPIA }
+        val paraAbrir = i.expresion() ?: spline?.tramos()?.takeIf { it.size <= MAX_TRAMOS_APERTURA }?.let { t ->
+            // fase 28G: el spline como piecewise(x < x₁, S₁, x < x₂, S₂, …, Sₙ), a precisión completa
+            if (t.size == 1) t[0].expresion() else "piecewise(" + t.dropLast(1).joinToString(", ") { "x < ${numeroApertura(it.x1)}, ${it.expresion()}" } + ", ${t.last().expresion()})"
+        }
         return PresentacionInterp(
             escena, i.formulaLegible({ comaDecimal(it) }, MAX_LINEAS_FORMULA), i.expresion(), i.motivoSinExpresion(), copia,
-            spline != null, spline?.funcion, spline?.tablaTramos(),
+            spline != null, spline?.funcion, spline?.tablaTramos(), apertura = paraAbrir?.let { aperturaEnLosDatos(it) },
         )
     }
 
@@ -230,12 +238,18 @@ internal class PlanInterp(
         val est = listOfNotNull(r.sigma?.let { "σ = ${comaDecimal(it)}" }, r.r2?.let { "R² = ${FormulaLegible.corto(it).conSeparador()}" }, "n − p = ${r.gradosLibertad}").joinToString("    ")
         return PresentacionInterp(
             escena, m.formulaLegible({ comaDecimal(it) }, MAX_LINEAS_FORMULA), m.expresion(), m.motivoSinExpresion(), m.copiaCompleta().takeIf { it.length <= MAX_COPIA },
-            false, null, null, lineas, r.tablaCoeficientes(), r.tablaResiduos(), escenaResiduos, est,
+            false, null, null, lineas, r.tablaCoeficientes(), r.tablaResiduos(), escenaResiduos, est, apertura = m.expresion()?.let { aperturaEnLosDatos(it) },
         )
     }
 
+    /** La función en el intervalo de los datos [mín x, máx x]. */
+    private fun aperturaEnLosDatos(expresion: String) = Apertura.Funcion(expresion, numeroApertura(x.min()), numeroApertura(x.max()))
+
     companion object {
         const val MAX_LINEAS_FORMULA = 60
+
+        /** Fase 28G: un spline de más tramos no se lleva a otro módulo (el `piecewise` sería enorme y lento de evaluar). */
+        const val MAX_TRAMOS_APERTURA = 200
         const val MAX_TRAMOS_COPIA = 1500
 
         fun comaDecimal(v: Double): String = FormulaLegible.corto(v).conSeparador().let { if (it.startsWith("-")) "−" + it.substring(1) else it }

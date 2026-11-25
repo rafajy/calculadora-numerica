@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.raices
 
+import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
+import es.rafael.calcnumerica.nativa.sesion.Apertura
 import es.rafael.calcnumerica.core.common.AreaAsistente
 import es.rafael.calcnumerica.core.common.Asistente
 import es.rafael.calcnumerica.core.common.Hallazgo
@@ -218,6 +220,16 @@ class RaicesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vie
     private var observador: Job? = null
 
     fun cambiar(entrada: EntradaRaices) = _estado.update { it.copy(entrada = entrada) }
+
+    /** Fase 28G: la función que otro módulo dejó con «Abrir en…», con su intervalo como encierro (y su centro como x₀). */
+    fun recibirApertura(): Boolean {
+        val ap = sesion.tomarApertura(DestinoApertura.RAICES) as? Apertura.Funcion ?: return false
+        val e = _estado.value.entrada
+        val medio = if (ap.a != null && ap.b != null) "(${ap.a} + ${ap.b})/2" else null
+        val nueva = e.copy(funcion = ap.expresion, a = ap.a ?: e.a, b = ap.b ?: e.b, x0 = medio ?: e.x0, x1 = ap.b ?: e.x1, derivada = "", segunda = "")
+        _estado.update { it.copy(entrada = nueva, salida = SalidaRaices.Nada) }
+        return true
+    }
 
     /** Un problema de ejemplo (Burden y Faires): x³ − 2x − 5 en [2, 3]. */
     fun ejemplo() = cambiar(_estado.value.entrada.copy(funcion = "x^3-2*x-5", a = "2", b = "3", x0 = "2", x1 = "3"))

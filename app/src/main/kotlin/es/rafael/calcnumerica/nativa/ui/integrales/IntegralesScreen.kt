@@ -1,5 +1,9 @@
 package es.rafael.calcnumerica.nativa.ui.integrales
 
+import es.rafael.calcnumerica.nativa.ui.componentes.BotonAbrirEn
+import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
+import es.rafael.calcnumerica.nativa.sesion.Apertura
+import androidx.compose.runtime.LaunchedEffect
 import es.rafael.calcnumerica.nativa.ui.componentes.AyudaMetodo
 import es.rafael.calcnumerica.nativa.ui.componentes.ProblemaAsistente
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
@@ -44,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.ParametroId
+import es.rafael.calcnumerica.core.quad.PesoGauss
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.csv.CsvEscritor
 import es.rafael.calcnumerica.core.quad.Acumulada
@@ -74,6 +79,7 @@ import kotlinx.coroutines.withContext
 fun IntegralesScreen(onVolver: () -> Unit, viewModel: IntegralesViewModel = viewModelConSesion { IntegralesViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.INTEGRALES, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    LaunchedEffect(Unit) { viewModel.recibirApertura() } // fase 28G: lo que otro módulo dejó con «Abrir en…»
     val resolver = LocalContext.current.contentResolver
     val ambito = rememberCoroutineScope()
     var exportando by remember { mutableStateOf(false) }
@@ -160,10 +166,20 @@ fun IntegralesContenido(
         ) {
             // 1 · el problema: qué se integra y dónde
             TituloParte(ParteFormulario.PROBLEMA)
-            campo(if (e.metodo == MetodoId.INTEG_VALOR_PRINCIPAL) R.string.ig_funcion_g else R.string.ig_funcion, e.funcion, "ig_funcion", CampoInteg.FUNCION, ayuda = R.string.ig_funcion_ayuda) { onEntrada(e.copy(funcion = it)) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                campo(R.string.ig_a, e.a, "ig_a", CampoInteg.A, Modifier.weight(1f)) { onEntrada(e.copy(a = it)) }
-                campo(R.string.ig_b, e.b, "ig_b", CampoInteg.B, Modifier.weight(1f)) { onEntrada(e.copy(b = it)) }
+            val etiquetaFuncion = when (e.metodo) {
+                MetodoId.INTEG_VALOR_PRINCIPAL -> R.string.ig_funcion_g
+                MetodoId.INTEG_GAUSS_PESO -> R.string.ig_funcion_peso
+                else -> R.string.ig_funcion
+            }
+            campo(etiquetaFuncion, e.funcion, "ig_funcion", CampoInteg.FUNCION, ayuda = R.string.ig_funcion_ayuda) { onEntrada(e.copy(funcion = it)) }
+            if (ParametroId.INTERVALO in usa) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    campo(R.string.ig_a, e.a, "ig_a", CampoInteg.A, Modifier.weight(1f)) { onEntrada(e.copy(a = it)) }
+                    campo(R.string.ig_b, e.b, "ig_b", CampoInteg.B, Modifier.weight(1f)) { onEntrada(e.copy(b = it)) }
+                }
+            } else {
+                // fase 28B: el intervalo lo fija el peso
+                Text(stringResource(R.string.ig_dominio_peso), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ig_dominio_peso"))
             }
             // 2 · el método y lo que él necesita
             TituloParte(ParteFormulario.METODO)
@@ -197,6 +213,23 @@ fun IntegralesContenido(
             campo(R.string.ig_singular, e.singular, "ig_singular", CampoInteg.SINGULAR, habilitado = ParametroId.PUNTO_SINGULAR in usa, motivoNo = R.string.ig_no_singular) { onEntrada(e.copy(singular = it)) }
             campo(R.string.ig_puntos_especiales, e.puntosEspeciales, "ig_puntos_especiales", CampoInteg.PUNTOS_ESPECIALES, habilitado = ParametroId.PUNTOS_ESPECIALES in usa, motivoNo = R.string.ig_no_puntos_especiales, ayuda = if (ParametroId.PUNTOS_ESPECIALES in usa) R.string.ig_ayuda_puntos_especiales else null) { onEntrada(e.copy(puntosEspeciales = it)) }
             campo(R.string.ig_puntos_salida, e.puntosSalida, "ig_puntos_salida", CampoInteg.PUNTOS_SALIDA, habilitado = ParametroId.NUM_PUNTOS_SALIDA in usa, motivoNo = R.string.ig_no_puntos_salida) { onEntrada(e.copy(puntosSalida = it)) }
+            if (ParametroId.PESO_GAUSS in usa) {
+                // fase 28B: el peso, sus exponentes y los nodos
+                Column {
+                    Text(stringResource(R.string.ig_peso), style = MaterialTheme.typography.labelMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for ((p, texto) in listOf(PesoGauss.LAGUERRE to R.string.ig_peso_laguerre, PesoGauss.HERMITE to R.string.ig_peso_hermite, PesoGauss.JACOBI to R.string.ig_peso_jacobi)) {
+                            FilterChip(selected = e.peso == p, onClick = { onEntrada(e.copy(peso = p)) }, label = { Text(stringResource(texto)) }, modifier = Modifier.testTag("ig_peso_${p.name.lowercase()}"))
+                        }
+                    }
+                    Text(stringResource(pesoTexto(e.peso)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ig_peso_formula"))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    campo(R.string.ig_alfa, e.alfa, "ig_alfa", CampoInteg.ALFA, Modifier.weight(1f), habilitado = e.peso != PesoGauss.HERMITE, motivoNo = R.string.ig_no_alfa) { onEntrada(e.copy(alfa = it)) }
+                    campo(R.string.ig_beta, e.beta, "ig_beta", CampoInteg.BETA, Modifier.weight(1f), habilitado = e.peso == PesoGauss.JACOBI, motivoNo = R.string.ig_no_beta) { onEntrada(e.copy(beta = it)) }
+                }
+                campo(R.string.ig_nodos, e.nodos, "ig_nodos", CampoInteg.NODOS, ayuda = R.string.ig_ayuda_nodos) { onEntrada(e.copy(nodos = it)) }
+            }
             if (ParametroId.NUM_MUESTRAS in usa) {
                 // fase 19F: solo con Monte Carlo (en los demás métodos serían tres líneas «no se usa» más)
                 campo(R.string.mc_muestras, e.muestras, "ig_muestras", CampoInteg.MUESTRAS, ayuda = R.string.mc_ayuda_muestras) { onEntrada(e.copy(muestras = it)) }
@@ -252,7 +285,15 @@ private fun ayudaDe(m: MetodoId): Int = when (m) {
     MetodoId.INTEG_VALOR_PRINCIPAL -> R.string.ig_ayuda_valor_principal
     MetodoId.INTEG_ACUMULADA -> R.string.ig_ayuda_acumulada
     MetodoId.INTEG_MONTE_CARLO -> R.string.ig_ayuda_monte_carlo
+    MetodoId.INTEG_GAUSS_PESO -> R.string.ig_ayuda_gauss_peso
+    MetodoId.INTEG_OSCILATORIA_INFINITA -> R.string.ig_ayuda_oscilatoria
     else -> R.string.ig_ayuda_gk_global
+}
+
+private fun pesoTexto(p: PesoGauss): Int = when (p) {
+    PesoGauss.LAGUERRE -> R.string.ig_peso_formula_laguerre
+    PesoGauss.HERMITE -> R.string.ig_peso_formula_hermite
+    PesoGauss.JACOBI -> R.string.ig_peso_formula_jacobi
 }
 
 @Composable
@@ -270,6 +311,14 @@ private fun textoDelError(e: SalidaInteg.ErrorEntrada): String {
 private fun Resultados(s: SalidaInteg.Terminada, guardar: AccionGuardar?, onExportarCsv: (() -> Unit)?) {
     val informe = DatosInforme(R.string.mod_integrales, s.entrada?.paraInforme(textosRecursos()).orEmpty(), s.graficos.map { it.titulo to it.escena })
     ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ig", guardar = guardar, informe = informe)
+    // fase 28G: el integrando a Gráficos o a Raíces, con [a, b] si los dos son finitos
+    s.entrada?.takeIf { it.funcion.isNotBlank() }?.let { en ->
+        val finito = ParametroId.INTERVALO in en.metodo.parametros && InterpreteInteg.limiteInfinito(en.a) == null && InterpreteInteg.limiteInfinito(en.b) == null
+        BotonAbrirEn(
+            Apertura.Funcion(en.funcion, en.a.takeIf { finito && it.isNotBlank() }, en.b.takeIf { finito && it.isNotBlank() }),
+            listOf(DestinoApertura.GRAFICOS, DestinoApertura.RAICES), sufijo = "_ig",
+        )
+    }
     if (onExportarCsv != null && s.metodo == MetodoId.INTEG_ACUMULADA && s.resultado is Resultado.Exito) {
         OutlinedButton(onClick = onExportarCsv, modifier = Modifier.fillMaxWidth().testTag("ig_exportar_csv")) { Text(stringResource(R.string.ig_exportar_csv)) }
     }
@@ -297,6 +346,8 @@ private fun tituloTabla(m: MetodoId): Int = when (m) {
     MetodoId.INTEG_VALOR_PRINCIPAL -> R.string.ig_tabla_particion
     MetodoId.INTEG_ACUMULADA -> R.string.ig_tabla_acumulada
     MetodoId.INTEG_MONTE_CARLO -> R.string.mc_tabla
+    MetodoId.INTEG_GAUSS_PESO -> R.string.ig_tabla_gauss_peso
+    MetodoId.INTEG_OSCILATORIA_INFINITA -> R.string.ig_tabla_oscilatoria
     else -> R.string.ig_tabla_convergencia
 }
 

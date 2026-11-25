@@ -87,8 +87,11 @@ class IntegralesDisenoTest {
                 // el tipo seno/coseno solo en Filon; la elección simple/compuesta solo en las reglas (fase 16D)
                 val oscila = ParametroId.TIPO_OSCILACION in metodo.parametros
                 val esRegla = metodo in REGLAS_INTEGRACION
-                val etiquetas = comunes + (if (oscila) listOf("ig_tipo_seno", "ig_tipo_coseno") else listOf("ig_tipo_motivo")) + (if (esRegla) listOf("ig_regla_simple", "ig_regla_compuesta") else emptyList())
-                val parejas = parejasComunes + (if (oscila) listOf("ig_tipo_seno" to "ig_tipo_coseno") else emptyList()) + (if (esRegla) listOf("ig_regla_simple" to "ig_regla_compuesta") else emptyList())
+                // fase 28B: con Gauss con peso el intervalo lo fija el peso y en lugar de a y b va su explicación
+                val intervalo = ParametroId.INTERVALO in metodo.parametros
+                val base = if (intervalo) comunes else comunes - setOf("ig_a", "ig_b") + "ig_dominio_peso"
+                val etiquetas = base + (if (oscila) listOf("ig_tipo_seno", "ig_tipo_coseno") else listOf("ig_tipo_motivo")) + (if (esRegla) listOf("ig_regla_simple", "ig_regla_compuesta") else emptyList())
+                val parejas = parejasComunes.filter { intervalo || it.first != "ig_a" } + (if (oscila) listOf("ig_tipo_seno" to "ig_tipo_coseno") else emptyList()) + (if (esRegla) listOf("ig_regla_simple" to "ig_regla_compuesta") else emptyList())
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
                 for (tag in etiquetas) {

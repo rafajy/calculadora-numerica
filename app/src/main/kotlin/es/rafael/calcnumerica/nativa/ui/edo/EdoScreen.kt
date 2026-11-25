@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.edo
 
+import es.rafael.calcnumerica.nativa.ui.componentes.BotonAbrirEn
+import es.rafael.calcnumerica.nativa.sesion.senalDeSolucion
+import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
 import es.rafael.calcnumerica.nativa.ui.componentes.AyudaMetodo
 import es.rafael.calcnumerica.nativa.ui.componentes.ProblemaAsistente
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
@@ -272,6 +275,11 @@ private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?, estado: 
     val informe = DatosInforme(R.string.mod_edo, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficos)
     ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ed", guardar = guardar, resumirVectores = true, informe = informe)
     val p = s.presentacion ?: return
+    // fase 28G: la primera componente de la solución a Fourier, como señal uniforme
+    p.solucion?.let { sol ->
+        val senal = remember(sol) { senalDeSolucion(sol) }
+        BotonAbrirEn(senal, listOf(DestinoApertura.FOURIER), stringResource(R.string.abrir_en_sin_tiempos), "_ed")
+    }
     if (escenaCampo != null) {
         ResultadosCampo(p, escenaCampo, estado, acciones, onPunto)
         return

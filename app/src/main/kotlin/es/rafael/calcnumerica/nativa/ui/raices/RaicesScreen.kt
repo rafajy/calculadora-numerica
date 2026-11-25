@@ -1,5 +1,9 @@
 package es.rafael.calcnumerica.nativa.ui.raices
 
+import es.rafael.calcnumerica.nativa.ui.componentes.BotonAbrirEn
+import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
+import es.rafael.calcnumerica.nativa.sesion.Apertura
+import androidx.compose.runtime.LaunchedEffect
 import es.rafael.calcnumerica.nativa.ui.componentes.AyudaMetodo
 import es.rafael.calcnumerica.nativa.ui.componentes.ProblemaAsistente
 import es.rafael.calcnumerica.nativa.ui.componentes.tituloTraza
@@ -72,6 +76,7 @@ internal val METODOS_RAICES: List<MetodoId> =
 fun RaicesScreen(onVolver: () -> Unit, onLaboratorio: (() -> Unit)? = {}, viewModel: RaicesViewModel = viewModelConSesion { RaicesViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.RAICES, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    LaunchedEffect(Unit) { viewModel.recibirApertura() } // fase 28G: lo que otro módulo dejó con «Abrir en…»
     RaicesContenido(
         estado = estado,
         onEntrada = viewModel::cambiar,
@@ -184,6 +189,10 @@ private fun Resultados(s: SalidaRaices.Terminada, guardar: AccionGuardar?) {
     val graficos = listOfNotNull(s.graficoResiduo?.let { R.string.rz_grafica_residuo to it }, s.graficoFuncion?.let { (if (todas) R.string.rz_grafica_todas else R.string.rz_grafica_funcion) to it })
     val informe = DatosInforme(R.string.mod_raices, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficos, listOfNotNull(ordenTexto))
     ResultadoCard(s.resultado, s.duracionMs, sufijo = "_rz", guardar = guardar, informe = informe)
+    // fase 28G: la función a Gráficos o a Integrales, con el intervalo de búsqueda
+    s.entrada?.takeIf { it.funcion.isNotBlank() }?.let { en ->
+        BotonAbrirEn(Apertura.Funcion(en.funcion, en.a.ifBlank { null }, en.b.ifBlank { null }), listOf(DestinoApertura.GRAFICOS, DestinoApertura.INTEGRALES), sufijo = "_rz")
+    }
     ordenTexto?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("rz_orden")) }
     s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
         SeccionResultado(tituloTraza(traza.filas.size, raices = todas)) {

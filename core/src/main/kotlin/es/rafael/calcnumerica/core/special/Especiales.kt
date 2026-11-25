@@ -15,7 +15,14 @@ object Especiales {
         "erf" to (1 to 1), "erfc" to (1 to 1), "erfinv" to (1 to 1),
         "besselj" to (2 to 2), "bessely" to (2 to 2), "besseli" to (2 to 2), "besselk" to (2 to 2),
         "zeta" to (1 to 1), "lambertw" to (1 to 2), "ellipk" to (1 to 1), "ellipe" to (1 to 1),
+        // fase 28A
+        "fresnelc" to (1 to 1), "fresnels" to (1 to 1), "airyai" to (1 to 1), "airybi" to (1 to 1), "ei" to (1 to 1), "expint" to (1 to 1),
+        "sinint" to (1 to 1), "cosint" to (1 to 1), "digamma" to (1 to 1),
+        "legendre" to (2 to 2), "chebyshevt" to (2 to 2), "chebyshevu" to (2 to 2), "hermite" to (2 to 2), "laguerre" to (2 to 2),
     )
+
+    /** Fase 28A: las familias de polinomios ortogonales por su nombre en el lenguaje. */
+    private val ORTOGONALES: Map<String, FamiliaOrtogonal> = FamiliaOrtogonal.entries.associateBy { it.nombre }
 
     val NOMBRES: Set<String> get() = ARIDAD.keys
 
@@ -35,8 +42,20 @@ object Especiales {
         "lambertw" -> rama(a)?.let { LambertW.w(a[0], it) } ?: Double.NaN
         "ellipk" -> Elipticas.k(a[0])
         "ellipe" -> Elipticas.e(a[0])
+        "fresnelc" -> Fresnel.c(a[0])
+        "fresnels" -> Fresnel.s(a[0])
+        "airyai" -> Airy.ai(a[0])
+        "airybi" -> Airy.bi(a[0])
+        "ei" -> IntegralesExponenciales.ei(a[0])
+        "expint" -> IntegralesExponenciales.e1(a[0])
+        "sinint" -> IntegralesExponenciales.si(a[0])
+        "cosint" -> IntegralesExponenciales.ci(a[0])
+        "digamma" -> Digamma.psi(a[0])
+        in ORTOGONALES.keys -> grado(a[0])?.let { Ortogonales.valor(ORTOGONALES.getValue(nombre), it, a[1]) } ?: Double.NaN
         else -> Double.NaN
     }
+
+    private fun grado(n: Double): Int? = if (n == floor(n) && n >= 0 && n <= Ortogonales.MAX_GRADO) n.toInt() else null
 
     private fun rama(a: DoubleArray): Int? = when (if (a.size > 1) a[1] else 0.0) {
         0.0 -> 0
@@ -92,6 +111,23 @@ object Especiales {
                 else -> null
             }
             "ellipe" -> if (x > 1) "«ellipe»(m) solo es real para m ≤ 1 (m = ${texto(x)}; el parámetro es m = k²)" else null
+            "ei" -> if (x == 0.0) "«ei» tiene un polo en x = 0 (Ei(x) → −∞)" else null
+            "expint" -> when {
+                x == 0.0 -> "«expint» tiene un polo en x = 0 (E₁(x) → ∞)"
+                x < 0 -> "«expint»(x) = E₁(x) solo es real para x > 0 (x = ${texto(x)}; para x < 0 use −ei(−x))"
+                else -> null
+            }
+            "cosint" -> when {
+                x == 0.0 -> "«cosint» tiene un polo en x = 0 (Ci(x) → −∞)"
+                x < 0 -> "«cosint»(x) solo es real para x > 0 (x = ${texto(x)})"
+                else -> null
+            }
+            "digamma" -> if (Digamma.esPolo(x)) "«digamma» tiene un polo en los enteros ≤ 0 (x = ${texto(x)})" else null
+            in ORTOGONALES.keys -> when {
+                x != floor(x) || x < 0 -> "«$nombre»(n, x): el grado n debe ser un entero ≥ 0 (es ${texto(x)})"
+                x > Ortogonales.MAX_GRADO -> "«$nombre»(n, x): el grado debe ser como mucho ${Ortogonales.MAX_GRADO}"
+                else -> null
+            }
             else -> null
         }
     }

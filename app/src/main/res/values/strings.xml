@@ -44,6 +44,8 @@
     <string name="metodo_integ_valor_principal">Valor principal de Cauchy</string>
     <string name="metodo_integ_acumulada">Función acumulada F(x)</string>
     <string name="metodo_integ_monte_carlo">Monte Carlo (o Halton)</string>
+    <string name="metodo_integ_gauss_peso">Gauss con peso (Laguerre, Hermite, Jacobi)</string>
+    <string name="metodo_integ_oscilatoria_infinita">Oscilatoria en [a, ∞) (ceros y Wynn)</string>
     <string name="metodo_regiones_atraccion">Regiones de atracción</string>
     <string name="metodo_sensibilidad_raiz">Sensibilidad de la raíz a un parámetro</string>
 
@@ -212,6 +214,14 @@
     <string name="mod_series">Series y límites</string>
     <string name="mod_aproximacion">Aproximación de funciones</string>
     <string name="mod_fourier">Fourier y señales</string>
+    <string name="abrir_en">Abrir en…</string>
+    <string name="abrir_en_sin_funcion">No se puede llevar a otro módulo: el resultado no es una sola expresión (o un spline de más de 200 tramos).</string>
+    <string name="abrir_en_sin_tiempos">No se puede llevar a Fourier: la solución tiene menos de 8 instantes o los tiempos no avanzan.</string>
+    <string name="atajo_raices_corto">Raíces</string>
+    <string name="atajo_raices_largo">Raíces de ecuaciones</string>
+    <string name="atajo_integrales_corto">Integrales</string>
+    <string name="atajo_integrales_largo">Integrales 1D</string>
+    <string name="atajo_ultimo_largo">Último módulo: %1$s</string>
     <string name="mod_edp">Ecuaciones en derivadas parciales</string>
     <string name="mod_laplace">Transformada de Laplace</string>
     <string name="mod_enteros">Números enteros</string>
@@ -594,8 +604,8 @@
     <string name="ig_puntos_salida">Puntos de la tabla</string>
     <string name="ig_n_filon">Pares de subintervalos iniciales</string>
     <string name="ig_funcion_g">g(x) =  (se integra g(x)/(x − c))</string>
-    <string name="ig_no_omega">No se usa: solo Filon tiene frecuencia.</string>
-    <string name="ig_no_tipo">No se usa: solo Filon tiene factor oscilante.</string>
+    <string name="ig_no_omega">No se usa: solo Filon y la oscilatoria en [a, ∞) tienen frecuencia.</string>
+    <string name="ig_no_tipo">No se usa: solo Filon y la oscilatoria en [a, ∞) tienen factor oscilante.</string>
     <string name="ig_no_singular">No se usa: solo el valor principal tiene un punto singular.</string>
     <string name="ig_no_puntos_especiales">No se usa: este método ya trata sus singularidades o no admite tramos.</string>
     <string name="ig_no_puntos_salida">No se usa: solo la función acumulada tiene una tabla de salida.</string>
@@ -629,6 +639,28 @@
     <string name="ig_tabla_tramos">Tramos (extremos, integral, error y evaluaciones)</string>
     <string name="ig_tabla_filon">Duplicaciones de los subintervalos de Filon</string>
     <string name="ig_tabla_tanh">Niveles de tanh-sinh (integral, cambio entre niveles y nodos)</string>
+    <string name="ig_tabla_gauss_peso">Nodos xᵢ, pesos wᵢ y f(xᵢ) de la regla</string>
+    <string name="ig_tabla_oscilatoria">Medias ondas (último cero, suma parcial, extrapolación de Wynn y su cambio)</string>
+    <string name="ig_funcion_peso">f(x) =  (sin el peso: se integra w(x)·f(x))</string>
+    <string name="ig_dominio_peso">El intervalo lo fija el peso: [0, ∞) con Laguerre, (−∞, ∞) con Hermite y [−1, 1] con Jacobi.</string>
+    <string name="ig_peso">Peso w(x)</string>
+    <string name="ig_peso_laguerre">Laguerre</string>
+    <string name="ig_peso_hermite">Hermite</string>
+    <string name="ig_peso_jacobi">Jacobi</string>
+    <string name="ig_peso_formula_laguerre">w(x) = x^α·e^(−x) en [0, ∞); con α = 0, el de Laguerre.</string>
+    <string name="ig_peso_formula_hermite">w(x) = e^(−x²) en (−∞, ∞).</string>
+    <string name="ig_peso_formula_jacobi">w(x) = (1 − x)^α·(1 + x)^β en [−1, 1]; con α = β = −½ es el de Chebyshev y con α = β = 0, Gauss-Legendre.</string>
+    <string name="ig_alfa">α (&gt; −1)</string>
+    <string name="ig_beta">β (&gt; −1)</string>
+    <string name="ig_nodos">Nodos n</string>
+    <string name="ig_ayuda_nodos">De 1 a 200. La regla es exacta si f es un polinomio de grado ≤ 2n − 1; el error se estima con la de 2n nodos.</string>
+    <string name="ig_no_alfa">No se usa: el peso de Hermite no tiene exponentes.</string>
+    <string name="ig_no_beta">No se usa: solo el peso de Jacobi tiene β.</string>
+    <string name="ig_campo_alfa">El exponente α</string>
+    <string name="ig_campo_beta">El exponente β</string>
+    <string name="ig_campo_nodos">El número de nodos</string>
+    <string name="ig_ayuda_gauss_peso">∫ w(x)·f(x) dx ≈ Σ wᵢ·f(xᵢ), con los nodos y pesos de Gauss para el peso w (Golub–Welsch: valores propios de la matriz de Jacobi de sus polinomios ortogonales). Muy precisa si f es suave y crece poco donde pesa w: el peso se encarga del intervalo infinito o de las singularidades de los extremos. Se contrasta con un método adaptativo sobre w(x)·f(x).</string>
+    <string name="ig_ayuda_oscilatoria">∫ₐ^∞ f(x)·sin(ωx) o f(x)·cos(ωx), con b = inf: integra cada media onda entre dos ceros del factor oscilante y extrapola las sumas parciales con el ε de Wynn. Sirve aunque f decrezca despacio (1/x, 1/√x); si f no tiende a 0, la integral no existe y lo dice.</string>
     <string name="rz_sin_grafica">No hay gráfica del residuo (el residuo fue siempre 0).</string>
 
     <!-- Gráficos 2D (fase 5A) -->
@@ -718,6 +750,11 @@
     <string name="metodo_matrices_cond">Número de condición κ(A)</string>
     <string name="metodo_matrices_kron">Producto de Kronecker A ⊗ B</string>
     <string name="metodo_matrices_expm">Exponencial de una matriz e^A</string>
+    <string name="metodo_matrices_sqrtm">Raíz cuadrada principal sqrtm(A)</string>
+    <string name="metodo_matrices_logm">Logaritmo principal logm(A)</string>
+    <string name="fn_expm">Exponencial de una matriz cuadrada e^A (Padé con escalado y cuadrado)</string>
+    <string name="fn_sqrtm">Raíz cuadrada principal de una matriz: X con X² = A (sin valores propios reales ≤ 0)</string>
+    <string name="fn_logm">Logaritmo principal de una matriz: L con e^L = A (sin valores propios reales ≤ 0)</string>
     <string name="mt_norma_2">Norma 2 (mayor valor singular)</string>
     <string name="metodo_matrices_eig_simetrica">Valores y vectores propios (simétrica, Jacobi)</string>
     <string name="metodo_matrices_eig_general">Valores y vectores propios (general)</string>
@@ -758,6 +795,9 @@
     <string name="metodo_sistemas_recomendador">Recomendador de método</string>
     <string name="metodo_sistemas_comparar">Comparar métodos</string>
     <string name="metodo_sistemas_diagnostico">Diagnóstico de una solución x</string>
+    <string name="metodo_sistemas_leontief">Leontief (input-output)</string>
+    <string name="ss_ayuda_leontief">A es la matriz de coeficientes técnicos (aᵢⱼ: lo que el sector i aporta por cada unidad que produce el sector j; ninguno negativo) y b la demanda final d. Se resuelve (I − A)·x = d después de comprobar que la economía es productiva: ρ(A) &lt; 1 (condición de Hawkins–Simon). Da la producción x, la inversa de Leontief y los multiplicadores de cada sector.</string>
+    <string name="ss_ejemplo_leontief">Ejemplo de Leontief (tres sectores)</string>
     <string name="ss_titulo">Sistemas de ecuaciones</string>
     <string name="ss_ayuda">Resuelve A·x = b: A es la matriz de coeficientes y b el vector de términos independientes. Los métodos directos (LU, QR) dan x en un número fijo de pasos; los iterativos (Jacobi, Gauss-Seidel, SOR, gradiente conjugado) se aproximan hasta que el error hacia atrás baja de la tolerancia.</string>
     <string name="mt_x0">Aproximación inicial x₀ (una columna con las columnas de A; 0 si no se sabe)</string>
@@ -1442,6 +1482,7 @@
     <string name="metodo_tabla_valores">Tabla de valores (x = a + k·h en decimal)</string>
     <string name="metodo_iteracion_orbita">Órbita de x → g(x): puntos fijos, ciclos y Lyapunov</string>
     <string name="metodo_iteracion_bifurcacion">Diagrama de bifurcación y λ(r)</string>
+    <string name="metodo_iteracion_recurrencia">Recurrencia lineal (radio espectral y fórmula cerrada)</string>
     <string name="metodo_laplace_directa">Transformada de Laplace directa (cuadratura)</string>
     <string name="metodo_laplace_talbot">Inversa de Laplace: Talbot</string>
     <string name="metodo_laplace_stehfest">Inversa de Laplace: Stehfest</string>
@@ -1903,6 +1944,20 @@
     <string name="fn_seed">Fija la semilla del generador: después, rand, randn y randi dan siempre la misma secuencia (también en otro móvil)</string>
     <string name="fn_mc">Comprueba con Monte Carlo la incertidumbre de una expresión con valores ±: la repite con muestras normales de cada entrada (100 000, o n) y avisa si la aproximación lineal se aparta más de un 10 %</string>
     <string name="fn_ellipe">Integral elíptica completa de segunda especie E(m), con el parámetro m = k² ≤ 1</string>
+    <string name="fn_fresnelc">Integral de Fresnel C(x) = ∫₀ˣ cos(πt²/2) dt; tiende a ½</string>
+    <string name="fn_fresnels">Integral de Fresnel S(x) = ∫₀ˣ sin(πt²/2) dt; tiende a ½</string>
+    <string name="fn_airyai">Función de Airy Ai(x), la solución de y″ = x·y que decae para x → ∞</string>
+    <string name="fn_airybi">Función de Airy Bi(x), la solución de y″ = x·y que crece para x → ∞</string>
+    <string name="fn_ei">Integral exponencial Ei(x) = −VP∫₋ₓ^∞ e^(−t)/t dt; polo en x = 0</string>
+    <string name="fn_expint">Integral exponencial E₁(x) = ∫ₓ^∞ e^(−t)/t dt, para x &gt; 0</string>
+    <string name="fn_sinint">Seno integral Si(x) = ∫₀ˣ sin(t)/t dt; tiende a π/2</string>
+    <string name="fn_cosint">Coseno integral Ci(x) = γ + ln x + ∫₀ˣ (cos t − 1)/t dt, para x &gt; 0</string>
+    <string name="fn_digamma">Digamma ψ(x) = Γ′(x)/Γ(x); polos en 0, −1, −2…</string>
+    <string name="fn_legendre">Polinomio de Legendre Pₙ(x), de grado n entero ≥ 0</string>
+    <string name="fn_chebyshevt">Polinomio de Chebyshev de primera especie Tₙ(x): Tₙ(cos θ) = cos(nθ)</string>
+    <string name="fn_chebyshevu">Polinomio de Chebyshev de segunda especie Uₙ(x): Uₙ(cos θ) = sin((n + 1)θ)/sin θ</string>
+    <string name="fn_hermite">Polinomio de Hermite Hₙ(x) (el de los físicos: H₁ = 2x)</string>
+    <string name="fn_laguerre">Polinomio de Laguerre Lₙ(x) (L₁ = 1 − x)</string>
     <string name="fn_deriv">Derivada de orden n (1 a 4; por omisión 1) de expr en x0 (diferencias centradas con Richardson)</string>
     <string name="fn_laplace">Transformada de Laplace F(s) = ∫ e^(−st)·f(t) dt de 0 a ∞ (cuadratura de intervalo infinito)</string>
     <string name="fn_ilaplace">Inversa de Laplace f(t) de F(s), con t &gt; 0 (contorno fijo de Talbot: evalúa F en s complejos)</string>
@@ -2736,6 +2791,27 @@
     <string name="it_sin_cambios">No se detecta ningún cambio de período en este intervalo de r.</string>
     <string name="it_grafica_telarana">Telaraña</string>
     <string name="it_grafica_serie">Iterados frente a n</string>
+    <string name="it_op_recurrencia">Recurrencia lineal</string>
+    <string name="it_op_recurrencia_matricial">Recurrencia matricial</string>
+    <string name="it_ayuda_recurrencia">xₙ₊ₖ = c₁·xₙ₊ₖ₋₁ + … + cₖ·xₙ desde x₀ … xₖ₋₁ (con c = 1, 1 y x₀ = 0, 1, Fibonacci). Itera, da el radio espectral ρ de su matriz compañera (xₙ → 0 si ρ &lt; 1, crece como ρⁿ si ρ &gt; 1) y la fórmula cerrada xₙ = Σ wᵢ·λᵢⁿ con las raíces λᵢ de la ecuación característica: con Fibonacci, la de Binet.</string>
+    <string name="it_ayuda_recurrencia_matricial">xₙ₊₁ = A·xₙ desde x₀: la órbita, el espectro de A, su radio espectral ρ y, si A es diagonalizable, la fórmula cerrada de cada componente como suma de λᵢⁿ (los pares complejos, como rⁿ·(a·cos nθ + b·sin nθ)). Se comprueba contra la órbita.</string>
+    <string name="it_coeficientes">Coeficientes c₁, …, cₖ</string>
+    <string name="it_coeficientes_ayuda">Separados por comas: «1, 1» es xₙ₊₂ = xₙ₊₁ + xₙ.</string>
+    <string name="it_iniciales">Valores iniciales x₀, …, xₖ₋₁</string>
+    <string name="it_iniciales_ayuda">Tantos como coeficientes, separados por comas.</string>
+    <string name="it_matriz">Matriz A</string>
+    <string name="it_matriz_ayuda">Por filas («1, 1; 1, 0»), como en la calculadora ([[1, 1], [1, 0]]) o el nombre de una variable.</string>
+    <string name="it_vector_x0">Vector inicial x₀</string>
+    <string name="it_campo_coeficientes">Los coeficientes</string>
+    <string name="it_campo_iniciales">Los valores iniciales</string>
+    <string name="it_campo_matriz">La matriz A</string>
+    <string name="it_campo_vector_x0">El vector x₀</string>
+    <string name="it_grafica_recurrencia">xₙ frente a n</string>
+    <string name="it_linea_radio_converge">ρ = %1$s &lt; 1: xₙ tiende a 0</string>
+    <string name="it_linea_radio_diverge">ρ = %1$s &gt; 1: xₙ crece como ρⁿ (salvo que x₀ no tenga componente en los valores propios dominantes)</string>
+    <string name="it_linea_radio_acotada">ρ = %1$s: xₙ se queda acotada sin tender a 0</string>
+    <string name="it_linea_radio_polinomica">ρ = %1$s y A no es diagonalizable: xₙ puede crecer como una potencia de n</string>
+    <string name="it_linea_sin_formula">Sin fórmula cerrada Σ wᵢ·λᵢⁿ: A no es diagonalizable (aparecen términos n·λⁿ).</string>
     <string name="it_grafica_bifurcacion">Diagrama de bifurcación</string>
     <string name="it_grafica_lyapunov">Exponente de Lyapunov λ(r)</string>
     <string name="it_tabla_orbita">Tabla de iterados</string>

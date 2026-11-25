@@ -99,4 +99,41 @@ class IteracionesViewModelTest {
         assertEquals(listOf("it_grafica_bifurcacion", "it_grafica_lyapunov"), t.graficos.map { it.etiqueta })
         assertEquals("bif", vm.nombreSugerido())
     }
+
+    @Test
+    fun `fase 28E la recurrencia escalar y la matricial`(): Unit = runBlocking {
+        // los campos: sin función; coeficientes, iniciales (tantos como coeficientes), matriz cuadrada y x₀ de su tamaño
+        val base = EntradaIteraciones(operacion = OperacionIteracion.RECURRENCIA, funcion = "", coeficientes = "1, 1", iniciales = "0, 1", n = "30")
+        assertNull(InterpreteIteraciones.planear(base, Contexto()).second)
+        assertEquals(CampoIteracion.INICIALES, fallo(base.copy(iniciales = "0")).campo)
+        assertEquals(CampoIteracion.COEFICIENTES, fallo(base.copy(coeficientes = "1, 0")).campo)
+        assertEquals(CampoIteracion.COEFICIENTES, fallo(base.copy(coeficientes = "1, x?")).campo)
+        assertEquals(CampoIteracion.N, fallo(base.copy(n = "0")).campo)
+        val mat = base.copy(operacion = OperacionIteracion.RECURRENCIA_MATRICIAL, matriz = "[[1, 1], [1, 0]]", vectorX0 = "1, 0")
+        assertNull(InterpreteIteraciones.planear(mat, Contexto()).second)
+        assertNull(InterpreteIteraciones.planear(mat.copy(matriz = "1, 1; 1, 0"), Contexto()).second)
+        assertEquals(CampoIteracion.MATRIZ, fallo(mat.copy(matriz = "1, 1; 1")).campo)
+        assertEquals(CampoIteracion.MATRIZ, fallo(mat.copy(matriz = "1, 2, 3; 4, 5, 6")).campo)
+        assertEquals(CampoIteracion.VECTOR_X0, fallo(mat.copy(vectorX0 = "1")).campo)
+        // el ejemplo: Fibonacci, F₃₀ = 832040, ρ = φ, con la fórmula de Binet y la gráfica
+        val vm = IteracionesViewModel(SesionCalculo())
+        vm.cambiar(EntradaIteraciones(operacion = OperacionIteracion.RECURRENCIA))
+        vm.ejemplo()
+        vm.calcular()
+        val t = assertIs<SalidaIteraciones.Terminada>(withTimeout(30_000) { vm.estado.first { !it.enCurso && it.salida != SalidaIteraciones.Nada }.salida })
+        val r = assertIs<Resultado.Exito<*>>(t.resultado, t.resultado.toString())
+        val rec = assertIs<es.rafael.calcnumerica.core.series.Recurrencia>(r.valor)
+        assertEquals(832040.0, rec.orbita[30][0])
+        assertEquals((1 + sqrt(5.0)) / 2, rec.radio, 1e-15)
+        assertEquals(1, rec.formula.size)
+        assertEquals(listOf("it_grafica_recurrencia"), t.graficos.map { it.etiqueta })
+        assertEquals("rec", vm.nombreSugerido())
+        // la matricial del ejemplo converge a 0
+        vm.cambiar(EntradaIteraciones(operacion = OperacionIteracion.RECURRENCIA_MATRICIAL))
+        vm.ejemplo()
+        vm.calcular()
+        val t2 = assertIs<SalidaIteraciones.Terminada>(withTimeout(30_000) { vm.estado.first { !it.enCurso && it.salida != SalidaIteraciones.Nada && (it.salida as? SalidaIteraciones.Terminada)?.operacion == OperacionIteracion.RECURRENCIA_MATRICIAL }.salida })
+        val m = assertIs<es.rafael.calcnumerica.core.series.Recurrencia>((t2.resultado as Resultado.Exito<*>).valor)
+        assertEquals(es.rafael.calcnumerica.core.series.ComportamientoRecurrencia.CONVERGE_A_CERO, m.comportamiento)
+    }
 }

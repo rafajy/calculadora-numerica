@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.fourier
 
+import androidx.compose.runtime.LaunchedEffect
 import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -67,6 +68,7 @@ import kotlinx.coroutines.withContext
 fun FourierScreen(onVolver: () -> Unit, viewModel: FourierViewModel = viewModelConSesion { FourierViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.FOURIER, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    LaunchedEffect(Unit) { viewModel.recibirApertura() } // fase 28G: lo que otro módulo dejó con «Abrir en…»
     val resolver = LocalContext.current.contentResolver
     val ambito = rememberCoroutineScope()
     var csvLeido by remember { mutableStateOf<String?>(null) }

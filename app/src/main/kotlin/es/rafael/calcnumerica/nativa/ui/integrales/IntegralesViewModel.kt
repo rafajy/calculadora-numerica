@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.integrales
 
+import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
+import es.rafael.calcnumerica.nativa.sesion.Apertura
 import es.rafael.calcnumerica.core.common.AreaAsistente
 import es.rafael.calcnumerica.core.common.Asistente
 import es.rafael.calcnumerica.core.common.Hallazgo
@@ -29,12 +31,15 @@ import es.rafael.calcnumerica.core.quad.Filon
 import es.rafael.calcnumerica.core.quad.FuncionAcumulada
 import es.rafael.calcnumerica.core.quad.GaussKronrodAdaptativo
 import es.rafael.calcnumerica.core.quad.GaussKronrodGlobal
+import es.rafael.calcnumerica.core.quad.GaussPeso
 import es.rafael.calcnumerica.core.quad.Integral
 import es.rafael.calcnumerica.core.quad.LimitesInfinitos
 import es.rafael.calcnumerica.core.quad.MonteCarlo
 import es.rafael.calcnumerica.core.quad.Muestreo
 import es.rafael.calcnumerica.core.quad.OpcionesMonteCarlo
+import es.rafael.calcnumerica.core.quad.OscilatoriaInfinita
 import es.rafael.calcnumerica.core.quad.ParametrosIntegral
+import es.rafael.calcnumerica.core.quad.PesoGauss
 import es.rafael.calcnumerica.core.quad.PuntosEspeciales
 import es.rafael.calcnumerica.core.quad.Romberg
 import es.rafael.calcnumerica.core.quad.SimpsonAdaptativo
@@ -63,6 +68,7 @@ internal val METODOS_INTEGRACION: List<MetodoId> = listOf(
     MetodoId.INTEG_PUNTO_MEDIO, MetodoId.INTEG_RECT_IZQUIERDO, MetodoId.INTEG_RECT_DERECHO,
     MetodoId.INTEG_TANH_SINH, MetodoId.INTEG_INFINITOS, MetodoId.INTEG_FILON, MetodoId.INTEG_VALOR_PRINCIPAL, MetodoId.INTEG_ACUMULADA,
     MetodoId.INTEG_MONTE_CARLO, // fase 19F
+    MetodoId.INTEG_GAUSS_PESO, MetodoId.INTEG_OSCILATORIA_INFINITA, // fase 28B y 28C
 )
 
 /** Las reglas de cuadratura de n paneles (SPEC §6): cada una puede usarse SIMPLE (un panel) o COMPUESTA (n subintervalos). */
@@ -116,6 +122,11 @@ data class EntradaInteg(
     val muestras: String = "100000",
     val semilla: String = "1",
     val halton: Boolean = false,
+    /** Gauss con peso (fase 28B): el peso, sus exponentes α y β y el número de nodos. */
+    val peso: PesoGauss = PesoGauss.LAGUERRE,
+    val alfa: String = "0",
+    val beta: String = "0",
+    val nodos: String = "20",
 )
 
 enum class CampoInteg(@StringRes val nombre: Int) {
@@ -123,6 +134,7 @@ enum class CampoInteg(@StringRes val nombre: Int) {
     TOL_ABS(R.string.rz_campo_tol_abs), TOL_REL(R.string.rz_campo_tol_rel), MAX_SUB(R.string.ig_campo_max_sub), NIVELES(R.string.ig_campo_niveles),
     OMEGA(R.string.ig_campo_omega), SINGULAR(R.string.ig_campo_singular), PUNTOS_ESPECIALES(R.string.ig_campo_puntos_especiales), PUNTOS_SALIDA(R.string.ig_campo_puntos_salida),
     MUESTRAS(R.string.ig_campo_muestras), SEMILLA(R.string.ig_campo_semilla),
+    ALFA(R.string.ig_campo_alfa), BETA(R.string.ig_campo_beta), NODOS(R.string.ig_campo_nodos),
 }
 
 class GraficoInteg(@StringRes val titulo: Int, val escena: PlotScene, val etiqueta: String)
@@ -151,9 +163,16 @@ internal class PlanInteg(
     val montecarlo: OpcionesMonteCarlo? = null,
     /** Fase 21A: los saltos que declara una función a trozos, si no se escribieron puntos especiales y el método parte solo en ellos. */
     val saltos: DoubleArray = DoubleArray(0),
+    /** Gauss con peso (fase 28B). */
+    val peso: PesoGauss = PesoGauss.LAGUERRE,
+    val alfa: Double = 0.0,
+    val beta: Double = 0.0,
+    val nodos: Int = 0,
 ) {
     fun ejecutar(ctx: ContextoCalculo): Resultado<ConSalidas> = when {
         montecarlo != null -> MonteCarlo.integrar(f, a, b, montecarlo, ctx)
+        metodo == MetodoId.INTEG_GAUSS_PESO -> GaussPeso.integrar(f, peso, nodos, alfa, beta, ctx)
+        metodo == MetodoId.INTEG_OSCILATORIA_INFINITA -> OscilatoriaInfinita.integrar(f, a, omega, seno, parametros, ctx)
         metodo == MetodoId.INTEG_ACUMULADA -> FuncionAcumulada.calcular(f, a, b, puntosSalida, parametros, ctx)
         metodo == MetodoId.INTEG_INFINITOS -> LimitesInfinitos.integrar(f, a, b, parametros, ctx)
         metodo == MetodoId.INTEG_FILON -> Filon.integrar(f, a, b, omega, seno, n, parametros, ctx)
@@ -194,6 +213,14 @@ internal object InterpreteInteg {
             }
             fun limite(campo: CampoInteg, texto: String): Double {
                 val inf = limiteInfinito(texto)
+                // fase 28C: la oscilatoria va de a (finito) a +∞
+                if (e.metodo == MetodoId.INTEG_OSCILATORIA_INFINITA) {
+                    if (campo == CampoInteg.B) {
+                        if (inf != Double.POSITIVE_INFINITY) throw FalloCampo(campo, Motivo.Texto("debe ser inf: este método integra hasta +∞ (en un intervalo finito, usa Filon)"))
+                        return inf
+                    }
+                    if (inf != null) throw FalloCampo(campo, Motivo.Texto("debe ser un número finito"))
+                }
                 if (inf != null) {
                     if (e.metodo != MetodoId.INTEG_INFINITOS) throw FalloCampo(campo, Motivo.Texto("debe ser un número finito (para un límite infinito elige «Límites infinitos»)"))
                     return inf
@@ -206,9 +233,11 @@ internal object InterpreteInteg {
             }
             if (e.funcion.isBlank()) throw FalloCampo(CampoInteg.FUNCION, Motivo.Falta)
             val f = InterpreteRaices.compilar(e.funcion, contexto) ?: throw FalloCampo(CampoInteg.FUNCION, InterpreteRaices.motivoDeCompilacion(e.funcion, contexto))
-            val a = limite(CampoInteg.A, e.a)
-            val b = limite(CampoInteg.B, e.b)
-            if (a == b) throw FalloCampo(CampoInteg.B, Motivo.Texto("debe ser distinto de a"))
+            // fase 28B: en Gauss con peso el intervalo lo fija el peso ([0, ∞), ℝ o [−1, 1])
+            val conIntervalo = ParametroId.INTERVALO in usa
+            val a = if (conIntervalo) limite(CampoInteg.A, e.a) else 0.0
+            val b = if (conIntervalo) limite(CampoInteg.B, e.b) else 0.0
+            if (conIntervalo && a == b) throw FalloCampo(CampoInteg.B, Motivo.Texto("debe ser distinto de a"))
             val n = if (e.reglaSimple && e.metodo in REGLAS_INTEGRACION) nReglaSimple(e.metodo) else if (ParametroId.NUM_SUBINTERVALOS in usa) {
                 val n = entero(CampoInteg.N, e.n)
                 if (n < 1) throw FalloCampo(CampoInteg.N, Motivo.Texto("debe ser al menos 1"))
@@ -262,7 +291,19 @@ internal object InterpreteInteg {
             val saltos = if (puntos.isEmpty() && e.metodo in PuntosEspeciales.CON_SALTOS_AUTOMATICOS && a.isFinite() && b.isFinite()) {
                 (CompiladorReal.compilar(e.funcion, listOf("x"), contexto) as? Analizado.Ok)?.valor?.saltos(minOf(a, b), maxOf(a, b)) ?: DoubleArray(0)
             } else DoubleArray(0)
-            return PlanInteg(e.metodo, f, a, b, n, parametros, omega, e.seno, singular, puntos, salida, montecarlo, saltos) to null
+            // fase 28B
+            val conPeso = ParametroId.PESO_GAUSS in usa
+            val alfa = if (conPeso && e.peso != PesoGauss.HERMITE) numero(CampoInteg.ALFA, e.alfa) else 0.0
+            val beta = if (conPeso && e.peso == PesoGauss.JACOBI) numero(CampoInteg.BETA, e.beta) else 0.0
+            if (conPeso) {
+                GaussPeso.problema(e.peso, alfa, beta)?.let { throw FalloCampo(if (it.startsWith("β")) CampoInteg.BETA else CampoInteg.ALFA, Motivo.Texto(it.substringAfter("debe ").let { r -> "debe $r" })) }
+            }
+            val nodos = if (ParametroId.NUM_NODOS in usa) {
+                entero(CampoInteg.NODOS, e.nodos).also { k ->
+                    if (k !in 1..GaussPeso.N_MAXIMO) throw FalloCampo(CampoInteg.NODOS, Motivo.Texto("debe estar entre 1 y ${GaussPeso.N_MAXIMO}"))
+                }
+            } else 0
+            return PlanInteg(e.metodo, f, a, b, n, parametros, omega, e.seno, singular, puntos, salida, montecarlo, saltos, e.peso, alfa, beta, nodos) to null
         } catch (x: FalloCampo) {
             return null to Fallo(x.campo, x.motivo)
         }
@@ -285,6 +326,22 @@ class IntegralesViewModel(private val sesion: SesionCalculo = SesionCalculo()) :
 
     fun cambiar(entrada: EntradaInteg) = _estado.update { it.copy(entrada = entrada) }
 
+    /**
+     * Fase 28G: lo que otro módulo dejó con «Abrir en…»: la función y su intervalo. Si el método elegido no integra en [a, b] (Gauss con peso, la
+     * oscilatoria o los límites infinitos), se pasa al adaptativo de Gauss-Kronrod. Devuelve si había algo.
+     */
+    fun recibirApertura(): Boolean {
+        val ap = sesion.tomarApertura(DestinoApertura.INTEGRALES) as? Apertura.Funcion ?: return false
+        val e = _estado.value.entrada
+        val enIntervalo = ParametroId.INTERVALO in e.metodo.parametros && e.metodo !in setOf(MetodoId.INTEG_OSCILATORIA_INFINITA, MetodoId.INTEG_INFINITOS)
+        val nueva = e.copy(
+            metodo = if (enIntervalo) e.metodo else MetodoId.INTEG_GK_ADAPTATIVO, funcion = ap.expresion,
+            a = ap.a ?: e.a, b = ap.b ?: e.b, puntosEspeciales = "",
+        )
+        _estado.update { it.copy(entrada = nueva, salida = SalidaInteg.Nada) }
+        return true
+    }
+
     /** Un ejemplo del método elegido (con n adecuado a la regla): la gaussiana, una singularidad, la recta real, una oscilación, un valor principal o la acumulada de cos. */
     fun ejemplo() {
         val e = _estado.value.entrada
@@ -297,6 +354,9 @@ class IntegralesViewModel(private val sesion: SesionCalculo = SesionCalculo()) :
                 MetodoId.INTEG_VALOR_PRINCIPAL -> e.copy(funcion = "exp(x)", a = "-1", b = "1", singular = "0")
                 MetodoId.INTEG_ACUMULADA -> e.copy(funcion = "cos(x)", a = "0", b = "2*pi", puntosSalida = "101")
                 MetodoId.INTEG_MONTE_CARLO -> e.copy(funcion = "exp(-x^2)", a = "0", b = "1", muestras = "100000", semilla = "1")
+                // fase 28B: ∫ e^(−x²)·cos x = √π·e^(−1/4); 28C: ∫₀^∞ sin(x)/x = π/2
+                MetodoId.INTEG_GAUSS_PESO -> e.copy(funcion = "cos(x)", peso = PesoGauss.HERMITE, nodos = "20")
+                MetodoId.INTEG_OSCILATORIA_INFINITA -> e.copy(funcion = "1/x", a = "0", b = "inf", omega = "1", seno = true)
                 else -> e.copy(funcion = "exp(-x^2)", a = "0", b = "1", n = n, puntosEspeciales = "")
             },
         )

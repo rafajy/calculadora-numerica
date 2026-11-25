@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa
 
+import android.content.Intent
+import es.rafael.calcnumerica.nativa.plataforma.Atajos
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -26,6 +28,8 @@ import es.rafael.calcnumerica.nativa.ui.theme.CalculadoraTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // fase 28H: un acceso directo pide un módulo (al volver de un cierre en segundo plano, el estado ya lo tiene: no se repite)
+        if (savedInstanceState == null) Atajos.rutaPedida(intent)?.let { (application as CalculadoraApp).sesion.pedirRuta(it) }
         enableEdgeToEdge()
         setContent {
             val sesion = remember { (application as CalculadoraApp).sesion }
@@ -53,6 +57,18 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Fase 28H: un acceso directo con la app ya abierta. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        recibirAcceso(intent)
+    }
+
+    /** La ruta del acceso directo de [intent] (si es la de un módulo) se pide a la navegación. */
+    internal fun recibirAcceso(intent: Intent) {
+        Atajos.rutaPedida(intent)?.let { (application as CalculadoraApp).sesion.pedirRuta(it) }
     }
 
     private companion object {

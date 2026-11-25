@@ -277,6 +277,35 @@ object Derivar {
                 cond.add("${t(u)} ≠ 0")
                 cadena(Expr.prod(Expr.resta(e, f("ellipk", u)), Expr.pot(Expr.prod(dos, u), Expr.MENOS_UNO)))
             }
+            // fase 28A: las especiales nuevas con derivada elemental (en grados, el seno y el coseno llevan el argumento en radianes: ·180/π)
+            "fresnelc" -> cadena(f("cos", Expr.prod(kInv, Expr.PI, MEDIO, Expr.pot(u, dos))))
+            "fresnels" -> cadena(f("sin", Expr.prod(kInv, Expr.PI, MEDIO, Expr.pot(u, dos))))
+            "ei" -> { cond.add("${t(u)} ≠ 0"); cadena(Expr.prod(Expr.pot(Expr.E, u), Expr.pot(u, Expr.MENOS_UNO))) }
+            "expint" -> { cond.add("${t(u)} > 0"); cadena(Expr.neg(Expr.prod(Expr.pot(Expr.E, Expr.neg(u)), Expr.pot(u, Expr.MENOS_UNO)))) }
+            "sinint" -> { cond.add("${t(u)} ≠ 0"); cadena(Expr.prod(f("sin", Expr.prod(kInv, u)), Expr.pot(u, Expr.MENOS_UNO))) }
+            "cosint" -> { cond.add("${t(u)} > 0"); cadena(Expr.prod(f("cos", Expr.prod(kInv, u)), Expr.pot(u, Expr.MENOS_UNO))) }
+            "legendre", "chebyshevt", "chebyshevu", "hermite", "laguerre" -> {
+                // el grado es el primer argumento (A&S 22.8): P′ = n(zPₙ − Pₙ₋₁)/(z² − 1), T′ = nUₙ₋₁, U′ = ((n + 1)Tₙ₊₁ − zUₙ)/(z² − 1),
+                // H′ = 2nHₙ₋₁, L′ = n(Lₙ − Lₙ₋₁)/z; de grado 0, la derivada es 0
+                val n = a[0]
+                val z = a[1]
+                if (depende(n, x)) throw NoDerivable(e.nombre, "«${e.nombre}» con el grado dependiente de $x")
+                if (n == Expr.CERO) return Expr.CERO
+                val menos = Expr.resta(n, Expr.UNO)
+                val z2m1 = Expr.pot(Expr.resta(Expr.pot(z, dos), Expr.UNO), Expr.MENOS_UNO)
+                val externa = when (e.nombre) {
+                    "legendre" -> { cond.add("${t(z)} ≠ ±1"); Expr.prod(n, Expr.resta(Expr.prod(z, e), f("legendre", menos, z)), z2m1) }
+                    "chebyshevt" -> Expr.prod(n, f("chebyshevu", menos, z))
+                    "chebyshevu" -> {
+                        cond.add("${t(z)} ≠ ±1")
+                        Expr.prod(Expr.resta(Expr.prod(Expr.suma(n, Expr.UNO), f("chebyshevt", Expr.suma(n, Expr.UNO), z)), Expr.prod(z, e)), z2m1)
+                    }
+                    "hermite" -> Expr.prod(dos, n, f("hermite", menos, z))
+                    else -> { cond.add("${t(z)} ≠ 0"); Expr.prod(n, Expr.resta(e, f("laguerre", menos, z)), Expr.pot(z, Expr.MENOS_UNO)) }
+                }
+                reglas.add("cadena: ${e.nombre}")
+                Expr.prod(externa, derivada(z, x, modo, cond, reglas))
+            }
             "sum" -> {
                 // sum(término, k, desde, hasta): término a término si los límites no dependen de x
                 if (a.size != 4 || a.drop(1).any { depende(it, x) }) throw NoDerivable("sum", "«sum» con el índice o los límites dependientes de $x")

@@ -41,7 +41,11 @@ class AutoverificacionUiTest {
         regla.onNodeWithTag("aj_comprobar_movil").performScrollTo().performClick()
         regla.waitUntil(10_000) { existe("pantalla_autoverificacion") }
         regla.waitUntil(240_000) { existe("av_resumen") }
-        assertEquals("Correctas en este móvil: $n de $n", texto("av_resumen"))
+        // si alguna no cuadra, el mensaje dice cuál (la tarjeta de su discrepancia)
+        val malas = regla.onAllNodesWithTag("av_discrepancia_0").fetchSemanticsNodes().joinToString { nodo ->
+            nodo.children.joinToString(" · ") { hijo -> hijo.config.getOrElse(SemanticsProperties.Text) { emptyList() }.joinToString { it.text } }
+        }
+        assertEquals(malas, "Correctas en este móvil: $n de $n", texto("av_resumen"))
         assertTrue(existe("av_todo_bien"))
         assertTrue(existe("av_area_fichas") && existe("av_area_funciones"))
         // repetir y cancelar

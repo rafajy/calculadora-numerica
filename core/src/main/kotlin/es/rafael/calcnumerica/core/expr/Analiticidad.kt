@@ -48,7 +48,7 @@ object Analiticidad {
         FuncionesEspeciales.NOMBRES // fase 19D: reales, sin extensión compleja en la app (el paso complejo no las admite)
 
     /** Necesitan vectores o matrices (álgebra lineal, polinomios como vectores de coeficientes): no son funciones reales de variable real. */
-    internal val DE_MATRICES: Set<String> = setOf("det", "rank", "trace", "cond", "matnorm") + FuncionesPolinomios.NOMBRES + FuncionesEstadistica.NOMBRES +
+    internal val DE_MATRICES: Set<String> = setOf("det", "rank", "trace", "cond", "matnorm") + Funciones.MATRICIALES + FuncionesPolinomios.NOMBRES + FuncionesEstadistica.NOMBRES +
         FuncionesVectores.NOMBRES +
         // fase 19F: números aleatorios (cada evaluación da otro valor: no son funciones; el compilador los rechaza con su propio motivo)
         FuncionesAleatorias.NOMBRES +

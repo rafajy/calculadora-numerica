@@ -83,6 +83,8 @@ class Navegacion(
     val perfil: (PerfilTeclado) -> Unit = {},
     /** Fase 21L: abre la ficha docente de un método (el enlace «Ficha del método» de cada módulo). */
     val ficha: (es.rafael.calcnumerica.core.common.MetodoId) -> Unit = {},
+    /** Fase 28G: «Abrir en…»: deja el dato en la sesión y abre el módulo de destino. */
+    val abrirEn: (es.rafael.calcnumerica.nativa.sesion.DestinoApertura, es.rafael.calcnumerica.nativa.sesion.Apertura) -> Unit = { _, _ -> },
 )
 
 /** Lo que hace el menú ⋮ de la barra; por omisión, lo de [Navegacion] (la calculadora pone lo suyo: sus recientes se abren ahí mismo). */

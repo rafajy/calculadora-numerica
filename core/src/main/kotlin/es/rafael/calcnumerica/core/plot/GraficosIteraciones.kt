@@ -59,6 +59,24 @@ object GraficosIteraciones {
         return PlotScene(listOf(Polilinea(ns, ys, COLOR_CURVA, 1f), Puntos(ns, ys, COLOR_CAMINO, 2.5f)), EjeSpec("n"), EjeSpec("x(n)"))
     }
 
+    /**
+     * Fase 28E: xₙ frente a n, una línea por componente (hasta 2000 términos). Si crece como ρⁿ y todos los valores son positivos, en escala
+     * logarítmica (Fibonacci se ve como una recta de pendiente log φ).
+     */
+    fun recurrencia(r: es.rafael.calcnumerica.core.series.Recurrencia): PlotScene {
+        val filas = r.orbita.take(2001)
+        val ns = DoubleArray(filas.size) { it.toDouble() }
+        val prims = ArrayList<Primitiva>()
+        for (j in 0 until r.dimension) {
+            val ys = DoubleArray(filas.size) { filas[it][j] }
+            val color = Graficos2D.color(j)
+            prims.add(Polilinea(ns, ys, color, 1.2f))
+            if (filas.size <= 200) prims.add(Puntos(ns, ys, color, 2.5f))
+        }
+        val logaritmica = r.comportamiento == es.rafael.calcnumerica.core.series.ComportamientoRecurrencia.DIVERGE && filas.all { f -> f.all { it > 0 && it.isFinite() } }
+        return PlotScene(prims, EjeSpec("n"), EjeSpec("x(n)", if (logaritmica) TipoEscala.LOGARITMICA else TipoEscala.LINEAL))
+    }
+
     /** El diagrama de bifurcación: un punto pequeño por cada (r, x) dibujado. */
     fun bifurcacion(d: Bifurcacion): PlotScene =
         PlotScene(listOf(Puntos(d.puntosR, d.puntosX, COLOR_CURVA, 0.8f)), EjeSpec("r", min = d.rs.first(), max = d.rs.last()), EjeSpec("x"))
