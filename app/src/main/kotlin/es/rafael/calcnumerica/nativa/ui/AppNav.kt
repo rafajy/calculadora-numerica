@@ -273,6 +273,7 @@ private fun seccionDe(ruta: String?): SeccionApp = when (ruta) {
 fun AppNav(navController: NavHostController = rememberNavController()) {
     val app = LocalContext.current.applicationContext as CalculadoraApp
     val activo by app.sesion.proyectoActivo.collectAsState()
+    val ajustesApp by app.sesion.ajustes.collectAsState()
     val alcance = rememberCoroutineScope()
     // ir a una pantalla: a la calculadora se vuelve; a otra, si ya está abierta debajo se vuelve a ella (no se apila otra vez) y si no, se abre
     val abrir: (String) -> Unit = { ruta ->
@@ -292,7 +293,13 @@ fun AppNav(navController: NavHostController = rememberNavController()) {
             funciones = { abrir(Rutas.FUNCIONES) },
             modulos = { abrir(Rutas.CATALOGO) },
             buscar = { abrir(Rutas.BUSQUEDA) },
-            nivel = { n -> alcance.launch { app.sesion.cambiarNivel(n) } },
+            // elegir un nivel es pedir la vista por niveles (fase 29B): el catálogo deja la vista por campo
+            nivel = { n ->
+                alcance.launch {
+                    app.sesion.cambiarNivel(n)
+                    app.sesion.cambiarAjustes { it.copy(catalogoPorCampo = false) }
+                }
+            },
             ajustes = { abrir(Rutas.AJUSTES) },
             radianes = { alcance.launch { app.sesion.cambiarModoAngulo(ModoAngulo.RADIANES) } },
             recientes = {
@@ -319,11 +326,15 @@ fun AppNav(navController: NavHostController = rememberNavController()) {
     }
     val rutaActual = actual?.destination?.route
     LaunchedEffect(rutaActual) {
+        // fase 29B: los módulos recientes del catálogo
+        es.rafael.calcnumerica.nativa.dominio.CatalogoPersonal.moduloDeRuta(rutaActual)?.let { m -> app.sesion.registrarModulo(m) }
         es.rafael.calcnumerica.nativa.plataforma.Atajos.moduloDe(rutaActual)?.let { m ->
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { es.rafael.calcnumerica.nativa.plataforma.Atajos.actualizarUltimo(app, m) }
         }
     }
-    CompositionLocalProvider(LocalNivel provides activo.nivel, LocalModoAngulo provides activo.modoAngulo, LocalNavegacion provides navegacion, LocalSeccion provides seccionDe(actual?.destination?.route), es.rafael.calcnumerica.nativa.ui.componentes.LocalValoresExactos provides app.sesion.valoresExactos) {
+    // fase 29B: con el catálogo por campo se ve todo (nivel Avanzado) sin cambiar el nivel guardado del proyecto
+    val nivelEfectivo = if (ajustesApp.catalogoPorCampo) es.rafael.calcnumerica.core.common.Nivel.AVANZADO else activo.nivel
+    CompositionLocalProvider(LocalNivel provides nivelEfectivo, LocalModoAngulo provides activo.modoAngulo, LocalNavegacion provides navegacion, LocalSeccion provides seccionDe(actual?.destination?.route), es.rafael.calcnumerica.nativa.ui.componentes.LocalValoresExactos provides app.sesion.valoresExactos) {
         // fase 18B: los campos de los módulos se escriben con el teclado de la app (si así está en Ajustes); la calculadora tiene el suyo
         es.rafael.calcnumerica.nativa.ui.teclado.HostTecladoApp(app.sesion) {
             Destinos(navController, app, activo.nombre.ifEmpty { null }, abrir)
@@ -345,10 +356,18 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
         }
         composable(Rutas.CATALOGO) {
             val ajustes by app.sesion.ajustes.collectAsState()
+            val delProyecto by app.sesion.proyectoActivo.collectAsState()
+            val recientes by app.sesion.modulosRecientes.collectAsState()
+            val favoritos by app.sesion.favoritos.collectAsState()
             CatalogoScreen(
                 proyectoActivo = proyecto,
-                nivel = LocalNivel.current,
+                nivel = delProyecto.nivel,
                 onNivel = { n -> alcance.launch { app.sesion.cambiarNivel(n) } },
+                porCampo = ajustes.catalogoPorCampo,
+                onPorCampo = { c -> alcance.launch { app.sesion.cambiarAjustes { it.copy(catalogoPorCampo = c) } } },
+                recientes = recientes,
+                favoritos = favoritos,
+                onFavorito = { m -> alcance.launch { app.sesion.alternarFavorito(m) } },
                 onVolver = { navController.popBackStack() },
                 onAbrir = abrir,
                 onAyuda = { navController.navigate(Rutas.AYUDA) },

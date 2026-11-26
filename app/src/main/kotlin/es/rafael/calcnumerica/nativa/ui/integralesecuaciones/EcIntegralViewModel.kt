@@ -106,6 +106,11 @@ class EcIntegralViewModel(private val sesion: SesionCalculo = SesionCalculo()) :
 
     fun cambiar(entrada: EntradaEcIntegral) = _estado.update { it.copy(entrada = entrada) }
 
+    /** Fase 29B: el método elegido en la búsqueda (una sola vez, al abrir el módulo). */
+    fun recibirMetodo() {
+        sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.EC_INTEGRAL)?.let { m -> OperacionEcIntegral.entries.firstOrNull { it.metodo == m }?.let { op -> cambiar(_estado.value.entrada.copy(operacion = op)) } }
+    }
+
     fun ejemplo(ej: EjemploEcIntegral) = cambiar(ej.entrada)
 
     fun nombreSugerido(): String = sesion.nombreLibre("u")

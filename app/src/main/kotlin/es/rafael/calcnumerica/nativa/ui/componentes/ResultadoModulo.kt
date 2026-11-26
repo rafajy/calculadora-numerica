@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -112,6 +113,11 @@ fun ResultadoModulo(
     /** Etiqueta de prueba de la interpretación (por omisión `interpretacion<sufijo>`). */
     etiquetaInterpretacion: String? = null,
     acciones: @Composable RowScope.() -> Unit = {},
+    /**
+     * Fase 29C: lo que el módulo escribe del resultado con sus propios textos (una frase, un veredicto propio, una fórmula), dentro de la tarjeta
+     * tras la cifra principal y la interpretación (o tras el error).
+     */
+    explicacion: (@Composable ColumnScope.() -> Unit)? = null,
     detalles: @Composable ColumnScope.() -> Unit = {},
 ) {
     val colores = MaterialTheme.colorScheme
@@ -121,6 +127,8 @@ fun ResultadoModulo(
     val aCalidad = remember { BringIntoViewRequester() }
     var ultimoMostrado by rememberSaveable { mutableIntStateOf(0) }
     var calidadAbierta by rememberSaveable { mutableStateOf(false) }
+    // el enlace «Tablas y detalles» solo si los detalles muestran algo (pueden depender del resultado)
+    var detallesConAlgo by remember { mutableStateOf(false) }
     var saltarACalidad by remember { mutableIntStateOf(0) }
     val clave = System.identityHashCode(resultado)
     // como la tarjeta de siempre: un resultado NUEVO se trae a la vista (no al girar el móvil ni al volver a la pantalla)
@@ -145,10 +153,10 @@ fun ResultadoModulo(
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // el índice: solo si hay algo más abajo que la tarjeta
-        if (graficas.isNotEmpty() || hayDetalles) {
+        if (graficas.isNotEmpty() || (hayDetalles && detallesConAlgo)) {
             Row(Modifier.fillMaxWidth().testTag("indice_resultado$sufijo"), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (graficas.isNotEmpty()) EnlaceIndice(R.string.res_indice_graficas, "indice_graficas$sufijo") { aGraficas.bringIntoView() }
-                if (hayDetalles) EnlaceIndice(R.string.res_indice_detalles, "indice_detalles$sufijo") { aDetalles.bringIntoView() }
+                if (hayDetalles && detallesConAlgo) EnlaceIndice(R.string.res_indice_detalles, "indice_detalles$sufijo") { aDetalles.bringIntoView() }
                 EnlaceIndice(R.string.res_indice_calidad, "indice_calidad$sufijo") {
                     calidadAbierta = true
                     saltarACalidad++
@@ -176,6 +184,7 @@ fun ResultadoModulo(
                             val texto = if (resumirMatrices && v is Valor.Matriz) stringResource(R.string.res_matriz_resumen, v.filas, v.columnas) else textoDe(v)
                             Loseta(s.nombre, texto, etiqueta = etiquetasSalidas[k] ?: "texto_valor${sufijo}_$k", ancha = v !is Valor.Escalar && v !is Valor.Complejo)
                         } + losetas
+                        explicacion?.let { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp), content = it) }
                         if (todas.isNotEmpty()) Losetas(todas, sufijo)
                     }
                     is Resultado.Fallo -> {
@@ -188,6 +197,7 @@ fun ResultadoModulo(
                                 }
                             }
                         }
+                        explicacion?.let { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp), content = it) }
                         if (losetas.isNotEmpty()) Losetas(losetas, sufijo)
                     }
                 }
@@ -197,7 +207,7 @@ fun ResultadoModulo(
             }
         }
         if (graficas.isNotEmpty()) Box(Modifier.bringIntoViewRequester(aGraficas)) { CarruselGraficas(graficas, sufijo, clave) }
-        if (hayDetalles) Column(Modifier.fillMaxWidth().bringIntoViewRequester(aDetalles), verticalArrangement = Arrangement.spacedBy(8.dp), content = detalles)
+        if (hayDetalles) Column(Modifier.fillMaxWidth().onSizeChanged { detallesConAlgo = it.height > 0 }.bringIntoViewRequester(aDetalles), verticalArrangement = Arrangement.spacedBy(8.dp), content = detalles)
         AvisosResultado(resultado, sufijo)
         BarraAcciones(resultado, duracionMs, sufijo, guardar, informe, acciones)
     }

@@ -85,7 +85,7 @@ class PolinomiosDisenoTest {
                 val etiquetas = listOf("pl_p", "pl_q", "pl_x", "pl_op_${op.name.lowercase()}", "pl_ayuda", "pl_calcular", "pl_ejemplo") +
                     if (salida !== SalidaPolinomios.Nada) listOf("tarjeta_resultado_pl", "rz_tabla_traza", "pl_grafica_funcion", "pl_grafica_plano") else emptyList()
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     nodo.assertExists()
                     val b = nodo.getUnclippedBoundsInRoot()

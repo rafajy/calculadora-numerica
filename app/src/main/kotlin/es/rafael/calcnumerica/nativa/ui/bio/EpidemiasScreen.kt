@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.bio
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -103,11 +108,13 @@ fun EpidemiasContenido(
         )
     }
     val estocastico = e.operacion == MetodoId.REAC_GILLESPIE || e.operacion == MetodoId.REAC_TAU_LEAPING
-    Scaffold(
-        modifier = modifier.testTag("pantalla_epidemias"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_epidemias), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_epidemias), etiquetaPantalla = "pantalla_epidemias", prefijo = "ep", textoCalcular = stringResource(R.string.ep_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.parametros, e.n, e.iniciales), claveResultado = (estado.salida as? SalidaEpi.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploEpi.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ep_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.ep_aviso), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ep_aviso"))
             Text(stringResource(R.string.ep_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ep_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
@@ -151,17 +158,12 @@ fun EpidemiasContenido(
                     for (m in MedidaEpidemia.entries) FilterChip(selected = e.medida == m, onClick = { onEntrada(e.copy(medida = m)) }, label = { Text(stringResource(nombreMedida(m)), fontSize = 12.sp, maxLines = 1) }, modifier = Modifier.testTag("ep_medida_${m.name.lowercase()}"))
                 }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("ep_calcular")) { Text(stringResource(R.string.ep_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ep_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ep_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploEpi.entries.size) {
-                for (ej in EjemploEpi.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ep_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaEpi.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -191,36 +193,37 @@ private fun Resultados(s: SalidaEpi.Terminada, guardar: AccionGuardar?) {
             LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(titulo)), Modifier.testTag(tag))
         }
     }
-    when (val v = (s.resultado as? Resultado.Exito)?.valor) {
-        is SimulacionEpidemia -> {
-            v.r0?.let { Text(stringResource(R.string.ep_r0, stringResource(formulaR0(s.entrada?.tipo?.modelo)), it.cifras()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_r0")) }
-            Text(
-                v.pico?.let { stringResource(R.string.ep_pico, it.valor.cifras(), it.t.cifras()) } ?: stringResource(R.string.ep_sin_pico),
-                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_pico"),
-            )
-            Text(
-                v.tamanoFinalTeorico?.let { stringResource(R.string.ep_tamano_teorico, pc(v.tamanoFinal), pc(it)) } ?: stringResource(R.string.ep_tamano, pc(v.tamanoFinal)),
-                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_tamano"),
-            )
-            SeccionResultado(stringResource(R.string.ep_ecuaciones)) { for (l in v.ecuaciones) Text(l, style = MaterialTheme.typography.bodySmall) }
-            grafica(R.string.ep_grafica_principal, "ep_grafica_principal", p?.principal) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) { for ((i, c) in v.compartimentos.withIndex()) Text(c, color = Color(Graficos2D.color(i)), fontSize = 13.sp) }
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ep", guardar = guardar, informe = informe, hayDetalles = true) {
+        when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+            is SimulacionEpidemia -> {
+                v.r0?.let { Text(stringResource(R.string.ep_r0, stringResource(formulaR0(s.entrada?.tipo?.modelo)), it.cifras()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_r0")) }
+                Text(
+                    v.pico?.let { stringResource(R.string.ep_pico, it.valor.cifras(), it.t.cifras()) } ?: stringResource(R.string.ep_sin_pico),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_pico"),
+                )
+                Text(
+                    v.tamanoFinalTeorico?.let { stringResource(R.string.ep_tamano_teorico, pc(v.tamanoFinal), pc(it)) } ?: stringResource(R.string.ep_tamano, pc(v.tamanoFinal)),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_tamano"),
+                )
+                SeccionResultado(stringResource(R.string.ep_ecuaciones)) { for (l in v.ecuaciones) Text(l, style = MaterialTheme.typography.bodySmall) }
+                grafica(R.string.ep_grafica_principal, "ep_grafica_principal", p?.principal) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) { for ((i, c) in v.compartimentos.withIndex()) Text(c, color = Color(Graficos2D.color(i)), fontSize = 13.sp) }
+                }
+                grafica(R.string.ep_grafica_incidencia, "ep_grafica_incidencia", p?.incidencia)
+                grafica(R.string.ep_grafica_rt, "ep_grafica_rt", p?.rt) { Text(stringResource(R.string.ep_rt_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-            grafica(R.string.ep_grafica_incidencia, "ep_grafica_incidencia", p?.incidencia)
-            grafica(R.string.ep_grafica_rt, "ep_grafica_rt", p?.rt) { Text(stringResource(R.string.ep_rt_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            is EpidemiaEstocastica -> {
+                Text(stringResource(R.string.ep_extinguidas, pc(v.fraccionExtinguida)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_extinguidas"))
+                if (v.conBrotes) Text(stringResource(R.string.ep_sin_brote, pc(v.fraccionSinBrote), pc(v.tamanoFinalMedioBrotes)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_sin_brote"))
+                Text(stringResource(R.string.ep_bandas), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                grafica(R.string.ep_grafica_principal, "ep_grafica_principal", p?.principal)
+                grafica(R.string.ep_grafica_susceptibles, "ep_grafica_susceptibles", p?.susceptibles)
+            }
+            is Sensibilidad -> {
+                grafica(R.string.ep_grafica_barrido, "ep_grafica_barrido", p?.principal)
+                SeccionResultado(stringResource(R.string.ep_tabla_barrido)) { TablaTraza(v.traza(), Modifier.testTag("ep_tabla_barrido"), primeraEntera = false, exportar = "barrido.csv") }
+            }
+            else -> Unit
         }
-        is EpidemiaEstocastica -> {
-            Text(stringResource(R.string.ep_extinguidas, pc(v.fraccionExtinguida)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_extinguidas"))
-            if (v.conBrotes) Text(stringResource(R.string.ep_sin_brote, pc(v.fraccionSinBrote), pc(v.tamanoFinalMedioBrotes)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_sin_brote"))
-            Text(stringResource(R.string.ep_bandas), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            grafica(R.string.ep_grafica_principal, "ep_grafica_principal", p?.principal)
-            grafica(R.string.ep_grafica_susceptibles, "ep_grafica_susceptibles", p?.susceptibles)
-        }
-        is Sensibilidad -> {
-            grafica(R.string.ep_grafica_barrido, "ep_grafica_barrido", p?.principal)
-            SeccionResultado(stringResource(R.string.ep_tabla_barrido)) { TablaTraza(v.traza(), Modifier.testTag("ep_tabla_barrido"), primeraEntera = false, exportar = "barrido.csv") }
-        }
-        else -> Unit
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ep", guardar = guardar, informe = informe)
 }

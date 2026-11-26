@@ -45,17 +45,17 @@ class IteracionesUiTest {
     @Test
     fun laOrbitaDeLaLogisticaLlegaAlCicloDosQueSeGuardaEnUnaVariable() {
         abrir()
-        regla.onNodeWithTag("it_ejemplo").performScrollTo().performClick()
+        regla.enFormulario("it_ejemplo").performScrollTo().performClick()
         calcular()
         val ciclo = texto("it_ciclo")
         assertTrue(ciclo, "período 2" in ciclo && "0,513" in ciclo && "0,799" in ciclo && "estable" in ciclo)
         assertTrue(texto("it_lyapunov"), "negativo" in texto("it_lyapunov"))
         assertTrue(texto("it_fijo_0"), "inestable" in texto("it_fijo_0"))
         assertTrue(texto("it_fijo_1"), "0,6875" in texto("it_fijo_1"))
-        regla.onNodeWithTag("it_grafica_telarana").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("it_grafica_serie").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("it_grafica_telarana").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("it_grafica_serie").performScrollTo().assertIsDisplayed()
         // la salida «Ciclo» (la 3.ª) se guarda como un vector
-        regla.onNodeWithTag("boton_guardar_it_2").performScrollTo().performClick()
+        regla.guardarSalida("_it", 2)
         regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("c2")
         regla.onNodeWithTag("boton_guardar_confirmar").performClick()
         val sesion = ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion
@@ -64,8 +64,8 @@ class IteracionesUiTest {
         assertEquals(2, v.tamano)
         assertEquals(0.5130445095326298, v[0], 1e-12)
         // una órbita que escapa da un error, no un resultado
-        regla.onNodeWithTag("it_funcion").performScrollTo().performTextReplacement("x^2")
-        regla.onNodeWithTag("it_x0").performScrollTo().performTextReplacement("2")
+        regla.enFormulario("it_funcion").performScrollTo().performTextReplacement("x^2")
+        regla.enFormulario("it_x0").performScrollTo().performTextReplacement("2")
         calcular()
         regla.waitUntil(10_000) { existe("texto_error_it") }
         assertTrue(texto("texto_error_it"), "escapa" in texto("texto_error_it"))
@@ -74,15 +74,15 @@ class IteracionesUiTest {
     @Test
     fun elDiagramaDeBifurcacionDiceDondeCambiaElPeriodoYPideElParametro() {
         abrir()
-        regla.onNodeWithTag("it_op_bifurcacion").performScrollTo().performClick()
-        regla.onNodeWithTag("it_ejemplo").performScrollTo().performClick()
+        regla.enFormulario("it_op_bifurcacion").performScrollTo().performClick()
+        regla.enFormulario("it_ejemplo").performScrollTo().performClick()
         calcular()
         val cambio = texto("it_cambio_0")
         assertTrue(cambio, "de 1 a 2" in cambio)
-        regla.onNodeWithTag("it_grafica_bifurcacion").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("it_grafica_lyapunov").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("it_grafica_bifurcacion").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("it_grafica_lyapunov").performScrollTo().assertIsDisplayed()
         // sin r no hay diagrama: el error señala la función
-        regla.onNodeWithTag("it_funcion").performScrollTo().performTextReplacement("cos(x)")
+        regla.enFormulario("it_funcion").performScrollTo().performTextReplacement("cos(x)")
         calcular()
         assertTrue(texto("it_error_entrada"), "parámetro r" in texto("it_error_entrada"))
     }

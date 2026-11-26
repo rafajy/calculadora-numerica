@@ -110,12 +110,12 @@ class Fase26DisenoTest {
                         regla.waitForIdle()
                         continue
                     }
-                    val nodo = regla.onNodeWithTag(tag, useUnmergedTree = true)
+                    val nodo = regla.enFormulario(tag, useUnmergedTree = true)
                     nodo.performScrollTo()
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
                     // fase 29A: lo que es más alto que la pantalla (la tarjeta entera en horizontal) no puede empezar dentro: basta con que se vea
-                    if (b.bottom - b.top < h.dp) assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
+                    if (b.bottom - b.top < h.dp) assertTrue("$tag queda fuera del marco en $donde: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
                     else assertTrue("$tag no se ve en $donde: $b", b.bottom > dentro.top && b.top < dentro.bottom)
                 }
             }

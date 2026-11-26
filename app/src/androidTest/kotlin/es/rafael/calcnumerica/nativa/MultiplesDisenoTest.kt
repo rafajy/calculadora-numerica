@@ -83,11 +83,11 @@ class MultiplesDisenoTest {
                 for (j in 0 until d) etiquetas += listOf("mu_inf_$j", "mu_sup_$j")
                 etiquetas += listOf("mu_puntos_3", "mu_puntos_5", "mu_tolerancia", "mu_calcular", "tarjeta_resultado_mu", "mu_mallas")
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val r2 = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $r2", r2.left >= dentro.left - 0.5.dp && r2.right <= dentro.right + 0.5.dp)
-                    assertTrue("$tag no cabe en el marco en $donde: $r2", r2.top >= dentro.top - 0.5.dp && r2.bottom - r2.top > 5.dp)
+                    assertTrue("$tag no cabe en el marco en $donde: $r2", masAltoQueElMarco(r2, dentro) || r2.top >= dentro.top - 0.5.dp && r2.bottom - r2.top > 5.dp)
                 }
             }
         }

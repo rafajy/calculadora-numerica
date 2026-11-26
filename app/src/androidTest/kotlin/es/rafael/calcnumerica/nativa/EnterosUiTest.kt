@@ -45,11 +45,11 @@ class EnterosUiTest {
     @Test
     fun factorizaPasoAPasoYGuardaLaMatrizDeFactores() {
         abrir()
-        regla.onNodeWithTag("ne_n").performScrollTo().performTextReplacement("2^67 - 1")
+        regla.enFormulario("ne_n").performScrollTo().performTextReplacement("2^67 - 1")
         calcular("ne_factores")
         assertEquals("147573952589676412927 = 193707721 · 761838257287", texto("ne_factores"))
         assertTrue(existe("ne_paso_0"))
-        regla.onNodeWithTag("ne_guardar").performScrollTo().performClick()
+        regla.enFormulario("ne_guardar").performScrollTo().performClick()
         regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("F67")
         regla.onNodeWithTag("boton_guardar_confirmar").performClick()
         val sesion = ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion
@@ -58,7 +58,7 @@ class EnterosUiTest {
         assertEquals(193707721.0, m[0, 0], 0.0)
         assertEquals(761838257287.0, m[1, 0], 0.0)
         // un error se señala en su campo, con el carácter
-        regla.onNodeWithTag("ne_n").performScrollTo().performTextReplacement("12 + x")
+        regla.enFormulario("ne_n").performScrollTo().performTextReplacement("12 + x")
         calcular("ne_factores_no")
         assertTrue(texto("ne_error_entrada"), "carácter 6" in texto("ne_error_entrada"))
     }
@@ -66,20 +66,20 @@ class EnterosUiTest {
     @Test
     fun euclidesFraccionContinuaYBases() {
         abrir()
-        regla.onNodeWithTag("ne_op_euclides").performScrollTo().performClick()
-        regla.onNodeWithTag("ne_ejemplo").performScrollTo().performClick()
+        regla.enFormulario("ne_op_euclides").performScrollTo().performClick()
+        regla.enFormulario("ne_ejemplo").performScrollTo().performClick()
         calcular("ne_mcd")
         assertEquals("mcd(240, 46) = 2", texto("ne_mcd"))
         assertEquals("240·(-9) + 46·(47) = 2", texto("ne_bezout"))
-        regla.onNodeWithTag("ne_op_fraccion").performScrollTo().performClick()
-        regla.onNodeWithTag("ne_x").performScrollTo().performTextReplacement("355/113")
+        regla.enFormulario("ne_op_fraccion").performScrollTo().performClick()
+        regla.enFormulario("ne_x").performScrollTo().performTextReplacement("355/113")
         calcular("ne_fraccion")
         assertEquals("[3; 7, 16]", texto("ne_fraccion"))
         assertTrue(existe("ne_completa"))
-        regla.onNodeWithTag("ne_op_bases").performScrollTo().performClick()
-        regla.onNodeWithTag("ne_numero").performScrollTo().performTextReplacement("ff")
-        regla.onNodeWithTag("ne_de_base").performScrollTo().performTextReplacement("16")
-        regla.onNodeWithTag("ne_a_base").performScrollTo().performTextReplacement("2")
+        regla.enFormulario("ne_op_bases").performScrollTo().performClick()
+        regla.enFormulario("ne_numero").performScrollTo().performTextReplacement("ff")
+        regla.enFormulario("ne_de_base").performScrollTo().performTextReplacement("16")
+        regla.enFormulario("ne_a_base").performScrollTo().performTextReplacement("2")
         calcular("ne_en_base")
         assertEquals("En base 2: 11111111", texto("ne_en_base"))
     }

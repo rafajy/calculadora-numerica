@@ -33,7 +33,7 @@ class SimplificacionUiTest {
     private fun existe(etiqueta: String) = regla.onAllNodesWithTag(etiqueta, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     private fun simplificar() {
-        regla.onNodeWithTag("sp_calcular").performScrollTo().performClick()
+        regla.enFormulario("sp_calcular").performScrollTo().performClick()
         regla.waitUntil(20_000) { existe("sp_despues") || existe("sp_error_entrada") }
     }
 
@@ -44,17 +44,17 @@ class SimplificacionUiTest {
         regla.onNodeWithTag("modulo_simplificacion").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_simplificacion").assertIsDisplayed()
         simplificar()
-        regla.onNodeWithTag("sp_despues").performScrollTo().assertTextContains("x + 1")
-        regla.onNodeWithTag("sp_condiciones").performScrollTo().assertTextContains("x ≠ 1", substring = true)
+        regla.enFormulario("sp_despues").performScrollTo().assertTextContains("x + 1")
+        regla.enFormulario("sp_condiciones").performScrollTo().assertTextContains("x ≠ 1", substring = true)
         // √(x²): |x| sin supuesto y x con x > 0
-        regla.onNodeWithTag("sp_expresion").performTextReplacement("sqrt(x^2)")
+        regla.enFormulario("sp_expresion").performTextReplacement("sqrt(x^2)")
         simplificar()
-        regla.onNodeWithTag("sp_despues").performScrollTo().assertTextContains("abs(x)")
-        regla.onNodeWithTag("sp_positivas").performScrollTo().performTextReplacement("x")
+        regla.enFormulario("sp_despues").performScrollTo().assertTextContains("abs(x)")
+        regla.enFormulario("sp_positivas").performScrollTo().performTextReplacement("x")
         simplificar()
-        regla.onNodeWithTag("sp_despues").performScrollTo().assertTextContains("x")
+        regla.enFormulario("sp_despues").performScrollTo().assertTextContains("x")
         // guardar como función: q(x) = x
-        regla.onNodeWithTag("sp_guardar_funcion").performScrollTo().performClick()
+        regla.enFormulario("sp_guardar_funcion").performScrollTo().performClick()
         regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("q")
         regla.onNodeWithTag("boton_guardar_confirmar").performClick()
         regla.waitUntil(5_000) { sesion.interprete.ejecutar("q(3)") is Resultado.Exito }

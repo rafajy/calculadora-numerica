@@ -45,10 +45,10 @@ class ConversorUiTest {
         elegir("cv_magnitud", "cv_mag_temperatura")
         elegir("cv_de", "cv_de_C")
         elegir("cv_a", "cv_a_F")
-        regla.onNodeWithTag("cv_valor").performTextReplacement("20 + 5")
-        regla.onNodeWithTag("cv_convertir").performScrollTo().performClick()
+        regla.enFormulario("cv_valor").performTextReplacement("20 + 5")
+        regla.enFormulario("cv_convertir").performScrollTo().performClick()
         regla.waitUntil(10_000) { existe("cv_resultado") }
-        regla.onNodeWithTag("cv_resultado").assertTextContains("= 77 °F", substring = true)
+        regla.enFormulario("cv_resultado").assertTextContains("= 77 °F", substring = true)
         regla.onNodeWithTag("cv_todas_valor_K").performScrollTo().assertTextContains("298,15")
         regla.onNodeWithTag("boton_guardar_cv_0").performScrollTo().assertIsDisplayed()
     }
@@ -58,20 +58,20 @@ class ConversorUiTest {
         abrir()
         elegir("cv_magnitud", "cv_mag_temperatura")
         elegir("cv_de", "cv_de_C")
-        regla.onNodeWithTag("cv_valor").performTextReplacement("-300")
-        regla.onNodeWithTag("cv_convertir").performScrollTo().performClick()
+        regla.enFormulario("cv_valor").performTextReplacement("-300")
+        regla.enFormulario("cv_convertir").performScrollTo().performClick()
         regla.waitUntil(10_000) { existe("texto_error_cv") }
         regla.onNodeWithTag("texto_error_cv").assertTextContains("cero absoluto", substring = true)
-        regla.onNodeWithTag("cv_valor").performTextReplacement("2 +")
-        regla.onNodeWithTag("cv_convertir").performScrollTo().performClick()
+        regla.enFormulario("cv_valor").performTextReplacement("2 +")
+        regla.enFormulario("cv_convertir").performScrollTo().performClick()
         regla.waitUntil(10_000) { existe("cv_error_entrada") }
         // y la información: 1 KiB = 1024 B
         elegir("cv_magnitud", "cv_mag_informacion")
         elegir("cv_de", "cv_de_KiB")
         elegir("cv_a", "cv_a_B")
-        regla.onNodeWithTag("cv_valor").performTextReplacement("1")
-        regla.onNodeWithTag("cv_convertir").performScrollTo().performClick()
+        regla.enFormulario("cv_valor").performTextReplacement("1")
+        regla.enFormulario("cv_convertir").performScrollTo().performClick()
         regla.waitUntil(10_000) { existe("cv_resultado") }
-        regla.onNodeWithTag("cv_resultado").assertTextContains("1 KiB = 1024 B")
+        regla.enFormulario("cv_resultado").assertTextContains("1 KiB = 1024 B")
     }
 }

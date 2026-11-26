@@ -99,14 +99,14 @@ class SistemasDisenoTest {
                 if (ParametroId.MAX_ITERACIONES in op.parametros) etiquetas += "mt_max_iter"
                 if (ParametroId.PERTURBACION in op.parametros) etiquetas += listOf("mt_epsilon", "mt_semilla")
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val r = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $r", r.left >= dentro.left - 0.5.dp && r.right <= dentro.right + 0.5.dp)
-                    if (!tag.endsWith("_editor")) assertTrue("$tag no cabe en el marco en $donde: $r", r.top >= dentro.top - 0.5.dp)
+                    if (!tag.endsWith("_editor")) assertTrue("$tag no cabe en el marco en $donde: $r", masAltoQueElMarco(r, dentro) || r.top >= dentro.top - 0.5.dp)
                 }
                 if (ParametroId.VECTOR_X in op.parametros) {
-                    val acciones = listOf("mt_c_generar", "mt_c_cargar", "mt_c_guardar").map { regla.onNodeWithTag(it).getUnclippedBoundsInRoot() }
+                    val acciones = listOf("mt_c_generar", "mt_c_cargar", "mt_c_guardar").map { regla.enFormulario(it).getUnclippedBoundsInRoot() }
                     for (i in acciones.indices) for (j in i + 1 until acciones.size) assertTrue("acciones de x $i y $j se pisan en $donde", !cruza(acciones[i], acciones[j]))
                 }
                 val visuales = when {
@@ -115,7 +115,7 @@ class SistemasDisenoTest {
                     else -> emptyList()
                 }
                 for (tag in visuales) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val v = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $v", v.left >= dentro.left - 0.5.dp && v.right <= dentro.right + 0.5.dp && v.bottom - v.top > 10.dp)

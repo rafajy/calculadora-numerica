@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.aplicaciones
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -123,11 +126,13 @@ fun AplicacionesContenido(
     @Composable
     fun opcion(seleccionada: Boolean, texto: Int, etiqueta: String, alPulsar: () -> Unit) =
         FilterChip(seleccionada, alPulsar, label = { Text(stringResource(texto), maxLines = 1) }, modifier = Modifier.testTag(etiqueta))
-    Scaffold(
-        modifier = modifier.testTag("pantalla_aplicaciones"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_aplicaciones_integral), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_aplicaciones_integral), etiquetaPantalla = "pantalla_aplicaciones", prefijo = "ai", textoCalcular = stringResource(R.string.cabecera_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.f, e.g, e.xt, e.yt, e.r, "[${e.a}, ${e.b}]"), claveResultado = estado.salida.takeIf { it !is SalidaAplicacion.Nada && it !is SalidaAplicacion.ErrorEntrada && it !is SalidaAplicacion.Interrumpido },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "ai_ejemplo") { onEjemplo() }),
+        formulario = {
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("ai_operaciones")) {
                 for (op in OperacionIntegral.entries) opcion(e.operacion == op, op.nombreRes(), "ai_op_${op.name.lowercase()}") { onEntrada(e.copy(operacion = op)) }
@@ -168,17 +173,12 @@ fun AplicacionesContenido(
                     modifier = Modifier.fillMaxWidth().testTag("ai_n"),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("ai_calcular")) { Text(stringResource(R.string.cabecera_calcular), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("ai_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ai_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ai_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             Resultado(estado.salida, guardar)
-        }
-    }
+
+        },
+    )
 }
 
 /** El deslizador llega a 100 subintervalos (más ya no se distinguen los rectángulos). */

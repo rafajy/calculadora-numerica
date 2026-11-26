@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.polinomios
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -106,14 +111,13 @@ fun PolinomiosContenido(
             alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_polinomios"),
-        topBar = { CabeceraModulo(stringResource(R.string.pl_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    PantallaModulo(
+        titulo = stringResource(R.string.pl_titulo), etiquetaPantalla = "pantalla_polinomios", prefijo = "pl", textoCalcular = stringResource(R.string.pl_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.p, e.q, e.x), claveResultado = (estado.salida as? SalidaPolinomios.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "pl_ejemplo") { onEjemplo() }),
+        formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             campo(R.string.pl_p, e.p, "pl_p", CampoPoli.P, ayuda = R.string.pl_p_ayuda) { onEntrada(e.copy(p = it)) }
             campo(R.string.pl_q, e.q, "pl_q", CampoPoli.Q, habilitado = e.operacion.usaQ, motivoNo = R.string.pl_no_q) { onEntrada(e.copy(q = it)) }
@@ -128,17 +132,12 @@ fun PolinomiosContenido(
                 }
             }
             Text(stringResource(e.operacion.ayudaRes()).conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("pl_ayuda"))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("pl_calcular")) { Text(stringResource(R.string.pl_calcular), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("pl_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("pl_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("pl_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaPolinomios.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -164,26 +163,22 @@ private fun Resultados(s: SalidaPolinomios.Terminada, guardar: AccionGuardar?) {
         )
     }.orEmpty()
     val informe = DatosInforme(R.string.mod_polinomios, entradas, s.graficos.map { it.titulo to it.escena })
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_pl", guardar = guardar, informe = informe)
-    val valor = (s.resultado as? Resultado.Exito<*>)?.valor
-    // las raíces distintas con su multiplicidad
-    if (valor is RaicesDePolinomio) {
-        val filas = valor.multiplicidades.indices.map { doubleArrayOf(valor.distintasRe[it], valor.distintasIm[it], valor.multiplicidades[it].toDouble()) }
-        SeccionResultado(stringResource(R.string.pl_tabla_raices)) {
-            TablaTraza(Traza(listOf("Re", "Im", "multiplicidad"), filas), primeraEntera = false, exportar = "raices.csv")
-        }
-    }
-    // los polinomios resultantes, escritos como fórmula
-    if (valor is PolinomiosCalculados && valor.polinomios.isNotEmpty()) {
-        SeccionResultado(stringResource(R.string.pl_formulas)) {
-            for ((k, par) in valor.polinomios.withIndex()) {
-                Text(stringResource(R.string.pl_formula, par.first, FormulaPolinomio.texto(par.second)).conIndices(), style = EstiloNumerico, modifier = Modifier.testTag("pl_formula_$k"))
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_pl", guardar = guardar, informe = informe, graficas = s.graficos.map { g -> GraficaResultado(stringResource(g.titulo), g.etiqueta) { alto -> LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta), alto = alto) } }, hayDetalles = true) {
+        val valor = (s.resultado as? Resultado.Exito<*>)?.valor
+        // las raíces distintas con su multiplicidad
+        if (valor is RaicesDePolinomio) {
+            val filas = valor.multiplicidades.indices.map { doubleArrayOf(valor.distintasRe[it], valor.distintasIm[it], valor.multiplicidades[it].toDouble()) }
+            SeccionResultado(stringResource(R.string.pl_tabla_raices)) {
+                TablaTraza(Traza(listOf("Re", "Im", "multiplicidad"), filas), primeraEntera = false, exportar = "raices.csv")
             }
         }
-    }
-    for (g in s.graficos) {
-        SeccionResultado(stringResource(g.titulo)) {
-            LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
+        // los polinomios resultantes, escritos como fórmula
+        if (valor is PolinomiosCalculados && valor.polinomios.isNotEmpty()) {
+            SeccionResultado(stringResource(R.string.pl_formulas)) {
+                for ((k, par) in valor.polinomios.withIndex()) {
+                    Text(stringResource(R.string.pl_formula, par.first, FormulaPolinomio.texto(par.second)).conIndices(), style = EstiloNumerico, modifier = Modifier.testTag("pl_formula_$k"))
+                }
+            }
         }
     }
 }

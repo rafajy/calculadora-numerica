@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.exacta
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -102,11 +105,13 @@ fun ExactaContenido(
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaExacta.ErrorEntrada
-    Scaffold(
-        modifier = modifier.testTag("pantalla_exacta"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_algebra_exacta), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_algebra_exacta), etiquetaPantalla = "pantalla_exacta", prefijo = "ex", textoCalcular = stringResource(R.string.cabecera_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.a, e.b), claveResultado = estado.salida.takeIf { it !is SalidaExacta.Nada && it !is SalidaExacta.ErrorEntrada && it !is SalidaExacta.Interrumpido },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "ex_ejemplo") { onEjemplo() }),
+        formulario = {
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("ex_operaciones")) {
                 for (op in OperacionExacta.entries) {
@@ -132,17 +137,12 @@ fun ExactaContenido(
             if (e.operacion != OperacionExacta.GRAM_SCHMIDT) {
                 FilterChip(e.pasos, { onEntrada(e.copy(pasos = !e.pasos)) }, label = { Text(stringResource(R.string.ex_con_pasos)) }, modifier = Modifier.testTag("ex_con_pasos"))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("ex_calcular")) { Text(stringResource(R.string.cabecera_calcular), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("ex_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ex_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ex_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             Resultado(estado, onPaso, guardar)
-        }
-    }
+
+        },
+    )
 }
 
 @Composable

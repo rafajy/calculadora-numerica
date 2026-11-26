@@ -33,13 +33,13 @@ class PrimitivasUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_primitivas").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_primitivas").assertIsDisplayed()
-        regla.onNodeWithTag("pr_calcular").performScrollTo().performClick()
+        regla.enFormulario("pr_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { hayTexto("(Barrow") }
-        regla.onNodeWithTag("pr_primitiva").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("pr_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("pr_primitiva").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("pr_grafica").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag("pr_ej_no_elemental").performScrollTo().performClick()
-        regla.onNodeWithTag("pr_calcular").performScrollTo().performClick()
+        regla.enFormulario("pr_ej_no_elemental").performScrollTo().performClick()
+        regla.enFormulario("pr_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { hayTexto("no encontrada") }
         regla.onNodeWithTag("tarjeta_resultado_pr").performScrollTo().assertIsDisplayed()
     }

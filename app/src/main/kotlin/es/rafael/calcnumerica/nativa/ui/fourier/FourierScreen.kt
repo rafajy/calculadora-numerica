@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.fourier
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.runtime.LaunchedEffect
 import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import androidx.compose.foundation.layout.Arrangement
@@ -68,6 +73,7 @@ import kotlinx.coroutines.withContext
 fun FourierScreen(onVolver: () -> Unit, viewModel: FourierViewModel = viewModelConSesion { FourierViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.FOURIER, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     LaunchedEffect(Unit) { viewModel.recibirApertura() } // fase 28G: lo que otro módulo dejó con «Abrir en…»
     val resolver = LocalContext.current.contentResolver
     val ambito = rememberCoroutineScope()
@@ -167,14 +173,13 @@ fun FourierContenido(
             for (o in opciones) FilterChip(selected = o == elegido, onClick = { alElegir(o) }, label = { Text(stringResource(nombre(o))) }, modifier = Modifier.testTag("${tag}_${clave(o)}"))
         }
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_fourier"),
-        topBar = { CabeceraModulo(stringResource(R.string.fo_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = e.fuente == FuenteSenal.FUNCION) },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    PantallaModulo(
+        titulo = stringResource(R.string.fo_titulo), etiquetaPantalla = "pantalla_fourier", prefijo = "fo", textoCalcular = stringResource(R.string.cabecera_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.funcion, e.datos.take(60)), claveResultado = (estado.salida as? SalidaFourier.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = e.fuente == FuenteSenal.FUNCION,
+        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "fo_ejemplo") { onEjemplo() }),
+        formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             chips(FuenteSenal.entries, e.fuente, "fo_fuente", { if (it == FuenteSenal.FUNCION) R.string.fo_fuente_funcion else R.string.fo_fuente_datos }, { it.name.lowercase() }) { onEntrada(e.copy(fuente = it)) }
             when (e.fuente) {
@@ -240,17 +245,12 @@ fun FourierContenido(
                     campo(R.string.fo_niveles, e.niveles, "fo_niveles", CampoFourier.NIVELES) { onEntrada(e.copy(niveles = it)) }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("fo_calcular")) { Text(stringResource(R.string.cabecera_calcular), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("fo_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("fo_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("fo_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaFourier.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -281,33 +281,29 @@ private fun Resultados(s: SalidaFourier.Terminada, guardar: AccionGuardar?) {
             if (en.operacion == OperacionFourier.ONDICULAS) CampoFourier.NIVELES.nombre to en.niveles else null,
         )
     }.orEmpty()
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_fo", guardar = guardar, resumirVectores = true, informe = DatosInforme(R.string.mod_fourier, entradas, s.graficos.map { it.titulo to it.escena }))
-    when (val v = (s.resultado as? Resultado.Exito<*>)?.valor) {
-        is Espectro -> SeccionResultado(stringResource(R.string.fo_seccion_resumen)) {
-            Text(stringResource(R.string.fo_dominante, v.frecuenciaDominante.aTexto(), v.amplitudDominante.aTexto()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("fo_dominante"))
-            Text(stringResource(R.string.fo_resolucion, v.resolucion.aTexto(), v.n, (v.fs / 2).aTexto()), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.fo_continua, v.media.aTexto()), style = MaterialTheme.typography.bodySmall)
-            if (s.picos.isNotEmpty()) {
-                Text(stringResource(R.string.fo_picos), style = MaterialTheme.typography.titleSmall)
-                TablaTraza(Traza(listOf("f", "amplitud", "fase"), s.picos.map { doubleArrayOf(it.f, it.amplitud, it.fase) }), Modifier.testTag("fo_tabla_picos"), primeraEntera = false, exportar = null)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_fo", guardar = guardar, resumirVectores = true, informe = DatosInforme(R.string.mod_fourier, entradas, s.graficos.map { it.titulo to it.escena }), graficas = s.graficos.map { g -> GraficaResultado(stringResource(g.titulo), g.etiqueta) { alto -> LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta), alto = alto) } }, hayDetalles = true) {
+        when (val v = (s.resultado as? Resultado.Exito<*>)?.valor) {
+            is Espectro -> SeccionResultado(stringResource(R.string.fo_seccion_resumen)) {
+                Text(stringResource(R.string.fo_dominante, v.frecuenciaDominante.aTexto(), v.amplitudDominante.aTexto()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("fo_dominante"))
+                Text(stringResource(R.string.fo_resolucion, v.resolucion.aTexto(), v.n, (v.fs / 2).aTexto()), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.fo_continua, v.media.aTexto()), style = MaterialTheme.typography.bodySmall)
+                if (s.picos.isNotEmpty()) {
+                    Text(stringResource(R.string.fo_picos), style = MaterialTheme.typography.titleSmall)
+                    TablaTraza(Traza(listOf("f", "amplitud", "fase"), s.picos.map { doubleArrayOf(it.f, it.amplitud, it.fase) }), Modifier.testTag("fo_tabla_picos"), primeraEntera = false, exportar = null)
+                }
             }
-        }
-        is es.rafael.calcnumerica.core.signal.FiltroDigital -> Text(
-            stringResource(if (v.estable) R.string.fo_filtro_estable else R.string.fo_filtro_inestable, v.b.size, v.a.size - 1),
-            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("fo_resumen_filtro"),
-        )
-        is es.rafael.calcnumerica.core.signal.TransformadaOndiculas -> Text(
-            stringResource(R.string.fo_resumen_ondiculas, (v.sigma ?: 0.0).aTexto(), (v.umbral ?: 0.0).aTexto()),
-            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("fo_resumen_ondiculas"),
-        )
-        is SenalFiltrada -> SeccionResultado(stringResource(R.string.fo_seccion_resumen)) {
-            Text(stringResource(R.string.fo_energia, (100 * v.energiaRetenida).aTexto()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("fo_energia"))
-        }
-        else -> Unit
-    }
-    for (g in s.graficos) {
-        SeccionResultado(stringResource(g.titulo)) {
-            LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
+            is es.rafael.calcnumerica.core.signal.FiltroDigital -> Text(
+                stringResource(if (v.estable) R.string.fo_filtro_estable else R.string.fo_filtro_inestable, v.b.size, v.a.size - 1),
+                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("fo_resumen_filtro"),
+            )
+            is es.rafael.calcnumerica.core.signal.TransformadaOndiculas -> Text(
+                stringResource(R.string.fo_resumen_ondiculas, (v.sigma ?: 0.0).aTexto(), (v.umbral ?: 0.0).aTexto()),
+                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("fo_resumen_ondiculas"),
+            )
+            is SenalFiltrada -> SeccionResultado(stringResource(R.string.fo_seccion_resumen)) {
+                Text(stringResource(R.string.fo_energia, (100 * v.energiaRetenida).aTexto()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("fo_energia"))
+            }
+            else -> Unit
         }
     }
 }

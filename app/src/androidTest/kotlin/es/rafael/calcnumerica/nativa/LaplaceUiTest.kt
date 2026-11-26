@@ -48,23 +48,23 @@ class LaplaceUiTest {
     @Test
     fun laInversaDeTalbotEnUnPuntoSeGuardaYElEjemploDaTablaYGrafica() {
         abrir()
-        regla.onNodeWithTag("lp_funcion").performScrollTo().performTextReplacement("1/(s^2+1)")
-        regla.onNodeWithTag("lp_punto").performScrollTo().performTextReplacement("1")
+        regla.enFormulario("lp_funcion").performScrollTo().performTextReplacement("1/(s^2+1)")
+        regla.enFormulario("lp_punto").performScrollTo().performTextReplacement("1")
         calcular()
-        regla.onNodeWithTag("boton_guardar_lp_0").performScrollTo().performClick()
+        regla.guardarSalida("_lp", 0)
         regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("f1")
         regla.onNodeWithTag("boton_guardar_confirmar").performClick()
         val sesion = ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion
         regla.waitUntil(5_000) { sesion.interprete.valorDe("f1") != null }
         assertEquals(Math.sin(1.0), (sesion.interprete.valorDe("f1") as Valor.Escalar).valor, 1e-10)
         // el ejemplo de Talbot: sin t en una tabla con su gráfica
-        regla.onNodeWithTag("lp_ejemplo").performScrollTo().performClick()
+        regla.enFormulario("lp_ejemplo").performScrollTo().performClick()
         calcular()
-        regla.onNodeWithTag("lp_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("lp_grafica").performScrollTo().assertIsDisplayed()
         assertTrue(existe("tarjeta_resultado_lp"))
         // t ≤ 0 se señala en el campo
-        regla.onNodeWithTag("lp_modo_punto").performScrollTo().performClick()
-        regla.onNodeWithTag("lp_punto").performScrollTo().performTextReplacement("0")
+        regla.enFormulario("lp_modo_punto").performScrollTo().performClick()
+        regla.enFormulario("lp_punto").performScrollTo().performTextReplacement("0")
         calcular()
         assertTrue(texto("lp_error_entrada"), "mayor que 0" in texto("lp_error_entrada"))
     }
@@ -72,19 +72,19 @@ class LaplaceUiTest {
     @Test
     fun elEscalonRetardadoAvisaYLaDirectaDaSuTabla() {
         abrir()
-        regla.onNodeWithTag("lp_funcion").performScrollTo().performTextReplacement("exp(-s)/s")
-        regla.onNodeWithTag("lp_modo_tabla").performScrollTo().performClick()
-        regla.onNodeWithTag("lp_desde").performScrollTo().performTextReplacement("0.25")
-        regla.onNodeWithTag("lp_hasta").performScrollTo().performTextReplacement("3")
-        regla.onNodeWithTag("lp_puntos").performScrollTo().performTextReplacement("12")
+        regla.enFormulario("lp_funcion").performScrollTo().performTextReplacement("exp(-s)/s")
+        regla.enFormulario("lp_modo_tabla").performScrollTo().performClick()
+        regla.enFormulario("lp_desde").performScrollTo().performTextReplacement("0.25")
+        regla.enFormulario("lp_hasta").performScrollTo().performTextReplacement("3")
+        regla.enFormulario("lp_puntos").performScrollTo().performTextReplacement("12")
         calcular()
         regla.onNode(hasText("salto", substring = true) and hasAnyAncestor(hasTestTag("aviso_lp_0")), useUnmergedTree = true).assertExists()
-        regla.onNodeWithTag("lp_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("lp_grafica").performScrollTo().assertIsDisplayed()
         // la directa con su ejemplo
-        regla.onNodeWithTag("lp_op_directa").performScrollTo().performClick()
-        regla.onNodeWithTag("lp_ejemplo").performScrollTo().performClick()
+        regla.enFormulario("lp_op_directa").performScrollTo().performClick()
+        regla.enFormulario("lp_ejemplo").performScrollTo().performClick()
         calcular()
-        regla.onNodeWithTag("lp_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("lp_grafica").performScrollTo().assertIsDisplayed()
         assertTrue(existe("tarjeta_resultado_lp"))
     }
 }

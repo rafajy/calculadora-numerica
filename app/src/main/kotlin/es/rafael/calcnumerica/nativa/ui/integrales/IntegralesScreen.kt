@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.integrales
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.BotonAbrirEn
 import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
 import es.rafael.calcnumerica.nativa.sesion.Apertura
@@ -79,6 +84,7 @@ import kotlinx.coroutines.withContext
 fun IntegralesScreen(onVolver: () -> Unit, viewModel: IntegralesViewModel = viewModelConSesion { IntegralesViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.INTEGRALES, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     LaunchedEffect(Unit) { viewModel.recibirApertura() } // fase 28G: lo que otro módulo dejó con «Abrir en…»
     val resolver = LocalContext.current.contentResolver
     val ambito = rememberCoroutineScope()
@@ -154,16 +160,13 @@ fun IntegralesContenido(
     val tolerancias = ParametroId.TOLERANCIA_RELATIVA in usa
     val esRegla = e.metodo in REGLAS_INTEGRACION
     val simple = esRegla && e.reglaSimple
-    Scaffold(
-        modifier = modifier.testTag("pantalla_integrales"),
-        topBar = {
-            CabeceraModulo(stringResource(R.string.ig_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
-        },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    PantallaModulo(
+        titulo = stringResource(R.string.ig_titulo), etiquetaPantalla = "pantalla_integrales", prefijo = "ig", textoCalcular = stringResource(R.string.ig_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.funcion, "[${e.a}, ${e.b}]", stringResource(e.metodo.nombreRes())), claveResultado = (estado.salida as? SalidaInteg.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "ig_ejemplo") { onEjemplo() }),
+        formulario = {
             // 1 · el problema: qué se integra y dónde
             TituloParte(ParteFormulario.PROBLEMA)
             val etiquetaFuncion = when (e.metodo) {
@@ -255,18 +258,13 @@ fun IntegralesContenido(
                 campo(R.string.ig_max_sub, e.maxSubdivisiones, "ig_max_sub", CampoInteg.MAX_SUB, habilitado = ParametroId.MAX_SUBDIVISIONES in usa, motivoNo = R.string.ig_no_max_sub) { onEntrada(e.copy(maxSubdivisiones = it)) }
                 campo(R.string.ig_niveles, e.niveles, "ig_niveles", CampoInteg.NIVELES, habilitado = ParametroId.NIVELES_RICHARDSON in usa, motivoNo = R.string.ig_no_niveles) { onEntrada(e.copy(niveles = it)) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("ig_calcular")) { Text(stringResource(R.string.ig_calcular), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("ig_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ig_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ig_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             errorArchivo?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ig_error_archivo")) }
             (estado.salida as? SalidaInteg.Terminada)?.let { Resultados(it, guardar, onExportarCsv) }
-        }
-    }
+
+        },
+    )
 }
 
 private fun ayudaDe(m: MetodoId): Int = when (m) {
@@ -310,28 +308,25 @@ private fun textoDelError(e: SalidaInteg.ErrorEntrada): String {
 @Composable
 private fun Resultados(s: SalidaInteg.Terminada, guardar: AccionGuardar?, onExportarCsv: (() -> Unit)?) {
     val informe = DatosInforme(R.string.mod_integrales, s.entrada?.paraInforme(textosRecursos()).orEmpty(), s.graficos.map { it.titulo to it.escena })
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ig", guardar = guardar, informe = informe)
-    // fase 28G: el integrando a Gráficos o a Raíces, con [a, b] si los dos son finitos
-    s.entrada?.takeIf { it.funcion.isNotBlank() }?.let { en ->
-        val finito = ParametroId.INTERVALO in en.metodo.parametros && InterpreteInteg.limiteInfinito(en.a) == null && InterpreteInteg.limiteInfinito(en.b) == null
-        BotonAbrirEn(
-            Apertura.Funcion(en.funcion, en.a.takeIf { finito && it.isNotBlank() }, en.b.takeIf { finito && it.isNotBlank() }),
-            listOf(DestinoApertura.GRAFICOS, DestinoApertura.RAICES), sufijo = "_ig",
-        )
-    }
-    if (onExportarCsv != null && s.metodo == MetodoId.INTEG_ACUMULADA && s.resultado is Resultado.Exito) {
-        OutlinedButton(onClick = onExportarCsv, modifier = Modifier.fillMaxWidth().testTag("ig_exportar_csv")) { Text(stringResource(R.string.ig_exportar_csv)) }
-    }
-    s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
-        val enteros = traza.columnas.firstOrNull().let { it == "n" || it == "k" || it == "subdivisión" || it == "nivel" || it == "subintervalos" || it == "muestras" }
-        val porTramos = traza.columnas.size == 5 && traza.columnas[0] == "a" && traza.columnas[4] == "evaluaciones" // los tramos de los puntos especiales
-        SeccionResultado(stringResource(if (porTramos) R.string.ig_tabla_tramos else tituloTabla(s.metodo))) {
-            TablaTraza(traza, primeraEntera = enteros, maxFilas = 60)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ig", guardar = guardar, informe = informe, graficas = s.graficos.map { g -> GraficaResultado(stringResource(g.titulo), g.etiqueta) { alto -> LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta), alto = alto) } }, hayDetalles = true, acciones = {
+            // fase 28G: el integrando a Gráficos o a Raíces, con [a, b] si los dos son finitos
+            s.entrada?.takeIf { it.funcion.isNotBlank() }?.let { en ->
+                val finito = ParametroId.INTERVALO in en.metodo.parametros && InterpreteInteg.limiteInfinito(en.a) == null && InterpreteInteg.limiteInfinito(en.b) == null
+                BotonAbrirEn(
+                    Apertura.Funcion(en.funcion, en.a.takeIf { finito && it.isNotBlank() }, en.b.takeIf { finito && it.isNotBlank() }),
+                    listOf(DestinoApertura.GRAFICOS, DestinoApertura.RAICES), sufijo = "_ig", compacto = true,
+                )
+            }
+        }) {
+        if (onExportarCsv != null && s.metodo == MetodoId.INTEG_ACUMULADA && s.resultado is Resultado.Exito) {
+            OutlinedButton(onClick = onExportarCsv, modifier = Modifier.fillMaxWidth().testTag("ig_exportar_csv")) { Text(stringResource(R.string.ig_exportar_csv)) }
         }
-    }
-    for (g in s.graficos) {
-        SeccionResultado(stringResource(g.titulo)) {
-            LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
+        s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
+            val enteros = traza.columnas.firstOrNull().let { it == "n" || it == "k" || it == "subdivisión" || it == "nivel" || it == "subintervalos" || it == "muestras" }
+            val porTramos = traza.columnas.size == 5 && traza.columnas[0] == "a" && traza.columnas[4] == "evaluaciones" // los tramos de los puntos especiales
+            SeccionResultado(stringResource(if (porTramos) R.string.ig_tabla_tramos else tituloTabla(s.metodo))) {
+                TablaTraza(traza, primeraEntera = enteros, maxFilas = 60)
+            }
         }
     }
 }

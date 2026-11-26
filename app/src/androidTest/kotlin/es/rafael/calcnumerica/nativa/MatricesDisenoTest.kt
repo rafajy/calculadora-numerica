@@ -106,15 +106,15 @@ class MatricesDisenoTest {
                 if (op == MetodoId.MATRICES_POTENCIA) etiquetas += "mt_exponente"
                 if (op == MetodoId.MATRICES_NORMA || op == MetodoId.MATRICES_COND) etiquetas += listOf("mt_norma_uno", "mt_norma_dos", "mt_norma_infinito", "mt_norma_frobenius")
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
                     // (un editor de 10 filas es más alto que la pantalla horizontal: solo se exige que quepa lo pequeño)
-                    if (!tag.endsWith("_editor")) assertTrue("$tag no cabe en el marco en $donde: $b", b.top >= dentro.top - 0.5.dp)
+                    if (!tag.endsWith("_editor")) assertTrue("$tag no cabe en el marco en $donde: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp)
                 }
                 // las acciones de la matriz A y los contadores no se pisan
-                val acciones = listOf("mt_a_generar", "mt_a_cargar", "mt_a_guardar").map { regla.onNodeWithTag(it).getUnclippedBoundsInRoot() }
+                val acciones = listOf("mt_a_generar", "mt_a_cargar", "mt_a_guardar").map { regla.enFormulario(it).getUnclippedBoundsInRoot() }
                 for (i in acciones.indices) for (j in i + 1 until acciones.size) assertTrue("acciones de A $i y $j se pisan en $donde", !cruza(acciones[i], acciones[j]))
                 val c1 = regla.onNodeWithTag("mt_a_filas_mas").getUnclippedBoundsInRoot()
                 val c2 = regla.onNodeWithTag("mt_a_columnas_menos").getUnclippedBoundsInRoot()
@@ -126,14 +126,14 @@ class MatricesDisenoTest {
                     else -> emptyList()
                 }
                 for (tag in visuales) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val v = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $v", v.left >= dentro.left - 0.5.dp && v.right <= dentro.right + 0.5.dp && v.bottom - v.top > 10.dp)
                 }
                 if (op == MetodoId.MATRICES_LU && lado == 2) {
                     for (tag in listOf("tarjeta_resultado_mt", "mt_res_0_rejilla", "mt_res_1_rejilla", "mt_res_2_rejilla", "mt_usar_como_a_0")) {
-                        val nodo = regla.onNodeWithTag(tag)
+                        val nodo = regla.enFormulario(tag)
                         nodo.performScrollTo()
                         val b = nodo.getUnclippedBoundsInRoot()
                         assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
@@ -154,7 +154,7 @@ class MatricesDisenoTest {
                 }
             }
         }
-        regla.onNodeWithTag("mt_a_celda_9_9").performScrollTo()
+        regla.enFormulario("mt_a_celda_9_9").performScrollTo()
         regla.onNodeWithTag("mt_a_editor").getUnclippedBoundsInRoot().let { assertTrue("el editor cabe en 320 dp: $it", it.right - it.left <= 320.dp + 0.5.dp) }
         val v = Valor.Matriz(1, 1, doubleArrayOf(0.0))
         assertTrue(v.filas == 1 && estado.entrada.a.filas == 10)

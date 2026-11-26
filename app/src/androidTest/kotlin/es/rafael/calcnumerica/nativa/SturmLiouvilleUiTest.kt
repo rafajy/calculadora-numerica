@@ -35,12 +35,12 @@ class SturmLiouvilleUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_sturm_liouville").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_sturm_liouville").assertIsDisplayed()
-        regla.onNodeWithTag("sl_calcular").performScrollTo().performClick()
+        regla.enFormulario("sl_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("esp_tabla") || existe("sl_error_entrada") }
         regla.onNodeWithTag("esp_fila_1").performScrollTo()
         // λ₁ = π² − O(h²) con N = 200: 9,8694…; λ₂ = 4π² ≈ 39,47…
         assertTrue(regla.onAllNodesWithText("9,869", substring = true).fetchSemanticsNodes().isNotEmpty())
         assertTrue(regla.onAllNodesWithText("39,47", substring = true).fetchSemanticsNodes().isNotEmpty())
-        regla.onNodeWithTag("sl_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("sl_grafica").performScrollTo().assertIsDisplayed()
     }
 }

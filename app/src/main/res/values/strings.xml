@@ -5023,7 +5023,9 @@
     <string name="res_grafica_n">%1$d de %2$d</string>
     <!-- fase 29A: armazón de los módulos -->
     <string name="pm_ayuda">Ayuda de esta pantalla</string>
-    <string name="pm_prueba_con">Ejemplos para probar:</string>
+    <string name="pm_ejemplos_n">Ejemplos para probar (%1$d)</string>
+    <string name="pm_probar_ejemplo">Probar con un ejemplo</string>
+    <string name="pm_un_ejemplo">Probar un ejemplo: %1$s</string>
     <string name="pm_datos">Datos del cálculo</string>
     <string name="pm_editar">Cambiar los datos</string>
     <!-- fase 29A: Raíces -->
@@ -5058,4 +5060,37 @@
     <string name="res_veredicto_con_avisos">✓ Correcto, con avisos</string>
     <string name="res_veredicto_dudoso">⚠ Sin confirmar</string>
     <string name="res_veredicto_fallo">✗ Sin resultado</string>
+    <!-- Fase 29B: catálogo por campos, recientes, favoritos -->
+    <string name="campo_numeros">Números y aritmética</string>
+    <string name="campo_discreta">Matemática discreta</string>
+    <string name="campo_algebra">Álgebra</string>
+    <string name="campo_algebra_lineal">Álgebra lineal</string>
+    <string name="campo_calculo">Cálculo de una variable</string>
+    <string name="campo_no_lineales">Ecuaciones no lineales y optimización</string>
+    <string name="campo_varias_variables">Cálculo de varias variables y complejo</string>
+    <string name="campo_aproximacion">Aproximación y análisis de señales</string>
+    <string name="campo_edo">Ecuaciones diferenciales ordinarias</string>
+    <string name="campo_edp">EDP y ecuaciones integrales</string>
+    <string name="campo_dinamicos">Sistemas dinámicos y caos</string>
+    <string name="campo_estadistica">Estadística, riesgo y finanzas</string>
+    <string name="campo_visualizacion">Visualización</string>
+    <string name="campo_mecanica">Mecánica clásica</string>
+    <string name="campo_electromagnetismo">Electromagnetismo y circuitos</string>
+    <string name="campo_cuantica">Física cuántica</string>
+    <string name="campo_quimica">Química e ingeniería de procesos</string>
+    <string name="campo_poblaciones">Poblaciones, ecología y epidemias</string>
+    <string name="campo_neurociencia">Neurociencia y biología celular</string>
+    <string name="campo_herramientas">Herramientas de trabajo</string>
+    <string name="campo_docencia">Docencia</string>
+    <string name="cat_ordenar">Ordenar</string>
+    <string name="cat_por_nivel">Por nivel</string>
+    <string name="cat_por_campo">Por campo</string>
+    <string name="cat_nota_campo">Por campo se ven todos los módulos, con todo lo de nivel Avanzado. El nivel del proyecto (%1$s) no cambia: vuelve al elegir «Por nivel».</string>
+    <string name="cat_favoritos">★ Favoritos</string>
+    <string name="cat_recientes">Recientes</string>
+    <string name="cat_marcar_favorito">Marcar %1$s como favorito</string>
+    <string name="cat_quitar_favorito">Quitar %1$s de favoritos</string>
+    <string name="cat_campo_n">%1$s (%2$d)</string>
+    <string name="cat_favorito_largo">Mantén pulsado un módulo para marcarlo como favorito.</string>
+    <string name="aj_orden_catalogo">Ordenar el catálogo</string>
 </resources>

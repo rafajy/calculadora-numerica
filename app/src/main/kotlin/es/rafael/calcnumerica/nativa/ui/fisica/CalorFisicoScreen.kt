@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.fisica
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -128,11 +133,13 @@ fun CalorFisicoContenido(
             }
         }
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_calor_fisico"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_calor_fisico), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_calor_fisico), etiquetaPantalla = "pantalla_calor_fisico", prefijo = "ca", textoCalcular = stringResource(R.string.ca_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe("L = ${e.l}", e.inicial, e.fuente), claveResultado = (estado.salida as? SalidaCalor.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploCalor.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ca_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.ca_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ca_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
             Text(stringResource(R.string.ca_forma), style = MaterialTheme.typography.bodyMedium)
@@ -167,17 +174,12 @@ fun CalorFisicoContenido(
                 campo(R.string.ca_nx, e.nx, "ca_nx", CampoCalor.NX, Modifier.weight(1f)) { onEntrada(e.copy(nx = it)) }
                 campo(R.string.ca_nt, e.nt, "ca_nt", CampoCalor.NT, Modifier.weight(1f)) { onEntrada(e.copy(nt = it)) }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("ca_calcular")) { Text(stringResource(R.string.ca_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ca_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ca_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploCalor.entries.size) {
-                for (ej in EjemploCalor.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ca_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaCalor.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -208,43 +210,58 @@ private fun Resultados(s: SalidaCalor.Terminada, guardar: AccionGuardar?) {
     val v = (s.resultado as? Resultado.Exito)?.valor as? SolucionCalorFisico
     val graficas = listOfNotNull(p?.energia?.let { R.string.ca_grafica_energia to it }, p?.flujos?.let { R.string.ca_grafica_flujos to it }, p?.flujoFinal?.let { R.string.ca_grafica_flujo_final to it })
     val informe = DatosInforme(R.string.mod_calor_fisico, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficas)
-    if (v != null && p != null) {
-        val u = stringResource(if (v.kelvin) R.string.ca_unidad_k else R.string.ca_unidad_c)
-        Text(stringResource(R.string.ca_resumen, fmt(v.alfa, 4), fmt(v.numeroR, 4), v.pasos), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ca_resumen"))
-        val k = v.tiempos.size - 1
-        Text(
-            stringResource(R.string.ca_balance, fmt(v.energia[k]), fmt(v.calorEntrado[k]), fmt(v.residuoBalance, 2)),
-            style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ca_balance"),
-        )
-        Text(stringResource(R.string.ca_media_final, fmt(v.medias[k]), u), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ca_media_final"))
-        SeccionResultado(stringResource(R.string.ca_grafica_perfil)) {
-            var indice by remember(v) { mutableIntStateOf(v.perfiles.size - 1) }
-            val escena = remember(v, indice) { GraficosCalor.perfil(v, indice, p.ventana) }
-            Text(stringResource(R.string.ca_instante, corto(v.tiempos[indice])), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ca_instante"))
-            LinePlot(escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ca_grafica_perfil)), Modifier.testTag("ca_grafica_perfil"))
-            Reproductor(v.perfiles.size, indice, { indice = it }, "ca", clave = v)
+    val graficasAntes = buildList {                    if (v != null && p != null) {
+                        add(GraficaResultado(stringResource(R.string.ca_grafica_perfil), "ca_grafica_perfil") { alto ->
+                 Column {
+                            var indice by remember(v) { mutableIntStateOf(v.perfiles.size - 1) }
+                            val escena = remember(v, indice) { GraficosCalor.perfil(v, indice, p.ventana) }
+                            Text(stringResource(R.string.ca_instante, corto(v.tiempos[indice])), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ca_instante"))
+                            LinePlot(escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ca_grafica_perfil)), Modifier.testTag("ca_grafica_perfil"), alto = alto)
+                            Reproductor(v.perfiles.size, indice, { indice = it }, "ca", clave = v)
+                        }
+                })
+                        p.energia?.let { esc ->
+
+                            add(GraficaResultado(stringResource(R.string.ca_grafica_energia), "ca_grafica_energia") { alto ->
+                 Column {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(stringResource(R.string.ca_leyenda_energia), color = Color(Graficos2D.color(0)), fontSize = 13.sp)
+                                    Text(stringResource(R.string.ca_leyenda_calor), color = Color(Graficos2D.color(3)), fontSize = 13.sp)
+                                }
+                                LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ca_grafica_energia)), Modifier.testTag("ca_grafica_energia"), alto = alto)
+                            }
+                })
         }
-        p.energia?.let { esc ->
-            SeccionResultado(stringResource(R.string.ca_grafica_energia)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.ca_leyenda_energia), color = Color(Graficos2D.color(0)), fontSize = 13.sp)
-                    Text(stringResource(R.string.ca_leyenda_calor), color = Color(Graficos2D.color(3)), fontSize = 13.sp)
-                }
-                LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ca_grafica_energia)), Modifier.testTag("ca_grafica_energia"))
-            }
+                        p.flujos?.let { esc ->
+
+                            add(GraficaResultado(stringResource(R.string.ca_grafica_flujos), "ca_grafica_flujos") { alto ->
+                 Column {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(stringResource(R.string.ca_leyenda_izquierda), color = Color(Graficos2D.color(0)), fontSize = 13.sp)
+                                    Text(stringResource(R.string.ca_leyenda_derecha), color = Color(Graficos2D.color(2)), fontSize = 13.sp)
+                                }
+                                LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ca_grafica_flujos)), Modifier.testTag("ca_grafica_flujos"), alto = alto)
+                            }
+                })
         }
-        p.flujos?.let { esc ->
-            SeccionResultado(stringResource(R.string.ca_grafica_flujos)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.ca_leyenda_izquierda), color = Color(Graficos2D.color(0)), fontSize = 13.sp)
-                    Text(stringResource(R.string.ca_leyenda_derecha), color = Color(Graficos2D.color(2)), fontSize = 13.sp)
-                }
-                LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ca_grafica_flujos)), Modifier.testTag("ca_grafica_flujos"))
-            }
-        }
-        SeccionResultado(stringResource(R.string.ca_grafica_flujo_final)) {
-            LinePlot(p.flujoFinal, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ca_grafica_flujo_final)), Modifier.testTag("ca_grafica_flujo_final"))
+                        add(GraficaResultado(stringResource(R.string.ca_grafica_flujo_final), "ca_grafica_flujo_final") { alto ->
+                 Column {
+                            LinePlot(p.flujoFinal, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ca_grafica_flujo_final)), Modifier.testTag("ca_grafica_flujo_final"), alto = alto)
+                        }
+                })
         }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ca", guardar = guardar, informe = informe)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ca", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
+        if (v != null && p != null) {
+            val u = stringResource(if (v.kelvin) R.string.ca_unidad_k else R.string.ca_unidad_c)
+            Text(stringResource(R.string.ca_resumen, fmt(v.alfa, 4), fmt(v.numeroR, 4), v.pasos), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ca_resumen"))
+            val k = v.tiempos.size - 1
+            Text(
+                stringResource(R.string.ca_balance, fmt(v.energia[k]), fmt(v.calorEntrado[k]), fmt(v.residuoBalance, 2)),
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ca_balance"),
+            )
+            Text(stringResource(R.string.ca_media_final, fmt(v.medias[k]), u), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ca_media_final"))
+
+        }
+    }
 }

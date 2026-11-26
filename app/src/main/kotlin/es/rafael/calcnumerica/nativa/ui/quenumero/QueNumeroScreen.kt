@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.quenumero
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,6 +66,8 @@ fun QueNumeroContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29C: el armazón lo pide; este cálculo no se cancela. */
+    onCancelar: () -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaQueNumero.ErrorEntrada
@@ -72,11 +79,13 @@ fun QueNumeroContenido(
             ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_que_numero"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_que_numero), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_que_numero), etiquetaPantalla = "pantalla_que_numero", prefijo = "qn", textoCalcular = stringResource(R.string.qn_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.numero, e.cifras), claveResultado = (estado.salida as? SalidaQueNumero.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploQueNumero.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "qn_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.qn_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("qn_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -84,13 +93,12 @@ fun QueNumeroContenido(
                 campo(CampoQueNumero.CIFRAS, e.cifras, "qn_cifras", Modifier.weight(1f), R.string.qn_cifras_ayuda) { onEntrada(e.copy(cifras = it)) }
             }
             EnlaceFicha(MetodoId.RECONOCER_CONSTANTE)
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("qn_calcular")) { Text(stringResource(R.string.qn_calcular), maxLines = 1) }
-            SeccionEjemplos(EjemploQueNumero.entries.size) {
-                for (ej in EjemploQueNumero.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("qn_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaQueNumero.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -123,5 +131,5 @@ private fun Resultados(s: SalidaQueNumero.Terminada, guardar: AccionGuardar?) {
             }
         }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_qn", guardar = guardar, informe = informe)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_qn", guardar = guardar, informe = informe)
 }

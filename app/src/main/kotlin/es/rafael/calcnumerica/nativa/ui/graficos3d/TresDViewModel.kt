@@ -179,6 +179,11 @@ class TresDViewModel(private val sesion: SesionCalculo = SesionCalculo()) : View
 
     fun cambiar(entrada: EntradaTresD) = _estado.update { it.copy(entrada = entrada) }
 
+    /** Fase 29B: el método elegido en la búsqueda (una sola vez, al abrir el módulo). */
+    fun recibirMetodo() {
+        sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.GRAFICOS_3D)?.let { m -> TipoTresD.entries.firstOrNull { it.metodo == m }?.let { t -> cambiar(_estado.value.entrada.copy(tipo = t)) } }
+    }
+
     fun ejemplo(ej: EjemploTresD) {
         val e = _estado.value.entrada
         cambiar(when (ej.tipo) {

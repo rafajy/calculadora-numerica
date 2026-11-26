@@ -426,6 +426,11 @@ class InterpolacionViewModel(private val sesion: SesionCalculo = SesionCalculo()
 
     fun cambiar(entrada: EntradaInterp) = _estado.update { it.copy(entrada = entrada) }
 
+    /** Fase 29B: el método elegido en la búsqueda (una sola vez, al abrir el módulo). */
+    fun recibirMetodo() {
+        sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.INTERPOLACION)?.let { m -> cambiar(_estado.value.entrada.copy(metodo = m)) }
+    }
+
     /** Un ejemplo del método elegido (los datos escritos a mano). */
     fun ejemplo() {
         val e = _estado.value.entrada

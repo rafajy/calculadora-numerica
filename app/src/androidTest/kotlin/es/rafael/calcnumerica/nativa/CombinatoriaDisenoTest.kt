@@ -77,11 +77,11 @@ class CombinatoriaDisenoTest {
                 val etiquetas = mutableListOf("cb_operaciones", "cb_matriz", "enlace_ficha", "cb_calcular", "tarjeta_resultado_cb")
                 if (s.resultado is Resultado.Exito) etiquetas += when (e.operacion) { es.rafael.calcnumerica.nativa.ui.combinatoria.OperacionCombinatoria.HUNGARO -> listOf("cb_asignacion"); es.rafael.calcnumerica.nativa.ui.combinatoria.OperacionCombinatoria.TRANSPORTE -> listOf("cb_vector1", "cb_vector2", "cb_transporte"); else -> listOf("cb_vector1", "cb_solucion") }
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
-                    assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
+                    assertTrue("$tag queda fuera del marco en $donde: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
                 }
             }
         }

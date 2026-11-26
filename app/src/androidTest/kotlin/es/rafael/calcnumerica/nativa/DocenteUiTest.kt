@@ -49,7 +49,7 @@ class DocenteUiTest {
         regla.onNodeWithTag("doc_paso_texto").assertTextContains("el encierro va de a = 2 a b = 3", substring = true)
         regla.onNodeWithTag("doc_paso_ultimo").performClick()
         regla.onNodeWithTag("doc_ver_tabla").performScrollTo().performClick()
-        regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("rz_tabla_traza").performScrollTo().assertIsDisplayed()
         // el informe PDF también está
         regla.onNodeWithTag("boton_pdf_doc").performScrollTo().assertIsDisplayed()
         // «Volver» cierra la ficha y vuelve a la lista (con la búsqueda)

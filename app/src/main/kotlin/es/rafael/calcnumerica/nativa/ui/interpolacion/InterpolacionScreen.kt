@@ -1,5 +1,11 @@
 package es.rafael.calcnumerica.nativa.ui.interpolacion
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.BotonAbrirEn
 import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
 import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
@@ -94,6 +100,7 @@ class AccionesInterp(
 fun InterpolacionScreen(onVolver: () -> Unit, viewModel: InterpolacionViewModel = viewModelConSesion { InterpolacionViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.INTERPOLACION, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     val contexto = LocalContext.current
     val resolver = contexto.contentResolver
     val ambito = rememberCoroutineScope()
@@ -161,16 +168,13 @@ fun InterpolacionContenido(
             ayuda = ayuda?.let { stringResource(it) }, lineas = lineas, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_interpolacion"),
-        topBar = {
-            CabeceraModulo(stringResource(R.string.ip_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
-        },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    PantallaModulo(
+        titulo = stringResource(R.string.ip_titulo), etiquetaPantalla = "pantalla_interpolacion", prefijo = "ip", textoCalcular = stringResource(R.string.ip_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.puntos.lineSequence().take(3).joinToString("; "), e.modelo, stringResource(e.metodo.nombreRes())), claveResultado = (estado.salida as? SalidaInterp.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "ip_ejemplo") { onEjemplo() }),
+        formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(selected = e.fuente == FuenteDatos.MANUAL, onClick = { onEntrada(e.copy(fuente = FuenteDatos.MANUAL)) }, label = { Text(stringResource(R.string.ip_fuente_manual), fontSize = 12.sp) }, modifier = Modifier.testTag("ip_fuente_manual"))
@@ -249,17 +253,12 @@ fun InterpolacionContenido(
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("ip_calcular")) { Text(stringResource(R.string.ip_calcular), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("ip_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ip_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ip_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaInterp.Terminada)?.let { Resultados(it, guardar, acciones) }
-        }
-    }
+
+        },
+    )
 }
 
 private fun ayudaDe(m: MetodoId): Int = when (m) {
@@ -293,89 +292,101 @@ private fun Resultados(s: SalidaInterp.Terminada, guardar: AccionGuardar?, accio
     val tituloGrafica = when { pr?.esSuavizado == true -> R.string.ip_grafica_suavizado; pr?.parametros.isNullOrEmpty() -> R.string.ip_grafica; else -> R.string.ip_grafica_ajuste }
     val graficos = listOfNotNull(pr?.escena?.let { tituloGrafica to it }, pr?.escenaResiduos?.let { R.string.ip_grafica_residuos to it })
     val informe = DatosInforme(R.string.mod_interpolacion, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficos, pr?.formula.orEmpty())
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ip", guardar = guardar, resumirVectores = true, informe = informe)
-    val p = s.presentacion ?: return
+    // sin presentación (un fallo), solo la tarjeta: el error y la mejor aproximación
+    val p = s.presentacion ?: run {
+        ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ip", guardar = guardar, resumirVectores = true, informe = informe)
+        return
+    }
     var guardandoFuncion by remember { mutableStateOf(false) }
     var copiado by remember(s) { mutableStateOf(false) }
-    if (p.parametros.isNotEmpty()) {
-        SeccionResultado(stringResource(R.string.ip_parametros_ajustados)) {
-            Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("ip_parametros_ajustados")) {
-                for (linea in p.parametros) Text(linea.conIndices(), style = EstiloNumerico.copy(fontSize = 13.sp))
-            }
-            p.estadisticos?.let { Text(it.conIndices(), style = EstiloNumerico.copy(fontSize = 13.sp), modifier = Modifier.testTag("ip_estadisticos")) }
-        }
+        val graficasDetalles = buildList {
+                p.escena?.let {
+                    add(GraficaResultado(stringResource(tituloGrafica), "ip_grafica") { alto ->
+         Column {
+                        LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(tituloGrafica)), Modifier.testTag("ip_grafica"), alto = alto)
+                    }
+        })
+                }
+                p.escenaResiduos?.let {
+                    add(GraficaResultado(stringResource(R.string.ip_grafica_residuos), "ip_grafica_residuos") { alto ->
+         Column {
+                        LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ip_grafica_residuos)), Modifier.testTag("ip_grafica_residuos"), alto = alto)
+                    }
+        })
+                }
     }
-    if (p.esSuavizado) {
-        p.estadisticos?.let { est ->
-            SeccionResultado(stringResource(R.string.ip_estadisticos_suavizado)) {
-                Text(est.conIndices(), style = EstiloNumerico.copy(fontSize = 13.sp), modifier = Modifier.testTag("ip_estadisticos"))
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ip", guardar = guardar, resumirVectores = true, informe = informe, hayDetalles = true, acciones = {
+            if (p.esSuavizado) {
+                p.estadisticos?.let { est ->
+                    SeccionResultado(stringResource(R.string.ip_estadisticos_suavizado)) {
+                        Text(est.conIndices(), style = EstiloNumerico.copy(fontSize = 13.sp), modifier = Modifier.testTag("ip_estadisticos"))
+                        if (acciones != null) {
+                            Button(onClick = { guardandoFuncion = true }, enabled = p.funcionSpline != null, modifier = Modifier.fillMaxWidth().testTag("ip_guardar_funcion")) { Text(stringResource(R.string.ip_guardar_funcion), maxLines = 2, fontSize = 13.sp) }
+                            Text(stringResource(R.string.ip_suavizado_como_funcion), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (guardandoFuncion) {
+                                DialogoGuardarVariable(sugerencia = remember { acciones.nombreFuncion(true) }, onGuardar = acciones.onGuardarFuncion, onCerrar = { guardandoFuncion = false })
+                            }
+                        }
+                    }
+                }
+            } else SeccionResultado(stringResource(if (p.esSpline) R.string.ip_formula_tramos else R.string.ip_formula)) {
+                Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("ip_formula")) {
+                    for (linea in p.formula) Text(linea.conIndices(), style = EstiloNumerico.copy(fontSize = 13.sp))
+                }
                 if (acciones != null) {
-                    Button(onClick = { guardandoFuncion = true }, enabled = p.funcionSpline != null, modifier = Modifier.fillMaxWidth().testTag("ip_guardar_funcion")) { Text(stringResource(R.string.ip_guardar_funcion), maxLines = 2, fontSize = 13.sp) }
-                    Text(stringResource(R.string.ip_suavizado_como_funcion), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { p.copia?.let { acciones.onCopiar(it); copiado = true } },
+                            enabled = p.copia != null,
+                            modifier = Modifier.weight(1f).testTag("ip_copiar"),
+                        ) { Text(stringResource(R.string.ip_copiar), maxLines = 2, fontSize = 13.sp) }
+                        Button(
+                            onClick = { guardandoFuncion = true },
+                            enabled = p.esSpline || p.expresion != null,
+                            modifier = Modifier.weight(1f).testTag("ip_guardar_funcion"),
+                        ) { Text(stringResource(R.string.ip_guardar_funcion), maxLines = 2, fontSize = 13.sp) }
+                    }
+                    // fase 28G: la función interpolada (o el spline) a Integrales, Raíces o Gráficos, sin guardarla antes
+                    BotonAbrirEn(p.apertura, listOf(DestinoApertura.INTEGRALES, DestinoApertura.RAICES, DestinoApertura.GRAFICOS), stringResource(R.string.abrir_en_sin_funcion), "_ip", compacto = true)
+                    if (copiado) Text(stringResource(R.string.ip_copiado), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ip_copiado"))
+                    if (p.copia == null) Text(stringResource(R.string.ip_sin_copia), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    when {
+                        p.esSpline -> Text(stringResource(R.string.ip_spline_como_funcion), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        p.expresion == null -> p.motivoSinExpresion?.let { Text(it.replaceFirstChar { c -> c.uppercase() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ip_sin_expresion")) }
+                    }
                     if (guardandoFuncion) {
-                        DialogoGuardarVariable(sugerencia = remember { acciones.nombreFuncion(true) }, onGuardar = acciones.onGuardarFuncion, onCerrar = { guardandoFuncion = false })
+                        DialogoGuardarVariable(sugerencia = remember { acciones.nombreFuncion(p.esSpline) }, onGuardar = acciones.onGuardarFuncion, onCerrar = { guardandoFuncion = false })
                     }
                 }
             }
-        }
-    } else SeccionResultado(stringResource(if (p.esSpline) R.string.ip_formula_tramos else R.string.ip_formula)) {
-        Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("ip_formula")) {
-            for (linea in p.formula) Text(linea.conIndices(), style = EstiloNumerico.copy(fontSize = 13.sp))
-        }
-        if (acciones != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = { p.copia?.let { acciones.onCopiar(it); copiado = true } },
-                    enabled = p.copia != null,
-                    modifier = Modifier.weight(1f).testTag("ip_copiar"),
-                ) { Text(stringResource(R.string.ip_copiar), maxLines = 2, fontSize = 13.sp) }
-                Button(
-                    onClick = { guardandoFuncion = true },
-                    enabled = p.esSpline || p.expresion != null,
-                    modifier = Modifier.weight(1f).testTag("ip_guardar_funcion"),
-                ) { Text(stringResource(R.string.ip_guardar_funcion), maxLines = 2, fontSize = 13.sp) }
-            }
-            // fase 28G: la función interpolada (o el spline) a Integrales, Raíces o Gráficos, sin guardarla antes
-            BotonAbrirEn(p.apertura, listOf(DestinoApertura.INTEGRALES, DestinoApertura.RAICES, DestinoApertura.GRAFICOS), stringResource(R.string.abrir_en_sin_funcion), "_ip")
-            if (copiado) Text(stringResource(R.string.ip_copiado), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ip_copiado"))
-            if (p.copia == null) Text(stringResource(R.string.ip_sin_copia), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            when {
-                p.esSpline -> Text(stringResource(R.string.ip_spline_como_funcion), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                p.expresion == null -> p.motivoSinExpresion?.let { Text(it.replaceFirstChar { c -> c.uppercase() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ip_sin_expresion")) }
-            }
-            if (guardandoFuncion) {
-                DialogoGuardarVariable(sugerencia = remember { acciones.nombreFuncion(p.esSpline) }, onGuardar = acciones.onGuardarFuncion, onCerrar = { guardandoFuncion = false })
+        }, graficas = graficasDetalles) {
+        if (p.parametros.isNotEmpty()) {
+            SeccionResultado(stringResource(R.string.ip_parametros_ajustados)) {
+                Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("ip_parametros_ajustados")) {
+                    for (linea in p.parametros) Text(linea.conIndices(), style = EstiloNumerico.copy(fontSize = 13.sp))
+                }
+                p.estadisticos?.let { Text(it.conIndices(), style = EstiloNumerico.copy(fontSize = 13.sp), modifier = Modifier.testTag("ip_estadisticos")) }
             }
         }
-    }
-    p.tramos?.let { t ->
-        SeccionResultado(stringResource(R.string.ip_tabla_tramos)) {
-            TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), primeraEntera = false, maxFilas = 60)
+        p.tramos?.let { t ->
+            SeccionResultado(stringResource(R.string.ip_tabla_tramos)) {
+                TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), primeraEntera = false, maxFilas = 60)
+            }
         }
-    }
-    p.tablaCoeficientes?.let { t ->
-        SeccionResultado(stringResource(R.string.ip_tabla_coeficientes)) {
-            TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), Modifier.testTag("ip_tabla_coeficientes"), primeraEntera = true, maxFilas = 60)
+        p.tablaCoeficientes?.let { t ->
+            SeccionResultado(stringResource(R.string.ip_tabla_coeficientes)) {
+                TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), Modifier.testTag("ip_tabla_coeficientes"), primeraEntera = true, maxFilas = 60)
+            }
         }
-    }
-    p.escena?.let {
-        SeccionResultado(stringResource(tituloGrafica)) {
-            LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(tituloGrafica)), Modifier.testTag("ip_grafica"))
+        p.suavizado?.let { t ->
+            SeccionResultado(stringResource(R.string.ip_tabla_suavizado)) {
+                TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), Modifier.testTag("ip_tabla_suavizado"), primeraEntera = false, maxFilas = 60, exportar = "suavizado.csv")
+            }
         }
-    }
-    p.escenaResiduos?.let {
-        SeccionResultado(stringResource(R.string.ip_grafica_residuos)) {
-            LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ip_grafica_residuos)), Modifier.testTag("ip_grafica_residuos"), alto = 160.dp)
-        }
-    }
-    p.suavizado?.let { t ->
-        SeccionResultado(stringResource(R.string.ip_tabla_suavizado)) {
-            TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), Modifier.testTag("ip_tabla_suavizado"), primeraEntera = false, maxFilas = 60, exportar = "suavizado.csv")
-        }
-    }
-    p.residuos?.let { t ->
-        SeccionResultado(stringResource(R.string.ip_tabla_residuos)) {
-            TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), Modifier.testTag("ip_tabla_residuos"), primeraEntera = false, maxFilas = 60)
+        p.residuos?.let { t ->
+            SeccionResultado(stringResource(R.string.ip_tabla_residuos)) {
+                TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), Modifier.testTag("ip_tabla_residuos"), primeraEntera = false, maxFilas = 60)
+            }
         }
     }
 }

@@ -204,6 +204,11 @@ class LaplaceViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vi
 
     fun cambiar(entrada: EntradaLaplace) = _estado.update { it.copy(entrada = entrada) }
 
+    /** Fase 29B: el método elegido en la búsqueda (una sola vez, al abrir el módulo). */
+    fun recibirMetodo() {
+        sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.LAPLACE)?.let { m -> OperacionLaplace.entries.firstOrNull { it.metodo == m }?.let { op -> cambiar(_estado.value.entrada.copy(operacion = op)) } }
+    }
+
     /** Talbot: 1/(s² + 1) → sin t; Stehfest: 1/(s + 1)² → t·e^(−t); directa: e^(−t)·cos 2t → (s + 1)/((s + 1)² + 4). En tabla. */
     fun ejemplo() {
         val e = _estado.value.entrada

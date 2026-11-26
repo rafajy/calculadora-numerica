@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.comaflotante
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -112,14 +115,13 @@ fun ComaFlotanteContenido(
             alCambiar = { onEntrada(e.con(c, it)) },
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_coma_flotante"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_coma_flotante), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso) },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_coma_flotante), etiquetaPantalla = "pantalla_coma_flotante", prefijo = "cf", textoCalcular = stringResource(R.string.cabecera_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.x, e.y, e.f1, e.f2, e.termino), claveResultado = estado.salida.takeIf { it !is SalidaComaFlotante.Nada && it !is SalidaComaFlotante.ErrorEntrada && it !is SalidaComaFlotante.Interrumpido },
+        modifier = modifier, abrirFormulario = error != null,
+        
+        formulario = {
             Text(stringResource(R.string.cf_demos), style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("cf_demos")) {
                 for (d in DemoComaFlotante.entries) {
@@ -150,14 +152,12 @@ fun ComaFlotanteContenido(
                 }
                 OperacionComaFlotante.SUMA -> { campo(CampoComaFlotante.TERMINO); campo(CampoComaFlotante.N) }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("cf_calcular")) { Text(stringResource(R.string.cabecera_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("cf_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("cf_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             Resultado(estado.salida, guardar)
-        }
-    }
+
+        },
+    )
 }
 
 @Composable

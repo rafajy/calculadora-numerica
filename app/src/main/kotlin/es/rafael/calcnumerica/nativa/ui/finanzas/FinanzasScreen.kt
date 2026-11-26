@@ -1,5 +1,9 @@
 package es.rafael.calcnumerica.nativa.ui.finanzas
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -116,11 +120,13 @@ fun FinanzasContenido(
     @Composable
     fun opcion(seleccionada: Boolean, texto: Int, etiqueta: String, alPulsar: () -> Unit) =
         FilterChip(seleccionada, alPulsar, label = { Text(stringResource(texto), maxLines = 1) }, modifier = Modifier.testTag(etiqueta))
-    Scaffold(
-        modifier = modifier.testTag("pantalla_finanzas"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_finanzas), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_finanzas), etiquetaPantalla = "pantalla_finanzas", prefijo = "fi", textoCalcular = stringResource(R.string.cabecera_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.capital, e.tipo, e.anos, e.cuota, e.flujos.take(40), e.tasa), claveResultado = estado.salida.takeIf { it !is SalidaFinanzas.Nada && it !is SalidaFinanzas.ErrorEntrada && it !is SalidaFinanzas.Interrumpido },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "fi_ejemplo") { onEjemplo() }),
+        formulario = {
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("fi_operaciones")) {
                 // las opciones (26P) son de nivel Avanzado; la elegida se sigue viendo
@@ -175,17 +181,12 @@ fun FinanzasContenido(
                 }
                 else -> Unit
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("fi_calcular")) { Text(stringResource(R.string.cabecera_calcular), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("fi_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("fi_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("fi_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             Resultado(estado.salida, guardar)
-        }
-    }
+
+        },
+    )
 }
 
 @Composable

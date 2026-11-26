@@ -84,6 +84,7 @@ internal val METODOS_RAICES: List<MetodoId> =
 fun RaicesScreen(onVolver: () -> Unit, onLaboratorio: (() -> Unit)? = {}, viewModel: RaicesViewModel = viewModelConSesion { RaicesViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.RAICES, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     LaunchedEffect(Unit) { viewModel.recibirApertura() } // fase 28G: lo que otro módulo dejó con «Abrir en…»
     RaicesContenido(
         estado = estado,

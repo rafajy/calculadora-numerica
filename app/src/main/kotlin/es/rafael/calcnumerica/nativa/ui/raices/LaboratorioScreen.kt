@@ -1,5 +1,11 @@
 package es.rafael.calcnumerica.nativa.ui.raices
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
@@ -94,16 +100,13 @@ fun LaboratorioContenido(
             mensajeError = error?.takeIf { it.campo == culpable }?.let { textoDelErrorLab(it) }, etiquetaError = "lab_error_entrada", ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_laboratorio"),
-        topBar = {
-            CabeceraModulo(stringResource(R.string.lab_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
-        },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    PantallaModulo(
+        titulo = stringResource(R.string.lab_titulo), etiquetaPantalla = "pantalla_laboratorio", prefijo = "lab", textoCalcular = stringResource(R.string.lab_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.funcion, "[${e.a}, ${e.b}]", stringResource(e.metodo.nombreRes())), claveResultado = (estado.salida as? SalidaLab.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "lab_ejemplo") { onEjemplo() }),
+        formulario = {
             SelectorModo(e.modo) { onEntrada(e.copy(modo = it)) }
             Text(
                 stringResource(when (e.modo) { ModoLab.COMPARAR -> R.string.lab_ayuda_comparar; ModoLab.REGIONES -> R.string.lab_ayuda_regiones; ModoLab.SENSIBILIDAD -> R.string.lab_ayuda_sensibilidad }),
@@ -147,17 +150,12 @@ fun LaboratorioContenido(
                 }
                 campo(R.string.rz_max_iter, e.maxIter, "lab_max_iter", CampoLab.MAX_ITER) { onEntrada(e.copy(maxIter = it)) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("lab_calcular")) { Text(stringResource(R.string.lab_calcular), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("lab_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("lab_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("lab_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaLab.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -174,25 +172,21 @@ private fun textoDelErrorLab(e: SalidaLab.ErrorEntrada): String {
 @Composable
 private fun Resultados(s: SalidaLab.Terminada, guardar: AccionGuardar?) {
     val informe = DatosInforme(R.string.mod_laboratorios, s.entrada?.paraInforme(textosRecursos()).orEmpty(), s.graficos.map { it.titulo to it.escena })
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_lab", guardar = guardar, informe = informe)
     val valor = (s.resultado as? es.rafael.calcnumerica.core.common.Resultado.Exito<*>)?.valor
-    when (valor) {
-        is ComparacionRaices -> {
-            SeccionResultado(stringResource(R.string.cmp_titulo)) {
-                TablaComparacion(valor.comparacion, ordenes = valor.ordenes)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_lab", guardar = guardar, informe = informe, graficas = s.graficos.map { g -> GraficaResultado(stringResource(g.titulo), g.etiqueta) { alto -> LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta), alto = alto) } }, hayDetalles = true) {
+        when (valor) {
+            is ComparacionRaices -> {
+                SeccionResultado(stringResource(R.string.cmp_titulo)) {
+                    TablaComparacion(valor.comparacion, ordenes = valor.ordenes)
+                }
             }
-        }
-        is RegionesAtraccion -> TablaRegiones(valor)
-        is SensibilidadRaiz -> s.resultado.traza?.let { traza ->
-            SeccionResultado(stringResource(R.string.lab_tabla_sensibilidad)) {
-                TablaTraza(traza, primeraEntera = false)
+            is RegionesAtraccion -> TablaRegiones(valor)
+            is SensibilidadRaiz -> s.resultado.traza?.let { traza ->
+                SeccionResultado(stringResource(R.string.lab_tabla_sensibilidad)) {
+                    TablaTraza(traza, primeraEntera = false)
+                }
             }
-        }
-        else -> Unit
-    }
-    for (g in s.graficos) {
-        SeccionResultado(stringResource(g.titulo)) {
-            LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
+            else -> Unit
         }
     }
 }

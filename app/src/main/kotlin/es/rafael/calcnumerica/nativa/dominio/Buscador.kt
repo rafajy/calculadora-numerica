@@ -9,8 +9,8 @@ enum class TipoHallazgo { MODULO, METODO, FUNCION, MIA, AYUDA }
 
 /** Lo que pasa al elegir un hallazgo. */
 sealed interface AccionHallazgo {
-    /** Abre una pantalla. */
-    data class Abrir(val ruta: String) : AccionHallazgo
+    /** Abre una pantalla; con [metodo] (fase 29B), el módulo lo deja elegido. */
+    data class Abrir(val ruta: String, val metodo: es.rafael.calcnumerica.core.common.MetodoId? = null) : AccionHallazgo
 
     /** Escribe [texto] en el editor de la calculadora. */
     data class Insertar(val texto: String) : AccionHallazgo

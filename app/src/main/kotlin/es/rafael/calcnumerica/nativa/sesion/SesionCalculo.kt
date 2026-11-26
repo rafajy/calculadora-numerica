@@ -168,6 +168,7 @@ class SesionCalculo(
         recientesBase = almacen.cargarRecientes(p.id)
         _cuaderno.value = almacen.cargarCuaderno(p.id)
         cargarProgramas(p.id)
+        cargarCatalogo(p.id)
         siguienteId = (recientesBase.maxOfOrNull { it.id } ?: 0L) + 1
         ultimoGuardado = interprete.contexto.exportarDefiniciones()
         idActivo = p.id
@@ -458,6 +459,55 @@ class SesionCalculo(
         }
         return ResultadoFusion(fusion.definiciones, fusion.renombradas)
     }
+
+    // ---------- catálogo: módulos recientes y favoritos, por proyecto (fase 29B) ----------
+
+    private val _modulosRecientes = MutableStateFlow<List<es.rafael.calcnumerica.nativa.dominio.Modulo>>(emptyList())
+    private val _favoritos = MutableStateFlow<List<es.rafael.calcnumerica.nativa.dominio.Modulo>>(emptyList())
+
+    /** Los últimos módulos abiertos en el proyecto, el más reciente primero. */
+    val modulosRecientes: StateFlow<List<es.rafael.calcnumerica.nativa.dominio.Modulo>> = _modulosRecientes
+
+    /** Los módulos marcados con la estrella en el proyecto, en el orden en que se marcaron. */
+    val favoritos: StateFlow<List<es.rafael.calcnumerica.nativa.dominio.Modulo>> = _favoritos
+
+    private fun claveModulosRecientes(id: Long) = "modulos_recientes_$id"
+    private fun claveFavoritos(id: Long) = "modulos_favoritos_$id"
+
+    /** Con el cerrojo tomado. */
+    private suspend fun cargarCatalogo(id: Long) {
+        val a = almacen.leerAjustes()
+        _modulosRecientes.value = es.rafael.calcnumerica.nativa.dominio.CatalogoPersonal.leer(a[claveModulosRecientes(id)])
+        _favoritos.value = es.rafael.calcnumerica.nativa.dominio.CatalogoPersonal.leer(a[claveFavoritos(id)])
+    }
+
+    /** [modulo] se acaba de abrir: pasa a ser el más reciente del proyecto. */
+    suspend fun registrarModulo(modulo: es.rafael.calcnumerica.nativa.dominio.Modulo) = cerrojo.withLock {
+        val nueva = es.rafael.calcnumerica.nativa.dominio.CatalogoPersonal.anadirReciente(_modulosRecientes.value, modulo)
+        if (nueva != _modulosRecientes.value) {
+            almacen.guardarAjustes(mapOf(claveModulosRecientes(idActivo) to es.rafael.calcnumerica.nativa.dominio.CatalogoPersonal.escribir(nueva)))
+            _modulosRecientes.value = nueva
+        }
+    }
+
+    /** Marca [modulo] como favorito del proyecto, o le quita la marca. */
+    suspend fun alternarFavorito(modulo: es.rafael.calcnumerica.nativa.dominio.Modulo) = cerrojo.withLock {
+        val nueva = es.rafael.calcnumerica.nativa.dominio.CatalogoPersonal.alternarFavorito(_favoritos.value, modulo)
+        almacen.guardarAjustes(mapOf(claveFavoritos(idActivo) to es.rafael.calcnumerica.nativa.dominio.CatalogoPersonal.escribir(nueva)))
+        _favoritos.value = nueva
+    }
+
+    // ---------- abrir un módulo con un método elegido (búsqueda por método, fase 29B) ----------
+
+    private val metodosPedidos = java.util.concurrent.ConcurrentHashMap<es.rafael.calcnumerica.nativa.dominio.Modulo, es.rafael.calcnumerica.core.common.MetodoId>()
+
+    /** Deja [metodo] para que lo elija su módulo al abrirse (sustituye a uno anterior sin recoger). */
+    fun pedirMetodo(metodo: es.rafael.calcnumerica.core.common.MetodoId) {
+        metodosPedidos[es.rafael.calcnumerica.nativa.dominio.Niveles.moduloDe(metodo)] = metodo
+    }
+
+    /** El método pedido para [modulo], una sola vez (`null` si no hay). */
+    fun tomarMetodo(modulo: es.rafael.calcnumerica.nativa.dominio.Modulo): es.rafael.calcnumerica.core.common.MetodoId? = metodosPedidos.remove(modulo)
 
     // ---------- programas (fase 27J) ----------
 

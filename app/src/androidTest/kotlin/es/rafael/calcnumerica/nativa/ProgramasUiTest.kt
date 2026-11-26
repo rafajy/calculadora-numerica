@@ -34,14 +34,14 @@ class ProgramasUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_programas").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_programas").assertIsDisplayed()
-        regla.onNodeWithTag("pg_calcular").performScrollTo().performClick()
+        regla.enFormulario("pg_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { hayTexto("Devuelve 2,094551") }
-        regla.onNodeWithTag("pg_guardado_0").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("pg_guardado_0").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag("pg_ej_armonica").performScrollTo().performClick()
-        regla.onNodeWithTag("pg_calcular").performScrollTo().performClick()
+        regla.enFormulario("pg_ej_armonica").performScrollTo().performClick()
+        regla.enFormulario("pg_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { hayTexto("Devuelve 2,28333") }
-        regla.onNodeWithTag("pg_traza").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("pg_traza").performScrollTo().assertIsDisplayed()
         // el programa guardado se llama desde la calculadora
         val r = sesion.interprete.ejecutar("biseccion(2, 3, 1e-10)")
         assertTrue(r is es.rafael.calcnumerica.core.common.Resultado.Exito)

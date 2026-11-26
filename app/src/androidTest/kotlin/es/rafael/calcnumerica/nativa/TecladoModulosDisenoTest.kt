@@ -98,7 +98,7 @@ class TecladoModulosDisenoTest {
             val pantalla = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
             val teclado = regla.onNodeWithTag("teclado_app").getUnclippedBoundsInRoot()
             assertTrue("el teclado se sale de la pantalla: $donde: $teclado", dentro(teclado, pantalla))
-            val f = regla.onNodeWithTag(campo).getUnclippedBoundsInRoot()
+            val f = regla.enFormulario(campo).getUnclippedBoundsInRoot()
             assertTrue("el campo no se ve: $donde: $f", dentro(f, pantalla))
             if (w > h) {
                 assertTrue("en horizontal el teclado no está a la derecha: $donde", teclado.left >= marco.left + w.dp / 2 - 1.dp)

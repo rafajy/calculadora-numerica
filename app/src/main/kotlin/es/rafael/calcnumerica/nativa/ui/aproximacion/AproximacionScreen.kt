@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.aproximacion
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -111,14 +116,13 @@ fun AproximacionContenido(
             alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_aproximacion"),
-        topBar = { CabeceraModulo(stringResource(R.string.ap_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso) },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    PantallaModulo(
+        titulo = stringResource(R.string.ap_titulo), etiquetaPantalla = "pantalla_aproximacion", prefijo = "ap", textoCalcular = stringResource(R.string.cabecera_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.funcion, e.centro, if (e.a.isNotBlank() || e.b.isNotBlank()) "[${e.a}, ${e.b}]" else null), claveResultado = (estado.salida as? SalidaAprox.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "ap_ejemplo") { onEjemplo() }),
+        formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             campo(R.string.ap_funcion, e.funcion, "ap_funcion", CampoAprox.FUNCION) { onEntrada(e.copy(funcion = it)) }
             if (e.metodo != MetodoAprox.CHEBYSHEV) campo(R.string.ap_centro, e.centro, "ap_centro", CampoAprox.CENTRO) { onEntrada(e.copy(centro = it)) }
@@ -147,17 +151,12 @@ fun AproximacionContenido(
                     campo(R.string.ap_tolerancia, e.tolerancia, "ap_tolerancia", CampoAprox.TOLERANCIA) { onEntrada(e.copy(tolerancia = it)) }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("ap_calcular")) { Text(stringResource(R.string.cabecera_calcular), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("ap_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ap_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ap_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaAprox.Terminada)?.let { Resultados(it, acciones) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -197,30 +196,26 @@ private fun Resultados(s: SalidaAprox.Terminada, acciones: AccionesAprox) {
             when (en.metodo) { MetodoAprox.PADE -> CampoAprox.L.nombre to "${en.l} / ${en.m}"; else -> CampoAprox.GRADO.nombre to en.grado.ifBlank { "auto" } },
         )
     }.orEmpty()
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ap", guardar = acciones.guardar, informe = DatosInforme(R.string.mod_aproximacion, entradas, s.graficos.map { it.titulo to it.escena }))
-    val v = (s.resultado as? Resultado.Exito<*>)?.valor
-    val p = s.presentacion
-    if (v != null && p != null) {
-        SeccionResultado(stringResource(R.string.ap_seccion_formula)) {
-            formula(v)?.let { Text(it.conIndices(), style = EstiloNumerico, modifier = Modifier.testTag("ap_formula")) }
-            p.errorMaximo?.let { Text(stringResource(R.string.ap_error_maximo, it.aTexto(), (p.enX ?: 0.0).aTexto()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ap_error_maximo")) }
-            var guardando by remember { mutableStateOf(false) }
-            if (p.expresion != null) {
-                OutlinedButton(onClick = { guardando = true }, modifier = Modifier.fillMaxWidth().testTag("ap_guardar_funcion")) { Text(stringResource(R.string.ap_guardar_funcion)) }
-            } else {
-                Text(stringResource(R.string.ap_sin_formula, AproxChebyshev.GRADO_EXPRESION), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ap_sin_formula"))
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ap", guardar = acciones.guardar, informe = DatosInforme(R.string.mod_aproximacion, entradas, s.graficos.map { it.titulo to it.escena }), graficas = s.graficos.map { g -> GraficaResultado(stringResource(g.titulo), g.etiqueta) { alto -> LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta), alto = alto) } }, hayDetalles = true) {
+        val v = (s.resultado as? Resultado.Exito<*>)?.valor
+        val p = s.presentacion
+        if (v != null && p != null) {
+            SeccionResultado(stringResource(R.string.ap_seccion_formula)) {
+                formula(v)?.let { Text(it.conIndices(), style = EstiloNumerico, modifier = Modifier.testTag("ap_formula")) }
+                p.errorMaximo?.let { Text(stringResource(R.string.ap_error_maximo, it.aTexto(), (p.enX ?: 0.0).aTexto()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ap_error_maximo")) }
+                var guardando by remember { mutableStateOf(false) }
+                if (p.expresion != null) {
+                    OutlinedButton(onClick = { guardando = true }, modifier = Modifier.fillMaxWidth().testTag("ap_guardar_funcion")) { Text(stringResource(R.string.ap_guardar_funcion)) }
+                } else {
+                    Text(stringResource(R.string.ap_sin_formula, AproxChebyshev.GRADO_EXPRESION), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ap_sin_formula"))
+                }
+                if (guardando) DialogoGuardarVariable(sugerencia = remember { acciones.nombreFuncion() }, onGuardar = acciones.onGuardarFuncion, onCerrar = { guardando = false })
             }
-            if (guardando) DialogoGuardarVariable(sugerencia = remember { acciones.nombreFuncion() }, onGuardar = acciones.onGuardarFuncion, onCerrar = { guardando = false })
         }
-    }
-    (s.resultado as? Resultado.Exito<*>)?.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
-        SeccionResultado(stringResource(if (v is AproxTaylor) R.string.ap_tabla_taylor else R.string.ap_tabla_chebyshev), abiertaAlEmpezar = false) {
-            TablaTraza(traza, primeraEntera = true, maxFilas = 80)
-        }
-    }
-    for (g in s.graficos) {
-        SeccionResultado(stringResource(g.titulo)) {
-            LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
+        (s.resultado as? Resultado.Exito<*>)?.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
+            SeccionResultado(stringResource(if (v is AproxTaylor) R.string.ap_tabla_taylor else R.string.ap_tabla_chebyshev), abiertaAlEmpezar = false) {
+                TablaTraza(traza, primeraEntera = true, maxFilas = 80)
+            }
         }
     }
 }

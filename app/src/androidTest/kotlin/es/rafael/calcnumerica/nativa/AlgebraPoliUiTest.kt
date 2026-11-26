@@ -34,12 +34,12 @@ class AlgebraPoliUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_algebra_poli").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_algebra_poli").assertIsDisplayed()
-        regla.onNodeWithTag("ap_calcular").performScrollTo().performClick()
+        regla.enFormulario("ap_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { hayTexto("(x - 1)*(x + 1)*(x^2 + 1)") }
-        regla.onNodeWithTag("ap_texto_1").performScrollTo().assertTextEquals("(x - 1)*(x + 1)*(x^2 + 1)")
+        regla.enFormulario("ap_texto_1").performScrollTo().assertTextEquals("(x - 1)*(x + 1)*(x^2 + 1)")
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag("ap_ej_fraccion").performScrollTo().performClick()
-        regla.onNodeWithTag("ap_calcular").performScrollTo().performClick()
+        regla.enFormulario("ap_ej_fraccion").performScrollTo().performClick()
+        regla.enFormulario("ap_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { hayTexto("(x - 1)^") || hayTexto("/(x - 1)") }
         regla.onNodeWithTag("tarjeta_resultado_ap").performScrollTo().assertIsDisplayed()
     }

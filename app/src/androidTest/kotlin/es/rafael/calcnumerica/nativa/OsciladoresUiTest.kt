@@ -35,15 +35,15 @@ class OsciladoresUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_osciladores").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_osciladores").assertIsDisplayed()
-        regla.onNodeWithTag("os_calcular").performScrollTo().performClick()
+        regla.enFormulario("os_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("os_tabla_modos") || existe("os_error_entrada") }
-        regla.onNodeWithTag("os_tabla_modos").performScrollTo()
+        regla.enFormulario("os_tabla_modos").performScrollTo()
         assertTrue(regla.onAllNodesWithText("1,73205", substring = true).fetchSemanticsNodes().isNotEmpty())
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag("os_ej_resonancia").performScrollTo().performClick()
-        regla.onNodeWithTag("os_calcular").performScrollTo().performClick()
+        regla.enFormulario("os_ej_resonancia").performScrollTo().performClick()
+        regla.enFormulario("os_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("os_picos") }
-        regla.onNodeWithTag("os_picos").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("os_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("os_picos").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("os_grafica").performScrollTo().assertIsDisplayed()
     }
 }

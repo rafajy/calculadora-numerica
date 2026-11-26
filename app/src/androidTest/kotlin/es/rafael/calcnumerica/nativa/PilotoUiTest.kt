@@ -51,17 +51,23 @@ class PilotoUiTest {
     @Test
     fun alCalcularElFormularioSePliegaYVuelveAlTocarSuResumen() {
         abrir("modulo_raices", "pantalla_raices")
-        // los ejemplos van debajo de Calcular (no al principio de la pantalla) y en varias líneas, todos a la vista sin deslizar a lo ancho
-        // las dos posiciones con el mismo desplazamiento de la pantalla
+        // los ejemplos van debajo de Calcular (no al principio de la pantalla), plegados en una línea; al desplegarlos, en varias líneas, todos a la
+        // vista sin deslizar a lo ancho. Las dos posiciones con el mismo desplazamiento de la pantalla
+        assertFalse("los ejemplos se ven sin desplegarlos", existe("rz_ej_kepler"))
         val fila = regla.onNodeWithTag("fila_ejemplos").performScrollTo().getUnclippedBoundsInRoot()
         val calcular = regla.onNodeWithTag("rz_calcular").getUnclippedBoundsInRoot()
         assertTrue("los ejemplos no van debajo de Calcular: $fila frente a $calcular", fila.top >= calcular.bottom)
+        assertTrue("los ejemplos plegados ocupan más de una línea: $fila", fila.bottom - fila.top <= 60.dp)
+        regla.onNodeWithTag("seccion_ejemplos").performClick()
+        val abierta = regla.onNodeWithTag("fila_ejemplos").getUnclippedBoundsInRoot()
         for (ej in listOf("rz_ejemplo", "rz_ej_kepler", "rz_ej_interes", "rz_ej_punto_fijo", "rz_ej_triple", "rz_ej_todas", "rz_ej_polo", "rz_ej_sin_signo")) {
             val b = regla.onNodeWithTag(ej).getUnclippedBoundsInRoot()
-            assertTrue("$ej se sale a lo ancho: $b frente a $fila", b.left >= fila.left - 0.5.dp && b.right <= fila.right + 0.5.dp)
+            assertTrue("$ej se sale a lo ancho: $b frente a $abierta", b.left >= abierta.left - 0.5.dp && b.right <= abierta.right + 0.5.dp)
         }
-        regla.tocarEjemplo("rz_ejemplo")
-        regla.onNodeWithTag("rz_calcular").performScrollTo().performClick()
+        // al elegir uno, se vuelven a plegar
+        regla.enFormulario("rz_ejemplo").performScrollTo().performClick()
+        assertFalse("los ejemplos siguen desplegados tras elegir uno", existe("rz_ej_interes"))
+        regla.enFormulario("rz_calcular").performScrollTo().performClick()
         esperarResultado("rz")
         assertFalse("el formulario sigue abierto", existe("rz_funcion"))
         regla.onNodeWithTag("formulario_resumen").assertIsDisplayed().assertTextContains("x^3-2*x-5", substring = true)
@@ -73,20 +79,20 @@ class PilotoUiTest {
         regla.onNodeWithTag("barra_calculadora").assertIsDisplayed()
         // «Cambiar los datos» abre el formulario con lo escrito
         regla.onNodeWithTag("formulario_editar").assertIsDisplayed().performClick()
-        regla.onNodeWithTag("rz_funcion").performScrollTo().assertTextContains("x^3-2*x-5", substring = true)
+        regla.enFormulario("rz_funcion").performScrollTo().assertTextContains("x^3-2*x-5", substring = true)
         // un ejemplo también lo abre (para ver lo que rellena)
         regla.onNodeWithTag("cabecera_calcular").performClick()
         esperarResultado("rz")
         regla.waitUntil(5_000) { existe("formulario_resumen") }
         regla.tocarEjemplo("rz_ej_todas")
-        regla.onNodeWithTag("rz_funcion").performScrollTo().assertTextContains("sin(x)", substring = true)
+        regla.enFormulario("rz_funcion").performScrollTo().assertTextContains("sin(x)", substring = true)
     }
 
     @Test
     fun elVeredictoSeDespliegaEnCuantoMeFioYUnErrorNoPliegaElFormulario() {
         abrir("modulo_raices", "pantalla_raices")
         regla.tocarEjemplo("rz_ej_kepler")
-        regla.onNodeWithTag("rz_calcular").performScrollTo().performClick()
+        regla.enFormulario("rz_calcular").performScrollTo().performClick()
         esperarResultado("rz")
         regla.onNodeWithTag("veredicto_resumen_rz", useUnmergedTree = true).assertTextContains("Newton", substring = true)
         assertFalse(existe("calidad_resultado_rz"))
@@ -97,9 +103,9 @@ class PilotoUiTest {
         // un fallo instructivo: el polo de tan x. El formulario no se pliega (hay que cambiar algo)
         regla.onNodeWithTag("formulario_resumen").performClick()
         regla.tocarEjemplo("rz_ej_polo")
-        regla.onNodeWithTag("rz_calcular").performScrollTo().performClick()
+        regla.enFormulario("rz_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("texto_error_rz") }
-        regla.onNodeWithTag("rz_funcion").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("rz_funcion").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("estado_resultado_rz").performScrollTo().assertTextContains("Sin resultado", substring = true)
     }
 
@@ -107,9 +113,9 @@ class PilotoUiTest {
     fun elCarruselCambiaDeGraficaYSeAmplia() {
         abrir("modulo_raices", "pantalla_raices")
         regla.tocarEjemplo("rz_ejemplo")
-        regla.onNodeWithTag("rz_calcular").performScrollTo().performClick()
+        regla.enFormulario("rz_calcular").performScrollTo().performClick()
         esperarResultado("rz")
-        val antes = regla.onNodeWithTag("rz_grafica_residuo").performScrollTo().getUnclippedBoundsInRoot()
+        val antes = regla.enFormulario("rz_grafica_residuo").performScrollTo().getUnclippedBoundsInRoot()
         regla.onNodeWithTag("ampliar_rz").performClick()
         regla.waitForIdle()
         val ampliada = regla.onNodeWithTag("rz_grafica_residuo").getUnclippedBoundsInRoot()
@@ -117,7 +123,7 @@ class PilotoUiTest {
         regla.onNodeWithTag("ampliar_rz").performClick()
         regla.onNodeWithTag("pestana_rz_grafica_funcion").performScrollTo().performClick()
         regla.waitForIdle()
-        regla.onNodeWithTag("rz_grafica_funcion").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("rz_grafica_funcion").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -129,12 +135,12 @@ class PilotoUiTest {
         regla.onNodeWithTag("boton_volver").performClick()
         abrir("modulo_raices", "pantalla_raices")
         regla.tocarEjemplo("rz_ejemplo")
-        regla.onNodeWithTag("rz_calcular").performScrollTo().performClick()
+        regla.enFormulario("rz_calcular").performScrollTo().performClick()
         esperarResultado("rz")
         assertFalse(existe("carrusel_rz"))
         assertFalse(existe("pestana_rz_grafica_funcion"))
-        regla.onNodeWithTag("rz_grafica_funcion").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("rz_grafica_residuo").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("rz_grafica_funcion").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("rz_grafica_residuo").performScrollTo().assertIsDisplayed()
         // las dos posiciones con el mismo desplazamiento de la pantalla
         val residuo = regla.onNodeWithTag("rz_grafica_residuo").getUnclippedBoundsInRoot()
         val funcion = regla.onNodeWithTag("rz_grafica_funcion").getUnclippedBoundsInRoot()

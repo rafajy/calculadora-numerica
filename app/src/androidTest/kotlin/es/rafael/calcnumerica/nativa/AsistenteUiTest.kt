@@ -33,13 +33,13 @@ class AsistenteUiTest {
     fun elAsistenteDeRaicesRecomiendaBrentConCambioDeSignoYSeUsa() {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_raices").performScrollTo().performClick()
-        regla.onNodeWithTag("rz_funcion").performTextReplacement("x^3 - 2x - 5")
-        regla.onNodeWithTag("rz_metodo").performScrollTo()
+        regla.enFormulario("rz_funcion").performTextReplacement("x^3 - 2x - 5")
+        regla.enFormulario("rz_metodo").performScrollTo()
         // con el método automático no se ven a y b: se elige la bisección para escribirlos, y luego se pregunta
-        regla.onNodeWithTag("rz_metodo").performClick()
-        regla.onNodeWithTag("rz_metodo_${MetodoId.BISECCION.name.lowercase()}").performClick()
-        regla.onNodeWithTag("rz_a").performScrollTo().performTextReplacement("2")
-        regla.onNodeWithTag("rz_b").performScrollTo().performTextReplacement("3")
+        regla.enFormulario("rz_metodo").performClick()
+        regla.enFormulario("rz_metodo_${MetodoId.BISECCION.name.lowercase()}").performClick()
+        regla.enFormulario("rz_a").performScrollTo().performTextReplacement("2")
+        regla.enFormulario("rz_b").performScrollTo().performTextReplacement("3")
         regla.onNodeWithTag("asistente_boton").performScrollTo().performClick()
         regla.waitUntil(10_000) { existe("asistente_recomendado") && !existe("asistente_examinando") }
         regla.onNodeWithTag("asistente_recomendado").assertTextContains(nombre(MetodoId.BRENT))
@@ -47,7 +47,7 @@ class AsistenteUiTest {
         regla.onNodeWithTag("asistente_pregunta_rz_cambio_signo").assertIsDisplayed()
         regla.onNodeWithTag("asistente_usar").performScrollTo().performClick()
         regla.waitUntil(5_000) { !existe("asistente_dialogo") }
-        regla.onNodeWithTag("rz_metodo").assertTextContains(nombre(MetodoId.BRENT), substring = true)
+        regla.enFormulario("rz_metodo").assertTextContains(nombre(MetodoId.BRENT), substring = true)
     }
 
     @Test
@@ -70,9 +70,9 @@ class AsistenteUiTest {
         kotlinx.coroutines.runBlocking { androidx.test.core.app.ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion.cambiarNivel(es.rafael.calcnumerica.core.common.Nivel.SIMPLE) }
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_integrales").performScrollTo().performClick()
-        regla.onNodeWithTag("ig_funcion").performTextReplacement("1/sqrt(x)")
-        regla.onNodeWithTag("ig_a").performScrollTo().performTextReplacement("0")
-        regla.onNodeWithTag("ig_b").performScrollTo().performTextReplacement("1")
+        regla.enFormulario("ig_funcion").performTextReplacement("1/sqrt(x)")
+        regla.enFormulario("ig_a").performScrollTo().performTextReplacement("0")
+        regla.enFormulario("ig_b").performScrollTo().performTextReplacement("1")
         regla.onNodeWithTag("asistente_boton").performScrollTo().performClick()
         regla.waitUntil(10_000) { existe("asistente_recomendado") && !existe("asistente_examinando") }
         // con Simple se recomienda uno visible (Gauss–Kronrod adaptativo) y tanh-sinh sale como alternativa de nivel superior

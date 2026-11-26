@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.iteraciones
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -120,14 +125,13 @@ fun IteracionesContenido(
             alCambiar = { onEntrada(e.con(c, it)) },
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_iteraciones"),
-        topBar = { CabeceraModulo(stringResource(R.string.it_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso) },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    PantallaModulo(
+        titulo = stringResource(R.string.it_titulo), etiquetaPantalla = "pantalla_iteraciones", prefijo = "it", textoCalcular = stringResource(R.string.cabecera_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.funcion, e.x0, e.r), claveResultado = (estado.salida as? SalidaIteraciones.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "it_ejemplo") { onEjemplo() }),
+        formulario = {
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("it_operaciones")) {
                 for (op in OperacionIteracion.entries) {
@@ -176,17 +180,12 @@ fun IteracionesContenido(
                     campo(CampoIteracion.N)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("it_calcular")) { Text(stringResource(R.string.cabecera_calcular), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("it_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("it_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("it_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaIteraciones.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -262,27 +261,22 @@ private fun Resultados(s: SalidaIteraciones.Terminada, guardar: AccionGuardar?) 
         else -> emptyList()
     }
     val entradas = s.entrada?.let { en -> listOf(R.string.it_campo_operacion to t(en.operacion.nombreRes())) + en.operacion.campos().map { c -> c.nombre to en.valor(c) } }.orEmpty()
-    ResultadoCard(
-        s.resultado, s.duracionMs, sufijo = "_it", guardar = guardar, compararExacto = false,
-        informe = DatosInforme(R.string.mod_iteraciones, entradas, s.graficos.map { it.titulo to it.escena }, notas = lineas.map { it.second }),
-    )
-    if (lineas.isNotEmpty() || exito?.valor is Bifurcacion) {
-        SeccionResultado(stringResource(if (s.operacion == OperacionIteracion.BIFURCACION) R.string.it_cambios else R.string.it_analisis)) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.testTag("it_analisis")) {
-                if (lineas.isEmpty()) Text(stringResource(R.string.it_sin_cambios), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("it_sin_cambios"))
-                for ((tag, linea) in lineas) Text(linea.conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag(tag))
+    ResultadoModulo(
+        s.resultado, s.duracionMs, sufijo = "_it", guardar = guardar,
+        informe = DatosInforme(R.string.mod_iteraciones, entradas, s.graficos.map { it.titulo to it.escena }, notas = lineas.map { it.second }), graficas = s.graficos.map { g -> GraficaResultado(stringResource(g.titulo), g.etiqueta) { alto -> LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta), alto = alto) } }, hayDetalles = true) {
+        if (lineas.isNotEmpty() || exito?.valor is Bifurcacion) {
+            SeccionResultado(stringResource(if (s.operacion == OperacionIteracion.BIFURCACION) R.string.it_cambios else R.string.it_analisis)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.testTag("it_analisis")) {
+                    if (lineas.isEmpty()) Text(stringResource(R.string.it_sin_cambios), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("it_sin_cambios"))
+                    for ((tag, linea) in lineas) Text(linea.conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag(tag))
+                }
             }
         }
-    }
-    for (g in s.graficos) {
-        SeccionResultado(stringResource(g.titulo)) {
-            LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
-        }
-    }
-    s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
-        val bif = s.operacion == OperacionIteracion.BIFURCACION
-        SeccionResultado(stringResource(if (bif) R.string.it_tabla_bifurcacion else R.string.it_tabla_orbita), abiertaAlEmpezar = false) {
-            TablaTraza(traza, primeraEntera = !bif, maxFilas = 200, exportar = if (bif) "bifurcacion.csv" else if (s.operacion == OperacionIteracion.ORBITA) "iteraciones.csv" else "recurrencia.csv")
+        s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
+            val bif = s.operacion == OperacionIteracion.BIFURCACION
+            SeccionResultado(stringResource(if (bif) R.string.it_tabla_bifurcacion else R.string.it_tabla_orbita), abiertaAlEmpezar = false) {
+                TablaTraza(traza, primeraEntera = !bif, maxFilas = 200, exportar = if (bif) "bifurcacion.csv" else if (s.operacion == OperacionIteracion.ORBITA) "iteraciones.csv" else "recurrencia.csv")
+            }
         }
     }
 }

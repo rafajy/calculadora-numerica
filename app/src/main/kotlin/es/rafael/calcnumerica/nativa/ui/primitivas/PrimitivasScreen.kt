@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.primitivas
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -73,6 +78,8 @@ fun PrimitivasContenido(
     onGuardarFuncion: ((String, (ErrorNumerico?) -> Unit) -> Unit)?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29C: el cálculo es inmediato; el armazón pide cómo cancelarlo. */
+    onCancelar: () -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaPrimitiva.ErrorEntrada
@@ -84,11 +91,13 @@ fun PrimitivasContenido(
             ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_primitivas"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_primitivas), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = true) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_primitivas), etiquetaPantalla = "pantalla_primitivas", prefijo = "pr", textoCalcular = stringResource(R.string.pri_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.funcion, e.variable, if (e.a.isNotBlank() || e.b.isNotBlank()) "[${e.a}, ${e.b}]" else null), claveResultado = (estado.salida as? SalidaPrimitiva.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = true,
+        ejemplos = EjemploPrimitiva.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "pr_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.pri_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("pr_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -102,13 +111,12 @@ fun PrimitivasContenido(
             }
             TituloParte(ParteFormulario.METODO)
             EnlaceFicha(MetodoId.SIMB_PRIMITIVA)
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("pr_calcular")) { Text(stringResource(R.string.pri_calcular), maxLines = 1) }
-            SeccionEjemplos(EjemploPrimitiva.entries.size) {
-                for (ej in EjemploPrimitiva.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("pr_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaPrimitiva.Terminada)?.let { Resultados(it, guardar, onGuardarFuncion) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -147,6 +155,7 @@ private fun Resultados(s: SalidaPrimitiva.Terminada, guardar: AccionGuardar?, on
             }
         }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_pr", guardar = guardar, informe = DatosInforme(R.string.mod_primitivas, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(s.grafica?.let { R.string.pri_grafica to it })))
-    if (dialogo && onGuardarFuncion != null) DialogoGuardarVariable(sugerencia = "F", onGuardar = onGuardarFuncion, onCerrar = { dialogo = false })
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_pr", guardar = guardar, informe = DatosInforme(R.string.mod_primitivas, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(s.grafica?.let { R.string.pri_grafica to it })), hayDetalles = true) {
+        if (dialogo && onGuardarFuncion != null) DialogoGuardarVariable(sugerencia = "F", onGuardar = onGuardarFuncion, onCerrar = { dialogo = false })
+    }
 }

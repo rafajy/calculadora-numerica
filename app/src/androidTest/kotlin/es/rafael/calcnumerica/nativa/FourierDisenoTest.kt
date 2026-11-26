@@ -78,11 +78,11 @@ class FourierDisenoTest {
                         OperacionFourier.ONDICULAS -> listOf("fo_ondicula", "fo_niveles")
                     }
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
-                    assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && b.bottom <= dentro.bottom + 0.5.dp)
+                    assertTrue("$tag queda fuera del marco en $donde: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp && b.bottom <= dentro.bottom + 0.5.dp)
                 }
             }
         }

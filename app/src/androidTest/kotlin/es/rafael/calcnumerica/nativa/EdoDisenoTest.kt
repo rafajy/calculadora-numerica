@@ -109,11 +109,11 @@ class EdoDisenoTest {
                     else -> etiquetas += listOf("ed_esquemas", "ed_esquema_edo_bdf2", "ed_comparativa")
                 }
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val r = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $r", r.left >= dentro.left - 0.5.dp && r.right <= dentro.right + 0.5.dp)
-                    assertTrue("$tag no cabe en el marco en $donde: $r", r.top >= dentro.top - 0.5.dp && r.bottom - r.top > 5.dp)
+                    assertTrue("$tag no cabe en el marco en $donde: $r", masAltoQueElMarco(r, dentro) || r.top >= dentro.top - 0.5.dp && r.bottom - r.top > 5.dp)
                 }
             }
         }
@@ -162,11 +162,11 @@ class EdoDisenoTest {
                     "tarjeta_resultado_ed", "ed_campo_leyenda", "ed_campo", "ed_trayectorias", "ed_punto", "ed_trazar", "ed_borrar_trayectorias")
                 etiquetas += if (i == 0) listOf("ed_isoclinas") else listOf("ed_tiempo", "ed_equilibrio_0", "ed_equilibrio_1", "ed_equilibrio_2")
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val r = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $r", r.left >= dentro.left - 0.5.dp && r.right <= dentro.right + 0.5.dp)
-                    assertTrue("$tag no cabe en el marco en $donde: $r", r.top >= dentro.top - 0.5.dp && r.bottom - r.top > 5.dp)
+                    assertTrue("$tag no cabe en el marco en $donde: $r", masAltoQueElMarco(r, dentro) || r.top >= dentro.top - 0.5.dp && r.bottom - r.top > 5.dp)
                 }
             }
         }

@@ -35,14 +35,14 @@ class OrbitalUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_orbital").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_orbital").assertIsDisplayed()
-        regla.onNodeWithTag("ob_calcular").performScrollTo().performClick()
+        regla.enFormulario("ob_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("ob_elementos") || existe("ob_error_entrada") }
-        regla.onNodeWithTag("ob_elementos").performScrollTo()
+        regla.enFormulario("ob_elementos").performScrollTo()
         assertTrue(regla.onAllNodesWithText("6,2831", substring = true).fetchSemanticsNodes().isNotEmpty()) // T ≈ 2π (6,28317 con la masa del planeta)
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag("ob_ej_colision").performScrollTo().performClick()
-        regla.onNodeWithTag("ob_calcular").performScrollTo().performClick()
+        regla.enFormulario("ob_ej_colision").performScrollTo().performClick()
+        regla.enFormulario("ob_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("ob_eventos") }
-        regla.onNodeWithTag("ob_eventos").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ob_eventos").performScrollTo().assertIsDisplayed()
     }
 }

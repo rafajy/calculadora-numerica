@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.espectral
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -84,11 +89,13 @@ fun SchrodingerContenido(
             ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_schrodinger"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_schrodinger), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_schrodinger), etiquetaPantalla = "pantalla_schrodinger", prefijo = "sch", textoCalcular = stringResource(R.string.sch_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.v, "[${e.a}, ${e.b}]"), claveResultado = (estado.salida as? SalidaSchrodinger.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = PotencialSchrodinger.entries.map { p -> EjemploUi(stringResource(p.nombre), "sch_pot_${p.name.lowercase()}") { onPotencial(p) } },
+        formulario = {
             Text(stringResource(R.string.sch_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("sch_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
             Text(stringResource(R.string.sch_forma), style = MaterialTheme.typography.bodyMedium)
@@ -115,17 +122,12 @@ fun SchrodingerContenido(
                 campo(R.string.sl_n, e.n, "sch_n", CampoSchrodinger.N, Modifier.weight(1f), ayuda = R.string.sl_n_ayuda) { onEntrada(e.copy(n = it)) }
                 campo(R.string.sch_k, e.k, "sch_k", CampoSchrodinger.K, Modifier.weight(1f)) { onEntrada(e.copy(k = it)) }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("sch_calcular")) { Text(stringResource(R.string.sch_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("sch_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("sch_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(PotencialSchrodinger.entries.size) {
-                for (p in PotencialSchrodinger.entries) AssistChip(onClick = { onPotencial(p) }, label = { Text(stringResource(p.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("sch_pot_${p.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaSchrodinger.Terminada)?.let { Resultados(it, e.densidad, { d -> onEntrada(e.copy(densidad = d)) }, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -145,29 +147,35 @@ private fun Resultados(s: SalidaSchrodinger.Terminada, densidad: Boolean, onDens
     val r = (s.resultado as? Resultado.Exito)?.valor as? EstadosSchrodinger
     val escena = remember(r, densidad) { r?.let { escenaSchrodinger(it, densidad) } }
     val informe = DatosInforme(R.string.mod_schrodinger, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(escena?.let { R.string.sch_grafica to it }))
-    if (r != null) {
-        val electron = r.unidades == UnidadesSchrodinger.ELECTRON_NM_EV
-        SeccionResultado(stringResource(R.string.sch_energias)) {
-            TablaAutovalores(
-                List(r.energias.tamano) { i -> FilaAutovalor(i + 1, r.energias[i], r.errores[i], r.extrapolados[i], r.ordenes[i], r.nodos[i]) },
-                stringResource(if (electron) R.string.sch_simbolo_ev else R.string.sch_simbolo),
-            )
-            Text(stringResource(R.string.sl_ortogonalidad, "%.1e".format(java.util.Locale.ROOT, r.ortogonalidad).replace('.', ',')), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("sch_ortogonalidad"))
-            Text(stringResource(R.string.sch_tabla_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val graficasAntes = buildList {                    if (r != null) {
+                        escena?.let {
+                            add(GraficaResultado(stringResource(R.string.sch_grafica), "sch_grafica") { alto ->
+                 Column {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    FilterChip(selected = !densidad, onClick = { onDensidad(false) }, label = { Text(stringResource(R.string.sch_ver_psi), fontSize = 12.sp) }, modifier = Modifier.testTag("sch_ver_psi"))
+                                    FilterChip(selected = densidad, onClick = { onDensidad(true) }, label = { Text(stringResource(R.string.sch_ver_densidad), fontSize = 12.sp) }, modifier = Modifier.testTag("sch_ver_densidad"))
+                                }
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("sch_leyenda")) {
+                                    Text(stringResource(R.string.sch_leyenda_v), color = Color(GraficosEspectrales.COLOR_POTENCIAL), fontSize = 13.sp)
+                                    for (i in 0 until minOf(r.energias.tamano, GraficosEspectrales.MAX_CURVAS)) Text(stringResource(R.string.sch_leyenda_psi, i + 1), color = Color(Graficos2D.color(i)), fontSize = 13.sp)
+                                }
+                                LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.sch_grafica)), Modifier.testTag("sch_grafica"), alto = alto)
+                            }
+                })
         }
-        escena?.let {
-            SeccionResultado(stringResource(R.string.sch_grafica)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = !densidad, onClick = { onDensidad(false) }, label = { Text(stringResource(R.string.sch_ver_psi), fontSize = 12.sp) }, modifier = Modifier.testTag("sch_ver_psi"))
-                    FilterChip(selected = densidad, onClick = { onDensidad(true) }, label = { Text(stringResource(R.string.sch_ver_densidad), fontSize = 12.sp) }, modifier = Modifier.testTag("sch_ver_densidad"))
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("sch_leyenda")) {
-                    Text(stringResource(R.string.sch_leyenda_v), color = Color(GraficosEspectrales.COLOR_POTENCIAL), fontSize = 13.sp)
-                    for (i in 0 until minOf(r.energias.tamano, GraficosEspectrales.MAX_CURVAS)) Text(stringResource(R.string.sch_leyenda_psi, i + 1), color = Color(Graficos2D.color(i)), fontSize = 13.sp)
-                }
-                LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.sch_grafica)), Modifier.testTag("sch_grafica"))
+        }
+    }
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_sch", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
+        if (r != null) {
+            val electron = r.unidades == UnidadesSchrodinger.ELECTRON_NM_EV
+            SeccionResultado(stringResource(R.string.sch_energias)) {
+                TablaAutovalores(
+                    List(r.energias.tamano) { i -> FilaAutovalor(i + 1, r.energias[i], r.errores[i], r.extrapolados[i], r.ordenes[i], r.nodos[i]) },
+                    stringResource(if (electron) R.string.sch_simbolo_ev else R.string.sch_simbolo),
+                )
+                Text(stringResource(R.string.sl_ortogonalidad, "%.1e".format(java.util.Locale.ROOT, r.ortogonalidad).replace('.', ',')), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("sch_ortogonalidad"))
+                Text(stringResource(R.string.sch_tabla_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_sch", guardar = guardar, informe = informe)
 }

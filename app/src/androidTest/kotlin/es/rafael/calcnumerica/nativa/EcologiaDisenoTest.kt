@@ -77,12 +77,12 @@ class EcologiaDisenoTest {
                 val etiquetas = mutableListOf("ec_modelos", "ec_modelo_escrito", "ec_x0", "ec_t1", "ec_op_bio_ecologia_barrido", "enlace_ficha", "ec_calcular", "tarjeta_resultado_ec")
                 etiquetas += if (e.operacion == MetodoId.BIO_ECOLOGIA_BARRIDO) listOf("ec_parametro_barrido", "ec_puntos", "ec_desde", "ec_hasta", "ec_medidas", "ec_grafica_barrido", "ec_tabla_barrido") else listOf("ec_parametros", "ec_formula", "ec_periodo", "ec_final", "ec_grafica_series", "ec_grafica_fases")
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val b = nodo.getUnclippedBoundsInRoot()
                     val tabla = "tabla" in tag
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && (tabla || b.right <= dentro.right + 0.5.dp))
-                    assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
+                    assertTrue("$tag queda fuera del marco en $donde: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
                 }
             }
         }

@@ -35,15 +35,15 @@ class GrafosUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_grafos").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_grafos").assertIsDisplayed()
-        regla.onNodeWithTag("gr_calcular").performScrollTo().performClick()
+        regla.enFormulario("gr_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe("tarjeta_resultado_gr") || existe("gr_error_entrada") }
-        regla.onNodeWithTag("gr_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("gr_grafica").performScrollTo().assertIsDisplayed()
         assertTrue(regla.onAllNodesWithText("Camino: s → y → t → x (longitud 9)", substring = true).fetchSemanticsNodes().isNotEmpty())
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag("gr_ej_ruina").performScrollTo().performClick()
-        regla.onNodeWithTag("gr_matriz").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("gr_calcular").performScrollTo().performClick()
+        regla.enFormulario("gr_ej_ruina").performScrollTo().performClick()
+        regla.enFormulario("gr_matriz").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("gr_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { regla.onAllNodesWithText("Estados absorbentes: 1, 6", substring = true).fetchSemanticsNodes().isNotEmpty() }
-        regla.onNodeWithTag("gr_resumen").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("gr_resumen").performScrollTo().assertIsDisplayed()
     }
 }

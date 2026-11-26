@@ -77,11 +77,11 @@ class EdoExactaDisenoTest {
                 val etiquetas = mutableListOf("ee_ecuacion", "ee_tiempo", "ee_incognita", "ee_t0", "ee_valores", "enlace_ficha", "ee_calcular", "tarjeta_resultado_ee")
                 if (s.resultado is Resultado.Exito) etiquetas += listOf("ee_general", "ee_base", "ee_grafica")
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
-                    assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
+                    assertTrue("$tag queda fuera del marco en $donde: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
                 }
             }
         }

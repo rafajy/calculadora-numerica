@@ -187,6 +187,11 @@ class NoLinealesViewModel(private val sesion: SesionCalculo = SesionCalculo(), o
 
     fun cambiar(entrada: EntradaNoLineal) = _estado.update { it.copy(entrada = entrada) }
 
+    /** Fase 29B: el método elegido en la búsqueda (una sola vez, al abrir el módulo). */
+    fun recibirMetodo() {
+        sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.SISTEMAS)?.let { m -> cambiar(_estado.value.entrada.copy(operacion = m)) }
+    }
+
     fun cargarEjemplo(e: EjemploNoLineal) = _estado.update { it.copy(entrada = e.entrada, salida = SalidaNoLineal.Nada) }
 
     fun cancelar() = ejecutor.cancelar()

@@ -34,13 +34,13 @@ class EdoExactaUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_edo_exacta").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_edo_exacta").assertIsDisplayed()
-        regla.onNodeWithTag("ee_calcular").performScrollTo().performClick()
+        regla.enFormulario("ee_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { hayTexto("= cos(t)") }
-        regla.onNodeWithTag("ee_particular").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("ee_grafica").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("ee_ecuacion").performScrollTo().performTextReplacement("y' = y^2")
-        regla.onNodeWithTag("ee_valores").performScrollTo().performTextReplacement("1")
-        regla.onNodeWithTag("ee_calcular").performScrollTo().performClick()
+        regla.enFormulario("ee_particular").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ee_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ee_ecuacion").performScrollTo().performTextReplacement("y' = y^2")
+        regla.enFormulario("ee_valores").performScrollTo().performTextReplacement("1")
+        regla.enFormulario("ee_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { hayTexto("no es lineal") }
         regla.onNodeWithTag("tarjeta_resultado_ee").performScrollTo().assertIsDisplayed()
     }

@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.dispersos
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import es.rafael.calcnumerica.nativa.ui.conSeparador
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
@@ -74,6 +79,7 @@ import kotlinx.coroutines.withContext
 fun DispersosScreen(onVolver: () -> Unit, viewModel: DispersosViewModel = viewModelConSesion { DispersosViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.DISPERSOS, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     // fase 21B: importar A de un archivo (Matrix Market o CSV) y exportarla como .mtx
     val resolver = androidx.compose.ui.platform.LocalContext.current.contentResolver
     val ambito = androidx.compose.runtime.rememberCoroutineScope()
@@ -166,13 +172,13 @@ fun DispersosContenido(
     val op = e.operacion
     val comparaPrec = op == MetodoId.SPARSE_COMPARAR_PREC
     val metodoEfectivo = if (comparaPrec) e.metodoBase else op
-    Scaffold(
-        modifier = modifier.testTag("pantalla_dispersos"),
-        topBar = {
-            CabeceraModulo(stringResource(R.string.dp_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false)
-        },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.dp_titulo), etiquetaPantalla = "pantalla_dispersos", prefijo = "dp", textoCalcular = stringResource(R.string.dp_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe("n = ${e.n}", stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaDispersa.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        
+        formulario = {
             Text(stringResource(R.string.dp_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("dp_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
             Text(stringResource(R.string.dp_entrada), style = MaterialTheme.typography.labelMedium)
@@ -267,14 +273,12 @@ fun DispersosContenido(
                     color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("dp_error_entrada"),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("dp_calcular")) { Text(stringResource(R.string.dp_calcular)) }
-                if (estado.enCurso) OutlinedButton(onClick = onCancelar, modifier = Modifier.weight(1f).testTag("dp_cancelar")) { Text(stringResource(R.string.accion_cancelar)) }
-            }
-            Box(Modifier.fillMaxWidth().height(4.dp)) { if (estado.enCurso) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("dp_progreso")) }
+        },
+        resultado = {
             (estado.salida as? SalidaDispersa.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -298,18 +302,19 @@ private fun Selector(titulo: String, actual: MetodoId, opciones: List<MetodoId>,
 
 @Composable
 private fun Resultados(s: SalidaDispersa.Terminada, guardar: AccionGuardar?) {
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_dp", guardar = guardar, resumirVectores = true, informe = DatosInforme(R.string.mod_algebra_dispersa, s.entrada?.paraInforme(textosRecursos()).orEmpty()))
-    s.info?.let { i ->
-        val densidad = i.nnz.toDouble() / (i.filas.toDouble() * i.columnas)
-        Text(
-            stringResource(R.string.dp_info, i.filas, i.columnas, i.nnz, "%.3g".format(Locale.ROOT, densidad * 100).conSeparador(), i.celdas, "%.3g".format(Locale.ROOT, i.filas.toDouble() * i.columnas).conSeparador()),
-            style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("dp_info"),
-        )
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_dp", guardar = guardar, resumirVectores = true, informe = DatosInforme(R.string.mod_algebra_dispersa, s.entrada?.paraInforme(textosRecursos()).orEmpty()), hayDetalles = true) {
+        s.info?.let { i ->
+            val densidad = i.nnz.toDouble() / (i.filas.toDouble() * i.columnas)
+            Text(
+                stringResource(R.string.dp_info, i.filas, i.columnas, i.nnz, "%.3g".format(Locale.ROOT, densidad * 100).conSeparador(), i.celdas, "%.3g".format(Locale.ROOT, i.filas.toDouble() * i.columnas).conSeparador()),
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("dp_info"),
+            )
+        }
+        s.errorConocido?.let { Text(stringResource(R.string.dp_error_conocido, cientifico(it)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("dp_error_conocido")) }
+        val exito = s.resultado as? Resultado.Exito<ConSalidas>
+        val comparacion = exito?.valor as? ComparacionDispersos
+        if (comparacion != null) TablaDispersos(comparacion, Modifier.padding(top = 4.dp))
     }
-    s.errorConocido?.let { Text(stringResource(R.string.dp_error_conocido, cientifico(it)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("dp_error_conocido")) }
-    val exito = s.resultado as? Resultado.Exito<ConSalidas>
-    val comparacion = exito?.valor as? ComparacionDispersos
-    if (comparacion != null) TablaDispersos(comparacion, Modifier.padding(top = 4.dp))
 }
 
 /** La tabla de comparación: una fila por combinación método·precondicionador con su residuo, iteraciones, productos A·v, tiempo y discrepancia; lo que no se aplica lleva su motivo. */

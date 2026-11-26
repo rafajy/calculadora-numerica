@@ -63,12 +63,21 @@ fun BusquedaScreen(onVolver: () -> Unit, onAbrir: (String) -> Unit, onInsertar: 
     val ajustes by app.sesion.ajustes.collectAsState()
     val ocultos = ajustes.ocultos
     val indice = remember(res, ayuda, definiciones, ocultos) { IndiceBusqueda.construir(res::getString, ayuda, definiciones, ocultos) }
-    BusquedaContenido(indice, onVolver, onAbrir, onInsertar)
+    // fase 29B: un método se abre en su módulo con ese método elegido
+    BusquedaContenido(indice, onVolver, onAbrir, onInsertar, onMetodo = app.sesion::pedirMetodo)
 }
 
 /** El campo de búsqueda (con el foco al entrar) y los resultados agrupados por tipo; lo de niveles superiores, a un toque. */
 @Composable
-fun BusquedaContenido(indice: List<Hallazgo>, onVolver: () -> Unit, onAbrir: (String) -> Unit, onInsertar: (String) -> Unit, modifier: Modifier = Modifier) {
+fun BusquedaContenido(
+    indice: List<Hallazgo>,
+    onVolver: () -> Unit,
+    onAbrir: (String) -> Unit,
+    onInsertar: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    /** Antes de abrir el módulo de un método: lo deja pedido para que el módulo lo elija. */
+    onMetodo: (es.rafael.calcnumerica.core.common.MetodoId) -> Unit = {},
+) {
     var consulta by rememberSaveable { mutableStateOf("") }
     var todos by rememberSaveable { mutableStateOf(false) }
     val nivel = LocalNivel.current
@@ -103,7 +112,10 @@ fun BusquedaContenido(indice: List<Hallazgo>, onVolver: () -> Unit, onAbrir: (St
                             }
                             Resultado(h, "bus_resultado_$i") {
                                 when (val a = h.accion) {
-                                    is AccionHallazgo.Abrir -> onAbrir(a.ruta)
+                                    is AccionHallazgo.Abrir -> {
+                                        a.metodo?.let(onMetodo)
+                                        onAbrir(a.ruta)
+                                    }
                                     is AccionHallazgo.Insertar -> onInsertar(a.texto)
                                 }
                             }

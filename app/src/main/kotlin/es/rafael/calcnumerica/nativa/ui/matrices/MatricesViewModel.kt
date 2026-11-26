@@ -381,6 +381,12 @@ class MatricesViewModel(
 
     fun cambiar(entrada: EntradaMatrices) = _estado.update { it.copy(entrada = normalizar(resolverPendientes(entrada)), mensaje = null) }
 
+    /** Fase 29B: el método elegido en la búsqueda para la pantalla de [modulo] (Matrices, Álgebra + o Sistemas), una sola vez. */
+    fun recibirMetodo(modulo: es.rafael.calcnumerica.nativa.dominio.Modulo, operaciones: List<MetodoId>) {
+        val m = sesion.tomarMetodo(modulo) ?: return
+        if (m in operaciones) cambiar(_estado.value.entrada.copy(operacion = m))
+    }
+
     /** Una grilla restaurada con el formulario que remite a una variable (una matriz importada grande) se vuelve a leer de ella. */
     private fun resolverPendientes(e: EntradaMatrices): EntradaMatrices {
         fun resolver(g: GrillaMatriz): GrillaMatriz {

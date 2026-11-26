@@ -35,17 +35,17 @@ class CircuitosUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_circuitos").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_circuitos").assertIsDisplayed()
-        regla.onNodeWithTag("ci_calcular").performScrollTo().performClick()
+        regla.enFormulario("ci_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("ci_tabla_nodos") || existe("ci_error_entrada") }
-        regla.onNodeWithTag("ci_tabla_nodos").performScrollTo()
+        regla.enFormulario("ci_tabla_nodos").performScrollTo()
         assertTrue(regla.onAllNodesWithText("7,5", substring = true).fetchSemanticsNodes().isNotEmpty())
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag("ci_ej_resonancia").performScrollTo().performClick()
-        regla.onNodeWithTag("ci_calcular").performScrollTo().performClick()
+        regla.enFormulario("ci_ej_resonancia").performScrollTo().performClick()
+        regla.enFormulario("ci_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("ci_pico") }
-        regla.onNodeWithTag("ci_pico").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ci_pico").performScrollTo().assertIsDisplayed()
         assertTrue(regla.onAllNodesWithText("503,2921", substring = true).fetchSemanticsNodes().isNotEmpty())
         assertTrue(regla.onAllNodesWithText("3,1623", substring = true).fetchSemanticsNodes().isNotEmpty())
-        regla.onNodeWithTag("ci_grafica_magnitud").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ci_grafica_magnitud").performScrollTo().assertIsDisplayed()
     }
 }

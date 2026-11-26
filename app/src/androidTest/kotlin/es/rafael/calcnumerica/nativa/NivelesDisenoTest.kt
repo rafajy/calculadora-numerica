@@ -79,7 +79,7 @@ class NivelesDisenoTest {
             val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
             val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
             for (tag in etiquetas) {
-                val nodo = regla.onNodeWithTag(tag)
+                val nodo = regla.enFormulario(tag)
                 if (!desplazar) {
                     nodo.assertIsDisplayed()
                 } else {
@@ -128,6 +128,27 @@ class NivelesDisenoTest {
         // y la detallada con el mismo buscador
         compacta = false
         comprobar(listOf("cat_buscar", "modulo_calculadora", "modulo_raices"))
+    }
+
+    /** Fase 29B: por campo (los 21 campos abiertos, con favoritos y recientes arriba), en lista y en rejilla, todo cabe en los tres tamaños. */
+    @Test
+    fun elCatalogoPorCampoCabe() {
+        var compacta by mutableStateOf(false)
+        montar {
+            CatalogoScreen(
+                onVolver = {}, onAbrir = {}, nivel = Nivel.SIMPLE, compacta = compacta, porCampo = true,
+                recientes = listOf(Modulo.EDO, Modulo.RAICES, Modulo.FOURIER, Modulo.SCHRODINGER_TIEMPO), favoritos = listOf(Modulo.APLICACIONES_INTEGRAL, Modulo.MATRICES),
+            )
+        }
+        for (c in es.rafael.calcnumerica.nativa.dominio.Campo.entries) regla.onNodeWithTag("campo_${c.name.lowercase()}").performScrollTo().performClick()
+        for (lista in listOf(false, true)) {
+            compacta = lista
+            comprobar(
+                listOf("cat_orden_nivel", "cat_orden_campo", "cat_nota_campo", "cat_favoritos", "cat_recientes", "fav_modulo_matrices", "rec_modulo_schrodinger_tiempo") +
+                    es.rafael.calcnumerica.nativa.dominio.Campo.entries.map { "campo_${it.name.lowercase()}" } + Modulo.entries.map { "modulo_${it.name.lowercase()}" } +
+                    (if (lista) emptyList() else listOf("favorito_raices", "favorito_aplicaciones_integral", "fav_favorito_matrices")),
+            )
+        }
     }
 
     @Test

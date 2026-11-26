@@ -69,6 +69,8 @@ class AjustesViewModel(private val sesion: SesionCalculo) : ViewModel() {
     /** Fase 29A: las gráficas de un resultado en carrusel (true) o una debajo de otra. */
     fun graficasEnCarrusel(carrusel: Boolean) = cambiar { it.copy(graficasEnCarrusel = carrusel) }
 
+    fun catalogoPorCampo(porCampo: Boolean) = cambiar { it.copy(catalogoPorCampo = porCampo) }
+
     /** Vuelve a los ajustes por omisión de tema, escala, límites y formato de los números (el teclado y el nivel de los proyectos no se tocan). */
     fun restablecer() = cambiar {
         AjustesApp(

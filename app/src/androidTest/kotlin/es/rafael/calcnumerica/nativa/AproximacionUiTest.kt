@@ -45,12 +45,12 @@ class AproximacionUiTest {
     @Test
     fun taylorDeExpConSuFormulaSuErrorYGuardadoComoFuncion() {
         abrir()
-        regla.onNodeWithTag("ap_ejemplo").performScrollTo().performClick()
+        regla.enFormulario("ap_ejemplo").performScrollTo().performClick()
         calcular()
-        regla.onNodeWithTag("ap_formula").performScrollTo().assertTextContains("T(x) = ", substring = true)
-        regla.onNodeWithTag("ap_error_maximo").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("ap_grafica_comparacion").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("ap_guardar_funcion").performScrollTo().performClick()
+        regla.enFormulario("ap_formula").performScrollTo().assertTextContains("T(x) = ", substring = true)
+        regla.enFormulario("ap_error_maximo").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ap_grafica_comparacion").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ap_guardar_funcion").performScrollTo().performClick()
         regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("t6")
         regla.onNodeWithTag("boton_guardar_confirmar").performClick()
         regla.waitUntil(10_000) { sesion.interprete.contexto.esDefinidoPublico("t6") }
@@ -61,15 +61,15 @@ class AproximacionUiTest {
     @Test
     fun chebyshevAdaptativoYTaylorRechazaAbs() {
         abrir()
-        regla.onNodeWithTag("ap_metodo_chebyshev").performScrollTo().performClick()
+        regla.enFormulario("ap_metodo_chebyshev").performScrollTo().performClick()
         assertTrue("Chebyshev no pide centro", !existe("ap_centro"))
-        regla.onNodeWithTag("ap_ejemplo").performScrollTo().performClick()
+        regla.enFormulario("ap_ejemplo").performScrollTo().performClick()
         calcular()
-        regla.onNodeWithTag("ap_formula").performScrollTo().assertTextContains("grado", substring = true)
+        regla.enFormulario("ap_formula").performScrollTo().assertTextContains("grado", substring = true)
         // Taylor con abs: error claro
-        regla.onNodeWithTag("ap_metodo_taylor").performScrollTo().performClick()
-        regla.onNodeWithTag("ap_funcion").performScrollTo().performTextReplacement("abs(x)")
-        regla.onNodeWithTag("ap_grado").performScrollTo().performTextReplacement("4") // el ejemplo de Chebyshev lo dejó vacío (automático)
+        regla.enFormulario("ap_metodo_taylor").performScrollTo().performClick()
+        regla.enFormulario("ap_funcion").performScrollTo().performTextReplacement("abs(x)")
+        regla.enFormulario("ap_grado").performScrollTo().performTextReplacement("4") // el ejemplo de Chebyshev lo dejó vacío (automático)
         regla.onNodeWithTag("cabecera_calcular").performClick()
         regla.waitUntil(30_000) { existe("texto_error_ap") } // (la tarjeta anterior podía seguir un instante)
         regla.onNodeWithTag("texto_error_ap").performScrollTo().assertTextContains("analítica", substring = true)

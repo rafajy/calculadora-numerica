@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.graficos3d
 
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.conSeparador
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.Formularios
@@ -63,7 +66,7 @@ import es.rafael.calcnumerica.nativa.ui.componentes.SeccionEjemplos
 import es.rafael.calcnumerica.core.interp.FormulaLegible
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
-import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
 import es.rafael.calcnumerica.nativa.ui.graficos.TemaGrafico
 import es.rafael.calcnumerica.nativa.ui.raices.Motivo
 import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
@@ -75,6 +78,7 @@ import kotlin.math.PI
 fun TresDScreen(onVolver: () -> Unit, viewModel: TresDViewModel = viewModelConSesion { TresDViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.TRES_D, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     TresDContenido(
         estado = estado,
         onEntrada = viewModel::cambiar,
@@ -113,16 +117,14 @@ fun TresDContenido(
             mensajeError = error?.takeIf { it.campo == culpable }?.let { textoDelError(it) }, etiquetaError = "td_error_entrada", alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_3d"),
-        topBar = {
-            CabeceraModulo(stringResource(R.string.td_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, textoCalcular = stringResource(R.string.td_dibujar))
-        },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    val ejemplos = EjemploTresD.entries
+    PantallaModulo(
+        titulo = stringResource(R.string.td_titulo), etiquetaPantalla = "pantalla_3d", prefijo = "td", textoCalcular = stringResource(R.string.td_dibujar),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.funcion, e.fx, e.fy), claveResultado = (estado.salida as? SalidaTresD.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, etiquetaCalcular = "td_dibujar", textoCabecera = stringResource(R.string.td_dibujar),
+        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "td_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (t in TipoTresD.entries) FilterChip(
                     selected = e.tipo == t, onClick = { onEntrada(e.copy(tipo = t)) },
@@ -191,16 +193,9 @@ fun TresDContenido(
                 }
                 campo(R.string.td_puntos, e.puntos, "td_puntos", CampoTresD.PUNTOS) { onEntrada(e.copy(puntos = it)) }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("td_dibujar")) { Text(stringResource(R.string.td_dibujar), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("td_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("td_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            // fase 20E: los ejemplos, plegados y después del botón Calcular (no al comienzo)
-            val ejemplos = EjemploTresD.entries
-            SeccionEjemplos(ejemplos.size) {
-                for (ej in ejemplos) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("td_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
+
             (estado.salida as? SalidaTresD.Terminada)?.let { s ->
                 val valor = (s.resultado as? Resultado.Exito)?.valor
                 if (valor is Superficie3D || valor is Curva3D || valor is Malla3D || valor is Flechas3D) {
@@ -214,10 +209,11 @@ fun TresDContenido(
                     Text(stringResource(R.string.td_gestos), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 val escenaPdf = valor?.let { ExportarPng3D.escena(it, estado.camara) }
-                ResultadoCard(s.resultado, s.duracionMs, sufijo = "_td", guardar = guardar, informe = DatosInforme(R.string.mod_graficos_3d, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(escenaPdf?.let { R.string.td_titulo to it })))
+                ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_td", guardar = guardar, informe = DatosInforme(R.string.mod_graficos_3d, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(escenaPdf?.let { R.string.td_titulo to it })))
             }
-        }
-    }
+
+        },
+    )
 }
 
 /** El lienzo: arrastrar gira (azimut y elevación), pellizcar acerca, doble toque vuelve a la vista inicial. */

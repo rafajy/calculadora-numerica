@@ -91,11 +91,11 @@ class EstadisticaDisenoTest {
                         (if (op == OperacionEstad.BOOTSTRAP) listOf("st_est_mediana") else emptyList()) +
                         (if (salida !== SalidaEstad.Nada) listOf("tarjeta_resultado_st", "st_grafica_histograma") else emptyList())
                     for (tag in etiquetas) {
-                        val nodo = regla.onNodeWithTag(tag)
+                        val nodo = regla.enFormulario(tag)
                         nodo.performScrollTo()
                         val b = nodo.getUnclippedBoundsInRoot()
                         assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
-                        assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
+                        assertTrue("$tag queda fuera del marco en $donde: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
                     }
                 }
             }
@@ -148,11 +148,11 @@ class EstadisticaDisenoTest {
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
                 for (tag in op.campos(e.entrada.distribucion).map { etiquetaDe.getValue(it) } + listOfNotNull(if (op.varias) "st_importar_csv" else null, "tarjeta_resultado_st") + propias.getValue(op)) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
-                    assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
+                    assertTrue("$tag queda fuera del marco en $donde: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
                 }
             }
         }

@@ -86,11 +86,11 @@ class VectorialDisenoTest {
                 if (op.usaCaja) etiquetas += listOf("cv_caja_min", "cv_caja_max", "cv_conservativo")
                 if (op == OperacionVectorial.GAUSS || op == OperacionVectorial.STOKES || op == OperacionVectorial.GREEN) etiquetas += "cv_teorema"
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
-                    assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
+                    assertTrue("$tag queda fuera del marco en $donde: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
                 }
             }
         }

@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.bio
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -133,11 +138,13 @@ fun CrecimientoContenido(
     }
     val ajuste = e.operacion == MetodoId.BIO_CRECIMIENTO_AJUSTE
     val leslie = e.operacion == MetodoId.BIO_LESLIE
-    Scaffold(
-        modifier = modifier.testTag("pantalla_crecimiento"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_crecimiento), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_crecimiento), etiquetaPantalla = "pantalla_crecimiento", prefijo = "cr", textoCalcular = stringResource(R.string.cr_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.n0, e.r, e.k, e.datos.take(40), stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaCrec.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploCrec.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "cr_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.cr_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("cr_ayuda"))
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("cr_operaciones")) {
@@ -194,17 +201,12 @@ fun CrecimientoContenido(
                     campo(R.string.cr_puntos, e.puntos, "cr_puntos", CampoCrec.PUNTOS, Modifier.weight(1f)) { onEntrada(e.copy(puntos = it)) }
                 }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("cr_calcular")) { Text(stringResource(R.string.cr_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("cr_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("cr_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploCrec.entries.size) {
-                for (ej in EjemploCrec.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("cr_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaCrec.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -241,57 +243,79 @@ private fun Resultados(s: SalidaCrec.Terminada, guardar: AccionGuardar?) {
         listOfNotNull(p?.curvas?.let { R.string.cr_grafica_curvas to it }, p?.segunda?.let { R.string.cr_grafica_tasa to it }, p?.residuos?.let { R.string.cr_grafica_residuos to it })
     }
     val informe = DatosInforme(R.string.mod_crecimiento, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficas)
-    when (val v = (s.resultado as? Resultado.Exito)?.valor) {
-        is SimulacionCrecimiento -> {
-            SeccionResultado(stringResource(R.string.cr_derivados)) {
-                val ms = v.curvas.keys.toList()
-                TablaTexto(
-                    listOf(stringResource(R.string.cr_col_modelo), stringResource(R.string.cr_col_final), stringResource(R.string.cr_col_duplicacion), stringResource(R.string.cr_col_inflexion_t), stringResource(R.string.cr_col_inflexion_n), stringResource(R.string.cr_col_edo)),
-                    ms.map { m -> val c = v.curvas.getValue(m); listOf(stringResource(nombreModelo(m)), fmt(c.n.last()), fmt(c.duplicacion), fmt(c.inflexionT), fmt(c.inflexionN), fmt(c.discrepanciaEdo, 2)) },
-                    ms.map { Color(GraficosBio.color(it)) }, "cr_tabla_simulacion",
-                )
-                Text(stringResource(R.string.cr_derivados_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            p?.let { pr ->
-                SeccionResultado(stringResource(R.string.cr_grafica_curvas)) { LinePlot(pr.curvas, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cr_grafica_curvas)), Modifier.testTag("cr_grafica_curvas")) }
-                pr.segunda?.let { esc -> SeccionResultado(stringResource(R.string.cr_grafica_tasa)) { LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cr_grafica_tasa)), Modifier.testTag("cr_grafica_tasa")) } }
-            }
+    val graficasAntes = buildList {                    when (val v = (s.resultado as? Resultado.Exito)?.valor) { is SimulacionCrecimiento ->
+         {
+                            p?.let { pr ->
+
+                                add(GraficaResultado(stringResource(R.string.cr_grafica_curvas), "cr_grafica_curvas") { alto ->
+                 Column { LinePlot(pr.curvas, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cr_grafica_curvas)), Modifier.testTag("cr_grafica_curvas"), alto = alto) }
+                })
+                                pr.segunda?.let { esc ->
+         add(GraficaResultado(stringResource(R.string.cr_grafica_tasa), "cr_grafica_tasa") { alto ->
+                 Column { LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cr_grafica_tasa)), Modifier.testTag("cr_grafica_tasa"), alto = alto) }
+                }) 
         }
-        is ComparacionCrecimiento -> {
-            Text(stringResource(R.string.cr_mejor, stringResource(nombreModelo(v.mejor))), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("cr_mejor"))
-            SeccionResultado(stringResource(R.string.cr_parametros, fmt(v.nivel * 100, 3))) {
-                val validos = v.ajustes
-                TablaTexto(
-                    listOf(stringResource(R.string.cr_col_modelo), "N₀", "r", "K", "ν"),
-                    validos.map { a ->
-                        val q = a.parametros
-                        if (q == null) listOf(stringResource(nombreModelo(a.modelo)), a.error ?: "—") else {
-                            val ic = a.intervalos
-                            fun celda(i: Int, x: Double?) = if (x == null) "—" else fmt(x) + (ic?.getOrNull(i)?.let { " [" + fmt(it.first, 4) + "; " + fmt(it.second, 4) + "]" } ?: "")
-                            listOf(stringResource(nombreModelo(a.modelo)), celda(0, q.n0), celda(1, q.r), celda(2, q.k), celda(3, q.nu))
-                        }
-                    },
-                    validos.map { Color(GraficosBio.color(it.modelo)) }, "cr_tabla_parametros",
-                )
-            }
-            SeccionResultado(stringResource(R.string.cr_comparacion)) {
-                val validos = v.ajustes.filter { it.rss != null }
-                TablaTexto(
-                    listOf(stringResource(R.string.cr_col_modelo), "RSS", "AIC", "AICc", "BIC", "ΔAICc", stringResource(R.string.cr_col_peso), "R²"),
-                    validos.map { a -> listOf(stringResource(nombreModelo(a.modelo)), fmt(a.rss), fmt(a.aic), fmt(a.aicc), fmt(a.bic), fmt(a.deltaAicc, 3), fmt(a.peso, 3), fmt(a.r2, 5)) },
-                    validos.map { Color(GraficosBio.color(it.modelo)) }, "cr_tabla_comparacion",
-                )
-                Text(stringResource(R.string.cr_comparacion_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            p?.let { pr ->
-                SeccionResultado(stringResource(R.string.cr_grafica_ajuste)) { LinePlot(pr.curvas, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cr_grafica_ajuste)), Modifier.testTag("cr_grafica_ajuste")) }
-                pr.residuos?.let { esc -> SeccionResultado(stringResource(R.string.cr_grafica_residuos)) { LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cr_grafica_residuos)), Modifier.testTag("cr_grafica_residuos")) } }
-            }
         }
-        is ModeloLeslie -> ResultadosLeslie(v, p)
-        else -> Unit
+        }
+                        is ComparacionCrecimiento -> {
+                            p?.let { pr ->
+
+                                add(GraficaResultado(stringResource(R.string.cr_grafica_ajuste), "cr_grafica_ajuste") { alto ->
+                 Column { LinePlot(pr.curvas, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cr_grafica_ajuste)), Modifier.testTag("cr_grafica_ajuste"), alto = alto) }
+                })
+                                pr.residuos?.let { esc ->
+         add(GraficaResultado(stringResource(R.string.cr_grafica_residuos), "cr_grafica_residuos") { alto ->
+                 Column { LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cr_grafica_residuos)), Modifier.testTag("cr_grafica_residuos"), alto = alto) }
+                }) 
+        }
+        }
+        }
+        }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_cr", guardar = guardar, informe = informe)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_cr", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
+        when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+            is SimulacionCrecimiento -> {
+                SeccionResultado(stringResource(R.string.cr_derivados)) {
+                    val ms = v.curvas.keys.toList()
+                    TablaTexto(
+                        listOf(stringResource(R.string.cr_col_modelo), stringResource(R.string.cr_col_final), stringResource(R.string.cr_col_duplicacion), stringResource(R.string.cr_col_inflexion_t), stringResource(R.string.cr_col_inflexion_n), stringResource(R.string.cr_col_edo)),
+                        ms.map { m -> val c = v.curvas.getValue(m); listOf(stringResource(nombreModelo(m)), fmt(c.n.last()), fmt(c.duplicacion), fmt(c.inflexionT), fmt(c.inflexionN), fmt(c.discrepanciaEdo, 2)) },
+                        ms.map { Color(GraficosBio.color(it)) }, "cr_tabla_simulacion",
+                    )
+                    Text(stringResource(R.string.cr_derivados_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            is ComparacionCrecimiento -> {
+                Text(stringResource(R.string.cr_mejor, stringResource(nombreModelo(v.mejor))), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("cr_mejor"))
+                SeccionResultado(stringResource(R.string.cr_parametros, fmt(v.nivel * 100, 3))) {
+                    val validos = v.ajustes
+                    TablaTexto(
+                        listOf(stringResource(R.string.cr_col_modelo), "N₀", "r", "K", "ν"),
+                        validos.map { a ->
+                            val q = a.parametros
+                            if (q == null) listOf(stringResource(nombreModelo(a.modelo)), a.error ?: "—") else {
+                                val ic = a.intervalos
+                                fun celda(i: Int, x: Double?) = if (x == null) "—" else fmt(x) + (ic?.getOrNull(i)?.let { " [" + fmt(it.first, 4) + "; " + fmt(it.second, 4) + "]" } ?: "")
+                                listOf(stringResource(nombreModelo(a.modelo)), celda(0, q.n0), celda(1, q.r), celda(2, q.k), celda(3, q.nu))
+                            }
+                        },
+                        validos.map { Color(GraficosBio.color(it.modelo)) }, "cr_tabla_parametros",
+                    )
+                }
+                SeccionResultado(stringResource(R.string.cr_comparacion)) {
+                    val validos = v.ajustes.filter { it.rss != null }
+                    TablaTexto(
+                        listOf(stringResource(R.string.cr_col_modelo), "RSS", "AIC", "AICc", "BIC", "ΔAICc", stringResource(R.string.cr_col_peso), "R²"),
+                        validos.map { a -> listOf(stringResource(nombreModelo(a.modelo)), fmt(a.rss), fmt(a.aic), fmt(a.aicc), fmt(a.bic), fmt(a.deltaAicc, 3), fmt(a.peso, 3), fmt(a.r2, 5)) },
+                        validos.map { Color(GraficosBio.color(it.modelo)) }, "cr_tabla_comparacion",
+                    )
+                    Text(stringResource(R.string.cr_comparacion_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            is ModeloLeslie -> ResultadosLeslie(v, p)
+            else -> Unit
+        }
+    }
 }
 
 /** Los resultados de Leslie (26B): λ₁ con su lectura, la tabla por clases (w, v), las elasticidades y las dos gráficas. */

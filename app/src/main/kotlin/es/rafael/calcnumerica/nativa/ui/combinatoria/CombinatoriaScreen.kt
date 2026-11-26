@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.combinatoria
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -86,6 +91,8 @@ fun CombinatoriaContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29C: el armazón lo pide; este cálculo no se cancela. */
+    onCancelar: () -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaCombinatoria.ErrorEntrada
@@ -97,11 +104,13 @@ fun CombinatoriaContenido(
             ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_combinatoria"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_combinatoria), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = true) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_combinatoria), etiquetaPantalla = "pantalla_combinatoria", prefijo = "cb", textoCalcular = stringResource(R.string.cb_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.matriz.lineSequence().firstOrNull(), e.vector1, e.vector2), claveResultado = (estado.salida as? SalidaCombinatoria.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = true,
+        ejemplos = EjemploCombinatoria.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "cb_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.cb_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("cb_ayuda"))
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("cb_operaciones")) {
@@ -131,13 +140,12 @@ fun CombinatoriaContenido(
                     alCambiar = { v -> onEntrada(if (c == CampoCombinatoria.IGUALDADES) e.copy(igualdades = v) else e.copy(desigualdades = v)) },
                 )
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("cb_calcular")) { Text(stringResource(R.string.cb_calcular), maxLines = 1) }
-            SeccionEjemplos(EjemploCombinatoria.entries.size) {
-                for (ej in EjemploCombinatoria.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("cb_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaCombinatoria.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -177,7 +185,7 @@ private fun Resultados(s: SalidaCombinatoria.Terminada, guardar: AccionGuardar?)
         }
         else -> {}
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_cb", guardar = guardar, informe = DatosInforme(R.string.mod_combinatoria, s.entrada?.paraInforme(textosRecursos()).orEmpty(), emptyList()))
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_cb", guardar = guardar, informe = DatosInforme(R.string.mod_combinatoria, s.entrada?.paraInforme(textosRecursos()).orEmpty(), emptyList()))
 }
 
 private fun numero(v: Double): String = FormulaLegible.corto(v).replace('.', ',')

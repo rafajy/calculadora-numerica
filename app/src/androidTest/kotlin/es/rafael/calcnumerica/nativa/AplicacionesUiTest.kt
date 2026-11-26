@@ -40,27 +40,27 @@ class AplicacionesUiTest {
     @Test
     fun elVolumenDelPlanConSuSolido() {
         abrir()
-        regla.onNodeWithTag("ai_op_volumen").performClick()
-        regla.onNodeWithTag("ai_ejemplo").performClick()
-        regla.onNodeWithTag("ai_calcular").performScrollTo().performClick()
+        regla.enFormulario("ai_op_volumen").performClick()
+        regla.enFormulario("ai_ejemplo").performClick()
+        regla.enFormulario("ai_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("ai_valor") }
         // π/2 = 1,5707963267948966
         assertTrue(texto("ai_valor"), "1,57079632679" in texto("ai_valor"))
         assertTrue(texto("ai_planteamiento"), texto("ai_planteamiento").startsWith("V = π ∫[0; 1]"))
-        regla.onNodeWithTag("ai_solido").performScrollTo().performTouchInput { swipeLeft() }
+        regla.enFormulario("ai_solido").performScrollTo().performTouchInput { swipeLeft() }
         assertTrue(existe("ai_solido"))
     }
 
     @Test
     fun riemannConElDeslizador() {
         abrir()
-        regla.onNodeWithTag("ai_op_riemann").performClick()
-        regla.onNodeWithTag("ai_ejemplo").performClick()
-        regla.onNodeWithTag("ai_calcular").performScrollTo().performClick()
+        regla.enFormulario("ai_op_riemann").performClick()
+        regla.enFormulario("ai_ejemplo").performClick()
+        regla.enFormulario("ai_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("ai_suma") }
         assertTrue(texto("ai_suma"), "n = 10" in texto("ai_suma"))
         // el deslizador al mínimo (como lo mueve TalkBack: la acción SetProgress llama al mismo onValueChange que el dedo)
-        regla.onNodeWithTag("ai_n").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
+        regla.enFormulario("ai_n").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
         regla.waitUntil(30_000) { texto("ai_suma").let { "n = 10)" !in it } }
         assertTrue(texto("ai_n_texto"), texto("ai_n_texto").endsWith(" 1"))
         assertTrue(texto("ai_suma"), "n = 1)" in texto("ai_suma"))

@@ -284,6 +284,11 @@ class FourierViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vi
 
     fun cambiar(entrada: EntradaFourier) = _estado.update { it.copy(entrada = entrada) }
 
+    /** Fase 29B: el método elegido en la búsqueda (una sola vez, al abrir el módulo). */
+    fun recibirMetodo() {
+        sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.FOURIER)?.let { m -> OperacionFourier.entries.firstOrNull { it.metodo == m }?.let { op -> cambiar(_estado.value.entrada.copy(operacion = op)) } }
+    }
+
     /** Fase 28G: la señal recibida de otro módulo (se usa mientras el campo de datos muestre su etiqueta). */
     private var externa: Apertura.Senal? = null
 

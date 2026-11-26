@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.edp
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -149,14 +154,13 @@ fun EdpContenido(
             campo(etiqueta, valor, tag, culpable, ayuda = if (tipo == TipoFrontera.ROBIN) stringResource(ayudaRobin) + " " + ayuda else ayuda, alCambiar = alValor)
         }
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_edp"),
-        topBar = { CabeceraModulo(stringResource(R.string.pd_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso) },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    PantallaModulo(
+        titulo = stringResource(R.string.pd_titulo), etiquetaPantalla = "pantalla_edp", prefijo = "pd", textoCalcular = stringResource(R.string.cabecera_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.inicial, e.fPoisson, e.fuente), claveResultado = (estado.salida as? SalidaEdp.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "pd_ejemplo") { onEjemplo() }),
+        formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             chips(TipoEdp.entries, e.tipo, "pd_tipo", { it.nombreRes() }) { onEntrada(e.copy(tipo = it)) }
             Text(stringResource(e.tipo.ecuacionRes()).conIndices(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("pd_ecuacion"))
@@ -219,17 +223,12 @@ fun EdpContenido(
             if (!es2d) {
                 textoEstabilidad(e)?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("pd_estabilidad")) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("pd_calcular")) { Text(stringResource(R.string.cabecera_calcular), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("pd_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("pd_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("pd_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaEdp.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 /** r o el número de Courant con 4 cifras significativas: lo que importa para la estabilidad (4, no 3,9999999999999999). */
@@ -300,11 +299,12 @@ private fun Resultados(s: SalidaEdp.Terminada, guardar: AccionGuardar?) {
         is SolucionPoisson -> listOf(R.string.pd_grafica_mapa to GraficosEdp.mapa(valor).first, R.string.pd_grafica_corte to GraficosEdp.corte(valor))
         else -> emptyList()
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_pd", guardar = guardar, resumirMatrices = true, resumirVectores = true, informe = DatosInforme(R.string.mod_edp, entradas, escenasInforme))
-    when (valor) {
-        is SolucionEvolucion -> Evolucion(valor, s.tipo)
-        is SolucionPoisson -> Mapa2d(valor)
-        else -> Unit
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_pd", guardar = guardar, resumirMatrices = true, resumirVectores = true, informe = DatosInforme(R.string.mod_edp, entradas, escenasInforme), hayDetalles = true) {
+        when (valor) {
+            is SolucionEvolucion -> Evolucion(valor, s.tipo)
+            is SolucionPoisson -> Mapa2d(valor)
+            else -> Unit
+        }
     }
 }
 

@@ -89,7 +89,7 @@ class ValorExactoDisenoTest {
             val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
             val etiquetas = listOf("campo_exacto_s", "boton_exacto_s", "quitar_exacto_s", esperado) + if (esperado == "aviso_exacto_s") listOf("dato_error_real_s") else emptyList()
             for (tag in etiquetas) {
-                val nodo = regla.onNodeWithTag(tag, useUnmergedTree = true)
+                val nodo = regla.enFormulario(tag, useUnmergedTree = true)
                 nodo.performScrollTo()
                 nodo.assertIsDisplayed()
                 val b = nodo.getUnclippedBoundsInRoot()

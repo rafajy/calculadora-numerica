@@ -35,15 +35,15 @@ class RetardosUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_retardos").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_retardos").assertIsDisplayed()
-        regla.onNodeWithTag("re_calcular").performScrollTo().performClick()
+        regla.enFormulario("re_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe("tarjeta_resultado_re") || existe("re_error_entrada") }
-        regla.onNodeWithTag("re_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("re_grafica").performScrollTo().assertIsDisplayed()
         assertTrue(regla.onAllNodesWithText("discontinuidades propagadas", substring = true).fetchSemanticsNodes().isNotEmpty())
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag("re_ej_browniano").performScrollTo().performClick()
-        regla.onNodeWithTag("re_difusion").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("re_calcular").performScrollTo().performClick()
+        regla.enFormulario("re_ej_browniano").performScrollTo().performClick()
+        regla.enFormulario("re_difusion").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("re_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { regla.onAllNodesWithText("el 90 % de las trayectorias", substring = true).fetchSemanticsNodes().isNotEmpty() }
-        regla.onNodeWithTag("re_resumen").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("re_resumen").performScrollTo().assertIsDisplayed()
     }
 }

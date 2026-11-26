@@ -337,6 +337,11 @@ class EstadisticaViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
 
     fun cambiar(entrada: EntradaEstad) = _estado.update { it.copy(entrada = entrada) }
 
+    /** Fase 29B: el método elegido en la búsqueda (una sola vez, al abrir el módulo). */
+    fun recibirMetodo() {
+        sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.ESTADISTICA)?.let { m -> OperacionEstad.entries.firstOrNull { it.metodo == m }?.let { op -> cambiar(_estado.value.entrada.copy(operacion = op)) } }
+    }
+
     /** Otra distribución, con unos parámetros típicos. */
     fun distribucion(t: TipoDistribucion) = cambiar(
         _estado.value.entrada.let { e ->

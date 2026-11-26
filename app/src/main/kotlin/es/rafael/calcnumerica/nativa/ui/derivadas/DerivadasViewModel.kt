@@ -231,6 +231,11 @@ class DerivadasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
 
     fun cambiar(entrada: EntradaDeriv) = _estado.update { it.copy(entrada = entrada) }
 
+    /** Fase 29B: el método elegido en la búsqueda (una sola vez, al abrir el módulo). */
+    fun recibirMetodo() {
+        sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.DERIVADAS)?.let { m -> cambiar(_estado.value.entrada.copy(metodo = m)) }
+    }
+
     /** Un ejemplo del método elegido; el de los datos define antes la variable [DATOS_EJEMPLO] (21 puntos de sin x con un ruido fijo). */
     fun ejemplo() {
         val e = _estado.value.entrada

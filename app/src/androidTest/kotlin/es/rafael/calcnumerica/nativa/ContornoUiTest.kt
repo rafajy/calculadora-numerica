@@ -33,7 +33,7 @@ class ContornoUiTest {
     }
 
     private fun resolver(listo: String = "tarjeta_resultado_ct") {
-        regla.onNodeWithTag("ct_calcular").performScrollTo().performClick()
+        regla.enFormulario("ct_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe(listo) || existe("ct_error_entrada") }
     }
 
@@ -48,9 +48,9 @@ class ContornoUiTest {
         regla.elegirEjemplo("ct_ej_seno")
         resolver()
         assertTrue(textoDe("texto_valor_ct"), textoDe("texto_valor_ct").contains("0,7071"))
-        regla.onNodeWithTag("ct_grafica").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("ct_tabla").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("ct_metodo_bvp_disparo").performScrollTo().performClick()
+        regla.enFormulario("ct_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ct_tabla").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ct_metodo_bvp_disparo").performScrollTo().performClick()
         regla.abrirOpciones()
         assertTrue(existe("ct_g") && existe("ct_estimacion") && !existe("ct_p"))
         resolver()

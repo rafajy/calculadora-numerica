@@ -326,6 +326,11 @@ class IntegralesViewModel(private val sesion: SesionCalculo = SesionCalculo()) :
 
     fun cambiar(entrada: EntradaInteg) = _estado.update { it.copy(entrada = entrada) }
 
+    /** Fase 29B: el método elegido en la búsqueda (una sola vez, al abrir el módulo). */
+    fun recibirMetodo() {
+        sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.INTEGRALES)?.let { m -> cambiar(_estado.value.entrada.copy(metodo = m)) }
+    }
+
     /**
      * Fase 28G: lo que otro módulo dejó con «Abrir en…»: la función y su intervalo. Si el método elegido no integra en [a, b] (Gauss con peso, la
      * oscilatoria o los límites infinitos), se pasa al adaptativo de Gauss-Kronrod. Devuelve si había algo.

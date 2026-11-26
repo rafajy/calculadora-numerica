@@ -33,14 +33,14 @@ class CombinatoriaUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_combinatoria").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_combinatoria").assertIsDisplayed()
-        regla.onNodeWithTag("cb_calcular").performScrollTo().performClick()
+        regla.enFormulario("cb_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { hayTexto("Coste total: 140") }
-        regla.onNodeWithTag("cb_asignacion").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("cb_asignacion").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag("cb_ej_transporte").performScrollTo().performClick()
-        regla.onNodeWithTag("cb_calcular").performScrollTo().performClick()
+        regla.enFormulario("cb_ej_transporte").performScrollTo().performClick()
+        regla.enFormulario("cb_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { hayTexto("Coste total: 1020") }
-        regla.onNodeWithTag("cb_transporte").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("cb_transporte").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("tarjeta_resultado_cb").performScrollTo().assertIsDisplayed()
     }
 }

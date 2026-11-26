@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.bio
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -99,11 +104,13 @@ fun EcologiaContenido(
             ayuda = ayuda?.let { stringResource(it) }, lineas = lineas, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_ecologia"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_ecologia), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_ecologia), etiquetaPantalla = "pantalla_ecologia", prefijo = "ec", textoCalcular = stringResource(R.string.ec_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.parametros, e.ecuaciones.replace("\n", "; "), e.x0), claveResultado = (estado.salida as? SalidaEco.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploEco.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ec_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.ec_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ec_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("ec_modelos")) {
@@ -138,17 +145,12 @@ fun EcologiaContenido(
                 }
                 Text(stringResource(R.string.ec_barrido_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("ec_calcular")) { Text(stringResource(R.string.ec_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ec_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ec_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploEco.entries.size) {
-                for (ej in EjemploEco.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ec_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaEco.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 private fun formula(t: TipoModeloEco): Int = when (t) {
@@ -177,57 +179,78 @@ private fun Resultados(s: SalidaEco.Terminada, guardar: AccionGuardar?) {
     val p = s.presentacion
     val graficas = listOfNotNull(p?.series?.let { R.string.ec_grafica_series to it }, p?.fases?.let { R.string.ec_grafica_fases to it }, p?.invariante?.let { R.string.ec_grafica_invariante to it }, p?.barrido?.let { R.string.ec_grafica_barrido to it })
     val informe = DatosInforme(R.string.mod_ecologia, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficas)
-    when (val v = (s.resultado as? Resultado.Exito)?.valor) {
-        is SimulacionEcologica -> {
-            SeccionResultado(stringResource(R.string.ec_ecuaciones_resultado)) {
-                for (l in v.ecuaciones) Text(l, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ec_ecuacion"))
-            }
-            val periodo = v.periodo
-            Text(
-                when {
-                    periodo == null -> stringResource(R.string.ec_sin_periodo)
-                    v.periodica -> stringResource(R.string.ec_periodica, periodo.cifras())
-                    else -> stringResource(R.string.ec_oscila, periodo.cifras())
-                },
-                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ec_periodo"),
-            )
-            v.derivaInvariante?.let { Text(stringResource(R.string.ec_invariante, it.cifras()), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ec_invariante")) }
-            Text(stringResource(R.string.ec_final, v.nombres.indices.joinToString(", ") { "${v.nombres[it]} = ${v.final[it].cifras()}" }), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ec_final"))
-            p?.series?.let { esc ->
-                SeccionResultado(stringResource(R.string.ec_grafica_series)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        for ((i, n) in v.nombres.withIndex()) Text(n, color = Color(Graficos2D.color(i)), fontSize = 13.sp)
-                    }
-                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ec_grafica_series)), Modifier.testTag("ec_grafica_series"))
-                }
-            }
-            p?.fases?.let { esc ->
-                val f = v.plano!!
-                SeccionResultado(stringResource(R.string.ec_grafica_fases)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(stringResource(R.string.ed_leyenda_nulclina, PlanoFases.prima(f.nombres[0])).conIndices(), color = Color(GraficosEdo.COLOR_NULCLINA_X), fontSize = 13.sp)
-                        Text(stringResource(R.string.ed_leyenda_nulclina, PlanoFases.prima(f.nombres[1])).conIndices(), color = Color(GraficosEdo.COLOR_NULCLINA_Y), fontSize = 13.sp)
-                        Text(stringResource(R.string.ec_leyenda_trayectoria), color = Color(Graficos2D.color(1)), fontSize = 13.sp)
-                    }
-                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ec_grafica_fases)), Modifier.testTag("ec_grafica_fases"))
-                    for ((k, q) in f.equilibrios.withIndex()) {
-                        val lambda = if (q.im1 != 0.0) stringResource(R.string.ed_lambda_complejos, q.re1.cifras(), abs(q.im1).cifras()) else stringResource(R.string.ed_lambda_reales, q.re1.cifras(), q.re2.cifras())
-                        Text(stringResource(R.string.ed_linea_equilibrio, q.x.cifras(), q.y.cifras(), stringResource(q.tipo.nombre()), lambda), color = Color(GraficosEdo.colorEquilibrio(q.tipo)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ec_equilibrio_$k"))
-                    }
-                    if (f.equilibrios.any { it.tipo == TipoEquilibrio.CENTRO }) Text(stringResource(R.string.ed_aviso_centro), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-            p?.invariante?.let { esc ->
-                SeccionResultado(stringResource(R.string.ec_grafica_invariante)) { LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ec_grafica_invariante)), Modifier.testTag("ec_grafica_invariante")) }
-            }
+    val graficasAntes = buildList {                    when (val v = (s.resultado as? Resultado.Exito)?.valor) { is SimulacionEcologica ->
+         {
+                            p?.series?.let { esc ->
+
+                                add(GraficaResultado(stringResource(R.string.ec_grafica_series), "ec_grafica_series") { alto ->
+                 Column {
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        for ((i, n) in v.nombres.withIndex()) Text(n, color = Color(Graficos2D.color(i)), fontSize = 13.sp)
+                                    }
+                                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ec_grafica_series)), Modifier.testTag("ec_grafica_series"), alto = alto)
+                                }
+                })
         }
-        is Sensibilidad -> {
-            p?.barrido?.let { esc ->
-                SeccionResultado(stringResource(R.string.ec_grafica_barrido)) { LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ec_grafica_barrido)), Modifier.testTag("ec_grafica_barrido")) }
-            }
-            SeccionResultado(stringResource(R.string.ec_tabla_barrido)) { TablaTraza(v.traza(), Modifier.testTag("ec_tabla_barrido"), primeraEntera = false, exportar = "barrido.csv") }
+                            p?.fases?.let { esc ->
+
+                                val f = v.plano!!
+                                add(GraficaResultado(stringResource(R.string.ec_grafica_fases), "ec_grafica_fases") { alto ->
+                 Column {
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Text(stringResource(R.string.ed_leyenda_nulclina, PlanoFases.prima(f.nombres[0])).conIndices(), color = Color(GraficosEdo.COLOR_NULCLINA_X), fontSize = 13.sp)
+                                        Text(stringResource(R.string.ed_leyenda_nulclina, PlanoFases.prima(f.nombres[1])).conIndices(), color = Color(GraficosEdo.COLOR_NULCLINA_Y), fontSize = 13.sp)
+                                        Text(stringResource(R.string.ec_leyenda_trayectoria), color = Color(Graficos2D.color(1)), fontSize = 13.sp)
+                                    }
+                                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ec_grafica_fases)), Modifier.testTag("ec_grafica_fases"), alto = alto)
+                                    for ((k, q) in f.equilibrios.withIndex()) {
+                                        val lambda = if (q.im1 != 0.0) stringResource(R.string.ed_lambda_complejos, q.re1.cifras(), abs(q.im1).cifras()) else stringResource(R.string.ed_lambda_reales, q.re1.cifras(), q.re2.cifras())
+                                        Text(stringResource(R.string.ed_linea_equilibrio, q.x.cifras(), q.y.cifras(), stringResource(q.tipo.nombre()), lambda), color = Color(GraficosEdo.colorEquilibrio(q.tipo)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ec_equilibrio_$k"))
+                                    }
+                                    if (f.equilibrios.any { it.tipo == TipoEquilibrio.CENTRO }) Text(stringResource(R.string.ed_aviso_centro), style = MaterialTheme.typography.bodySmall)
+                                }
+                })
         }
-        else -> Unit
+                            p?.invariante?.let { esc ->
+
+                                add(GraficaResultado(stringResource(R.string.ec_grafica_invariante), "ec_grafica_invariante") { alto ->
+                 Column { LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ec_grafica_invariante)), Modifier.testTag("ec_grafica_invariante"), alto = alto) }
+                })
+        }
+        }
+                        is Sensibilidad -> {
+                            p?.barrido?.let { esc ->
+
+                                add(GraficaResultado(stringResource(R.string.ec_grafica_barrido), "ec_grafica_barrido") { alto ->
+                 Column { LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ec_grafica_barrido)), Modifier.testTag("ec_grafica_barrido"), alto = alto) }
+                })
+        }
+        }
+                        else -> Unit
+        }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ec", guardar = guardar, informe = informe)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ec", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
+        when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+            is SimulacionEcologica -> {
+                SeccionResultado(stringResource(R.string.ec_ecuaciones_resultado)) {
+                    for (l in v.ecuaciones) Text(l, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ec_ecuacion"))
+                }
+                val periodo = v.periodo
+                Text(
+                    when {
+                        periodo == null -> stringResource(R.string.ec_sin_periodo)
+                        v.periodica -> stringResource(R.string.ec_periodica, periodo.cifras())
+                        else -> stringResource(R.string.ec_oscila, periodo.cifras())
+                    },
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ec_periodo"),
+                )
+                v.derivaInvariante?.let { Text(stringResource(R.string.ec_invariante, it.cifras()), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ec_invariante")) }
+                Text(stringResource(R.string.ec_final, v.nombres.indices.joinToString(", ") { "${v.nombres[it]} = ${v.final[it].cifras()}" }), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ec_final"))
+            }
+            is Sensibilidad -> {
+                SeccionResultado(stringResource(R.string.ec_tabla_barrido)) { TablaTraza(v.traza(), Modifier.testTag("ec_tabla_barrido"), primeraEntera = false, exportar = "barrido.csv") }
+            }
+            else -> Unit
+        }
+    }
 }

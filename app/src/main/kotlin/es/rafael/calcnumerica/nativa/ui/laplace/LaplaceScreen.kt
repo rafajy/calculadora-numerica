@@ -1,5 +1,11 @@
 package es.rafael.calcnumerica.nativa.ui.laplace
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -50,6 +56,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 fun LaplaceScreen(onVolver: () -> Unit, viewModel: LaplaceViewModel = viewModelConSesion { LaplaceViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.LAPLACE, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     LaplaceContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver)
 }
 
@@ -108,14 +115,13 @@ fun LaplaceContenido(
             alCambiar = { onEntrada(e.con(c, it)) },
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_laplace"),
-        topBar = { CabeceraModulo(stringResource(R.string.lp_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso) },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    PantallaModulo(
+        titulo = stringResource(R.string.lp_titulo), etiquetaPantalla = "pantalla_laplace", prefijo = "lp", textoCalcular = stringResource(R.string.cabecera_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.funcion, e.punto), claveResultado = (estado.salida as? SalidaLaplace.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "lp_ejemplo") { onEjemplo() }),
+        formulario = {
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("lp_operaciones")) {
                 for (op in OperacionLaplace.entries) {
@@ -146,17 +152,12 @@ fun LaplaceContenido(
                     campo(CampoLaplace.N, R.string.lp_n_ayuda)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("lp_calcular")) { Text(stringResource(R.string.cabecera_calcular), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("lp_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("lp_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("lp_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaLaplace.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -176,18 +177,13 @@ private fun Resultados(s: SalidaLaplace.Terminada, guardar: AccionGuardar?) {
     val entradas = s.entrada?.let { en ->
         listOf(R.string.lp_campo_operacion to t(en.operacion.nombreRes()), R.string.lp_campo_modo to t(en.modo.nombreRes())) + en.campos().map { c -> c.nombre to en.valor(c) }
     }.orEmpty()
-    ResultadoCard(
-        s.resultado, s.duracionMs, sufijo = "_lp", guardar = guardar, compararExacto = false,
-        informe = DatosInforme(R.string.mod_laplace, entradas, s.graficos.map { it.titulo to it.escena }),
-    )
-    for (g in s.graficos) {
-        SeccionResultado(stringResource(g.titulo)) {
-            LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
-        }
-    }
-    s.tabla?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
-        SeccionResultado(stringResource(R.string.lp_tabla), abiertaAlEmpezar = false) {
-            TablaTraza(traza, primeraEntera = false, maxFilas = 200, exportar = "laplace.csv", modifier = Modifier.testTag("lp_tabla"))
+    ResultadoModulo(
+        s.resultado, s.duracionMs, sufijo = "_lp", guardar = guardar,
+        informe = DatosInforme(R.string.mod_laplace, entradas, s.graficos.map { it.titulo to it.escena }), graficas = s.graficos.map { g -> GraficaResultado(stringResource(g.titulo), g.etiqueta) { alto -> LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta), alto = alto) } }, hayDetalles = true) {
+        s.tabla?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
+            SeccionResultado(stringResource(R.string.lp_tabla), abiertaAlEmpezar = false) {
+                TablaTraza(traza, primeraEntera = false, maxFilas = 200, exportar = "laplace.csv", modifier = Modifier.testTag("lp_tabla"))
+            }
         }
     }
 }

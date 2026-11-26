@@ -126,6 +126,8 @@ class FlujoCompletoTest {
     fun raicesCalculaElEjemploYMuestraSuResultado() {
         abrirModulo("raices")
         esperar("pantalla_raices")
+        // los ejemplos van plegados en una línea: se despliegan y se elige el clásico
+        pulsar("seccion_ejemplos")
         pulsar("rz_ejemplo")
         pulsar("rz_calcular")
         esperar("tarjeta_resultado_rz", 30_000)

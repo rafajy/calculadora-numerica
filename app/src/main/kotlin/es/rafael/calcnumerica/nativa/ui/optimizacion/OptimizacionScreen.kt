@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.optimizacion
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.AyudaMetodo
 import es.rafael.calcnumerica.nativa.ui.componentes.ProblemaAsistente
 import es.rafael.calcnumerica.nativa.ui.conSeparador
@@ -85,6 +90,7 @@ import java.util.Locale
 fun OptimizacionScreen(onVolver: () -> Unit, viewModel: OptimizacionViewModel = viewModelConSesion { OptimizacionViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.OPTIMIZACION, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     OptimizacionContenido(
         estado = estado, onEntrada = viewModel::cambiar, onEjemplo = viewModel::cargarEjemplo, onCalcular = viewModel::calcular, onCancelar = viewModel::cancelar,
         onVolver = onVolver, guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
@@ -119,13 +125,14 @@ fun OptimizacionContenido(
     val e = estado.entrada
     val error = (estado.salida as? SalidaOptimizacion.ErrorEntrada)?.error
     val una = esUnaVariable(e.operacion)
-    Scaffold(
-        modifier = modifier.testTag("pantalla_optimizacion"),
-        topBar = {
-            CabeceraModulo(stringResource(R.string.ot_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
-        },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val ejemplos = EjemploOptimizacion.entries.filter { ej -> Niveles.ve(LocalNivel.current, ej.entrada.operacion) }
+    PantallaModulo(
+        titulo = stringResource(R.string.ot_titulo), etiquetaPantalla = "pantalla_optimizacion", prefijo = "ot", textoCalcular = stringResource(R.string.ot_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.funcion, e.restricciones.replace("\n", "; "), e.punto.takeIf { it.isNotBlank() }?.let { "x₀ = $it" }, stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaOptimizacion.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "ot_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.ot_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ot_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
             fun errorDe(c: CampoOptimizacion) = error?.takeIf { it.campo == c }
@@ -189,19 +196,13 @@ fun OptimizacionContenido(
             if (error != null) {
                 Text(stringResource(R.string.ot_error_campo, stringResource(error.campo.nombre), textoMotivo(error.motivo)), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ot_error_entrada"))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("ot_calcular")) { Text(stringResource(R.string.ot_calcular)) }
-                if (estado.enCurso) OutlinedButton(onClick = onCancelar, modifier = Modifier.weight(1f).testTag("ot_cancelar")) { Text(stringResource(R.string.accion_cancelar)) }
-            }
-            Box(Modifier.fillMaxWidth().height(4.dp)) { if (estado.enCurso) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ot_progreso")) }
-            // fase 20E: los ejemplos, plegados y después del botón Calcular (no al comienzo)
-            val ejemplos = EjemploOptimizacion.entries.filter { ej -> Niveles.ve(LocalNivel.current, ej.entrada.operacion) }
-            SeccionEjemplos(ejemplos.size) {
-                for (ej in ejemplos) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ot_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
+
             (estado.salida as? SalidaOptimizacion.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -232,56 +233,56 @@ private fun Resultados(s: SalidaOptimizacion.Terminada, guardar: AccionGuardar?)
         else -> R.string.ot_grafica_curvas
     }
     val informe = DatosInforme(R.string.mod_optimizacion, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(s.escena?.let { tituloGrafica to it }))
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ot", guardar = guardar, informe = informe)
-    val exito = s.resultado as? Resultado.Exito<ConSalidas> ?: return
-    (exito.valor as? ResultadoOptimizacion)?.clasificacion?.let { tipo ->
-        val nombre = when (tipo) {
-            TipoPunto.MINIMO_LOCAL -> R.string.ot_clase_minimo
-            TipoPunto.MAXIMO_LOCAL -> R.string.ot_clase_maximo
-            TipoPunto.SILLA -> R.string.ot_clase_silla
-            TipoPunto.INDETERMINADO -> R.string.ot_clase_indeterminado
+    val graficas = listOfNotNull(
+        s.escena?.let { escena ->
+            GraficaResultado(stringResource(tituloGrafica), "ot_grafica") { alto -> LinePlot(escena, stringResource(tituloGrafica), Modifier.fillMaxWidth().testTag("ot_grafica"), alto = alto) }
+        },
+    )
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ot", guardar = guardar, informe = informe, graficas = graficas, hayDetalles = true) {
+        val exito = s.resultado as? Resultado.Exito<ConSalidas> ?: return@ResultadoModulo
+        (exito.valor as? ResultadoOptimizacion)?.clasificacion?.let { tipo ->
+            val nombre = when (tipo) {
+                TipoPunto.MINIMO_LOCAL -> R.string.ot_clase_minimo
+                TipoPunto.MAXIMO_LOCAL -> R.string.ot_clase_maximo
+                TipoPunto.SILLA -> R.string.ot_clase_silla
+                TipoPunto.INDETERMINADO -> R.string.ot_clase_indeterminado
+            }
+            Text(stringResource(R.string.ot_clase_titulo, stringResource(nombre)), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_clasificacion"))
         }
-        Text(stringResource(R.string.ot_clase_titulo, stringResource(nombre)), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_clasificacion"))
-    }
-    (exito.valor as? ComparacionOptimizacion)?.let { TablaOptimizacion(it, Modifier.padding(top = 4.dp)) }
-    (exito.valor as? ResultadoRestringido)?.let { r ->
-        Text(
-            if (r.kkt.cumple) stringResource(R.string.ot_kkt_cumple) else stringResource(R.string.ot_kkt_no_cumple, r.kkt.motivo ?: ""),
-            style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_kkt"),
-        )
-    }
-    (exito.valor as? ComparacionRestringida)?.let { TablaRestringida(it, Modifier.padding(top = 4.dp)) }
-    (exito.valor as? ResultadoLineal)?.let { ResultadosLineales(it) }
-    (exito.valor as? ResultadoEntero)?.let { v ->
-        Text(stringResource(R.string.ot_lp_nodos, v.relajacion.conCifras(8), v.nodos), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_lp_nodos"))
-        if (v.actividad.isNotEmpty()) {
-            SeccionResultado(stringResource(R.string.ot_lp_restricciones)) {
-                Column(Modifier.testTag("ot_lp_restricciones")) {
-                    for (i in v.actividad.indices) {
-                        Text(stringResource(R.string.ot_lp_fila_entera, (i + 1).toString(), v.actividad[i].conCifras(8), v.terminos[i].conCifras(8), v.holguras[i].conCifras(6)), style = EstiloNumerico.copy(fontSize = 12.sp), modifier = Modifier.testTag("ot_lp_restriccion_$i"))
+        (exito.valor as? ComparacionOptimizacion)?.let { TablaOptimizacion(it, Modifier.padding(top = 4.dp)) }
+        (exito.valor as? ResultadoRestringido)?.let { r ->
+            Text(
+                if (r.kkt.cumple) stringResource(R.string.ot_kkt_cumple) else stringResource(R.string.ot_kkt_no_cumple, r.kkt.motivo ?: ""),
+                style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_kkt"),
+            )
+        }
+        (exito.valor as? ComparacionRestringida)?.let { TablaRestringida(it, Modifier.padding(top = 4.dp)) }
+        (exito.valor as? ResultadoLineal)?.let { ResultadosLineales(it) }
+        (exito.valor as? ResultadoEntero)?.let { v ->
+            Text(stringResource(R.string.ot_lp_nodos, v.relajacion.conCifras(8), v.nodos), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_lp_nodos"))
+            if (v.actividad.isNotEmpty()) {
+                SeccionResultado(stringResource(R.string.ot_lp_restricciones)) {
+                    Column(Modifier.testTag("ot_lp_restricciones")) {
+                        for (i in v.actividad.indices) {
+                            Text(stringResource(R.string.ot_lp_fila_entera, (i + 1).toString(), v.actividad[i].conCifras(8), v.terminos[i].conCifras(8), v.holguras[i].conCifras(6)), style = EstiloNumerico.copy(fontSize = 12.sp), modifier = Modifier.testTag("ot_lp_restriccion_$i"))
+                        }
                     }
                 }
             }
         }
-    }
-    (exito.valor as? ResultadoClasificacion)?.let { c ->
-        val tipo = c.tipo
-        val texto = if (tipo == null) stringResource(R.string.ot_no_estacionario) else stringResource(R.string.ot_clase_titulo, stringResource(nombreTipo(tipo)))
-        Text(texto, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_clasificacion"))
-    }
-    (exito.valor as? ResultadoMultinicio)?.let { m ->
-        SeccionResultado(stringResource(R.string.ot_minimos_titulo)) {
-            Column(Modifier.testTag("ot_minimos")) {
-                for ((i, min) in m.minimos.withIndex()) {
-                    Text(stringResource(R.string.ot_minimo_fila, i + 1, min.x.joinToString(", ", "(", ")") { it.conCifras(6) }, min.fx.conCifras(4), pluralStringResource(R.plurals.ot_arranques, min.veces, min.veces)), style = EstiloNumerico.copy(fontSize = 12.sp))
+        (exito.valor as? ResultadoClasificacion)?.let { c ->
+            val tipo = c.tipo
+            val texto = if (tipo == null) stringResource(R.string.ot_no_estacionario) else stringResource(R.string.ot_clase_titulo, stringResource(nombreTipo(tipo)))
+            Text(texto, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_clasificacion"))
+        }
+        (exito.valor as? ResultadoMultinicio)?.let { m ->
+            SeccionResultado(stringResource(R.string.ot_minimos_titulo)) {
+                Column(Modifier.testTag("ot_minimos")) {
+                    for ((i, min) in m.minimos.withIndex()) {
+                        Text(stringResource(R.string.ot_minimo_fila, i + 1, min.x.joinToString(", ", "(", ")") { it.conCifras(6) }, min.fx.conCifras(4), pluralStringResource(R.plurals.ot_arranques, min.veces, min.veces)), style = EstiloNumerico.copy(fontSize = 12.sp))
+                    }
                 }
             }
-        }
-    }
-    s.escena?.let { escena ->
-        val descripcion = tituloGrafica
-        SeccionResultado(stringResource(descripcion)) {
-            LinePlot(escena, stringResource(descripcion), Modifier.fillMaxWidth().testTag("ot_grafica"), alto = 280.dp)
         }
     }
 }

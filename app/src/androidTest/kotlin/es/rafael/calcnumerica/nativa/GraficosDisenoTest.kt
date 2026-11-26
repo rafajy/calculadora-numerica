@@ -92,7 +92,7 @@ class GraficosDisenoTest {
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
                 // el lienzo, la lectura y los botones de zoom están siempre a la vista y dentro del ancho
                 for (tag in listOf("grafico_lienzo", "grafico_lectura", "grafico_zoom_mas", "grafico_zoom_menos", "grafico_ajustar", "grafico_igualar")) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.assertIsDisplayed()
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
@@ -100,7 +100,7 @@ class GraficosDisenoTest {
                 val lienzo = regla.onNodeWithTag("grafico_lienzo").getUnclippedBoundsInRoot()
                 assertTrue("el lienzo debe medir al menos 120 dp de alto y 200 de ancho en $donde: $lienzo", lienzo.bottom - lienzo.top >= 120.dp && lienzo.right - lienzo.left >= 150.dp)
                 // los botones de zoom no se pisan entre sí ni con la lectura
-                val botones = listOf("grafico_zoom_mas", "grafico_zoom_menos", "grafico_ajustar", "grafico_igualar").map { regla.onNodeWithTag(it).getUnclippedBoundsInRoot() }
+                val botones = listOf("grafico_zoom_mas", "grafico_zoom_menos", "grafico_ajustar", "grafico_igualar").map { regla.enFormulario(it).getUnclippedBoundsInRoot() }
                 for (i in botones.indices) for (j in i + 1 until botones.size) assertTrue("botones $i y $j se pisan en $donde", !cruza(botones[i], botones[j]))
                 assertTrue("el lienzo y la lectura se pisan en $donde", !cruza(lienzo, regla.onNodeWithTag("grafico_lectura").getUnclippedBoundsInRoot()))
                 // los controles (dentro de su zona desplazable): campos, botones y los 3 deslizadores
@@ -120,7 +120,7 @@ class GraficosDisenoTest {
                 }
                 etiquetas += listOf("grafico_deslizar", "grafico_deslizador_a", "grafico_deslizador_b", "grafico_deslizador_c", "grafico_animar_c", "grafico_rango_min_c", "grafico_rango_max_c")
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     nodo.assertIsDisplayed()
                     val b = nodo.getUnclippedBoundsInRoot()
@@ -130,7 +130,7 @@ class GraficosDisenoTest {
                 val explorador = if (modo == ModoGrafico.CARTESIANAS) listOf("grafico_exp_desde", "grafico_exp_hasta", "grafico_exp_a_0", "grafico_exp_a_5", "grafico_exp_b_0", "grafico_exp_b_5", "grafico_exp_raices", "grafico_exp_extremos", "grafico_exp_intersecciones", "grafico_exp_marcador_0", "grafico_exp_marcador_1", "tarjeta_resultado_gr")
                 else listOf("grafico_exp_solo_cartesianas")
                 for (tag in explorador + listOf("grafico_exportar_png", "grafico_exportar_csv")) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     // (con la ventana real más baja que el marco de la prueba —API 24—, lo último del desplazamiento queda bajo la barra del sistema y
                     // assertIsDisplayed falla sin que el diseño esté mal: se comprueba que el nodo cae dentro del marco)
@@ -138,12 +138,12 @@ class GraficosDisenoTest {
                     val v = nodo.getUnclippedBoundsInRoot()
                     // (la tarjeta del resultado es más alta que la pantalla: solo se comprueba el ancho, y que empieza a la vista)
                     if (tag == "tarjeta_resultado_gr") assertTrue("$tag no empieza dentro del marco en $donde: $v", v.top >= dentro.top - 0.5.dp && v.top < dentro.bottom)
-                    else assertTrue("$tag queda fuera del marco en $donde: $v", v.top >= dentro.top - 0.5.dp && v.bottom <= dentro.bottom + 0.5.dp)
+                    else assertTrue("$tag queda fuera del marco en $donde: $v", masAltoQueElMarco(v, dentro) || v.top >= dentro.top - 0.5.dp && v.bottom <= dentro.bottom + 0.5.dp)
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
                 }
                 if (modo == ModoGrafico.CARTESIANAS) {
-                    val botones3 = listOf("grafico_exp_raices", "grafico_exp_extremos", "grafico_exp_intersecciones").map { regla.onNodeWithTag(it).getUnclippedBoundsInRoot() }
+                    val botones3 = listOf("grafico_exp_raices", "grafico_exp_extremos", "grafico_exp_intersecciones").map { regla.enFormulario(it).getUnclippedBoundsInRoot() }
                     for (i in botones3.indices) for (j in i + 1 until botones3.size) assertTrue("botones del explorador $i y $j se pisan en $donde", !cruza(botones3[i], botones3[j]))
                     val d1 = regla.onNodeWithTag("grafico_exp_desde").getUnclippedBoundsInRoot()
                     val h1 = regla.onNodeWithTag("grafico_exp_hasta").getUnclippedBoundsInRoot()

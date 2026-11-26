@@ -66,6 +66,12 @@ object Iconos {
     /** Fase 29A, tras el piloto: un triángulo de «reproducir»: el botón Calcular. */
     val Ejecutar: ImageVector by lazy { icono("ejecutar", "M7.5,4.5 L19,12 L7.5,19.5 Z", "M7.5,4.5 L19,12 L7.5,19.5 Z") }
 
+    /** Fase 29B: una estrella vacía (marcar como favorito) y rellena (favorito). */
+    val Estrella: ImageVector by lazy { icono("estrella", ESTRELLA) }
+    val EstrellaLlena: ImageVector by lazy { icono("estrella_llena", ESTRELLA, ESTRELLA) }
+
     /** Fase 29A: un lápiz: editar el formulario plegado. */
     val Editar: ImageVector by lazy { icono("editar", "M4,20 L5,15.5 L15.5,5 A2.1,2.1 0 0 1 19,8.5 L8.5,19 Z M13.5,7 L17,10.5") }
 }
+
+private const val ESTRELLA = "M12,3.5 L14.5,8.9 L20.4,9.6 L16,13.6 L17.2,19.5 L12,16.5 L6.8,19.5 L8,13.6 L3.6,9.6 L9.5,8.9 Z"

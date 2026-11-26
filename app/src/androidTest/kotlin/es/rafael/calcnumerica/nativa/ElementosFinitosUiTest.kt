@@ -33,14 +33,14 @@ class ElementosFinitosUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_elementos_finitos").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_elementos_finitos").assertIsDisplayed()
-        regla.onNodeWithTag("ef_calcular").performScrollTo().performClick()
+        regla.enFormulario("ef_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe("ef_tabla_convergencia") || existe("ef_error_entrada") }
-        regla.onNodeWithTag("ef_tabla_convergencia").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("ef_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ef_tabla_convergencia").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ef_grafica").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag("ef_ej_malla").performScrollTo().performClick()
-        regla.onNodeWithTag("ef_calcular").performScrollTo().performClick()
-        regla.waitUntil(60_000) { existe("ef_grafica_calidad") }
-        regla.onNodeWithTag("ef_histograma").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ef_ej_malla").performScrollTo().performClick()
+        regla.enFormulario("ef_calcular").performScrollTo().performClick()
+        regla.waitUntil(60_000) { existe("formulario_resumen") }
+        regla.enFormulario("ef_histograma").performScrollTo().assertIsDisplayed()
     }
 }

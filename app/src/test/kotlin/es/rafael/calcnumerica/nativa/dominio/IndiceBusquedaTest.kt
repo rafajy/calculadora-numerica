@@ -26,8 +26,10 @@ class IndiceBusquedaTest {
         assertEquals(FuncionesLenguaje.TODAS.size, indice.count { it.tipo == TipoHallazgo.FUNCION })
         assertEquals(ayuda.size, indice.count { it.tipo == TipoHallazgo.AYUDA })
         for (m in MetodoId.entries) {
-            val h = indice.single { it.tipo == TipoHallazgo.METODO && it.titulo == "#${m.nombreRes()}" && it.claves == m.name.replace('_', ' ') }
-            assertEquals(AccionHallazgo.Abrir(Niveles.moduloDe(m).ruta), h.accion)
+            val h = indice.single { it.tipo == TipoHallazgo.METODO && it.titulo == "#${m.nombreRes()}" && it.claves.startsWith(m.name.replace('_', ' ')) }
+            // fase 29B: abre su módulo con el método elegido (los no lineales, su propia pantalla)
+            val ruta = if (m in es.rafael.calcnumerica.nativa.ui.nolineales.METODOS_NO_LINEALES_PUBLICOS) RUTA_NO_LINEALES else Niveles.moduloDe(m).ruta
+            assertEquals(AccionHallazgo.Abrir(ruta, m), h.accion)
             assertEquals(Niveles.efectivo(m), h.nivel)
         }
     }
@@ -44,7 +46,26 @@ class IndiceBusquedaTest {
     fun seBuscaPorElNombreInternoDelMetodoYLasSeccionesAbrenLaAyuda() {
         // las claves llevan el identificador («toms748», «rk4»): se encuentra aunque el nombre visible sea otro
         val rk4 = Buscador.buscar("edo rk4", indice, Nivel.AVANZADO).hallazgos
-        assertTrue(rk4.any { it.tipo == TipoHallazgo.METODO && it.claves == "EDO RK4" })
+        assertTrue(rk4.any { it.tipo == TipoHallazgo.METODO && it.claves.startsWith("EDO RK4 ") })
         assertEquals(AccionHallazgo.Abrir(rutaAyuda("matrices")), indice.single { it.tipo == TipoHallazgo.AYUDA && it.titulo == "Vectores y matrices" }.accion)
+    }
+
+    /** Fase 29B: los sinónimos y las siglas encuentran el método, que se abre en su módulo con ese método elegido. */
+    @Test
+    fun porSinonimosYSiglasSeLlegaAlMetodo() {
+        fun metodos(consulta: String) = Buscador.buscar(consulta, indice, Nivel.AVANZADO).hallazgos.filter { it.tipo == TipoHallazgo.METODO }.map { (it.accion as AccionHallazgo.Abrir).metodo }
+        assertTrue(MetodoId.NEWTON in metodos("Newton"))
+        assertTrue(MetodoId.NEWTON in metodos("raphson"))
+        assertTrue(MetodoId.EDO_RK45 in metodos("RK45"))
+        assertTrue(MetodoId.EDO_RK45 in metodos("dormand prince"))
+        assertTrue(MetodoId.FIN_OPCIONES in metodos("Black–Scholes".replace('–', ' ')))
+        assertTrue(MetodoId.FIN_OPCIONES in metodos("black scholes"))
+        assertTrue(MetodoId.MATRICES_EIG_SIMETRICA in metodos("autovalores"))
+        assertTrue(MetodoId.MATRICES_EIG_GENERAL in metodos("autovalores"))
+        assertTrue(MetodoId.OPT_BFGS in metodos("cuasi newton"))
+        assertEquals(AccionHallazgo.Abrir(RUTA_RAICES, MetodoId.NEWTON), indice.first { (it.accion as? AccionHallazgo.Abrir)?.metodo == MetodoId.NEWTON }.accion)
+        assertEquals(AccionHallazgo.Abrir(RUTA_NO_LINEALES, MetodoId.NOLINEAL_DOGLEG), indice.first { (it.accion as? AccionHallazgo.Abrir)?.metodo == MetodoId.NOLINEAL_DOGLEG }.accion)
+        // los sinónimos son de métodos que existen y no repiten el identificador
+        for (m in MetodoId.entries) assertTrue(m.name, SinonimosMetodos.de(m) == SinonimosMetodos.de(m).trim())
     }
 }

@@ -37,23 +37,23 @@ class ExactaUiTest {
     @Test
     fun losPasosSeNavegan() {
         abrir()
-        regla.onNodeWithTag("ex_ejemplo").performClick()
-        regla.onNodeWithTag("ex_calcular").performScrollTo().performClick()
+        regla.enFormulario("ex_ejemplo").performClick()
+        regla.enFormulario("ex_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("ex_paso_actual") }
-        regla.onNodeWithTag("ex_primero").performScrollTo().performClick()
+        regla.enFormulario("ex_primero").performScrollTo().performClick()
         assertTrue(texto("ex_paso_actual"), texto("ex_paso_actual").startsWith("0 /"))
-        regla.onNodeWithTag("ex_siguiente").performClick()
+        regla.enFormulario("ex_siguiente").performClick()
         assertEquals("F1 ↔ F2", texto("ex_operacion"))
-        regla.onNodeWithTag("ex_ultimo").performClick()
+        regla.enFormulario("ex_ultimo").performClick()
         assertTrue(texto("ex_resumen_0"), texto("ex_resumen_0").endsWith("2"))
     }
 
     @Test
     fun elNucleoDeUnoANueve() {
         abrir()
-        regla.onNodeWithTag("ex_op_espacios").performClick()
-        regla.onNodeWithTag("ex_ejemplo").performClick()
-        regla.onNodeWithTag("ex_calcular").performScrollTo().performClick()
+        regla.enFormulario("ex_op_espacios").performClick()
+        regla.enFormulario("ex_ejemplo").performClick()
+        regla.enFormulario("ex_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("ex_resumen_1") }
         assertTrue(texto("ex_resumen_1"), "(1; −2; 1)" in texto("ex_resumen_1"))
     }

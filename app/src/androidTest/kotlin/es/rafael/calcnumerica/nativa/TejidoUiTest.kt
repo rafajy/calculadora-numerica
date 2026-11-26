@@ -35,13 +35,13 @@ class TejidoUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_tejido").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_tejido").assertIsDisplayed()
-        regla.onNodeWithTag("te_calcular").performScrollTo().performClick()
+        regla.enFormulario("te_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe("te_grafica_rejilla") || existe("te_error_entrada") }
-        regla.onNodeWithTag("te_grafica_rejilla").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("te_paso").assertExists()
+        regla.enFormulario("te_grafica_rejilla").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("te_paso").assertExists()
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag("te_ej_planeador").performScrollTo().performClick()
-        regla.onNodeWithTag("te_calcular").performScrollTo().performClick()
+        regla.enFormulario("te_ej_planeador").performScrollTo().performClick()
+        regla.enFormulario("te_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { regla.onAllNodesWithText("Generación 80", substring = true).fetchSemanticsNodes().isNotEmpty() }
         assertTrue(regla.onAllNodesWithText("vivas: 5", substring = true).fetchSemanticsNodes().isNotEmpty())
     }

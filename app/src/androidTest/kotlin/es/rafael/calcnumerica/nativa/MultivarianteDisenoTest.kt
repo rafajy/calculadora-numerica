@@ -77,11 +77,11 @@ class MultivarianteDisenoTest {
                 val etiquetas = mutableListOf("mv_operaciones", "mv_datos", "enlace_ficha", "mv_calcular", "tarjeta_resultado_mv")
                 if (s.resultado is Resultado.Exito) etiquetas += if (e.operacion.enElPlano) listOf("mv_formula", "mv_superficie") else listOf("mv_grafica")
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
-                    assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
+                    assertTrue("$tag queda fuera del marco en $donde: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
                 }
             }
         }

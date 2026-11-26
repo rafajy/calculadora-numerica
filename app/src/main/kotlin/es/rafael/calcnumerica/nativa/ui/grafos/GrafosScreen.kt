@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.grafos
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -84,11 +89,13 @@ fun GrafosContenido(
             ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_grafos"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_grafos), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_grafos), etiquetaPantalla = "pantalla_grafos", prefijo = "gr", textoCalcular = stringResource(R.string.gr_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.aristas.lineSequence().take(2).joinToString("; "), e.matriz.lineSequence().firstOrNull(), e.origen, e.destino), claveResultado = (estado.salida as? SalidaGrafo.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploGrafo.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "gr_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.gr_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("gr_ayuda"))
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("gr_operaciones")) {
@@ -116,17 +123,12 @@ fun GrafosContenido(
                     campo(CampoGrafo.DESTINO, e.destino, "gr_destino", Modifier.weight(1f)) { onEntrada(e.copy(destino = it)) }
                 }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("gr_calcular")) { Text(stringResource(R.string.gr_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("gr_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("gr_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploGrafo.entries.size) {
-                for (ej in EjemploGrafo.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("gr_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaGrafo.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -172,5 +174,5 @@ private fun Resultados(s: SalidaGrafo.Terminada, guardar: AccionGuardar?) {
             LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.gr_grafica)), Modifier.testTag("gr_grafica"))
         }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_gr", guardar = guardar, informe = informe)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_gr", guardar = guardar, informe = informe)
 }

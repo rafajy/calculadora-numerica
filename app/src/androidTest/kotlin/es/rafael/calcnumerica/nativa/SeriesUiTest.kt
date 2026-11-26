@@ -39,16 +39,16 @@ class SeriesUiTest {
     @Test
     fun basileaEnAutomaticoDaPiCuadradoSextos() {
         abrir()
-        regla.onNodeWithTag("sr_ejemplo").performScrollTo().performClick()
+        regla.enFormulario("sr_ejemplo").performScrollTo().performClick()
         calcular()
         regla.onNodeWithTag("texto_valor_sr").performScrollTo().assertTextContains("1,64493406", substring = true)
-        regla.onNodeWithTag("sr_grafica_parciales").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("sr_grafica_parciales").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun laArmonicaNoSeDaComoUnNumero() {
         abrir()
-        regla.onNodeWithTag("sr_termino").performTextReplacement("1/k")
+        regla.enFormulario("sr_termino").performTextReplacement("1/k")
         calcular()
         regla.onNodeWithTag("estado_resultado_sr").assertTextContains("Sin resultado", substring = true)
     }
@@ -56,17 +56,17 @@ class SeriesUiTest {
     @Test
     fun limitesYSusErrores() {
         abrir()
-        regla.onNodeWithTag("sr_op_limite").performScrollTo().performClick()
-        regla.onNodeWithTag("sr_ejemplo").performScrollTo().performClick()
+        regla.enFormulario("sr_op_limite").performScrollTo().performClick()
+        regla.enFormulario("sr_ejemplo").performScrollTo().performClick()
         calcular()
         regla.onNodeWithTag("texto_valor_sr").performScrollTo().assertTextContains("1", substring = true)
-        regla.onNodeWithTag("sr_grafica_limite").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("sr_grafica_limite").performScrollTo().assertIsDisplayed()
         // laterales distintos
-        regla.onNodeWithTag("sr_funcion").performScrollTo().performTextReplacement("abs(x)/x")
+        regla.enFormulario("sr_funcion").performScrollTo().performTextReplacement("abs(x)/x")
         calcular()
         regla.onNodeWithTag("texto_error_sr").performScrollTo().assertTextContains("laterales", substring = true)
         // sumas finitas: solo pide sus campos
-        regla.onNodeWithTag("sr_op_suma").performScrollTo().performClick()
+        regla.enFormulario("sr_op_suma").performScrollTo().performClick()
         assertTrue(existe("sr_hasta") && !existe("sr_funcion"))
     }
 }

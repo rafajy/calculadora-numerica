@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.series
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -107,14 +112,13 @@ fun SeriesContenido(
             alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_series"),
-        topBar = { CabeceraModulo(stringResource(R.string.sr_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso) },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    PantallaModulo(
+        titulo = stringResource(R.string.sr_titulo), etiquetaPantalla = "pantalla_series", prefijo = "sr", textoCalcular = stringResource(R.string.cabecera_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.termino, e.funcion, e.punto, stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaSeries.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "sr_ejemplo") { onEjemplo() }),
+        formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             campo(if (e.operacion == OperacionSeries.PRODUCTO) R.string.sr_factor else R.string.sr_termino, e.termino, "sr_termino", CampoSeries.TERMINO, R.string.sr_termino_ayuda) { onEntrada(e.copy(termino = it)) }
             if (CampoSeries.INDICE in usa) {
@@ -147,17 +151,12 @@ fun SeriesContenido(
                     campo(R.string.sr_tolerancia, e.tolerancia, "sr_tolerancia", CampoSeries.TOLERANCIA) { onEntrada(e.copy(tolerancia = it)) }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("sr_calcular")) { Text(stringResource(R.string.cabecera_calcular), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("sr_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("sr_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("sr_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaSeries.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -182,15 +181,11 @@ private fun Resultados(s: SalidaSeries.Terminada, guardar: AccionGuardar?) {
             }
         }
     }.orEmpty()
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_sr", guardar = guardar, informe = DatosInforme(R.string.mod_series, entradas, s.graficos.map { it.titulo to it.escena }))
-    (s.resultado as? Resultado.Exito<*>)?.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
-        SeccionResultado(stringResource(if (s.operacion == OperacionSeries.LIMITE) R.string.sr_tabla_limite else R.string.sr_tabla_serie), abiertaAlEmpezar = false) {
-            TablaTraza(traza, primeraEntera = s.operacion != OperacionSeries.LIMITE, maxFilas = 80)
-        }
-    }
-    for (g in s.graficos) {
-        SeccionResultado(stringResource(g.titulo)) {
-            LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_sr", guardar = guardar, informe = DatosInforme(R.string.mod_series, entradas, s.graficos.map { it.titulo to it.escena }), graficas = s.graficos.map { g -> GraficaResultado(stringResource(g.titulo), g.etiqueta) { alto -> LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta), alto = alto) } }, hayDetalles = true) {
+        (s.resultado as? Resultado.Exito<*>)?.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
+            SeccionResultado(stringResource(if (s.operacion == OperacionSeries.LIMITE) R.string.sr_tabla_limite else R.string.sr_tabla_serie), abiertaAlEmpezar = false) {
+                TablaTraza(traza, primeraEntera = s.operacion != OperacionSeries.LIMITE, maxFilas = 80)
+            }
         }
     }
 }

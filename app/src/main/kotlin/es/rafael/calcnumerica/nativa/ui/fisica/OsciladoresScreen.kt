@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.fisica
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -86,11 +91,13 @@ fun OsciladoresContenido(
             ayuda = ayuda?.let { stringResource(it) }, lineas = lineas, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_osciladores"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_osciladores), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_osciladores), etiquetaPantalla = "pantalla_osciladores", prefijo = "os", textoCalcular = stringResource(R.string.os_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.masas, e.resortes, e.amortiguadores, stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaOsc.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploOsc.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "os_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.os_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("os_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
             Text(stringResource(R.string.os_forma), style = MaterialTheme.typography.bodyMedium)
@@ -141,17 +148,12 @@ fun OsciladoresContenido(
                 }
                 else -> Text(stringResource(R.string.os_modos_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("os_calcular")) { Text(stringResource(R.string.os_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("os_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("os_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploOsc.entries.size) {
-                for (ej in EjemploOsc.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("os_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaOsc.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -173,57 +175,80 @@ private fun Resultados(s: SalidaOsc.Terminada, guardar: AccionGuardar?) {
     val p = s.presentacion
     val graficas = listOfNotNull(p?.escena?.let { R.string.os_grafica to it }, p?.escenaEnergia?.let { R.string.os_grafica_energia to it })
     val informe = DatosInforme(R.string.mod_osciladores, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficas)
-    when (val v = (s.resultado as? Resultado.Exito)?.valor) {
-        is ModosNormales -> {
-            SeccionResultado(stringResource(R.string.os_frecuencias)) {
-                val cols = listOf("n", "ω", "f", "T", stringResource(R.string.os_col_masa_efectiva))
-                TablaTraza(Traza(cols, List(v.omegas.tamano) { j -> doubleArrayOf(j + 1.0, v.omegas[j], v.frecuencias[j], v.periodos[j], 100 * v.masaEfectiva[j]) }), Modifier.testTag("os_tabla_modos"), exportar = "modos.csv")
-                Text(stringResource(R.string.os_ortogonalidad, fmt(v.ortogonalidad, 2)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("os_ortogonalidad"))
-            }
-            p?.escena?.let { esc ->
-                SeccionResultado(stringResource(R.string.os_grafica_modos)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("os_leyenda")) {
-                        for (j in 0 until minOf(v.omegas.tamano, GraficosFisica.MAX_CURVAS)) Text(stringResource(R.string.os_leyenda_modo, j + 1), color = Color(Graficos2D.color(j)), fontSize = 13.sp)
-                    }
-                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.os_grafica_modos)), Modifier.testTag("os_grafica"))
-                }
-            }
+    val graficasAntes = buildList {                    when (val v = (s.resultado as? Resultado.Exito)?.valor) { is ModosNormales ->
+         {
+                            p?.escena?.let { esc ->
+
+                                add(GraficaResultado(stringResource(R.string.os_grafica_modos), "os_grafica") { alto ->
+                 Column {
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("os_leyenda")) {
+                                        for (j in 0 until minOf(v.omegas.tamano, GraficosFisica.MAX_CURVAS)) Text(stringResource(R.string.os_leyenda_modo, j + 1), color = Color(Graficos2D.color(j)), fontSize = 13.sp)
+                                    }
+                                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.os_grafica_modos)), Modifier.testTag("os_grafica"), alto = alto)
+                                }
+                })
         }
-        is RespuestaOsciladores -> {
-            Text(stringResource(if (v.integrador == MetodoId.EDO_VERLET) R.string.os_con_verlet else R.string.os_con_rk45), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("os_integrador"))
-            p?.escena?.let { esc ->
-                SeccionResultado(stringResource(R.string.os_grafica)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("os_leyenda")) {
-                        for (i in 0 until minOf(v.q[0].size, GraficosFisica.MAX_CURVAS)) Text(stringResource(R.string.os_leyenda_q, i + 1), color = Color(Graficos2D.color(i)), fontSize = 13.sp)
-                    }
-                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.os_grafica)), Modifier.testTag("os_grafica"))
-                }
-            }
-            p?.escenaEnergia?.let { esc ->
-                SeccionResultado(stringResource(R.string.os_grafica_energia)) {
-                    val e0 = v.energia.first()
-                    val deriva = v.energia.maxOf { kotlin.math.abs(it - e0) }
-                    Text(stringResource(R.string.os_energia_texto, fmt(e0), fmt(deriva, 3)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("os_energia_texto"))
-                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.os_grafica_energia)), Modifier.testTag("os_grafica_energia"))
-                    if (v.energiaModal != null) Text(stringResource(R.string.os_energia_modal_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
         }
-        is RespuestaFrecuencia -> {
-            Text(
-                if (v.picos.isEmpty()) stringResource(R.string.os_sin_picos) else stringResource(R.string.os_picos, v.picos.take(12).joinToString("; ") { fmt(it, 5) }),
-                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("os_picos"),
-            )
-            p?.escena?.let { esc ->
-                SeccionResultado(stringResource(R.string.os_grafica_resonancia)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("os_leyenda")) {
-                        for (i in 0 until minOf(v.amplitud[0].size, GraficosFisica.MAX_CURVAS)) Text(stringResource(R.string.os_leyenda_amplitud, i + 1), color = Color(Graficos2D.color(i)), fontSize = 13.sp)
-                    }
-                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.os_grafica_resonancia)), Modifier.testTag("os_grafica"))
-                }
-            }
+                        is RespuestaOsciladores -> {
+                            p?.escena?.let { esc ->
+
+                                add(GraficaResultado(stringResource(R.string.os_grafica), "os_grafica") { alto ->
+                 Column {
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("os_leyenda")) {
+                                        for (i in 0 until minOf(v.q[0].size, GraficosFisica.MAX_CURVAS)) Text(stringResource(R.string.os_leyenda_q, i + 1), color = Color(Graficos2D.color(i)), fontSize = 13.sp)
+                                    }
+                                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.os_grafica)), Modifier.testTag("os_grafica"), alto = alto)
+                                }
+                })
         }
-        else -> Unit
+                            p?.escenaEnergia?.let { esc ->
+
+                                add(GraficaResultado(stringResource(R.string.os_grafica_energia), "os_grafica_energia") { alto ->
+                 Column {
+                                    val e0 = v.energia.first()
+                                    val deriva = v.energia.maxOf { kotlin.math.abs(it - e0) }
+                                    Text(stringResource(R.string.os_energia_texto, fmt(e0), fmt(deriva, 3)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("os_energia_texto"))
+                                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.os_grafica_energia)), Modifier.testTag("os_grafica_energia"), alto = alto)
+                                    if (v.energiaModal != null) Text(stringResource(R.string.os_energia_modal_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                })
+        }
+        }
+                        is RespuestaFrecuencia -> {
+                            p?.escena?.let { esc ->
+
+                                add(GraficaResultado(stringResource(R.string.os_grafica_resonancia), "os_grafica") { alto ->
+                 Column {
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("os_leyenda")) {
+                                        for (i in 0 until minOf(v.amplitud[0].size, GraficosFisica.MAX_CURVAS)) Text(stringResource(R.string.os_leyenda_amplitud, i + 1), color = Color(Graficos2D.color(i)), fontSize = 13.sp)
+                                    }
+                                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.os_grafica_resonancia)), Modifier.testTag("os_grafica"), alto = alto)
+                                }
+                })
+        }
+        }
+                        else -> Unit
+        }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_os", guardar = guardar, informe = informe)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_os", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
+        when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+            is ModosNormales -> {
+                SeccionResultado(stringResource(R.string.os_frecuencias)) {
+                    val cols = listOf("n", "ω", "f", "T", stringResource(R.string.os_col_masa_efectiva))
+                    TablaTraza(Traza(cols, List(v.omegas.tamano) { j -> doubleArrayOf(j + 1.0, v.omegas[j], v.frecuencias[j], v.periodos[j], 100 * v.masaEfectiva[j]) }), Modifier.testTag("os_tabla_modos"), exportar = "modos.csv")
+                    Text(stringResource(R.string.os_ortogonalidad, fmt(v.ortogonalidad, 2)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("os_ortogonalidad"))
+                }
+            }
+            is RespuestaOsciladores -> {
+                Text(stringResource(if (v.integrador == MetodoId.EDO_VERLET) R.string.os_con_verlet else R.string.os_con_rk45), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("os_integrador"))
+            }
+            is RespuestaFrecuencia -> {
+                Text(
+                    if (v.picos.isEmpty()) stringResource(R.string.os_sin_picos) else stringResource(R.string.os_picos, v.picos.take(12).joinToString("; ") { fmt(it, 5) }),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("os_picos"),
+                )
+            }
+            else -> Unit
+        }
+    }
 }

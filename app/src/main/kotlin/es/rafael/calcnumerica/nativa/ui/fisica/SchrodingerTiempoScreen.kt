@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.fisica
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -83,11 +88,13 @@ fun SchrodingerTiempoContenido(
             ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_schrodinger_tiempo"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_schrodinger_tiempo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_schrodinger_tiempo), etiquetaPantalla = "pantalla_schrodinger_tiempo", prefijo = "st", textoCalcular = stringResource(R.string.sq_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.potencial, "x₀ = ${e.x0}", "k₀ = ${e.k0}"), claveResultado = (estado.salida as? SalidaSchT.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploSchT.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "st_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.sq_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("st_ayuda"))
             EnlaceFicha(MetodoId.FIS_SCHRODINGER_TIEMPO)
             TituloParte(ParteFormulario.PROBLEMA)
@@ -114,17 +121,12 @@ fun SchrodingerTiempoContenido(
                 Text(stringResource(R.string.sq_absorbente), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
             }
             campo(R.string.sq_umbral, e.umbral, "st_umbral", CampoSchT.UMBRAL, ayuda = R.string.sq_umbral_ayuda) { onEntrada(e.copy(umbral = it)) }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("st_calcular")) { Text(stringResource(R.string.sq_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("st_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("st_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploSchT.entries.size) {
-                for (ej in EjemploSchT.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("st_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaSchT.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -145,17 +147,32 @@ private fun Resultados(s: SalidaSchT.Terminada, guardar: AccionGuardar?) {
     val p = s.presentacion
     val informe = DatosInforme(R.string.mod_schrodinger_tiempo, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(p?.posicion?.let { R.string.sq_grafica_posicion to it }, p?.probabilidades?.let { R.string.sq_grafica_probabilidades to it }))
     val v = (s.resultado as? Resultado.Exito)?.valor as? EvolucionSchrodinger
-    if (v != null) {
-        Text(stringResource(R.string.sq_res_transmitida, fmt(v.transmitida, 6), fmt(v.umbralTransmision, 4)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_res_transmitida"))
-        Text(stringResource(R.string.sq_res_observables, fmt(v.norma.last(), 12), fmt(v.posicion.last(), 6), fmt(v.momento.last(), 6)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("st_res_observables"))
-        SeccionResultado(stringResource(R.string.sq_animacion)) {
-            var k by remember(v) { mutableIntStateOf(0) }
-            LinePlot(GraficosSchrodingerTiempo.fotograma(v, k), stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.sq_animacion)), Modifier.testTag("st_animacion"))
-            Text(stringResource(R.string.sq_instante, fmt(v.tiemposFotograma[k], 5)), style = MaterialTheme.typography.bodySmall)
-            Reproductor(v.tiemposFotograma.size, k, { k = it }, "st", clave = v)
+    val graficasAntes = buildList {                    if (v != null) {
+                        add(GraficaResultado(stringResource(R.string.sq_animacion), "st_animacion") { alto ->
+                 Column {
+                            var k by remember(v) { mutableIntStateOf(0) }
+                            LinePlot(GraficosSchrodingerTiempo.fotograma(v, k), stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.sq_animacion)), Modifier.testTag("st_animacion"), alto = alto)
+                            Text(stringResource(R.string.sq_instante, fmt(v.tiemposFotograma[k], 5)), style = MaterialTheme.typography.bodySmall)
+                            Reproductor(v.tiemposFotograma.size, k, { k = it }, "st", clave = v)
+                        }
+                })
+        }
+                    p?.posicion?.let {
+         add(GraficaResultado(stringResource(R.string.sq_grafica_posicion), "st_grafica_posicion") { alto ->
+                 Column { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.sq_grafica_posicion)), Modifier.testTag("st_grafica_posicion"), alto = alto) }
+                }) 
+        }
+                    p?.probabilidades?.let {
+         add(GraficaResultado(stringResource(R.string.sq_grafica_probabilidades), "st_grafica_probabilidades") { alto ->
+                 Column { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.sq_grafica_probabilidades)), Modifier.testTag("st_grafica_probabilidades"), alto = alto) }
+                }) 
         }
     }
-    p?.posicion?.let { SeccionResultado(stringResource(R.string.sq_grafica_posicion)) { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.sq_grafica_posicion)), Modifier.testTag("st_grafica_posicion")) } }
-    p?.probabilidades?.let { SeccionResultado(stringResource(R.string.sq_grafica_probabilidades)) { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.sq_grafica_probabilidades)), Modifier.testTag("st_grafica_probabilidades")) } }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_st", guardar = guardar, informe = informe)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_st", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
+        if (v != null) {
+            Text(stringResource(R.string.sq_res_transmitida, fmt(v.transmitida, 6), fmt(v.umbralTransmision, 4)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_res_transmitida"))
+            Text(stringResource(R.string.sq_res_observables, fmt(v.norma.last(), 12), fmt(v.posicion.last(), 6), fmt(v.momento.last(), 6)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("st_res_observables"))
+
+        }
+    }
 }

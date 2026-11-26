@@ -66,7 +66,7 @@ fun AjustesScreen(onVolver: () -> Unit, onComprobarMovil: (() -> Unit)? = null, 
     val estado by viewModel.estado.collectAsState()
     AjustesContenido(
         estado = estado,
-        acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato, viewModel::tecladoAlternativo, viewModel::tamanoAlternativas, viewModel::tecladoAppEnModulos, viewModel::moduloActivo, viewModel::catalogoCompacto, viewModel::paleta, viewModel::ejemploCalcula, viewModel::graficasEnCarrusel),
+        acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato, viewModel::tecladoAlternativo, viewModel::tamanoAlternativas, viewModel::tecladoAppEnModulos, viewModel::moduloActivo, viewModel::catalogoCompacto, viewModel::paleta, viewModel::ejemploCalcula, viewModel::graficasEnCarrusel, viewModel::catalogoPorCampo),
         onVolver = onVolver,
         onComprobarMovil = onComprobarMovil,
     )
@@ -93,6 +93,8 @@ class AccionesAjustes(
     val onEjemploCalcula: (Boolean) -> Unit = {},
     /** Fase 29A: las gráficas en carrusel (true) o una debajo de otra. */
     val onGraficasEnCarrusel: (Boolean) -> Unit = {},
+    /** Fase 29B: el catálogo por campos (true) o por niveles. */
+    val onCatalogoPorCampo: (Boolean) -> Unit = {},
 )
 
 /** Ajustes (SPEC §2): nivel de uso del proyecto, tema, escala de la interfaz, formato de los números y límites de cada cálculo. */
@@ -133,6 +135,8 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
                     ) { Text(stringResource(if (compacta) R.string.aj_lista_compacta else R.string.aj_lista_detallada), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             }
+            Text(stringResource(R.string.aj_orden_catalogo), style = MaterialTheme.typography.labelLarge)
+            es.rafael.calcnumerica.nativa.ui.modulos.SelectorOrden(a.catalogoPorCampo, acciones.onCatalogoPorCampo, Modifier.fillMaxWidth())
             ModulosActivos(a, acciones.onModuloActivo)
             HorizontalDivider()
 

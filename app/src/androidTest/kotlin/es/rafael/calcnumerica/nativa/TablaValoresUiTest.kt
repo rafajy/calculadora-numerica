@@ -47,15 +47,15 @@ class TablaValoresUiTest {
     @Test
     fun elEjemploDaLaTablaConElHuecoYSuMotivoSeGuardaYSeAbreEnGraficos() {
         abrir()
-        regla.onNodeWithTag("tv_ejemplo").performScrollTo().performClick()
+        regla.enFormulario("tv_ejemplo").performScrollTo().performClick()
         calcular()
-        regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("rz_tabla_traza").performScrollTo().assertIsDisplayed()
         // ln(x) de −1 a 0: un tramo sin definir con su motivo
         val hueco = texto("tv_hueco_0")
         assertTrue(hueco, "ln(x)" in hueco && "complejo" in hueco)
-        regla.onNodeWithTag("tv_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("tv_grafica").performScrollTo().assertIsDisplayed()
         // se guarda en una variable (las filas completas: de 0,25 a 2, 8 filas)
-        regla.onNodeWithTag("boton_guardar_tv_0").performScrollTo().performClick()
+        regla.guardarSalida("_tv", 0)
         regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("tv1")
         regla.onNodeWithTag("boton_guardar_confirmar").performClick()
         val sesion = ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion
@@ -64,7 +64,7 @@ class TablaValoresUiTest {
         assertEquals(listOf("x", "x^2", "ln(x)"), guardada.columnas)
         assertEquals(8, guardada.numFilas)
         // «Abrir en Gráficos» lleva las dos funciones; Atrás vuelve a la tabla
-        regla.onNodeWithTag("tv_abrir_graficos").performScrollTo().performClick()
+        regla.enFormulario("tv_abrir_graficos").performScrollTo().performClick()
         regla.waitUntil(5_000) { existe("pantalla_graficos") }
         regla.onNodeWithTag("grafico_curva_0").assertTextContains("x^2", substring = true)
         regla.onNodeWithTag("grafico_curva_1").assertTextContains("ln(x)", substring = true)
@@ -76,15 +76,15 @@ class TablaValoresUiTest {
     @Test
     fun conNumeroDePuntosYConDemasiadasFilasDaUnErrorClaro() {
         abrir()
-        regla.onNodeWithTag("tv_funcion_0").performTextReplacement("x/10")
-        regla.onNodeWithTag("tv_paso").performScrollTo().performTextReplacement("1e-6")
+        regla.enFormulario("tv_funcion_0").performTextReplacement("x/10")
+        regla.enFormulario("tv_paso").performScrollTo().performTextReplacement("1e-6")
         calcular()
         val error = texto("tv_error_entrada")
         assertTrue(error, "10 000" in error || "10000" in error)
-        regla.onNodeWithTag("tv_modo_puntos").performScrollTo().performClick()
-        regla.onNodeWithTag("tv_puntos").performScrollTo().performTextReplacement("4")
+        regla.enFormulario("tv_modo_puntos").performScrollTo().performClick()
+        regla.enFormulario("tv_puntos").performScrollTo().performTextReplacement("4")
         calcular()
-        regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("rz_tabla_traza").performScrollTo().assertIsDisplayed()
         assertTrue(!existe("tv_huecos"))
     }
 }

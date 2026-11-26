@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.nolineales
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import es.rafael.calcnumerica.nativa.ui.conSeparador
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
@@ -73,6 +78,7 @@ import java.util.Locale
 fun NoLinealesScreen(onVolver: () -> Unit, viewModel: NoLinealesViewModel = viewModelConSesion { NoLinealesViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.NO_LINEALES, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     NoLinealesContenido(
         estado = estado, onEntrada = viewModel::cambiar, onEjemplo = viewModel::cargarEjemplo, onCalcular = viewModel::calcular, onCancelar = viewModel::cancelar,
         onVolver = onVolver, guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
@@ -104,13 +110,14 @@ fun NoLinealesContenido(
     val e = estado.entrada
     val error = (estado.salida as? SalidaNoLineal.ErrorEntrada)?.error
     val continuacion = e.operacion == MetodoId.NOLINEAL_CONTINUACION
-    Scaffold(
-        modifier = modifier.testTag("pantalla_no_lineales"),
-        topBar = {
-            CabeceraModulo(stringResource(R.string.nl_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
-        },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val ejemplos = EjemploNoLineal.entries.filter { ej -> Niveles.ve(LocalNivel.current, ej.entrada.operacion) }
+    PantallaModulo(
+        titulo = stringResource(R.string.nl_titulo), etiquetaPantalla = "pantalla_no_lineales", prefijo = "nl", textoCalcular = stringResource(R.string.nl_resolver),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.ecuaciones.replace("\n", "; "), e.punto.takeIf { it.isNotBlank() }?.let { "x₀ = $it" }, stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaNoLineal.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "nl_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.nl_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("nl_ayuda"))
             fun errorDe(c: CampoNoLineal) = error?.takeIf { it.campo == c }
             TituloParte(ParteFormulario.PROBLEMA)
@@ -136,19 +143,13 @@ fun NoLinealesContenido(
             if (error != null) {
                 Text(stringResource(R.string.nl_error_campo, stringResource(error.campo.nombre), textoMotivo(error.motivo)), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("nl_error_entrada"))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("nl_calcular")) { Text(stringResource(R.string.nl_resolver)) }
-                if (estado.enCurso) OutlinedButton(onClick = onCancelar, modifier = Modifier.weight(1f).testTag("nl_cancelar")) { Text(stringResource(R.string.accion_cancelar)) }
-            }
-            Box(Modifier.fillMaxWidth().height(4.dp)) { if (estado.enCurso) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("nl_progreso")) }
-            // fase 20E: los ejemplos, plegados y después del botón Calcular (no al comienzo)
-            val ejemplos = EjemploNoLineal.entries.filter { ej -> Niveles.ve(LocalNivel.current, ej.entrada.operacion) }
-            SeccionEjemplos(ejemplos.size) {
-                for (ej in ejemplos) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("nl_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
+
             (estado.salida as? SalidaNoLineal.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -170,11 +171,12 @@ private fun Selector(titulo: String, actual: MetodoId, opciones: List<MetodoId>,
 
 @Composable
 private fun Resultados(s: SalidaNoLineal.Terminada, guardar: AccionGuardar?) {
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_nl", guardar = guardar, informe = DatosInforme(R.string.mod_sistemas, s.entrada?.paraInforme(textosRecursos()).orEmpty()))
-    val exito = s.resultado as? Resultado.Exito<ConSalidas> ?: return
-    (exito.valor as? ComparacionNoLineales)?.let { TablaNoLineales(it, Modifier.padding(top = 4.dp)) }
-    val tabla = exito.valor.salidas().firstNotNullOfOrNull { it.valor as? Valor.Tabla }
-    if (s.metodo == MetodoId.NOLINEAL_CONTINUACION && tabla != null) Rama(tabla, Modifier.padding(top = 4.dp))
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_nl", guardar = guardar, informe = DatosInforme(R.string.mod_sistemas, s.entrada?.paraInforme(textosRecursos()).orEmpty()), hayDetalles = true) {
+        val exito = s.resultado as? Resultado.Exito<ConSalidas> ?: return@ResultadoModulo
+        (exito.valor as? ComparacionNoLineales)?.let { TablaNoLineales(it, Modifier.padding(top = 4.dp)) }
+        val tabla = exito.valor.salidas().firstNotNullOfOrNull { it.valor as? Valor.Tabla }
+        if (s.metodo == MetodoId.NOLINEAL_CONTINUACION && tabla != null) Rama(tabla, Modifier.padding(top = 4.dp))
+    }
 }
 
 /** La comparación de métodos: una fila por método con su residuo, iteraciones, evaluaciones de F, tiempo y discrepancia; lo que no se aplica lleva su motivo. */

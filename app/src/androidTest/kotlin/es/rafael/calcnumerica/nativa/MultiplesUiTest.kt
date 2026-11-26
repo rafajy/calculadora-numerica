@@ -33,7 +33,7 @@ class MultiplesUiTest {
     }
 
     private fun integrar(): Double {
-        regla.onNodeWithTag("mu_calcular").performScrollTo().performClick()
+        regla.enFormulario("mu_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe("tarjeta_resultado_mu") || existe("mu_error_entrada") }
         regla.onNodeWithTag("texto_valor_mu", useUnmergedTree = true).performScrollTo()
         val t = regla.onNodeWithTag("texto_valor_mu", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("") { it.text }
@@ -46,7 +46,7 @@ class MultiplesUiTest {
         regla.elegirEjemplo("mu_ej_bola")
         assertTrue(existe("mu_inf_2") && existe("mu_jacobiano"))
         assertEquals(4 * Math.PI / 3, integrar(), 1e-9)
-        regla.onNodeWithTag("mu_mallas").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("mu_mallas").performScrollTo().assertIsDisplayed()
         regla.elegirEjemplo("mu_ej_piramide")
         assertEquals(1.0 / 6, integrar(), 1e-12)
     }
@@ -56,7 +56,7 @@ class MultiplesUiTest {
         abrir()
         regla.elegirEjemplo("mu_ej_disco")
         assertTrue(!existe("mu_inf_2"))
-        regla.onNodeWithTag("mu_integrando").performScrollTo().performTextReplacement("x^2 + y^2")
+        regla.enFormulario("mu_integrando").performScrollTo().performTextReplacement("x^2 + y^2")
         assertEquals(Math.PI / 2, integrar(), 1e-9)
         regla.elegirEjemplo("mu_ej_xy")
         assertEquals(0.25, integrar(), 1e-14)
@@ -67,16 +67,16 @@ class MultiplesUiTest {
         // fase 19F: el método «Monte Carlo» con su N, su semilla y los puntos de Halton
         abrir()
         regla.elegirEjemplo("mu_ej_bola")
-        regla.onNodeWithTag("mu_metodo_monte_carlo").performScrollTo().performClick()
+        regla.enFormulario("mu_metodo_monte_carlo").performScrollTo().performClick()
         assertTrue(existe("mu_muestras") && existe("mu_semilla") && !existe("mu_puntos_5"))
-        regla.onNodeWithTag("mu_muestras").performScrollTo().performTextReplacement("20000")
+        regla.enFormulario("mu_muestras").performScrollTo().performTextReplacement("20000")
         assertEquals(4 * Math.PI / 3, integrar(), 0.05)
-        regla.onNodeWithTag("mu_mallas").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("mu_mc_halton").performScrollTo().performClick()
+        regla.enFormulario("mu_mallas").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("mu_mc_halton").performScrollTo().performClick()
         assertTrue(existe("mu_semilla_motivo"))
         assertEquals(4 * Math.PI / 3, integrar(), 5e-3)
         // vuelta a Gauss-Legendre
-        regla.onNodeWithTag("mu_metodo_gauss").performScrollTo().performClick()
+        regla.enFormulario("mu_metodo_gauss").performScrollTo().performClick()
         assertEquals(4 * Math.PI / 3, integrar(), 1e-9)
     }
 }

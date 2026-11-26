@@ -109,7 +109,7 @@ class CalculadoraDisenoTest {
      * `hasVisualOverflow`: con `softWrap = false` el párrafo toma el ancho máximo permitido y ese indicador sale verdadero aunque el texto quepa.
      */
     private fun recorte(etiqueta: String): String? {
-        val nodo = regla.onNodeWithTag(etiqueta, useUnmergedTree = true).fetchSemanticsNode()
+        val nodo = regla.enFormulario(etiqueta, useUnmergedTree = true).fetchSemanticsNode()
         val resultados = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
         nodo.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(resultados)
         val r = resultados.firstOrNull() ?: return "sin medidas"
@@ -154,7 +154,7 @@ class CalculadoraDisenoTest {
                 val base = "tecla_${i}_$j"
                 recorte("${base}_texto")?.let { throw AssertionError("la etiqueta se recorta: $donde: $it") }
                 if (t.alternativa == null) continue
-                val caja = regla.onNodeWithTag(base).getUnclippedBoundsInRoot()
+                val caja = regla.enFormulario(base).getUnclippedBoundsInRoot()
                 val grande = regla.onNodeWithTag("${base}_texto", useUnmergedTree = true).getUnclippedBoundsInRoot()
                 val pequena = regla.onNodeWithTag("${base}_alt", useUnmergedTree = true).getUnclippedBoundsInRoot()
                 for ((nombre, b) in listOf("grande" to grande, "pequeña" to pequena)) {
@@ -189,7 +189,7 @@ class CalculadoraDisenoTest {
             estado = EstadoCalculadora(familia = FamiliaTeclas.TRIG, tamanoAlternativas = tamano)
             regla.waitForIdle()
             // la ⇧ de las teclas fijas («(» con «[») y una científica («sin» con «asin»)
-            listOf("tecla_2_3_alt", "tecla_0_0_alt").map { regla.onNodeWithTag(it, useUnmergedTree = true).getUnclippedBoundsInRoot().let { b -> b.bottom - b.top } }
+            listOf("tecla_2_3_alt", "tecla_0_0_alt").map { regla.enFormulario(it, useUnmergedTree = true).getUnclippedBoundsInRoot().let { b -> b.bottom - b.top } }
         }
         for (k in 0..1) {
             assertTrue("la alternativa no crece con el ajuste: ${altos.map { it[k] }}", altos[0][k] < altos[1][k] && altos[1][k] < altos[2][k])
@@ -246,8 +246,8 @@ class CalculadoraDisenoTest {
                     assertFalse("las teclas $a y $b se solapan en $donde", cruza(teclas[a], teclas[b]))
                 }
                 for (etiqueta in listOf("boton_calcular_arriba", "boton_calcular_abajo", "editor_propio", "boton_modulos", "boton_angulo", "boton_deshacer", "boton_rehacer", "boton_teclado_sistema", "boton_modo")) {
-                    regla.onNodeWithTag(etiqueta).assertIsDisplayed()
-                    val b = regla.onNodeWithTag(etiqueta).getUnclippedBoundsInRoot()
+                    regla.enFormulario(etiqueta).assertIsDisplayed()
+                    val b = regla.enFormulario(etiqueta).getUnclippedBoundsInRoot()
                     assertTrue("$etiqueta se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
                     for (t in teclas) assertFalse("$etiqueta se solapa con una tecla en $donde", cruza(b, t))
                 }

@@ -1,5 +1,11 @@
 package es.rafael.calcnumerica.nativa.ui.algebrapoli
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -47,6 +53,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 fun AlgebraPoliScreen(onVolver: () -> Unit, viewModel: AlgebraPoliViewModel = viewModelConSesion { AlgebraPoliViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.ALGEBRA_POLI, viewModel, viewModel::cambiar)
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     AlgebraPoliContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver)
 }
 
@@ -60,6 +67,8 @@ fun AlgebraPoliContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29C: el armazón lo pide; este cálculo no se cancela. */
+    onCancelar: () -> Unit = {},
 ) {
     val e = estado.entrada
     val op = e.operacion
@@ -72,11 +81,13 @@ fun AlgebraPoliContenido(
             ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_algebra_poli"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_algebra_poli), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_algebra_poli), etiquetaPantalla = "pantalla_algebra_poli", prefijo = "ap", textoCalcular = stringResource(R.string.ap_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.expresion, e.segunda, e.variable), claveResultado = (estado.salida as? SalidaAlgebraPoli.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploAlgebraPoli.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ap_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.ap_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ap_ayuda"))
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("ap_operaciones")) {
@@ -92,13 +103,12 @@ fun AlgebraPoliContenido(
                 campo(CampoAlgebraPoli.VARIABLE, e.variable, "ap_variable", Modifier.weight(1f)) { onEntrada(e.copy(variable = it)) }
             }
             if (op == OperacionAlgebraPoli.MCD) campo(CampoAlgebraPoli.SEGUNDA, e.segunda, "ap_segunda") { onEntrada(e.copy(segunda = it)) }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("ap_calcular")) { Text(stringResource(R.string.ap_calcular), maxLines = 1) }
-            SeccionEjemplos(EjemploAlgebraPoli.entries.size) {
-                for (ej in EjemploAlgebraPoli.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ap_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaAlgebraPoli.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -130,5 +140,5 @@ private fun Resultados(s: SalidaAlgebraPoli.Terminada, guardar: AccionGuardar?) 
             }
         }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ap", guardar = guardar, informe = DatosInforme(R.string.mod_algebra_poli, s.entrada?.paraInforme(textosRecursos()).orEmpty(), emptyList()))
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ap", guardar = guardar, informe = DatosInforme(R.string.mod_algebra_poli, s.entrada?.paraInforme(textosRecursos()).orEmpty(), emptyList()))
 }

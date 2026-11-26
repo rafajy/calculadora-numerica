@@ -174,10 +174,10 @@ class GraficosUiTest {
     fun unaExpresionMalEscritaSeSenalaEnSuCampoYSeCorrigeSinPerderLoDemas() {
         abrir()
         graficar()
-        regla.onNodeWithTag("gr_error_grafico_curva_0").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("gr_error_grafico_curva_0").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("grafico_curva_0").performTextReplacement("sin(x")
         graficar()
-        regla.onNodeWithTag("gr_error_grafico_curva_0").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("gr_error_grafico_curva_0").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("grafico_curva_0").performTextReplacement("sin(x)")
         graficar()
         esperar()
@@ -245,7 +245,7 @@ class GraficosUiTest {
         // dos curvas iguales: error en su sitio
         regla.onNodeWithTag("grafico_exp_b_0").performScrollTo().performClick()
         regla.onNodeWithTag("grafico_exp_intersecciones").performScrollTo().performClick()
-        regla.onNodeWithTag("gr_error_exp_curva_b").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("gr_error_exp_curva_b").performScrollTo().assertIsDisplayed()
         // raíces de la curva 1 (x²): la raíz doble en 0
         regla.onNodeWithTag("grafico_exp_raices").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("grafico_exp_marcador_0") && !existe("gr_error_exp_curva_b") }
@@ -296,7 +296,7 @@ class GraficosUiTest {
         // un intervalo al revés se señala en su campo
         regla.onNodeWithTag("grafico_xhasta").performScrollTo().performTextReplacement("-1")
         graficar()
-        regla.onNodeWithTag("gr_error_grafico_xhasta", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        regla.enFormulario("gr_error_grafico_xhasta", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
     }
 
     @Test

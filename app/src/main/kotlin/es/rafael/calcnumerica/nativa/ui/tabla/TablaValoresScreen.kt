@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.tabla
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -91,14 +96,13 @@ fun TablaValoresContenido(
             mensajeError = errorDe(culpable, indice)?.let { textoDelError(it) }, etiquetaError = "tv_error_entrada", ayuda = ayuda, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_tabla_valores"),
-        topBar = { CabeceraModulo(stringResource(R.string.tv_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso) },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    PantallaModulo(
+        titulo = stringResource(R.string.tv_titulo), etiquetaPantalla = "pantalla_tabla_valores", prefijo = "tv", textoCalcular = stringResource(R.string.cabecera_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.funciones.filter { it.isNotBlank() }.joinToString(", "), "[${e.desde}, ${e.hasta}]"), claveResultado = (estado.salida as? SalidaTabla.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "tv_ejemplo") { onEjemplo() }),
+        formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             for ((i, f) in e.funciones.withIndex()) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -125,17 +129,12 @@ fun TablaValoresContenido(
                 ModoPaso.PASO -> campo(stringResource(R.string.tv_paso), e.paso, "tv_paso", CampoTabla.PASO, ayuda = stringResource(R.string.tv_ayuda_paso)) { onEntrada(e.copy(paso = it)) }
                 ModoPaso.PUNTOS -> campo(stringResource(R.string.tv_puntos), e.puntos, "tv_puntos", CampoTabla.PUNTOS, ayuda = stringResource(R.string.tv_ayuda_puntos)) { onEntrada(e.copy(puntos = it)) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("tv_calcular")) { Text(stringResource(R.string.cabecera_calcular), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("tv_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("tv_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("tv_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaTabla.Terminada)?.let { Resultados(it, guardar, onAbrirGraficos) }
-        }
-    }
+
+        },
+    )
 }
 
 internal fun ModoPaso.nombreRes(): Int = when (this) {
@@ -183,26 +182,27 @@ private fun Resultados(s: SalidaTabla.Terminada, guardar: AccionGuardar?, onAbri
         R.string.mod_tabla_valores, entradas, listOfNotNull(s.escena?.let { R.string.tv_grafica to it }),
         notas = huecos + listOfNotNull(masHuecos), tituloTraza = R.string.tv_tabla, conSalidas = false,
     )
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_tv", guardar = guardar, informe = informe, compararExacto = false)
-    exito?.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
-        val titulo = stringResource(R.string.rz_titulo_con_filas, stringResource(R.string.tv_tabla), pluralStringResource(R.plurals.tv_filas, traza.filas.size, traza.filas.size))
-        SeccionResultado(titulo) {
-            TablaTraza(traza, primeraEntera = false, maxFilas = 200, exportar = "tabla_valores.csv")
-        }
-    }
-    if (huecos.isNotEmpty()) {
-        SeccionResultado(stringResource(R.string.tv_no_definidos)) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.testTag("tv_huecos")) {
-                huecos.forEachIndexed { k, linea -> Text(linea.conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("tv_hueco_$k")) }
-                masHuecos?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_tv", guardar = guardar, informe = informe, hayDetalles = true) {
+        exito?.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
+            val titulo = stringResource(R.string.rz_titulo_con_filas, stringResource(R.string.tv_tabla), pluralStringResource(R.plurals.tv_filas, traza.filas.size, traza.filas.size))
+            SeccionResultado(titulo) {
+                TablaTraza(traza, primeraEntera = false, maxFilas = 200, exportar = "tabla_valores.csv")
             }
         }
-    }
-    if (tabla != null) {
-        SeccionResultado(stringResource(R.string.tv_grafica)) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                s.escena?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.tv_grafica)), Modifier.testTag("tv_grafica")) }
-                OutlinedButton(onClick = onAbrirGraficos, modifier = Modifier.testTag("tv_abrir_graficos")) { Text(stringResource(R.string.tv_abrir_graficos)) }
+        if (huecos.isNotEmpty()) {
+            SeccionResultado(stringResource(R.string.tv_no_definidos)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.testTag("tv_huecos")) {
+                    huecos.forEachIndexed { k, linea -> Text(linea.conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("tv_hueco_$k")) }
+                    masHuecos?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                }
+            }
+        }
+        if (tabla != null) {
+            SeccionResultado(stringResource(R.string.tv_grafica)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    s.escena?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.tv_grafica)), Modifier.testTag("tv_grafica")) }
+                    OutlinedButton(onClick = onAbrirGraficos, modifier = Modifier.testTag("tv_abrir_graficos")) { Text(stringResource(R.string.tv_abrir_graficos)) }
+                }
             }
         }
     }

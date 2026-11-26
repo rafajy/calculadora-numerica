@@ -69,8 +69,8 @@ class BarraDisenoTest {
             regla.waitForIdle()
             val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
             val rects = etiquetas.map { tag ->
-                regla.onNodeWithTag(tag).assertIsDisplayed()
-                val r = regla.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+                regla.enFormulario(tag).assertIsDisplayed()
+                val r = regla.enFormulario(tag).getUnclippedBoundsInRoot()
                 assertTrue("$tag se sale en ${w}x$h: $r", r.left >= marco.left - 0.5.dp && r.right <= marco.left + w.dp + 0.5.dp)
                 assertTrue("$tag demasiado pequeño en ${w}x$h: $r", r.right - r.left >= 40.dp && r.bottom - r.top >= 40.dp)
                 tag to r
@@ -109,7 +109,7 @@ class BarraDisenoTest {
         val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
         val titulo = regla.onNodeWithTag("titulo_pantalla").getUnclippedBoundsInRoot()
         val etiquetas = listOf("boton_volver", "titulo_pantalla", "cabecera_calcular") + barra + "boton_perfil"
-        val rects = etiquetas.map { tag -> tag to regla.onNodeWithTag(tag).assertIsDisplayed().getUnclippedBoundsInRoot() }
+        val rects = etiquetas.map { tag -> tag to regla.enFormulario(tag).assertIsDisplayed().getUnclippedBoundsInRoot() }
         for ((tag, r) in rects) {
             assertTrue("$tag se sale en horizontal: $r", r.left >= marco.left - 0.5.dp && r.right <= marco.right + 0.5.dp)
             assertTrue("$tag no está en la fila del título: $r frente a $titulo", r.top < titulo.bottom && r.bottom > titulo.top)
@@ -133,10 +133,10 @@ class BarraDisenoTest {
             alto = h
             calculadora = true
             regla.waitForIdle()
-            val enCalculadora = todos.map { regla.onNodeWithTag(it).getUnclippedBoundsInRoot() }
+            val enCalculadora = todos.map { regla.enFormulario(it).getUnclippedBoundsInRoot() }
             calculadora = false
             regla.waitForIdle()
-            val enModulo = todos.map { regla.onNodeWithTag(it).getUnclippedBoundsInRoot() }
+            val enModulo = todos.map { regla.enFormulario(it).getUnclippedBoundsInRoot() }
             for (i in todos.indices) {
                 val a = enCalculadora[i]
                 val b = enModulo[i]
@@ -151,7 +151,7 @@ class BarraDisenoTest {
             alto = h
             regla.waitForIdle()
             val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
-            val rects = etiquetas.map { tag -> tag to regla.onNodeWithTag(tag).getUnclippedBoundsInRoot() }
+            val rects = etiquetas.map { tag -> tag to regla.enFormulario(tag).getUnclippedBoundsInRoot() }
             for ((tag, r) in rects) assertTrue("$tag se sale en ${w}x$h: $r", r.left >= marco.left - 0.5.dp && r.right <= marco.left + w.dp + 0.5.dp && r.right - r.left >= 32.dp)
             for (i in rects.indices) for (j in i + 1 until rects.size) assertFalse("${rects[i].first} y ${rects[j].first} se solapan en ${w}x$h", cruza(rects[i].second, rects[j].second))
         }

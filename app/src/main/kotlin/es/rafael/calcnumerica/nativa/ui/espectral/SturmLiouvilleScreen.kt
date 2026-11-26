@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.espectral
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -80,11 +85,13 @@ fun SturmLiouvilleContenido(
             ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_sturm_liouville"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_sturm_liouville), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_sturm_liouville), etiquetaPantalla = "pantalla_sturm_liouville", prefijo = "sl", textoCalcular = stringResource(R.string.sl_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.p, e.q, e.w, "[${e.a}, ${e.b}]"), claveResultado = (estado.salida as? SalidaSturmLiouville.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = EjemploSturmLiouville.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "sl_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.sl_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("sl_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
             Text(stringResource(R.string.sl_forma), style = MaterialTheme.typography.bodyMedium)
@@ -106,17 +113,12 @@ fun SturmLiouvilleContenido(
                 campo(R.string.sl_n, e.n, "sl_n", CampoSturmLiouville.N, Modifier.weight(1f), ayuda = R.string.sl_n_ayuda) { onEntrada(e.copy(n = it)) }
                 campo(R.string.sl_k, e.k, "sl_k", CampoSturmLiouville.K, Modifier.weight(1f)) { onEntrada(e.copy(k = it)) }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("sl_calcular")) { Text(stringResource(R.string.sl_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("sl_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("sl_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploSturmLiouville.entries.size) {
-                for (ej in EjemploSturmLiouville.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("sl_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaSturmLiouville.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -136,23 +138,29 @@ private fun Resultados(s: SalidaSturmLiouville.Terminada, guardar: AccionGuardar
     val escena = s.presentacion?.escena
     val informe = DatosInforme(R.string.mod_sturm_liouville, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(escena?.let { R.string.sl_grafica to it }))
     val r = (s.resultado as? Resultado.Exito)?.valor as? AutovaloresSturmLiouville
-    if (r != null) {
-        SeccionResultado(stringResource(R.string.sl_autovalores)) {
-            TablaAutovalores(
-                List(r.valores.tamano) { i -> FilaAutovalor(i + 1, r.valores[i], r.errores[i], r.extrapolados[i], r.ordenes[i], r.nodos[i]) },
-                stringResource(R.string.sl_simbolo),
-            )
-            Text(stringResource(R.string.sl_ortogonalidad, "%.1e".format(java.util.Locale.ROOT, r.ortogonalidad).replace('.', ',')), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("sl_ortogonalidad"))
-            Text(stringResource(R.string.sl_tabla_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val graficasAntes = buildList {                    if (r != null) {
+                        escena?.let {
+                            add(GraficaResultado(stringResource(R.string.sl_grafica), "sl_grafica") { alto ->
+                 Column {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("sl_leyenda")) {
+                                    for (i in 0 until minOf(r.valores.tamano, GraficosEspectrales.MAX_CURVAS)) Text(stringResource(R.string.sl_leyenda_y, i + 1), color = Color(Graficos2D.color(i)), fontSize = 13.sp)
+                                }
+                                LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.sl_grafica)), Modifier.testTag("sl_grafica"), alto = alto)
+                            }
+                })
         }
-        escena?.let {
-            SeccionResultado(stringResource(R.string.sl_grafica)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("sl_leyenda")) {
-                    for (i in 0 until minOf(r.valores.tamano, GraficosEspectrales.MAX_CURVAS)) Text(stringResource(R.string.sl_leyenda_y, i + 1), color = Color(Graficos2D.color(i)), fontSize = 13.sp)
-                }
-                LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.sl_grafica)), Modifier.testTag("sl_grafica"))
+        }
+    }
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_sl", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
+        if (r != null) {
+            SeccionResultado(stringResource(R.string.sl_autovalores)) {
+                TablaAutovalores(
+                    List(r.valores.tamano) { i -> FilaAutovalor(i + 1, r.valores[i], r.errores[i], r.extrapolados[i], r.ordenes[i], r.nodos[i]) },
+                    stringResource(R.string.sl_simbolo),
+                )
+                Text(stringResource(R.string.sl_ortogonalidad, "%.1e".format(java.util.Locale.ROOT, r.ortogonalidad).replace('.', ',')), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("sl_ortogonalidad"))
+                Text(stringResource(R.string.sl_tabla_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_sl", guardar = guardar, informe = informe)
 }

@@ -242,6 +242,11 @@ class RaicesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vie
 
     fun cambiar(entrada: EntradaRaices) = _estado.update { it.copy(entrada = entrada) }
 
+    /** Fase 29B: el método elegido en la búsqueda (una sola vez, al abrir el módulo). */
+    fun recibirMetodo() {
+        sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.RAICES)?.let { m -> cambiar(_estado.value.entrada.copy(metodo = m)) }
+    }
+
     /** Fase 28G: la función que otro módulo dejó con «Abrir en…», con su intervalo como encierro (y su centro como x₀). */
     fun recibirApertura(): Boolean {
         val ap = sesion.tomarApertura(DestinoApertura.RAICES) as? Apertura.Funcion ?: return false

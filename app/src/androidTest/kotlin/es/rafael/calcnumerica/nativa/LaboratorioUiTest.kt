@@ -38,17 +38,17 @@ class LaboratorioUiTest {
     }
 
     private fun modo(m: ModoLab) {
-        regla.onNodeWithTag("lab_modo").performScrollTo().performClick()
-        regla.onNodeWithTag("lab_modo_${m.name.lowercase()}").performClick()
+        regla.enFormulario("lab_modo").performScrollTo().performClick()
+        regla.enFormulario("lab_modo_${m.name.lowercase()}").performClick()
     }
 
     private fun calcular() {
-        regla.onNodeWithTag("lab_calcular").performScrollTo().performClick()
+        regla.enFormulario("lab_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe("tarjeta_resultado_lab") || existe("lab_error_entrada") }
     }
 
     private fun ejemplo() {
-        regla.onNodeWithTag("lab_ejemplo").performScrollTo().performClick()
+        regla.enFormulario("lab_ejemplo").performScrollTo().performClick()
     }
 
     @Test
@@ -61,7 +61,7 @@ class LaboratorioUiTest {
             regla.onNodeWithTag("cmp_fila_${m.name.lowercase()}", useUnmergedTree = true).assertExists()
         }
         regla.onNodeWithTag("cmp_leyenda").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("lab_grafica_convergencia").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("lab_grafica_convergencia").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("texto_valor_lab").performScrollTo().assertTextContains("2,0945514815", substring = true)
     }
 
@@ -71,9 +71,9 @@ class LaboratorioUiTest {
         modo(ModoLab.REGIONES)
         ejemplo()
         calcular()
-        regla.onNodeWithTag("lab_tabla_regiones").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("lab_tabla_regiones").performScrollTo().assertIsDisplayed()
         for (k in 0..2) regla.onNodeWithTag("lab_region_$k", useUnmergedTree = true).assertExists()
-        regla.onNodeWithTag("lab_grafica_regiones").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("lab_grafica_regiones").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -82,43 +82,43 @@ class LaboratorioUiTest {
         modo(ModoLab.SENSIBILIDAD)
         ejemplo()
         calcular()
-        regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("lab_grafica_raiz").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("lab_grafica_condicion").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("rz_tabla_traza").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("lab_grafica_raiz").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("lab_grafica_condicion").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun cadaModoMuestraSusCamposYLaDerivadaSoloSeUsaConNewton() {
         abrirLaboratorio()
-        regla.onNodeWithTag("lab_a").assertExists()
+        regla.enFormulario("lab_a").assertExists()
         assertEquals(false, existe("lab_puntos"))
         modo(ModoLab.REGIONES)
-        regla.onNodeWithTag("lab_puntos").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("lab_derivada").performScrollTo().assertIsNotEnabled()
-        regla.onNodeWithTag("lab_derivada_motivo").assertIsDisplayed()
-        regla.onNodeWithTag("lab_metodo").performScrollTo().performClick()
-        regla.onNodeWithTag("lab_metodo_newton").performClick()
-        regla.onNodeWithTag("lab_derivada").performScrollTo().assertIsEnabled()
+        regla.enFormulario("lab_puntos").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("lab_derivada").performScrollTo().assertIsNotEnabled()
+        regla.enFormulario("lab_derivada_motivo").assertIsDisplayed()
+        regla.enFormulario("lab_metodo").performScrollTo().performClick()
+        regla.enFormulario("lab_metodo_newton").performClick()
+        regla.enFormulario("lab_derivada").performScrollTo().assertIsEnabled()
         modo(ModoLab.SENSIBILIDAD)
-        regla.onNodeWithTag("lab_parametro").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("lab_desde").assertExists()
-        regla.onNodeWithTag("lab_pasos").assertExists()
+        regla.enFormulario("lab_parametro").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("lab_desde").assertExists()
+        regla.enFormulario("lab_pasos").assertExists()
     }
 
     @Test
     fun unCampoQueFaltaSeSenalaSinCalcular() {
         abrirLaboratorio()
         calcular()
-        regla.onNodeWithTag("lab_error_entrada").performScrollTo().assertTextContains("falta", substring = true)
+        regla.enFormulario("lab_error_entrada").performScrollTo().assertTextContains("falta", substring = true)
         assertEquals(false, existe("tarjeta_resultado_lab"))
     }
 
     @Test
     fun siNingunMetodoEncuentraRaizSeDiceYNoSeInventaNada() {
         abrirLaboratorio()
-        regla.onNodeWithTag("lab_funcion").performTextReplacement("x^2+1")
-        regla.onNodeWithTag("lab_a").performTextReplacement("-1")
-        regla.onNodeWithTag("lab_b").performTextReplacement("1")
+        regla.enFormulario("lab_funcion").performTextReplacement("x^2+1")
+        regla.enFormulario("lab_a").performTextReplacement("-1")
+        regla.enFormulario("lab_b").performTextReplacement("1")
         calcular()
         regla.onNodeWithTag("texto_error_lab").performScrollTo().assertTextContains("ningún método", substring = true)
         assertEquals(false, existe("cmp_tabla"))
@@ -130,7 +130,7 @@ class LaboratorioUiTest {
         abrirLaboratorio()
         ejemplo()
         calcular()
-        regla.onNodeWithTag("lab_funcion").performScrollTo()
+        regla.enFormulario("lab_funcion").performScrollTo()
         assertTrue("el campo f(x) quedó tapado", regla.onNodeWithTag("lab_funcion").coloresVisibles() > 2)
     }
 }

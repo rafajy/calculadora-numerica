@@ -33,14 +33,14 @@ class MultivarianteUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_multivariante").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_multivariante").assertIsDisplayed()
-        regla.onNodeWithTag("mv_calcular").performScrollTo().performClick()
+        regla.enFormulario("mv_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { hayTexto("CP1:") }
-        regla.onNodeWithTag("mv_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("mv_grafica").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag("mv_ej_delaunay").performScrollTo().performClick()
-        regla.onNodeWithTag("mv_calcular").performScrollTo().performClick()
+        regla.enFormulario("mv_ej_delaunay").performScrollTo().performClick()
+        regla.enFormulario("mv_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { hayTexto("triángulos") }
-        regla.onNodeWithTag("mv_superficie").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("mv_superficie").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("tarjeta_resultado_mv").performScrollTo().assertIsDisplayed()
     }
 }

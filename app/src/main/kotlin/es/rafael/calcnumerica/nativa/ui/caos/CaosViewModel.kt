@@ -216,6 +216,11 @@ class CaosViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewM
 
     fun cambiar(entrada: EntradaCaos) = _estado.update { it.copy(entrada = entrada) }
 
+    /** Fase 29B: el método elegido en la búsqueda (una sola vez, al abrir el módulo). */
+    fun recibirMetodo() {
+        sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.CAOS)?.let { m -> OperacionCaos.entries.firstOrNull { it.metodo == m }?.let { op -> cambiar(_estado.value.entrada.copy(operacion = op)) } }
+    }
+
     fun ejemplo(ej: EjemploCaos) = cambiar(ej.entrada)
 
     fun nombreSugerido(): String = sesion.nombreLibre("caos")

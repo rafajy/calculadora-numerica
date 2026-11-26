@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.bio
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -81,11 +86,13 @@ fun GeneticaContenido(
             ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_genetica"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_genetica), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_genetica), etiquetaPantalla = "pantalla_genetica", prefijo = "ge", textoCalcular = stringResource(R.string.ge_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.nAA, e.nAa, e.naa, e.p0, stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaGen.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploGen.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ge_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.ge_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ge_ayuda"))
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("ge_operaciones")) {
@@ -118,17 +125,12 @@ fun GeneticaContenido(
                     }
                 }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("ge_calcular")) { Text(stringResource(R.string.ge_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ge_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ge_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploGen.entries.size) {
-                for (ej in EjemploGen.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ge_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaGen.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -145,11 +147,6 @@ private fun textoDelError(e: SalidaGen.ErrorEntrada): String {
 private fun fmt(x: Double?, p: Int = 5) = x?.let { "%.${p}g".format(java.util.Locale.ROOT, it).replace('.', ',') } ?: "—"
 
 @Composable
-private fun Grafica(titulo: Int, escena: es.rafael.calcnumerica.core.plot.PlotScene, tag: String) {
-    SeccionResultado(stringResource(titulo)) { LinePlot(escena, stringResource(R.string.rz_grafica_descripcion, stringResource(titulo)), Modifier.testTag(tag)) }
-}
-
-@Composable
 private fun Resultados(s: SalidaGen.Terminada, guardar: AccionGuardar?) {
     val p = s.presentacion
     val titulos = when (s.metodo) {
@@ -158,30 +155,34 @@ private fun Resultados(s: SalidaGen.Terminada, guardar: AccionGuardar?) {
         else -> R.string.ge_grafica_trayectorias to R.string.ge_grafica_tiempos
     }
     val informe = DatosInforme(R.string.mod_genetica, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(p?.primera?.let { titulos.first to it }, p?.segunda?.let { titulos.second to it }))
-    when (val v = (s.resultado as? Resultado.Exito)?.valor) {
-        is ContrasteHardyWeinberg -> {
-            Text(stringResource(R.string.ge_res_hw, fmt(v.p, 6), fmt(v.chi2, 5), fmt(v.pValorChi2, 4), fmt(v.pValorExacto, 4)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ge_res_hw"))
-            Text(stringResource(R.string.ge_res_esperados, v.esperados.joinToString("; ") { fmt(it, 6) }), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(if (v.pValorExacto < 0.05) R.string.ge_res_rechaza else R.string.ge_res_no_rechaza), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ge_res_veredicto"))
-        }
-        is SeleccionGenetica -> {
-            Text(stringResource(R.string.ge_res_final, fmt(v.p.last(), 8)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ge_res_final"))
-            if (v.equilibrios.isNotEmpty()) {
-                val estable = stringResource(R.string.ge_estable)
-                val inestable = stringResource(R.string.ge_inestable)
-                Text(
-                    stringResource(R.string.ge_res_equilibrios, v.equilibrios.joinToString("; ") { "${fmt(it.p, 6)} (" + (if (it.estable) estable else inestable) + ")" }),
-                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ge_res_equilibrios"),
-                )
+    // fase 29C: las gráficas, en el carrusel
+    val graficas = listOfNotNull(
+        p?.primera?.let { GraficaResultado(stringResource(titulos.first), "ge_grafica_1") { alto -> LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(titulos.first)), Modifier.testTag("ge_grafica_1"), alto = alto) } },
+        p?.segunda?.let { GraficaResultado(stringResource(titulos.second), "ge_grafica_2") { alto -> LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(titulos.second)), Modifier.testTag("ge_grafica_2"), alto = alto) } },
+    )
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ge", guardar = guardar, informe = informe, graficas = graficas, explicacion = {
+            when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+                is ContrasteHardyWeinberg -> {
+                    Text(stringResource(R.string.ge_res_hw, fmt(v.p, 6), fmt(v.chi2, 5), fmt(v.pValorChi2, 4), fmt(v.pValorExacto, 4)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ge_res_hw"))
+                    Text(stringResource(R.string.ge_res_esperados, v.esperados.joinToString("; ") { fmt(it, 6) }), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(if (v.pValorExacto < 0.05) R.string.ge_res_rechaza else R.string.ge_res_no_rechaza), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ge_res_veredicto"))
+                }
+                is SeleccionGenetica -> {
+                    Text(stringResource(R.string.ge_res_final, fmt(v.p.last(), 8)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ge_res_final"))
+                    if (v.equilibrios.isNotEmpty()) {
+                        val estable = stringResource(R.string.ge_estable)
+                        val inestable = stringResource(R.string.ge_inestable)
+                        Text(
+                            stringResource(R.string.ge_res_equilibrios, v.equilibrios.joinToString("; ") { "${fmt(it.p, 6)} (" + (if (it.estable) estable else inestable) + ")" }),
+                            style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ge_res_equilibrios"),
+                        )
+                    }
+                }
+                is WrightFisher -> {
+                    Text(stringResource(R.string.ge_res_fijacion, fmt(v.probabilidadFijacion, 4), fmt(v.intervalo.first, 4), fmt(v.intervalo.second, 4), v.fijadas, v.replicas), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ge_res_fijacion"))
+                    v.tiempoMedioFijacion?.let { Text(stringResource(R.string.ge_res_tiempo, fmt(it, 5)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ge_res_tiempo")) }
+                }
+                else -> Unit
             }
-        }
-        is WrightFisher -> {
-            Text(stringResource(R.string.ge_res_fijacion, fmt(v.probabilidadFijacion, 4), fmt(v.intervalo.first, 4), fmt(v.intervalo.second, 4), v.fijadas, v.replicas), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ge_res_fijacion"))
-            v.tiempoMedioFijacion?.let { Text(stringResource(R.string.ge_res_tiempo, fmt(it, 5)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ge_res_tiempo")) }
-        }
-        else -> Unit
-    }
-    p?.primera?.let { Grafica(titulos.first, it, "ge_grafica_1") }
-    p?.segunda?.let { Grafica(titulos.second, it, "ge_grafica_2") }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ge", guardar = guardar, informe = informe)
+        })
 }

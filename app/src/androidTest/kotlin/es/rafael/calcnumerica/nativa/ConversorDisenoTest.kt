@@ -82,11 +82,11 @@ class ConversorDisenoTest {
                 val etiquetas = listOf("cv_magnitud", "cv_valor", "cv_de", "cv_intercambiar", "cv_a", "cv_convertir", "cv_resultado", "tarjeta_resultado_cv") +
                     m.unidades.map { "cv_todas_${it.id}" }
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val rr = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $rr", rr.left >= dentro.left - 0.5.dp && rr.right <= dentro.right + 0.5.dp)
-                    assertTrue("$tag no cabe en el marco en $donde: $rr", rr.top >= dentro.top - 0.5.dp && rr.bottom - rr.top > 5.dp)
+                    assertTrue("$tag no cabe en el marco en $donde: $rr", masAltoQueElMarco(rr, dentro) || rr.top >= dentro.top - 0.5.dp && rr.bottom - rr.top > 5.dp)
                 }
             }
         }

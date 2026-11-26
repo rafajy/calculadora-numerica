@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.edoexacta
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -70,6 +75,8 @@ fun EdoExactaContenido(
     onGuardarFuncion: ((String, (ErrorNumerico?) -> Unit) -> Unit)?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29C: el armazón lo pide; este cálculo no se cancela. */
+    onCancelar: () -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaEdoExacta.ErrorEntrada
@@ -81,11 +88,13 @@ fun EdoExactaContenido(
             ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_edo_exacta"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_edo_exacta), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_edo_exacta), etiquetaPantalla = "pantalla_edo_exacta", prefijo = "ee", textoCalcular = stringResource(R.string.ee_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.ecuacion, e.valores), claveResultado = (estado.salida as? SalidaEdoExacta.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploEdoExacta.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ee_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.ee_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ee_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
             campo(CampoEdoExacta.ECUACION, e.ecuacion, "ee_ecuacion", Modifier.fillMaxWidth(), R.string.ee_ecuacion_ayuda) { onEntrada(e.copy(ecuacion = it)) }
@@ -99,13 +108,12 @@ fun EdoExactaContenido(
             }
             TituloParte(ParteFormulario.METODO)
             EnlaceFicha(MetodoId.EDO_EXACTA)
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("ee_calcular")) { Text(stringResource(R.string.ee_calcular), maxLines = 1) }
-            SeccionEjemplos(EjemploEdoExacta.entries.size) {
-                for (ej in EjemploEdoExacta.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ee_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaEdoExacta.Terminada)?.let { Resultados(it, guardar, onGuardarFuncion) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -124,23 +132,30 @@ private fun Resultados(s: SalidaEdoExacta.Terminada, guardar: AccionGuardar?, on
     val sol = (s.resultado as? Resultado.Exito)?.valor as? SolucionEdoExacta
     var dialogo by remember { mutableStateOf(false) }
     val y = s.entrada?.incognita?.trim().orEmpty(); val t = s.entrada?.tiempo?.trim().orEmpty()
-    if (sol != null) {
-        SeccionResultado(stringResource(R.string.ee_seccion_solucion)) {
-            Text(stringResource(R.string.ee_metodo_usado, sol.metodo), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.ee_general, y, t, Simbolico.aTexto(sol.general)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("ee_general"))
-            sol.particular?.let { Text(stringResource(R.string.ee_particular, y, t, Simbolico.aTexto(it)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("ee_particular")) }
-            Column(Modifier.testTag("ee_base")) {
-                Text(stringResource(R.string.ee_base), style = MaterialTheme.typography.bodyMedium)
-                for (b in sol.base) Text(stringResource(R.string.pri_paso, Simbolico.aTexto(b)), style = MaterialTheme.typography.bodySmall)
-            }
-            if (sol.particular != null && onGuardarFuncion != null) TextButton(onClick = { dialogo = true }, modifier = Modifier.testTag("ee_guardar_funcion")) { Text(stringResource(R.string.pri_guardar_funcion)) }
+    val graficasAntes = buildList {                    if (sol != null) {
+                        s.grafica?.let { g ->
+
+                            add(GraficaResultado(stringResource(R.string.ee_grafica), "ee_grafica") { alto ->
+                 Column {
+                                LinePlot(g, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ee_grafica)), Modifier.testTag("ee_grafica"), alto = alto)
+                            }
+                })
         }
-        s.grafica?.let { g ->
-            SeccionResultado(stringResource(R.string.ee_grafica)) {
-                LinePlot(g, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ee_grafica)), Modifier.testTag("ee_grafica"))
-            }
         }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ee", guardar = guardar, informe = DatosInforme(R.string.mod_edo_exacta, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(s.grafica?.let { R.string.ee_grafica to it })))
-    if (dialogo && onGuardarFuncion != null) DialogoGuardarVariable(sugerencia = y.ifBlank { "y" }, onGuardar = onGuardarFuncion, onCerrar = { dialogo = false })
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ee", guardar = guardar, informe = DatosInforme(R.string.mod_edo_exacta, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(s.grafica?.let { R.string.ee_grafica to it })), hayDetalles = true, graficas = graficasAntes) {
+        if (sol != null) {
+            SeccionResultado(stringResource(R.string.ee_seccion_solucion)) {
+                Text(stringResource(R.string.ee_metodo_usado, sol.metodo), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.ee_general, y, t, Simbolico.aTexto(sol.general)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("ee_general"))
+                sol.particular?.let { Text(stringResource(R.string.ee_particular, y, t, Simbolico.aTexto(it)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("ee_particular")) }
+                Column(Modifier.testTag("ee_base")) {
+                    Text(stringResource(R.string.ee_base), style = MaterialTheme.typography.bodyMedium)
+                    for (b in sol.base) Text(stringResource(R.string.pri_paso, Simbolico.aTexto(b)), style = MaterialTheme.typography.bodySmall)
+                }
+                if (sol.particular != null && onGuardarFuncion != null) TextButton(onClick = { dialogo = true }, modifier = Modifier.testTag("ee_guardar_funcion")) { Text(stringResource(R.string.pri_guardar_funcion)) }
+            }
+        }
+        if (dialogo && onGuardarFuncion != null) DialogoGuardarVariable(sugerencia = y.ifBlank { "y" }, onGuardar = onGuardarFuncion, onCerrar = { dialogo = false })
+    }
 }

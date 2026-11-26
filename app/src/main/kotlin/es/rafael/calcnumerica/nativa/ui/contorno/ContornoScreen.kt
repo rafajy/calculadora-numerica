@@ -1,5 +1,11 @@
 package es.rafael.calcnumerica.nativa.ui.contorno
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
@@ -63,6 +69,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 fun ContornoScreen(onVolver: () -> Unit, viewModel: ContornoViewModel = viewModelConSesion { ContornoViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.CONTORNO, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     ContornoContenido(
         estado = estado,
         onEntrada = viewModel::cambiar,
@@ -123,16 +130,14 @@ fun ContornoContenido(
             }
         }
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_contorno"),
-        topBar = {
-            CabeceraModulo(stringResource(R.string.ct_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
-        },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    val ejemplos = EjemploContorno.entries.filter { ej -> ej.metodo == null || Niveles.ve(LocalNivel.current, ej.metodo) }
+    PantallaModulo(
+        titulo = stringResource(R.string.ct_titulo), etiquetaPantalla = "pantalla_contorno", prefijo = "ct", textoCalcular = stringResource(R.string.ct_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.g.ifBlank { null }, "[${e.a}, ${e.b}]", stringResource(e.metodo.nombreRes())), claveResultado = (estado.salida as? SalidaContorno.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "ct_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             if (disparo) {
                 campo(R.string.ct_g, e.g, "ct_g", CampoContorno.G, ayuda = R.string.ct_g_ayuda) { onEntrada(e.copy(g = it)) }
@@ -170,19 +175,13 @@ fun ContornoContenido(
                     Text(stringResource(R.string.ct_estimacion_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("ct_calcular")) { Text(stringResource(R.string.ct_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ct_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ct_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            // fase 20E: los ejemplos, plegados y después del botón Calcular (no al comienzo)
-            val ejemplos = EjemploContorno.entries.filter { ej -> ej.metodo == null || Niveles.ve(LocalNivel.current, ej.metodo) }
-            SeccionEjemplos(ejemplos.size) {
-                for (ej in ejemplos) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ct_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
+
             (estado.salida as? SalidaContorno.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -200,18 +199,24 @@ private fun textoDelError(e: SalidaContorno.ErrorEntrada): String {
 @Composable
 private fun Resultados(s: SalidaContorno.Terminada, guardar: AccionGuardar?) {
     val informe = DatosInforme(R.string.mod_contorno, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(s.presentacion?.escena?.let { R.string.ct_grafica to it }))
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ct", guardar = guardar, informe = informe)
-    val p = s.presentacion ?: return
-    p.escena?.let {
-        SeccionResultado(stringResource(R.string.ct_grafica)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("ct_leyenda")) {
-                Text(stringResource(R.string.ct_leyenda_y), color = Color(Graficos2D.color(0)), fontSize = 13.sp)
-                Text(stringResource(R.string.ct_leyenda_dy), color = Color(Graficos2D.color(1)), fontSize = 13.sp)
+    // fase 29C: la gráfica de y e y′, en el carrusel
+    val graficas = listOfNotNull(
+        s.presentacion?.escena?.let { esc ->
+            GraficaResultado(stringResource(R.string.ct_grafica), "ct_grafica") { alto ->
+                Column {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("ct_leyenda")) {
+                        Text(stringResource(R.string.ct_leyenda_y), color = Color(Graficos2D.color(0)), fontSize = 13.sp)
+                        Text(stringResource(R.string.ct_leyenda_dy), color = Color(Graficos2D.color(1)), fontSize = 13.sp)
+                    }
+                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ct_grafica)), Modifier.testTag("ct_grafica"), alto = alto)
+                }
             }
-            LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ct_grafica)), Modifier.testTag("ct_grafica"))
+        },
+    )
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ct", guardar = guardar, informe = informe, graficas = graficas, hayDetalles = true) {
+        val p = s.presentacion ?: return@ResultadoModulo
+        SeccionResultado(stringResource(R.string.ct_tabla)) {
+            TablaTraza(Traza(p.tabla.columnas, List(p.tabla.numFilas) { p.tabla.fila(it) }), Modifier.testTag("ct_tabla"), primeraEntera = false, maxFilas = 60)
         }
-    }
-    SeccionResultado(stringResource(R.string.ct_tabla)) {
-        TablaTraza(Traza(p.tabla.columnas, List(p.tabla.numFilas) { p.tabla.fila(it) }), Modifier.testTag("ct_tabla"), primeraEntera = false, maxFilas = 60)
     }
 }

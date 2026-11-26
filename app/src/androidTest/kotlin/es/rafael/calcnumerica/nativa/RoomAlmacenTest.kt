@@ -167,4 +167,23 @@ class RoomAlmacenTest {
         assertEquals(listOf("a"), reabierta.definiciones.value.variables.map { it.nombre })
         Unit
     }
+
+    /**
+     * Fase 29B: lo que se guarda por proyecto en la tabla de ajustes (programas, recientes y favoritos del catálogo) vuelve al leerla; antes solo
+     * volvían los ajustes de la app y los programas se perdían al cerrar la app.
+     */
+    @Test
+    fun loGuardadoPorProyectoEnLosAjustesVuelveTrasCerrarYAbrir() = runBlocking {
+        val s = SesionCalculo(Interprete(), AlmacenRoom(db), esperaCarga = true).also { it.cargar() }
+        s.registrarModulo(es.rafael.calcnumerica.nativa.dominio.Modulo.RAICES)
+        s.alternarFavorito(es.rafael.calcnumerica.nativa.dominio.Modulo.EDO)
+        assertTrue(s.guardarPrograma(es.rafael.calcnumerica.nativa.ui.programas.EjemploProgramas.FACTORIAL.entrada.fuente) == null)
+        db.close()
+        db = AppDatabase.constructor(contexto, nombre).build()
+        val r = SesionCalculo(Interprete(), AlmacenRoom(db), esperaCarga = true).also { it.cargar() }
+        assertEquals(listOf(es.rafael.calcnumerica.nativa.dominio.Modulo.RAICES), r.modulosRecientes.value)
+        assertEquals(listOf(es.rafael.calcnumerica.nativa.dominio.Modulo.EDO), r.favoritos.value)
+        assertEquals(1, r.programas.value.size)
+        Unit
+    }
 }

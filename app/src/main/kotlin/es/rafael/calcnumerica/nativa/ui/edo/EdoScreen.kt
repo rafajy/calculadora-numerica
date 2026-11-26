@@ -1,5 +1,11 @@
 package es.rafael.calcnumerica.nativa.ui.edo
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.BotonAbrirEn
 import es.rafael.calcnumerica.nativa.sesion.senalDeSolucion
 import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
@@ -89,6 +95,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 fun EdoScreen(onVolver: () -> Unit, viewModel: EdoViewModel = viewModelConSesion { EdoViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.EDO, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     EdoContenido(
         estado = estado,
         onEntrada = viewModel::cambiar,
@@ -133,16 +140,14 @@ fun EdoContenido(
             ayuda = ayuda, lineas = lineas, prima = culpable == CampoEdo.ECUACIONES || culpable == CampoEdo.EVENTO, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_edo"),
-        topBar = {
-            CabeceraModulo(stringResource(R.string.ed_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
-        },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    val ejemplos = EjemploEdo.entries.filter { ej -> ej.metodo == null || Niveles.ve(LocalNivel.current, ej.metodo) }
+    PantallaModulo(
+        titulo = stringResource(R.string.ed_titulo), etiquetaPantalla = "pantalla_edo", prefijo = "ed", textoCalcular = stringResource(R.string.ed_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.ecuaciones.replace("\n", "; "), e.iniciales, "[${e.t0}, ${e.t1}]", stringResource(e.metodo.nombreRes())), claveResultado = (estado.salida as? SalidaEdo.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "ed_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             campo(R.string.ed_ecuaciones, e.ecuaciones, "ed_ecuaciones", CampoEdo.ECUACIONES, ayuda = stringResource(R.string.ed_ecuaciones_ayuda), lineas = 3) { onEntrada(e.copy(ecuaciones = it)) }
             val estados = estado.estados
@@ -220,19 +225,13 @@ fun EdoContenido(
                     }
                 }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("ed_calcular")) { Text(stringResource(R.string.ed_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ed_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ed_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            // fase 20E: los ejemplos, plegados y después del botón Calcular (no al comienzo)
-            val ejemplos = EjemploEdo.entries.filter { ej -> ej.metodo == null || Niveles.ve(LocalNivel.current, ej.metodo) }
-            SeccionEjemplos(ejemplos.size) {
-                for (ej in ejemplos) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ed_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
+
             (estado.salida as? SalidaEdo.Terminada)?.let { Resultados(it, guardar, estado, campo, { p -> onEntrada(e.copy(punto = p)) }) }
-        }
-    }
+
+        },
+    )
 }
 
 private fun ayudaDe(m: MetodoId): Int = when (m) {
@@ -273,61 +272,73 @@ private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?, estado: 
         escenaCampo?.let { R.string.ed_campo_grafica to it },
     )
     val informe = DatosInforme(R.string.mod_edo, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficos)
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ed", guardar = guardar, resumirVectores = true, informe = informe)
-    val p = s.presentacion ?: return
-    // fase 28G: la primera componente de la solución a Fourier, como señal uniforme
-    p.solucion?.let { sol ->
-        val senal = remember(sol) { senalDeSolucion(sol) }
-        BotonAbrirEn(senal, listOf(DestinoApertura.FOURIER), stringResource(R.string.abrir_en_sin_tiempos), "_ed")
-    }
-    if (escenaCampo != null) {
-        ResultadosCampo(p, escenaCampo, estado, acciones, onPunto)
+    // sin presentación (un fallo), solo la tarjeta: el error y la mejor aproximación
+    val p = s.presentacion ?: run {
+        ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ed", guardar = guardar, resumirVectores = true, informe = informe)
         return
-    }
-    p.comparativa?.let {
-        SeccionResultado(stringResource(R.string.ed_tabla_comparativa)) {
-            TablaComparacion(it.comparacion, Modifier.testTag("ed_comparativa"))
-        }
-        return
-    }
-    if (s.metodo == MetodoId.EDO_REFINAMIENTO) {
-        SeccionResultado(stringResource(R.string.ed_tabla_refinamiento)) {
-            TablaTraza(Traza(p.tabla.columnas, List(p.tabla.numFilas) { p.tabla.fila(it) }), Modifier.testTag("ed_refinamiento"), primeraEntera = false, maxFilas = 60)
-        }
-        return
-    }
-    Text(
-        if (Integrador.esAdaptativo(s.metodo)) stringResource(R.string.ed_pasos_adaptativo, p.pasos, p.rechazados) else pluralStringResource(R.plurals.ed_pasos_fijo, p.pasos.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), p.pasos),
-        style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ed_pasos"),
-    )
-    p.deriva?.let { d ->
-        SeccionResultado(stringResource(R.string.ed_deriva)) {
-            Text(
-                if (d.relativa != null) stringResource(R.string.ed_deriva_maxima_rel, "%.3e".format(java.util.Locale.ROOT, d.maxima).replace('.', ','), "%.3e".format(java.util.Locale.ROOT, d.relativa).replace('.', ','))
-                else stringResource(R.string.ed_deriva_maxima, "%.3e".format(java.util.Locale.ROOT, d.maxima).replace('.', ',')),
-                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ed_deriva_maxima"),
-            )
-            p.escenaDeriva?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_deriva)), Modifier.testTag("ed_grafica_deriva")) }
-            Text(stringResource(R.string.ed_deriva_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-    p.eventos?.let { t ->
-        SeccionResultado(stringResource(R.string.ed_tabla_eventos)) {
-            TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), Modifier.testTag("ed_eventos"), primeraEntera = false, maxFilas = 60)
-        }
-    }
-    p.escena?.let {
-        SeccionResultado(stringResource(R.string.ed_grafica)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("ed_leyenda")) {
-                for ((i, n) in p.nombres.take(GraficosEdo.MAX_ESTADOS).withIndex()) Text(stringResource(R.string.ed_leyenda_estado, n).conIndices(), color = Color(Graficos2D.color(i)), fontSize = 13.sp)
-            }
-            LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_grafica)), Modifier.testTag("ed_grafica"))
-        }
     }
     val sol = p.solucion
-    if (sol != null && sol.nombres.size >= 2) DiagramaFases(sol)
-    SeccionResultado(stringResource(R.string.ed_tabla)) {
-        TablaTraza(Traza(p.tabla.columnas, List(p.tabla.numFilas) { p.tabla.fila(it) }), Modifier.testTag("ed_tabla"), primeraEntera = false, maxFilas = 60)
+    // fase 29C: la solución, en el carrusel (el campo de direcciones, la comparativa y el refinamiento tienen lo suyo en los detalles)
+    val normal = escenaCampo == null && p.comparativa == null && s.metodo != MetodoId.EDO_REFINAMIENTO
+    val graficas = listOfNotNull(
+        p.escena?.takeIf { normal }?.let { esc ->
+            GraficaResultado(stringResource(R.string.ed_grafica), "ed_grafica") { alto ->
+                Column {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("ed_leyenda")) {
+                    for ((i, n) in p.nombres.take(GraficosEdo.MAX_ESTADOS).withIndex()) Text(stringResource(R.string.ed_leyenda_estado, n).conIndices(), color = Color(Graficos2D.color(i)), fontSize = 13.sp)
+                }
+                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_grafica)), Modifier.testTag("ed_grafica"), alto = alto)
+                }
+            }
+        },
+    )
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ed", guardar = guardar, resumirVectores = true, informe = informe, graficas = graficas, hayDetalles = true, acciones = {
+            // fase 28G: la primera componente de la solución a Fourier, como señal uniforme
+            p.solucion?.let { sol ->
+                val senal = remember(sol) { senalDeSolucion(sol) }
+                BotonAbrirEn(senal, listOf(DestinoApertura.FOURIER), stringResource(R.string.abrir_en_sin_tiempos), "_ed", compacto = true)
+            }
+        }) {
+        if (escenaCampo != null) {
+            ResultadosCampo(p, escenaCampo, estado, acciones, onPunto)
+            return@ResultadoModulo
+        }
+        p.comparativa?.let {
+            SeccionResultado(stringResource(R.string.ed_tabla_comparativa)) {
+                TablaComparacion(it.comparacion, Modifier.testTag("ed_comparativa"))
+            }
+            return@ResultadoModulo
+        }
+        if (s.metodo == MetodoId.EDO_REFINAMIENTO) {
+            SeccionResultado(stringResource(R.string.ed_tabla_refinamiento)) {
+                TablaTraza(Traza(p.tabla.columnas, List(p.tabla.numFilas) { p.tabla.fila(it) }), Modifier.testTag("ed_refinamiento"), primeraEntera = false, maxFilas = 60)
+            }
+            return@ResultadoModulo
+        }
+        Text(
+            if (Integrador.esAdaptativo(s.metodo)) stringResource(R.string.ed_pasos_adaptativo, p.pasos, p.rechazados) else pluralStringResource(R.plurals.ed_pasos_fijo, p.pasos.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), p.pasos),
+            style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ed_pasos"),
+        )
+        p.deriva?.let { d ->
+            SeccionResultado(stringResource(R.string.ed_deriva)) {
+                Text(
+                    if (d.relativa != null) stringResource(R.string.ed_deriva_maxima_rel, "%.3e".format(java.util.Locale.ROOT, d.maxima).replace('.', ','), "%.3e".format(java.util.Locale.ROOT, d.relativa).replace('.', ','))
+                    else stringResource(R.string.ed_deriva_maxima, "%.3e".format(java.util.Locale.ROOT, d.maxima).replace('.', ',')),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ed_deriva_maxima"),
+                )
+                p.escenaDeriva?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_deriva)), Modifier.testTag("ed_grafica_deriva")) }
+                Text(stringResource(R.string.ed_deriva_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        p.eventos?.let { t ->
+            SeccionResultado(stringResource(R.string.ed_tabla_eventos)) {
+                TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), Modifier.testTag("ed_eventos"), primeraEntera = false, maxFilas = 60)
+            }
+        }
+        if (sol != null && sol.nombres.size >= 2) DiagramaFases(sol)
+        SeccionResultado(stringResource(R.string.ed_tabla)) {
+            TablaTraza(Traza(p.tabla.columnas, List(p.tabla.numFilas) { p.tabla.fila(it) }), Modifier.testTag("ed_tabla"), primeraEntera = false, maxFilas = 60)
+        }
     }
 }
 

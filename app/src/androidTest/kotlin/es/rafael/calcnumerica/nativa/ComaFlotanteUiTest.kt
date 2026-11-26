@@ -61,12 +61,12 @@ class ComaFlotanteUiTest {
     @Test
     fun losBitsEnHexadecimalYGuardarElNumero() {
         abrir()
-        regla.onNodeWithTag("cf_x").performScrollTo().performTextReplacement("0x3FB999999999999A")
-        regla.onNodeWithTag("cf_y").performScrollTo().performTextReplacement("")
+        regla.enFormulario("cf_x").performScrollTo().performTextReplacement("0x3FB999999999999A")
+        regla.enFormulario("cf_y").performScrollTo().performTextReplacement("")
         regla.onNodeWithTag("cabecera_calcular").performClick()
         regla.waitUntil(30_000) { existe("cf_x_decimal") }
         assertEquals("0.1000000000000000055511151231257827021181583404541015625", texto("cf_x_decimal"))
-        regla.onNodeWithTag("cf_guardar").performScrollTo().performClick()
+        regla.enFormulario("cf_guardar").performScrollTo().performClick()
         regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("decima")
         regla.onNodeWithTag("boton_guardar_confirmar").performClick()
         val sesion = ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion

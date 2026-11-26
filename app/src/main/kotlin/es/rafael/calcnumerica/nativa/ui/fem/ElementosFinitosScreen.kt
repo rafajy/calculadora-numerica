@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.fem
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -92,11 +97,13 @@ fun ElementosFinitosContenido(
             ayuda = ayuda?.let { stringResource(it) }, lineas = lineas, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_elementos_finitos"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_elementos_finitos), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_elementos_finitos), etiquetaPantalla = "pantalla_elementos_finitos", prefijo = "ef", textoCalcular = stringResource(R.string.ef_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.f, e.poligono.take(50)), claveResultado = (estado.salida as? SalidaEF.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = EjemploEF.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ef_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.ef_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ef_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -159,17 +166,12 @@ fun ElementosFinitosContenido(
                     }
                 }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("ef_calcular")) { Text(stringResource(R.string.ef_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ef_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ef_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploEF.entries.size) {
-                for (ej in EjemploEF.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ef_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaEF.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 /** Cambia de 1D a 2D (o al revés): lo escrito en x e y no vale en 1D, así que f, k, c y la exacta que usan y vuelven a sus valores sencillos. */
@@ -210,60 +212,91 @@ private fun Resultados(s: SalidaEF.Terminada, guardar: AccionGuardar?) {
     val p = s.presentacion
     val graficas = listOfNotNull(p?.campo?.let { R.string.ef_grafica_campo to it }, p?.escenaMalla?.let { R.string.ef_grafica_malla to it }, p?.error?.let { R.string.ef_grafica_error to it }, p?.curva?.let { R.string.ef_grafica_1d to it })
     val informe = DatosInforme(R.string.mod_elementos_finitos, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficas)
-    when (val v = (s.resultado as? Resultado.Exito)?.valor) {
-        is EstudioFem2D -> {
-            SeccionResultado(stringResource(R.string.ef_solucion)) {
-                Text(stringResource(R.string.ef_resumen, fmt(v.solucion.u.minOrNull() ?: 0.0), fmt(v.solucion.u.maxOrNull() ?: 0.0), fmt(v.solucion.estimadorGlobal, 3), v.solucion.iteraciones), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ef_resumen"))
-                p?.campo?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ef_grafica_campo)), Modifier.testTag("ef_grafica")) }
-                Text(stringResource(R.string.ef_escala_color), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (v.filas.size > 1 || v.filas.any { it.errores != null }) {
-                SeccionResultado(stringResource(R.string.ef_convergencia)) {
-                    val conError = v.filas.any { it.errores != null }
-                    val cols = listOf("h", stringResource(R.string.ef_col_nodos), "η", stringResource(R.string.ef_col_orden_eta)) + (if (conError) listOf("L²", stringResource(R.string.ef_col_orden_l2), "H¹", stringResource(R.string.ef_col_orden_h1)) else emptyList())
-                    val filas = v.filas.indices.map { i ->
-                        val f = v.filas[i]
-                        val base = doubleArrayOf(f.h, f.nodos.toDouble(), f.eta, v.orden(i) { it.eta } ?: 0.0)
-                        if (conError) base + doubleArrayOf(f.errores?.l2 ?: 0.0, v.orden(i) { it.errores?.l2 } ?: 0.0, f.errores?.h1 ?: 0.0, v.orden(i) { it.errores?.h1 } ?: 0.0) else base
-                    }
-                    TablaTraza(Traza(cols, filas), Modifier.testTag("ef_tabla_convergencia"), primeraEntera = false, exportar = "convergencia.csv")
-                    Text(stringResource(R.string.ef_convergencia_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            p?.error?.let { SeccionResultado(stringResource(R.string.ef_grafica_error), abiertaAlEmpezar = false) { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ef_grafica_error)), Modifier.testTag("ef_grafica_error")) } }
-            p?.malla?.let { m -> SeccionResultado(stringResource(R.string.ef_grafica_malla), abiertaAlEmpezar = false) { DatosMalla(m); p.escenaMalla?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ef_grafica_malla)), Modifier.testTag("ef_grafica_malla")) } } }
+    val graficasAntes = buildList {                    when (val v = (s.resultado as? Resultado.Exito)?.valor) { is EstudioFem2D ->
+         {
+                            add(GraficaResultado(stringResource(R.string.ef_solucion), "ef_grafica") { alto ->
+                 Column {
+                                Text(stringResource(R.string.ef_resumen, fmt(v.solucion.u.minOrNull() ?: 0.0), fmt(v.solucion.u.maxOrNull() ?: 0.0), fmt(v.solucion.estimadorGlobal, 3), v.solucion.iteraciones), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ef_resumen"))
+                                p?.campo?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ef_grafica_campo)), Modifier.testTag("ef_grafica"), alto = alto) }
+                                Text(stringResource(R.string.ef_escala_color), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                })
+                            p?.error?.let {
+         add(GraficaResultado(stringResource(R.string.ef_grafica_error), "ef_grafica_error") { alto ->
+                 Column { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ef_grafica_error)), Modifier.testTag("ef_grafica_error"), alto = alto) }
+                }) 
         }
-        is ModosFem -> {
-            var modo by remember(v) { mutableIntStateOf(0) }
-            val escena = remember(v, modo) { GraficosMalla.campo(v.malla, v.modos[modo]) }
-            SeccionResultado(stringResource(R.string.ef_modos_titulo)) {
-                TablaTraza(Traza(listOf("n", "λ", "√λ"), v.valores.indices.map { doubleArrayOf(it + 1.0, v.valores[it], kotlin.math.sqrt(kotlin.math.max(v.valores[it], 0.0))) }), Modifier.testTag("ef_tabla_modos"), exportar = "modos.csv")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("ef_selector_modo")) {
-                    for (j in v.valores.indices) FilterChip(selected = modo == j, onClick = { modo = j }, label = { Text(stringResource(R.string.os_leyenda_modo, j + 1), fontSize = 12.sp) }, modifier = Modifier.testTag("ef_modo_${j + 1}"))
-                }
-                LinePlot(escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ef_modos_titulo)), Modifier.testTag("ef_grafica"))
-            }
-            p?.malla?.let { m -> SeccionResultado(stringResource(R.string.ef_grafica_malla), abiertaAlEmpezar = false) { DatosMalla(m) } }
+                            p?.malla?.let { m ->
+         add(GraficaResultado(stringResource(R.string.ef_grafica_malla), "ef_grafica_malla") { alto ->
+                 Column { DatosMalla(m); p.escenaMalla?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ef_grafica_malla)), Modifier.testTag("ef_grafica_malla"), alto = alto) } }
+                }) 
         }
-        is Malla -> {
-            SeccionResultado(stringResource(R.string.ef_grafica_malla)) {
-                DatosMalla(v)
-                p?.escenaMalla?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ef_grafica_malla)), Modifier.testTag("ef_grafica")) }
-            }
-            p?.calidad?.let {
-                SeccionResultado(stringResource(R.string.ef_grafica_calidad)) {
-                    Text(stringResource(R.string.ef_calidad_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ef_grafica_calidad)), Modifier.testTag("ef_grafica_calidad"))
-                }
-            }
         }
-        is SolucionFem1D -> {
-            SeccionResultado(stringResource(R.string.ef_solucion)) {
-                p?.errorL2?.let { Text(stringResource(R.string.ef_error_l2, fmt(it, 3)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ef_error_l2")) }
-                p?.curva?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ef_grafica_1d)), Modifier.testTag("ef_grafica")) }
-            }
+                        is ModosFem -> {
+                            var modo by remember(v) { mutableIntStateOf(0) }
+                            val escena = remember(v, modo) { GraficosMalla.campo(v.malla, v.modos[modo]) }
+                            add(GraficaResultado(stringResource(R.string.ef_modos_titulo), "ef_grafica") { alto ->
+                 Column {
+                                TablaTraza(Traza(listOf("n", "λ", "√λ"), v.valores.indices.map { doubleArrayOf(it + 1.0, v.valores[it], kotlin.math.sqrt(kotlin.math.max(v.valores[it], 0.0))) }), Modifier.testTag("ef_tabla_modos"), exportar = "modos.csv")
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("ef_selector_modo")) {
+                                    for (j in v.valores.indices) FilterChip(selected = modo == j, onClick = { modo = j }, label = { Text(stringResource(R.string.os_leyenda_modo, j + 1), fontSize = 12.sp) }, modifier = Modifier.testTag("ef_modo_${j + 1}"))
+                                }
+                                LinePlot(escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ef_modos_titulo)), Modifier.testTag("ef_grafica"), alto = alto)
+                            }
+                })
         }
-        else -> Unit
+                        is Malla -> {
+                            add(GraficaResultado(stringResource(R.string.ef_grafica_malla), "ef_grafica") { alto ->
+                 Column {
+                                DatosMalla(v)
+                                p?.escenaMalla?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ef_grafica_malla)), Modifier.testTag("ef_grafica"), alto = alto) }
+                            }
+                })
+                            p?.calidad?.let {
+                                add(GraficaResultado(stringResource(R.string.ef_grafica_calidad), "ef_grafica_calidad") { alto ->
+                 Column {
+                                    Text(stringResource(R.string.ef_calidad_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ef_grafica_calidad)), Modifier.testTag("ef_grafica_calidad"), alto = alto)
+                                }
+                })
+        }
+        }
+                        is SolucionFem1D -> {
+                            add(GraficaResultado(stringResource(R.string.ef_solucion), "ef_grafica") { alto ->
+                 Column {
+                                p?.errorL2?.let { Text(stringResource(R.string.ef_error_l2, fmt(it, 3)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ef_error_l2")) }
+                                p?.curva?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ef_grafica_1d)), Modifier.testTag("ef_grafica"), alto = alto) }
+                            }
+                })
+        }
+                        else -> Unit
+        }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ef", guardar = guardar, informe = informe)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ef", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
+        when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+            is EstudioFem2D -> {
+                if (v.filas.size > 1 || v.filas.any { it.errores != null }) {
+                    SeccionResultado(stringResource(R.string.ef_convergencia)) {
+                        val conError = v.filas.any { it.errores != null }
+                        val cols = listOf("h", stringResource(R.string.ef_col_nodos), "η", stringResource(R.string.ef_col_orden_eta)) + (if (conError) listOf("L²", stringResource(R.string.ef_col_orden_l2), "H¹", stringResource(R.string.ef_col_orden_h1)) else emptyList())
+                        val filas = v.filas.indices.map { i ->
+                            val f = v.filas[i]
+                            val base = doubleArrayOf(f.h, f.nodos.toDouble(), f.eta, v.orden(i) { it.eta } ?: 0.0)
+                            if (conError) base + doubleArrayOf(f.errores?.l2 ?: 0.0, v.orden(i) { it.errores?.l2 } ?: 0.0, f.errores?.h1 ?: 0.0, v.orden(i) { it.errores?.h1 } ?: 0.0) else base
+                        }
+                        TablaTraza(Traza(cols, filas), Modifier.testTag("ef_tabla_convergencia"), primeraEntera = false, exportar = "convergencia.csv")
+                        Text(stringResource(R.string.ef_convergencia_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            is ModosFem -> {
+                p?.malla?.let { m -> SeccionResultado(stringResource(R.string.ef_grafica_malla), abiertaAlEmpezar = false) { DatosMalla(m) } }
+            }
+            is Malla -> {
+            }
+            is SolucionFem1D -> {
+            }
+            else -> Unit
+        }
+    }
 }

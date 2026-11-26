@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.fisica
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -81,11 +86,13 @@ fun TuberiasContenido(
             ayuda = ayuda?.let { stringResource(it) }, lineas = lineas, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_tuberias"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_tuberias), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_tuberias), etiquetaPantalla = "pantalla_tuberias", prefijo = "tu", textoCalcular = stringResource(R.string.tu_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.diametro, e.caudal, e.longitud, stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaTub.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploTub.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "tu_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.tu_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("tu_ayuda"))
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("tu_operaciones")) {
@@ -111,17 +118,12 @@ fun TuberiasContenido(
                 campo(R.string.tu_tramos, e.tramos, "tu_tramos", CampoTub.TRAMOS, ayuda = R.string.tu_tramos_ayuda, lineas = 4) { onEntrada(e.copy(tramos = it)) }
                 campo(R.string.tu_viscosidad, e.viscosidad, "tu_viscosidad", CampoTub.VISCOSIDAD) { onEntrada(e.copy(viscosidad = it)) }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("tu_calcular")) { Text(stringResource(R.string.tu_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("tu_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("tu_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploTub.entries.size) {
-                for (ej in EjemploTub.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("tu_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaTub.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -141,23 +143,29 @@ private fun fmt(x: Double?, p: Int = 6) = x?.let { "%.${p}g".format(java.util.Lo
 private fun Resultados(s: SalidaTub.Terminada, guardar: AccionGuardar?) {
     val titulo = if (s.metodo == MetodoId.FIS_TUBERIA) R.string.tu_grafica_moody else R.string.tu_grafica_red
     val informe = DatosInforme(R.string.mod_tuberias, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(s.grafica?.let { titulo to it }))
-    when (val v = (s.resultado as? Resultado.Exito)?.valor) {
-        is FriccionTuberia -> {
-            val regimen = stringResource(when (v.regimen) { RegimenFlujo.LAMINAR -> R.string.tu_laminar; RegimenFlujo.TRANSICION -> R.string.tu_transicion; RegimenFlujo.TURBULENTO -> R.string.tu_turbulento })
-            Text(stringResource(R.string.tu_res_friccion, fmt(v.reynolds, 6), regimen, fmt(v.friccion, 8), fmt(v.haaland, 6)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("tu_res_friccion"))
-            Text(stringResource(R.string.tu_res_perdida, fmt(v.velocidad, 5), fmt(v.perdidaCarga, 6), fmt(v.caidaPresion, 6)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("tu_res_perdida"))
+    val graficasAntes = buildList {                    s.grafica?.let {
+         add(GraficaResultado(stringResource(titulo), "tu_grafica") { alto ->
+                 Column { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(titulo)), Modifier.testTag("tu_grafica"), alto = alto) }
+                }) 
         }
-        is RedTuberias -> {
-            Text(stringResource(R.string.tu_res_red, v.iteracionesNewton, fmt(v.continuidad, 3), v.numeroMallas, fmt(v.mallas, 3)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("tu_res_red"))
-            Text(stringResource(R.string.tu_res_cross, v.iteracionesCross, fmt(v.discrepanciaCross, 3)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("tu_res_cross"))
-            SeccionResultado(stringResource(R.string.tu_tabla_tramos)) {
-                for ((k, t) in v.tramos.withIndex()) {
-                    Text(stringResource(R.string.tu_fila_tramo, k + 1, v.nudos[t.desde].nombre, v.nudos[t.hasta].nombre, fmt(v.caudales[k], 5), fmt(v.velocidades[k], 4), fmt(v.perdidas[k], 5)), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-        else -> Unit
     }
-    s.grafica?.let { SeccionResultado(stringResource(titulo)) { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(titulo)), Modifier.testTag("tu_grafica")) } }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_tu", guardar = guardar, informe = informe)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_tu", guardar = guardar, informe = informe, graficas = graficasAntes, explicacion = {
+            when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+                is FriccionTuberia -> {
+                    val regimen = stringResource(when (v.regimen) { RegimenFlujo.LAMINAR -> R.string.tu_laminar; RegimenFlujo.TRANSICION -> R.string.tu_transicion; RegimenFlujo.TURBULENTO -> R.string.tu_turbulento })
+                    Text(stringResource(R.string.tu_res_friccion, fmt(v.reynolds, 6), regimen, fmt(v.friccion, 8), fmt(v.haaland, 6)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("tu_res_friccion"))
+                    Text(stringResource(R.string.tu_res_perdida, fmt(v.velocidad, 5), fmt(v.perdidaCarga, 6), fmt(v.caidaPresion, 6)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("tu_res_perdida"))
+                }
+                is RedTuberias -> {
+                    Text(stringResource(R.string.tu_res_red, v.iteracionesNewton, fmt(v.continuidad, 3), v.numeroMallas, fmt(v.mallas, 3)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("tu_res_red"))
+                    Text(stringResource(R.string.tu_res_cross, v.iteracionesCross, fmt(v.discrepanciaCross, 3)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("tu_res_cross"))
+                    SeccionResultado(stringResource(R.string.tu_tabla_tramos)) {
+                        for ((k, t) in v.tramos.withIndex()) {
+                            Text(stringResource(R.string.tu_fila_tramo, k + 1, v.nudos[t.desde].nombre, v.nudos[t.hasta].nombre, fmt(v.caudales[k], 5), fmt(v.velocidades[k], 4), fmt(v.perdidas[k], 5)), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                else -> Unit
+            }
+        })
 }

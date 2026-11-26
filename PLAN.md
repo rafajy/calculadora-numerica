@@ -5322,7 +5322,7 @@ Pedida el 2026-11-25. Prioridad: la usabilidad. La **Calculadora no cambia de ma
 7. **La prueba de caja negra** (`:flujo`) buscaba el primer contenedor desplazable y encontraba la antigua fila de ejemplos a lo ancho; ahora además reintenta si la pantalla se recompone mientras busca.
 - Verificado: JVM, `connectedAndroidTest` 537/537 en API 37 y en API 24, `:flujo` 6/6 en los dos (Basilea 1e9 con R8: 9,7 s y 9,6 s), lint sin avisos.
 
-### [ ] 29B · Catálogo por campos, recientes, favoritos y búsqueda por método (5–7 h)
+### [x] 29B · Catálogo por campos, recientes, favoritos y búsqueda por método (5–7 h) — hecha el 2026-11-26
 - **App**:
   - `dominio/Campos.kt`: los 21 campos con su color y sus módulos, en el orden de la tabla.
   - Selector «Ordenar» en el catálogo y en Ajustes. La vista por campo usa el nivel Avanzado de forma efectiva, sin cambiar el nivel guardado del proyecto.
@@ -5334,7 +5334,29 @@ Pedida el 2026-11-25. Prioridad: la usabilidad. La **Calculadora no cambia de ma
   - Buscar «Newton» lleva a Raíces con Newton.
   - Diseño en tres tamaños.
 
-### [ ] 29C · Resto de pantallas al armazón y al resultado nuevo (30–40 h)
+
+**Resultado de la 29B**
+- **Catálogo por campos** (`dominio/Campos.kt`, `ui/modulos/CatalogoScreen.kt`):
+  - «Ordenar: Por nivel | Por campo» en el catálogo y en Ajustes («Ordenar el catálogo»; se guarda con los demás ajustes).
+  - Por campo: los 21 campos de la tabla, plegables, cada uno con su color (claro y oscuro) y su número de módulos; al buscar se abren los que tienen resultados.
+  - Por campo se ve TODO: la app usa el nivel Avanzado (la barra lo dice), pero el nivel guardado del proyecto no cambia; vuelve al elegir «Por nivel». Elegir un nivel en la barra también vuelve a la vista por nivel.
+- **Favoritos y recientes**, por proyecto, arriba del catálogo:
+  - una estrella en cada módulo (en la rejilla compacta, mantener pulsado);
+  - los 4 últimos módulos abiertos (la calculadora no cuenta);
+  - se guardan en la tabla de ajustes con el id del proyecto y sobreviven a cerrar la app.
+- **Búsqueda por método** (barra → Buscar): un método se abre en su módulo con ese método ya elegido (20 módulos lo saben recibir: Raíces, Derivadas, Integrales, EDO, Contorno, Interpolación, Optimización, Álgebra dispersa, Sistemas no lineales, Matrices/Álgebra +/Sistemas, Estadística, Fourier, Laplace, Retardos, Caos, Variable compleja, Cálculo vectorial, Álgebra de polinomios, Ecuaciones integrales y Gráficos 3D). Sinónimos y siglas (`SinonimosMetodos`): «RK45», «Dormand Prince», «Black Scholes», «autovalores», «cuasi Newton», «regula falsi», «FFT», «PCA»…
+- **Corrección hallada**: la lectura de la tabla de ajustes en Room solo devolvía los ajustes de la app, así que los programas de la 27J (y lo nuevo por proyecto) no sobrevivían a cerrar la app. Ahora vuelve todo salvo el proyecto activo (prueba en dispositivo).
+- Validación:
+  - JVM: `CamposTest` (todo módulo en un solo campo, ningún campo con uno solo, 21 campos, colores; recientes, favoritos y rutas), `SesionCatalogoTest` (por proyecto, sobreviven a cerrar, el método pedido lo elige su módulo una sola vez), `IndiceBusquedaTest` (sinónimos; el método va en la acción), `ExponenteTest` (el ajuste nuevo).
+  - Dispositivo: `CatalogoCamposUiTest` (por campo se abre Optimización en un proyecto Simple, la barra dice Avanzado y al volver por nivel sigue Simple; favoritos y recientes; «Newton» lleva a Raíces con Newton-Raphson y «dogleg» a los no lineales con dogleg), `NivelesDisenoTest` (el catálogo por campo, en lista y rejilla, con los 21 campos abiertos, en tres tamaños) y `RoomAlmacenTest` (lo guardado por proyecto vuelve de SQLite).
+
+**Decisiones de la 29B**
+1. **Por campo, nivel Avanzado en toda la app** mientras dure esa vista (no solo en el módulo que se abre): así lo que se ve en el catálogo coincide con lo que ofrece cada módulo. El nivel del proyecto no se toca.
+2. **Favoritos y recientes salen en las dos vistas**, pero solo los que esa vista muestra (por nivel, un favorito de un nivel superior no aparece hasta subir de nivel).
+3. Los métodos no lineales están en el menú de Sistemas, pero la búsqueda los abre directamente en su pantalla.
+- Verificado: verificación completa desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM y lint («No issues found») en verde; en dispositivo 547 de 547 en API 37 y en API 24; flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 10,0 s y 9,8 s).
+
+### [x] 29C · Resto de pantallas al armazón y al resultado nuevo (30–40 h) — hecha el 2026-11-26
 Cuatro tandas, por campos, cada una verificada en los dos emuladores:
 1. Números, álgebra, álgebra lineal y cálculo de una variable.
 2. Varias variables, aproximación, EDO, EDP y sistemas dinámicos.
@@ -5346,6 +5368,33 @@ Cuatro tandas, por campos, cada una verificada en los dos emuladores:
 - **Pruebas**:
   - Las de diseño y de interfaz que ya existen, con sus etiquetas.
   - Una prueba que recorre todos los módulos y exige la barra con la Calculadora, la cifra principal antes que el veredicto, y el formulario plegado tras calcular.
+
+
+**Resultado de la 29C**
+- **Antes, tras probar la 29A en el móvil** (tus comentarios):
+  - **Los ejemplos van plegados** en una sola línea («Ejemplos para probar (N) ▾»), en el mismo sitio (debajo de Calcular, o después del resultado con el formulario plegado); al tocarla se despliegan y, al elegir uno, se vuelven a plegar. Con un solo ejemplo, la línea es el propio ejemplo («Probar con un ejemplo»).
+  - **Girar y volver deja la pantalla como estaba**: en horizontal el formulario se ve abierto a la izquierda, y al volver a vertical vuelve a estar plegado si lo estaba (o abierto si lo estaba, o si se editó algún campo en horizontal).
+- **Las pantallas de cálculo pasan al armazón común** (`PantallaModulo`) y al **resultado nuevo** (`ResultadoModulo`), en las cuatro tandas del plan (más Optimización, matemática discreta y Sistemas no lineales, que la tabla de tandas no nombraba):
+  1. Coma flotante, ¿Qué número es?, Enteros, Combinatoria, Grafos, Polinomios, Álgebra de polinomios, Simplificación, Matrices, Sistemas, Álgebra exacta, Álgebra +, Álgebra dispersa, Sistemas no lineales, Derivadas, Integrales, Aplicaciones de la integral, Primitivas, Series, Tabla de valores y Optimización (Raíces ya estaba).
+  2. Integrales múltiples, Cálculo vectorial, Variable compleja, Interpolación, Aproximación, Fourier, Laplace, EDO, EDO exacta, Contorno, Sturm–Liouville, Retardos y EDE, EDP, Elementos finitos, Ecuaciones integrales, Iteraciones y Caos.
+  3. Estadística, Multivariante, Finanzas, Gráficos 3D, Osciladores, Mecánica orbital, Circuitos, Electrostática y los dos Schrödinger (Mecánica ya estaba).
+  4. Estequiometría, Calor, Tuberías, Crecimiento, Ecología, Genética, Epidemias, Neuronas, Autómatas y tejidos, Programas, Comparaciones y Laboratorios.
+- En cada una: Calcular grande y en la cabecera, los ejemplos plegados debajo, el formulario que se pliega tras calcular con su resumen y «Cambiar los datos», la ayuda tras ⓘ donde la había, dos paneles en horizontal; el resultado con la cifra principal, las losetas, el veredicto con «¿Cuánto me fío?», las **gráficas en el carrusel** (también las que antes iban encima de la tarjeta), las tablas y los detalles, los avisos y la barra de acciones («Abrir en…» incluido).
+- **Ninguna información desaparece**: lo que cada módulo escribía con sus propios textos (un veredicto, una frase con varios números) va dentro de la tarjeta, tras la cifra principal (`explicacion`); lo que no es una gráfica, en los detalles.
+- **La calculadora solo cambia de color**. No pasan al armazón las pantallas que no son un cálculo con formulario (Variables y funciones, Proyectos, Cuaderno, Ajustes, Ayuda, Búsqueda, Catálogo, Especializados, Prácticas, Modo docente y Diagnóstico) ni Gráficos (el dibujo interactivo ya es la pantalla); el Conversor solo cambia la tarjeta (plegar su formulario de dos campos estorbaría al convertir una y otra vez).
+- Validación:
+  - Dispositivo: `ArmazonTodosTest` (nueva) recorre los 61 módulos con el armazón en la app real: elige el primer ejemplo, calcula desde la cabecera y exige el formulario plegado, la barra con la Calculadora a la vista y la cifra principal antes que el veredicto. `PilotoDisenoTest` comprueba el giro (plegado → horizontal abierto → vertical plegado; abierto se queda abierto; editar en horizontal lo deja abierto). `PilotoUiTest` y `EjemplosPlegadosTest`: los ejemplos plegados en una línea, debajo de Calcular, todos a la vista al desplegarlos, y que se vuelven a plegar al elegir uno.
+  - Las pruebas de interfaz y de diseño de todos los módulos siguen con sus etiquetas: unas ayudas comunes (`enFormulario`, `guardarSalida`, `tocarEjemplo`, `masAltoQueElMarco`) hacen lo que haría quien usa la app (abrir el formulario plegado, elegir la pestaña de una gráfica, el menú Guardar, desplegar los ejemplos) y aceptan una tarjeta más alta que la pantalla en su panel.
+
+**Decisiones de la 29C**
+1. **El formulario solo se pliega con un resultado pedido en la pantalla** (Calcular, en la cabecera o abajo, o un ejemplo con «Rellena y calcula»), no con uno que llegue de otra forma.
+2. **El nombre de la salida va encima de la cifra principal, aparte**: la cifra es un número solo (para TalkBack y para copiarla).
+3. **El enlace «Tablas y detalles» del índice solo sale si los detalles muestran algo.**
+4. **Las gráficas interactivas no van al carrusel**: el dibujo 3D (se gira arrastrando, lo que chocaría con deslizar entre páginas), el perfil animado de EDP y el campo de direcciones de las EDO siguen en su sitio; el resto de gráficas, sí.
+5. **Pantallas que no cambian**: las que no son un cálculo con formulario y Gráficos (ver arriba); el Conversor solo cambia la tarjeta.
+6. **Con un solo ejemplo** la línea plegada es el propio ejemplo: desplegar para elegir el único no ahorra nada.
+7. **Las cuatro tandas se verificaron juntas** en los dos emuladores al final (no cada una por separado, para no parar el trabajo 2,5 h cada vez); tras migrar cada módulo se pasaron sus pruebas en API 37.
+- Verificado: verificación completa desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM y lint («No issues found») en verde; en dispositivo 547 de 547 en API 37 y en API 24; flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 10,0 s y 9,8 s).
 
 ### [ ] 29D · Más ejemplos (25–32 h)
 - Los unos 28 módulos con un solo botón «Ejemplo» pasan a una lista con nombre de 6 a 8. Los que tienen 4–5 suben a 6–8. Son unos 170–190 ejemplos nuevos, cada uno con su línea de «qué muestra».

@@ -56,7 +56,7 @@ class Fase26UiTest {
         abrir("modulo_crecimiento", "pantalla_crecimiento")
         calcular("cr", "cr_ej_leslie_aurea", "cr_op_bio_leslie")
         assertTrue(texto("cr_leslie_lambda"), "1,61803398" in texto("cr_leslie_lambda"))
-        regla.onNodeWithTag("cr_grafica_proporciones").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("cr_grafica_proporciones").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -66,7 +66,7 @@ class Fase26UiTest {
         assertTrue(texto("me_res_periodo"), "1,18034" in texto("me_res_periodo"))
         // el doble péndulo con su animación
         calcular("me", "me_ej_doble_caotico")
-        regla.onNodeWithTag("me_reproducir").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("me_reproducir").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -74,51 +74,51 @@ class Fase26UiTest {
         abrir("modulo_electrostatica", "pantalla_electrostatica")
         calcular("el", "el_ej_gauss")
         assertTrue(texto("el_res_ley"), "112,94" in texto("el_res_ley"))
-        regla.onNodeWithTag("el_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("el_grafica").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun geneticaDerivaNeutral() {
         abrir("modulo_genetica", "pantalla_genetica")
         calcular("ge", "ge_ej_mn")
-        regla.onNodeWithTag("ge_res_veredicto").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ge_res_veredicto").performScrollTo().assertIsDisplayed()
         calcular("ge", "ge_ej_deriva")
-        regla.onNodeWithTag("ge_grafica_2").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ge_grafica_2").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun neuronasTrenDePotenciales() {
         abrir("modulo_neuronas", "pantalla_neuronas")
         calcular("ne", "ne_ej_hh_tren")
-        regla.onNodeWithTag("ne_res_pico").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("ne_grafica_2").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ne_res_pico").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ne_grafica_2").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun schrodingerEfectoTunel() {
         abrir("modulo_schrodinger_tiempo", "pantalla_schrodinger_tiempo")
         calcular("st", "st_ej_tunel")
-        regla.onNodeWithTag("st_reproducir").performScrollTo().performClick()
-        regla.onNodeWithTag("st_animacion").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("st_reproducir").performScrollTo().performClick()
+        regla.enFormulario("st_animacion").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun tuberiasLaRedConDosDepositos() {
         abrir("modulo_tuberias", "pantalla_tuberias")
         calcular("tu", "tu_ej_red")
-        regla.onNodeWithTag("tu_res_red").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("tu_res_red").performScrollTo().assertIsDisplayed()
         calcular("tu", "tu_ej_agua", "tu_op_fis_tuberia")
-        regla.onNodeWithTag("tu_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("tu_grafica").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun opcionesEnFinanzas() {
         abrir("modulo_finanzas", "pantalla_finanzas")
-        regla.onNodeWithTag("fi_op_opciones").performScrollTo().performClick()
-        regla.onNodeWithTag("fi_ejemplo").performScrollTo().performClick()
-        regla.onNodeWithTag("fi_calcular").performScrollTo().performClick()
+        regla.enFormulario("fi_op_opciones").performScrollTo().performClick()
+        regla.enFormulario("fi_ejemplo").performScrollTo().performClick()
+        regla.enFormulario("fi_calcular").performScrollTo().performClick()
         regla.waitUntil(120_000) { existe("fi_opcion_precio") || existe("fi_interrumpido") }
         assertTrue(texto("fi_opcion_bs"), "10,45058357" in texto("fi_opcion_bs"))
-        regla.onNodeWithTag("fi_grafica_convergencia").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("fi_grafica_convergencia").performScrollTo().assertIsDisplayed()
     }
 }

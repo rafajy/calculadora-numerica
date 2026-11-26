@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.bio
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -80,11 +85,13 @@ fun NeuronasContenido(
         )
     }
     val hh = e.operacion == MetodoId.BIO_NEURONA_HH
-    Scaffold(
-        modifier = modifier.testTag("pantalla_neuronas"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_neuronas), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_neuronas), etiquetaPantalla = "pantalla_neuronas", prefijo = "ne", textoCalcular = stringResource(R.string.ne_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.corriente, e.tFinal, stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaNeu.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploNeu.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ne_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.ne_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ne_ayuda"))
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("ne_operaciones")) {
@@ -111,17 +118,12 @@ fun NeuronasContenido(
                     campo(if (hh) R.string.ne_t_final_hh else R.string.ne_t_final, e.tFinal, "ne_t_final", CampoNeu.T_FINAL, Modifier.weight(1f)) { onEntrada(e.copy(tFinal = it)) }
                 }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("ne_calcular")) { Text(stringResource(R.string.ne_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ne_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ne_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploNeu.entries.size) {
-                for (ej in EjemploNeu.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ne_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaNeu.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -138,27 +140,26 @@ private fun textoDelError(e: SalidaNeu.ErrorEntrada): String {
 private fun fmt(x: Double?, p: Int = 5) = x?.let { "%.${p}g".format(java.util.Locale.ROOT, it).replace('.', ',') } ?: "—"
 
 @Composable
-private fun Grafica(titulo: Int, escena: es.rafael.calcnumerica.core.plot.PlotScene, tag: String) {
-    SeccionResultado(stringResource(titulo)) { LinePlot(escena, stringResource(R.string.rz_grafica_descripcion, stringResource(titulo)), Modifier.testTag(tag)) }
-}
-
-@Composable
 private fun Resultados(s: SalidaNeu.Terminada, guardar: AccionGuardar?) {
     val p = s.presentacion
     val barrido = s.entrada?.modo == ModoNeurona.BARRIDO
     val titulos = if (barrido) listOf(R.string.ne_grafica_fi, R.string.ne_grafica_estabilidad, R.string.ne_grafica_fi) else listOf(R.string.ne_grafica_v, R.string.ne_grafica_fases, R.string.ne_grafica_compuertas)
     val informe = DatosInforme(R.string.mod_neuronas, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(p?.primera?.let { titulos[0] to it }, p?.segunda?.let { titulos[1] to it }, p?.tercera?.let { titulos[2] to it }))
-    when (val v = (s.resultado as? Resultado.Exito)?.valor) {
-        is SimulacionNeurona -> {
-            Text(stringResource(R.string.ne_res_disparos, v.disparos.size, fmt(v.frecuencia, 5)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ne_res_disparos"))
-            v.pico?.let { Text(stringResource(R.string.ne_res_pico, fmt(it, 5)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ne_res_pico")) }
-            v.reposo?.let { Text(stringResource(if (v.reposoEstable == true) R.string.ne_res_equilibrio_estable else R.string.ne_res_equilibrio_inestable, fmt(it[0], 6)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ne_res_equilibrio")) }
-        }
-        is CurvaFI -> Text(v.hopf?.let { stringResource(R.string.ne_res_hopf, fmt(it, 8)) } ?: stringResource(R.string.ne_res_sin_hopf), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ne_res_hopf"))
-        else -> Unit
-    }
-    p?.primera?.let { Grafica(titulos[0], it, "ne_grafica_1") }
-    p?.segunda?.let { Grafica(titulos[1], it, "ne_grafica_2") }
-    p?.tercera?.let { Grafica(titulos[2], it, "ne_grafica_3") }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ne", guardar = guardar, informe = informe)
+    // fase 29C: las gráficas, en el carrusel
+    val graficas = listOfNotNull(
+        p?.primera?.let { GraficaResultado(stringResource(titulos[0]), "ne_grafica_1") { alto -> LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(titulos[0])), Modifier.testTag("ne_grafica_1"), alto = alto) } },
+        p?.segunda?.let { GraficaResultado(stringResource(titulos[1]), "ne_grafica_2") { alto -> LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(titulos[1])), Modifier.testTag("ne_grafica_2"), alto = alto) } },
+        p?.tercera?.let { GraficaResultado(stringResource(titulos[2]), "ne_grafica_3") { alto -> LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(titulos[2])), Modifier.testTag("ne_grafica_3"), alto = alto) } },
+    )
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ne", guardar = guardar, informe = informe, graficas = graficas, explicacion = {
+            when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+                is SimulacionNeurona -> {
+                    Text(stringResource(R.string.ne_res_disparos, v.disparos.size, fmt(v.frecuencia, 5)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ne_res_disparos"))
+                    v.pico?.let { Text(stringResource(R.string.ne_res_pico, fmt(it, 5)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ne_res_pico")) }
+                    v.reposo?.let { Text(stringResource(if (v.reposoEstable == true) R.string.ne_res_equilibrio_estable else R.string.ne_res_equilibrio_inestable, fmt(it[0], 6)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ne_res_equilibrio")) }
+                }
+                is CurvaFI -> Text(v.hopf?.let { stringResource(R.string.ne_res_hopf, fmt(it, 8)) } ?: stringResource(R.string.ne_res_sin_hopf), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ne_res_hopf"))
+                else -> Unit
+            }
+        })
 }

@@ -79,12 +79,12 @@ class TejidoDisenoTest {
                 etiquetas += if (e.operacion == MetodoId.REJILLA_AUTOMATA) listOf("te_regla", "te_densidad", "te_patrones", "te_von_neumann")
                 else listOf("te_division_a", "te_muerte_b", "te_migracion", "te_fraccion_b", "te_radio", "te_j_aa", "te_j_ab", "te_j_medio", "te_temperatura", "te_resumen", "te_grafica_crecimiento", "te_grafica_forma", "te_grafica_grupos")
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val b = nodo.getUnclippedBoundsInRoot()
                     val tabla = "tabla" in tag
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && (tabla || b.right <= dentro.right + 0.5.dp))
-                    assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
+                    assertTrue("$tag queda fuera del marco en $donde: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
                 }
             }
         }

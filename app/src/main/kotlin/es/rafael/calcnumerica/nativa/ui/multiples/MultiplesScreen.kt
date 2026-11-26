@@ -1,5 +1,9 @@
 package es.rafael.calcnumerica.nativa.ui.multiples
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
@@ -47,7 +51,7 @@ import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
 import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.nativa.ui.integrales.SelectorMuestreo
-import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.TablaTraza
 import es.rafael.calcnumerica.nativa.ui.raices.Motivo
 import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
@@ -99,16 +103,14 @@ fun MultiplesContenido(
     val vars = e.coordenadas.variables(e.dimension)
     @Composable
     fun mensaje(campo: CampoMultiple, nombre: String): String? = error?.takeIf { it.campo == campo }?.let { textoDelError(it, nombre) }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_multiples"),
-        topBar = {
-            CabeceraModulo(stringResource(R.string.mu_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
-        },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    val ejemplos = EjemploMultiple.entries
+    PantallaModulo(
+        titulo = stringResource(R.string.mu_titulo), etiquetaPantalla = "pantalla_multiples", prefijo = "mu", textoCalcular = stringResource(R.string.mu_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.integrando), claveResultado = (estado.salida as? SalidaMultiple.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "mu_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.mu_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("mu_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -166,26 +168,20 @@ fun MultiplesContenido(
                     ) { onEntrada(e.copy(tolRel = it)) }
                 }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("mu_calcular")) { Text(stringResource(R.string.mu_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("mu_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("mu_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            // fase 20E: los ejemplos, plegados y después del botón Calcular (no al comienzo)
-            val ejemplos = EjemploMultiple.entries
-            SeccionEjemplos(ejemplos.size) {
-                for (ej in ejemplos) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("mu_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaMultiple.Terminada)?.let { s ->
-                ResultadoCard(s.resultado, s.duracionMs, sufijo = "_mu", guardar = guardar, informe = DatosInforme(R.string.mod_integrales_multiples, s.entrada?.paraInforme(textosRecursos()).orEmpty()))
-                s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let {
-                    SeccionResultado(stringResource(if (s.metodo == MetodoId.MULTI_MONTE_CARLO) R.string.mc_tabla else R.string.mu_tabla_mallas)) {
-                        TablaTraza(it, Modifier.testTag("mu_mallas"), primeraEntera = true, maxFilas = 30)
+                ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_mu", guardar = guardar, informe = DatosInforme(R.string.mod_integrales_multiples, s.entrada?.paraInforme(textosRecursos()).orEmpty()), hayDetalles = true) {
+                    s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let {
+                        SeccionResultado(stringResource(if (s.metodo == MetodoId.MULTI_MONTE_CARLO) R.string.mc_tabla else R.string.mu_tabla_mallas)) {
+                            TablaTraza(it, Modifier.testTag("mu_mallas"), primeraEntera = true, maxFilas = 30)
+                        }
                     }
                 }
             }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable

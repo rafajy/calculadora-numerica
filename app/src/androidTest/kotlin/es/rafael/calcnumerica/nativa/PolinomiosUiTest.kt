@@ -45,15 +45,15 @@ class PolinomiosUiTest {
     @Test
     fun lasRaicesDelEjemploSalenConSuTablaYSusGraficas() {
         abrir()
-        regla.onNodeWithTag("pl_ejemplo").performScrollTo().performClick()
+        regla.enFormulario("pl_ejemplo").performScrollTo().performClick()
         calcular()
         regla.onNodeWithTag("estado_resultado_pl").assertIsDisplayed() // la pantalla baja sola al resultado
         regla.onNodeWithTag("texto_valor_pl").performScrollTo().assertTextContains("3", substring = true)
-        regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("pl_grafica_funcion").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("pl_grafica_plano").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("rz_tabla_traza").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("pl_grafica_funcion").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("pl_grafica_plano").performScrollTo().assertIsDisplayed()
         // se guardan en una variable y valen en la calculadora
-        regla.onNodeWithTag("boton_guardar_pl_0").performScrollTo().performClick()
+        regla.guardarSalida("_pl", 0)
         regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("r")
         regla.onNodeWithTag("boton_guardar_confirmar").performClick()
         regla.waitUntil(10_000) { sesion.interprete.contexto.esDefinidoPublico("r") }
@@ -63,17 +63,17 @@ class PolinomiosUiTest {
     @Test
     fun laDivisionPideQYEnsenaElCocienteComoFormula() {
         abrir()
-        regla.onNodeWithTag("pl_q").performScrollTo().assertIsNotEnabled()
-        regla.onNodeWithTag("pl_op_division").performScrollTo().performClick()
-        regla.onNodeWithTag("pl_q").performScrollTo().assertIsEnabled()
-        regla.onNodeWithTag("pl_p").performTextReplacement("1, 0, 0, -1")
-        regla.onNodeWithTag("pl_q").performTextReplacement("x")
+        regla.enFormulario("pl_q").performScrollTo().assertIsNotEnabled()
+        regla.enFormulario("pl_op_division").performScrollTo().performClick()
+        regla.enFormulario("pl_q").performScrollTo().assertIsEnabled()
+        regla.enFormulario("pl_p").performTextReplacement("1, 0, 0, -1")
+        regla.enFormulario("pl_q").performTextReplacement("x")
         calcular()
-        regla.onNodeWithTag("pl_error_entrada").performScrollTo().assertTextContains("q", substring = true)
-        regla.onNodeWithTag("pl_q").performTextReplacement("[1, -1]")
+        regla.enFormulario("pl_error_entrada").performScrollTo().assertTextContains("q", substring = true)
+        regla.enFormulario("pl_q").performTextReplacement("[1, -1]")
         calcular()
-        regla.onNodeWithTag("pl_formula_0").performScrollTo().assertTextContains("cociente(x) = x2 + x + 1") // conIndices dibuja el ² como un 2 elevado (en el texto accesible, «x2»)
-        regla.onNodeWithTag("pl_formula_1").assertTextContains("resto(x) = 0")
+        regla.enFormulario("pl_formula_0").performScrollTo().assertTextContains("cociente(x) = x2 + x + 1") // conIndices dibuja el ² como un 2 elevado (en el texto accesible, «x2»)
+        regla.enFormulario("pl_formula_1").assertTextContains("resto(x) = 0")
     }
 
     @Test

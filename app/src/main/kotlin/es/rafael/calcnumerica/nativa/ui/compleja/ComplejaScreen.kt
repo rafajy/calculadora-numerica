@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.compleja
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -53,6 +58,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 fun ComplejaScreen(onVolver: () -> Unit, viewModel: ComplejaViewModel = viewModelConSesion { ComplejaViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.COMPLEJA, viewModel, viewModel::cambiar)
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     ComplejaContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver)
 }
 
@@ -79,11 +85,13 @@ fun ComplejaContenido(
             ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_compleja"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_compleja), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_compleja), etiquetaPantalla = "pantalla_compleja", prefijo = "vc", textoCalcular = stringResource(R.string.vc_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.funcion, e.curva), claveResultado = (estado.salida as? SalidaCompleja.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploCompleja.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "vc_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.vc_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("vc_ayuda"))
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("vc_operaciones")) {
@@ -135,17 +143,12 @@ fun ComplejaContenido(
                 campo(R.string.vc_vy0, e.vy0, "vc_vy0", CampoCompleja.VY0, Modifier.weight(1f)) { onEntrada(e.copy(vy0 = it)) }
                 campo(R.string.vc_vy1, e.vy1, "vc_vy1", CampoCompleja.VY1, Modifier.weight(1f)) { onEntrada(e.copy(vy1 = it)) }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("vc_calcular")) { Text(stringResource(R.string.vc_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("vc_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("vc_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploCompleja.entries.size) {
-                for (ej in EjemploCompleja.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("vc_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaCompleja.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -166,26 +169,32 @@ private fun Resultados(s: SalidaCompleja.Terminada, guardar: AccionGuardar?) {
     val d = s.dibujos
     val graficas = listOfNotNull(d?.coloreado?.let { R.string.vc_grafica_coloreado to it }, d?.imagen?.let { R.string.vc_grafica_imagen to it })
     val informe = DatosInforme(R.string.mod_compleja, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficas)
-    when (val v = (s.resultado as? Resultado.Exito)?.valor) {
-        is ResiduoComplejo -> Text(stringResource(R.string.vc_orden_polo, v.orden), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("vc_orden"))
-        is CerosYPolos -> Column(Modifier.testTag("vc_puntos")) {
-            Text(stringResource(R.string.vc_balance, v.balance, v.ceros, v.polos), style = MaterialTheme.typography.bodyMedium)
-            for (p in v.puntos) Text(
-                stringResource(if (p.orden > 0) R.string.vc_cero else R.string.vc_polo, fmt(p.re), fmt(p.im), kotlin.math.abs(p.orden)),
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-        else -> Unit
-    }
-    d?.let {
-        SeccionResultado(stringResource(R.string.vc_grafica_coloreado)) {
-            Text(stringResource(R.string.vc_leyenda_coloreado), style = MaterialTheme.typography.bodySmall)
-            LinePlot(it.coloreado, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.vc_grafica_coloreado)), Modifier.testTag("vc_grafica_coloreado"))
-        }
-        SeccionResultado(stringResource(R.string.vc_grafica_imagen), abiertaAlEmpezar = false) {
-            Text(stringResource(R.string.vc_leyenda_imagen), style = MaterialTheme.typography.bodySmall)
-            LinePlot(it.imagen, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.vc_grafica_imagen)), Modifier.testTag("vc_grafica_imagen"))
+    val graficasAntes = buildList {                    d?.let {
+                        add(GraficaResultado(stringResource(R.string.vc_grafica_coloreado), "vc_grafica_coloreado") { alto ->
+                 Column {
+                            Text(stringResource(R.string.vc_leyenda_coloreado), style = MaterialTheme.typography.bodySmall)
+                            LinePlot(it.coloreado, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.vc_grafica_coloreado)), Modifier.testTag("vc_grafica_coloreado"), alto = alto)
+                        }
+                })
+                        add(GraficaResultado(stringResource(R.string.vc_grafica_imagen), "vc_grafica_imagen") { alto ->
+                 Column {
+                            Text(stringResource(R.string.vc_leyenda_imagen), style = MaterialTheme.typography.bodySmall)
+                            LinePlot(it.imagen, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.vc_grafica_imagen)), Modifier.testTag("vc_grafica_imagen"), alto = alto)
+                        }
+                })
         }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_vc", guardar = guardar, informe = informe)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_vc", guardar = guardar, informe = informe, graficas = graficasAntes, explicacion = {
+            when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+                is ResiduoComplejo -> Text(stringResource(R.string.vc_orden_polo, v.orden), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("vc_orden"))
+                is CerosYPolos -> Column(Modifier.testTag("vc_puntos")) {
+                    Text(stringResource(R.string.vc_balance, v.balance, v.ceros, v.polos), style = MaterialTheme.typography.bodyMedium)
+                    for (p in v.puntos) Text(
+                        stringResource(if (p.orden > 0) R.string.vc_cero else R.string.vc_polo, fmt(p.re), fmt(p.im), kotlin.math.abs(p.orden)),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                else -> Unit
+            }
+        })
 }

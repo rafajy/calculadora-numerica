@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.multivariante
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -86,6 +91,8 @@ fun MultivarianteContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29C: el armazón lo pide; este cálculo no se cancela. */
+    onCancelar: () -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaMultivariante.ErrorEntrada
@@ -97,11 +104,13 @@ fun MultivarianteContenido(
             ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_multivariante"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_multivariante), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = true) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_multivariante), etiquetaPantalla = "pantalla_multivariante", prefijo = "mv", textoCalcular = stringResource(R.string.mv_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.datos.lineSequence().take(2).joinToString("; "), e.k), claveResultado = (estado.salida as? SalidaMultivariante.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = true,
+        ejemplos = EjemploMultivariante.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "mv_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.mv_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("mv_ayuda"))
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("mv_operaciones")) {
@@ -127,13 +136,12 @@ fun MultivarianteContenido(
                 OperacionMultivariante.REGRESION -> campo(CampoMultivariante.GRADO, e.grado, "mv_grado") { onEntrada(e.copy(grado = it)) }
                 else -> {}
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("mv_calcular")) { Text(stringResource(R.string.mv_calcular), maxLines = 1) }
-            SeccionEjemplos(EjemploMultivariante.entries.size) {
-                for (ej in EjemploMultivariante.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("mv_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaMultivariante.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -150,33 +158,38 @@ private fun textoDelError(e: SalidaMultivariante.ErrorEntrada): String {
 @Composable
 private fun Resultados(s: SalidaMultivariante.Terminada, guardar: AccionGuardar?) {
     val valor = (s.resultado as? Resultado.Exito)?.valor
-    when (valor) {
-        is AnalisisComponentes -> SeccionResultado(stringResource(R.string.mv_seccion_pca)) {
-            Column(Modifier.testTag("mv_varianza")) {
-                val acum = valor.acumulada
-                for (k in valor.proporcion.indices) Text(stringResource(R.string.mv_componente, k + 1, numero(100 * valor.proporcion[k]), numero(100 * acum[k])), style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        is Agrupamiento -> SeccionResultado(stringResource(R.string.mv_seccion_grupos)) {
-            Column(Modifier.testTag("mv_grupos")) {
-                val t = valor.tamanos
-                for (g in valor.centros.indices) Text(stringResource(R.string.mv_grupo, g + 1, t[g], valor.centros[g].joinToString("; ") { numero(it) }), style = MaterialTheme.typography.bodyMedium)
-                Text(stringResource(R.string.mv_inercia, numero(valor.inercia)), style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        is InterpolacionPlano -> SeccionResultado(stringResource(R.string.mv_seccion_superficie)) {
-            Text(valor.formula, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("mv_formula"))
-            valor.r2?.let { Text(stringResource(R.string.mv_r2, numero(it)), style = MaterialTheme.typography.bodySmall) }
-        }
-        else -> {}
-    }
-    s.grafica?.escena?.let { g ->
-        SeccionResultado(stringResource(R.string.mv_grafica)) {
-            LinePlot(g, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.mv_grafica)), Modifier.testTag("mv_grafica"))
+    val graficasAntes = buildList {                    s.grafica?.escena?.let { g ->
+
+                        add(GraficaResultado(stringResource(R.string.mv_grafica), "mv_grafica") { alto ->
+                 Column {
+                            LinePlot(g, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.mv_grafica)), Modifier.testTag("mv_grafica"), alto = alto)
+                        }
+                })
         }
     }
-    s.grafica?.superficie?.let { sup -> SeccionResultado(stringResource(R.string.mv_grafica_3d)) { Superficie(sup) } }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_mv", guardar = guardar, informe = DatosInforme(R.string.mod_multivariante, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(s.grafica?.escena?.let { R.string.mv_grafica to it })))
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_mv", guardar = guardar, informe = DatosInforme(R.string.mod_multivariante, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(s.grafica?.escena?.let { R.string.mv_grafica to it })), graficas = graficasAntes, explicacion = {
+            when (valor) {
+                is AnalisisComponentes -> SeccionResultado(stringResource(R.string.mv_seccion_pca)) {
+                    Column(Modifier.testTag("mv_varianza")) {
+                        val acum = valor.acumulada
+                        for (k in valor.proporcion.indices) Text(stringResource(R.string.mv_componente, k + 1, numero(100 * valor.proporcion[k]), numero(100 * acum[k])), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                is Agrupamiento -> SeccionResultado(stringResource(R.string.mv_seccion_grupos)) {
+                    Column(Modifier.testTag("mv_grupos")) {
+                        val t = valor.tamanos
+                        for (g in valor.centros.indices) Text(stringResource(R.string.mv_grupo, g + 1, t[g], valor.centros[g].joinToString("; ") { numero(it) }), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.mv_inercia, numero(valor.inercia)), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                is InterpolacionPlano -> SeccionResultado(stringResource(R.string.mv_seccion_superficie)) {
+                    Text(valor.formula, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("mv_formula"))
+                    valor.r2?.let { Text(stringResource(R.string.mv_r2, numero(it)), style = MaterialTheme.typography.bodySmall) }
+                }
+                else -> {}
+            }
+            s.grafica?.superficie?.let { sup -> SeccionResultado(stringResource(R.string.mv_grafica_3d)) { Superficie(sup) } }
+        })
 }
 
 private fun numero(v: Double): String = FormulaLegible.corto(v).replace('.', ',')

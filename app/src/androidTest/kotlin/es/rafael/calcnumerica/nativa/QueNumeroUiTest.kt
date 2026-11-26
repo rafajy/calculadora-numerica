@@ -39,6 +39,6 @@ class QueNumeroUiTest {
         regla.onNodeWithTag("boton_que_numero").performClick()
         regla.onNodeWithTag("pantalla_que_numero").assertIsDisplayed()
         regla.waitUntil(30_000) { existe("qn_texto_0") }
-        regla.onNodeWithTag("qn_texto_0").performScrollTo().assertTextEquals("π²/6")
+        regla.enFormulario("qn_texto_0").performScrollTo().assertTextEquals("π²/6")
     }
 }

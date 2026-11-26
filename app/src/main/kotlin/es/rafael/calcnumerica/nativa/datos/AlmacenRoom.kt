@@ -33,7 +33,11 @@ class AlmacenRoom(private val db: AppDatabase, private val reloj: () -> Long = S
 
     override suspend fun guardarNivel(id: Long, nivel: Nivel) = db.proyectos().cambiarNivel(id, nivel.name, reloj())
 
-    override suspend fun leerAjustes(): Map<String, String> = db.ajustes().todos().filter { it.clave in AjustesApp.CLAVES }.associate { it.clave to it.valor }
+    /**
+     * Los ajustes de la app y los guardados por proyecto en la misma tabla (programas, recientes y favoritos del catálogo); no el proyecto activo,
+     * que tiene su propia lectura. (Hasta la fase 29B se leían solo los de la app y los programas de la 27J no sobrevivían a cerrar la app.)
+     */
+    override suspend fun leerAjustes(): Map<String, String> = db.ajustes().todos().filter { it.clave != ClaveAjuste.PROYECTO_ACTIVO }.associate { it.clave to it.valor }
 
     override suspend fun guardarAjustes(ajustes: Map<String, String>) {
         db.withTransaction { for ((k, v) in ajustes) db.ajustes().poner(AjusteEntidad(k, v)) }

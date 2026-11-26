@@ -33,14 +33,14 @@ class EcIntegralUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_ec_integral").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_ec_integral").assertIsDisplayed()
-        regla.onNodeWithTag("ei_calcular").performScrollTo().performClick()
+        regla.enFormulario("ei_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { hayTexto("1,5") }
-        regla.onNodeWithTag("ei_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ei_grafica").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag("ei_ej_green").performScrollTo().performClick()
-        regla.onNodeWithTag("ei_calcular").performScrollTo().performClick()
+        regla.enFormulario("ei_ej_green").performScrollTo().performClick()
+        regla.enFormulario("ei_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { hayTexto("λ1 = 9,86") }
-        regla.onNodeWithTag("ei_valores").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ei_valores").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("tarjeta_resultado_ei").performScrollTo().assertIsDisplayed()
     }
 }

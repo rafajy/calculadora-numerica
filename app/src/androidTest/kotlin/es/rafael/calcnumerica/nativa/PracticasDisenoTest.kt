@@ -71,7 +71,7 @@ class PracticasDisenoTest {
             val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
             val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
             for (tag in etiquetas) {
-                val nodo = regla.onNodeWithTag(tag)
+                val nodo = regla.enFormulario(tag)
                 nodo.performScrollTo()
                 val r = nodo.getUnclippedBoundsInRoot()
                 assertTrue("$tag se sale del ancho en ${w}x$h: $r", r.left >= dentro.left - 0.5.dp && r.right <= dentro.right + 0.5.dp)

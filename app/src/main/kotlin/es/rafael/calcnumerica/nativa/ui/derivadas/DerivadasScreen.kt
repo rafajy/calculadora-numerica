@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.derivadas
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.BotonAbrirEn
 import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
 import es.rafael.calcnumerica.nativa.sesion.Apertura
@@ -65,6 +70,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 fun DerivadasScreen(onVolver: () -> Unit, viewModel: DerivadasViewModel = viewModelConSesion { DerivadasViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.DERIVADAS, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     DerivadasContenido(
         estado = estado,
         onEntrada = viewModel::cambiar,
@@ -102,16 +108,13 @@ fun DerivadasContenido(
             mensajeError = error?.takeIf { it.campo == culpable }?.let { textoDelError(it) }, etiquetaError = "dv_error_entrada", ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_derivadas"),
-        topBar = {
-            CabeceraModulo(stringResource(R.string.dv_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
-        },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    PantallaModulo(
+        titulo = stringResource(R.string.dv_titulo), etiquetaPantalla = "pantalla_derivadas", prefijo = "dv", textoCalcular = stringResource(R.string.dv_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(if (datos) e.tabla else e.funcion, e.punto.takeIf { !datos }?.let { "x₀ = $it" }, stringResource(e.metodo.nombreRes())), claveResultado = (estado.salida as? SalidaDeriv.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "dv_ejemplo") { onEjemplo() }),
+        formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             if (datos) {
                 campo(R.string.dv_tabla, e.tabla, "dv_tabla", CampoDeriv.TABLA) { onEntrada(e.copy(tabla = it)) }
@@ -147,17 +150,12 @@ fun DerivadasContenido(
                     campo(R.string.dv_niveles, e.niveles, "dv_niveles", CampoDeriv.NIVELES, habilitado = niveles, motivoNo = R.string.dv_no_niveles) { onEntrada(e.copy(niveles = it)) }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("dv_calcular")) { Text(stringResource(R.string.dv_calcular), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("dv_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("dv_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("dv_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaDeriv.Terminada)?.let { Resultados(it, guardar, onGuardarFuncion) }
-        }
-    }
+
+        },
+    )
 }
 
 private fun ayudaDe(m: MetodoId): Int = when (m) {
@@ -205,33 +203,30 @@ private fun Resultados(s: SalidaDeriv.Terminada, guardar: AccionGuardar?, onGuar
             }
         }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_dv", guardar = guardar, informe = informe)
-    // fase 28G: f a Gráficos (solo las de una variable, x)
-    s.entrada?.takeIf { it.funcion.isNotBlank() && it.variables.trim() in setOf("", "x") }?.let { en ->
-        BotonAbrirEn(Apertura.Funcion(en.funcion), listOf(DestinoApertura.GRAFICOS), sufijo = "_dv")
-    }
-    when {
-        // el barrido y el tablero de Richardson vienen como traza
-        s.metodo == MetodoId.DERIV_BARRIDO_H || s.metodo == MetodoId.DERIV_RICHARDSON -> s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let {
-            SeccionResultado(stringResource(if (s.metodo == MetodoId.DERIV_BARRIDO_H) R.string.dv_tabla_barrido else R.string.dv_tabla_richardson)) {
-                TablaTraza(it, primeraEntera = s.metodo == MetodoId.DERIV_RICHARDSON, maxFilas = 60)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_dv", guardar = guardar, informe = informe, graficas = s.graficos.map { g -> GraficaResultado(stringResource(g.titulo), g.etiqueta) { alto -> LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta), alto = alto) } }, hayDetalles = true, acciones = {
+            // fase 28G: f a Gráficos (solo las de una variable, x)
+            s.entrada?.takeIf { it.funcion.isNotBlank() && it.variables.trim() in setOf("", "x") }?.let { en ->
+                BotonAbrirEn(Apertura.Funcion(en.funcion), listOf(DestinoApertura.GRAFICOS), sufijo = "_dv", compacto = true)
             }
-        }
-        valor is Valor.Tabla -> {
-            SeccionResultado(stringResource(R.string.dv_tabla_datos)) {
-                TablaTraza(Traza(valor.columnas, List(valor.numFilas) { valor.fila(it) }), primeraEntera = false)
+        }) {
+        when {
+            // el barrido y el tablero de Richardson vienen como traza
+            s.metodo == MetodoId.DERIV_BARRIDO_H || s.metodo == MetodoId.DERIV_RICHARDSON -> s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let {
+                SeccionResultado(stringResource(if (s.metodo == MetodoId.DERIV_BARRIDO_H) R.string.dv_tabla_barrido else R.string.dv_tabla_richardson)) {
+                    TablaTraza(it, primeraEntera = s.metodo == MetodoId.DERIV_RICHARDSON, maxFilas = 60)
+                }
             }
-        }
-        valor is Valor.Matriz -> {
-            SeccionResultado(stringResource(R.string.dv_tabla_matriz)) {
-                val columnas = if (s.variables.size == valor.columnas) s.variables.map { "∂/∂$it" } else List(valor.columnas) { "c${it + 1}" }
-                TablaTraza(Traza(columnas, List(valor.filas) { i -> DoubleArray(valor.columnas) { j -> valor[i, j] } }), primeraEntera = false)
+            valor is Valor.Tabla -> {
+                SeccionResultado(stringResource(R.string.dv_tabla_datos)) {
+                    TablaTraza(Traza(valor.columnas, List(valor.numFilas) { valor.fila(it) }), primeraEntera = false)
+                }
             }
-        }
-    }
-    for (g in s.graficos) {
-        SeccionResultado(stringResource(g.titulo)) {
-            LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
+            valor is Valor.Matriz -> {
+                SeccionResultado(stringResource(R.string.dv_tabla_matriz)) {
+                    val columnas = if (s.variables.size == valor.columnas) s.variables.map { "∂/∂$it" } else List(valor.columnas) { "c${it + 1}" }
+                    TablaTraza(Traza(columnas, List(valor.filas) { i -> DoubleArray(valor.columnas) { j -> valor[i, j] } }), primeraEntera = false)
+                }
+            }
         }
     }
 }

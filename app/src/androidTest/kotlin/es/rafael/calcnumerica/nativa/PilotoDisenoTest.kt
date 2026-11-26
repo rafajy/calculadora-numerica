@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.test.performClick
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +36,7 @@ import es.rafael.calcnumerica.nativa.ui.theme.CalculadoraTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -78,7 +81,7 @@ class PilotoDisenoTest {
                 }
             }
         }
-        val comunes = listOf("fila_ejemplos", "rz_ejemplo", "rz_funcion", "rz_metodo", "rz_calcular", "tarjeta_resultado_rz", "veredicto_rz", "estado_resultado_rz", "acciones_resultado_rz", "boton_pdf_rz")
+        val comunes = listOf("fila_ejemplos", "seccion_ejemplos", "rz_funcion", "rz_metodo", "rz_calcular", "tarjeta_resultado_rz", "veredicto_rz", "estado_resultado_rz", "acciones_resultado_rz", "boton_pdf_rz")
         for (p in Paleta.entries.filter { it != Paleta.SISTEMA }) for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
             for ((k, ej) in EjemploRaices.entries.withIndex()) {
                 ancho = w
@@ -95,16 +98,66 @@ class PilotoDisenoTest {
                     (if (regla.onAllNodesWithTag("carrusel_rz").fetchSemanticsNodes().isNotEmpty()) listOf("carrusel_rz") else emptyList()) +
                     (if (w >= 600) listOf("panel_resultado") else emptyList())
                 for (tag in etiquetas) {
-                    if (tag == "rz_ejemplo") regla.onNodeWithTag("fila_ejemplos").performScrollTo()
-                    val nodo = regla.onNodeWithTag(tag, useUnmergedTree = true)
+                    val nodo = regla.enFormulario(tag, useUnmergedTree = true)
                     if (tag != "panel_resultado") nodo.performScrollTo() // el panel es el propio contenedor desplazable
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
                     // lo que es más alto que la pantalla (la tarjeta entera en horizontal) no puede empezar dentro: basta con que se vea una parte
-                    if (b.bottom - b.top < h.dp) assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
+                    if (b.bottom - b.top < h.dp) assertTrue("$tag queda fuera del marco en $donde: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
                     else assertTrue("$tag no se ve en $donde: $b", b.bottom > dentro.top && b.top < dentro.bottom)
                 }
             }
         }
+    }
+
+    /**
+     * Girar el móvil: en horizontal el formulario se ve abierto (dos paneles), pero al volver a vertical la pantalla queda como estaba: plegada tras
+     * un cálculo, o abierta si estaba abierta o si se editó un campo en horizontal.
+     */
+    @Test
+    fun alGirarYVolverElFormularioQuedaComoEstaba() {
+        val vm = RaicesViewModel(SesionCalculo())
+        var ancho by mutableIntStateOf(360)
+        var alto by mutableIntStateOf(780)
+        regla.setContent {
+            val ventana = LocalWindowInfo.current.containerSize
+            val actual = LocalDensity.current
+            val densidad = minOf(ventana.width / ancho.toFloat(), ventana.height / alto.toFloat())
+            val estado by vm.estado.collectAsState()
+            CompositionLocalProvider(LocalDensity provides Density(densidad, actual.fontScale)) {
+                CalculadoraTheme {
+                    Box(Modifier.requiredSize(ancho.dp, alto.dp).consumeWindowInsets(WindowInsets.systemBars).testTag("marco")) {
+                        RaicesContenido(estado, vm::cambiar, vm::calcular, vm::cancelar, { vm.ejemplo(EjemploRaices.CUBICA) }, null, {})
+                    }
+                }
+            }
+        }
+        fun hay(tag: String) = regla.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        fun girar(w: Int, h: Int) {
+            ancho = w
+            alto = h
+            regla.waitForIdle()
+        }
+        regla.runOnIdle { vm.ejemplo(EjemploRaices.CUBICA) }
+        regla.enFormulario("rz_calcular").performScrollTo().performClick()
+        regla.waitUntil(30_000) { hay("formulario_resumen") }
+        // plegado en vertical; en horizontal, abierto a la izquierda; de vuelta en vertical, plegado otra vez
+        girar(640, 360)
+        assertTrue("en horizontal el formulario no está abierto", hay("rz_funcion") && hay("panel_resultado"))
+        assertFalse(hay("formulario_resumen"))
+        girar(360, 780)
+        assertTrue("al volver a vertical no se ha vuelto a plegar", hay("formulario_resumen") && !hay("rz_funcion"))
+        // abierto en vertical: sigue abierto tras girar y volver
+        regla.onNodeWithTag("formulario_editar").performScrollTo().performClick()
+        girar(640, 360)
+        girar(360, 780)
+        assertTrue("el formulario abierto se ha plegado al girar", hay("rz_funcion") && !hay("formulario_resumen"))
+        // plegado otra vez (un cálculo nuevo); en horizontal se edita un campo: de vuelta en vertical, abierto
+        regla.enFormulario("rz_calcular").performScrollTo().performClick()
+        regla.waitUntil(30_000) { hay("formulario_resumen") }
+        girar(640, 360)
+        regla.enFormulario("rz_funcion").performScrollTo().performClick()
+        girar(360, 780)
+        assertTrue("tras editar en horizontal el formulario se ha plegado", hay("rz_funcion") && !hay("formulario_resumen"))
     }
 }

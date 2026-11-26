@@ -35,14 +35,14 @@ class CrecimientoUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_crecimiento").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_crecimiento").assertIsDisplayed()
-        regla.onNodeWithTag("cr_calcular").performScrollTo().performClick()
+        regla.enFormulario("cr_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("cr_tabla_simulacion") || existe("cr_error_entrada") }
-        regla.onNodeWithTag("cr_grafica_curvas").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("cr_grafica_curvas").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag("cr_ej_levadura").performScrollTo().performClick()
-        regla.onNodeWithTag("cr_calcular").performScrollTo().performClick()
+        regla.enFormulario("cr_ej_levadura").performScrollTo().performClick()
+        regla.enFormulario("cr_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe("cr_mejor") }
-        regla.onNodeWithTag("cr_tabla_comparacion").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("cr_grafica_ajuste").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("cr_tabla_comparacion").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("cr_grafica_ajuste").performScrollTo().assertIsDisplayed()
     }
 }

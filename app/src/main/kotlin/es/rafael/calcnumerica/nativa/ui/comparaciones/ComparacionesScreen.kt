@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.comparaciones
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.Formularios
@@ -102,16 +107,13 @@ fun ComparacionesContenido(
             prima = culpable == CampoCmp.ECUACION, alCambiar = alCambiar, // fase 18C: la tecla ′ en la ecuación de la EDO
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_comparaciones"),
-        topBar = {
-            CabeceraModulo(stringResource(R.string.cp_titulo), onVolver = onVolver)
-        },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    PantallaModulo(
+        titulo = stringResource(R.string.cp_titulo), etiquetaPantalla = "pantalla_comparaciones", prefijo = "cp", textoCalcular = stringResource(R.string.cp_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.funcion, e.ecuacion, if (e.a.isNotBlank() || e.b.isNotBlank()) "[${e.a}, ${e.b}]" else null, e.punto), claveResultado = (estado.salida as? SalidaCmp.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        
+        formulario = {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (h in Herramienta.entries.filter { it != Herramienta.CONVERGENCIA || conNivel(Nivel.AVANZADO) }) FilterChip(
                     selected = e.herramienta == h, onClick = { onElegir(h, e.area) },
@@ -176,43 +178,58 @@ fun ComparacionesContenido(
                     campo(CampoCmp.EXACTO, e.exacto, ayuda = stringResource(R.string.cp_ayuda_exacto)) { onEntrada(e.copy(exacto = it)) }
                 }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("cp_calcular")) { Text(stringResource(R.string.cp_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("cp_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("cp_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaCmp.Terminada)?.let { s -> Resultados(s, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
-private fun Resultados(s: SalidaCmp.Terminada, guardar: AccionGuardar?) {
-    when (val v = (s.resultado as? Resultado.Exito)?.valor) {
-        is ComparacionRaices -> TablaComparacion(v.comparacion, ordenes = v.ordenes)
-        is ComparacionMetodos -> TablaComparacion(v.comparacion, leyenda = R.string.cp_leyenda_error)
-        is ComparativaEdo -> TablaComparacion(v.comparacion, leyenda = R.string.cp_leyenda_edo)
-        is Sensibilidad -> {
-            GraficosLaboratorio.sensibilidad(v)?.let { SeccionResultado(stringResource(R.string.cp_grafica_sensibilidad)) { LinePlot(it, stringResource(R.string.cp_grafica_sensibilidad), Modifier.testTag("cp_grafica")) } }
-            SeccionResultado(stringResource(R.string.cp_tabla_sensibilidad)) {
-                TablaTraza(v.traza(), primeraEntera = false, exportar = "sensibilidad.csv")
-            }
-        }
-        is EstudioConvergencia -> {
-            GraficosLaboratorio.convergencia(v)?.let { SeccionResultado(stringResource(R.string.cp_grafica_convergencia)) { LinePlot(it, stringResource(R.string.cp_grafica_convergencia), Modifier.testTag("cp_grafica")) } }
-            SeccionResultado(stringResource(R.string.cp_tabla_convergencia, stringResource(v.metodo.nombreRes()))) {
-                TablaTraza(v.traza(), exportar = "convergencia.csv")
-            }
-        }
-        else -> Unit
-    }
-    val grafico = when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+private fun Resultados(s: SalidaCmp.Terminada, guardar: AccionGuardar?) {    val grafico = when (val v = (s.resultado as? Resultado.Exito)?.valor) {
         is Sensibilidad -> GraficosLaboratorio.sensibilidad(v)?.let { R.string.cp_grafica_sensibilidad to it }
         is EstudioConvergencia -> GraficosLaboratorio.convergencia(v)?.let { R.string.cp_grafica_convergencia to it }
         else -> null
     }
     val informe = DatosInforme(R.string.mod_comparaciones, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(grafico))
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_cp", guardar = guardar, informe = informe)
+    val graficasAntes = buildList {
+        when (val v = (s.resultado as? Resultado.Exito)?.valor) { is ComparacionRaices -> {}
+                        is Sensibilidad -> {
+                            GraficosLaboratorio.sensibilidad(v)?.let {
+         add(GraficaResultado(stringResource(R.string.cp_grafica_sensibilidad), "cp_grafica") { alto ->
+                 Column { LinePlot(it, stringResource(R.string.cp_grafica_sensibilidad), Modifier.testTag("cp_grafica"), alto = alto) }
+                }) 
+        }
+        }
+                        is EstudioConvergencia -> {
+                            GraficosLaboratorio.convergencia(v)?.let {
+         add(GraficaResultado(stringResource(R.string.cp_grafica_convergencia), "cp_grafica") { alto ->
+                 Column { LinePlot(it, stringResource(R.string.cp_grafica_convergencia), Modifier.testTag("cp_grafica"), alto = alto) }
+                }) 
+        }
+        }
+                        else -> Unit
+        }
+    }
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_cp", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
+        when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+            is ComparacionRaices -> TablaComparacion(v.comparacion, ordenes = v.ordenes)
+            is ComparacionMetodos -> TablaComparacion(v.comparacion, leyenda = R.string.cp_leyenda_error)
+            is ComparativaEdo -> TablaComparacion(v.comparacion, leyenda = R.string.cp_leyenda_edo)
+            is Sensibilidad -> {
+                SeccionResultado(stringResource(R.string.cp_tabla_sensibilidad)) {
+                    TablaTraza(v.traza(), primeraEntera = false, exportar = "sensibilidad.csv")
+                }
+            }
+            is EstudioConvergencia -> {
+                SeccionResultado(stringResource(R.string.cp_tabla_convergencia, stringResource(v.metodo.nombreRes()))) {
+                    TablaTraza(v.traza(), exportar = "convergencia.csv")
+                }
+            }
+            else -> Unit
+        }
+    }
 }
 
 @Composable

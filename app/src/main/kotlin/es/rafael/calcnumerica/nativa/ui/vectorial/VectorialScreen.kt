@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.vectorial
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -57,6 +62,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 fun VectorialScreen(onVolver: () -> Unit, viewModel: VectorialViewModel = viewModelConSesion { VectorialViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.VECTORIAL, viewModel, viewModel::cambiar)
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     VectorialContenido(estado, viewModel::cambiar, viewModel::operacion, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver)
 }
 
@@ -84,11 +90,13 @@ fun VectorialContenido(
             ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_vectorial"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_vectorial), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_vectorial), etiquetaPantalla = "pantalla_vectorial", prefijo = "cv", textoCalcular = stringResource(R.string.cv_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.funcion, e.campo, e.curva, e.superficie, e.punto), claveResultado = (estado.salida as? SalidaVectorial.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploVectorial.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "cv_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.cv_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("cv_ayuda"))
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("cv_operaciones")) {
@@ -145,17 +153,12 @@ fun VectorialContenido(
                 campo(stringResource(R.string.cv_caja_min), e.cajaMin, "cv_caja_min", CampoVect.CAJA_MIN, Modifier.weight(1f)) { onEntrada(e.copy(cajaMin = it)) }
                 campo(stringResource(R.string.cv_caja_max), e.cajaMax, "cv_caja_max", CampoVect.CAJA_MAX, Modifier.weight(1f)) { onEntrada(e.copy(cajaMax = it)) }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("cv_calcular")) { Text(stringResource(R.string.cv_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("cv_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("cv_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploVectorial.entries.size) {
-                for (ej in EjemploVectorial.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("cv_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaVectorial.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -175,21 +178,26 @@ private fun fmt(x: Double) = "%.10g".format(java.util.Locale.ROOT, x).replace('.
 private fun Resultados(s: SalidaVectorial.Terminada, guardar: AccionGuardar?) {
     val graficas = listOfNotNull(s.dibujo?.let { R.string.cv_grafica to it })
     val informe = DatosInforme(R.string.mod_vectorial, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficas)
-    when (val v = (s.resultado as? Resultado.Exito)?.valor) {
-        is TeoremaVectorial -> Text(
-            stringResource(R.string.cv_teorema, v.teorema, fmt(v.frontera), fmt(v.interior)),
-            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("cv_teorema"),
-        )
-        is CampoConservativo -> Text(
-            stringResource(if (v.conservativo) R.string.cv_es_conservativo else R.string.cv_no_conservativo, fmt(v.rotacionalRelativo)),
-            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("cv_conservativo"),
-        )
-        else -> Unit
-    }
-    s.dibujo?.let { esc ->
-        SeccionResultado(stringResource(R.string.cv_grafica)) {
-            LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cv_grafica)), Modifier.testTag("cv_grafica"))
+    val graficasAntes = buildList {                    s.dibujo?.let { esc ->
+
+                        add(GraficaResultado(stringResource(R.string.cv_grafica), "cv_grafica") { alto ->
+                 Column {
+                            LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cv_grafica)), Modifier.testTag("cv_grafica"), alto = alto)
+                        }
+                })
         }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_cv", guardar = guardar, informe = informe)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_cv", guardar = guardar, informe = informe, graficas = graficasAntes, explicacion = {
+            when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+                is TeoremaVectorial -> Text(
+                    stringResource(R.string.cv_teorema, v.teorema, fmt(v.frontera), fmt(v.interior)),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("cv_teorema"),
+                )
+                is CampoConservativo -> Text(
+                    stringResource(if (v.conservativo) R.string.cv_es_conservativo else R.string.cv_no_conservativo, fmt(v.rotacionalRelativo)),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("cv_conservativo"),
+                )
+                else -> Unit
+            }
+        })
 }

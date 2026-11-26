@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 
 /**
  * Fase 20E: en los seis módulos con varios ejemplos, los ejemplos no están al comienzo: van plegados («Ejemplos (N)», cerrada al empezar) después del
- * botón Calcular, y al abrir la sección y elegir uno se rellena el formulario.
+ * botón Calcular, y al abrir la sección y elegir uno se rellena el formulario (y, desde la fase 29C, la sección se vuelve a plegar).
  */
 @RunWith(AndroidJUnit4::class)
 class EjemplosPlegadosTest {
@@ -44,18 +44,21 @@ class EjemplosPlegadosTest {
         val boton = regla.onNodeWithTag(calcular).getUnclippedBoundsInRoot()
         val seccion = regla.onNodeWithTag("seccion_ejemplos").getUnclippedBoundsInRoot()
         assertTrue("los ejemplos van antes que $calcular: $seccion, $boton", seccion.top >= boton.bottom)
-        regla.elegirEjemplo(ejemplo)
+        regla.onNodeWithTag("seccion_ejemplos").performClick()
         assertTrue("$ejemplo no sale al abrir la sección", existe(ejemplo))
+        // fase 29C: al elegir uno, la sección se vuelve a plegar
+        regla.onNodeWithTag(ejemplo).performScrollTo().performClick()
+        if (existe("fila_ejemplos")) assertFalse("la sección sigue abierta tras elegir $ejemplo", existe(ejemplo))
     }
 
     @Test
     fun enLosSeisModulosLosEjemplosVanPlegadosDespuesDeCalcular() {
         abrirModulo("optimizacion")
         comprobar("ot_calcular", "ot_ej_silla")
-        regla.onNodeWithTag("ot_funcion").performScrollTo().assertTextContains("x^2 - y^2", substring = true)
+        regla.enFormulario("ot_funcion").performScrollTo().assertTextContains("x^2 - y^2", substring = true)
         abrirModulo("edo")
         comprobar("ed_calcular", "ed_ej_oscilador")
-        regla.onNodeWithTag("ed_ecuaciones").performScrollTo().assertTextContains("y'' = -y", substring = true)
+        regla.enFormulario("ed_ecuaciones").performScrollTo().assertTextContains("y'' = -y", substring = true)
         abrirModulo("contorno")
         comprobar("ct_calcular", "ct_ej_parabola")
         abrirModulo("integrales_multiples")
@@ -63,7 +66,7 @@ class EjemplosPlegadosTest {
         abrirModulo("graficos_3d")
         comprobar("td_dibujar", "td_ej_helice")
         abrirModulo("sistemas")
-        regla.onNodeWithTag("ss_ir_no_lineales").performScrollTo().performClick()
+        regla.enFormulario("ss_ir_no_lineales").performScrollTo().performClick()
         comprobar("nl_calcular", "nl_ej_doble")
     }
 }

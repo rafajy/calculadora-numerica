@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.fisica
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -79,11 +84,13 @@ fun ElectrostaticaContenido(
             ayuda = ayuda?.let { stringResource(it) }, lineas = lineas, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_electrostatica"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_electrostatica), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_electrostatica), etiquetaPantalla = "pantalla_electrostatica", prefijo = "el", textoCalcular = stringResource(R.string.el_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.cargas.take(40), e.hilos.take(40), e.conductores.take(40), stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaElec.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploElec.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "el_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.el_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("el_ayuda"))
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("el_operaciones")) {
@@ -108,17 +115,12 @@ fun ElectrostaticaContenido(
                 campo(R.string.el_celdas, e.celdas, "el_celdas", CampoElec.CELDAS, Modifier.weight(1f)) { onEntrada(e.copy(celdas = it)) }
                 if (e.operacion != MetodoId.FIS_MAGNETOSTATICA) campo(R.string.el_lineas, e.lineas, "el_lineas", CampoElec.LINEAS, Modifier.weight(1f)) { onEntrada(e.copy(lineas = it)) }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("el_calcular")) { Text(stringResource(R.string.el_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("el_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("el_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploElec.entries.size) {
-                for (ej in EjemploElec.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("el_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaElec.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -139,19 +141,25 @@ private fun Resultados(s: SalidaElec.Terminada, guardar: AccionGuardar?) {
     val titulo = if (s.metodo == MetodoId.FIS_MAGNETOSTATICA) R.string.el_grafica_b else R.string.el_grafica_e
     val informe = DatosInforme(R.string.mod_electrostatica, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(s.mapa?.let { titulo to it }))
     val v = (s.resultado as? Resultado.Exito)?.valor as? CampoPlano
-    if (v != null) {
-        v.campo?.let { c ->
-            Text(
-                stringResource(if (v.magnetico) R.string.el_res_b else R.string.el_res_e, fmt(c[0]), fmt(c[1]), fmt(v.modulo), fmt(v.potencial)),
-                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("el_res_punto"),
-            )
+    val graficasAntes = buildList {                    s.mapa?.let {
+         add(GraficaResultado(stringResource(titulo), "el_grafica") { alto ->
+                 Column { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(titulo)), Modifier.testTag("el_grafica"), alto = alto) }
+                }) 
         }
-        if (v.flujo != null && v.flujoLey != null) {
-            Text(stringResource(if (v.magnetico) R.string.el_res_ampere else R.string.el_res_gauss, fmt(v.flujo, 10), fmt(v.flujoLey, 10)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("el_res_ley"))
-        }
-        v.cargas?.let { q -> Text(stringResource(R.string.el_res_cargas, q.joinToString("; ") { fmt(it, 5) }), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("el_res_cargas")) }
-        v.capacidad?.let { c -> Text(stringResource(R.string.el_res_capacidad, fmt(c, 6), fmt(v.capacidadEnergia, 6)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("el_res_capacidad")) }
     }
-    s.mapa?.let { SeccionResultado(stringResource(titulo)) { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(titulo)), Modifier.testTag("el_grafica")) } }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_el", guardar = guardar, informe = informe)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_el", guardar = guardar, informe = informe, graficas = graficasAntes, explicacion = {
+            if (v != null) {
+                v.campo?.let { c ->
+                    Text(
+                        stringResource(if (v.magnetico) R.string.el_res_b else R.string.el_res_e, fmt(c[0]), fmt(c[1]), fmt(v.modulo), fmt(v.potencial)),
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("el_res_punto"),
+                    )
+                }
+                if (v.flujo != null && v.flujoLey != null) {
+                    Text(stringResource(if (v.magnetico) R.string.el_res_ampere else R.string.el_res_gauss, fmt(v.flujo, 10), fmt(v.flujoLey, 10)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("el_res_ley"))
+                }
+                v.cargas?.let { q -> Text(stringResource(R.string.el_res_cargas, q.joinToString("; ") { fmt(it, 5) }), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("el_res_cargas")) }
+                v.capacidad?.let { c -> Text(stringResource(R.string.el_res_capacidad, fmt(c, 6), fmt(v.capacidadEnergia, 6)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("el_res_capacidad")) }
+            }
+        })
 }

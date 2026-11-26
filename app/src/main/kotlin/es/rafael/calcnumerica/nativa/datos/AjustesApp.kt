@@ -53,6 +53,8 @@ data class AjustesApp(
     val ejemploCalcula: Boolean = false,
     /** Fase 29A: las gráficas de un resultado en un carrusel (una a la vista) o, si es `false`, una debajo de otra como antes. */
     val graficasEnCarrusel: Boolean = true,
+    /** Fase 29B: el catálogo por campos (todos los módulos, con lo de nivel Avanzado) en lugar de por niveles; el nivel del proyecto no cambia. */
+    val catalogoPorCampo: Boolean = false,
 ) {
     /** Los módulos desactivados. */
     val ocultos: Set<Modulo> get() = Modulo.entries.filter { it.name in modulosOcultos }.toSet()
@@ -80,6 +82,7 @@ data class AjustesApp(
         PALETA to paleta.name,
         EJEMPLO to if (ejemploCalcula) "calcula" else "rellena",
         GRAFICAS to if (graficasEnCarrusel) "carrusel" else "apiladas",
+        ORDEN_CATALOGO to if (catalogoPorCampo) "campo" else "nivel",
     )
 
     companion object {
@@ -101,9 +104,10 @@ data class AjustesApp(
         const val PALETA = "paleta"
         const val EJEMPLO = "ejemplo"
         const val GRAFICAS = "graficas"
+        const val ORDEN_CATALOGO = "orden_catalogo"
 
         /** Las claves de los ajustes de la app (las demás de la tabla, como el proyecto activo, no son de aquí). */
-        val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS, CIFRAS, NOTACION, SEPARADOR, TECLADO_ALTERNATIVO, TAMANO_ALTERNATIVAS, TECLADO_MODULOS, MODULOS_OCULTOS, CATALOGO, EXPONENTE, PALETA, EJEMPLO, GRAFICAS)
+        val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS, CIFRAS, NOTACION, SEPARADOR, TECLADO_ALTERNATIVO, TAMANO_ALTERNATIVAS, TECLADO_MODULOS, MODULOS_OCULTOS, CATALOGO, EXPONENTE, PALETA, EJEMPLO, GRAFICAS, ORDEN_CATALOGO)
 
         val ESCALAS: List<Float> = listOf(0.85f, 1f, 1.15f, 1.3f)
         val TIEMPOS: List<Int> = listOf(10, 30, 60, 120, 300)
@@ -134,6 +138,7 @@ data class AjustesApp(
                 paleta = Paleta.entries.firstOrNull { it.name == claves[PALETA] } ?: d.paleta,
                 ejemploCalcula = when (claves[EJEMPLO]) { "calcula" -> true; "rellena" -> false; else -> d.ejemploCalcula },
                 graficasEnCarrusel = when (claves[GRAFICAS]) { "carrusel" -> true; "apiladas" -> false; else -> d.graficasEnCarrusel },
+                catalogoPorCampo = when (claves[ORDEN_CATALOGO]) { "campo" -> true; "nivel" -> false; else -> d.catalogoPorCampo },
             )
         }
     }

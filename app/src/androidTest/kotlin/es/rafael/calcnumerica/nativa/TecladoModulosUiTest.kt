@@ -82,7 +82,7 @@ class TecladoModulosUiTest {
     fun enRaicesElCampoSeEscribeConElTecladoDeLaAppEnElCursorYNoSeAbreElDeAndroid() {
         abrirRaices()
         assertFalse("sin campo con el foco no hay teclado", hay("teclado_app"))
-        regla.onNodeWithTag("rz_funcion").performScrollTo().performClick()
+        regla.enFormulario("rz_funcion").performScrollTo().performClick()
         regla.waitUntil(5_000) { hay("teclado_app") }
         assertTrue(enfocado("rz_funcion"))
         pulsar(limpiar, equis, mas, uno)
@@ -108,7 +108,7 @@ class TecladoModulosUiTest {
     @Test
     fun siguientePasaAlCampoSiguienteYOcultarQuitaElTeclado() {
         abrirRaices()
-        regla.onNodeWithTag("rz_a").performScrollTo().performClick()
+        regla.enFormulario("rz_a").performScrollTo().performClick()
         regla.waitUntil(5_000) { hay("teclado_app") }
         pulsar(limpiar, dos)
         regla.onNodeWithTag("teclado_app_siguiente").performClick()
@@ -127,18 +127,18 @@ class TecladoModulosUiTest {
     @Test
     fun tocarCalcularOcultaElTecladoYArrastrarNo() {
         abrirRaices()
-        regla.onNodeWithTag("rz_funcion").performScrollTo().performClick()
+        regla.enFormulario("rz_funcion").performScrollTo().performClick()
         regla.waitUntil(5_000) { hay("teclado_app") }
         // un arrastre (desplazar el formulario) no lo oculta: no es un toque
-        regla.onNodeWithTag("rz_ejemplo").performTouchInput { swipe(Offset(centerX, centerY + 20f), Offset(centerX, centerY - 120f), 300) }
+        regla.onNodeWithTag("seccion_ejemplos").performTouchInput { swipe(Offset(centerX, centerY + 20f), Offset(centerX, centerY - 120f), 300) }
         regla.waitForIdle()
         assertTrue("un arrastre ha ocultado el teclado", hay("teclado_app"))
         // tocar en el propio campo (para mover el cursor) tampoco
-        regla.onNodeWithTag("rz_funcion").performScrollTo().performClick()
+        regla.enFormulario("rz_funcion").performScrollTo().performClick()
         regla.waitForIdle()
         assertTrue("tocar el campo ha ocultado el teclado", hay("teclado_app"))
         // un toque fuera (el botón Calcular): se oculta y el botón calcula
-        regla.onNodeWithTag("rz_calcular").performScrollTo().performClick()
+        regla.enFormulario("rz_calcular").performScrollTo().performClick()
         regla.waitUntil(5_000) { !hay("teclado_app") }
         // el botón ha recibido la pulsación: calcula (o, con el formulario vacío, señala el error de entrada)
         regla.waitUntil(30_000) { hay("tarjeta_resultado_rz") || hay("rz_error_entrada") }
@@ -148,7 +148,7 @@ class TecladoModulosUiTest {
     @Test
     fun conAndroidSeAbreSuTecladoParaEseCampoYConAppSeVuelveAlDeLaApp() {
         abrirRaices()
-        regla.onNodeWithTag("rz_funcion").performScrollTo().performClick()
+        regla.enFormulario("rz_funcion").performScrollTo().performClick()
         regla.waitUntil(5_000) { hay("teclado_app") }
         regla.onNodeWithTag("teclado_app_android").performClick()
         regla.waitForIdle()
@@ -172,7 +172,7 @@ class TecladoModulosUiTest {
         val sesion = ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion
         runBlocking { sesion.cambiarAjustes { it.copy(tecladoAppEnModulos = false) } }
         abrirRaices()
-        regla.onNodeWithTag("rz_funcion").performScrollTo().performClick()
+        regla.enFormulario("rz_funcion").performScrollTo().performClick()
         regla.waitForIdle()
         Thread.sleep(1000)
         regla.waitForIdle()
@@ -206,7 +206,7 @@ class TecladoModulosUiTest {
     @Test
     fun atrasCierraElTecladoYNoElModulo() {
         abrirRaices()
-        regla.onNodeWithTag("rz_funcion").performScrollTo().performClick()
+        regla.enFormulario("rz_funcion").performScrollTo().performClick()
         regla.waitUntil(5_000) { hay("teclado_app") }
         atras()
         assertFalse("Atrás no ha cerrado el teclado", hay("teclado_app"))
@@ -216,7 +216,7 @@ class TecladoModulosUiTest {
         regla.waitUntil(5_000) { hay("pantalla_catalogo") }
         // en una celda de matriz
         regla.onNodeWithTag("modulo_matrices").performScrollTo().performClick()
-        regla.onNodeWithTag("mt_a_celda_0_0").performScrollTo().performClick()
+        regla.enFormulario("mt_a_celda_0_0").performScrollTo().performClick()
         regla.waitUntil(5_000) { hay("teclado_app") }
         atras()
         assertFalse(hay("teclado_app"))
@@ -244,7 +244,7 @@ class TecladoModulosUiTest {
     fun unaCeldaDeLaMatrizSeEscribeConElTecladoDeLaApp() {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_matrices").performScrollTo().performClick()
-        regla.onNodeWithTag("mt_a_celda_0_0").performScrollTo().performClick()
+        regla.enFormulario("mt_a_celda_0_0").performScrollTo().performClick()
         regla.waitUntil(5_000) { hay("teclado_app") }
         pulsar(limpiar, uno, dos)
         assertEquals("12", texto("mt_a_celda_0_0"))
@@ -256,7 +256,7 @@ class TecladoModulosUiTest {
     fun enLasEcuacionesDeLaEdoHaySaltoDeLinea() {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_edo").performScrollTo().performClick()
-        regla.onNodeWithTag("ed_ecuaciones").performScrollTo().performClick()
+        regla.enFormulario("ed_ecuaciones").performScrollTo().performClick()
         regla.waitUntil(5_000) { hay("teclado_app_salto") }
         pulsar(limpiar, equis)
         regla.onNodeWithTag("teclado_app_salto").performClick()
@@ -269,7 +269,7 @@ class TecladoModulosUiTest {
     fun conLaTeclaPrimaSeEscribeUnaEdoDeOrdenDosYSeResuelve() {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_edo").performScrollTo().performClick()
-        regla.onNodeWithTag("ed_ecuaciones").performScrollTo().performClick()
+        regla.enFormulario("ed_ecuaciones").performScrollTo().performClick()
         regla.waitUntil(5_000) { hay("teclado_app_prima") }
         val menos = 4 to 4
         val igual = 6 to 4
@@ -279,17 +279,17 @@ class TecladoModulosUiTest {
         pulsar(igual, menos, equis)
         assertEquals("x''=−x", texto("ed_ecuaciones"))
         // en un campo sin derivadas (las condiciones iniciales) no hay tecla ′
-        regla.onNodeWithTag("ed_iniciales").performScrollTo().performClick()
+        regla.enFormulario("ed_iniciales").performScrollTo().performClick()
         regla.waitForIdle()
         assertTrue(enfocado("ed_iniciales"))
         assertFalse("la tecla ′ sale en un campo sin derivadas", hay("teclado_app_prima"))
         regla.onNodeWithTag("teclado_app_ocultar").performClick()
         regla.waitForIdle()
         // x(0) = 1, x′(0) = 0 hasta t = π
-        regla.onNodeWithTag("ed_iniciales").performScrollTo().performTextReplacement("1, 0")
-        regla.onNodeWithTag("ed_t0").performScrollTo().performTextReplacement("0")
-        regla.onNodeWithTag("ed_t1").performScrollTo().performTextReplacement("pi")
-        regla.onNodeWithTag("ed_calcular").performScrollTo().performClick()
+        regla.enFormulario("ed_iniciales").performScrollTo().performTextReplacement("1, 0")
+        regla.enFormulario("ed_t0").performScrollTo().performTextReplacement("0")
+        regla.enFormulario("ed_t1").performScrollTo().performTextReplacement("pi")
+        regla.enFormulario("ed_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { hay("tarjeta_resultado_ed") || hay("ed_error_entrada") }
         assertFalse("error de entrada con x''=−x", hay("ed_error_entrada"))
     }
@@ -300,8 +300,8 @@ class TecladoModulosUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_contorno").performScrollTo().performClick()
         regla.waitForIdle()
-        if (!hay("ct_g")) regla.onNodeWithTag("ct_metodo_bvp_disparo").performScrollTo().performClick()
-        regla.onNodeWithTag("ct_g").performScrollTo().performClick()
+        if (!hay("ct_g")) regla.enFormulario("ct_metodo_bvp_disparo").performScrollTo().performClick()
+        regla.enFormulario("ct_g").performScrollTo().performClick()
         regla.waitUntil(5_000) { hay("teclado_app_prima") }
         pulsar(limpiar)
         regla.onNodeWithTag("teclado_app_prima").performClick()

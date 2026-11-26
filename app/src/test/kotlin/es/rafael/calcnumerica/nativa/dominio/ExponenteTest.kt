@@ -33,7 +33,7 @@ class ExponenteTest {
 
     @Test
     fun `los ajustes nuevos se guardan y se leen`() {
-        val a = AjustesApp(paleta = Paleta.TINTA_AMBAR, ejemploCalcula = true, formato = FormatoNumeros(exponente = Exponente.POTENCIA), graficasEnCarrusel = false)
+        val a = AjustesApp(paleta = Paleta.TINTA_AMBAR, ejemploCalcula = true, formato = FormatoNumeros(exponente = Exponente.POTENCIA), graficasEnCarrusel = false, catalogoPorCampo = true)
         assertEquals(a, AjustesApp.desde(a.aClaves()))
         // cada paleta (también las tres añadidas tras el piloto) se guarda y se lee
         for (p in Paleta.entries) assertEquals(p, AjustesApp.desde(AjustesApp(paleta = p).aClaves()).paleta)
@@ -43,6 +43,7 @@ class ExponenteTest {
         assertEquals(false, d.ejemploCalcula)
         assertEquals(Exponente.E, d.formato.exponente)
         assertEquals(true, d.graficasEnCarrusel)
+        assertEquals(false, d.catalogoPorCampo)
         // lo que no se entiende se lee como el valor por omisión
         val raro = AjustesApp.desde(mapOf(AjustesApp.PALETA to "ROSA", AjustesApp.EJEMPLO to "quizá", AjustesApp.EXPONENTE to "x", AjustesApp.GRAFICAS to "en fila"))
         assertEquals(d, raro)

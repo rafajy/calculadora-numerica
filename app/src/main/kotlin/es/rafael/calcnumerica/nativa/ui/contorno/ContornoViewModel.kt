@@ -176,6 +176,11 @@ class ContornoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : V
 
     fun cambiar(entrada: EntradaContorno) = _estado.update { it.copy(entrada = entrada) }
 
+    /** Fase 29B: el método elegido en la búsqueda (una sola vez, al abrir el módulo). */
+    fun recibirMetodo() {
+        sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.CONTORNO)?.let { m -> cambiar(_estado.value.entrada.copy(metodo = m)) }
+    }
+
     fun ejemplo(ej: EjemploContorno) {
         val e = _estado.value.entrada
         cambiar(e.copy(

@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.matrices
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
@@ -107,6 +112,15 @@ fun MatricesScreen(
 ) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.MATRICES, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    // fase 29B: el método elegido en la búsqueda, si es de esta pantalla
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val modulo = when (etiqueta) {
+            "pantalla_algebra_mas" -> es.rafael.calcnumerica.nativa.dominio.Modulo.ALGEBRA_MAS
+            "pantalla_sistemas" -> es.rafael.calcnumerica.nativa.dominio.Modulo.SISTEMAS
+            else -> es.rafael.calcnumerica.nativa.dominio.Modulo.MATRICES
+        }
+        viewModel.recibirMetodo(modulo, operaciones)
+    }
     var generando by remember { mutableStateOf<Destino?>(null) }
     var guardando by remember { mutableStateOf<Destino?>(null) }
     var aviso by remember { mutableStateOf<String?>(null) }
@@ -231,13 +245,13 @@ fun MatricesContenido(
     val e = estado.entrada
     val usa = e.operacion.parametros
     val error = (estado.salida as? SalidaMatrices.ErrorEntrada)?.error
-    Scaffold(
-        modifier = modifier.testTag(etiqueta),
-        topBar = {
-            CabeceraModulo(stringResource(titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false)
-        },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    PantallaModulo(
+        titulo = stringResource(titulo), etiquetaPantalla = etiqueta, prefijo = "mt", textoCalcular = stringResource(R.string.mt_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe("A: ${e.a.filas}×${e.a.columnas}", stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaMatrices.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        
+        formulario = {
             if (onNoLineales != null) OutlinedButton(onClick = onNoLineales, modifier = Modifier.fillMaxWidth().testTag("ss_ir_no_lineales")) { Text(stringResource(R.string.ss_no_lineales)) }
             TituloParte(ParteFormulario.PROBLEMA)
             Text(stringResource(R.string.mt_ayuda_celdas), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -348,15 +362,13 @@ fun MatricesContenido(
                     color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("mt_error_entrada"),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("mt_calcular")) { Text(stringResource(R.string.mt_calcular)) }
-                if (estado.enCurso) OutlinedButton(onClick = onCancelar, modifier = Modifier.weight(1f).testTag("mt_cancelar")) { Text(stringResource(R.string.accion_cancelar)) }
-            }
-            Box(Modifier.fillMaxWidth().height(4.dp)) { if (estado.enCurso) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("mt_progreso")) }
+        },
+        resultado = {
             avisoLocal?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("mt_aviso")) }
             (estado.salida as? SalidaMatrices.Terminada)?.let { Resultados(it, guardar, onUsarComoA, onUsarComoX) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -385,24 +397,25 @@ private fun SelectorOperacion(operacion: MetodoId, operaciones: List<MetodoId>, 
 @Composable
 private fun Resultados(s: SalidaMatrices.Terminada, guardar: AccionGuardar?, onUsarComoA: (Valor.Matriz) -> Unit, onUsarComoX: (Valor.Vector) -> Unit) {
     val modulo = if (s.metodo in METODOS_SISTEMAS_PUBLICOS) R.string.mod_sistemas else R.string.mod_matrices
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_mt", guardar = guardar, resumirMatrices = true, informe = DatosInforme(modulo, s.entrada?.paraInforme(textosRecursos()).orEmpty()))
-    val exito = s.resultado as? Resultado.Exito<ConSalidas> ?: return
-    val valor = exito.valor
-    if (valor is ComparacionDescomposiciones) TablaDescomposiciones(valor, Modifier.padding(top = 4.dp))
-    if (valor is ComparacionSistemas) TablaSistemas(valor, Modifier.padding(top = 4.dp))
-    if (valor is Recomendacion) PanelRecomendacion(valor, Modifier.padding(top = 4.dp))
-    for ((k, salida) in valor.salidas().withIndex()) {
-        val v = salida.valor as? Valor.Vector ?: continue
-        if (salida.nombre.startsWith("x")) TextButton(onClick = { onUsarComoX(v) }, modifier = Modifier.testTag("mt_usar_como_x_$k")) { Text(stringResource(R.string.mt_usar_como_x) + " (" + salida.nombre + ")") }
-    }
-    if (valor is EstadisticasMatriz && s.matriz != null) {
-        if (s.metodo == MetodoId.MATRICES_MAPA_CALOR) MapaCalor(s.matriz, valor, Modifier.padding(top = 4.dp)) else PatronDispersion(s.matriz, valor, Modifier.padding(top = 4.dp))
-    }
-    for ((k, salida) in exito.valor.salidas().withIndex()) {
-        val m = salida.valor as? Valor.Matriz ?: continue
-        Text(stringResource(R.string.mt_resultado_matriz, salida.nombre, m.filas, m.columnas), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
-        MatrizSoloLectura(m, "mt_res_$k")
-        TextButton(onClick = { onUsarComoA(m) }, modifier = Modifier.testTag("mt_usar_como_a_$k")) { Text(stringResource(R.string.mt_usar_como_a)) }
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_mt", guardar = guardar, resumirMatrices = true, informe = DatosInforme(modulo, s.entrada?.paraInforme(textosRecursos()).orEmpty()), hayDetalles = true) {
+        val exito = s.resultado as? Resultado.Exito<ConSalidas> ?: return@ResultadoModulo
+        val valor = exito.valor
+        if (valor is ComparacionDescomposiciones) TablaDescomposiciones(valor, Modifier.padding(top = 4.dp))
+        if (valor is ComparacionSistemas) TablaSistemas(valor, Modifier.padding(top = 4.dp))
+        if (valor is Recomendacion) PanelRecomendacion(valor, Modifier.padding(top = 4.dp))
+        for ((k, salida) in valor.salidas().withIndex()) {
+            val v = salida.valor as? Valor.Vector ?: continue
+            if (salida.nombre.startsWith("x")) TextButton(onClick = { onUsarComoX(v) }, modifier = Modifier.testTag("mt_usar_como_x_$k")) { Text(stringResource(R.string.mt_usar_como_x) + " (" + salida.nombre + ")") }
+        }
+        if (valor is EstadisticasMatriz && s.matriz != null) {
+            if (s.metodo == MetodoId.MATRICES_MAPA_CALOR) MapaCalor(s.matriz, valor, Modifier.padding(top = 4.dp)) else PatronDispersion(s.matriz, valor, Modifier.padding(top = 4.dp))
+        }
+        for ((k, salida) in exito.valor.salidas().withIndex()) {
+            val m = salida.valor as? Valor.Matriz ?: continue
+            Text(stringResource(R.string.mt_resultado_matriz, salida.nombre, m.filas, m.columnas), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
+            MatrizSoloLectura(m, "mt_res_$k")
+            TextButton(onClick = { onUsarComoA(m) }, modifier = Modifier.testTag("mt_usar_como_a_$k")) { Text(stringResource(R.string.mt_usar_como_a)) }
+        }
     }
 }
 

@@ -35,14 +35,14 @@ class EcologiaUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_ecologia").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_ecologia").assertIsDisplayed()
-        regla.onNodeWithTag("ec_calcular").performScrollTo().performClick()
-        regla.waitUntil(60_000) { existe("ec_grafica_fases") || existe("ec_error_entrada") }
-        regla.onNodeWithTag("ec_grafica_fases").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ec_calcular").performScrollTo().performClick()
+        regla.waitUntil(60_000) { existe("tarjeta_resultado_ec") || existe("ec_error_entrada") }
+        regla.enFormulario("ec_grafica_fases").performScrollTo().assertIsDisplayed()
         assertTrue(regla.onAllNodesWithText("(3, 2)", substring = true).fetchSemanticsNodes().isNotEmpty())
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag("ec_ej_exclusion").performScrollTo().performClick()
-        regla.onNodeWithTag("ec_calcular").performScrollTo().performClick()
+        regla.enFormulario("ec_ej_exclusion").performScrollTo().performClick()
+        regla.enFormulario("ec_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe("ec_final") }
-        regla.onNodeWithTag("ec_final").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ec_final").performScrollTo().assertIsDisplayed()
     }
 }

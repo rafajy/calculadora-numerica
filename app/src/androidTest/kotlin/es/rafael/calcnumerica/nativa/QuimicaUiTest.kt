@@ -38,13 +38,13 @@ class QuimicaUiTest {
     @Test
     fun ajusteYReactivoLimitante() {
         abrir()
-        regla.onNodeWithTag("qu_reaccion").performScrollTo().performTextReplacement("Fe + O2 = Fe2O3")
-        regla.onNodeWithTag("qu_calcular").performScrollTo().performClick()
+        regla.enFormulario("qu_reaccion").performScrollTo().performTextReplacement("Fe + O2 = Fe2O3")
+        regla.enFormulario("qu_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("qu_ecuacion") }
         assertEquals("4 Fe + 3 O2 → 2 Fe2O3", texto("qu_ecuacion"))
-        regla.onNodeWithTag("qu_op_cantidades").performScrollTo().performClick()
-        regla.onNodeWithTag("qu_ejemplo").performClick()
-        regla.onNodeWithTag("qu_calcular").performScrollTo().performClick()
+        regla.enFormulario("qu_op_cantidades").performScrollTo().performClick()
+        regla.enFormulario("qu_ejemplo").performClick()
+        regla.enFormulario("qu_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("qu_limitante") }
         assertTrue(texto("qu_limitante"), texto("qu_limitante").endsWith("O2"))
     }

@@ -271,6 +271,11 @@ class DispersosViewModel(private val sesion: SesionCalculo = SesionCalculo(), op
 
     fun cambiar(entrada: EntradaDispersa) = _estado.update { it.copy(entrada = entrada) }
 
+    /** Fase 29B: el método elegido en la búsqueda (una sola vez, al abrir el módulo). */
+    fun recibirMetodo() {
+        sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.ALGEBRA_DISPERSA)?.let { m -> cambiar(_estado.value.entrada.copy(operacion = m)) }
+    }
+
     fun cancelar() = ejecutor.cancelar()
 
     /** Usa como A una matriz importada (fase 21B) y elige la entrada «Archivo». */

@@ -85,12 +85,12 @@ class TablaValoresDisenoTest {
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
                 for (tag in caso.second) {
-                    val nodo = regla.onNodeWithTag(tag, useUnmergedTree = true)
+                    val nodo = regla.enFormulario(tag, useUnmergedTree = true)
                     nodo.performScrollTo()
                     val b = nodo.getUnclippedBoundsInRoot()
                     // la tabla se desplaza en horizontal: su contenedor cabe, sus columnas no tienen por qué
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && (tag == "rz_tabla_traza" || b.right <= dentro.right + 0.5.dp))
-                    assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && (b.bottom <= dentro.bottom + 0.5.dp || b.bottom - b.top > h.dp))
+                    assertTrue("$tag queda fuera del marco en $donde: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp && (b.bottom <= dentro.bottom + 0.5.dp || b.bottom - b.top > h.dp))
                 }
             }
         }

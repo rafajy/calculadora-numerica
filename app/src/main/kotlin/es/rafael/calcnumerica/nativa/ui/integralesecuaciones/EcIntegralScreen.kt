@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.integralesecuaciones
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -50,6 +55,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 fun EcIntegralScreen(onVolver: () -> Unit, viewModel: EcIntegralViewModel = viewModelConSesion { EcIntegralViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.EC_INTEGRAL, viewModel, viewModel::cambiar)
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     EcIntegralContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver)
 }
 
@@ -63,6 +69,8 @@ fun EcIntegralContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29C: el armazón lo pide; este cálculo no se cancela. */
+    onCancelar: () -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaEcIntegral.ErrorEntrada
@@ -74,11 +82,13 @@ fun EcIntegralContenido(
             ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_ec_integral"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_ec_integral), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = true) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_ec_integral), etiquetaPantalla = "pantalla_ec_integral", prefijo = "ei", textoCalcular = stringResource(R.string.ei_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.f, e.nucleo, "[${e.a}, ${e.b}]"), claveResultado = (estado.salida as? SalidaEcIntegral.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = true,
+        ejemplos = EjemploEcIntegral.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ei_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.ei_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ei_ayuda"))
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("ei_operaciones")) {
@@ -99,13 +109,12 @@ fun EcIntegralContenido(
                 campo(CampoEcIntegral.A, e.a, "ei_a", Modifier.weight(1f)) { onEntrada(e.copy(a = it)) }
                 campo(CampoEcIntegral.B, e.b, "ei_b", Modifier.weight(1f)) { onEntrada(e.copy(b = it)) }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("ei_calcular")) { Text(stringResource(R.string.ei_calcular), maxLines = 1) }
-            SeccionEjemplos(EjemploEcIntegral.entries.size) {
-                for (ej in EjemploEcIntegral.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ei_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaEcIntegral.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -122,19 +131,24 @@ private fun textoDelError(e: SalidaEcIntegral.ErrorEntrada): String {
 @Composable
 private fun Resultados(s: SalidaEcIntegral.Terminada, guardar: AccionGuardar?) {
     val valor = (s.resultado as? Resultado.Exito)?.valor
-    (valor as? ValoresNucleo)?.let { v ->
-        SeccionResultado(stringResource(R.string.ei_seccion_valores)) {
-            Column(Modifier.testTag("ei_valores")) {
-                for ((i, l) in v.caracteristicos.withIndex()) Text(stringResource(R.string.ei_valor_k, i + 1, "%.12g".format(java.util.Locale.ROOT, l).replace('.', ',')), style = MaterialTheme.typography.bodyMedium)
-                Text(stringResource(if (v.simetrico) R.string.ei_simetrico else R.string.ei_no_simetrico), style = MaterialTheme.typography.bodySmall)
+    val graficasAntes = buildList {                    s.grafica?.let { g ->
+
+                        add(GraficaResultado(stringResource(R.string.ei_grafica), "ei_grafica") { alto ->
+                 Column {
+                            Text(stringResource(R.string.ei_guardar_ayuda), style = MaterialTheme.typography.bodySmall)
+                            LinePlot(g, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ei_grafica)), Modifier.testTag("ei_grafica"), alto = alto)
+                        }
+                })
+        }
+    }
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ei", guardar = guardar, informe = DatosInforme(R.string.mod_ec_integral, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(s.grafica?.let { R.string.ei_grafica to it })), graficas = graficasAntes, explicacion = {
+            (valor as? ValoresNucleo)?.let { v ->
+                SeccionResultado(stringResource(R.string.ei_seccion_valores)) {
+                    Column(Modifier.testTag("ei_valores")) {
+                        for ((i, l) in v.caracteristicos.withIndex()) Text(stringResource(R.string.ei_valor_k, i + 1, "%.12g".format(java.util.Locale.ROOT, l).replace('.', ',')), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(if (v.simetrico) R.string.ei_simetrico else R.string.ei_no_simetrico), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
-        }
-    }
-    s.grafica?.let { g ->
-        SeccionResultado(stringResource(R.string.ei_grafica)) {
-            Text(stringResource(R.string.ei_guardar_ayuda), style = MaterialTheme.typography.bodySmall)
-            LinePlot(g, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ei_grafica)), Modifier.testTag("ei_grafica"))
-        }
-    }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ei", guardar = guardar, informe = DatosInforme(R.string.mod_ec_integral, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(s.grafica?.let { R.string.ei_grafica to it })))
+        })
 }

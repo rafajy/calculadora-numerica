@@ -40,13 +40,13 @@ class FinanzasUiTest {
     @Test
     fun laHipotecaDelPlanYGuardarElCuadro() {
         abrir()
-        regla.onNodeWithTag("fi_ejemplo").performClick()
-        regla.onNodeWithTag("fi_calcular").performScrollTo().performClick()
+        regla.enFormulario("fi_ejemplo").performClick()
+        regla.enFormulario("fi_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("fi_cuota") }
         assertTrue(texto("fi_cuota"), "421,60 €" in texto("fi_cuota"))
         assertTrue(texto("fi_tae"), "3,041596 %" in texto("fi_tae"))
         assertTrue(existe("fi_grafica"))
-        regla.onNodeWithTag("fi_guardar").performScrollTo().performClick()
+        regla.enFormulario("fi_guardar").performScrollTo().performClick()
         regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("hipoteca")
         regla.onNodeWithTag("boton_guardar_confirmar").performClick()
         val sesion = ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion
@@ -57,9 +57,9 @@ class FinanzasUiTest {
     @Test
     fun lasDosTirDeLosFlujosDelPlan() {
         abrir()
-        regla.onNodeWithTag("fi_op_van_tir").performClick()
-        regla.onNodeWithTag("fi_flujos").performScrollTo().performTextReplacement("-100; 230; -132")
-        regla.onNodeWithTag("fi_calcular").performScrollTo().performClick()
+        regla.enFormulario("fi_op_van_tir").performClick()
+        regla.enFormulario("fi_flujos").performScrollTo().performTextReplacement("-100; 230; -132")
+        regla.enFormulario("fi_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("fi_tir_1") }
         assertTrue(texto("fi_tir_0"), "10 %" in texto("fi_tir_0"))
         assertTrue(texto("fi_tir_1"), "20 %" in texto("fi_tir_1"))

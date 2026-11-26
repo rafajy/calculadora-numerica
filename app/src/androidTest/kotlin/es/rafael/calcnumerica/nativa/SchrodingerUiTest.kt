@@ -35,14 +35,14 @@ class SchrodingerUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_schrodinger").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_schrodinger").assertIsDisplayed()
-        regla.onNodeWithTag("sch_calcular").performScrollTo().performClick()
+        regla.enFormulario("sch_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("esp_tabla") || existe("sch_error_entrada") }
         regla.onNodeWithTag("esp_fila_2").performScrollTo()
         // E₀ = 0,5 y E₁ = 1,5 con un error de malla de ~1e-5 (N = 800 en [−8, 8]): 0,49999… o 0,50000…
         fun hay(t: String) = regla.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty()
         assertTrue(hay("0,4999") || hay("0,5000"))
         assertTrue(hay("1,499") || hay("1,500"))
-        regla.onNodeWithTag("sch_ver_densidad").performScrollTo().performClick()
-        regla.onNodeWithTag("sch_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("sch_ver_densidad").performScrollTo().performClick()
+        regla.enFormulario("sch_grafica").performScrollTo().assertIsDisplayed()
     }
 }

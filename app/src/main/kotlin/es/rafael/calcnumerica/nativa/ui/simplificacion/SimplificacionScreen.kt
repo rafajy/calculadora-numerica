@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.simplificacion
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -85,11 +90,13 @@ fun SimplificacionContenido(
             alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_simplificacion"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_simplificacion), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_simplificacion), etiquetaPantalla = "pantalla_simplificacion", prefijo = "sp", textoCalcular = stringResource(R.string.sp_simplificar),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.expresion), claveResultado = (estado.salida as? SalidaSimplificacion.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null,
+        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "sp_ejemplo") { onEjemplo() }),
+        formulario = {
             Text(stringResource(R.string.sp_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("sp_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
             campo(CampoSimplificacion.EXPRESION, R.string.sp_expresion, e.expresion, R.string.sp_expresion_ayuda, lineas = 2) { onEntrada(e.copy(expresion = it)) }
@@ -108,17 +115,12 @@ fun SimplificacionContenido(
                 }
             }
             EnlaceFicha(MetodoId.SIMB_SIMPLIFICAR)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("sp_calcular")) { Text(stringResource(R.string.sp_simplificar), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("sp_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("sp_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("sp_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaSimplificacion.Terminada)?.let { Resultados(it, guardar, onGuardarFuncion) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -169,8 +171,7 @@ private fun Resultados(s: SalidaSimplificacion.Terminada, guardar: AccionGuardar
         }
     }
     val e = s.entrada
-    ResultadoCard(
+    ResultadoModulo(
         s.resultado, s.duracionMs, sufijo = "_sp", guardar = guardar,
-        informe = DatosInforme(R.string.mod_simplificacion, listOf(R.string.sp_campo_expresion to e.expresion, R.string.sp_campo_positivas to e.positivas, R.string.sp_campo_no_nulas to e.noNulas), emptyList()),
-    )
+        informe = DatosInforme(R.string.mod_simplificacion, listOf(R.string.sp_campo_expresion to e.expresion, R.string.sp_campo_positivas to e.positivas, R.string.sp_campo_no_nulas to e.noNulas), emptyList()))
 }

@@ -453,6 +453,11 @@ class OptimizacionViewModel(private val sesion: SesionCalculo = SesionCalculo(),
 
     fun cambiar(entrada: EntradaOptimizacion) = _estado.update { it.copy(entrada = entrada) }
 
+    /** Fase 29B: el método elegido en la búsqueda (una sola vez, al abrir el módulo). */
+    fun recibirMetodo() {
+        sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.OPTIMIZACION)?.let { m -> cambiar(_estado.value.entrada.copy(operacion = m)) }
+    }
+
     fun cargarEjemplo(e: EjemploOptimizacion) = _estado.update { it.copy(entrada = e.entrada, salida = SalidaOptimizacion.Nada) }
 
     fun cancelar() = ejecutor.cancelar()

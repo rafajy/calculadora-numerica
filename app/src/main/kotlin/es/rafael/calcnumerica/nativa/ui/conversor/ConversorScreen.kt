@@ -42,7 +42,7 @@ import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ui.aTexto
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
-import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
 import es.rafael.calcnumerica.nativa.ui.raices.Motivo
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
@@ -111,7 +111,7 @@ fun ConversorContenido(
                         )
                     }
                 }
-                ResultadoCard(r, s.duracionMs, sufijo = "_cv", guardar = guardar, informe = DatosInforme(R.string.mod_conversor, listOf(R.string.inf_valor to "${s.valor.aTexto()} ${s.de.simbolo}", R.string.inf_unidad_destino to s.a.simbolo)))
+                ResultadoModulo(r, s.duracionMs, sufijo = "_cv", guardar = guardar, informe = DatosInforme(R.string.mod_conversor, listOf(R.string.inf_valor to "${s.valor.aTexto()} ${s.de.simbolo}", R.string.inf_unidad_destino to s.a.simbolo)))
                 if (s.todas.isNotEmpty()) {
                     Text(stringResource(R.string.cv_todas), style = MaterialTheme.typography.titleSmall)
                     for (f in s.todas) {

@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.programas
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -91,11 +96,13 @@ fun ProgramasContenido(
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaProgramas.ErrorEntrada
-    Scaffold(
-        modifier = modifier.testTag("pantalla_programas"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_programas), onVolver = onVolver, onCalcular = acciones.ejecutar, calculando = estado.enCurso, usaAngulos = true) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_programas), etiquetaPantalla = "pantalla_programas", prefijo = "pg", textoCalcular = stringResource(R.string.pg_calcular),
+        onVolver = onVolver, onCalcular = acciones.ejecutar, calculando = estado.enCurso, onCancelar = acciones.cancelar,
+        resumen = resumenDe(e.fuente.lineSequence().firstOrNull(), e.argumentos), claveResultado = (estado.salida as? SalidaProgramas.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = true,
+        ejemplos = EjemploProgramas.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "pg_ej_${ej.name.lowercase()}") { acciones.ejemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.pg_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("pg_ayuda"))
             if (guardados.isNotEmpty()) {
                 TituloParte(ParteFormulario.PROBLEMA)
@@ -127,17 +134,12 @@ fun ProgramasContenido(
                 alCambiar = { acciones.cambiar(e.copy(argumentos = it)) },
             )
             FilterChip(selected = e.pasoAPaso, onClick = { acciones.cambiar(e.copy(pasoAPaso = !e.pasoAPaso)) }, label = { Text(stringResource(R.string.pg_paso_a_paso), fontSize = 12.sp) }, modifier = Modifier.testTag("pg_paso_a_paso"))
-            Button(onClick = acciones.ejecutar, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("pg_calcular")) { Text(stringResource(R.string.pg_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("pg_progreso"))
-                OutlinedButton(onClick = acciones.cancelar, modifier = Modifier.fillMaxWidth().testTag("pg_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploProgramas.entries.size) {
-                for (ej in EjemploProgramas.entries) AssistChip(onClick = { acciones.ejemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("pg_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaProgramas.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -154,21 +156,22 @@ private fun textoDelError(e: SalidaProgramas.ErrorEntrada): String {
 @Composable
 private fun Resultados(s: SalidaProgramas.Terminada, guardar: AccionGuardar?) {
     val ej = (s.resultado as? Resultado.Exito)?.valor as? EjecucionPrograma
-    if (ej != null) {
-        SeccionResultado(stringResource(R.string.pg_seccion_resultado)) {
-            Text(stringResource(R.string.pg_devuelve, ej.valor.comoTextoResumido()), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("pg_valor"))
-            Text(stringResource(R.string.pg_pasos, ej.pasos), style = MaterialTheme.typography.bodySmall)
-        }
-        if (ej.traza.isNotEmpty()) SeccionResultado(stringResource(R.string.pg_seccion_traza)) {
-            Column(Modifier.horizontalScroll(rememberScrollState()).testTag("pg_traza")) {
-                Text(stringResource(R.string.pg_traza_cabecera), style = EstiloNumerico.copy(fontSize = 12.sp))
-                for (p in ej.traza.take(300)) {
-                    val vars = p.variables.entries.joinToString("  ") { (k, v) -> "$k = ${v.comoTextoResumido(8)}" }
-                    Text(stringResource(R.string.pg_traza_fila, p.linea, p.texto, vars), style = EstiloNumerico.copy(fontSize = 12.sp), maxLines = 1)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_pg", guardar = guardar, informe = DatosInforme(R.string.mod_programas, s.entrada?.paraInforme(textosRecursos()).orEmpty(), emptyList()), explicacion = {
+            if (ej != null) {
+                SeccionResultado(stringResource(R.string.pg_seccion_resultado)) {
+                    Text(stringResource(R.string.pg_devuelve, ej.valor.comoTextoResumido()), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("pg_valor"))
+                    Text(stringResource(R.string.pg_pasos, ej.pasos), style = MaterialTheme.typography.bodySmall)
                 }
-                if (ej.traza.size > 300) Text(stringResource(R.string.pg_traza_mas, ej.traza.size - 300), style = MaterialTheme.typography.bodySmall)
+                if (ej.traza.isNotEmpty()) SeccionResultado(stringResource(R.string.pg_seccion_traza)) {
+                    Column(Modifier.horizontalScroll(rememberScrollState()).testTag("pg_traza")) {
+                        Text(stringResource(R.string.pg_traza_cabecera), style = EstiloNumerico.copy(fontSize = 12.sp))
+                        for (p in ej.traza.take(300)) {
+                            val vars = p.variables.entries.joinToString("  ") { (k, v) -> "$k = ${v.comoTextoResumido(8)}" }
+                            Text(stringResource(R.string.pg_traza_fila, p.linea, p.texto, vars), style = EstiloNumerico.copy(fontSize = 12.sp), maxLines = 1)
+                        }
+                        if (ej.traza.size > 300) Text(stringResource(R.string.pg_traza_mas, ej.traza.size - 300), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
-        }
-    }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_pg", guardar = guardar, informe = DatosInforme(R.string.mod_programas, s.entrada?.paraInforme(textosRecursos()).orEmpty(), emptyList()))
+        })
 }

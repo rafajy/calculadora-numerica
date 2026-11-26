@@ -125,7 +125,7 @@ class ImportarMatrizUiTest {
             regla.waitForIdle()
             val donde = "${w}x$h"
             val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
-            regla.onNodeWithTag("mt_a_solo_lectura").assertTextContains("Big", substring = true).assertTextContains("200×200", substring = true)
+            regla.enFormulario("mt_a_solo_lectura").assertTextContains("Big", substring = true).assertTextContains("200×200", substring = true)
             assertTrue("sin contadores en modo lectura", !existe("mt_a_filas_mas"))
             for (tag in listOf("mt_a_lectura", "mt_a_generar", "mt_a_cargar", "mt_a_guardar", "mt_a_importar", "mt_a_exportar")) {
                 regla.onNodeWithTag(tag).performScrollTo()
@@ -137,9 +137,9 @@ class ImportarMatrizUiTest {
             val botones = listOf("mt_a_generar", "mt_a_cargar", "mt_a_guardar", "mt_a_importar", "mt_a_exportar").map { regla.onNodeWithTag(it).getUnclippedBoundsInRoot() }
             for (i in botones.indices) for (j in i + 1 until botones.size) assertTrue("los botones $i y $j se pisan en $donde", !cruza(botones[i], botones[j]))
             // la última fila se alcanza desplazando la lista
-            regla.onNodeWithTag("mt_a_lectura").performScrollToIndex(199)
+            regla.enFormulario("mt_a_lectura").performScrollToIndex(199)
             assertTrue(existe("mt_a_lectura_fila_199"))
-            regla.onNodeWithTag("mt_a_lectura").performScrollToIndex(0)
+            regla.enFormulario("mt_a_lectura").performScrollToIndex(0)
         }
     }
 
@@ -171,8 +171,8 @@ class ImportarMatrizUiTest {
             regla.waitForIdle()
             val donde = "${w}x$h"
             val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
-            regla.onNodeWithTag("dp_archivo_resumen").assertTextContains("900×900", substring = true)
-            regla.onNodeWithTag("dp_archivo_simetria").assertTextContains("simétrica", substring = true)
+            regla.enFormulario("dp_archivo_resumen").assertTextContains("900×900", substring = true)
+            regla.enFormulario("dp_archivo_simetria").assertTextContains("simétrica", substring = true)
             for (tag in listOf("dp_archivo_nombre", "dp_archivo_resumen", "dp_archivo_simetria", "dp_archivo_elegir", "dp_exportar_mtx", "dp_aviso_archivo", "dp_calcular")) {
                 regla.onNodeWithTag(tag).performScrollTo()
                 val b = regla.onNodeWithTag(tag).getUnclippedBoundsInRoot()

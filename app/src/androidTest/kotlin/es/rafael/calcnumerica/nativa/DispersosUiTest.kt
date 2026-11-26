@@ -34,12 +34,12 @@ class DispersosUiTest {
     }
 
     private fun elegir(m: MetodoId) {
-        regla.onNodeWithTag("dp_operacion").performScrollTo().performClick()
-        regla.onNodeWithTag("dp_op_${m.name.lowercase()}").performScrollTo().performClick()
+        regla.enFormulario("dp_operacion").performScrollTo().performClick()
+        regla.enFormulario("dp_op_${m.name.lowercase()}").performScrollTo().performClick()
     }
 
     private fun resolver(listo: String = "tarjeta_resultado_dp") {
-        regla.onNodeWithTag("dp_calcular").performScrollTo().performClick()
+        regla.enFormulario("dp_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe(listo) || existe("dp_error_entrada") }
     }
 
@@ -67,10 +67,10 @@ class DispersosUiTest {
         regla.abrirOpciones()
         assertTrue("GMRES sí", existe("dp_reinicio"))
         elegir(MetodoId.SPARSE_PCG)
-        regla.onNodeWithTag("dp_prec_ilu0").performScrollTo().performClick()
+        regla.enFormulario("dp_prec_ilu0").performScrollTo().performClick()
         resolver("texto_error_dp")
         regla.onNodeWithTag("texto_error_dp", useUnmergedTree = true).performScrollTo().assertTextContains("simétrico", substring = true)
-        regla.onNodeWithTag("dp_prec_ic0").performScrollTo().performClick()
+        regla.enFormulario("dp_prec_ic0").performScrollTo().performClick()
         resolver()
         assertTrue(!existe("texto_error_dp"))
         elegir(MetodoId.SPARSE_COMPARAR_PREC)
@@ -80,27 +80,27 @@ class DispersosUiTest {
     @Test
     fun laTridiagonalYLaListaCooSeResuelvenYUnaLineaMalEscritaSeSenala() {
         abrir()
-        regla.onNodeWithTag("dp_entrada_tridiagonal").performScrollTo().performClick()
-        regla.onNodeWithTag("dp_n").performScrollTo().performTextReplacement("200")
+        regla.enFormulario("dp_entrada_tridiagonal").performScrollTo().performClick()
+        regla.enFormulario("dp_n").performScrollTo().performTextReplacement("200")
         resolver()
         assertTrue(textoDe("dp_info").contains("200×200"))
-        regla.onNodeWithTag("dp_entrada_coo").performScrollTo().performClick()
+        regla.enFormulario("dp_entrada_coo").performScrollTo().performClick()
         resolver()
         assertTrue(textoDe("dp_info").contains("3×3"))
-        regla.onNodeWithTag("dp_coo").performScrollTo().performTextReplacement("1 1 4, 2 2")
-        regla.onNodeWithTag("dp_calcular").performScrollTo().performClick()
+        regla.enFormulario("dp_coo").performScrollTo().performTextReplacement("1 1 4, 2 2")
+        regla.enFormulario("dp_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("dp_error_entrada") }
-        regla.onNodeWithTag("dp_error_entrada").performScrollTo().assertTextContains("Línea 1", substring = true)
+        regla.enFormulario("dp_error_entrada").performScrollTo().assertTextContains("Línea 1", substring = true)
     }
 
     @Test
     fun laComparacionDeMetodosYDePrecondicionadoresMuestraSusFilas() {
         abrir()
-        regla.onNodeWithTag("dp_tamano").performScrollTo().performTextReplacement("15")
+        regla.enFormulario("dp_tamano").performScrollTo().performTextReplacement("15")
         elegir(MetodoId.SPARSE_COMPARAR)
         regla.opcion("dp_reinicio").performScrollTo().performTextReplacement("225")
         resolver("dp_tabla")
-        regla.onNodeWithTag("dp_tabla").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("dp_tabla").performScrollTo().assertIsDisplayed()
         assertTrue((1..4).all { existe("dp_fila_$it") })
         elegir(MetodoId.SPARSE_COMPARAR_PREC)
         resolver("dp_tabla")
@@ -110,8 +110,8 @@ class DispersosUiTest {
     @Test
     fun unaMatrizEnormeSeRechazaPorLaMemoriaSinCaerse() {
         abrir()
-        regla.onNodeWithTag("dp_entrada_tridiagonal").performScrollTo().performClick()
-        regla.onNodeWithTag("dp_n").performScrollTo().performTextReplacement("2000000")
+        regla.enFormulario("dp_entrada_tridiagonal").performScrollTo().performClick()
+        regla.enFormulario("dp_n").performScrollTo().performTextReplacement("2000000")
         resolver("texto_error_dp")
         regla.onNodeWithTag("texto_error_dp", useUnmergedTree = true).performScrollTo().assertTextContains("celdas", substring = true)
     }

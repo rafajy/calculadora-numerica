@@ -48,9 +48,9 @@ class FormulariosAmablesTest {
     fun raicesSeOrdenaEnProblemaMetodoYOpcionesPlegadas() {
         abrir("modulo_raices", "pantalla_raices")
         val problema = regla.onNodeWithTag("parte_problema").performScrollTo().getBoundsInRoot().top
-        val funcion = regla.onNodeWithTag("rz_funcion").performScrollTo().getBoundsInRoot().top
+        val funcion = regla.enFormulario("rz_funcion").performScrollTo().getBoundsInRoot().top
         val metodo = regla.onNodeWithTag("parte_metodo").performScrollTo().getBoundsInRoot().top
-        val selector = regla.onNodeWithTag("rz_metodo").performScrollTo().getBoundsInRoot().top
+        val selector = regla.enFormulario("rz_metodo").performScrollTo().getBoundsInRoot().top
         val opciones = regla.onNodeWithTag(ETIQUETA_OPCIONES).performScrollTo().getBoundsInRoot().top
         assertTrue("orden Problema < función < Método < selector", problema < funcion && funcion < metodo && metodo < selector)
         assertTrue("las opciones van después del método", selector < opciones)
@@ -58,28 +58,28 @@ class FormulariosAmablesTest {
         assertFalse(existe("rz_tol_abs"))
         regla.onNodeWithTag("opciones_resumen", useUnmergedTree = true).assertTextContains("Tolerancia absoluta", substring = true)
         regla.onNodeWithTag(ETIQUETA_OPCIONES).performClick()
-        regla.onNodeWithTag("rz_tol_abs").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("rz_max_iter").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("rz_tol_abs").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("rz_max_iter").performScrollTo().assertIsDisplayed()
         assertFalse("abiertas ya no repiten el resumen", existe("opciones_resumen"))
     }
 
     @Test
     fun unErrorEnUnaOpcionPlegadaLaDespliegaParaVerlo() {
         abrir("modulo_raices", "pantalla_raices")
-        regla.onNodeWithTag("rz_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("rz_ejemplo")
         regla.opcion("rz_tol_rel").performTextReplacement("abc")
         regla.onNodeWithTag(ETIQUETA_OPCIONES).performScrollTo().performClick() // se pliega
         assertFalse(existe("rz_tol_rel"))
         regla.onNodeWithTag("cabecera_calcular").performClick()
         regla.waitUntil(10_000) { existe("rz_error_entrada") }
-        regla.onNodeWithTag("rz_tol_rel").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("rz_error_entrada").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("rz_tol_rel").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("rz_error_entrada").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun calcularDesdeLaCabeceraBajaSoloHastaElResultado() {
         abrir("modulo_raices", "pantalla_raices")
-        regla.onNodeWithTag("rz_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("rz_ejemplo")
         regla.onNodeWithTag(ETIQUETA_OPCIONES).performScrollTo().performClick() // con las opciones abiertas el resultado queda aún más abajo
         regla.onNodeWithTag("parte_problema").performScrollTo() // arriba del todo
         regla.onNodeWithTag("cabecera_calcular").assertIsDisplayed().performClick()
@@ -93,39 +93,39 @@ class FormulariosAmablesTest {
     @Test
     fun unCampoQueElMetodoNoUsaEsUnaLineaCompactaConSuMotivo() {
         abrir("modulo_raices", "pantalla_raices")
-        regla.onNodeWithTag("rz_metodo").performScrollTo().performClick()
-        regla.onNodeWithTag("rz_metodo_${MetodoId.BISECCION.name.lowercase()}").performClick()
-        val x0 = regla.onNodeWithTag("rz_x0").performScrollTo()
+        regla.enFormulario("rz_metodo").performScrollTo().performClick()
+        regla.enFormulario("rz_metodo_${MetodoId.BISECCION.name.lowercase()}").performClick()
+        val x0 = regla.enFormulario("rz_x0").performScrollTo()
         x0.assertIsNotEnabled().assert(hasSetTextAction().not())
         val alto = x0.getBoundsInRoot().let { it.bottom - it.top }
         assertTrue("una línea de texto, no un cuadro de 56 dp ($alto)", alto < 32.dp)
-        regla.onNodeWithTag("rz_x0_motivo").assertIsDisplayed()
-        regla.onNodeWithTag("rz_a").performScrollTo().assertIsEnabled().assert(hasSetTextAction())
+        regla.enFormulario("rz_x0_motivo").assertIsDisplayed()
+        regla.enFormulario("rz_a").performScrollTo().assertIsEnabled().assert(hasSetTextAction())
     }
 
     @Test
     fun integralesSeparaLaReglaSimpleDeLaCompuesta() {
         abrir("modulo_integrales", "pantalla_integrales")
         // el menú agrupa los métodos
-        regla.onNodeWithTag("ig_metodo").performScrollTo().performClick()
+        regla.enFormulario("ig_metodo").performScrollTo().performClick()
         for (g in listOf("reglas", "adaptativos", "especiales")) assertTrue(g, existe("ig_grupo_$g"))
-        regla.onNodeWithTag("ig_metodo_${MetodoId.INTEG_TRAPECIO.name.lowercase()}").performScrollTo().performClick()
-        regla.onNodeWithTag("ig_funcion").performTextReplacement("x^2")
-        regla.onNodeWithTag("ig_a").performTextReplacement("0")
-        regla.onNodeWithTag("ig_b").performTextReplacement("2")
+        regla.enFormulario("ig_metodo_${MetodoId.INTEG_TRAPECIO.name.lowercase()}").performScrollTo().performClick()
+        regla.enFormulario("ig_funcion").performTextReplacement("x^2")
+        regla.enFormulario("ig_a").performTextReplacement("0")
+        regla.enFormulario("ig_b").performTextReplacement("2")
         // compuesta: n sí
-        regla.onNodeWithTag("ig_regla_compuesta").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("ig_n").performScrollTo().assertIsEnabled()
+        regla.enFormulario("ig_regla_compuesta").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ig_n").performScrollTo().assertIsEnabled()
         // simple: n no, y el trapecio de un panel da (2 − 0)·(0 + 4)/2 = 4
-        regla.onNodeWithTag("ig_regla_simple").performScrollTo().performClick()
-        regla.onNodeWithTag("ig_n").performScrollTo().assertIsNotEnabled()
-        regla.onNodeWithTag("ig_n_motivo").assertTextContains("simple", substring = true)
+        regla.enFormulario("ig_regla_simple").performScrollTo().performClick()
+        regla.enFormulario("ig_n").performScrollTo().assertIsNotEnabled()
+        regla.enFormulario("ig_n_motivo").assertTextContains("simple", substring = true)
         regla.onNodeWithTag("cabecera_calcular").performClick()
         regla.waitUntil(30_000) { existe("tarjeta_resultado_ig") }
         regla.onNodeWithTag("texto_valor_ig").performScrollTo().assertTextEquals("4")
         // un método que no es una regla no ofrece la elección
-        regla.onNodeWithTag("ig_metodo").performScrollTo().performClick()
-        regla.onNodeWithTag("ig_metodo_${MetodoId.INTEG_ROMBERG.name.lowercase()}").performScrollTo().performClick()
+        regla.enFormulario("ig_metodo").performScrollTo().performClick()
+        regla.enFormulario("ig_metodo_${MetodoId.INTEG_ROMBERG.name.lowercase()}").performScrollTo().performClick()
         assertFalse(existe("ig_regla_simple"))
     }
 
@@ -142,11 +142,12 @@ class FormulariosAmablesTest {
         regla.onNodeWithTag("aviso_grados_radianes").performClick()
         regla.waitUntil(5_000) { !existe("aviso_grados") }
         assertTrue(sesion.proyectoActivo.value.modoAngulo == es.rafael.calcnumerica.core.expr.ModoAngulo.RADIANES)
-        regla.onNodeWithTag("sr_op_limite").performScrollTo().performClick()
-        regla.onNodeWithTag("sr_ejemplo").performScrollTo().performClick()
+        regla.enFormulario("sr_op_limite").performScrollTo().performClick()
+        regla.enFormulario("sr_ejemplo").performScrollTo().performClick()
         regla.onNodeWithTag("cabecera_calcular").performClick()
         regla.waitUntil(30_000) { existe("tarjeta_resultado_sr") }
-        regla.onNodeWithTag("texto_valor_sr").performScrollTo().assertTextEquals("límite\n1")
+        // fase 29C: el nombre de la salida va aparte de la cifra principal
+        regla.onNodeWithTag("texto_valor_sr").performScrollTo().assertTextEquals("1")
         // donde no hay ángulos (Estadística) no se avisa
         kotlinx.coroutines.runBlocking { sesion.cambiarModoAngulo(es.rafael.calcnumerica.core.expr.ModoAngulo.GRADOS) }
         abrir("modulo_estadistica", "pantalla_estadistica")

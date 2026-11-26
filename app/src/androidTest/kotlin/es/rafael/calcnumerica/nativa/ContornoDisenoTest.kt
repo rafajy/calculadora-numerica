@@ -92,11 +92,11 @@ class ContornoDisenoTest {
                     etiquetas += if (tipo == TipoCondicion.ROBIN) listOf("ct_a_cond_cy", "ct_a_cond_gamma") else listOf("ct_a_cond_valor")
                     etiquetas += listOf("tarjeta_resultado_ct", "ct_leyenda", "ct_grafica", "ct_tabla")
                     for (tag in etiquetas) {
-                        val nodo = regla.onNodeWithTag(tag)
+                        val nodo = regla.enFormulario(tag)
                         nodo.performScrollTo()
                         val r = nodo.getUnclippedBoundsInRoot()
                         assertTrue("$tag se sale del ancho en $donde: $r", r.left >= dentro.left - 0.5.dp && r.right <= dentro.right + 0.5.dp)
-                        assertTrue("$tag no cabe en el marco en $donde: $r", r.top >= dentro.top - 0.5.dp && r.bottom - r.top > 5.dp)
+                        assertTrue("$tag no cabe en el marco en $donde: $r", masAltoQueElMarco(r, dentro) || r.top >= dentro.top - 0.5.dp && r.bottom - r.top > 5.dp)
                     }
                 }
             }

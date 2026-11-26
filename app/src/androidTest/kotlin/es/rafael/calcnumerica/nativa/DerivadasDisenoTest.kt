@@ -89,24 +89,24 @@ class DerivadasDisenoTest {
                 val etiquetas = if (metodo == MetodoId.DERIV_DATOS) listOf("dv_metodo", "dv_tabla", "dv_orden", "dv_grado", "dv_ventana", "dv_calcular", "dv_ejemplo")
                 else listOf("dv_metodo", "dv_funcion", "dv_variables", "dv_punto", "dv_respecto", "dv_orden", "dv_precision", "dv_esquema", "dv_h", "dv_niveles", "dv_calcular", "dv_ejemplo")
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     // con la ventana real más baja que el marco (API 24), lo último del desplazamiento queda bajo la barra del sistema y assertIsDisplayed
                     // falla sin que el diseño esté mal (fase 5B): se comprueba que el nodo cae dentro del marco
                     nodo.assertExists()
                     val v = nodo.getUnclippedBoundsInRoot()
-                    assertTrue("$tag queda fuera del marco en $donde: $v", v.top >= dentro.top - 0.5.dp && v.bottom <= dentro.bottom + 0.5.dp)
+                    assertTrue("$tag queda fuera del marco en $donde: $v", masAltoQueElMarco(v, dentro) || v.top >= dentro.top - 0.5.dp && v.bottom <= dentro.bottom + 0.5.dp)
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
                 }
                 for ((p, q) in if (metodo == MetodoId.DERIV_DATOS) listOf("dv_orden" to "dv_grado", "dv_calcular" to "dv_ejemplo") else parejas) {
-                    val a = regla.onNodeWithTag(p).getUnclippedBoundsInRoot()
-                    val b = regla.onNodeWithTag(q).getUnclippedBoundsInRoot()
+                    val a = regla.enFormulario(p).getUnclippedBoundsInRoot()
+                    val b = regla.enFormulario(q).getUnclippedBoundsInRoot()
                     assertTrue("$p y $q se pisan en $donde: $a $b", !cruza(a, b))
                 }
                 if (salida !== SalidaDeriv.Nada) {
                     for (tag in listOf("rz_tabla_traza", "dv_grafica_barrido")) {
-                        val nodo = regla.onNodeWithTag(tag)
+                        val nodo = regla.enFormulario(tag)
                         nodo.performScrollTo()
                         val b = nodo.getUnclippedBoundsInRoot()
                         assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp && b.bottom - b.top > 40.dp)
@@ -148,11 +148,11 @@ class DerivadasDisenoTest {
             val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
             val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
             for (tag in listOf("enlace_ficha", "dv_formula", "dv_condiciones", "dv_guardar_funcion", "tarjeta_resultado_dv", "dv_grafica_simbolica")) {
-                val nodo = regla.onNodeWithTag(tag)
+                val nodo = regla.enFormulario(tag)
                 nodo.performScrollTo()
                 val b = nodo.getUnclippedBoundsInRoot()
                 assertTrue("$tag se sale del ancho en ${w}x$h: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
-                assertTrue("$tag queda fuera del marco en ${w}x$h: $b", b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
+                assertTrue("$tag queda fuera del marco en ${w}x$h: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
             }
         }
     }

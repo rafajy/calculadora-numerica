@@ -34,12 +34,12 @@ class SistemasUiTest {
     }
 
     private fun elegir(m: MetodoId) {
-        regla.onNodeWithTag("mt_operacion").performScrollTo().performClick()
-        regla.onNodeWithTag("mt_op_${m.name.lowercase()}").performScrollTo().performClick()
+        regla.enFormulario("mt_operacion").performScrollTo().performClick()
+        regla.enFormulario("mt_op_${m.name.lowercase()}").performScrollTo().performClick()
     }
 
     private fun calcular(listo: String = "tarjeta_resultado_mt") {
-        regla.onNodeWithTag("mt_calcular").performScrollTo().performClick()
+        regla.enFormulario("mt_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe(listo) || existe("mt_error_entrada") }
     }
 
@@ -50,11 +50,11 @@ class SistemasUiTest {
 
     /** Deja A = [[4,1],[1,3]] y b = [1,2] (diagonal dominante, x = (1/11, 7/11)). */
     private fun sistemaDominante() {
-        regla.onNodeWithTag("mt_a_filas_menos").performScrollTo().performClick()
-        regla.onNodeWithTag("mt_a_columnas_menos").performScrollTo().performClick()
+        regla.enFormulario("mt_a_filas_menos").performScrollTo().performClick()
+        regla.enFormulario("mt_a_columnas_menos").performScrollTo().performClick()
         for ((celda, v) in listOf("0_0" to "4", "0_1" to "1", "1_0" to "1", "1_1" to "3")) regla.onNodeWithTag("mt_a_celda_$celda").performScrollTo().performTextReplacement(v)
-        regla.onNodeWithTag("mt_b_celda_0_0").performScrollTo().performTextReplacement("1")
-        regla.onNodeWithTag("mt_b_celda_1_0").performScrollTo().performTextReplacement("2")
+        regla.enFormulario("mt_b_celda_0_0").performScrollTo().performTextReplacement("1")
+        regla.enFormulario("mt_b_celda_1_0").performScrollTo().performTextReplacement("2")
     }
 
     @Test
@@ -95,18 +95,18 @@ class SistemasUiTest {
         calcular()
         assertTrue(textoDe("texto_valor_mt").contains("0,0909"))
         elegir(MetodoId.SISTEMAS_SOR)
-        regla.onNodeWithTag("mt_omega").performScrollTo().performTextReplacement("2.5")
-        regla.onNodeWithTag("mt_calcular").performScrollTo().performClick()
+        regla.enFormulario("mt_omega").performScrollTo().performTextReplacement("2.5")
+        regla.enFormulario("mt_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("texto_error_mt") }
         regla.onNodeWithTag("texto_error_mt", useUnmergedTree = true).performScrollTo().assertTextContains("entre 0 y 2", substring = true)
-        regla.onNodeWithTag("mt_omega").performScrollTo().performTextReplacement("1.1")
+        regla.enFormulario("mt_omega").performScrollTo().performTextReplacement("1.1")
         calcular()
         assertTrue(textoDe("texto_valor_mt").contains("0,0909"))
         // un campo mal escrito se señala por su nombre
         regla.opcion("mt_tolerancia").performScrollTo().performTextReplacement("abc")
-        regla.onNodeWithTag("mt_calcular").performScrollTo().performClick()
+        regla.enFormulario("mt_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("mt_error_entrada") }
-        regla.onNodeWithTag("mt_error_entrada").performScrollTo().assertTextContains("Tolerancia", substring = true)
+        regla.enFormulario("mt_error_entrada").performScrollTo().assertTextContains("Tolerancia", substring = true)
     }
 
     @Test
@@ -129,7 +129,7 @@ class SistemasUiTest {
     fun laSolucionCalculadaSePasaAXYElDiagnosticoLaDaPorBuenaYUnaMalaNo() {
         abrir()
         calcular()
-        regla.onNodeWithTag("mt_usar_como_x_0").performScrollTo().performClick()
+        regla.enFormulario("mt_usar_como_x_0").performScrollTo().performClick()
         elegir(MetodoId.SISTEMAS_DIAGNOSTICO)
         assertTrue("el diagnóstico pide b y x", existe("mt_b_editor") && existe("mt_c_editor") && !existe("mt_tolerancia"))
         calcular()
@@ -137,7 +137,7 @@ class SistemasUiTest {
         // la comprobación posterior dice que x resuelve el sistema a precisión de máquina
         assertTrue("sin x malo no hay fallo: ${existe("texto_error_mt")}", !existe("texto_error_mt"))
         // con una x equivocada el error hacia atrás ya no es de máquina
-        regla.onNodeWithTag("mt_c_celda_0_0").performScrollTo().performTextReplacement("5")
+        regla.enFormulario("mt_c_celda_0_0").performScrollTo().performTextReplacement("5")
         calcular()
         regla.waitUntil(30_000) { existe("tarjeta_resultado_mt") }
         regla.onNodeWithTag("tarjeta_resultado_mt").performScrollTo().assertIsDisplayed()

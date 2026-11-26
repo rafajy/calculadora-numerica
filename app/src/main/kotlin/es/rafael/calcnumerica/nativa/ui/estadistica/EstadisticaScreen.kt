@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.estadistica
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -67,6 +72,7 @@ import kotlinx.coroutines.withContext
 fun EstadisticaScreen(onVolver: () -> Unit, viewModel: EstadisticaViewModel = viewModelConSesion { EstadisticaViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.ESTADISTICA, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     val resolver = LocalContext.current.contentResolver
     val ambito = rememberCoroutineScope()
     var csvLeido by remember { mutableStateOf<String?>(null) }
@@ -206,14 +212,13 @@ fun EstadisticaContenido(
             alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_estadistica"),
-        topBar = { CabeceraModulo(stringResource(R.string.st_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    PantallaModulo(
+        titulo = stringResource(R.string.st_titulo), etiquetaPantalla = "pantalla_estadistica", prefijo = "st", textoCalcular = stringResource(R.string.cabecera_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.datos.take(60), e.datos2.take(40), e.x, e.p), claveResultado = (estado.salida as? SalidaEstad.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "st_ejemplo") { onEjemplo() }),
+        formulario = {
             // fase 21J: dos pestañas, una variable o varias (una tabla)
             // la pestaña de varias variables es del nivel Intermedio (si ya está abierta, se sigue viendo)
             if (LocalNivel.current >= Nivel.INTERMEDIO || e.operacion.varias) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("st_pestanas")) {
@@ -292,17 +297,12 @@ fun EstadisticaContenido(
             }
             Text(stringResource(e.operacion.ayudaRes()).conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("st_ayuda"))
             EnlaceFicha(e.operacion.metodo)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("st_calcular")) { Text(stringResource(R.string.cabecera_calcular), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("st_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("st_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("st_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaEstad.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -333,28 +333,24 @@ private fun Resultados(s: SalidaEstad.Terminada, guardar: AccionGuardar?) {
             }
         }
     }.orEmpty()
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_st", guardar = guardar, informe = DatosInforme(R.string.mod_estadistica, entradas, s.graficos.map { it.titulo to it.escena }))
-    // la lectura de un contraste al 5 %, en palabras (sin ocultar que es una convención)
-    ((s.resultado as? Resultado.Exito<*>)?.valor as? Contraste)?.let { c ->
-        Text(
-            stringResource(if (c.p < 0.05) R.string.st_conclusion_rechaza else R.string.st_conclusion_no_rechaza, c.p.aTexto()),
-            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_conclusion"),
-        )
-    }
-    ((s.resultado as? Resultado.Exito<*>)?.valor as? ContrasteRangos)?.let { c ->
-        Text(
-            stringResource(if (c.exacta) R.string.st_p_exacta_linea else R.string.st_p_aproximada_linea),
-            style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("st_tipo_p"),
-        )
-        Text(
-            stringResource(if (c.p < 0.05) R.string.st_conclusion_rechaza else R.string.st_conclusion_no_rechaza, c.p.aTexto()),
-            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_conclusion"),
-        )
-    }
-    TablasVarias((s.resultado as? Resultado.Exito<*>)?.valor)
-    for (g in s.graficos) {
-        SeccionResultado(stringResource(g.titulo)) {
-            LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta))
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_st", guardar = guardar, informe = DatosInforme(R.string.mod_estadistica, entradas, s.graficos.map { it.titulo to it.escena }), graficas = s.graficos.map { g -> GraficaResultado(stringResource(g.titulo), g.etiqueta) { alto -> LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta), alto = alto) } }, hayDetalles = true) {
+        // la lectura de un contraste al 5 %, en palabras (sin ocultar que es una convención)
+        ((s.resultado as? Resultado.Exito<*>)?.valor as? Contraste)?.let { c ->
+            Text(
+                stringResource(if (c.p < 0.05) R.string.st_conclusion_rechaza else R.string.st_conclusion_no_rechaza, c.p.aTexto()),
+                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_conclusion"),
+            )
         }
+        ((s.resultado as? Resultado.Exito<*>)?.valor as? ContrasteRangos)?.let { c ->
+            Text(
+                stringResource(if (c.exacta) R.string.st_p_exacta_linea else R.string.st_p_aproximada_linea),
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("st_tipo_p"),
+            )
+            Text(
+                stringResource(if (c.p < 0.05) R.string.st_conclusion_rechaza else R.string.st_conclusion_no_rechaza, c.p.aTexto()),
+                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_conclusion"),
+            )
+        }
+        TablasVarias((s.resultado as? Resultado.Exito<*>)?.valor)
     }
 }

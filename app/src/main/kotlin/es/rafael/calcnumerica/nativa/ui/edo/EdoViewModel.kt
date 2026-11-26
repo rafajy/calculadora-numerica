@@ -326,6 +326,11 @@ class EdoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewMo
         it.copy(entrada = entrada, estados = estados)
     }
 
+    /** Fase 29B: el método elegido en la búsqueda (una sola vez, al abrir el módulo). */
+    fun recibirMetodo() {
+        sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.EDO)?.let { m -> cambiar(_estado.value.entrada.copy(metodo = m)) }
+    }
+
     fun ejemplo(e: EjemploEdo) {
         val actual = _estado.value.entrada
         var nueva = actual.copy(

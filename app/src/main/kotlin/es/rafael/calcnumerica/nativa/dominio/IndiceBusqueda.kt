@@ -22,9 +22,11 @@ object IndiceBusqueda {
         }
         val metodos = MetodoId.entries.filter { Niveles.moduloDe(it) !in ocultos }.map { m ->
             val modulo = Niveles.moduloDe(m)
+            // los no lineales están en el menú de Sistemas, pero tienen su propia pantalla (se llega desde Sistemas)
+            val ruta = if (m in es.rafael.calcnumerica.nativa.ui.nolineales.METODOS_NO_LINEALES_PUBLICOS) RUTA_NO_LINEALES else modulo.ruta
             Hallazgo(
                 TipoHallazgo.METODO, texto(m.nombreRes()), texto(R.string.bus_en_modulo).replace("%1\$s", texto(modulo.nombre)),
-                AccionHallazgo.Abrir(modulo.ruta), Niveles.efectivo(m), claves = m.name.replace('_', ' '),
+                AccionHallazgo.Abrir(ruta, m), Niveles.efectivo(m), claves = m.name.replace('_', ' ') + " " + SinonimosMetodos.de(m),
             )
         }
         val funciones = FuncionesLenguaje.TODAS.map { f ->

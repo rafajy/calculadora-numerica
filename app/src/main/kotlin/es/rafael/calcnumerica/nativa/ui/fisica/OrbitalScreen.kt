@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.fisica
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -106,11 +111,13 @@ fun OrbitalContenido(
             ayuda = ayuda, lineas = lineas, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_orbital"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_orbital), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_orbital), etiquetaPantalla = "pantalla_orbital", prefijo = "ob", textoCalcular = stringResource(R.string.ob_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.cuerpos.lineSequence().take(2).joinToString("; "), e.t1), claveResultado = (estado.salida as? SalidaOrbital.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploOrbital.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ob_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.ob_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ob_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -135,17 +142,12 @@ fun OrbitalContenido(
                     campo(R.string.ob_puntos, e.puntos, "ob_puntos", CampoOrbital.PUNTOS, Modifier.weight(1f)) { onEntrada(e.copy(puntos = it)) }
                 } else campo(R.string.ob_paso, e.paso, "ob_paso", CampoOrbital.PASO, Modifier.weight(1f)) { onEntrada(e.copy(paso = it)) }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("ob_calcular")) { Text(stringResource(R.string.ob_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ob_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ob_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploOrbital.entries.size) {
-                for (ej in EjemploOrbital.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ob_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaOrbital.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -167,51 +169,62 @@ private fun Resultados(s: SalidaOrbital.Terminada, guardar: AccionGuardar?) {
     val p = s.presentacion
     val informe = DatosInforme(R.string.mod_orbital, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(p?.orbitas?.let { R.string.ob_grafica to it }, p?.conservacion?.let { R.string.ob_grafica_conservacion to it }))
     val o = (s.resultado as? Resultado.Exito)?.valor as? OrbitasNCuerpos
-    if (o != null) {
-        SeccionResultado(stringResource(R.string.ob_conservacion)) {
-            val e0 = o.energia[0]
-            val l0 = o.momentoAngular[0]
-            val de = o.energia.maxOf { abs(it - e0) } / (if (e0 != 0.0) abs(e0) else 1.0)
-            val dl = o.momentoAngular.maxOf { abs(it - l0) } / (if (l0 != 0.0) abs(l0) else 1.0)
-            Text(stringResource(R.string.ob_energia, fmt(e0), fmt(de, 2)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ob_energia"))
-            Text(stringResource(R.string.ob_angular, fmt(l0), fmt(dl, 2)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ob_angular"))
-            Text(stringResource(R.string.ob_integrador, stringResource(o.integrador.nombreRes())), style = MaterialTheme.typography.bodySmall)
-            o.elementos?.let { el ->
-                val periodo = el.periodo
-                Text(
-                    if (periodo != null) stringResource(R.string.ob_elementos, fmt(el.semieje), fmt(el.excentricidad, 5), fmt(periodo), fmt(el.periastro ?: 0.0))
-                    else stringResource(R.string.ob_elementos_abierta, fmt(el.excentricidad, 5)),
-                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ob_elementos"),
-                )
-            }
-            p?.conservacion?.let {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.ob_leyenda_e), color = Color(Graficos2D.color(0)), fontSize = 13.sp)
-                    Text(stringResource(R.string.ob_leyenda_l), color = Color(Graficos2D.color(1)), fontSize = 13.sp)
-                }
-                LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ob_grafica_conservacion)), Modifier.testTag("ob_grafica_conservacion"))
-            }
+    val graficasAntes = buildList {                    if (o != null) {
+                        add(GraficaResultado(stringResource(R.string.ob_conservacion), "ob_grafica_conservacion") { alto ->
+                 Column {
+                            p?.conservacion?.let {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(stringResource(R.string.ob_leyenda_e), color = Color(Graficos2D.color(0)), fontSize = 13.sp)
+                                    Text(stringResource(R.string.ob_leyenda_l), color = Color(Graficos2D.color(1)), fontSize = 13.sp)
+                                }
+                                LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ob_grafica_conservacion)), Modifier.testTag("ob_grafica_conservacion"), alto = alto)
+                            }
+                        }
+                })
+                        p?.orbitas?.let {
+                            add(GraficaResultado(stringResource(if (o.dimension == 3) R.string.ob_grafica_xy else R.string.ob_grafica), "ob_grafica") { alto ->
+                 Column {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("ob_leyenda")) {
+                                    for (b in 0 until minOf(o.n, 12)) Text(stringResource(R.string.ob_leyenda_cuerpo, b + 1), color = Color(Graficos2D.color(b)), fontSize = 13.sp)
+                                }
+                                LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ob_grafica)), Modifier.testTag("ob_grafica"), alto = alto)
+                            }
+                })
         }
-        if (o.eventos.isNotEmpty()) {
-            SeccionResultado(stringResource(R.string.ob_eventos)) {
-                val nombres = mapOf(TipoEventoOrbital.COLISION to stringResource(R.string.ob_colision), TipoEventoOrbital.PERIASTRO to stringResource(R.string.ob_periastro), TipoEventoOrbital.APOASTRO to stringResource(R.string.ob_apoastro))
-                Column(Modifier.testTag("ob_eventos")) {
-                    for (ev in o.eventos.take(40)) Text(stringResource(R.string.ob_evento, nombres.getValue(ev.tipo), fmt(ev.t, 8), fmt(ev.distancia, 8)), style = MaterialTheme.typography.bodySmall)
-                    if (o.eventos.size > 40) Text(stringResource(R.string.ob_mas_eventos, o.eventos.size - 40), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-        p?.tresD?.let { SeccionResultado(stringResource(R.string.ob_grafica_3d)) { LienzoOrbitas3D(it) } }
-        p?.orbitas?.let {
-            SeccionResultado(stringResource(if (o.dimension == 3) R.string.ob_grafica_xy else R.string.ob_grafica)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("ob_leyenda")) {
-                    for (b in 0 until minOf(o.n, 12)) Text(stringResource(R.string.ob_leyenda_cuerpo, b + 1), color = Color(Graficos2D.color(b)), fontSize = 13.sp)
-                }
-                LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ob_grafica)), Modifier.testTag("ob_grafica"))
-            }
         }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ob", guardar = guardar, informe = informe)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ob", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true, explicacion = {
+            if (o != null) {
+                            val e0 = o.energia[0]
+                            val l0 = o.momentoAngular[0]
+                            val de = o.energia.maxOf { abs(it - e0) } / (if (e0 != 0.0) abs(e0) else 1.0)
+                            val dl = o.momentoAngular.maxOf { abs(it - l0) } / (if (l0 != 0.0) abs(l0) else 1.0)
+                            Text(stringResource(R.string.ob_energia, fmt(e0), fmt(de, 2)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ob_energia"))
+                            Text(stringResource(R.string.ob_angular, fmt(l0), fmt(dl, 2)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ob_angular"))
+                            Text(stringResource(R.string.ob_integrador, stringResource(o.integrador.nombreRes())), style = MaterialTheme.typography.bodySmall)
+                            o.elementos?.let { el ->
+                                val periodo = el.periodo
+                                Text(
+                                    if (periodo != null) stringResource(R.string.ob_elementos, fmt(el.semieje), fmt(el.excentricidad, 5), fmt(periodo), fmt(el.periastro ?: 0.0))
+                                    else stringResource(R.string.ob_elementos_abierta, fmt(el.excentricidad, 5)),
+                                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ob_elementos"),
+                                )
+                            }
+            }
+        }) {
+        if (o != null) {
+            if (o.eventos.isNotEmpty()) {
+                SeccionResultado(stringResource(R.string.ob_eventos)) {
+                    val nombres = mapOf(TipoEventoOrbital.COLISION to stringResource(R.string.ob_colision), TipoEventoOrbital.PERIASTRO to stringResource(R.string.ob_periastro), TipoEventoOrbital.APOASTRO to stringResource(R.string.ob_apoastro))
+                    Column(Modifier.testTag("ob_eventos")) {
+                        for (ev in o.eventos.take(40)) Text(stringResource(R.string.ob_evento, nombres.getValue(ev.tipo), fmt(ev.t, 8), fmt(ev.distancia, 8)), style = MaterialTheme.typography.bodySmall)
+                        if (o.eventos.size > 40) Text(stringResource(R.string.ob_mas_eventos, o.eventos.size - 40), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            p?.tresD?.let { SeccionResultado(stringResource(R.string.ob_grafica_3d)) { LienzoOrbitas3D(it) } }
+        }
+    }
 }
 
 /** Las órbitas en 3D con el renderizador de la 12B: arrastrar gira, pellizcar acerca, doble toque vuelve a la vista inicial. */

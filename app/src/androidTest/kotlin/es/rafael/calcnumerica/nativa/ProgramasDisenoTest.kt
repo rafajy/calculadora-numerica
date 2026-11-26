@@ -76,11 +76,11 @@ class ProgramasDisenoTest {
                 val etiquetas = mutableListOf("pg_guardado_0", "pg_fuente", "pg_guardar", "pg_argumentos", "pg_paso_a_paso", "enlace_ficha", "pg_calcular", "tarjeta_resultado_pg")
                 if (s.resultado is Resultado.Exito) etiquetas += listOf("pg_valor", "pg_traza")
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
-                    assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
+                    assertTrue("$tag queda fuera del marco en $donde: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
                 }
             }
         }

@@ -56,13 +56,13 @@ class Fase28UiTest {
         regla.onNodeWithTag(etiqueta, useUnmergedTree = true).fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
 
     private fun calcularIntegral() {
-        regla.onNodeWithTag("ig_calcular").performScrollTo().performClick()
+        regla.enFormulario("ig_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe("tarjeta_resultado_ig") || existe("ig_error_entrada") }
     }
 
     private fun elegirIntegral(m: MetodoId) {
-        regla.onNodeWithTag("ig_metodo").performScrollTo().performClick()
-        regla.onNodeWithTag("ig_metodo_${m.name.lowercase()}").performScrollTo().performClick()
+        regla.enFormulario("ig_metodo").performScrollTo().performClick()
+        regla.enFormulario("ig_metodo_${m.name.lowercase()}").performScrollTo().performClick()
     }
 
     @Test
@@ -71,30 +71,30 @@ class Fase28UiTest {
         elegirIntegral(MetodoId.INTEG_GAUSS_PESO)
         // el intervalo lo fija el peso; β solo con Jacobi
         assertTrue(!existe("ig_a") && existe("ig_dominio_peso"))
-        regla.onNodeWithTag("ig_ejemplo").performScrollTo().performClick()
-        regla.onNodeWithTag("ig_beta").performScrollTo().assertIsNotEnabled()
+        regla.enFormulario("ig_ejemplo").performScrollTo().performClick()
+        regla.enFormulario("ig_beta").performScrollTo().assertIsNotEnabled()
         calcularIntegral()
         regla.onNodeWithTag("texto_valor_ig").performScrollTo().assertTextContains("1,38038844704314", substring = true) // √π·e^(−1/4)
-        regla.onNodeWithTag("ig_peso_jacobi").performScrollTo().performClick()
-        regla.onNodeWithTag("ig_beta").performScrollTo().assertIsEnabled()
+        regla.enFormulario("ig_peso_jacobi").performScrollTo().performClick()
+        regla.enFormulario("ig_beta").performScrollTo().assertIsEnabled()
         // la oscilatoria: ∫₀^∞ sin x/x = π/2
         elegirIntegral(MetodoId.INTEG_OSCILATORIA_INFINITA)
-        regla.onNodeWithTag("ig_ejemplo").performScrollTo().performClick()
+        regla.enFormulario("ig_ejemplo").performScrollTo().performClick()
         calcularIntegral()
         regla.onNodeWithTag("texto_valor_ig").performScrollTo().assertTextContains("1,5707963", substring = true)
-        regla.onNodeWithTag("ig_grafica_convergencia").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ig_grafica_convergencia").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun sqrtmEnMatrices() {
         abrir("modulo_matrices", "pantalla_matrices")
         // A de 2×2 (si abre con otro tamaño, se deja en 2×2)
-        while (existe("mt_a_celda_2_0")) regla.onNodeWithTag("mt_a_filas_menos").performScrollTo().performClick()
-        while (existe("mt_a_celda_0_2")) regla.onNodeWithTag("mt_a_columnas_menos").performScrollTo().performClick()
+        while (existe("mt_a_celda_2_0")) regla.enFormulario("mt_a_filas_menos").performScrollTo().performClick()
+        while (existe("mt_a_celda_0_2")) regla.enFormulario("mt_a_columnas_menos").performScrollTo().performClick()
         for ((celda, v) in listOf("0_0" to "4", "0_1" to "0", "1_0" to "0", "1_1" to "9")) regla.onNodeWithTag("mt_a_celda_$celda").performScrollTo().performTextReplacement(v)
-        regla.onNodeWithTag("mt_operacion").performScrollTo().performClick()
-        regla.onNodeWithTag("mt_op_${MetodoId.MATRICES_SQRTM.name.lowercase()}").performScrollTo().performClick()
-        regla.onNodeWithTag("mt_calcular").performScrollTo().performClick()
+        regla.enFormulario("mt_operacion").performScrollTo().performClick()
+        regla.enFormulario("mt_op_${MetodoId.MATRICES_SQRTM.name.lowercase()}").performScrollTo().performClick()
+        regla.enFormulario("mt_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("tarjeta_resultado_mt") || existe("mt_error_entrada") }
         regla.onNodeWithTag("tarjeta_resultado_mt").performScrollTo().assertIsDisplayed()
     }
@@ -103,11 +103,11 @@ class Fase28UiTest {
     fun leontiefConSuEjemploEnSistemas() {
         // el botón del ejemplo carga los tres sectores de Lay
         abrir("modulo_sistemas", "pantalla_sistemas")
-        regla.onNodeWithTag("mt_operacion").performScrollTo().performClick()
-        regla.onNodeWithTag("mt_op_${MetodoId.SISTEMAS_LEONTIEF.name.lowercase()}").performScrollTo().performClick()
-        regla.onNodeWithTag("ss_ayuda_leontief").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("ss_ejemplo_leontief").performScrollTo().performClick()
-        regla.onNodeWithTag("mt_calcular").performScrollTo().performClick()
+        regla.enFormulario("mt_operacion").performScrollTo().performClick()
+        regla.enFormulario("mt_op_${MetodoId.SISTEMAS_LEONTIEF.name.lowercase()}").performScrollTo().performClick()
+        regla.enFormulario("ss_ayuda_leontief").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ss_ejemplo_leontief").performScrollTo().performClick()
+        regla.enFormulario("mt_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("tarjeta_resultado_mt") || existe("mt_error_entrada") }
         assertTrue(textoDe("texto_valor_mt"), "225,925925" in textoDe("texto_valor_mt"))
     }
@@ -115,24 +115,24 @@ class Fase28UiTest {
     @Test
     fun laRecurrenciaDeFibonacci() {
         abrir("modulo_iteraciones", "pantalla_iteraciones")
-        regla.onNodeWithTag("it_op_recurrencia").performScrollTo().performClick()
+        regla.enFormulario("it_op_recurrencia").performScrollTo().performClick()
         assertTrue(!existe("it_funcion"))
-        regla.onNodeWithTag("it_ejemplo").performScrollTo().performClick()
-        regla.onNodeWithTag("it_calcular").performScrollTo().performClick()
+        regla.enFormulario("it_ejemplo").performScrollTo().performClick()
+        regla.enFormulario("it_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe("tarjeta_resultado_it") || existe("it_error_entrada") }
-        regla.onNodeWithTag("it_radio").performScrollTo().assertTextContains("1,618", substring = true)
-        regla.onNodeWithTag("it_formula_0").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("it_grafica_recurrencia").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("it_radio").performScrollTo().assertTextContains("1,618", substring = true)
+        regla.enFormulario("it_formula_0").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("it_grafica_recurrencia").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun abrirElSplineEnIntegralesSinCrearVariables() {
         val sesion = ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion
         abrir("modulo_interpolacion", "pantalla_interpolacion")
-        regla.onNodeWithTag("ip_metodo").performScrollTo().performClick()
-        regla.onNodeWithTag("ip_metodo_${MetodoId.INTERP_SPLINE.name.lowercase()}").performClick()
-        regla.onNodeWithTag("ip_puntos").performScrollTo().performTextReplacement("0, 0\n1, 1\n2, 0\n3, 2")
-        regla.onNodeWithTag("ip_calcular").performScrollTo().performClick()
+        regla.enFormulario("ip_metodo").performScrollTo().performClick()
+        regla.enFormulario("ip_metodo_${MetodoId.INTERP_SPLINE.name.lowercase()}").performClick()
+        regla.enFormulario("ip_puntos").performScrollTo().performTextReplacement("0, 0\n1, 1\n2, 0\n3, 2")
+        regla.enFormulario("ip_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe("tarjeta_resultado_ip") || existe("ip_error_entrada") }
         val antes = sesion.interprete.contexto.exportarDefiniciones().size
         regla.onNodeWithTag("abrir_en_ip").performScrollTo().performClick()

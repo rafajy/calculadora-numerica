@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.caos
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -56,6 +61,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 fun CaosScreen(onVolver: () -> Unit, viewModel: CaosViewModel = viewModelConSesion { CaosViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.CAOS, viewModel, viewModel::cambiar)
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
     CaosContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver)
 }
 
@@ -82,11 +88,13 @@ fun CaosContenido(
             ayuda = ayuda?.let { stringResource(it) }, alCambiar = alCambiar,
         )
     }
-    Scaffold(
-        modifier = modifier.testTag("pantalla_caos"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_caos), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_caos), etiquetaPantalla = "pantalla_caos", prefijo = "ca2", textoCalcular = stringResource(R.string.ca2_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe(e.ecuaciones.replace("\n", "; "), e.inicial), claveResultado = (estado.salida as? SalidaCaos.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploCaos.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ca2_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.ca2_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ca2_ayuda"))
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("ca2_operaciones")) {
@@ -132,17 +140,12 @@ fun CaosContenido(
                     }
                 }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("ca2_calcular")) { Text(stringResource(R.string.ca2_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("ca2_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("ca2_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploCaos.entries.size) {
-                for (ej in EjemploCaos.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("ca2_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaCaos.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -174,16 +177,23 @@ private fun Resultados(s: SalidaCaos.Terminada, guardar: AccionGuardar?) {
         is CuencasNewton -> stringResource(R.string.ca2_resumen_newton, v.raices.size)
         else -> null
     }
-    resumen?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ca2_resumen")) }
-    d?.let {
-        SeccionResultado(stringResource(R.string.ca2_grafica)) {
-            LinePlot(it.principal, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ca2_grafica)), Modifier.testTag("ca2_grafica"))
+    val graficasAntes = buildList {                    d?.let {
+                        add(GraficaResultado(stringResource(R.string.ca2_grafica), "ca2_grafica") { alto ->
+                 Column {
+                            LinePlot(it.principal, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ca2_grafica)), Modifier.testTag("ca2_grafica"), alto = alto)
+                        }
+                })
+                        it.secundario?.let { sec ->
+
+                            add(GraficaResultado(stringResource(R.string.ca2_grafica_evolucion), "ca2_grafica_evolucion") { alto ->
+                 Column {
+                                LinePlot(sec, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ca2_grafica_evolucion)), Modifier.testTag("ca2_grafica_evolucion"), alto = alto)
+                            }
+                })
         }
-        it.secundario?.let { sec ->
-            SeccionResultado(stringResource(R.string.ca2_grafica_evolucion), abiertaAlEmpezar = false) {
-                LinePlot(sec, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ca2_grafica_evolucion)), Modifier.testTag("ca2_grafica_evolucion"))
-            }
         }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_ca2", guardar = guardar, informe = informe)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ca2", guardar = guardar, informe = informe, graficas = graficasAntes, explicacion = {
+            resumen?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ca2_resumen")) }
+        })
 }

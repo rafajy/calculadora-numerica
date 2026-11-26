@@ -30,7 +30,7 @@ class ComparacionesUiTest {
     }
 
     private fun calcular() {
-        regla.onNodeWithTag("cp_calcular").performScrollTo().performClick()
+        regla.enFormulario("cp_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe("tarjeta_resultado_cp") || existe("cp_error_entrada") }
     }
 
@@ -48,17 +48,17 @@ class ComparacionesUiTest {
     @Test
     fun elLaboratorioDeIntegralesDaElOrdenDosYLaSensibilidadSuTabla() {
         abrir()
-        regla.onNodeWithTag("cp_h_convergencia").performClick()
-        regla.onNodeWithTag("cp_area_integrales").performClick()
+        regla.enFormulario("cp_h_convergencia").performClick()
+        regla.enFormulario("cp_area_integrales").performClick()
         calcular()
-        regla.onNodeWithTag("cp_grafica").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("cp_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("rz_tabla_traza").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("boton_csv_traza").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("texto_valor_cp").performScrollTo().assertTextContains("orden observado\n1,9999", substring = true) // el nombre encima del valor (fase 16C)
-        regla.onNodeWithTag("cp_h_sensibilidad").performScrollTo().performClick()
-        regla.onNodeWithTag("cp_area_raices").performClick()
+        regla.onNodeWithTag("texto_valor_cp").performScrollTo().assertTextContains("1,9999", substring = true) // fase 29C: el nombre de la salida va aparte
+        regla.enFormulario("cp_h_sensibilidad").performScrollTo().performClick()
+        regla.enFormulario("cp_area_raices").performClick()
         calcular()
-        regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("cp_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("rz_tabla_traza").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("cp_grafica").performScrollTo().assertIsDisplayed()
     }
 }

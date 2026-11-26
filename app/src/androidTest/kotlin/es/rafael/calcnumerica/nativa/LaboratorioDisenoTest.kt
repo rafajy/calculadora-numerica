@@ -90,20 +90,20 @@ class LaboratorioDisenoTest {
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
                 val (sueltos, parejas) = par
                 for (tag in sueltos + parejas.flatMap { it.toList() }) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     nodo.assertIsDisplayed()
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
                 }
                 for ((p, q) in parejas) {
-                    val a = regla.onNodeWithTag(p).getUnclippedBoundsInRoot()
-                    val b = regla.onNodeWithTag(q).getUnclippedBoundsInRoot()
+                    val a = regla.enFormulario(p).getUnclippedBoundsInRoot()
+                    val b = regla.enFormulario(q).getUnclippedBoundsInRoot()
                     assertTrue("$p y $q se pisan en $donde: $a $b", !cruza(a, b))
                 }
                 if (salida !== SalidaLab.Nada) {
                     for (tag in listOf("cmp_tabla", "lab_grafica_convergencia")) {
-                        val nodo = regla.onNodeWithTag(tag)
+                        val nodo = regla.enFormulario(tag)
                         nodo.performScrollTo()
                         val b = nodo.getUnclippedBoundsInRoot()
                         assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp && b.bottom - b.top > 40.dp)

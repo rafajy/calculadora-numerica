@@ -36,9 +36,9 @@ class VectorialUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_vectorial").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_vectorial").assertIsDisplayed()
-        regla.onNodeWithTag("cv_calcular").performScrollTo().performClick()
+        regla.enFormulario("cv_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe("tarjeta_resultado_cv") || existe("cv_error_entrada") }
-        regla.onNodeWithTag("cv_grafica").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("cv_grafica").performScrollTo().assertIsDisplayed()
         assertTrue(regla.onAllNodesWithText("6,28318530", substring = true).fetchSemanticsNodes().isNotEmpty())
         // fase 25I: copiar el resultado como LaTeX y como Markdown
         regla.onNodeWithTag("boton_copiar_cv").performScrollTo().performClick()
@@ -48,11 +48,11 @@ class VectorialUiTest {
         regla.onNodeWithTag("boton_markdown_cv").performClick()
         regla.onNodeWithTag("copiado_cv").assertTextEquals("Copiado como Markdown (con todas las cifras)")
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag("cv_ej_gauss").performScrollTo().performClick()
-        regla.onNodeWithTag("cv_lim3_b").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("cv_calcular").performScrollTo().performClick()
+        regla.enFormulario("cv_ej_gauss").performScrollTo().performClick()
+        regla.enFormulario("cv_lim3_b").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("cv_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { regla.onAllNodesWithText("Gauss: frontera = 12,5663706", substring = true).fetchSemanticsNodes().isNotEmpty() }
-        regla.onNodeWithTag("cv_teorema").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("cv_teorema").performScrollTo().assertIsDisplayed()
         assertTrue(regla.onAllNodesWithText("Gauss: frontera = 12,5663706", substring = true).fetchSemanticsNodes().isNotEmpty())
     }
 }

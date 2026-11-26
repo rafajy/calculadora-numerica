@@ -35,7 +35,7 @@ class TresDUiTest {
     }
 
     private fun dibujar() {
-        regla.onNodeWithTag("td_dibujar").performScrollTo().performClick()
+        regla.enFormulario("td_dibujar").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe("td_lienzo") || existe("td_error_entrada") || existe("texto_error_td") }
     }
 
@@ -46,15 +46,15 @@ class TresDUiTest {
         abrir()
         regla.elegirEjemplo("td_ej_ondas")
         dibujar()
-        regla.onNodeWithTag("td_lienzo").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("td_lienzo").performScrollTo().assertIsDisplayed()
         val antes = vista()
-        regla.onNodeWithTag("td_lienzo").performTouchInput { swipeLeft() }
+        regla.enFormulario("td_lienzo").performTouchInput { swipeLeft() }
         regla.waitForIdle()
         assertNotEquals(antes, vista())
-        regla.onNodeWithTag("td_lienzo").performTouchInput { doubleClick() }
+        regla.enFormulario("td_lienzo").performTouchInput { doubleClick() }
         regla.waitForIdle()
         assertEquals(antes, vista())
-        regla.onNodeWithTag("td_acercar").performScrollTo().performClick()
+        regla.enFormulario("td_acercar").performScrollTo().performClick()
         regla.waitForIdle()
         assertNotEquals(antes, vista())
         regla.onNodeWithTag("tarjeta_resultado_td").performScrollTo().assertIsDisplayed()
@@ -65,10 +65,10 @@ class TresDUiTest {
         abrir()
         regla.elegirEjemplo("td_ej_helice")
         dibujar()
-        regla.onNodeWithTag("td_lienzo").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("td_lienzo").performScrollTo().assertIsDisplayed()
         regla.elegirEjemplo("td_ej_silla")
         dibujar()
-        regla.onNodeWithTag("td_lienzo").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("td_lienzo").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -78,8 +78,8 @@ class TresDUiTest {
         for (ej in listOf("td_ej_toro", "td_ej_esfera", "td_ej_remolino")) {
             regla.elegirEjemplo(ej)
             dibujar()
-            regla.onNodeWithTag("td_lienzo").performScrollTo().assertIsDisplayed()
-            regla.onNodeWithTag("td_exportar_png").performScrollTo().assertIsDisplayed()
+            regla.enFormulario("td_lienzo").performScrollTo().assertIsDisplayed()
+            regla.enFormulario("td_exportar_png").performScrollTo().assertIsDisplayed()
         }
     }
 }

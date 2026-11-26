@@ -30,7 +30,7 @@ class ValorExactoUiTest {
 
     private fun calcular() {
         // fase 29A: con el formulario plegado, el «Calcular» que queda es el de la cabecera
-        if (existe("rz_calcular")) regla.onNodeWithTag("rz_calcular").performScrollTo().performClick() else regla.onNodeWithTag("cabecera_calcular").performClick()
+        if (existe("rz_calcular")) regla.enFormulario("rz_calcular").performScrollTo().performClick() else regla.onNodeWithTag("cabecera_calcular").performClick()
         regla.waitUntil(30_000) { existe("tarjeta_resultado_rz") }
     }
 
@@ -44,7 +44,7 @@ class ValorExactoUiTest {
     fun elValorExactoDaElErrorRealJuntoAlEstimadoYAvisaSiElEstimadoEsOptimista() {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_raices").performScrollTo().performClick()
-        regla.onNodeWithTag("rz_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("rz_ejemplo")
         calcular()
         assertFalse("sin valor exacto no hay comparación", existe("dato_error_real_rz"))
         // fase 29A: la comparación está en «¿Cuánto me fío?», que se despliega desde el veredicto

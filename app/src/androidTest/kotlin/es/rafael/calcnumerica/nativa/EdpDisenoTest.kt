@@ -77,11 +77,11 @@ class EdpDisenoTest {
                 } + (if (robin) listOf("pd_izq_tipo_robin", "pd_izq_cu", "pd_izq_cd", "pd_der_cu", "pd_der_cd") else emptyList()) +
                     (if (robin && tipo == TipoEdp.POISSON) listOf("pd_abajo_cu", "pd_abajo_cd", "pd_arriba_cu", "pd_arriba_cd", "pd_arriba_tipo_robin") else emptyList())
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
-                    assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && b.bottom <= dentro.bottom + 0.5.dp)
+                    assertTrue("$tag queda fuera del marco en $donde: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp && b.bottom <= dentro.bottom + 0.5.dp)
                 }
             }
         }

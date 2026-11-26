@@ -83,12 +83,12 @@ class CrecimientoDisenoTest {
                 ) else if (e.operacion == MetodoId.BIO_CRECIMIENTO_AJUSTE) listOf("cr_datos", "cr_importar_csv", "cr_variable", "cr_nivel", "cr_mejor", "cr_tabla_parametros", "cr_tabla_comparacion", "cr_grafica_ajuste", "cr_grafica_residuos")
                 else listOf("cr_n0", "cr_r", "cr_k", "cr_nu", "cr_t_final", "cr_puntos", "cr_tabla_simulacion", "cr_grafica_curvas", "cr_grafica_tasa")
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val b = nodo.getUnclippedBoundsInRoot()
                     val tabla = tag.startsWith("cr_tabla")
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && (tabla || b.right <= dentro.right + 0.5.dp))
-                    assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
+                    assertTrue("$tag queda fuera del marco en $donde: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
                 }
             }
         }

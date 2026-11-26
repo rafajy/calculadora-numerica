@@ -35,15 +35,15 @@ class EpidemiasUiTest {
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_epidemias").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_epidemias").assertIsDisplayed()
-        regla.onNodeWithTag("ep_aviso").assertIsDisplayed()
-        regla.onNodeWithTag("ep_calcular").performScrollTo().performClick()
+        regla.enFormulario("ep_aviso").assertIsDisplayed()
+        regla.enFormulario("ep_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe("ep_pico") || existe("ep_error_entrada") }
-        regla.onNodeWithTag("ep_r0").performScrollTo()
+        regla.enFormulario("ep_r0").performScrollTo()
         assertTrue(regla.onAllNodesWithText("= 3 (", substring = true).fetchSemanticsNodes().isNotEmpty())
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag("ep_ej_brote_menor").performScrollTo().performClick()
-        regla.onNodeWithTag("ep_calcular").performScrollTo().performClick()
+        regla.enFormulario("ep_ej_brote_menor").performScrollTo().performClick()
+        regla.enFormulario("ep_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe("ep_sin_brote") }
-        regla.onNodeWithTag("ep_grafica_principal").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("ep_grafica_principal").performScrollTo().assertIsDisplayed()
     }
 }

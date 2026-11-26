@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.bio
 
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -91,11 +96,13 @@ fun TejidoContenido(
         )
     }
     val automata = e.operacion == MetodoId.REJILLA_AUTOMATA
-    Scaffold(
-        modifier = modifier.testTag("pantalla_tejido"),
-        topBar = { CabeceraModulo(stringResource(R.string.mod_tejido), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, usaAngulos = false) },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PantallaModulo(
+        titulo = stringResource(R.string.mod_tejido), etiquetaPantalla = "pantalla_tejido", prefijo = "te", textoCalcular = stringResource(R.string.te_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenDe("${e.filas}×${e.columnas}", e.pasos, stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaTej.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
+        ejemplos = EjemploTej.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "te_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        formulario = {
             Text(stringResource(R.string.te_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("te_ayuda"))
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("te_operaciones")) {
@@ -147,17 +154,12 @@ fun TejidoContenido(
                     campo(R.string.te_temperatura, e.temperatura, "te_temperatura", CampoTej.TEMPERATURA, Modifier.weight(1f)) { onEntrada(e.copy(temperatura = it)) }
                 }
             }
-            Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.fillMaxWidth().testTag("te_calcular")) { Text(stringResource(R.string.te_calcular), maxLines = 1) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("te_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("te_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            SeccionEjemplos(EjemploTej.entries.size) {
-                for (ej in EjemploTej.entries) AssistChip(onClick = { onEjemplo(ej) }, label = { Text(stringResource(ej.nombre), fontSize = 12.sp) }, modifier = Modifier.testTag("te_ej_${ej.name.lowercase()}"))
-            }
+        },
+        resultado = {
             (estado.salida as? SalidaTej.Terminada)?.let { Resultados(it, guardar) }
-        }
-    }
+
+        },
+    )
 }
 
 @Composable
@@ -178,54 +180,77 @@ private fun Resultados(s: SalidaTej.Terminada, guardar: AccionGuardar?) {
     val graficas = listOfNotNull(p?.let { R.string.te_grafica_recuentos to it.recuentos }, p?.crecimiento?.let { R.string.te_grafica_crecimiento to it }, p?.forma?.let { R.string.te_grafica_forma to it }, p?.grupos?.let { R.string.te_grafica_grupos to it })
     val informe = DatosInforme(R.string.mod_tejido, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficas)
     val tejido = (s.resultado as? Resultado.Exito)?.valor as? SimulacionTejido
-    if (p != null) {
-        val ev = p.evolucion
-        val automata = s.metodo == MetodoId.REJILLA_AUTOMATA
-        SeccionResultado(stringResource(R.string.te_grafica_rejilla)) {
-            var k by remember(ev) { mutableIntStateOf(ev.fotogramas.size - 1) }
-            val escena = remember(ev, k) { GraficosRejilla.fotograma(ev, k) }
-            Text(stringResource(if (automata) R.string.te_instante_generacion else R.string.te_instante_barrido, ev.pasos[k], ev.recuentos[ev.pasos[k]].drop(1).sum()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("te_instante"))
-            LinePlot(escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.te_grafica_rejilla)), Modifier.testTag("te_grafica_rejilla"))
-            Reproductor(ev.fotogramas.size, k, { k = it }, "te", clave = ev)
-            BotonExportarPng({ GraficosRejilla.fotograma(ev, k) }, "rejilla.png", "te_exportar_png")
+    val graficasAntes = buildList {                    if (p != null) {
+                        val ev = p.evolucion
+                        val automata = s.metodo == MetodoId.REJILLA_AUTOMATA
+                        add(GraficaResultado(stringResource(R.string.te_grafica_rejilla), "te_grafica_rejilla") { alto ->
+                 Column {
+                            var k by remember(ev) { mutableIntStateOf(ev.fotogramas.size - 1) }
+                            val escena = remember(ev, k) { GraficosRejilla.fotograma(ev, k) }
+                            Text(stringResource(if (automata) R.string.te_instante_generacion else R.string.te_instante_barrido, ev.pasos[k], ev.recuentos[ev.pasos[k]].drop(1).sum()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("te_instante"))
+                            LinePlot(escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.te_grafica_rejilla)), Modifier.testTag("te_grafica_rejilla"), alto = alto)
+                            Reproductor(ev.fotogramas.size, k, { k = it }, "te", clave = ev)
+                            BotonExportarPng({ GraficosRejilla.fotograma(ev, k) }, "rejilla.png", "te_exportar_png")
+                        }
+                })
+                        add(GraficaResultado(stringResource(R.string.te_grafica_recuentos), "te_grafica_recuentos") { alto ->
+                 Column {
+                            if (!automata) FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(stringResource(R.string.te_leyenda_a), color = Color(GraficosRejilla.paleta(3)[1]), fontSize = 13.sp)
+                                Text(stringResource(R.string.te_leyenda_b), color = Color(GraficosRejilla.paleta(3)[2]), fontSize = 13.sp)
+                            }
+                            LinePlot(p.recuentos, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.te_grafica_recuentos)), Modifier.testTag("te_grafica_recuentos"), alto = alto)
+                            val cols = listOf(stringResource(R.string.te_col_paso)) + (0 until ev.estados).map { stringResource(R.string.te_col_estado, it) }
+                            TablaTraza(Traza(cols, ev.recuentos.indices.map { k -> DoubleArray(ev.estados + 1) { c -> if (c == 0) k.toDouble() else ev.recuentos[k][c - 1].toDouble() } }), Modifier.testTag("te_tabla_recuentos"), maxFilas = 50, exportar = "recuentos.csv")
+                        }
+                })
+                        if (tejido != null) {
+                            p.crecimiento?.let { esc ->
+
+                                add(GraficaResultado(stringResource(R.string.te_grafica_crecimiento), "te_grafica_crecimiento") { alto ->
+                 Column {
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Text(stringResource(R.string.te_leyenda_area), color = Color(Graficos2D.color(0)), fontSize = 13.sp)
+                                        Text(stringResource(R.string.te_leyenda_nacimientos), color = Color(Graficos2D.color(2)), fontSize = 13.sp)
+                                        Text(stringResource(R.string.te_leyenda_muertes), color = Color(Graficos2D.color(3)), fontSize = 13.sp)
+                                    }
+                                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.te_grafica_crecimiento)), Modifier.testTag("te_grafica_crecimiento"), alto = alto)
+                                }
+                })
         }
-        SeccionResultado(stringResource(R.string.te_grafica_recuentos)) {
-            if (!automata) FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.te_leyenda_a), color = Color(GraficosRejilla.paleta(3)[1]), fontSize = 13.sp)
-                Text(stringResource(R.string.te_leyenda_b), color = Color(GraficosRejilla.paleta(3)[2]), fontSize = 13.sp)
-            }
-            LinePlot(p.recuentos, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.te_grafica_recuentos)), Modifier.testTag("te_grafica_recuentos"))
-            val cols = listOf(stringResource(R.string.te_col_paso)) + (0 until ev.estados).map { stringResource(R.string.te_col_estado, it) }
-            TablaTraza(Traza(cols, ev.recuentos.indices.map { k -> DoubleArray(ev.estados + 1) { c -> if (c == 0) k.toDouble() else ev.recuentos[k][c - 1].toDouble() } }), Modifier.testTag("te_tabla_recuentos"), maxFilas = 50, exportar = "recuentos.csv")
+                            p.forma?.let { esc ->
+
+                                add(GraficaResultado(stringResource(R.string.te_grafica_forma), "te_grafica_forma") { alto ->
+                 Column {
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Text(stringResource(R.string.te_leyenda_compacidad), color = Color(Graficos2D.color(4)), fontSize = 13.sp)
+                                        if (tejido.mezcla != null) Text(stringResource(R.string.te_leyenda_mezcla), color = Color(Graficos2D.color(1)), fontSize = 13.sp)
+                                    }
+                                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.te_grafica_forma)), Modifier.testTag("te_grafica_forma"), alto = alto)
+                                }
+                })
         }
-        if (tejido != null) {
-            val ultimo = tejido.area.size - 1
-            Text(
-                stringResource(R.string.te_resumen, tejido.area[0], tejido.area[ultimo], tejido.nacimientos[ultimo], tejido.muertes[ultimo], tejido.compacidad[ultimo].cifras(), tejido.grupos.size),
-                style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("te_resumen"),
-            )
-            tejido.mezcla?.let { Text(stringResource(R.string.te_mezcla, it.first().cifras(), it.last().cifras()), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("te_mezcla")) }
-            p.crecimiento?.let { esc ->
-                SeccionResultado(stringResource(R.string.te_grafica_crecimiento)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(stringResource(R.string.te_leyenda_area), color = Color(Graficos2D.color(0)), fontSize = 13.sp)
-                        Text(stringResource(R.string.te_leyenda_nacimientos), color = Color(Graficos2D.color(2)), fontSize = 13.sp)
-                        Text(stringResource(R.string.te_leyenda_muertes), color = Color(Graficos2D.color(3)), fontSize = 13.sp)
-                    }
-                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.te_grafica_crecimiento)), Modifier.testTag("te_grafica_crecimiento"))
-                }
-            }
-            p.forma?.let { esc ->
-                SeccionResultado(stringResource(R.string.te_grafica_forma)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(stringResource(R.string.te_leyenda_compacidad), color = Color(Graficos2D.color(4)), fontSize = 13.sp)
-                        if (tejido.mezcla != null) Text(stringResource(R.string.te_leyenda_mezcla), color = Color(Graficos2D.color(1)), fontSize = 13.sp)
-                    }
-                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.te_grafica_forma)), Modifier.testTag("te_grafica_forma"))
-                }
-            }
-            p.grupos?.let { esc -> SeccionResultado(stringResource(R.string.te_grafica_grupos)) { LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.te_grafica_grupos)), Modifier.testTag("te_grafica_grupos")) } }
+                            p.grupos?.let { esc ->
+         add(GraficaResultado(stringResource(R.string.te_grafica_grupos), "te_grafica_grupos") { alto ->
+                 Column { LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.te_grafica_grupos)), Modifier.testTag("te_grafica_grupos"), alto = alto) }
+                }) 
+        }
+        }
         }
     }
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_te", guardar = guardar, informe = informe)
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_te", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
+        if (p != null) {
+            val ev = p.evolucion
+            val automata = s.metodo == MetodoId.REJILLA_AUTOMATA
+
+            if (tejido != null) {
+                val ultimo = tejido.area.size - 1
+                Text(
+                    stringResource(R.string.te_resumen, tejido.area[0], tejido.area[ultimo], tejido.nacimientos[ultimo], tejido.muertes[ultimo], tejido.compacidad[ultimo].cifras(), tejido.grupos.size),
+                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("te_resumen"),
+                )
+                tejido.mezcla?.let { Text(stringResource(R.string.te_mezcla, it.first().cifras(), it.last().cifras()), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("te_mezcla")) }
+            }
+        }
+    }
 }

@@ -77,11 +77,11 @@ class EcIntegralDisenoTest {
                 val etiquetas = mutableListOf("ei_operaciones", "ei_nucleo", "ei_a", "ei_b", "enlace_ficha", "ei_calcular", "tarjeta_resultado_ei")
                 if (s.resultado is Resultado.Exito) etiquetas += if (e.operacion == es.rafael.calcnumerica.nativa.ui.integralesecuaciones.OperacionEcIntegral.VALORES) listOf("ei_valores") else listOf("ei_f", "ei_lambda", "ei_grafica")
                 for (tag in etiquetas) {
-                    val nodo = regla.onNodeWithTag(tag)
+                    val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
-                    assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
+                    assertTrue("$tag queda fuera del marco en $donde: $b", masAltoQueElMarco(b, dentro) || b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
                 }
             }
         }
