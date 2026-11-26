@@ -33,17 +33,19 @@ class Fase26UiTest {
         regla.onNodeWithTag(pantalla).assertIsDisplayed()
     }
 
+    /** El texto de [etiqueta] (en el árbol fusionado: una loseta de la fase 29A junta su nombre y su valor en un nodo). */
     private fun texto(etiqueta: String): String {
-        regla.onNodeWithTag(etiqueta, useUnmergedTree = true).performScrollTo()
-        return regla.onNodeWithTag(etiqueta, useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("") { it.text }
+        regla.onNodeWithTag(etiqueta).performScrollTo()
+        return regla.onNodeWithTag(etiqueta).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("") { it.text }
     }
 
     /** Pulsa el ejemplo [ejemplo] (y la operación [op] si se da), calcula y espera la tarjeta. */
     private fun calcular(prefijo: String, ejemplo: String, op: String? = null) {
+        regla.abrirFormulario() // fase 29A: tras calcular, el formulario del armazón queda plegado
         op?.let { regla.onNodeWithTag(it).performScrollTo().performClick() }
-        // los ejemplos van en una sección plegable
+        // los ejemplos van en una sección plegable (o, con el armazón de la fase 29A, en la fila de arriba)
         if (!existe(ejemplo)) regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
-        regla.onNodeWithTag(ejemplo).performScrollTo().performClick()
+        regla.tocarEjemplo(ejemplo)
         regla.onNodeWithTag("${prefijo}_calcular").performScrollTo().performClick()
         regla.waitUntil(120_000) { existe("tarjeta_resultado_$prefijo") || existe("${prefijo}_error_entrada") }
         regla.onNodeWithTag("tarjeta_resultado_$prefijo").performScrollTo().assertIsDisplayed()

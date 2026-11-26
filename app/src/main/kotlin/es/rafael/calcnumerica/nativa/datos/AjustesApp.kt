@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa.datos
 
 import es.rafael.calcnumerica.core.common.Limites
+import es.rafael.calcnumerica.nativa.dominio.Exponente
 import es.rafael.calcnumerica.nativa.dominio.FormatoNumeros
 import es.rafael.calcnumerica.nativa.dominio.Modulo
 import es.rafael.calcnumerica.nativa.dominio.desactivable
@@ -8,6 +9,9 @@ import es.rafael.calcnumerica.nativa.dominio.Notacion
 
 /** Tema de color (SPEC §2: «claro/oscuro/sistema»). */
 enum class Tema { SISTEMA, CLARO, OSCURO }
+
+/** Fase 29A: la paleta de colores. La del sistema (Material You) toma los colores del fondo de pantalla en Android 12 o posterior. */
+enum class Paleta { AZUL_PIZARRA, VERDE_PETROLEO, TINTA_AMBAR, GRANATE, VIOLETA, GRAFITO, SISTEMA }
 
 /** Fase 18B: el tamaño de la etiqueta pequeña que muestra la alternativa de cada tecla (en sp). */
 enum class TamanoAlternativas(val sp: Float) { PEQUENO(9f), MEDIANO(11f), GRANDE(13f) }
@@ -43,6 +47,12 @@ data class AjustesApp(
     val modulosOcultos: Set<String> = emptySet(),
     /** Fase 20B: la lista de módulos compacta (solo los nombres, en rejilla) en lugar de la detallada. */
     val catalogoCompacto: Boolean = false,
+    /** Fase 29A: la paleta de colores de la app. */
+    val paleta: Paleta = Paleta.AZUL_PIZARRA,
+    /** Fase 29A: tocar un ejemplo rellena el formulario y, si es `true`, además calcula. */
+    val ejemploCalcula: Boolean = false,
+    /** Fase 29A: las gráficas de un resultado en un carrusel (una a la vista) o, si es `false`, una debajo de otra como antes. */
+    val graficasEnCarrusel: Boolean = true,
 ) {
     /** Los módulos desactivados. */
     val ocultos: Set<Modulo> get() = Modulo.entries.filter { it.name in modulosOcultos }.toSet()
@@ -61,11 +71,15 @@ data class AjustesApp(
         CIFRAS to formato.cifras.toString(),
         NOTACION to formato.notacion.name,
         SEPARADOR to if (formato.comaDecimal) "coma" else "punto",
+        EXPONENTE to formato.exponente.name,
         TECLADO_ALTERNATIVO to tecladoAlternativo.toString(),
         TAMANO_ALTERNATIVAS to tamanoAlternativas.name,
         TECLADO_MODULOS to if (tecladoAppEnModulos) "app" else "android",
         MODULOS_OCULTOS to modulosOcultos.sorted().joinToString(","),
         CATALOGO to if (catalogoCompacto) "compacto" else "detallado",
+        PALETA to paleta.name,
+        EJEMPLO to if (ejemploCalcula) "calcula" else "rellena",
+        GRAFICAS to if (graficasEnCarrusel) "carrusel" else "apiladas",
     )
 
     companion object {
@@ -83,9 +97,13 @@ data class AjustesApp(
         const val TECLADO_MODULOS = "teclado_modulos"
         const val MODULOS_OCULTOS = "modulos_ocultos"
         const val CATALOGO = "catalogo"
+        const val EXPONENTE = "formato_exponente"
+        const val PALETA = "paleta"
+        const val EJEMPLO = "ejemplo"
+        const val GRAFICAS = "graficas"
 
         /** Las claves de los ajustes de la app (las demás de la tabla, como el proyecto activo, no son de aquí). */
-        val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS, CIFRAS, NOTACION, SEPARADOR, TECLADO_ALTERNATIVO, TAMANO_ALTERNATIVAS, TECLADO_MODULOS, MODULOS_OCULTOS, CATALOGO)
+        val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS, CIFRAS, NOTACION, SEPARADOR, TECLADO_ALTERNATIVO, TAMANO_ALTERNATIVAS, TECLADO_MODULOS, MODULOS_OCULTOS, CATALOGO, EXPONENTE, PALETA, EJEMPLO, GRAFICAS)
 
         val ESCALAS: List<Float> = listOf(0.85f, 1f, 1.15f, 1.3f)
         val TIEMPOS: List<Int> = listOf(10, 30, 60, 120, 300)
@@ -105,6 +123,7 @@ data class AjustesApp(
                     cifras = claves[CIFRAS]?.toIntOrNull()?.takeIf { it in FormatoNumeros.CIFRAS } ?: d.formato.cifras,
                     notacion = Notacion.entries.firstOrNull { it.name == claves[NOTACION] } ?: d.formato.notacion,
                     comaDecimal = when (claves[SEPARADOR]) { "punto" -> false; "coma" -> true; else -> d.formato.comaDecimal },
+                    exponente = Exponente.entries.firstOrNull { it.name == claves[EXPONENTE] } ?: d.formato.exponente,
                 ),
                 tecladoAlternativo = claves[TECLADO_ALTERNATIVO]?.toBooleanStrictOrNull() ?: d.tecladoAlternativo,
                 tamanoAlternativas = TamanoAlternativas.entries.firstOrNull { it.name == claves[TAMANO_ALTERNATIVAS] } ?: d.tamanoAlternativas,
@@ -112,6 +131,9 @@ data class AjustesApp(
                 modulosOcultos = claves[MODULOS_OCULTOS]?.split(',')?.map { it.trim() }
                     ?.filter { n -> Modulo.entries.any { it.name == n && it.desactivable } }?.toSet() ?: d.modulosOcultos,
                 catalogoCompacto = when (claves[CATALOGO]) { "compacto" -> true; "detallado" -> false; else -> d.catalogoCompacto },
+                paleta = Paleta.entries.firstOrNull { it.name == claves[PALETA] } ?: d.paleta,
+                ejemploCalcula = when (claves[EJEMPLO]) { "calcula" -> true; "rellena" -> false; else -> d.ejemploCalcula },
+                graficasEnCarrusel = when (claves[GRAFICAS]) { "carrusel" -> true; "apiladas" -> false; else -> d.graficasEnCarrusel },
             )
         }
     }

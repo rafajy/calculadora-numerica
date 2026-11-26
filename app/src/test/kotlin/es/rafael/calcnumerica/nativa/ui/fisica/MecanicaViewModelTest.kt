@@ -88,4 +88,16 @@ class MecanicaViewModelTest {
         assertEquals(CampoMec.K, campo(vm.resolver { tiro.copy(k = "-0.1") }))
         assertEquals(CampoMec.V0, campo(vm.resolver { tiro.copy(v0 = "x") }))
     }
+
+    @Test
+    fun `con rellena y calcula en Ajustes un ejemplo calcula solo (fase 29A)`() = runBlocking<Unit> {
+        val sesion = SesionCalculo()
+        val vm = MecanicaViewModel(sesion)
+        vm.ejemplo(EjemploMec.entries.first())
+        assertIs<SalidaMec.Nada>(vm.estado.value.salida)
+        sesion.cambiarAjustes { it.copy(ejemploCalcula = true) }
+        vm.ejemplo(EjemploMec.entries.first())
+        val s = withTimeout(30_000) { vm.estado.first { !it.enCurso && it.salida is SalidaMec.Terminada } }.salida
+        assertIs<Resultado.Exito<*>>((s as SalidaMec.Terminada).resultado)
+    }
 }

@@ -50,7 +50,8 @@ class RaicesUiTest {
     }
 
     private fun calcular() {
-        regla.onNodeWithTag("rz_calcular").performScrollTo().performClick()
+        // fase 29A: con el formulario plegado, el «Calcular» que queda es el de la cabecera
+        if (existe("rz_calcular")) regla.onNodeWithTag("rz_calcular").performScrollTo().performClick() else regla.onNodeWithTag("cabecera_calcular").performClick()
         regla.waitUntil(30_000) { existe("tarjeta_resultado_rz") || existe("rz_error_entrada") }
     }
 
@@ -63,6 +64,8 @@ class RaicesUiTest {
         regla.onNodeWithTag("texto_valor_rz_1").assertTextContains("f(raíz)", substring = true)
         regla.onNodeWithTag("rz_tabla_traza").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("rz_grafica_residuo").performScrollTo().assertIsDisplayed()
+        regla.verGrafica("rz_grafica_funcion") // fase 29A: van en un carrusel
+        regla.waitForIdle()
         regla.onNodeWithTag("rz_grafica_funcion").performScrollTo().assertIsDisplayed()
         // todo resultado tiene su informe PDF (el selector de documentos del sistema no se puede manejar aquí)
         regla.onNodeWithTag("boton_pdf_rz").performScrollTo().assertIsDisplayed()
@@ -121,14 +124,17 @@ class RaicesUiTest {
         abrirRaices()
         regla.onNodeWithTag("rz_ejemplo").performScrollTo().performClick()
         calcular()
-        regla.onNodeWithTag("boton_guardar_rz_0").performScrollTo().performClick()
+        // fase 29A: con dos salidas (la raíz y f(raíz)) «Guardar» es un menú
+        regla.onNodeWithTag("boton_guardar_rz").performScrollTo().performClick()
+        regla.onNodeWithTag("boton_guardar_rz_0").performClick()
         regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("r1")
         regla.onNodeWithTag("boton_guardar_confirmar").performClick()
         regla.waitUntil(10_000) { sesion.interprete.contexto.esDefinidoPublico("r1") }
         val r1 = (sesion.interprete.valorDe("r1") as Valor.Escalar).valor
         assertEquals(2.0945514815423265, r1, 1e-9)
         // ... y «f(raíz)» también se puede guardar, es un número pequeño
-        regla.onNodeWithTag("boton_guardar_rz_1").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("boton_guardar_rz").performScrollTo().performClick()
+        regla.onNodeWithTag("boton_guardar_rz_1").assertIsDisplayed()
     }
 
     @Test
@@ -207,6 +213,7 @@ class RaicesUiTest {
         abrirRaices()
         regla.onNodeWithTag("rz_ejemplo").performScrollTo().performClick()
         calcular()
+        regla.abrirFormulario() // fase 29A: tras calcular se pliega
         regla.onNodeWithTag("rz_funcion").performScrollTo()
         assertTrue("el campo f(x) quedó tapado", regla.onNodeWithTag("rz_funcion").coloresVisibles() > 2)
     }

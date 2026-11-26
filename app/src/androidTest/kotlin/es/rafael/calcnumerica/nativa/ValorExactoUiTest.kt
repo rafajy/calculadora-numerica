@@ -29,7 +29,8 @@ class ValorExactoUiTest {
         regla.onNodeWithTag(etiqueta, useUnmergedTree = true).fetchSemanticsNode().config.getOrElse(SemanticsProperties.Text) { emptyList() }.joinToString { it.text }
 
     private fun calcular() {
-        regla.onNodeWithTag("rz_calcular").performScrollTo().performClick()
+        // fase 29A: con el formulario plegado, el «Calcular» que queda es el de la cabecera
+        if (existe("rz_calcular")) regla.onNodeWithTag("rz_calcular").performScrollTo().performClick() else regla.onNodeWithTag("cabecera_calcular").performClick()
         regla.waitUntil(30_000) { existe("tarjeta_resultado_rz") }
     }
 
@@ -46,6 +47,8 @@ class ValorExactoUiTest {
         regla.onNodeWithTag("rz_ejemplo").performScrollTo().performClick()
         calcular()
         assertFalse("sin valor exacto no hay comparación", existe("dato_error_real_rz"))
+        // fase 29A: la comparación está en «¿Cuánto me fío?», que se despliega desde el veredicto
+        regla.onNodeWithTag("veredicto_rz").performScrollTo().performClick()
         regla.onNodeWithTag("comparar_exacto_rz").performScrollTo().performClick()
         // x³ − 2x − 5 = 0 por la fórmula de Cardano
         comparar("cbrt(5/2+sqrt(643/108))+cbrt(5/2-sqrt(643/108))")

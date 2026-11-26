@@ -163,7 +163,11 @@ class MecanicaViewModel(private val sesion: SesionCalculo = SesionCalculo()) : V
 
     fun cambiar(entrada: EntradaMecanica) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploMec) = cambiar(ej.entrada)
+    /** Rellena el formulario con [ej] y, si así está en Ajustes (fase 29A), calcula. */
+    fun ejemplo(ej: EjemploMec) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
 
     fun nombreSugerido(base: String = "mec"): String = sesion.nombreLibre(base)
 

@@ -60,7 +60,15 @@ import es.rafael.calcnumerica.core.roots.TipoConvergencia
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
-import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoCard
+import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.Loseta
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.aTexto
+import es.rafael.calcnumerica.core.roots.Raiz
+import es.rafael.calcnumerica.core.roots.ListaRaices
+import androidx.compose.ui.res.pluralStringResource
 import es.rafael.calcnumerica.nativa.ui.componentes.TablaTraza
 import es.rafael.calcnumerica.nativa.ui.graficos.LinePlot
 import es.rafael.calcnumerica.nativa.ui.nombreRes
@@ -82,11 +90,12 @@ fun RaicesScreen(onVolver: () -> Unit, onLaboratorio: (() -> Unit)? = {}, viewMo
         onEntrada = viewModel::cambiar,
         onCalcular = viewModel::calcular,
         onCancelar = viewModel::cancelar,
-        onEjemplo = viewModel::ejemplo,
+        onEjemplo = { viewModel.ejemplo(EjemploRaices.CUBICA) },
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onVolver = onVolver,
         onLaboratorio = onLaboratorio,
         asistente = viewModel::problemaAsistente,
+        onEjemploDe = viewModel::ejemplo,
     )
 }
 
@@ -105,20 +114,26 @@ fun RaicesContenido(
     asistente: (() -> ProblemaAsistente)? = null,
     /** `null`: el nivel del proyecto no llega al laboratorio (Avanzado) y su botón no se muestra. */
     onLaboratorio: (() -> Unit)? = {},
+    /** Fase 29A: los ejemplos con nombre (el clásico, [EjemploRaices.CUBICA], va por [onEjemplo]). */
+    onEjemploDe: (EjemploRaices) -> Unit = {},
 ) {
     val e = estado.entrada
     val usa = e.metodo.parametros
     val error = (estado.salida as? SalidaRaices.ErrorEntrada)
-    Scaffold(
-        modifier = modifier.testTag("pantalla_raices"),
-        topBar = {
-            CabeceraModulo(stringResource(R.string.rz_titulo), onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso)
+    val terminada = estado.salida as? SalidaRaices.Terminada
+    val ejemplos = EjemploRaices.entries.map { ej ->
+        if (ej == EjemploRaices.CUBICA) EjemploUi(stringResource(ej.nombre), "rz_ejemplo") { onEjemplo() }
+        else EjemploUi(stringResource(ej.nombre), "rz_ej_${ej.name.lowercase()}") { onEjemploDe(ej) }
+    }
+    PantallaModulo(
+        titulo = stringResource(R.string.rz_titulo), etiquetaPantalla = "pantalla_raices", prefijo = "rz", textoCalcular = stringResource(R.string.rz_calcular),
+        onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
+        resumen = resumenRaices(e), claveResultado = terminada?.takeIf { it.resultado is Resultado.Exito },
+        modifier = modifier, ejemplos = ejemplos, abrirFormulario = error != null,
+        debajoDeCalcular = {
+            if (onLaboratorio != null) OutlinedButton(onClick = onLaboratorio, modifier = Modifier.fillMaxWidth().testTag("rz_laboratorio")) { Text(stringResource(R.string.rz_laboratorio), maxLines = 2) }
         },
-    ) { relleno ->
-        Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             Campo(
                 etiqueta = stringResource(if (e.metodo == MetodoId.PUNTO_FIJO) R.string.rz_funcion_g else R.string.rz_funcion),
@@ -155,63 +170,84 @@ fun RaicesContenido(
                 }
                 Campo(stringResource(R.string.rz_max_iter), e.maxIter, "rz_max_iter", error = error?.takeIf { it.campo == CampoRaices.MAX_ITER }) { onEntrada(e.copy(maxIter = it)) }
             }
+        },
+        resultado = { terminada?.let { Resultados(it, guardar) } },
+    )
+}
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCalcular, enabled = !estado.enCurso, modifier = Modifier.weight(1f).testTag("rz_calcular")) { Text(stringResource(R.string.rz_calcular), maxLines = 1) }
-                OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("rz_ejemplo")) { Text(stringResource(R.string.rz_ejemplo)) }
-            }
-            if (onLaboratorio != null) OutlinedButton(onClick = onLaboratorio, modifier = Modifier.fillMaxWidth().testTag("rz_laboratorio")) { Text(stringResource(R.string.rz_laboratorio), maxLines = 2) }
-            if (estado.enCurso) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("rz_progreso"))
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("rz_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
-            }
-            when (val s = estado.salida) {
-                SalidaRaices.Nada, is SalidaRaices.ErrorEntrada -> Unit
-                is SalidaRaices.Terminada -> Resultados(s, guardar)
-            }
-        }
-    }
+/** El resumen del formulario plegado: la función, el método y los datos que ese método usa. */
+@Composable
+private fun resumenRaices(e: EntradaRaices): String {
+    val usa = e.metodo.parametros
+    return listOfNotNull(
+        e.funcion.takeIf { it.isNotBlank() }?.let { (if (e.metodo == MetodoId.PUNTO_FIJO) "g(x) = " else "f(x) = ") + it },
+        stringResource(e.metodo.nombreRes()),
+        if (ParametroId.INTERVALO in usa && (e.a.isNotBlank() || e.b.isNotBlank())) "[${e.a}, ${e.b}]" else null,
+        if (ParametroId.PUNTO_INICIAL in usa && e.x0.isNotBlank()) "x₀ = ${e.x0}" else null,
+        if (ParametroId.SEGUNDO_PUNTO in usa && e.x1.isNotBlank()) "x₁ = ${e.x1}" else null,
+    ).joinToString(" · ")
 }
 
 @Composable
 private fun Resultados(s: SalidaRaices.Terminada, guardar: AccionGuardar?) {
     val todas = s.metodo == MetodoId.TODAS_LAS_RAICES
-    val ordenTexto = s.orden?.let { o ->
-        val tipo = when (o.tipo) {
-            TipoConvergencia.LINEAL -> R.string.rz_orden_lineal
-            TipoConvergencia.SUPERLINEAL -> R.string.rz_orden_superlineal
-            TipoConvergencia.CUADRATICA -> R.string.rz_orden_cuadratica
-            TipoConvergencia.CUBICA_O_MAS -> R.string.rz_orden_cubica
-            else -> R.string.rz_orden_no_converge
-        }
-        stringResource(R.string.rz_orden, o.orden.formatoOrden(), stringResource(tipo))
-    }
+    val ordenTexto = s.orden?.let { o -> stringResource(R.string.rz_orden, o.orden.formatoOrden(), stringResource(tipoOrden(o.tipo))) }
     val graficos = listOfNotNull(s.graficoResiduo?.let { R.string.rz_grafica_residuo to it }, s.graficoFuncion?.let { (if (todas) R.string.rz_grafica_todas else R.string.rz_grafica_funcion) to it })
     val informe = DatosInforme(R.string.mod_raices, s.entrada?.paraInforme(textosRecursos()).orEmpty(), graficos, listOfNotNull(ordenTexto))
-    ResultadoCard(s.resultado, s.duracionMs, sufijo = "_rz", guardar = guardar, informe = informe)
-    // fase 28G: la función a Gráficos o a Integrales, con el intervalo de búsqueda
-    s.entrada?.takeIf { it.funcion.isNotBlank() }?.let { en ->
-        BotonAbrirEn(Apertura.Funcion(en.funcion, en.a.ifBlank { null }, en.b.ifBlank { null }), listOf(DestinoApertura.GRAFICOS, DestinoApertura.INTEGRALES), sufijo = "_rz")
+    val exito = s.resultado as? Resultado.Exito
+    // la frase que dice qué significa el resultado (se añade a lo de siempre: no sustituye nada)
+    val interpretacion = when (val v = exito?.valor) {
+        is Raiz -> {
+            val base = stringResource(R.string.rz_interp_raiz, v.x.aTexto(), kotlin.math.abs(v.fx).aTexto())
+            val cifras = exito.errorEstimado?.absoluto?.takeIf { it > 0 && v.x != 0.0 }?.let { (kotlin.math.log10(kotlin.math.abs(v.x) / it)).toInt().coerceIn(1, 16) }
+            if (cifras != null) base + " " + stringResource(R.string.rz_interp_cifras, cifras.toString()) else base
+        }
+        is ListaRaices -> pluralStringResource(R.plurals.rz_interp_todas, v.raices.size, v.raices.size, v.a.aTexto(), v.b.aTexto()) +
+            if (v.descartadas.isNotEmpty()) " " + pluralStringResource(R.plurals.rz_interp_descartadas, v.descartadas.size, v.descartadas.size) else ""
+        else -> null
     }
-    ordenTexto?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("rz_orden")) }
-    s.resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
-        SeccionResultado(tituloTraza(traza.filas.size, raices = todas)) {
-            TablaTraza(traza)
-            if (todas) Text(stringResource(R.string.rz_tipo_leyenda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("rz_tipo_leyenda"))
+    val losetas = listOfNotNull(
+        s.orden?.let { o -> Loseta(stringResource(R.string.rz_orden_nombre), "p ≈ ${o.orden.formatoOrden()} (${stringResource(tipoOrden(o.tipo))})", etiqueta = "rz_orden", ancha = true) },
+    )
+    val graficas = buildList {
+        s.graficoResiduo?.let { esc ->
+            val t = stringResource(R.string.rz_grafica_residuo)
+            add(GraficaResultado(t, "rz_grafica_residuo") { alto -> LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, t), Modifier.testTag("rz_grafica_residuo"), alto = alto) })
+        }
+        s.graficoFuncion?.let { esc ->
+            val t = stringResource(if (todas) R.string.rz_grafica_todas else R.string.rz_grafica_funcion)
+            add(GraficaResultado(t, "rz_grafica_funcion") { alto -> LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, t), Modifier.testTag("rz_grafica_funcion"), alto = alto) })
         }
     }
-    s.graficoResiduo?.let {
-        SeccionResultado(stringResource(R.string.rz_grafica_residuo)) {
-            LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.rz_grafica_residuo)), Modifier.testTag("rz_grafica_residuo"))
+    val traza = s.resultado.traza?.takeIf { it.filas.isNotEmpty() }
+    val sinGrafica = !todas && s.graficoResiduo == null && exito != null
+    ResultadoModulo(
+        s.resultado, s.duracionMs, sufijo = "_rz", interpretacion = interpretacion, losetas = losetas, graficas = graficas, guardar = guardar, informe = informe,
+        hayDetalles = traza != null || sinGrafica,
+        acciones = {
+            // fase 28G: la función a Gráficos o a Integrales, con el intervalo de búsqueda
+            s.entrada?.takeIf { it.funcion.isNotBlank() }?.let { en ->
+                BotonAbrirEn(Apertura.Funcion(en.funcion, en.a.ifBlank { null }, en.b.ifBlank { null }), listOf(DestinoApertura.GRAFICOS, DestinoApertura.INTEGRALES), sufijo = "_rz", compacto = true)
+            }
+        },
+    ) {
+        traza?.let { t ->
+            SeccionResultado(tituloTraza(t.filas.size, raices = todas)) {
+                TablaTraza(t)
+                if (todas) Text(stringResource(R.string.rz_tipo_leyenda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("rz_tipo_leyenda"))
+            }
         }
+        if (sinGrafica) Text(stringResource(R.string.rz_sin_grafica), style = MaterialTheme.typography.bodySmall)
     }
-    s.graficoFuncion?.let {
-        val titulo = stringResource(if (todas) R.string.rz_grafica_todas else R.string.rz_grafica_funcion)
-        SeccionResultado(titulo) {
-            LinePlot(it, stringResource(R.string.rz_grafica_descripcion, titulo), Modifier.testTag("rz_grafica_funcion"))
-        }
-    }
-    if (!todas && s.graficoResiduo == null && s.resultado is Resultado.Exito) Text(stringResource(R.string.rz_sin_grafica), style = MaterialTheme.typography.bodySmall)
+}
+
+/** El nombre del tipo de convergencia observado. */
+private fun tipoOrden(t: TipoConvergencia?): Int = when (t) {
+    TipoConvergencia.LINEAL -> R.string.rz_orden_lineal
+    TipoConvergencia.SUPERLINEAL -> R.string.rz_orden_superlineal
+    TipoConvergencia.CUADRATICA -> R.string.rz_orden_cuadratica
+    TipoConvergencia.CUBICA_O_MAS -> R.string.rz_orden_cubica
+    else -> R.string.rz_orden_no_converge
 }
 
 /** El orden p con dos decimales y coma. */

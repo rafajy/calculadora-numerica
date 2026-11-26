@@ -6,6 +6,9 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
+import es.rafael.calcnumerica.nativa.dominio.Exponente
+import es.rafael.calcnumerica.nativa.dominio.FormatoActual
+import es.rafael.calcnumerica.nativa.dominio.FormatoNumeros
 
 /**
  * Subíndices y superíndices que no dependen de la fuente.
@@ -103,9 +106,11 @@ object IndicesTexto {
 
 /** El texto con sus índices dibujados como letras pequeñas desplazadas, válido con cualquier fuente (ver [IndicesTexto]). */
 fun String.conIndices(): AnnotatedString {
-    if (none { IndicesTexto.seConvierte(it) }) return AnnotatedString(this)
+    // fase 29A: con «Exponentes: potencia de 10» en Ajustes, 1,5E-8 se ve 1,5×10⁻⁸ (y el ⁻⁸ se dibuja como los demás índices)
+    val texto = if (FormatoActual.formato.exponente == Exponente.POTENCIA) FormatoNumeros.conPotencias(this) else this
+    if (texto.none { IndicesTexto.seConvierte(it) }) return AnnotatedString(texto)
     return buildAnnotatedString {
-        for (t in IndicesTexto.tramos(this@conIndices, todos = true)) {
+        for (t in IndicesTexto.tramos(texto, todos = true)) {
             when (t.tipo) {
                 IndicesTexto.Tipo.NORMAL -> append(t.texto)
                 IndicesTexto.Tipo.SUBINDICE -> withStyle(SpanStyle(baselineShift = BaselineShift(-0.25f), fontSize = 0.72.em)) { append(t.texto) }

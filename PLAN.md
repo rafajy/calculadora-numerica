@@ -5180,6 +5180,191 @@ Ocho subfases, una por mejora del fichero (sección «OPCIONAL»), en su orden. 
 
 - Verificado: verificación completa desde cero el 2026-11-25 (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM 2627 pruebas en `:core` y 677 en `:app`, todas en verde; lint «No issues found»; en dispositivo 514 pruebas en API 37 y en API 24 (4 omitidas en API 24 por exigir API ≥ 26). Dos fallos corregidos después: `IntegralesDisenoTest` buscaba a y b con Gauss con peso (ahora espera la explicación del dominio) y una vez «Comprobar este móvil» dio 630 de 631 en API 37, sin repetirse en 5 ejecuciones sueltas ni tras las 11 clases que la preceden (la prueba dice ahora qué caso discrepa); las dos pasan en API 37 y API 24. Flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 9,8 s en API 37 y 9,9 s en API 24)
 
+## Fase 29 · Usabilidad: catálogo por campos, menos desplazamiento, salidas más claras, más ejemplos y colores
+Pedida el 2026-11-25. Prioridad: la usabilidad. La **Calculadora no cambia de manejo**: solo puede cambiar de color. Son unas 73–96 h, en cinco subfases. Se empieza por un **piloto (29A)** en dos módulos, para decidir en el móvil antes de tocar las 77 pantallas.
+
+**Decisiones tomadas contigo (2026-11-25)**
+- **Catálogo**: un selector «Ordenar: por nivel | por campo».
+  - En la vista por campo, todos los módulos aparecen y se abren en modo Avanzado.
+  - Al volver a «por nivel», el nivel del proyecto sigue siendo el que era.
+  - Los campos van plegables, con su color y el número de módulos. Ningún campo tiene un solo módulo. La distribución aprobada está en la tabla de abajo.
+- **Calculadora siempre accesible**: la barra de arriba (Calculadora · Variables · Funciones · Módulos · Buscar · nivel · ⋮) sigue en todas las pantallas, también en el armazón nuevo y en las gráficas a pantalla completa. Una prueba lo exige en todas. La Calculadora aparece además en su campo («Números y aritmética»).
+- **Orden de lectura del resultado** (todos los módulos):
+  1. la cifra principal, destacada, con nombre y unidad;
+  2. una frase de interpretación, que se añade sin quitar nada de la información que se muestra ahora;
+  3. las cifras secundarias en losetas (2 columnas; 3 en horizontal);
+  4. el veredicto, en una banda de color con su resumen («Correcto · comprobado con … · error ≈ …»); al tocarla se despliega «¿Cuánto me fío?» (error estimado, residuo, comprobación, iteraciones, criterio y tiempo);
+  5. las gráficas, en carrusel, con pantalla completa;
+  6. las tablas;
+  7. los avisos, con icono y color (agrupados si hay más de dos);
+  8. las acciones en una barra de iconos: guardar en variable, CSV, PDF, copiar y «Abrir en…».
+
+  En un fallo no hay resultado: el error encabeza la tarjeta y la mejor aproximación sigue diciendo que no lo es.
+- **Menos desplazamiento**:
+  - Armazón común `PantallaModulo`.
+  - El formulario se pliega al calcular y queda en una línea de resumen que se toca para editar.
+  - La ayuda va tras un icono ⓘ.
+  - Las opciones avanzadas van plegadas con su resumen.
+  - Gráficas en carrusel.
+  - Índice del resultado: Resumen · Gráficas · Tabla · Calidad.
+  - Dos paneles en horizontal y en tabletas.
+- **Ajustes nuevos**:
+  - «Exponentes»: `e-8` (por defecto) o `×10⁻⁸`.
+  - «Al tocar un ejemplo»: «Rellena» (por defecto) o «Rellena y calcula».
+  - «Colores»: Azul pizarra (por defecto), Verde petróleo, Tinta y ámbar, o Color del sistema (Android 12 o posterior).
+  - «Cifras significativas» en las salidas.
+- **Ejemplos**:
+  - Al menos 6 con nombre por módulo, cada uno con una línea de «qué muestra»: de libro, aplicación real, caso difícil y un fallo instructivo.
+  - Van arriba, en una fila deslizable de chips («Prueba con: …»).
+  - Una prueba los ejecuta todos: deben terminar sin error, salvo los marcados como «fallo esperado».
+- **Colores**:
+  - Esquema tonal completo: hoy solo hay 3 colores y los contenedores salen lilas por defecto.
+  - Cada campo tiene un color de acento, que se repite en la cabecera de sus módulos.
+- **Otras mejoras**:
+  - Recientes (los 4 últimos) y favoritos (estrella) al principio del catálogo.
+  - Búsqueda por método y por concepto («Newton», «RK45», «Black–Scholes», «autovalores»), que abre el módulo con ese método elegido.
+  - Historial de los 5 últimos cálculos por módulo.
+  - Errores con propuesta y botón para aplicarla.
+  - Chips y botones de al menos 14 sp y 48 dp.
+- Las **etiquetas de prueba actuales se conservan**: las pruebas de interfaz que ya existen siguen valiendo y detectan regresiones.
+
+**Campos del catálogo** (74 módulos en 21 campos)
+
+| Campo | Módulos |
+|---|---|
+| Números y aritmética | Calculadora, Variables y funciones, Conversor, Coma flotante, ¿Qué número es? |
+| Matemática discreta | Enteros, Combinatoria, Grafos y Markov |
+| Álgebra | Polinomios, Álgebra de polinomios, Simplificación |
+| Álgebra lineal | Matrices, Sistemas, Álgebra exacta, Álgebra +, Álgebra dispersa |
+| Cálculo de una variable | Derivadas, Integrales, Aplicaciones de la integral, Primitivas, Series, Tabla de valores |
+| Ecuaciones no lineales y optimización | Raíces, Optimización |
+| Cálculo de varias variables y complejo | Integrales múltiples, Cálculo vectorial, Variable compleja |
+| Aproximación y análisis de señales | Interpolación, Aproximación, Fourier, Laplace |
+| Ecuaciones diferenciales ordinarias | EDO, EDO exacta, Contorno, Sturm–Liouville, Retardos y EDE |
+| EDP y ecuaciones integrales | EDP, Elementos finitos, Ecuaciones integrales |
+| Sistemas dinámicos y caos | Iteraciones, Caos y fractales |
+| Estadística, riesgo y finanzas | Estadística, Multivariante, Finanzas |
+| Visualización | Gráficos, Explorador, Gráficos avanzados, Parámetros, Gráficos 3D |
+| Mecánica clásica | Mecánica, Osciladores, Mecánica orbital |
+| Electromagnetismo y circuitos | Circuitos, Electrostática |
+| Física cuántica | Schrödinger (estados ligados), Schrödinger dependiente del tiempo |
+| Química e ingeniería de procesos | Estequiometría, Calor, Tuberías |
+| Poblaciones, ecología y epidemias | Crecimiento poblacional, Ecología, Genética de poblaciones, Epidemias |
+| Neurociencia y biología celular | Neuronas, Autómatas y tejidos |
+| Herramientas de trabajo | Proyectos, Cuaderno, Programas, Comparaciones, Laboratorios, Especializados, Diagnóstico |
+| Docencia | Prácticas, Modo docente |
+
+### [x] 29A · Piloto: armazón, resultado nuevo, ejemplos y paletas, en Raíces y Mecánica (7–9 h) — hecha el 2026-11-26
+- **App, componentes nuevos** (`ui/componentes/`):
+  - `PantallaModulo`: cabecera con ⓘ, fila de ejemplos, formulario plegable con resumen, Calcular y resultado. Dos paneles a partir de 600 dp de ancho.
+  - `ResultadoModulo`: cifra principal, interpretación, losetas, banda del veredicto con «¿Cuánto me fío?», avisos y barra de acciones.
+  - `CarruselGraficas`: con indicador y pantalla completa, sin perder la barra de la app.
+  - `FilaEjemplos`.
+- **Tema**:
+  - Esquemas tonales completos (claro y oscuro) de las tres paletas, y color del sistema en API ≥ 31.
+  - En Ajustes: colores, exponentes, «al tocar un ejemplo» y cifras significativas. Se guardan con `AjustesApp`.
+- **Raíces**: pasa al armazón, con 8 ejemplos con nombre (en lugar del botón único). Las cifras van en losetas y la interpretación dice cuántas cifras son correctas y cómo se encerró la raíz.
+- **Mecánica**: pasa al armazón; las frases con varios números se convierten en losetas con la misma información.
+- **Pruebas**:
+  - Diseño en 320×640, 360×780 y horizontal: sin solapes, el formulario plegado tras calcular y la barra con la Calculadora visible.
+  - VM: un ejemplo rellena, o rellena y calcula, según Ajustes.
+  - Los formatos `e-8` y `×10⁻⁸`.
+  - Las pruebas de Raíces y Mecánica que ya existen, sin cambiar sus etiquetas.
+- **Tu parte**: probar el piloto en el móvil y elegir la paleta y los ajustes de detalle antes de 29C.
+
+
+**Resultado de la 29A**
+- **Armazón común** (`ui/componentes/PantallaModulo.kt`):
+  - La cabecera de siempre, con la barra de la app (Calculadora · Variables · Funciones · Módulos · Buscar · nivel · ⋮) y un botón ⓘ que muestra la ayuda de la pantalla (ya no ocupa el principio).
+  - **«Calcular» bien visible**: en la cabecera es un botón relleno del color principal con el triángulo de «ejecutar»; debajo del formulario, un botón grande (56 dp) con el mismo triángulo.
+  - El formulario, Calcular, el progreso y Cancelar.
+  - **Los ejemplos debajo de Calcular** («Ejemplos para probar:»), en tantas líneas como hagan falta: ninguno queda oculto en una fila que haya que deslizar y no ocupan el principio de la pantalla. Con el formulario plegado van después del resultado, para probar otro al acabar de leerlo.
+  - El resultado.
+  - **Al llegar un resultado correcto, el formulario se pliega** en un recuadro con los datos del cálculo y un botón «✎ Cambiar los datos» que lo vuelve a abrir (tocar el recuadro también). No se pliega al girar el móvil, ni al volver a la pantalla, ni ante un error de entrada o un fallo (hay que cambiar algo). Un ejemplo también lo abre.
+  - **En horizontal, la cabecera es una sola fila** (Volver, título, ⓘ, Calcular y la barra de la app solo con iconos): unos 55 dp más de pantalla. La barra con la Calculadora sigue siempre ahí. Vale para todos los módulos.
+  - A partir de 600 dp de ancho (horizontal y tabletas) hay **dos paneles**: los datos a la izquierda y el resultado a la derecha.
+- **Resultado nuevo** (`ResultadoModulo.kt`), en el orden acordado:
+  1. la cifra principal, en un recuadro de color;
+  2. la frase de interpretación, en su recuadro de color, que se añade: no quita nada;
+  3. las demás salidas y las cifras del módulo en losetas, en 2 columnas (3 a partir de 480 dp); cada loseta es un solo nodo para TalkBack;
+  4. **el veredicto después del resultado**: una banda verde, ámbar, terciaria o roja («✓ Correcto», «✓ Correcto, con avisos», «⚠ Sin confirmar», «✗ Sin resultado») con su resumen (método, comprobación, error, avisos, iteraciones y tiempo). Al tocarla se despliega «¿Cuánto me fío?», con los mismos datos de calidad de antes y la comparación con el valor exacto;
+  5. las gráficas en **carrusel** (`CarruselGraficas.kt`): pestañas, deslizar entre ellas y «ampliar» hasta el alto de la pantalla sin perder la barra de la app. Un ajuste las pone una debajo de otra, como antes;
+  6. las tablas y los detalles;
+  7. los avisos, en ámbar;
+  8. **una barra de acciones**: Guardar (un menú si hay varias salidas), CSV, Informe PDF, Copiar y «Abrir en…».
+  - Un índice («Gráficas · Tablas y detalles · ¿Cuánto me fío?») salta a cada parte.
+  - Se conservan las etiquetas de prueba de la tarjeta de siempre.
+- **Paletas** (`ui/theme/Color.kt`, generadas con `tools/paletas.py`): esquemas tonales completos, claro y oscuro, de Azul pizarra (por omisión), Verde petróleo, Tinta y ámbar, Granate, Violeta y Grafito, más los colores del sistema (Material You, Android 12 o posterior). Hasta ahora solo se fijaban 3 colores y los contenedores salían lilas. Se añaden colores con significado (éxito y aviso), iguales en todas.
+- **Ajustes nuevos** (se guardan con los demás):
+  - «Colores»;
+  - «Exponentes»: `1,5E-8` o `1,5×10⁻⁸`. Solo cambia lo que se ve (`FormatoNumeros.conPotencias`, aplicado al dibujar el texto); lo que se copia, se guarda o se exporta no cambia;
+  - «Al tocar un ejemplo»: «Rellena» (por omisión) o «Rellena y calcula»;
+  - «Gráficas de un resultado»: «En carrusel» (por omisión) o «Una debajo de otra».
+- **Raíces**:
+  - 8 ejemplos con nombre, en lugar del botón único: el clásico con el método elegido, Kepler (Newton), el tipo que duplica en 10 años (Brent), cos x = x (punto fijo), una raíz triple (Newton modificado), todas las raíces de sin x, y dos fallos instructivos (el polo de tan x y x² + 1 sin cambio de signo).
+  - La interpretación dice el residuo y las cifras correctas según el error estimado; en «todas las raíces», cuántas hay y cuántos cambios de signo se descartaron.
+  - El orden de convergencia va en una loseta.
+- **Mecánica**:
+  - La ayuda, tras ⓘ.
+  - Las frases con varios números pasan a la interpretación y las losetas, sin perder ningún dato: T/T₀, T por la serie, pasos de integración, λ de Lyapunov, energía, alcance, ángulo óptimo…
+  - La animación del doble péndulo es la primera página del carrusel.
+- Validación:
+  - JVM: `ExponenteTest` (los números en notación E y solo ellos; ida y vuelta de los ajustes nuevos). En Raíces, los 8 ejemplos dan lo que dicen o fallan como anuncian, el clásico conserva el método, y con «Rellena y calcula» un ejemplo calcula solo (también en Mecánica).
+  - Dispositivo: `PilotoUiTest` (los ejemplos debajo de Calcular y todos a la vista a lo ancho; se pliega y se abre con «Cambiar los datos», el valor antes que el veredicto sin desplazarse, la barra con la Calculadora, «¿Cuánto me fío?», un fallo no pliega, el carrusel y «ampliar», la ayuda tras ⓘ, los tres ajustes, las gráficas una debajo de otra) y `PilotoDisenoTest` (los 8 ejemplos calculados × 3 tamaños × 3 paletas, con dos paneles en horizontal). `BarraDisenoTest` comprueba la cabecera de una sola fila en horizontal (todo en la fila del título, sin solapes, y el contenido empieza a ≤ 60 dp). Se adaptan `RaicesUiTest`, `RaicesDisenoTest`, `Fase26DisenoTest` y `Fase26UiTest` (pestaña del carrusel, menú Guardar, texto de las losetas).
+
+**Decisiones de la 29A**
+1. **El formulario solo se pliega con un resultado correcto**: con un fallo o un error de entrada hay que cambiar algo, así que se queda abierto.
+2. **«Ampliar» no abre otra pantalla**: la gráfica crece hasta el alto de la ventana menos las barras, dentro del módulo. Así la barra con la Calculadora sigue a mano.
+3. **El clásico de Raíces conserva el método elegido** (como el botón «Ejemplo» de antes): sirve para comparar métodos con el mismo problema. Los demás ejemplos traen su método.
+4. La conversión a potencias de 10 se hace al dibujar el texto (`conIndices`), así que vale para cualquier número de cualquier módulo que pase por ahí; los módulos que aún no lo usan se llevan en la 29C.
+5. **Tras probar el piloto en el móvil** (tus comentarios): ejemplos debajo de Calcular y en varias líneas; la interpretación en un recuadro de color; «Cambiar los datos» como botón en lugar del lápiz; Calcular más visible; la cabecera de una sola fila en horizontal; el carrusel con alternativa en Ajustes; tres paletas más.
+6. **En horizontal la barra no está en el mismo sitio que en la calculadora** (en vertical, sí): es lo que permite ganar la altura. La calculadora no cambia.
+7. **La prueba de caja negra** (`:flujo`) buscaba el primer contenedor desplazable y encontraba la antigua fila de ejemplos a lo ancho; ahora además reintenta si la pantalla se recompone mientras busca.
+- Verificado: JVM, `connectedAndroidTest` 537/537 en API 37 y en API 24, `:flujo` 6/6 en los dos (Basilea 1e9 con R8: 9,7 s y 9,6 s), lint sin avisos.
+
+### [ ] 29B · Catálogo por campos, recientes, favoritos y búsqueda por método (5–7 h)
+- **App**:
+  - `dominio/Campos.kt`: los 21 campos con su color y sus módulos, en el orden de la tabla.
+  - Selector «Ordenar» en el catálogo y en Ajustes. La vista por campo usa el nivel Avanzado de forma efectiva, sin cambiar el nivel guardado del proyecto.
+  - Recientes y favoritos arriba, guardados por proyecto.
+  - Búsqueda por método (`NombresMetodos` y sinónimos) que abre el módulo con el método elegido.
+- **Pruebas**:
+  - Todo módulo está en exactamente un campo y ningún campo tiene uno solo.
+  - En la vista por campo se abre en Avanzado y, al volver, el nivel es el de antes.
+  - Buscar «Newton» lleva a Raíces con Newton.
+  - Diseño en tres tamaños.
+
+### [ ] 29C · Resto de pantallas al armazón y al resultado nuevo (30–40 h)
+Cuatro tandas, por campos, cada una verificada en los dos emuladores:
+1. Números, álgebra, álgebra lineal y cálculo de una variable.
+2. Varias variables, aproximación, EDO, EDP y sistemas dinámicos.
+3. Estadística y finanzas, visualización y física.
+4. Química, biología, herramientas y docencia.
+
+- La Calculadora solo recibe los colores.
+- Ninguna información desaparece: cada frase con varios números pasa a losetas o se conserva tal cual.
+- **Pruebas**:
+  - Las de diseño y de interfaz que ya existen, con sus etiquetas.
+  - Una prueba que recorre todos los módulos y exige la barra con la Calculadora, la cifra principal antes que el veredicto, y el formulario plegado tras calcular.
+
+### [ ] 29D · Más ejemplos (25–32 h)
+- Los unos 28 módulos con un solo botón «Ejemplo» pasan a una lista con nombre de 6 a 8. Los que tienen 4–5 suben a 6–8. Son unos 170–190 ejemplos nuevos, cada uno con su línea de «qué muestra».
+- **Pruebas**:
+  - Todos los ejemplos se ejecutan en JVM.
+  - Ninguno falla salvo los marcados como «fallo esperado», que deben fallar con el error tipado que anuncian.
+
+### [ ] 29E · Colores definitivos, dos paneles e historial (6–8 h)
+- La paleta elegida en el piloto, para toda la app, la Calculadora y las gráficas. Las series de las gráficas, con contraste comprobado en claro y oscuro.
+- El color de cada campo en la cabecera de sus módulos.
+- Historial de los 5 últimos cálculos por módulo.
+- Errores con propuesta.
+- Repaso de los tamaños de toque.
+- **Pruebas**:
+  - Contraste AA de texto y fondo en las tres paletas.
+  - Diseño en horizontal con dos paneles.
+  - El historial se conserva al cerrar la app.
+
+
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
 |---|---|---|

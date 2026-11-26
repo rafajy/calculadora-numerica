@@ -2695,7 +2695,7 @@
     <string name="aj_separador">Separador decimal</string>
     <string name="aj_separador_coma">Coma (3,14)</string>
     <string name="aj_separador_punto">Punto (3.14)</string>
-    <string name="aj_numeros_ejemplo">Así se verán: π = %1$s · %2$s · %3$s</string>
+    <string name="aj_numeros_ejemplo">Así se verán: π = %1$s · %2$s · %3$s · %4$s</string>
     <!-- Fase 19C: tabla de valores -->
     <string name="tv_titulo">Tabla de valores</string>
     <string name="tv_funcion">Función %1$d de x</string>
@@ -3951,15 +3951,11 @@
     <string name="me_campo_v0">rapidez</string>
     <string name="me_campo_angulo">ángulo</string>
     <string name="me_campo_k">coeficiente de rozamiento</string>
-    <string name="me_res_periodo">T = %1$s (T₀ = 2π√(L/g) = %2$s; T/T₀ = %3$s)</string>
-    <string name="me_res_periodo_edo">Con la EDO: %1$s · serie de amplitud pequeña: %2$s</string>
     <string name="me_res_energia">La energía varía como mucho un %1$s relativo en %2$d pasos</string>
     <string name="me_res_lyapunov">Dos trayectorias vecinas se separan como e^(λt) con λ ≈ %1$s (caos si λ &gt; 0)</string>
     <string name="me_res_sin_lyapunov">Las dos trayectorias vecinas no se separan exponencialmente en este tiempo (movimiento regular)</string>
     <string name="me_animacion">Movimiento (con la estela de la segunda masa)</string>
     <string name="me_instante">t = %1$s</string>
-    <string name="me_res_alcance">Alcance %1$s · tiempo de vuelo %2$s · altura máxima %3$s</string>
-    <string name="me_res_optimo">Alcance máximo con α = %1$s°: %2$s</string>
     <string name="me_grafica_periodo">T/T₀ frente a la amplitud</string>
     <string name="me_grafica_angulo">θ(t) y θ′(t) (discontinua)</string>
     <string name="me_grafica_separacion">Separación de las dos trayectorias</string>
@@ -4990,4 +4986,76 @@
     <string name="pg_ej_armonica">Suma armónica paso a paso</string>
     <string name="pg_ej_bucle">Bucle sin final</string>
     <string name="metodo_programa">Programa del usuario</string>
+    <!-- fase 29A: ajustes nuevos -->
+    <string name="aj_paleta">Colores</string>
+    <string name="aj_paleta_azul">Azul pizarra</string>
+    <string name="aj_paleta_verde">Verde petróleo</string>
+    <string name="aj_paleta_tinta">Tinta y ámbar</string>
+    <string name="aj_paleta_granate">Granate</string>
+    <string name="aj_paleta_violeta">Violeta</string>
+    <string name="aj_paleta_grafito">Grafito</string>
+    <string name="aj_paleta_sistema">Del sistema</string>
+    <string name="aj_paleta_sistema_no">Los colores del sistema necesitan Android 12 o posterior: en este móvil se usa el azul pizarra.</string>
+    <string name="aj_ejemplos">Al tocar un ejemplo</string>
+    <string name="aj_ejemplo_rellena">Rellena</string>
+    <string name="aj_ejemplo_calcula">Rellena y calcula</string>
+    <string name="aj_graficas">Gráficas de un resultado</string>
+    <string name="aj_graficas_carrusel">En carrusel</string>
+    <string name="aj_graficas_apiladas">Una debajo de otra</string>
+    <string name="aj_exponente">Exponentes</string>
+    <string name="aj_exponente_e">1,5E-8</string>
+    <string name="aj_exponente_potencia">1,5×10⁻⁸</string>
+    <!-- fase 29A: resultado nuevo -->
+    <string name="res_indice_graficas">Gráficas</string>
+    <string name="res_indice_detalles">Tablas y detalles</string>
+    <string name="res_indice_calidad">¿Cuánto me fío?</string>
+    <string name="res_veredicto_comprobado">comprobado con %1$s</string>
+    <string name="res_veredicto_no_comprobado">no confirmado con %1$s</string>
+    <string name="res_veredicto_error">error ≈ %1$s</string>
+    <string name="res_veredicto_avisos">avisos: %1$d</string>
+    <string name="res_veredicto_iteraciones">iteraciones: %1$d</string>
+    <string name="res_calidad_abrir">Detalles ▾</string>
+    <string name="res_calidad_cerrar">Ocultar ▴</string>
+    <string name="res_calidad_titulo">¿Cuánto me fío?</string>
+    <string name="res_accion_guardar">Guardar</string>
+    <string name="res_ampliar">Ampliar la gráfica</string>
+    <string name="res_reducir">Reducir la gráfica</string>
+    <string name="res_grafica_n">%1$d de %2$d</string>
+    <!-- fase 29A: armazón de los módulos -->
+    <string name="pm_ayuda">Ayuda de esta pantalla</string>
+    <string name="pm_prueba_con">Ejemplos para probar:</string>
+    <string name="pm_datos">Datos del cálculo</string>
+    <string name="pm_editar">Cambiar los datos</string>
+    <!-- fase 29A: Raíces -->
+    <string name="rz_ej_cubica">x³ − 2x − 5 (método elegido)</string>
+    <string name="rz_ej_kepler">Ecuación de Kepler (Newton)</string>
+    <string name="rz_ej_interes">Tipo que duplica en 10 años</string>
+    <string name="rz_ej_punto_fijo">cos x = x (punto fijo)</string>
+    <string name="rz_ej_triple">Raíz triple (Newton modificado)</string>
+    <string name="rz_ej_todas">Todas las raíces de sin x</string>
+    <string name="rz_ej_polo">tan x en [1, 2]: un polo no es raíz</string>
+    <string name="rz_ej_sin_signo">x² + 1: sin cambio de signo</string>
+    <string name="rz_interp_raiz">f se anula en x = %1$s: el residuo |f(x)| es %2$s.</string>
+    <string name="rz_interp_cifras">Cifras correctas según el error estimado: unas %1$s.</string>
+    <string name="rz_orden_nombre">Orden de convergencia observado</string>
+    <plurals name="rz_interp_todas">
+        <item quantity="one">Una raíz de f en [%2$s, %3$s], comprobada con su residuo.</item>
+        <item quantity="many">%1$d raíces de f en [%2$s, %3$s], cada una comprobada con su residuo.</item>
+        <item quantity="other">%1$d raíces de f en [%2$s, %3$s], cada una comprobada con su residuo.</item>
+    </plurals>
+    <plurals name="rz_interp_descartadas">
+        <item quantity="one">Se descartó un cambio de signo que no es raíz (un polo o un salto).</item>
+        <item quantity="many">Se descartaron %1$d cambios de signo que no son raíces (polos o saltos).</item>
+        <item quantity="other">Se descartaron %1$d cambios de signo que no son raíces (polos o saltos).</item>
+    </plurals>
+    <!-- fase 29A: Mecánica -->
+    <string name="me_loseta_serie">T por la serie de amplitud pequeña</string>
+    <string name="me_loseta_serie_nota">solo vale para amplitudes pequeñas</string>
+    <string name="me_loseta_pasos">Pasos de integración</string>
+    <string name="me_interp_pendulo">Con θ₀ = %1$s°, el período es un %2$s %% más largo que el de las oscilaciones pequeñas (T₀).</string>
+    <string name="me_interp_proyectil">Lanzado con α = %1$s°, el proyectil llega a %2$s en %3$s y sube hasta %4$s. El alcance máximo se logra con α = %5$s°: %6$s.</string>
+    <string name="res_veredicto_ok">✓ Correcto</string>
+    <string name="res_veredicto_con_avisos">✓ Correcto, con avisos</string>
+    <string name="res_veredicto_dudoso">⚠ Sin confirmar</string>
+    <string name="res_veredicto_fallo">✗ Sin resultado</string>
 </resources>

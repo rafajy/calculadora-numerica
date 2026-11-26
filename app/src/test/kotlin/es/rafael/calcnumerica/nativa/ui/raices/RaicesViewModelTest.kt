@@ -257,4 +257,55 @@ class RaicesViewModelTest {
         assertEquals(12, METODOS_RAICES.size)
         assertTrue(METODOS_RAICES.none { it in setOf(MetodoId.COMPARACION_RAICES, MetodoId.REGIONES_ATRACCION, MetodoId.SENSIBILIDAD_RAIZ) })
     }
+
+    // ---------------------------------------------------------------- fase 29A: los ejemplos con nombre
+
+    @Test
+    fun `cada ejemplo se calcula o falla como anuncia`() = runBlocking<Unit> {
+        for (ej in EjemploRaices.entries) {
+            val vm = RaicesViewModel(SesionCalculo())
+            vm.ejemplo(ej)
+            val s = assertIs<SalidaRaices.Terminada>(vm.calcularYEsperar(), "$ej")
+            assertEquals("$ej", ej.falloEsperado, s.resultado is Resultado.Fallo)
+        }
+    }
+
+    @Test
+    fun `los ejemplos dan lo que dicen`() = runBlocking<Unit> {
+        fun raiz(ej: EjemploRaices): Double = runBlocking {
+            val vm = RaicesViewModel(SesionCalculo())
+            vm.ejemplo(ej)
+            ((assertIs<SalidaRaices.Terminada>(vm.calcularYEsperar()).resultado as Resultado.Exito).valor as Raiz).x
+        }
+        assertEquals(0.7390851332151607, raiz(EjemploRaices.PUNTO_FIJO), 1e-9)
+        assertEquals(1.0, raiz(EjemploRaices.TRIPLE), 1e-8)
+        assertEquals(Math.pow(2.0, 0.1) - 1, raiz(EjemploRaices.INTERES), 1e-12)
+        val e = raiz(EjemploRaices.KEPLER)
+        assertEquals(1.0, e - 0.3 * Math.sin(e), 1e-12)
+    }
+
+    @Test
+    fun `el clasico conserva el metodo elegido y los demas traen el suyo`() {
+        val vm = RaicesViewModel(SesionCalculo())
+        vm.cambiar(vm.estado.value.entrada.copy(metodo = MetodoId.SECANTE))
+        vm.ejemplo(EjemploRaices.CUBICA)
+        assertEquals(MetodoId.SECANTE, vm.estado.value.entrada.metodo)
+        assertEquals("x^3-2*x-5", vm.estado.value.entrada.funcion)
+        vm.ejemplo(EjemploRaices.TODAS)
+        assertEquals(MetodoId.TODAS_LAS_RAICES, vm.estado.value.entrada.metodo)
+        assertEquals("", vm.estado.value.entrada.x0)
+    }
+
+    @Test
+    fun `con rellena y calcula en Ajustes un ejemplo calcula solo`() = runBlocking<Unit> {
+        val sesion = SesionCalculo()
+        val vm = RaicesViewModel(sesion)
+        vm.ejemplo(EjemploRaices.INTERES)
+        assertEquals(SalidaRaices.Nada, vm.estado.value.salida) // por omisión solo rellena
+        sesion.cambiarAjustes { it.copy(ejemploCalcula = true) }
+        vm.ejemplo(EjemploRaices.KEPLER)
+        val s = withTimeout(10_000) { vm.estado.first { !it.enCurso && it.salida is SalidaRaices.Terminada } }.salida
+        assertIs<Resultado.Exito<*>>((s as SalidaRaices.Terminada).resultado)
+        assertEquals(MetodoId.NEWTON, s.metodo)
+    }
 }

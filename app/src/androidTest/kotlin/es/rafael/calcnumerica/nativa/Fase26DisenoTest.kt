@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
@@ -97,15 +98,25 @@ class Fase26DisenoTest {
                 alto = h
                 caso = k
                 regla.waitForIdle()
+                regla.abrirFormulario() // fase 29A: al pasar de un caso calculado a otro, el armazón pliega el formulario
+                regla.waitForIdle()
                 val donde = "${w}x$h, caso $k"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
                 for (tag in etiquetas) {
+                    // fase 29A: «>x» = tocar x antes de seguir (la pestaña de una gráfica del carrusel)
+                    if (tag.startsWith(">")) {
+                        regla.onNodeWithTag(tag.drop(1), useUnmergedTree = true).performScrollTo().performClick()
+                        regla.waitForIdle()
+                        continue
+                    }
                     val nodo = regla.onNodeWithTag(tag, useUnmergedTree = true)
                     nodo.performScrollTo()
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
-                    assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
+                    // fase 29A: lo que es más alto que la pantalla (la tarjeta entera en horizontal) no puede empezar dentro: basta con que se vea
+                    if (b.bottom - b.top < h.dp) assertTrue("$tag queda fuera del marco en $donde: $b", b.top >= dentro.top - 0.5.dp && b.top < dentro.bottom)
+                    else assertTrue("$tag no se ve en $donde: $b", b.bottom > dentro.top && b.top < dentro.bottom)
                 }
             }
         }
@@ -121,11 +132,14 @@ class Fase26DisenoTest {
         }
         val casos = estados.map { s ->
             val e = s.entrada
-            listOf("me_operaciones", "enlace_ficha", "me_calcular", "tarjeta_resultado_me", "me_grafica_1", "me_grafica_2", "me_g") + when (e.operacion) {
+            // fase 29A: las gráficas van en un carrusel: se toca la pestaña de cada una antes de buscarla
+            val graficas = if (e.operacion == MetodoId.FIS_DOBLE_PENDULO) listOf("me_animacion", "me_reproducir", ">pestana_me_grafica_1", "me_grafica_1", ">pestana_me_grafica_2", "me_grafica_2")
+            else listOf("me_grafica_1", ">pestana_me_grafica_2", "me_grafica_2")
+            listOf("fila_ejemplos", "me_operaciones", "enlace_ficha", "me_calcular", "tarjeta_resultado_me", "veredicto_me", "acciones_resultado_me", "me_g") + when (e.operacion) {
                 MetodoId.FIS_PENDULO -> listOf("me_longitud", "me_amplitud", "me_res_periodo", "me_res_periodo_edo")
-                MetodoId.FIS_DOBLE_PENDULO -> listOf("me_m1", "me_m2", "me_l1", "me_l2", "me_theta1", "me_theta2", "me_omega1", "me_omega2", "me_t_final", "me_h", "me_delta", "me_res_energia", "me_res_lyapunov", "me_animacion", "me_reproducir")
+                MetodoId.FIS_DOBLE_PENDULO -> listOf("me_m1", "me_m2", "me_l1", "me_l2", "me_theta1", "me_theta2", "me_omega1", "me_omega2", "me_t_final", "me_h", "me_delta", "me_res_energia", "me_res_lyapunov")
                 else -> listOf("me_v0", "me_angulo", "me_rozamientos", "me_res_alcance", "me_res_optimo") + if (e.rozamiento != Rozamiento.NINGUNO) listOf("me_k") else emptyList()
-            }
+            } + graficas
         }
         probar(casos) { k -> MecanicaContenido(estados[k], {}, {}, {}, {}, null, {}) }
     }

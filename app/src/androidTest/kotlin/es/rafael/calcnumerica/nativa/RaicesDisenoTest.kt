@@ -85,6 +85,8 @@ class RaicesDisenoTest {
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
                 for (tag in sueltos + parejas.flatMap { it.toList() }) {
+                    // fase 29A: el ejemplo va en la fila deslizable; «desplazar hasta» solo mueve la fila a lo ancho
+                    if (tag == "rz_ejemplo") regla.onNodeWithTag("fila_ejemplos").performScrollTo()
                     val nodo = regla.onNodeWithTag(tag)
                     nodo.performScrollTo()
                     // con la ventana real más baja que el marco (API 24), lo último del desplazamiento queda bajo la barra del sistema y assertIsDisplayed
@@ -102,6 +104,8 @@ class RaicesDisenoTest {
                 }
                 if (salida !== SalidaRaices.Nada) {
                     for (tag in listOf("rz_grafica_residuo", "rz_grafica_funcion")) {
+                        regla.verGrafica(tag) // fase 29A: van en un carrusel
+                        regla.waitForIdle()
                         val nodo = regla.onNodeWithTag(tag)
                         nodo.performScrollTo()
                         val b = nodo.getUnclippedBoundsInRoot()

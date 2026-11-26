@@ -35,7 +35,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** La barra fija (fase 16A) cabe entera, sin solapes y con botones pulsables, en la calculadora y en un módulo, en 320×640, 360×780 y horizontal. */
+/**
+ * La barra fija (fase 16A) cabe entera, sin solapes y con botones pulsables, en la calculadora y en un módulo, en 320×640, 360×780 y horizontal.
+ * Fase 29A: en horizontal la cabecera de un módulo es UNA fila (Volver, título, Calcular y la barra), para dejar más pantalla.
+ */
 @RunWith(AndroidJUnit4::class)
 class BarraDisenoTest {
     @get:Rule
@@ -96,7 +99,27 @@ class BarraDisenoTest {
         regla.onNodeWithTag("titulo_pantalla").assertIsDisplayed()
     }
 
-    /** Fase 20A: la barra de un módulo es la de la calculadora, botón a botón y en el mismo sitio. */
+    /** Fase 29A: en horizontal, la barra de la app va en la fila del título (con «Calcular»), y la cabecera entera no pasa de 60 dp. */
+    @Test
+    fun enHorizontalLaCabeceraEsUnaSolaFila() {
+        montar { Scaffold(topBar = { CabeceraModulo("Raíces de ecuaciones", onVolver = {}, onCalcular = {}) }) { relleno -> Box(Modifier.padding(relleno).testTag("cuerpo")) } }
+        ancho = 640
+        alto = 360
+        regla.waitForIdle()
+        val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
+        val titulo = regla.onNodeWithTag("titulo_pantalla").getUnclippedBoundsInRoot()
+        val etiquetas = listOf("boton_volver", "titulo_pantalla", "cabecera_calcular") + barra + "boton_perfil"
+        val rects = etiquetas.map { tag -> tag to regla.onNodeWithTag(tag).assertIsDisplayed().getUnclippedBoundsInRoot() }
+        for ((tag, r) in rects) {
+            assertTrue("$tag se sale en horizontal: $r", r.left >= marco.left - 0.5.dp && r.right <= marco.right + 0.5.dp)
+            assertTrue("$tag no está en la fila del título: $r frente a $titulo", r.top < titulo.bottom && r.bottom > titulo.top)
+        }
+        for (i in rects.indices) for (j in i + 1 until rects.size) assertFalse("${rects[i].first} y ${rects[j].first} se solapan en horizontal", cruza(rects[i].second, rects[j].second))
+        val cuerpo = regla.onNodeWithTag("cuerpo").getUnclippedBoundsInRoot()
+        assertTrue("la cabecera ocupa demasiado en horizontal: el contenido empieza en ${cuerpo.top - marco.top}", cuerpo.top - marco.top <= 60.dp)
+    }
+
+    /** Fase 20A: la barra de un módulo es la de la calculadora, botón a botón y en el mismo sitio (en vertical; en horizontal va en la fila del título). */
     @Test
     fun laBarraDeUnModuloEsLaDeLaCalculadora() {
         val todos = barra + "boton_perfil"
@@ -105,7 +128,7 @@ class BarraDisenoTest {
             if (calculadora) CalculadoraContenido(EstadoCalculadora(), AccionesCalculadora.Vacias)
             else Scaffold(topBar = { CabeceraModulo("Raíces de ecuaciones", onVolver = {}) }) { relleno -> Box(Modifier.padding(relleno)) }
         }
-        for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
+        for ((w, h) in listOf(320 to 640, 360 to 780)) {
             ancho = w
             alto = h
             calculadora = true

@@ -54,8 +54,22 @@ class FlujoCompletoTest {
     private fun esperar(etiqueta: String, ms: Long = ESPERA): UiObject2 =
         dispositivo.wait(Until.findObject(By.res(etiqueta)), ms) ?: throw AssertionError("no aparece «$etiqueta»")
 
-    /** Busca [etiqueta] en pantalla y, si no está, desplazando la lista hacia abajo (y luego hacia arriba). */
+    /**
+     * Busca [etiqueta] en pantalla y, si no está, desplazando la lista hacia abajo (y luego hacia arriba). Si la pantalla se recompone mientras se
+     * desplaza (llega un resultado, se pliega el formulario), la lista queda obsoleta y se vuelve a buscar.
+     */
     private fun buscar(etiqueta: String): UiObject2 {
+        repeat(3) {
+            try {
+                return buscarUnaVez(etiqueta)
+            } catch (_: StaleObjectException) {
+                dispositivo.waitForIdle()
+            }
+        }
+        return buscarUnaVez(etiqueta)
+    }
+
+    private fun buscarUnaVez(etiqueta: String): UiObject2 {
         dispositivo.wait(Until.findObject(By.res(etiqueta)), 1_500)?.let { return it }
         val lista = dispositivo.findObject(By.scrollable(true)) ?: return esperar(etiqueta)
         lista.scrollUntil(Direction.DOWN, Until.findObject(By.res(etiqueta)))?.let { return it }

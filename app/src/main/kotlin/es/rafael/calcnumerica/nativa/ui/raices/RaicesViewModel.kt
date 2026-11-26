@@ -106,6 +106,27 @@ sealed interface SalidaRaices {
     ) : SalidaRaices
 }
 
+/**
+ * Fase 29A: los ejemplos de Raíces, cada uno con lo que enseña: el clásico (con el método que esté elegido, para comparar métodos), una aplicación
+ * real (Kepler, un tipo de interés), métodos concretos (punto fijo, Newton modificado, todas las raíces) y dos fallos instructivos (un polo que no
+ * es raíz y un intervalo sin cambio de signo).
+ */
+enum class EjemploRaices(@StringRes val nombre: Int, val entrada: EntradaRaices) {
+    /** Con el método elegido (el botón «Ejemplo» de siempre): solo cambia la función y los puntos. */
+    CUBICA(R.string.rz_ej_cubica, EntradaRaices(funcion = "x^3-2*x-5", a = "2", b = "3", x0 = "2", x1 = "3")),
+    KEPLER(R.string.rz_ej_kepler, EntradaRaices(funcion = "x-0.3*sin(x)-1", metodo = MetodoId.NEWTON, x0 = "1", derivada = "1-0.3*cos(x)")),
+    INTERES(R.string.rz_ej_interes, EntradaRaices(funcion = "(1+x)^10-2", metodo = MetodoId.BRENT, a = "0", b = "1")),
+    PUNTO_FIJO(R.string.rz_ej_punto_fijo, EntradaRaices(funcion = "cos(x)", metodo = MetodoId.PUNTO_FIJO, x0 = "1")),
+    TRIPLE(R.string.rz_ej_triple, EntradaRaices(funcion = "(x-1)^3*exp(x)", metodo = MetodoId.NEWTON_MODIFICADO, x0 = "2", multiplicidad = "3")),
+    TODAS(R.string.rz_ej_todas, EntradaRaices(funcion = "sin(x)", metodo = MetodoId.TODAS_LAS_RAICES, a = "0", b = "10")),
+    POLO(R.string.rz_ej_polo, EntradaRaices(funcion = "tan(x)", metodo = MetodoId.BRENT, a = "1", b = "2")),
+    SIN_SIGNO(R.string.rz_ej_sin_signo, EntradaRaices(funcion = "x^2+1", metodo = MetodoId.BISECCION, a = "-1", b = "1")),
+    ;
+
+    /** ¿Debe fallar? (lo comprueba la prueba que ejecuta todos los ejemplos). */
+    val falloEsperado: Boolean get() = this == POLO || this == SIN_SIGNO
+}
+
 data class EstadoRaices(val entrada: EntradaRaices = EntradaRaices(), val salida: SalidaRaices = SalidaRaices.Nada, val enCurso: Boolean = false)
 
 /** Lo ya interpretado de un formulario: todo lo necesario para llamar al método. */
@@ -233,6 +254,15 @@ class RaicesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vie
 
     /** Un problema de ejemplo (Burden y Faires): x³ − 2x − 5 en [2, 3]. */
     fun ejemplo() = cambiar(_estado.value.entrada.copy(funcion = "x^3-2*x-5", a = "2", b = "3", x0 = "2", x1 = "3"))
+
+    /**
+     * Fase 29A: rellena el formulario con [ej] (el clásico conserva el método elegido; los demás traen el suyo y vacían lo que no usan) y, si así
+     * está en Ajustes, calcula.
+     */
+    fun ejemplo(ej: EjemploRaices) {
+        if (ej == EjemploRaices.CUBICA) ejemplo() else cambiar(ej.entrada.copy(derivadaAutomatica = _estado.value.entrada.derivadaAutomatica))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("raiz")
 

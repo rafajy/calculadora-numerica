@@ -6,6 +6,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,12 +26,17 @@ import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
  * [motivoNo] (por ejemplo, un spline con demasiados tramos). [sufijo] distingue las etiquetas de prueba si hay varios en una pantalla.
  */
 @Composable
-fun BotonAbrirEn(apertura: Apertura?, destinos: List<DestinoApertura>, motivoNo: String? = null, sufijo: String = "") {
+fun BotonAbrirEn(apertura: Apertura?, destinos: List<DestinoApertura>, motivoNo: String? = null, sufijo: String = "", compacto: Boolean = false) {
     val navegacion = LocalNavegacion.current
     var abierto by remember { mutableStateOf(false) }
     Column {
-        OutlinedButton(onClick = { abierto = true }, enabled = apertura != null, modifier = Modifier.fillMaxWidth().testTag("abrir_en$sufijo")) {
-            Text(stringResource(R.string.abrir_en) + "  ▾", maxLines = 1)
+        // fase 29A: [compacto], en la barra de acciones del resultado nuevo
+        if (compacto) {
+            TextButton(onClick = { abierto = true }, enabled = apertura != null, modifier = Modifier.testTag("abrir_en$sufijo")) { Text(stringResource(R.string.abrir_en) + " ▾", maxLines = 1, fontSize = 13.sp) }
+        } else {
+            OutlinedButton(onClick = { abierto = true }, enabled = apertura != null, modifier = Modifier.fillMaxWidth().testTag("abrir_en$sufijo")) {
+                Text(stringResource(R.string.abrir_en) + "  ▾", maxLines = 1)
+            }
         }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
             for (d in destinos) {

@@ -42,6 +42,10 @@ import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.datos.AjustesApp
 import es.rafael.calcnumerica.nativa.datos.Tema
+import es.rafael.calcnumerica.nativa.datos.Paleta
+import es.rafael.calcnumerica.nativa.dominio.Exponente
+import es.rafael.calcnumerica.nativa.ui.conIndices
+import android.os.Build
 import es.rafael.calcnumerica.nativa.datos.TamanoAlternativas
 import es.rafael.calcnumerica.nativa.dominio.Niveles
 import es.rafael.calcnumerica.nativa.dominio.nombreRes
@@ -62,7 +66,7 @@ fun AjustesScreen(onVolver: () -> Unit, onComprobarMovil: (() -> Unit)? = null, 
     val estado by viewModel.estado.collectAsState()
     AjustesContenido(
         estado = estado,
-        acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato, viewModel::tecladoAlternativo, viewModel::tamanoAlternativas, viewModel::tecladoAppEnModulos, viewModel::moduloActivo, viewModel::catalogoCompacto),
+        acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato, viewModel::tecladoAlternativo, viewModel::tamanoAlternativas, viewModel::tecladoAppEnModulos, viewModel::moduloActivo, viewModel::catalogoCompacto, viewModel::paleta, viewModel::ejemploCalcula, viewModel::graficasEnCarrusel),
         onVolver = onVolver,
         onComprobarMovil = onComprobarMovil,
     )
@@ -83,6 +87,12 @@ class AccionesAjustes(
     val onModuloActivo: (Modulo, Boolean) -> Unit = { _, _ -> },
     /** Fase 20B: lista de módulos compacta (true) o detallada. */
     val onCatalogoCompacto: (Boolean) -> Unit = {},
+    /** Fase 29A: la paleta de colores. */
+    val onPaleta: (Paleta) -> Unit = {},
+    /** Fase 29A: tocar un ejemplo también calcula (true) o solo rellena. */
+    val onEjemploCalcula: (Boolean) -> Unit = {},
+    /** Fase 29A: las gráficas en carrusel (true) o una debajo de otra. */
+    val onGraficasEnCarrusel: (Boolean) -> Unit = {},
 )
 
 /** Ajustes (SPEC §2): nivel de uso del proyecto, tema, escala de la interfaz, formato de los números y límites de cada cálculo. */
@@ -139,6 +149,41 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
                     ) {
                         Text(stringResource(when (t) { Tema.SISTEMA -> R.string.aj_tema_sistema; Tema.CLARO -> R.string.aj_tema_claro; Tema.OSCURO -> R.string.aj_tema_oscuro }), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
+                }
+            }
+            // fase 29A: la paleta de colores
+            Text(stringResource(R.string.aj_paleta), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("aj_paleta")) {
+                for (p in Paleta.entries) {
+                    FilterChip(
+                        selected = a.paleta == p, onClick = { acciones.onPaleta(p) },
+                        label = { Text(stringResource(p.nombreRes())) }, modifier = Modifier.testTag("aj_paleta_${p.name.lowercase()}"),
+                    )
+                }
+            }
+            if (a.paleta == Paleta.SISTEMA && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) Nota(stringResource(R.string.aj_paleta_sistema_no), "aj_paleta_nota")
+            HorizontalDivider()
+
+            // fase 29A: qué hace un ejemplo al tocarlo
+            Titulo(stringResource(R.string.aj_ejemplos))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_ejemplo")) {
+                for ((i, calcula) in listOf(false, true).withIndex()) {
+                    SegmentedButton(
+                        selected = a.ejemploCalcula == calcula, onClick = { acciones.onEjemploCalcula(calcula) },
+                        shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}, modifier = Modifier.testTag(if (calcula) "aj_ejemplo_calcula" else "aj_ejemplo_rellena"),
+                    ) { Text(stringResource(if (calcula) R.string.aj_ejemplo_calcula else R.string.aj_ejemplo_rellena), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+            }
+            HorizontalDivider()
+
+            // fase 29A: las gráficas de un resultado, en carrusel o una debajo de otra
+            Titulo(stringResource(R.string.aj_graficas))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_graficas")) {
+                for ((i, carrusel) in listOf(true, false).withIndex()) {
+                    SegmentedButton(
+                        selected = a.graficasEnCarrusel == carrusel, onClick = { acciones.onGraficasEnCarrusel(carrusel) },
+                        shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}, modifier = Modifier.testTag(if (carrusel) "aj_graficas_carrusel" else "aj_graficas_apiladas"),
+                    ) { Text(stringResource(if (carrusel) R.string.aj_graficas_carrusel else R.string.aj_graficas_apiladas), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             }
             HorizontalDivider()
@@ -234,8 +279,18 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
                     ) { Text(stringResource(if (coma) R.string.aj_separador_coma else R.string.aj_separador_punto), maxLines = 1) }
                 }
             }
+            // fase 29A: el exponente, E o potencia de 10
+            Text(stringResource(R.string.aj_exponente), style = MaterialTheme.typography.labelLarge)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_exponente")) {
+                for ((i, x) in Exponente.entries.withIndex()) {
+                    SegmentedButton(
+                        selected = f.exponente == x, onClick = { acciones.onFormato(f.copy(exponente = x)) },
+                        shape = SegmentedButtonDefaults.itemShape(i, Exponente.entries.size), icon = {}, modifier = Modifier.testTag("aj_exponente_${x.name.lowercase()}"),
+                    ) { Text(stringResource(if (x == Exponente.E) R.string.aj_exponente_e else R.string.aj_exponente_potencia).conIndices(), maxLines = 1) }
+                }
+            }
             Text(
-                stringResource(R.string.aj_numeros_ejemplo, f.formatear(Math.PI), f.formatear(1234567.891), f.formatear(0.000047)),
+                stringResource(R.string.aj_numeros_ejemplo, f.formatear(Math.PI), f.formatear(1234567.891), f.formatear(0.000047), f.formatear(1.5e-8)).conIndices(),
                 style = EstiloNumerico, modifier = Modifier.testTag("aj_numeros_ejemplo"),
             )
             HorizontalDivider()
@@ -327,3 +382,14 @@ private fun Titulo(texto: String) = Text(texto, style = MaterialTheme.typography
 @Composable
 private fun Nota(texto: String, etiqueta: String) =
     Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag(etiqueta))
+
+/** Fase 29A: el nombre de cada paleta. */
+private fun Paleta.nombreRes(): Int = when (this) {
+    Paleta.AZUL_PIZARRA -> R.string.aj_paleta_azul
+    Paleta.VERDE_PETROLEO -> R.string.aj_paleta_verde
+    Paleta.TINTA_AMBAR -> R.string.aj_paleta_tinta
+    Paleta.GRANATE -> R.string.aj_paleta_granate
+    Paleta.VIOLETA -> R.string.aj_paleta_violeta
+    Paleta.GRAFITO -> R.string.aj_paleta_grafito
+    Paleta.SISTEMA -> R.string.aj_paleta_sistema
+}

@@ -10,6 +10,7 @@ import es.rafael.calcnumerica.nativa.dominio.Modulo
 import es.rafael.calcnumerica.nativa.dominio.desactivable
 import es.rafael.calcnumerica.nativa.datos.Proyecto
 import es.rafael.calcnumerica.nativa.datos.Tema
+import es.rafael.calcnumerica.nativa.datos.Paleta
 import es.rafael.calcnumerica.nativa.sesion.SesionCalculo
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -58,6 +59,15 @@ class AjustesViewModel(private val sesion: SesionCalculo) : ViewModel() {
     }
 
     fun catalogoCompacto(compacto: Boolean) = cambiar { it.copy(catalogoCompacto = compacto) }
+
+    /** Fase 29A. */
+    fun paleta(p: Paleta) = cambiar { it.copy(paleta = p) }
+
+    /** Fase 29A: tocar un ejemplo también calcula. */
+    fun ejemploCalcula(calcula: Boolean) = cambiar { it.copy(ejemploCalcula = calcula) }
+
+    /** Fase 29A: las gráficas de un resultado en carrusel (true) o una debajo de otra. */
+    fun graficasEnCarrusel(carrusel: Boolean) = cambiar { it.copy(graficasEnCarrusel = carrusel) }
 
     /** Vuelve a los ajustes por omisión de tema, escala, límites y formato de los números (el teclado y el nivel de los proyectos no se tocan). */
     fun restablecer() = cambiar {

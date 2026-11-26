@@ -53,4 +53,19 @@ object Iconos {
                 "M12,19 m-1.9,0 a1.9,1.9 0 1,0 3.8,0 a1.9,1.9 0 1,0 -3.8,0",
         )
     }
+
+    /** Fase 29A: una «i» en un círculo: la ayuda de la pantalla. */
+    val Info: ImageVector by lazy { icono("info", "M21,12 A9,9 0 1 1 3,12 A9,9 0 1 1 21,12 Z M12,11 V17", "M12,7.5 m-1.3,0 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0") }
+
+    /** Fase 29A: cuatro esquinas hacia fuera: ampliar una gráfica. */
+    val Ampliar: ImageVector by lazy { icono("ampliar", "M4,9 V4 H9 M15,4 H20 V9 M20,15 V20 H15 M9,20 H4 V15") }
+
+    /** Fase 29A: cuatro esquinas hacia dentro: volver al tamaño normal. */
+    val Reducir: ImageVector by lazy { icono("reducir", "M9,4 V9 H4 M20,9 H15 V4 M15,20 V15 H20 M4,15 H9 V20") }
+
+    /** Fase 29A, tras el piloto: un triángulo de «reproducir»: el botón Calcular. */
+    val Ejecutar: ImageVector by lazy { icono("ejecutar", "M7.5,4.5 L19,12 L7.5,19.5 Z", "M7.5,4.5 L19,12 L7.5,19.5 Z") }
+
+    /** Fase 29A: un lápiz: editar el formulario plegado. */
+    val Editar: ImageVector by lazy { icono("editar", "M4,20 L5,15.5 L15.5,5 A2.1,2.1 0 0 1 19,8.5 L8.5,19 Z M13.5,7 L17,10.5") }
 }

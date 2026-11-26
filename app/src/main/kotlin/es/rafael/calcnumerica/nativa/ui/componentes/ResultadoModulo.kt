@@ -1,0 +1,392 @@
+package es.rafael.calcnumerica.nativa.ui.componentes
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import es.rafael.calcnumerica.core.common.ConSalidas
+import es.rafael.calcnumerica.core.common.Resultado
+import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.csv.CsvEscritor
+import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.informes.ConstructorInforme
+import es.rafael.calcnumerica.nativa.informes.DatosInforme
+import es.rafael.calcnumerica.nativa.informes.TextosInforme
+import es.rafael.calcnumerica.nativa.ui.comoTexto
+import es.rafael.calcnumerica.nativa.ui.comoTextoResumido
+import es.rafael.calcnumerica.nativa.ui.conDecimales
+import es.rafael.calcnumerica.nativa.ui.conIndices
+import es.rafael.calcnumerica.nativa.ui.exactoComoTexto
+import es.rafael.calcnumerica.nativa.ui.nombreRes
+import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
+import es.rafael.calcnumerica.nativa.ui.theme.coloresApp
+
+/**
+ * Una cifra secundaria del resultado (fase 29A), en su loseta: el [nombre] pequeño, el [valor] grande, su [unidad] y una [nota] (de dónde sale o con
+ * qué se compara). [etiqueta]: la etiqueta de prueba del valor. [ancha]: ocupa toda la fila (un vector, una frase).
+ */
+data class Loseta(
+    val nombre: String,
+    val valor: String,
+    val unidad: String? = null,
+    val nota: String? = null,
+    val etiqueta: String? = null,
+    val ancha: Boolean = false,
+)
+
+/** Una gráfica del carrusel: su [titulo], la [etiqueta] de prueba de la pestaña (`pestana_<etiqueta>`) y su [contenido], que recibe el alto. */
+class GraficaResultado(val titulo: String, val etiqueta: String, val contenido: @Composable (alto: androidx.compose.ui.unit.Dp) -> Unit)
+
+/**
+ * El resultado de un módulo con el formato de la fase 29A, en el orden de lectura acordado contigo:
+ * 1. la cifra principal (la salida [principal]), destacada, con su valor exacto si lo tiene;
+ * 2. la [interpretacion], una frase que dice qué significa (se AÑADE: no sustituye nada);
+ * 3. las demás salidas y las [losetas] del módulo, en una rejilla de 2 columnas (3 a partir de 480 dp);
+ * 4. el veredicto, en una banda de color con su resumen, que se despliega en «¿Cuánto me fío?» (error, residuo, comprobación, iteraciones,
+ *    criterio, tiempo y la comparación con el valor exacto);
+ * 5. las [graficas], en carrusel; 6. los [detalles] del módulo (tablas, leyendas); 7. los avisos; 8. la barra de acciones (guardar, CSV, PDF,
+ *    copiar y las [acciones] del módulo, como «Abrir en…»).
+ *
+ * Un fallo NO tiene resultado: encabeza la tarjeta el error y, aparte, la mejor aproximación, que dice que no lo es. Conserva las etiquetas de
+ * prueba de [ResultadoCard] (`tarjeta_resultado`, `texto_valor`, `estado_resultado`, `texto_error`, `aviso_k`, `boton_pdf`…).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ResultadoModulo(
+    resultado: Resultado<ConSalidas>,
+    duracionMs: Long?,
+    sufijo: String,
+    modifier: Modifier = Modifier,
+    principal: Int = 0,
+    interpretacion: String? = null,
+    losetas: List<Loseta> = emptyList(),
+    graficas: List<GraficaResultado> = emptyList(),
+    guardar: AccionGuardar? = null,
+    informe: DatosInforme? = null,
+    resumirMatrices: Boolean = false,
+    resumirVectores: Boolean = false,
+    /** ¿Hay [detalles]? (para el índice del resultado). */
+    hayDetalles: Boolean = false,
+    /** Etiquetas de prueba propias de algunas salidas (por su índice), en lugar de `texto_valor<sufijo>_k`. */
+    etiquetasSalidas: Map<Int, String> = emptyMap(),
+    /** Etiqueta de prueba de la interpretación (por omisión `interpretacion<sufijo>`). */
+    etiquetaInterpretacion: String? = null,
+    acciones: @Composable RowScope.() -> Unit = {},
+    detalles: @Composable ColumnScope.() -> Unit = {},
+) {
+    val colores = MaterialTheme.colorScheme
+    val traer = remember { BringIntoViewRequester() }
+    val aGraficas = remember { BringIntoViewRequester() }
+    val aDetalles = remember { BringIntoViewRequester() }
+    val aCalidad = remember { BringIntoViewRequester() }
+    var ultimoMostrado by rememberSaveable { mutableIntStateOf(0) }
+    var calidadAbierta by rememberSaveable { mutableStateOf(false) }
+    var saltarACalidad by remember { mutableIntStateOf(0) }
+    val clave = System.identityHashCode(resultado)
+    // como la tarjeta de siempre: un resultado NUEVO se trae a la vista (no al girar el móvil ni al volver a la pantalla)
+    LaunchedEffect(clave) {
+        if (ultimoMostrado != clave) {
+            ultimoMostrado = clave
+            withFrameNanos { }
+            traer.bringIntoView()
+        }
+    }
+    LaunchedEffect(saltarACalidad) {
+        if (saltarACalidad > 0) {
+            withFrameNanos { }
+            aCalidad.bringIntoView()
+        }
+    }
+    val exito = resultado as? Resultado.Exito
+    val salidas = exito?.valor?.salidas().orEmpty()
+    fun textoDe(v: Valor): String = when {
+        resumirVectores -> v.comoTextoResumido()
+        else -> v.comoTexto()
+    }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // el índice: solo si hay algo más abajo que la tarjeta
+        if (graficas.isNotEmpty() || hayDetalles) {
+            Row(Modifier.fillMaxWidth().testTag("indice_resultado$sufijo"), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (graficas.isNotEmpty()) EnlaceIndice(R.string.res_indice_graficas, "indice_graficas$sufijo") { aGraficas.bringIntoView() }
+                if (hayDetalles) EnlaceIndice(R.string.res_indice_detalles, "indice_detalles$sufijo") { aDetalles.bringIntoView() }
+                EnlaceIndice(R.string.res_indice_calidad, "indice_calidad$sufijo") {
+                    calidadAbierta = true
+                    saltarACalidad++
+                }
+            }
+        }
+        Card(
+            modifier = Modifier.fillMaxWidth().bringIntoViewRequester(traer).testTag("tarjeta_resultado$sufijo"),
+            colors = CardDefaults.cardColors(containerColor = if (exito == null) colores.errorContainer else colores.surfaceContainerLow),
+        ) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                when (resultado) {
+                    is Resultado.Exito -> {
+                        salidas.getOrNull(principal)?.let { s ->
+                            CifraPrincipal(s.nombre.takeIf { salidas.size > 1 }, if (resumirMatrices && s.valor is Valor.Matriz) stringResource(R.string.res_matriz_resumen, (s.valor as Valor.Matriz).filas, (s.valor as Valor.Matriz).columnas) else textoDe(s.valor), s.valor, sufijo)
+                        }
+                        // la frase que lo explica, en su recuadro de color (se distingue de las fichas de datos)
+                        interpretacion?.let {
+                            Surface(color = colores.primaryContainer, contentColor = colores.onPrimaryContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                                Text(it.conIndices(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp).testTag(etiquetaInterpretacion ?: "interpretacion$sufijo"))
+                            }
+                        }
+                        val todas = salidas.withIndex().filter { it.index != principal }.map { (k, s) ->
+                            val v = s.valor
+                            val texto = if (resumirMatrices && v is Valor.Matriz) stringResource(R.string.res_matriz_resumen, v.filas, v.columnas) else textoDe(v)
+                            Loseta(s.nombre, texto, etiqueta = etiquetasSalidas[k] ?: "texto_valor${sufijo}_$k", ancha = v !is Valor.Escalar && v !is Valor.Complejo)
+                        } + losetas
+                        if (todas.isNotEmpty()) Losetas(todas, sufijo)
+                    }
+                    is Resultado.Fallo -> {
+                        Text(resultado.error.mensaje.conIndices(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("texto_error$sufijo"))
+                        resultado.mejorParcial?.let { parcial ->
+                            Surface(color = colores.surface, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth().testTag("parcial$sufijo")) {
+                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(stringResource(R.string.res_parcial_titulo), style = MaterialTheme.typography.labelMedium, color = colores.error)
+                                    Text((if (resumirVectores) parcial.comoTextoResumido() else parcial.comoTexto()).conIndices(), style = EstiloNumerico)
+                                }
+                            }
+                        }
+                        if (losetas.isNotEmpty()) Losetas(losetas, sufijo)
+                    }
+                }
+                Box(Modifier.bringIntoViewRequester(aCalidad)) {
+                    BandaVeredicto(resultado, duracionMs, sufijo, calidadAbierta) { calidadAbierta = it }
+                }
+            }
+        }
+        if (graficas.isNotEmpty()) Box(Modifier.bringIntoViewRequester(aGraficas)) { CarruselGraficas(graficas, sufijo, clave) }
+        if (hayDetalles) Column(Modifier.fillMaxWidth().bringIntoViewRequester(aDetalles), verticalArrangement = Arrangement.spacedBy(8.dp), content = detalles)
+        AvisosResultado(resultado, sufijo)
+        BarraAcciones(resultado, duracionMs, sufijo, guardar, informe, acciones)
+    }
+}
+
+@Composable
+private fun EnlaceIndice(texto: Int, etiqueta: String, alTocar: suspend () -> Unit) {
+    var pedir by remember { mutableIntStateOf(0) }
+    LaunchedEffect(pedir) { if (pedir > 0) alTocar() }
+    TextButton(onClick = { pedir++ }, modifier = Modifier.testTag(etiqueta)) { Text(stringResource(texto), fontSize = 14.sp) }
+}
+
+/** La cifra principal, en un recuadro del color primario: su nombre (si hay varias salidas), el valor grande y el exacto si lo hay. */
+@Composable
+private fun CifraPrincipal(nombre: String?, texto: String, v: Valor, sufijo: String) {
+    val colores = MaterialTheme.colorScheme
+    val numero = v is Valor.Escalar || v is Valor.Complejo
+    Surface(color = colores.primaryContainer, contentColor = colores.onPrimaryContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            nombre?.let { Text(it.conIndices(), style = MaterialTheme.typography.labelLarge) }
+            Text(
+                texto.conIndices(),
+                style = (if (numero) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.bodyMedium).merge(EstiloNumerico),
+                modifier = Modifier.testTag("texto_valor$sufijo"),
+            )
+            v.exactoComoTexto()?.let { Text(stringResource(R.string.res_exacto, it).conIndices(), style = EstiloNumerico, modifier = Modifier.testTag("texto_exacto$sufijo")) }
+        }
+    }
+}
+
+/** Las losetas en una rejilla de 2 columnas (3 a partir de 480 dp de ancho); las anchas ocupan la fila entera. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun Losetas(losetas: List<Loseta>, sufijo: String = "") {
+    BoxWithConstraints(Modifier.fillMaxWidth().testTag("losetas$sufijo")) {
+        val columnas = if (maxWidth >= 480.dp) 3 else 2
+        val hueco = 8.dp
+        val ancho = (maxWidth - hueco * (columnas - 1)) / columnas
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(hueco), verticalArrangement = Arrangement.spacedBy(hueco)) {
+            for (l in losetas) {
+                // la loseta entera es un nodo (nombre, valor y nota juntos): TalkBack la lee de una vez y su etiqueta de prueba la abarca
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(10.dp),
+                    modifier = (if (l.ancha) Modifier.fillMaxWidth() else Modifier.width(ancho)).semantics(mergeDescendants = true) {}.then(if (l.etiqueta != null) Modifier.testTag(l.etiqueta) else Modifier),
+                ) {
+                    Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(l.nombre.conIndices(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text((l.valor + (l.unidad?.let { " $it" } ?: "")).conIndices(), style = MaterialTheme.typography.titleMedium.merge(EstiloNumerico))
+                        l.nota?.let { Text(it.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * El veredicto, después del resultado: una banda del color del estado (verde: correcto; ámbar: con avisos; terciario: sin confirmar; rojo: fallo)
+ * con una línea de resumen (método, comprobación, error e iteraciones). Al tocarla se abre «¿Cuánto me fío?» con todos los datos de calidad.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BandaVeredicto(resultado: Resultado<ConSalidas>, duracionMs: Long?, sufijo: String, abierta: Boolean, onAbrir: (Boolean) -> Unit) {
+    val estado = estadoDe(resultado)
+    val app = MaterialTheme.coloresApp
+    val colores = MaterialTheme.colorScheme
+    val (fondo, texto) = when (estado) {
+        EstadoResultado.CORRECTO -> app.contenedorExito to app.enContenedorExito
+        EstadoResultado.CON_AVISOS -> app.contenedorAviso to app.enContenedorAviso
+        EstadoResultado.SIN_CONFIRMAR -> colores.tertiaryContainer to colores.onTertiaryContainer
+        EstadoResultado.FALLO -> colores.surface to colores.error
+    }
+    val exito = resultado as? Resultado.Exito
+    val resumen = buildList {
+        exito?.metodo?.let { add(stringResource(it.nombreRes())) }
+        exito?.comprobacion?.let { add(stringResource(if (it.superada) R.string.res_veredicto_comprobado else R.string.res_veredicto_no_comprobado, it.metodo)) }
+        exito?.errorEstimado?.absoluto?.let { add(stringResource(R.string.res_veredicto_error, it.aTextoCorto())) }
+        if (resultado.avisos.isNotEmpty()) add(stringResource(R.string.res_veredicto_avisos, resultado.avisos.size))
+        add(stringResource(R.string.res_veredicto_iteraciones, resultado.iteraciones))
+        duracionMs?.let { add(stringResource(R.string.res_tiempo_valor, (it / 1000.0).conDecimales(2))) }
+    }.joinToString(" · ")
+    // toda la banda se toca para abrir o cerrar (sin fusionar sus textos en un botón: el estado y el resumen siguen siendo textos aparte),
+    // y para TalkBack y las pruebas hay además un botón «Detalles» explícito
+    Surface(color = fondo, contentColor = texto, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().testTag("banda_veredicto$sufijo")) {
+        Column(
+            Modifier.pointerInput(abierta) { detectTapGestures { onAbrir(!abierta) } }.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(estado.textoVeredicto()), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag("estado_resultado$sufijo"))
+                TextButton(onClick = { onAbrir(!abierta) }, modifier = Modifier.testTag("veredicto$sufijo")) {
+                    Text(stringResource(if (abierta) R.string.res_calidad_cerrar else R.string.res_calidad_abrir), style = MaterialTheme.typography.labelLarge, color = texto)
+                }
+            }
+            Text(resumen.conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(end = 8.dp).testTag("veredicto_resumen$sufijo"))
+            if (abierta) {
+                HorizontalDivider(Modifier.padding(vertical = 4.dp), color = texto.copy(alpha = 0.3f))
+                CalidadResultado(resultado, duracionMs, sufijo)
+            }
+        }
+    }
+}
+
+/** «¿Cuánto me fío?»: los datos de calidad de [ResultadoCard], los mismos, en su rejilla. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CalidadResultado(resultado: Resultado<ConSalidas>, duracionMs: Long?, sufijo: String) {
+    val sinDato = stringResource(R.string.res_sin_dato)
+    Text(stringResource(R.string.res_calidad_titulo), style = MaterialTheme.typography.labelLarge)
+    FlowRow(Modifier.fillMaxWidth().testTag("calidad_resultado$sufijo"), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (resultado is Resultado.Exito) {
+            resultado.errorEstimado?.let { e ->
+                Dato(stringResource(R.string.res_dato_error), stringResource(R.string.res_error_valor, e.absoluto?.aTextoCorto() ?: sinDato, e.relativo?.aTextoCorto() ?: sinDato), stringResource(e.origen.textoRes()))
+            }
+            resultado.residuo?.let { r -> Dato(stringResource(R.string.res_dato_residuo), r.norma.aTextoCorto(), r.definicion) }
+            resultado.comprobacion?.let { c ->
+                Dato(stringResource(R.string.res_dato_comprobacion), stringResource(if (c.superada) R.string.res_comprobacion_si else R.string.res_comprobacion_no), c.metodo, etiqueta = "dato_comprobacion$sufijo")
+            }
+        }
+        Dato(stringResource(R.string.res_dato_iteraciones), stringResource(R.string.res_iteraciones_valor, resultado.iteraciones.toString(), resultado.evaluaciones.toString()))
+        if (resultado is Resultado.Exito) Dato(stringResource(R.string.res_dato_criterio), resultado.criterioParada.descripcion, ancho = true, numerico = false)
+        duracionMs?.let { Dato(stringResource(R.string.res_dato_tiempo), stringResource(R.string.res_tiempo_valor, (it / 1000.0).conDecimales(2))) }
+    }
+    if (resultado is Resultado.Exito) CompararConExacto(resultado, sufijo)
+}
+
+/** Los avisos, cada uno en su recuadro ámbar. */
+@Composable
+private fun AvisosResultado(resultado: Resultado<ConSalidas>, sufijo: String) {
+    val app = MaterialTheme.coloresApp
+    for ((k, aviso) in resultado.avisos.withIndex()) {
+        Surface(color = app.contenedorAviso, contentColor = app.enContenedorAviso, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth().testTag("aviso${sufijo}_$k")) {
+            Text(stringResource(R.string.res_aviso, aviso.mensaje).conIndices(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(10.dp))
+        }
+    }
+}
+
+/**
+ * La barra de acciones, en una sola fila que se parte si no cabe: «Guardar» (con varias salidas, un menú con cada una), «CSV» de cada tabla,
+ * «Informe PDF», «Copiar» y las del módulo.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BarraAcciones(resultado: Resultado<ConSalidas>, duracionMs: Long?, sufijo: String, guardar: AccionGuardar?, informe: DatosInforme?, acciones: @Composable RowScope.() -> Unit) {
+    var guardando by remember { mutableStateOf<Valor?>(null) }
+    val salidas = (resultado as? Resultado.Exito)?.valor?.salidas().orEmpty()
+    val guardables = salidas.withIndex().filter { it.value.valor !is Valor.FuncionDefinida }
+    val recursos = LocalResources.current
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().testTag("acciones_resultado$sufijo")) {
+        FlowRow(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+            if (guardar != null && guardables.size == 1) {
+                val (k, s) = guardables[0]
+                TextButton(onClick = { guardando = s.valor }, modifier = Modifier.testTag("boton_guardar${sufijo}_$k")) { Text(stringResource(R.string.res_accion_guardar), fontSize = 13.sp) }
+            } else if (guardar != null && guardables.size > 1) {
+                var abierto by remember { mutableStateOf(false) }
+                Box {
+                    TextButton(onClick = { abierto = true }, modifier = Modifier.testTag("boton_guardar$sufijo")) { Text(stringResource(R.string.res_accion_guardar) + " ▾", fontSize = 13.sp) }
+                    DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+                        for ((k, s) in guardables) {
+                            DropdownMenuItem(
+                                text = { Text(s.nombre.conIndices()) },
+                                onClick = { abierto = false; guardando = s.valor },
+                                modifier = Modifier.testTag("boton_guardar${sufijo}_$k"),
+                            )
+                        }
+                    }
+                }
+            }
+            for ((k, s) in salidas.withIndex()) {
+                val v = s.valor
+                if (v is Valor.Tabla || v is Valor.Matriz || v is Valor.FuncionTabulada || (v is Valor.Vector && v.tamano > 1)) {
+                    BotonExportarCsv(nombreArchivoCsv(s.nombre), "boton_csv${sufijo}_$k") { op, bom -> CsvEscritor.deValor(v, op, bom) }
+                }
+            }
+            BotonInformePdf("boton_pdf$sufijo") { ConstructorInforme.construir(resultado, duracionMs, informe, TextosInforme.deRecursos(recursos), fechaInforme()) }
+            if (resultado is Resultado.Exito) BotonCopiar(resultado.valor, sufijo)
+            acciones()
+        }
+    }
+    val valor = guardando
+    if (guardar != null && valor != null) {
+        DialogoGuardarVariable(sugerencia = guardar.nombreSugerido(), onGuardar = { nombre, alTerminar -> guardar.onGuardar(nombre, valor, alTerminar) }, onCerrar = { guardando = null })
+    }
+}
+
+/** El veredicto en la banda (va después del resultado: «✓ Correcto», no «✓ Resultado»). */
+private fun EstadoResultado.textoVeredicto(): Int = when (this) {
+    EstadoResultado.CORRECTO -> R.string.res_veredicto_ok
+    EstadoResultado.CON_AVISOS -> R.string.res_veredicto_con_avisos
+    EstadoResultado.SIN_CONFIRMAR -> R.string.res_veredicto_dudoso
+    EstadoResultado.FALLO -> R.string.res_veredicto_fallo
+}

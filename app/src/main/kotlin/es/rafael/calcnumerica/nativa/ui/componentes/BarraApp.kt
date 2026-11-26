@@ -19,11 +19,13 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -113,13 +115,13 @@ private val ANCHO_CON_NOMBRE = 50.dp
  * `boton_perfil` (el ⋮, con `menu_recientes`, `menu_ajustes`, `menu_ayuda` y `perfil_…`).
  */
 @Composable
-fun BarraApp(modifier: Modifier = Modifier, menu: MenuBarra? = null) {
+fun BarraApp(modifier: Modifier = Modifier, menu: MenuBarra? = null, soloIconos: Boolean = false) {
     val nav = LocalNavegacion.current
     val seccion = LocalSeccion.current
     val acciones = menu ?: MenuBarra(nav.recientes, nav.ajustes, nav.ayuda, nav.perfil)
     BoxWithConstraints(modifier.fillMaxWidth().testTag("barra_app")) {
-        val conNombres = maxWidth / BOTONES_BARRA >= ANCHO_CON_NOMBRE
-        Row(Modifier.fillMaxWidth().height(if (conNombres) 54.dp else 46.dp), verticalAlignment = Alignment.CenterVertically) {
+        val conNombres = !soloIconos && maxWidth / BOTONES_BARRA >= ANCHO_CON_NOMBRE
+        Row(Modifier.fillMaxWidth().height(if (conNombres) 54.dp else if (soloIconos) 48.dp else 46.dp), verticalAlignment = Alignment.CenterVertically) {
             BotonBarra(Iconos.Calculadora, R.string.barra_calculadora, "barra_calculadora", seccion == SeccionApp.CALCULADORA, conNombres, corto = R.string.barra_calculadora_corto, onClick = nav.calculadora)
             BotonBarra(Iconos.Variables, R.string.barra_variables, "barra_variables", seccion == SeccionApp.VARIABLES, conNombres, onClick = nav.variables)
             BotonBarra(Iconos.Funciones, R.string.barra_funciones, "barra_funciones", seccion == SeccionApp.FUNCIONES, conNombres, onClick = nav.funciones)
@@ -130,6 +132,10 @@ fun BarraApp(modifier: Modifier = Modifier, menu: MenuBarra? = null) {
         }
     }
 }
+
+/** Fase 29A: por debajo de este alto y desde este ancho (horizontal), la cabecera de un módulo va en una sola fila con la barra de la app. */
+private val ALTO_CABECERA_COMPACTA = 480.dp
+private val ANCHO_CABECERA_COMPACTA = 600.dp
 
 /** Los botones de la barra: seis secciones y el ⋮. */
 private const val BOTONES_BARRA = 7
@@ -247,39 +253,50 @@ fun CabeceraModulo(
     usaAngulos: Boolean = true,
     acciones: @Composable RowScope.() -> Unit = {},
 ) {
-    Surface(tonalElevation = 2.dp) {
-        Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-            // con el mismo margen que en la calculadora (8 dp a los lados y 4 dp arriba): la barra no se mueve al cambiar de pantalla
-            BarraApp(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp))
-            // fase 20A: «Volver» no está en la barra (que es la de la calculadora), sino delante del título
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = if (onVolver != null) 0.dp else 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (onVolver != null) {
-                    val volver = stringResource(R.string.barra_volver)
-                    IconButton(onClick = onVolver, modifier = Modifier.size(48.dp).semantics { contentDescription = volver }.testTag("boton_volver")) {
-                        Icon(Iconos.Volver, contentDescription = null, modifier = Modifier.size(22.dp))
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // fase 29A, tras el piloto: en horizontal (poca altura y mucho ancho) la barra de la app y el título van en UNA fila, para dejar más pantalla
+        val enUnaFila = maxHeight < ALTO_CABECERA_COMPACTA && maxWidth >= ANCHO_CABECERA_COMPACTA
+        val anchoBarra = minOf(maxWidth * 0.5f, 48.dp * BOTONES_BARRA)
+        Surface(tonalElevation = 2.dp) {
+            Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+                // con el mismo margen que en la calculadora (8 dp a los lados y 4 dp arriba): la barra no se mueve al cambiar de pantalla
+                if (!enUnaFila) BarraApp(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp))
+                // fase 20A: «Volver» no está en la barra (que es la de la calculadora), sino delante del título
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = if (onVolver != null) 0.dp else 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (onVolver != null) {
+                        val volver = stringResource(R.string.barra_volver)
+                        IconButton(onClick = onVolver, modifier = Modifier.size(48.dp).semantics { contentDescription = volver }.testTag("boton_volver")) {
+                            Icon(Iconos.Volver, contentDescription = null, modifier = Modifier.size(22.dp))
+                        }
+                    }
+                    Text(titulo.conIndices(), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("titulo_pantalla"))
+                    acciones()
+                    if (onCalcular != null) {
+                        // fase 29A, tras el piloto: relleno (el color principal) y con el triángulo de «ejecutar», para que se vea dónde se calcula
+                        Button(
+                            onClick = onCalcular, enabled = !calculando, contentPadding = PaddingValues(start = 10.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+                            modifier = Modifier.padding(start = 4.dp, end = 4.dp).heightIn(min = 40.dp).testTag("cabecera_calcular"),
+                        ) {
+                            Icon(Iconos.Ejecutar, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (calculando) stringResource(R.string.cabecera_calculando) else textoCalcular ?: stringResource(R.string.cabecera_calcular), maxLines = 1)
+                        }
+                    }
+                    if (enUnaFila) BarraApp(Modifier.width(anchoBarra), soloIconos = true)
+                }
+                // en grados, sin(x) toma x en grados en TODOS los módulos (lim sin(x)/x en 0 sale π/180): se dice, con un botón para cambiarlo
+                if (onCalcular != null && usaAngulos && LocalModoAngulo.current == ModoAngulo.GRADOS) {
+                    val navegacion = LocalNavegacion.current
+                    Row(
+                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tertiaryContainer).padding(start = 16.dp, end = 4.dp).testTag("aviso_grados"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(R.string.cab_aviso_grados), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
+                        TextButton(onClick = navegacion.radianes, modifier = Modifier.testTag("aviso_grados_radianes")) { Text(stringResource(R.string.cab_usar_radianes)) }
                     }
                 }
-                Text(titulo.conIndices(), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("titulo_pantalla"))
-                acciones()
-                if (onCalcular != null) {
-                    FilledTonalButton(
-                        onClick = onCalcular, enabled = !calculando, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                        modifier = Modifier.padding(start = 4.dp, end = 4.dp).heightIn(min = 40.dp).testTag("cabecera_calcular"),
-                    ) { Text(if (calculando) stringResource(R.string.cabecera_calculando) else textoCalcular ?: stringResource(R.string.cabecera_calcular), maxLines = 1) }
-                }
+                HorizontalDivider()
             }
-            // en grados, sin(x) toma x en grados en TODOS los módulos (lim sin(x)/x en 0 sale π/180): se dice, con un botón para cambiarlo
-            if (onCalcular != null && usaAngulos && LocalModoAngulo.current == ModoAngulo.GRADOS) {
-                val navegacion = LocalNavegacion.current
-                Row(
-                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tertiaryContainer).padding(start = 16.dp, end = 4.dp).testTag("aviso_grados"),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.cab_aviso_grados), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
-                    TextButton(onClick = navegacion.radianes, modifier = Modifier.testTag("aviso_grados_radianes")) { Text(stringResource(R.string.cab_usar_radianes)) }
-                }
-            }
-            HorizontalDivider()
         }
     }
 }

@@ -261,7 +261,7 @@ fun ResultadoCard(
 
 /** Un dato de la rejilla de calidad: su nombre, el valor y una nota pequeña (de dónde sale). [ancho]: ocupa toda la fila. */
 @Composable
-private fun Dato(
+internal fun Dato(
     nombre: String,
     valor: String,
     nota: String? = null,
@@ -282,7 +282,7 @@ private fun Dato(
     }
 }
 
-private fun EstadoResultado.textoRes(): Int = when (this) {
+internal fun EstadoResultado.textoRes(): Int = when (this) {
     EstadoResultado.CORRECTO -> R.string.res_estado_ok
     EstadoResultado.CON_AVISOS -> R.string.res_estado_avisos
     EstadoResultado.SIN_CONFIRMAR -> R.string.res_estado_dudoso
@@ -290,7 +290,7 @@ private fun EstadoResultado.textoRes(): Int = when (this) {
 }
 
 /** Un número de la rejilla de calidad: con 3 cifras significativas basta para un error o un residuo. */
-private fun Double.aTextoCorto(): String = conCifras(3)
+internal fun Double.aTextoCorto(): String = conCifras(3)
 
 internal fun OrigenError.textoRes(): Int = when (this) {
     OrigenError.DIFERENCIA_ENTRE_MALLAS -> R.string.origen_diferencia_entre_mallas
