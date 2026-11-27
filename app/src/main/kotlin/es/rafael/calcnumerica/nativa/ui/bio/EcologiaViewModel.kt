@@ -79,6 +79,19 @@ enum class EjemploEco(@StringRes val nombre: Int, val entrada: EntradaEcologia) 
     BARRIDO(R.string.ec_ej_barrido, EntradaEcologia(operacion = MetodoId.BIO_ECOLOGIA_BARRIDO, x0 = "", t1 = "60")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploEco.queMuestra: Int
+    get() = when (this) {
+    EjemploEco.LOTKA_VOLTERRA -> R.string.ec_qm_lotka_volterra
+    EjemploEco.PRESA_LOGISTICA -> R.string.ec_qm_presa_logistica
+    EjemploEco.ENRIQUECIMIENTO -> R.string.ec_qm_enriquecimiento
+    EjemploEco.COEXISTENCIA -> R.string.ec_qm_coexistencia
+    EjemploEco.EXCLUSION -> R.string.ec_qm_exclusion
+    EjemploEco.MUTUALISMO -> R.string.ec_qm_mutualismo
+    EjemploEco.BARRIDO -> R.string.ec_qm_barrido
+    }
+
+
 /** Lo preparado en segundo plano. */
 class PresentacionEco(val series: PlotScene?, val fases: PlotScene?, val invariante: PlotScene?, val barrido: PlotScene?)
 

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.graficos
 
+import androidx.compose.ui.graphics.toArgb
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.core.graphics.createBitmap
@@ -25,6 +26,11 @@ import kotlin.math.max
 
 /** Colores del fondo, los ejes, la rejilla y los textos de un gráfico (el tema de la app, o blanco y negro para un PDF). */
 class TemaGrafico(val fondo: Int, val ejes: Int, val rejilla: Int, val texto: Int) {
+    private val ajustados = HashMap<Int, Int>()
+
+    /** Fase 29E: el color de una curva, un punto o un texto con contraste suficiente (3:1) sobre [fondo] (los oscuros se aclaran en el tema oscuro). */
+    fun serie(color: Int): Int = ajustados.getOrPut(color) { es.rafael.calcnumerica.nativa.ui.theme.Contraste.ajustar(color, fondo) }
+
     companion object {
         val Claro = TemaGrafico(0xFFFFFFFF.toInt(), 0xFF424242.toInt(), 0xFFE0E0E0.toInt(), 0xFF212121.toInt())
         val Oscuro = TemaGrafico(0xFF1C1B1F.toInt(), 0xFFBDBDBD.toInt(), 0xFF3A3A40.toInt(), 0xFFE6E1E5.toInt())
@@ -71,7 +77,7 @@ object RenderizadorEscena {
         canvas.withClip(area) {
             for (p in escena.primitivas) {
                 when (p) {
-                    is Polilinea -> dibujarPolilinea(canvas, p, ::px, ::py, densidad)
+                    is Polilinea -> dibujarPolilinea(canvas, p, ::px, ::py, densidad, tema)
                     is Rejilla -> {
                         val relleno = Paint().apply { style = Paint.Style.FILL }
                         val dx = (p.xMax - p.xMin) / p.columnas
@@ -118,20 +124,20 @@ object RenderizadorEscena {
                         if (!vacio) { camino.close(); canvas.drawPath(camino, pintura) }
                     }
                     is Puntos -> {
-                        val pintura = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.color; style = Paint.Style.FILL }
+                        val pintura = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tema.serie(p.color); style = Paint.Style.FILL }
                         for (i in p.xs.indices) {
                             val x = px(p.xs[i]) ?: continue
                             val y = py(p.ys[i]) ?: continue
                             canvas.drawCircle(x, y, p.radio * densidad, pintura)
                         }
                     }
-                    is LineaVertical -> px(p.x)?.let { x -> canvas.drawLine(x, area.top, x, area.bottom, trazo(p.color, p.grosor * densidad, p.discontinua, densidad)) }
-                    is LineaHorizontal -> py(p.y)?.let { y -> canvas.drawLine(area.left, y, area.right, y, trazo(p.color, p.grosor * densidad, p.discontinua, densidad)) }
+                    is LineaVertical -> px(p.x)?.let { x -> canvas.drawLine(x, area.top, x, area.bottom, trazo(tema.serie(p.color), p.grosor * densidad, p.discontinua, densidad)) }
+                    is LineaHorizontal -> py(p.y)?.let { y -> canvas.drawLine(area.left, y, area.right, y, trazo(tema.serie(p.color), p.grosor * densidad, p.discontinua, densidad)) }
                     is Texto -> {
                         val x = px(p.x) ?: continue
                         val y = py(p.y) ?: continue
                         val t = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                            color = p.color
+                            color = tema.serie(p.color)
                             textSize = p.tamano * densidad
                             textAlign = when (p.alineacion) { Alineacion.IZQUIERDA -> Paint.Align.LEFT; Alineacion.CENTRO -> Paint.Align.CENTER; Alineacion.DERECHA -> Paint.Align.RIGHT }
                         }
@@ -200,8 +206,8 @@ object RenderizadorEscena {
     }
 
     /** Une los puntos válidos; un NaN (o un valor no representable en la escala) corta la línea en trozos. */
-    private fun dibujarPolilinea(canvas: Canvas, p: Polilinea, px: (Double) -> Float?, py: (Double) -> Float?, densidad: Float) {
-        val pintura = trazo(p.color, p.grosor * densidad, p.discontinua, densidad)
+    private fun dibujarPolilinea(canvas: Canvas, p: Polilinea, px: (Double) -> Float?, py: (Double) -> Float?, densidad: Float, tema: TemaGrafico) {
+        val pintura = trazo(tema.serie(p.color), p.grosor * densidad, p.discontinua, densidad)
         val camino = Path()
         var abierto = false
         for (i in p.xs.indices) {
@@ -232,3 +238,19 @@ object RenderizadorEscena {
         return x to y
     }
 }
+
+/** Fase 29E: el tema de las gráficas con los colores de la paleta elegida (fondo, ejes, rejilla y texto), claro u oscuro según el tema de la app. */
+@androidx.compose.runtime.Composable
+fun temaGraficoActual(): TemaGrafico {
+    val c = androidx.compose.material3.MaterialTheme.colorScheme
+    return androidx.compose.runtime.remember(c) {
+        TemaGrafico(c.surfaceContainerLowest.toArgbSimple(), c.onSurfaceVariant.toArgbSimple(), c.outlineVariant.toArgbSimple(), c.onSurface.toArgbSimple())
+    }
+}
+
+/** ¿El tema de la app es oscuro? (el elegido en Ajustes, no el del sistema). */
+@androidx.compose.runtime.Composable
+fun temaOscuro(): Boolean = Contrasteluminancia(androidx.compose.material3.MaterialTheme.colorScheme.surface.toArgbSimple()) < 0.5
+
+private fun androidx.compose.ui.graphics.Color.toArgbSimple(): Int = toArgb()
+private fun Contrasteluminancia(c: Int) = es.rafael.calcnumerica.nativa.ui.theme.Contraste.luminancia(c)

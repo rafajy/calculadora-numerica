@@ -196,6 +196,27 @@ object InterpreteLaplace {
 }
 
 /** Módulo Transformada de Laplace (fase 19L). */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploLaplaceNombrado(@StringRes val nombre: Int, val operacion: OperacionLaplace, val ajuste: (EntradaLaplace) -> EntradaLaplace = { it }) {
+    SENO(R.string.lp_ej_seno, OperacionLaplace.TALBOT),
+    TE(R.string.lp_ej_te, OperacionLaplace.STEHFEST),
+    DIRECTA(R.string.lp_ej_directa, OperacionLaplace.DIRECTA),
+    RAIZ(R.string.lp_ej_raiz, OperacionLaplace.TALBOT, { it.copy(funcion = "1/sqrt(s)") }),
+    RETARDO(R.string.lp_ej_retardo, OperacionLaplace.TALBOT, { it.copy(funcion = "exp(-s)/s") }),
+    POTENCIA(R.string.lp_ej_potencia, OperacionLaplace.DIRECTA, { it.copy(funcion = "t^2") }),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploLaplaceNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploLaplaceNombrado.SENO -> R.string.lp_qm_seno
+    EjemploLaplaceNombrado.TE -> R.string.lp_qm_te
+    EjemploLaplaceNombrado.DIRECTA -> R.string.lp_qm_directa
+    EjemploLaplaceNombrado.RAIZ -> R.string.lp_qm_raiz
+    EjemploLaplaceNombrado.RETARDO -> R.string.lp_qm_retardo
+    EjemploLaplaceNombrado.POTENCIA -> R.string.lp_qm_potencia
+    }
+
 class LaplaceViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val _estado = MutableStateFlow(EstadoLaplace())
@@ -219,6 +240,14 @@ class LaplaceViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vi
                 OperacionLaplace.DIRECTA -> e.copy(funcion = "exp(-t)*cos(2t)", modo = ModoLaplace.TABLA, desde = "0.5", hasta = "5", puntos = "46")
             },
         )
+    }
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploLaplaceNombrado) {
+        cambiar(_estado.value.entrada.copy(operacion = ej.operacion))
+        ejemplo()
+        cambiar(ej.ajuste(_estado.value.entrada))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
     }
 
     fun nombreSugerido(): String = sesion.nombreLibre(if (_estado.value.entrada.operacion.inversa) "ft" else "Fs")

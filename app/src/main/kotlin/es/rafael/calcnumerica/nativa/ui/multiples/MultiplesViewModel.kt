@@ -49,7 +49,20 @@ enum class EjemploMultiple(@StringRes val nombre: Int, val dimension: Int, val c
     PIRAMIDE(R.string.mu_ej_piramide, 3, Coordenadas.CARTESIANAS, "1", listOf("0" to "1", "0" to "x", "0" to "y")),
     CILINDRO(R.string.mu_ej_cilindro, 3, Coordenadas.CILINDRICAS, "1", listOf("0" to "2*pi", "0" to "1", "0" to "2")),
     BOLA(R.string.mu_ej_bola, 3, Coordenadas.ESFERICAS, "1", listOf("0" to "2*pi", "0" to "pi", "0" to "1")),
+    GAUSSIANA(R.string.mu_ej_gaussiana, 2, Coordenadas.CARTESIANAS, "exp(-x^2-y^2)", listOf("-3" to "3", "-3" to "3")),
 }
+
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploMultiple.queMuestra: Int
+    get() = when (this) {
+    EjemploMultiple.XY -> R.string.mu_qm_xy
+    EjemploMultiple.DISCO -> R.string.mu_qm_disco
+    EjemploMultiple.PIRAMIDE -> R.string.mu_qm_piramide
+    EjemploMultiple.CILINDRO -> R.string.mu_qm_cilindro
+    EjemploMultiple.BOLA -> R.string.mu_qm_bola
+    EjemploMultiple.GAUSSIANA -> R.string.mu_qm_gaussiana
+    }
+
 
 /** Los textos del formulario: [limites] tiene siempre 3 pares (desde, hasta), de la variable exterior a la interior; se usan los de la dimensión. */
 data class EntradaMultiple(

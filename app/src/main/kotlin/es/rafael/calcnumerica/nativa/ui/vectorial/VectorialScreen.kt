@@ -95,7 +95,7 @@ fun VectorialContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.funcion, e.campo, e.curva, e.superficie, e.punto), claveResultado = (estado.salida as? SalidaVectorial.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploVectorial.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "cv_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploVectorial.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "cv_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.cv_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("cv_ayuda"))
             TituloParte(ParteFormulario.METODO)

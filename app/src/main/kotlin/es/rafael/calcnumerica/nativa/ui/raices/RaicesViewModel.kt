@@ -127,6 +127,20 @@ enum class EjemploRaices(@StringRes val nombre: Int, val entrada: EntradaRaices)
     val falloEsperado: Boolean get() = this == POLO || this == SIN_SIGNO
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploRaices.queMuestra: Int
+    get() = when (this) {
+    EjemploRaices.CUBICA -> R.string.rz_qm_cubica
+    EjemploRaices.KEPLER -> R.string.rz_qm_kepler
+    EjemploRaices.INTERES -> R.string.rz_qm_interes
+    EjemploRaices.PUNTO_FIJO -> R.string.rz_qm_punto_fijo
+    EjemploRaices.TRIPLE -> R.string.rz_qm_triple
+    EjemploRaices.TODAS -> R.string.rz_qm_todas
+    EjemploRaices.POLO -> R.string.rz_qm_polo
+    EjemploRaices.SIN_SIGNO -> R.string.rz_qm_sin_signo
+    }
+
+
 data class EstadoRaices(val entrada: EntradaRaices = EntradaRaices(), val salida: SalidaRaices = SalidaRaices.Nada, val enCurso: Boolean = false)
 
 /** Lo ya interpretado de un formulario: todo lo necesario para llamar al método. */

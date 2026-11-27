@@ -159,14 +159,14 @@ private fun DialogoAsistente(problema: ProblemaAsistente, onUsar: (MetodoId) -> 
                                     modifier = Modifier.testTag("asistente_nivel_superior"),
                                 )
                             } else {
-                                OutlinedButton(onClick = { onUsar(o.metodo) }, modifier = Modifier.testTag("asistente_usar_${o.metodo.name.lowercase()}")) { Text(stringResource(R.string.as_usar_este), maxLines = 1) }
+                                OutlinedButton(onClick = { onUsar(o.metodo) }, modifier = Modifier.heightIn(min = 48.dp).testTag("asistente_usar_${o.metodo.name.lowercase()}")) { Text(stringResource(R.string.as_usar_este), maxLines = 1) }
                             }
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onCerrar, modifier = Modifier.testTag("asistente_cerrar")) { Text(stringResource(R.string.as_cerrar)) } },
+        confirmButton = { TextButton(onClick = onCerrar, modifier = Modifier.heightIn(min = 48.dp).testTag("asistente_cerrar")) { Text(stringResource(R.string.as_cerrar)) } },
     )
 }
 

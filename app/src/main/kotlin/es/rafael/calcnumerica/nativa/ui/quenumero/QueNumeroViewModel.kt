@@ -40,6 +40,18 @@ enum class EjemploQueNumero(@StringRes val nombre: Int, val entrada: EntradaQueN
     NADA(R.string.qn_ej_nada, EntradaQueNumero("0.3819660112501052 + 1e-7")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploQueNumero.queMuestra: Int
+    get() = when (this) {
+    EjemploQueNumero.ZETA2 -> R.string.qn_qm_zeta2
+    EjemploQueNumero.PI4 -> R.string.qn_qm_pi4
+    EjemploQueNumero.RAIZ2PI -> R.string.qn_qm_raiz2pi
+    EjemploQueNumero.RAIZ2 -> R.string.qn_qm_raiz2
+    EjemploQueNumero.REDONDEADO -> R.string.qn_qm_redondeado
+    EjemploQueNumero.NADA -> R.string.qn_qm_nada
+    }
+
+
 sealed interface SalidaQueNumero {
     data object Nada : SalidaQueNumero
     data class ErrorEntrada(val campo: CampoQueNumero, val motivo: Motivo) : SalidaQueNumero

@@ -96,7 +96,7 @@ fun PrimitivasContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.funcion, e.variable, if (e.a.isNotBlank() || e.b.isNotBlank()) "[${e.a}, ${e.b}]" else null), claveResultado = (estado.salida as? SalidaPrimitiva.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = true,
-        ejemplos = EjemploPrimitiva.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "pr_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploPrimitiva.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "pr_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.pri_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("pr_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)

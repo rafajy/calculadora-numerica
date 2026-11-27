@@ -64,6 +64,18 @@ enum class EjemploOrbital(@StringRes val nombre: Int, val entrada: EntradaOrbita
     INCLINADA(R.string.ob_ej_inclinada, EntradaOrbital(dimension = 3, cuerpos = "1, 0, 0, 0, 0, 0, 0\n1e-6, 1, 0, 0, 0, 0.6, 0.8", t1 = "2*pi")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploOrbital.queMuestra: Int
+    get() = when (this) {
+    EjemploOrbital.KEPLER -> R.string.ob_qm_kepler
+    EjemploOrbital.ELIPTICA -> R.string.ob_qm_eliptica
+    EjemploOrbital.SOL_TIERRA_LUNA -> R.string.ob_qm_sol_tierra_luna
+    EjemploOrbital.OCHO -> R.string.ob_qm_ocho
+    EjemploOrbital.COLISION -> R.string.ob_qm_colision
+    EjemploOrbital.INCLINADA -> R.string.ob_qm_inclinada
+    }
+
+
 class PresentacionOrbital(val orbitas: PlotScene?, val conservacion: PlotScene?, val tresD: Orbitas3D?)
 
 sealed interface SalidaOrbital {

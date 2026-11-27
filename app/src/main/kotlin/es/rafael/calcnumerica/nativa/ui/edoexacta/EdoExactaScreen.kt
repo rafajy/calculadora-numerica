@@ -93,7 +93,7 @@ fun EdoExactaContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.ecuacion, e.valores), claveResultado = (estado.salida as? SalidaEdoExacta.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploEdoExacta.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ee_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploEdoExacta.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ee_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.ee_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ee_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)

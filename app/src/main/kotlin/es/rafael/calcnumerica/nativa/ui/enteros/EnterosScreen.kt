@@ -54,7 +54,7 @@ import java.math.BigInteger
 fun EnterosScreen(onVolver: () -> Unit, viewModel: EnterosViewModel = viewModelConSesion { EnterosViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.ENTEROS, viewModel, viewModel::cambiar)
-    EnterosContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver)
+    EnterosContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
 }
 
 internal fun OperacionEnteros.nombreRes(): Int = when (this) {
@@ -89,6 +89,8 @@ fun EnterosContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29D: los ejemplos con nombre. */
+    onEjemploDe: (EjemploEnterosNombrado) -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaEnteros.ErrorEntrada
@@ -105,7 +107,7 @@ fun EnterosContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.n, e.a, e.b, e.x, e.terminos, e.numero), claveResultado = estado.salida.takeIf { it !is SalidaEnteros.Nada && it !is SalidaEnteros.ErrorEntrada && it !is SalidaEnteros.Interrumpido },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "ne_ejemplo") { onEjemplo() }),
+        ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "ne_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploEnterosNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ent_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("ne_operaciones")) {

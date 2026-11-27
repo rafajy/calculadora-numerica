@@ -37,7 +37,7 @@ class ExactaUiTest {
     @Test
     fun losPasosSeNavegan() {
         abrir()
-        regla.enFormulario("ex_ejemplo").performClick()
+        regla.tocarEjemplo("ex_ejemplo")
         regla.enFormulario("ex_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("ex_paso_actual") }
         regla.enFormulario("ex_primero").performScrollTo().performClick()
@@ -52,7 +52,7 @@ class ExactaUiTest {
     fun elNucleoDeUnoANueve() {
         abrir()
         regla.enFormulario("ex_op_espacios").performClick()
-        regla.enFormulario("ex_ejemplo").performClick()
+        regla.tocarEjemplo("ex_ejemplo")
         regla.enFormulario("ex_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("ex_resumen_1") }
         assertTrue(texto("ex_resumen_1"), "(1; −2; 1)" in texto("ex_resumen_1"))

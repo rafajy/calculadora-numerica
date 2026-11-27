@@ -102,6 +102,19 @@ enum class EjemploEF(@StringRes val nombre: Int, val entrada: EntradaEF) {
     UNA_DIMENSION(R.string.ef_ej_1d, EntradaEF(dimension = 1, operacion = MetodoId.FEM_POISSON_1D, f = "-6*x", exacta = "x^3 - x", derNeumann = true, derValor = "2", elementos = "10")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploEF.queMuestra: Int
+    get() = when (this) {
+    EjemploEF.POISSON -> R.string.ef_qm_poisson
+    EjemploEF.ELE -> R.string.ef_qm_ele
+    EjemploEF.ANILLO -> R.string.ef_qm_anillo
+    EjemploEF.NEUMANN -> R.string.ef_qm_neumann
+    EjemploEF.MODOS -> R.string.ef_qm_modos
+    EjemploEF.MALLA -> R.string.ef_qm_malla
+    EjemploEF.UNA_DIMENSION -> R.string.ef_qm_una_dimension
+    }
+
+
 /** Lo preparado en segundo plano: la malla, las escenas del campo, la malla, el error y la calidad (2D) o de u(x) (1D). */
 class PresentacionEF(
     val malla: Malla? = null,

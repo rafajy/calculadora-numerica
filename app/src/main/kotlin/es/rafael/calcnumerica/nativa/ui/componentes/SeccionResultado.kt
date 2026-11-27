@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,7 @@ fun SeccionResultado(titulo: String, modifier: Modifier = Modifier, abiertaAlEmp
         Row(
             Modifier
                 .fillMaxWidth()
+                .heightIn(min = 48.dp)
                 .clickable(role = Role.Button) { abierta = !abierta }
                 .semantics { stateDescription = estado }
                 .padding(horizontal = 12.dp, vertical = 10.dp)

@@ -47,7 +47,7 @@ class TablaValoresUiTest {
     @Test
     fun elEjemploDaLaTablaConElHuecoYSuMotivoSeGuardaYSeAbreEnGraficos() {
         abrir()
-        regla.enFormulario("tv_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("tv_ejemplo")
         calcular()
         regla.enFormulario("rz_tabla_traza").performScrollTo().assertIsDisplayed()
         // ln(x) de −1 a 0: un tramo sin definir con su motivo

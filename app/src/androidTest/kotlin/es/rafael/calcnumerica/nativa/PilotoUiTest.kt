@@ -65,7 +65,7 @@ class PilotoUiTest {
             assertTrue("$ej se sale a lo ancho: $b frente a $abierta", b.left >= abierta.left - 0.5.dp && b.right <= abierta.right + 0.5.dp)
         }
         // al elegir uno, se vuelven a plegar
-        regla.enFormulario("rz_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("rz_ejemplo")
         assertFalse("los ejemplos siguen desplegados tras elegir uno", existe("rz_ej_interes"))
         regla.enFormulario("rz_calcular").performScrollTo().performClick()
         esperarResultado("rz")

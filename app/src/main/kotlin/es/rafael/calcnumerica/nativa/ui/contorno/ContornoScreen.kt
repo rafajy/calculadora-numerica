@@ -136,7 +136,7 @@ fun ContornoContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.g.ifBlank { null }, "[${e.a}, ${e.b}]", stringResource(e.metodo.nombreRes())), claveResultado = (estado.salida as? SalidaContorno.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
-        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "ct_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "ct_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             if (disparo) {

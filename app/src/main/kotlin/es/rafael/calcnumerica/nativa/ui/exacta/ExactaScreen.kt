@@ -70,6 +70,7 @@ fun ExactaScreen(onVolver: () -> Unit, viewModel: ExactaViewModel = viewModelCon
     ExactaContenido(
         estado, viewModel.matricesGuardadas, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, viewModel::irAPaso,
         AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver,
+        onEjemploDe = { viewModel.ejemplo(it) },
     )
 }
 
@@ -102,6 +103,8 @@ fun ExactaContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29D: los ejemplos con nombre. */
+    onEjemploDe: (EjemploExactaNombrado) -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaExacta.ErrorEntrada
@@ -110,7 +113,7 @@ fun ExactaContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.a, e.b), claveResultado = estado.salida.takeIf { it !is SalidaExacta.Nada && it !is SalidaExacta.ErrorEntrada && it !is SalidaExacta.Interrumpido },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "ex_ejemplo") { onEjemplo() }),
+        ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "ex_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploExactaNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ex_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("ex_operaciones")) {

@@ -143,7 +143,7 @@ fun CrecimientoContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.n0, e.r, e.k, e.datos.take(40), stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaCrec.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploCrec.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "cr_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploCrec.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "cr_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.cr_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("cr_ayuda"))
             TituloParte(ParteFormulario.METODO)

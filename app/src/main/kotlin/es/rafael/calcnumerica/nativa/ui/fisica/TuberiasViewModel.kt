@@ -61,7 +61,21 @@ enum class EjemploTub(@StringRes val nombre: Int, val entrada: EntradaTuberias) 
     ACEITE(R.string.tu_ej_aceite, EntradaTuberias(diametro = "0.05", caudal = "0.001", viscosidad = "1e-4", rugosidad = "0", densidad = "900", longitud = "100")),
     RED(R.string.tu_ej_red, EntradaTuberias(operacion = MetodoId.FIS_RED_TUBERIAS)),
     DOS_DEPOSITOS(R.string.tu_ej_dos_depositos, EntradaTuberias(operacion = MetodoId.FIS_RED_TUBERIAS, nudos = "A, H, 100\nB, H, 80", tramos = "A, B, 1000, 0.2, 5e-5")),
+    RUGOSA(R.string.tu_ej_rugosa, EntradaTuberias(diametro = "0.3", caudal = "0.2", rugosidad = "0.001")),
+    CAPILAR(R.string.tu_ej_capilar, EntradaTuberias(diametro = "0.01", caudal = "1e-5")),
 }
+
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploTub.queMuestra: Int
+    get() = when (this) {
+    EjemploTub.AGUA -> R.string.tu_qm_agua
+    EjemploTub.ACEITE -> R.string.tu_qm_aceite
+    EjemploTub.RED -> R.string.tu_qm_red
+    EjemploTub.DOS_DEPOSITOS -> R.string.tu_qm_dos_depositos
+    EjemploTub.RUGOSA -> R.string.tu_qm_rugosa
+    EjemploTub.CAPILAR -> R.string.tu_qm_capilar
+    }
+
 
 sealed interface SalidaTub {
     data object Nada : SalidaTub

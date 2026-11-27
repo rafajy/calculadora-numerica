@@ -198,6 +198,27 @@ object InterpreteEdp {
 }
 
 /** Módulo Ecuaciones en derivadas parciales (fase 17G). */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploEdpNombrado(@StringRes val nombre: Int, val operacion: TipoEdp, val ajuste: (EntradaEdp) -> EntradaEdp = { it }) {
+    CALOR(R.string.pd_ej_calor, TipoEdp.CALOR),
+    ONDA(R.string.pd_ej_onda, TipoEdp.ONDA),
+    LAPLACE(R.string.pd_ej_laplace, TipoEdp.POISSON),
+    ESCALON(R.string.pd_ej_escalon, TipoEdp.CALOR, { it.copy(inicial = "if(x < 0.5, 1, 0)") }),
+    PULSO(R.string.pd_ej_pulso, TipoEdp.ONDA, { it.copy(inicial = "exp(-100*(x-0.5)^2)") }),
+    FUENTE(R.string.pd_ej_fuente, TipoEdp.POISSON, { it.copy(fPoisson = "1", valorArriba = "0") }),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploEdpNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploEdpNombrado.CALOR -> R.string.pd_qm_calor
+    EjemploEdpNombrado.ONDA -> R.string.pd_qm_onda
+    EjemploEdpNombrado.LAPLACE -> R.string.pd_qm_laplace
+    EjemploEdpNombrado.ESCALON -> R.string.pd_qm_escalon
+    EjemploEdpNombrado.PULSO -> R.string.pd_qm_pulso
+    EjemploEdpNombrado.FUENTE -> R.string.pd_qm_fuente
+    }
+
 class EdpViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val _estado = MutableStateFlow(EstadoEdp())
@@ -225,6 +246,14 @@ class EdpViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewMo
                 )
             },
         )
+    }
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploEdpNombrado) {
+        cambiar(_estado.value.entrada.copy(tipo = ej.operacion))
+        ejemplo()
+        cambiar(ej.ajuste(_estado.value.entrada))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
     }
 
     fun nombreSugerido(): String = sesion.nombreLibre("u")

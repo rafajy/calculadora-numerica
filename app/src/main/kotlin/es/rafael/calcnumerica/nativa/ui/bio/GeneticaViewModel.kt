@@ -63,7 +63,22 @@ enum class EjemploGen(@StringRes val nombre: Int, val entrada: EntradaGenetica) 
     DIRECCIONAL(R.string.ge_ej_direccional, EntradaGenetica(operacion = MetodoId.BIO_SELECCION, p0 = "0.01", eficacias = "1, 0.95, 0.9", generaciones = "400")),
     DERIVA(R.string.ge_ej_deriva, EntradaGenetica(operacion = MetodoId.BIO_WRIGHT_FISHER, n = "20", p0 = "0.25", generaciones = "2000", replicas = "2000")),
     DERIVA_SELECCION(R.string.ge_ej_deriva_seleccion, EntradaGenetica(operacion = MetodoId.BIO_WRIGHT_FISHER, n = "50", p0 = "0.1", eficacias = "1.1, 1.05, 1", generaciones = "2000", replicas = "1000")),
+    HW_RECHAZO(R.string.ge_ej_hw_rechazo, EntradaGenetica(nAA = "70", nAa = "20", naa = "60")),
+    LETAL(R.string.ge_ej_letal, EntradaGenetica(operacion = MetodoId.BIO_SELECCION, p0 = "0.5", eficacias = "1, 1, 0", generaciones = "200")),
 }
+
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploGen.queMuestra: Int
+    get() = when (this) {
+    EjemploGen.MN -> R.string.ge_qm_mn
+    EjemploGen.SOBREDOMINANCIA -> R.string.ge_qm_sobredominancia
+    EjemploGen.DIRECCIONAL -> R.string.ge_qm_direccional
+    EjemploGen.DERIVA -> R.string.ge_qm_deriva
+    EjemploGen.DERIVA_SELECCION -> R.string.ge_qm_deriva_seleccion
+    EjemploGen.HW_RECHAZO -> R.string.ge_qm_hw_rechazo
+    EjemploGen.LETAL -> R.string.ge_qm_letal
+    }
+
 
 class PresentacionGen(val primera: PlotScene?, val segunda: PlotScene?)
 

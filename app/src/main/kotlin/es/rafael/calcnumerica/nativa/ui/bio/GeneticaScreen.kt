@@ -91,7 +91,7 @@ fun GeneticaContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.nAA, e.nAa, e.naa, e.p0, stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaGen.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploGen.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ge_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploGen.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ge_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.ge_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ge_ayuda"))
             TituloParte(ParteFormulario.METODO)

@@ -71,6 +71,19 @@ enum class EjemploCirc(@StringRes val nombre: Int, val entrada: EntradaCircuitos
     ALTERNA(R.string.ci_ej_alterna, EntradaCircuitos(operacion = MetodoId.CIRC_ALTERNA, netlist = NETLIST_RLC, frecuencia = "1000")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploCirc.queMuestra: Int
+    get() = when (this) {
+    EjemploCirc.DIVISOR -> R.string.ci_qm_divisor
+    EjemploCirc.WHEATSTONE -> R.string.ci_qm_wheatstone
+    EjemploCirc.RC -> R.string.ci_qm_rc
+    EjemploCirc.RLC -> R.string.ci_qm_rlc
+    EjemploCirc.RESONANCIA -> R.string.ci_qm_resonancia
+    EjemploCirc.FILTRO -> R.string.ci_qm_filtro
+    EjemploCirc.ALTERNA -> R.string.ci_qm_alterna
+    }
+
+
 /** Lo preparado en segundo plano: las escenas con su título. */
 class PresentacionCirc(val escenas: List<Pair<Int, PlotScene>>)
 

@@ -109,7 +109,7 @@ fun CombinatoriaContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.matriz.lineSequence().firstOrNull(), e.vector1, e.vector2), claveResultado = (estado.salida as? SalidaCombinatoria.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = true,
-        ejemplos = EjemploCombinatoria.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "cb_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploCombinatoria.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "cb_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.cb_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("cb_ayuda"))
             TituloParte(ParteFormulario.METODO)

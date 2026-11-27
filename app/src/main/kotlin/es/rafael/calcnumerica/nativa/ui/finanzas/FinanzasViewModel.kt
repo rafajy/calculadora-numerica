@@ -335,6 +335,29 @@ object InterpreteFinanzas {
 }
 
 /** Módulo «Finanzas» (fase 21F). */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploFinanzasNombrado(@StringRes val nombre: Int, val operacion: OperacionFinanzas, val ajuste: (EntradaFinanzas) -> EntradaFinanzas = { it }) {
+    HIPOTECA(R.string.fi_ej_hipoteca, OperacionFinanzas.PRESTAMO),
+    TAE(R.string.fi_ej_tae, OperacionFinanzas.TIPOS),
+    COMPUESTO(R.string.fi_ej_compuesto, OperacionFinanzas.CAPITAL),
+    RENTA(R.string.fi_ej_renta, OperacionFinanzas.RENTA),
+    DOS_TIR(R.string.fi_ej_dos_tir, OperacionFinanzas.VAN_TIR),
+    BONO(R.string.fi_ej_bono, OperacionFinanzas.BONO),
+    OPCION(R.string.fi_ej_opcion, OperacionFinanzas.OPCIONES),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploFinanzasNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploFinanzasNombrado.HIPOTECA -> R.string.fi_qm_hipoteca
+    EjemploFinanzasNombrado.TAE -> R.string.fi_qm_tae
+    EjemploFinanzasNombrado.COMPUESTO -> R.string.fi_qm_compuesto
+    EjemploFinanzasNombrado.RENTA -> R.string.fi_qm_renta
+    EjemploFinanzasNombrado.DOS_TIR -> R.string.fi_qm_dos_tir
+    EjemploFinanzasNombrado.BONO -> R.string.fi_qm_bono
+    EjemploFinanzasNombrado.OPCION -> R.string.fi_qm_opcion
+    }
+
 class FinanzasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoFinanzas())
     val estado: StateFlow<EstadoFinanzas> = _estado
@@ -357,6 +380,14 @@ class FinanzasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : V
                 OperacionFinanzas.OPCIONES -> e.copy(spot = "100", strike = "100", tasa = "5", volatilidad = "20", vencimiento = "1", pasos = "1000", simulaciones = "100000", semilla = "1", precioMercado = "", call = true, americana = false)
             },
         )
+    }
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploFinanzasNombrado) {
+        cambiar(_estado.value.entrada.copy(operacion = ej.operacion))
+        ejemplo()
+        cambiar(ej.ajuste(_estado.value.entrada))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
     }
 
     fun nombreSugerido(): String = sesion.nombreLibre(InterpreteFinanzas.nombreBase(_estado.value.salida))

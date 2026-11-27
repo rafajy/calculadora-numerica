@@ -87,7 +87,7 @@ fun EcIntegralContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.f, e.nucleo, "[${e.a}, ${e.b}]"), claveResultado = (estado.salida as? SalidaEcIntegral.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = true,
-        ejemplos = EjemploEcIntegral.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ei_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploEcIntegral.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ei_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.ei_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ei_ayuda"))
             TituloParte(ParteFormulario.METODO)

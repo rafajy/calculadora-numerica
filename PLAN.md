@@ -5396,13 +5396,31 @@ Cuatro tandas, por campos, cada una verificada en los dos emuladores:
 7. **Las cuatro tandas se verificaron juntas** en los dos emuladores al final (no cada una por separado, para no parar el trabajo 2,5 h cada vez); tras migrar cada módulo se pasaron sus pruebas en API 37.
 - Verificado: verificación completa desde cero (`clean :core:test test lint assembleDebug assembleMedicion assembleRelease assembleDebugAndroidTest :flujo:assembleMedicion`): JVM y lint («No issues found») en verde; en dispositivo 547 de 547 en API 37 y en API 24; flujo de caja negra 6 de 6 en los dos (Basilea 10⁹ con R8: 10,0 s y 9,8 s).
 
-### [ ] 29D · Más ejemplos (25–32 h)
+### [x] 29D · Más ejemplos (25–32 h) — hecha el 2026-11-26
 - Los unos 28 módulos con un solo botón «Ejemplo» pasan a una lista con nombre de 6 a 8. Los que tienen 4–5 suben a 6–8. Son unos 170–190 ejemplos nuevos, cada uno con su línea de «qué muestra».
 - **Pruebas**:
   - Todos los ejemplos se ejecutan en JVM.
   - Ninguno falla salvo los marcados como «fallo esperado», que deben fallar con el error tipado que anuncian.
 
-### [ ] 29E · Colores definitivos, dos paneles e historial (6–8 h)
+
+**Resultado de la 29D**
+- **Antes, el catálogo revisado tras probarlo en el móvil** (tus comentarios):
+  - Lo de encima de los módulos ocupa mucho menos: el buscador con Ayuda (?) y Ajustes (⚙) en la misma fila; los niveles y «Campos» en una sola fila (Simple | Intermedio | Avanzado | Campos: elegir un nivel es la vista por nivel); los favoritos en chips pequeños y los recientes en una sola línea plegada («↺ Recientes: …»).
+  - La estrella de favorito se ve en cada módulo, también en la rejilla compacta, y mientras no hay favoritos una línea dice cómo marcarlos.
+  - En 360×780, con favoritos y recientes, la lista empieza en la primera mitad de la pantalla (la barra con la Calculadora, que siempre está, ocupa 107 dp).
+- **56 módulos con ejemplos con nombre, 386 en total, ninguno con menos de 6**, cada uno con su línea de **qué muestra**, que aparece bajo la línea de ejemplos al elegirlo («Kepler»: la ecuación de Kepler con Newton).
+  - Los 20 módulos que solo tenían «Ejemplo» (el de la operación elegida): Derivadas, Integrales, Interpolación, Aproximación, Aplicaciones de la integral, Álgebra exacta, Estadística, Enteros, EDP, Laplace, Series, Fourier, Iteraciones, Polinomios, Estequiometría, Laboratorios, Finanzas, Tabla de valores, Simplificación y Comparaciones. Cada ejemplo elige su método u operación y carga sus datos; se conserva «Del método elegido» (el de siempre).
+  - Los que tenían 4 o 5 suben a 6 o 7 (Genética, Neuronas, Combinatoria, Sturm–Liouville, Electrostática, Osciladores, Schrödinger en el tiempo, Tuberías, Ecuaciones integrales, Integrales múltiples, Multivariante, Sistemas no lineales y Programas, con Euclides y Fibonacci).
+  - Los fallos instructivos (el polo de tan x, x² + 1 sin cambio de signo, una función no acotada, restricciones contradictorias, un problema de contorno incompatible o sin unicidad, |x|/x en 0, e^(x²) sin primitiva elemental, un bucle sin fin…) están marcados como «fallo esperado».
+- Validación: `EjemplosTodosTest` (JVM) ejecuta los 386 con el mismo ViewModel que la app: todos terminan con resultado salvo los marcados, que fallan. `NivelesDisenoTest` comprueba dónde empieza la lista; `CatalogoCamposUiTest`, favoritos, recientes y la línea de ayuda.
+- Verificación completa: 552/552 en API 37 y en API 24, `:flujo` 6/6 en ambos, lint limpio, Basilea 1e9 en 9,8 s.
+
+**Decisiones de la 29D**
+1. **El ejemplo «de siempre» se queda como «Del método elegido»**: sirve para comparar métodos con el mismo tipo de problema; los demás traen su método.
+2. **Unos 150 ejemplos nuevos, no 170–190**: en los módulos con una operación por ejemplo, cada operación ya trae el suyo; los que faltaban hasta 6 son variantes con sentido (no relleno).
+3. **«Qué muestra» se ve al elegir el ejemplo**, no en la lista: así la lista desplegada sigue cabiendo en pocas líneas.
+
+### [x] 29E · Colores definitivos, dos paneles e historial (6–8 h) — hecha el 2026-11-26
 - La paleta elegida en el piloto, para toda la app, la Calculadora y las gráficas. Las series de las gráficas, con contraste comprobado en claro y oscuro.
 - El color de cada campo en la cabecera de sus módulos.
 - Historial de los 5 últimos cálculos por módulo.
@@ -5413,6 +5431,25 @@ Cuatro tandas, por campos, cada una verificada en los dos emuladores:
   - Diseño en horizontal con dos paneles.
   - El historial se conserva al cerrar la app.
 
+
+
+**Resultado de la 29E**
+- **Colores**: la paleta elegida (Azul pizarra por omisión, o cualquiera de las seis) en toda la app; la Calculadora ya los tomaba del tema.
+  - **Gráficas**: el fondo, los ejes, la rejilla y el texto salen de la paleta y siguen el tema elegido en Ajustes (antes, el del sistema). Las curvas, los puntos y los textos se ajustan para tener al menos 3:1 de contraste sobre el fondo: en oscuro, las series oscuras se aclaran conservando el tono (`Contraste.ajustar`); las que ya se veían no cambian. El PNG y el PDF siguen en blanco.
+  - **Contraste AA comprobado** en las seis paletas, en claro y en oscuro: texto sobre primario, contenedores, superficies, error, éxito y aviso (≥ 4,5).
+- **El color de cada campo en la cabecera de sus módulos**: una franja bajo el título (no en la Calculadora ni en las pantallas generales).
+- **Historial de los 5 últimos cálculos de cada módulo**, por proyecto: «↺ Últimos cálculos (N) ▾» bajo los ejemplos; al tocar uno, sus datos vuelven al formulario. Se guarda al llegar un resultado pedido, sin repetir los mismos datos, y sobrevive a cerrar la app. Vale para todos los módulos con formulario guardado (`RecordarFormulario`).
+- **Errores con propuesta**: si el error de un campo tiene un arreglo evidente, un botón lo aplica («Cambiar a «x*pi»»): el producto que sugiere el lenguaje (`xpi` → `x*pi`, como palabra entera) y la coma decimal (`2,5` → `2.5`).
+- **Tamaños de toque**: todo lo que se pulsa en un módulo mide al menos 48 dp de alto: pestañas del carrusel, enlaces del índice, veredicto, Calcular de la cabecera, cabeceras de sección, la barra de acciones (Guardar, CSV, PDF, Copiar, Abrir en…), chips de ejemplos y del catálogo.
+- Validación:
+  - JVM: `ContrasteTest` (WCAG; AA de las seis paletas en claro y oscuro; las 10 series se ven sobre el fondo de cada paleta y siguen siendo distintas), `PropuestaErrorTest`, `SesionCatalogoTest` (historial: 5, sin repetir, por proyecto, tras cerrar; cada formulario con su clave).
+  - Dispositivo: `Fase29EUiTest` (la franja del campo en un módulo y no en la Calculadora; dos cálculos en Raíces y volver al primero; el error con propuesta; nada pulsable de menos de 48 dp en Raíces con su resultado), `RenderizadorEscenaTest` (la curva se aclara en oscuro).
+- Verificación completa: 552/552 en API 37 y en API 24, `:flujo` 6/6 en ambos, lint limpio, Basilea 1e9 en 9,8 s.
+
+**Decisiones de la 29E**
+1. **El ajuste de contraste es del renderizador**, no de las escenas: vale para cualquier gráfica de cualquier módulo sin tocar `:core`, y el PNG y el PDF (fondo blanco) quedan como estaban.
+2. **El historial guarda los datos del formulario, no el resultado**: al volver a uno se recalcula (el resultado de antes podría depender de variables que han cambiado).
+3. **Propuestas solo cuando el arreglo es evidente** (dos casos); un error sin arreglo claro sigue diciendo qué pasa, sin botón.
 
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |

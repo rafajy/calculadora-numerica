@@ -63,7 +63,20 @@ enum class EjemploSchT(@StringRes val nombre: Int, val entrada: EntradaSchroding
     LIBRE(R.string.sq_ej_libre, EntradaSchrodingerTiempo(potencial = "0", a = "-60", b = "60", x0 = "0", sigma0 = "2", k0 = "0", tFinal = "16", absorbente = false, umbral = "0", n = "1600", dt = "0.02")),
     OSCILADOR(R.string.sq_ej_oscilador, EntradaSchrodingerTiempo(potencial = "x^2/2", a = "-15", b = "15", x0 = "3", sigma0 = "sqrt(0.5)", k0 = "0", tFinal = "12.566", absorbente = false, umbral = "0", n = "1500", dt = "0.01")),
     ESCALON(R.string.sq_ej_escalon, EntradaSchrodingerTiempo(potencial = "if(x >= 0, 0.5, 0)", k0 = "1.2", umbral = "0")),
+    BARRERA_ANCHA(R.string.sq_ej_barrera_ancha, EntradaSchrodingerTiempo(potencial = "if(abs(x) < 2, 1, 0)")),
 }
+
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploSchT.queMuestra: Int
+    get() = when (this) {
+    EjemploSchT.TUNEL -> R.string.sq_qm_tunel
+    EjemploSchT.ENCIMA -> R.string.sq_qm_encima
+    EjemploSchT.LIBRE -> R.string.sq_qm_libre
+    EjemploSchT.OSCILADOR -> R.string.sq_qm_oscilador
+    EjemploSchT.ESCALON -> R.string.sq_qm_escalon
+    EjemploSchT.BARRERA_ANCHA -> R.string.sq_qm_barrera_ancha
+    }
+
 
 class PresentacionSchT(val posicion: PlotScene, val probabilidades: PlotScene)
 

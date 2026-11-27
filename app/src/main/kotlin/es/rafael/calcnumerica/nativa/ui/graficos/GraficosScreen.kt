@@ -10,7 +10,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -219,7 +218,7 @@ private fun PanelGrafico(
     onTamano: (Int, Int) -> Unit,
     modifier: Modifier,
 ) {
-    val oscuro = isSystemInDarkTheme()
+    val temaGrafico = es.rafael.calcnumerica.nativa.ui.graficos.temaGraficoActual()
     val actual by rememberUpdatedState(estado)
     var ancho by remember { mutableFloatStateOf(0f) }
     var alto by remember { mutableFloatStateOf(0f) }
@@ -263,7 +262,7 @@ private fun PanelGrafico(
                     )
                 },
         ) {
-            drawIntoCanvas { RenderizadorEscena.dibujar(it.nativeCanvas, estado.escena(), size.width, size.height, density, if (oscuro) TemaGrafico.Oscuro else TemaGrafico.Claro) }
+            drawIntoCanvas { RenderizadorEscena.dibujar(it.nativeCanvas, estado.escena(), size.width, size.height, density, temaGrafico) }
         }
         LaunchedEffectTamano(estado.vista, ancho, alto, densidad, ::zona, onTamano)
         val lectura = estado.lectura

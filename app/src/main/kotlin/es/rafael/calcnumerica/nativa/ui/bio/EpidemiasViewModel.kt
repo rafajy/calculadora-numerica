@@ -87,6 +87,19 @@ enum class EjemploEpi(@StringRes val nombre: Int, val entrada: EntradaEpidemia) 
     BARRIDO(R.string.ep_ej_barrido, EntradaEpidemia(operacion = MetodoId.BIO_EPIDEMIA_BARRIDO, t1 = "300")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploEpi.queMuestra: Int
+    get() = when (this) {
+    EjemploEpi.SIR -> R.string.ep_qm_sir
+    EjemploEpi.SUBCRITICO -> R.string.ep_qm_subcritico
+    EjemploEpi.CONFINAMIENTO -> R.string.ep_qm_confinamiento
+    EjemploEpi.SEIR_ENDEMICO -> R.string.ep_qm_seir_endemico
+    EjemploEpi.SIRD -> R.string.ep_qm_sird
+    EjemploEpi.BROTE_MENOR -> R.string.ep_qm_brote_menor
+    EjemploEpi.BARRIDO -> R.string.ep_qm_barrido
+    }
+
+
 /** Lo preparado en segundo plano. */
 class PresentacionEpi(val principal: PlotScene?, val incidencia: PlotScene?, val rt: PlotScene?, val susceptibles: PlotScene? = null)
 

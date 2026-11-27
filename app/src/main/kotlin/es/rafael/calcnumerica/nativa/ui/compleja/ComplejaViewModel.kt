@@ -80,6 +80,18 @@ enum class EjemploCompleja(@StringRes val nombre: Int, val entrada: EntradaCompl
     INTEGRAL_REAL(R.string.vc_ej_integral_real, EntradaCompleja(operacion = OperacionCompleja.INTEGRAL_REAL, funcion = "1/(1 + z^4)")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploCompleja.queMuestra: Int
+    get() = when (this) {
+    EjemploCompleja.RESIDUO_I -> R.string.vc_qm_residuo_i
+    EjemploCompleja.CONTORNO_CERO -> R.string.vc_qm_contorno_cero
+    EjemploCompleja.CONTORNO_POLO -> R.string.vc_qm_contorno_polo
+    EjemploCompleja.ROUCHE -> R.string.vc_qm_rouche
+    EjemploCompleja.CEROS_POLOS -> R.string.vc_qm_ceros_polos
+    EjemploCompleja.INTEGRAL_REAL -> R.string.vc_qm_integral_real
+    }
+
+
 /** Lo dibujado: el coloreado de dominio con el contorno y los puntos, y la imagen de la rejilla de la ventana. */
 class DibujosCompleja(val coloreado: PlotScene, val imagen: PlotScene)
 

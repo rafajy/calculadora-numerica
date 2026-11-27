@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DropdownMenu
@@ -32,7 +34,7 @@ fun BotonAbrirEn(apertura: Apertura?, destinos: List<DestinoApertura>, motivoNo:
     Column {
         // fase 29A: [compacto], en la barra de acciones del resultado nuevo
         if (compacto) {
-            TextButton(onClick = { abierto = true }, enabled = apertura != null, modifier = Modifier.testTag("abrir_en$sufijo")) { Text(stringResource(R.string.abrir_en) + " ▾", maxLines = 1, fontSize = 13.sp) }
+            TextButton(onClick = { abierto = true }, enabled = apertura != null, modifier = Modifier.heightIn(min = 48.dp).testTag("abrir_en$sufijo")) { Text(stringResource(R.string.abrir_en) + " ▾", maxLines = 1, fontSize = 13.sp) }
         } else {
             OutlinedButton(onClick = { abierto = true }, enabled = apertura != null, modifier = Modifier.fillMaxWidth().testTag("abrir_en$sufijo")) {
                 Text(stringResource(R.string.abrir_en) + "  ▾", maxLines = 1)

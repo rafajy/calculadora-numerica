@@ -45,7 +45,7 @@ class AproximacionUiTest {
     @Test
     fun taylorDeExpConSuFormulaSuErrorYGuardadoComoFuncion() {
         abrir()
-        regla.enFormulario("ap_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ap_ejemplo")
         calcular()
         regla.enFormulario("ap_formula").performScrollTo().assertTextContains("T(x) = ", substring = true)
         regla.enFormulario("ap_error_maximo").performScrollTo().assertIsDisplayed()
@@ -63,7 +63,7 @@ class AproximacionUiTest {
         abrir()
         regla.enFormulario("ap_metodo_chebyshev").performScrollTo().performClick()
         assertTrue("Chebyshev no pide centro", !existe("ap_centro"))
-        regla.enFormulario("ap_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ap_ejemplo")
         calcular()
         regla.enFormulario("ap_formula").performScrollTo().assertTextContains("grado", substring = true)
         // Taylor con abs: error claro

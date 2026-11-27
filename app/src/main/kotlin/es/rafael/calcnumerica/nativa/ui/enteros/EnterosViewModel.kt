@@ -211,6 +211,29 @@ object InterpreteEnteros {
 }
 
 /** Módulo «Números enteros» (fase 21C): factorización paso a paso, Euclides fila a fila, convergentes y bases de 2 a 36. */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploEnterosNombrado(@StringRes val nombre: Int, val operacion: OperacionEnteros, val ajuste: (EntradaEnteros) -> EntradaEnteros = { it }) {
+    MERSENNE(R.string.ent_ej_mersenne, OperacionEnteros.FACTORIZAR),
+    EUCLIDES(R.string.ent_ej_euclides, OperacionEnteros.EUCLIDES),
+    PI(R.string.ent_ej_pi, OperacionEnteros.FRACCION),
+    BINARIO(R.string.ent_ej_binario, OperacionEnteros.BASES),
+    PRIMO(R.string.ent_ej_primo, OperacionEnteros.FACTORIZAR, { it.copy(n = "2^61 - 1") }),
+    RAIZ2(R.string.ent_ej_raiz2, OperacionEnteros.FRACCION, { it.copy(x = "sqrt(2)") }),
+    HEXADECIMAL(R.string.ent_ej_hexadecimal, OperacionEnteros.BASES, { it.copy(numero = "48879", aBase = "16") }),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploEnterosNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploEnterosNombrado.MERSENNE -> R.string.ent_qm_mersenne
+    EjemploEnterosNombrado.EUCLIDES -> R.string.ent_qm_euclides
+    EjemploEnterosNombrado.PI -> R.string.ent_qm_pi
+    EjemploEnterosNombrado.BINARIO -> R.string.ent_qm_binario
+    EjemploEnterosNombrado.PRIMO -> R.string.ent_qm_primo
+    EjemploEnterosNombrado.RAIZ2 -> R.string.ent_qm_raiz2
+    EjemploEnterosNombrado.HEXADECIMAL -> R.string.ent_qm_hexadecimal
+    }
+
 class EnterosViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoEnteros())
     val estado: StateFlow<EstadoEnteros> = _estado
@@ -230,6 +253,14 @@ class EnterosViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vi
                 OperacionEnteros.BASES -> e.copy(numero = "255", deBase = "10", aBase = "2")
             },
         )
+    }
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploEnterosNombrado) {
+        cambiar(_estado.value.entrada.copy(operacion = ej.operacion))
+        ejemplo()
+        cambiar(ej.ajuste(_estado.value.entrada))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
     }
 
     fun nombreSugerido(): String = sesion.nombreLibre(InterpreteEnteros.nombreBase(_estado.value.salida))

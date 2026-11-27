@@ -109,7 +109,7 @@ fun MultiplesContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.integrando), claveResultado = (estado.salida as? SalidaMultiple.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
-        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "mu_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "mu_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.mu_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("mu_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)

@@ -94,7 +94,7 @@ fun GrafosContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.aristas.lineSequence().take(2).joinToString("; "), e.matriz.lineSequence().firstOrNull(), e.origen, e.destino), claveResultado = (estado.salida as? SalidaGrafo.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploGrafo.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "gr_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploGrafo.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "gr_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.gr_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("gr_ayuda"))
             TituloParte(ParteFormulario.METODO)

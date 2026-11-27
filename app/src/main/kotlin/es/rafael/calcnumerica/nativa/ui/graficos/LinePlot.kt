@@ -1,7 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.graficos
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -29,9 +28,12 @@ fun LinePlot(
     descripcion: String,
     modifier: Modifier = Modifier,
     alto: Dp = 220.dp,
-    oscuro: Boolean = isSystemInDarkTheme(),
+    oscuro: Boolean = temaOscuro(),
     onTocar: ((Double, Double) -> Unit)? = null,
 ) {
+    // fase 29E: los colores de la paleta (el tema de la app); un [oscuro] distinto del de la app usa los fijos de siempre
+    val delTema = temaGraficoActual()
+    val tema = if (oscuro == temaOscuro()) delTema else if (oscuro) TemaGrafico.Oscuro else TemaGrafico.Claro
     val actual by rememberUpdatedState(escena)
     val tocar by rememberUpdatedState(onTocar)
     val conToque = if (onTocar == null) Modifier else Modifier.pointerInput(Unit) {
@@ -46,6 +48,6 @@ fun LinePlot(
         }
     }
     Canvas(modifier.fillMaxWidth().height(alto).then(conToque).semantics { contentDescription = descripcion }) {
-        drawIntoCanvas { RenderizadorEscena.dibujar(it.nativeCanvas, escena, size.width, size.height, density, if (oscuro) TemaGrafico.Oscuro else TemaGrafico.Claro) }
+        drawIntoCanvas { RenderizadorEscena.dibujar(it.nativeCanvas, escena, size.width, size.height, density, tema) }
     }
 }

@@ -67,6 +67,7 @@ fun TablaValoresScreen(onVolver: () -> Unit, onGrafica: () -> Unit = {}, viewMod
             onGrafica()
         },
         onVolver = onVolver,
+        onEjemploDe = { viewModel.ejemplo(it) },
     )
 }
 
@@ -84,6 +85,8 @@ fun TablaValoresContenido(
     onAbrirGraficos: () -> Unit,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29D: los ejemplos con nombre. */
+    onEjemploDe: (EjemploTablaValoresNombrado) -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaTabla.ErrorEntrada
@@ -101,7 +104,7 @@ fun TablaValoresContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.funciones.filter { it.isNotBlank() }.joinToString(", "), "[${e.desde}, ${e.hasta}]"), claveResultado = (estado.salida as? SalidaTabla.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
-        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "tv_ejemplo") { onEjemplo() }),
+        ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "tv_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploTablaValoresNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "tv_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             for ((i, f) in e.funciones.withIndex()) {

@@ -57,7 +57,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 fun SeriesScreen(onVolver: () -> Unit, viewModel: SeriesViewModel = viewModelConSesion { SeriesViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.SERIES, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
-    SeriesContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver)
+    SeriesContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
 }
 
 internal fun OperacionSeries.nombreRes(): Int = when (this) {
@@ -99,6 +99,8 @@ fun SeriesContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29D: los ejemplos con nombre. */
+    onEjemploDe: (EjemploSeriesNombrado) -> Unit = {},
 ) {
     val e = estado.entrada
     val usa = e.operacion.campos()
@@ -117,7 +119,7 @@ fun SeriesContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.termino, e.funcion, e.punto, stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaSeries.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
-        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "sr_ejemplo") { onEjemplo() }),
+        ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "sr_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploSeriesNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "sr_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             campo(if (e.operacion == OperacionSeries.PRODUCTO) R.string.sr_factor else R.string.sr_termino, e.termino, "sr_termino", CampoSeries.TERMINO, R.string.sr_termino_ayuda) { onEntrada(e.copy(termino = it)) }

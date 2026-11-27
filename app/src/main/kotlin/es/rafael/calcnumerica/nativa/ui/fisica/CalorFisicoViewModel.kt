@@ -76,6 +76,18 @@ enum class EjemploCalor(@StringRes val nombre: Int, val entrada: EntradaCalor) {
     PARED(R.string.ca_ej_pared, EntradaCalor(l = "0.2", k = "0.72", rho = "1920", c = "835", inicial = "20", izqTipo = TipoFronteraTermica.TEMPERATURA, izqValor = "20", derTipo = TipoFronteraTermica.CONVECCION, derH = "25", derTInf = "-5", tFinal = "172800", nx = "40", nt = "960", crankNicolson = false)),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploCalor.queMuestra: Int
+    get() = when (this) {
+    EjemploCalor.BARRA -> R.string.ca_qm_barra
+    EjemploCalor.AISLADA -> R.string.ca_qm_aislada
+    EjemploCalor.ENFRIAMIENTO -> R.string.ca_qm_enfriamiento
+    EjemploCalor.RADIACION -> R.string.ca_qm_radiacion
+    EjemploCalor.FUENTE -> R.string.ca_qm_fuente
+    EjemploCalor.PARED -> R.string.ca_qm_pared
+    }
+
+
 /** Lo preparado en segundo plano: la ventana de la animación y las escenas de energía, flujos y flujo final. */
 class PresentacionCalor(val ventana: Pair<Double, Double>, val energia: PlotScene?, val flujos: PlotScene?, val flujoFinal: PlotScene)
 

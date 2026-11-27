@@ -48,7 +48,7 @@ class LaboratorioUiTest {
     }
 
     private fun ejemplo() {
-        regla.enFormulario("lab_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("lab_ejemplo")
     }
 
     @Test

@@ -60,6 +60,18 @@ enum class EjemploContorno(
     NO_LINEAL(R.string.ct_ej_no_lineal, "1.5*y^2", "0", "0", "0", "0", "1", EntradaCondicion(valor = "4"), EntradaCondicion(valor = "1"), "0.5", estimacion = "-9", metodo = MetodoId.BVP_DISPARO),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploContorno.queMuestra: Int
+    get() = when (this) {
+    EjemploContorno.SENO -> R.string.ct_qm_seno
+    EjemploContorno.PARABOLA -> R.string.ct_qm_parabola
+    EjemploContorno.ROBIN -> R.string.ct_qm_robin
+    EjemploContorno.INCOMPATIBLE -> R.string.ct_qm_incompatible
+    EjemploContorno.SIN_UNICIDAD -> R.string.ct_qm_sin_unicidad
+    EjemploContorno.NO_LINEAL -> R.string.ct_qm_no_lineal
+    }
+
+
 /** Los textos del formulario. Los parámetros (intervalo, N, tolerancia) son PROPIOS de esta página, no se comparten con las EDO de valor inicial. */
 data class EntradaContorno(
     val metodo: MetodoId = MetodoId.BVP_DIFERENCIAS,

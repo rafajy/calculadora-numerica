@@ -131,7 +131,7 @@ fun OptimizacionContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.funcion, e.restricciones.replace("\n", "; "), e.punto.takeIf { it.isNotBlank() }?.let { "x₀ = $it" }, stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaOptimizacion.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
-        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "ot_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "ot_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.ot_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("ot_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)

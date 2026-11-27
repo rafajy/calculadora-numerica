@@ -86,6 +86,19 @@ enum class EjemploGrafo(@StringRes val nombre: Int, val entrada: EntradaGrafo) {
     RUINA(R.string.gr_ej_ruina, EntradaGrafo(operacion = OperacionGrafo.MARKOV_ABSORCION, matriz = "1 0 0 0 0 0\n0.5 0 0.5 0 0 0\n0 0.5 0 0.5 0 0\n0 0 0.5 0 0.5 0\n0 0 0 0.5 0 0.5\n0 0 0 0 0 1")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploGrafo.queMuestra: Int
+    get() = when (this) {
+    EjemploGrafo.DIJKSTRA -> R.string.gr_qm_dijkstra
+    EjemploGrafo.CICLO_NEGATIVO -> R.string.gr_qm_ciclo_negativo
+    EjemploGrafo.ARBOL -> R.string.gr_qm_arbol
+    EjemploGrafo.FLUJO -> R.string.gr_qm_flujo
+    EjemploGrafo.PAGERANK -> R.string.gr_qm_pagerank
+    EjemploGrafo.DOS_ESTADOS -> R.string.gr_qm_dos_estados
+    EjemploGrafo.RUINA -> R.string.gr_qm_ruina
+    }
+
+
 sealed interface SalidaGrafo {
     data object Nada : SalidaGrafo
     data class ErrorEntrada(val campo: CampoGrafo, val motivo: Motivo) : SalidaGrafo

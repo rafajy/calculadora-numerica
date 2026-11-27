@@ -1,5 +1,11 @@
 package es.rafael.calcnumerica.nativa.ui.modulos
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,7 +33,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -108,41 +113,31 @@ fun CatalogoScreen(
     ) { relleno ->
         // Son ~75 filas: una columna con desplazamiento (no perezosa) mantiene todas accesibles a las pruebas.
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
-            CampoTexto(etiqueta = stringResource(R.string.cat_buscar), valor = consulta, etiquetaTest = "cat_buscar", modifier = Modifier.fillMaxWidth()) { consulta = it }
+            // fase 29B, revisada: lo de encima de los módulos en pocas líneas (buscar con Ayuda y Ajustes; niveles y «Campos» en una sola fila;
+            // favoritos y recientes en chips), para que la lista empiece pronto
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                CampoTexto(etiqueta = stringResource(R.string.cat_buscar), valor = consulta, etiquetaTest = "cat_buscar", modifier = Modifier.weight(1f)) { consulta = it }
+                val ayuda = stringResource(R.string.cat_ayuda)
+                val ajustes = stringResource(R.string.cat_ajustes)
+                IconButton(onClick = onAyuda, modifier = Modifier.size(48.dp).semantics { contentDescription = ayuda }.testTag("boton_ayuda")) { Icon(Iconos.Ayuda, contentDescription = null) }
+                IconButton(onClick = onAjustes, modifier = Modifier.size(48.dp).semantics { contentDescription = ajustes }.testTag("boton_ajustes")) { Icon(Iconos.Ajustes, contentDescription = null) }
+            }
             if (consulta.isBlank()) {
-                Text(stringResource(R.string.cat_ordenar), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
-                SelectorOrden(porCampo, onPorCampo, Modifier.fillMaxWidth().padding(vertical = 4.dp))
+                SelectorVista(nivel, porCampo, { n -> onPorCampo(false); onNivel(n) }, { onPorCampo(true) }, Modifier.fillMaxWidth().padding(top = 4.dp))
                 if (porCampo) {
                     Text(
                         stringResource(R.string.cat_nota_campo, stringResource(nivel.nombreRes())), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 4.dp).testTag("cat_nota_campo"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp).testTag("cat_nota_campo"),
                     )
-                } else {
-                    Text(
-                        if (proyectoActivo != null) stringResource(R.string.cat_nivel_de, proyectoActivo) else stringResource(R.string.cat_nivel),
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                    SelectorNivel(nivel, onNivel, Modifier.fillMaxWidth().padding(vertical = 4.dp))
                 }
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onAyuda, modifier = Modifier.weight(1f).testTag("boton_ayuda")) { Text(stringResource(R.string.cat_ayuda)) }
-                    OutlinedButton(onClick = onAjustes, modifier = Modifier.weight(1f).testTag("boton_ajustes")) { Text(stringResource(R.string.cat_ajustes)) }
-                }
-                // los favoritos y los recientes que se ven con esta ordenación (un módulo de un nivel superior no sale «por nivel»)
+                // los favoritos y los recientes que se ven con esta vista (un módulo de un nivel superior no sale «por nivel»)
                 val favoritosVisibles = favoritos.filter { it in visibles }
-                if (favoritosVisibles.isNotEmpty()) {
-                    TituloSeccion(stringResource(R.string.cat_favoritos), "cat_favoritos")
-                    Lista(favoritosVisibles, compacta, proyectoActivo, onAbrir, esFavorito, onFavorito, prefijo = "fav_")
-                }
                 val recientesVisibles = recientes.filter { it in visibles }
-                if (recientesVisibles.isNotEmpty()) {
-                    TituloSeccion(stringResource(R.string.cat_recientes), "cat_recientes")
-                    Lista(recientesVisibles, compacta, proyectoActivo, onAbrir, esFavorito, onFavorito, prefijo = "rec_")
+                if (favoritosVisibles.isEmpty()) {
+                    Text(stringResource(R.string.cat_como_favorito), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp).testTag("cat_como_favorito"))
                 }
-                if (compacta && favoritos.isEmpty()) {
-                    Text(stringResource(R.string.cat_favorito_largo), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
-                }
+                // favoritos (★) y recientes (que no sean ya favoritos), juntos en chips pequeños
+                AccesosRapidos(favoritosVisibles, recientesVisibles.filter { it !in favoritosVisibles }, onAbrir)
             }
             if (visibles.isEmpty()) Text(stringResource(R.string.cat_sin_resultados), Modifier.padding(top = 12.dp).testTag("cat_sin_resultados"))
             if (porCampo) {
@@ -184,7 +179,65 @@ fun CatalogoScreen(
     }
 }
 
-/** «Por nivel | Por campo» (catálogo y Ajustes). Etiquetas `cat_orden_nivel` y `cat_orden_campo`. */
+/**
+ * La vista del catálogo en una sola fila: los tres niveles (elegir uno es la vista por nivel con ese nivel del proyecto) y «Campos» (la vista por
+ * campo). Etiquetas `nivel_simple`, `nivel_intermedio`, `nivel_avanzado` y `cat_orden_campo`.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SelectorVista(nivel: Nivel, porCampo: Boolean, onNivel: (Nivel) -> Unit, onCampos: () -> Unit, modifier: Modifier = Modifier) {
+    val total = Nivel.entries.size + 1
+    SingleChoiceSegmentedButtonRow(modifier.testTag("selector_nivel")) {
+        for ((i, n) in Nivel.entries.withIndex()) {
+            SegmentedButton(!porCampo && n == nivel, { onNivel(n) }, SegmentedButtonDefaults.itemShape(i, total), icon = {}, modifier = Modifier.testTag("nivel_${n.name.lowercase()}")) {
+                Text(stringResource(n.nombreRes()), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
+            }
+        }
+        SegmentedButton(porCampo, onCampos, SegmentedButtonDefaults.itemShape(total - 1, total), icon = {}, modifier = Modifier.testTag("cat_orden_campo")) {
+            Text(stringResource(R.string.cat_campos), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
+        }
+    }
+}
+
+/**
+ * Los favoritos, en chips pequeños («★ …», `fav_modulo_…`), y los recientes en UNA línea plegada («↺ Recientes: EDO, Raíces… ▾», `cat_recientes`) que
+ * al tocarla muestra sus chips (`rec_modulo_…`). Cada chip abre su módulo.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AccesosRapidos(favoritos: List<Modulo>, recientes: List<Modulo>, onAbrir: (String) -> Unit) {
+    var recientesAbiertos by rememberSaveable { mutableStateOf(false) }
+    val estrella = stringResource(R.string.cat_favoritos)
+    @Composable
+    fun Chip(m: Modulo, signo: String, prefijo: String) {
+        val nombre = stringResource(m.nombre)
+        val descripcion = stringResource(R.string.cat_chip, estrella, nombre)
+        SuggestionChip(
+            onClick = { onAbrir(m.ruta) },
+            label = { Text(stringResource(R.string.cat_chip, signo, nombre), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            modifier = Modifier.widthIn(max = 200.dp).heightIn(min = 48.dp).semantics { contentDescription = descripcion }.testTag("${prefijo}modulo_${m.name.lowercase()}"),
+        )
+    }
+    if (favoritos.isNotEmpty()) {
+        FlowRow(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (m in favoritos) Chip(m, "★", "fav_") }
+    }
+    if (recientes.isEmpty()) return
+    val nombres = recientes.map { stringResource(it.nombre) }.joinToString(", ")
+    val estado = stringResource(if (recientesAbiertos) R.string.seccion_abierta else R.string.seccion_cerrada)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable(role = Role.Button) { recientesAbiertos = !recientesAbiertos }.semantics { stateDescription = estado }.testTag("cat_recientes"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "↺ " + stringResource(R.string.cat_recientes) + " " + nombres, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+        )
+        Text(stringResource(if (recientesAbiertos) R.string.ay_cerrar else R.string.ay_abrir), style = MaterialTheme.typography.titleMedium)
+    }
+    if (recientesAbiertos) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (m in recientes) Chip(m, "↺", "rec_") }
+}
+
+/** «Por nivel | Por campo» (Ajustes). Etiquetas `cat_orden_nivel` y `cat_orden_campo`. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SelectorOrden(porCampo: Boolean, onPorCampo: (Boolean) -> Unit, modifier: Modifier = Modifier) {
@@ -192,12 +245,6 @@ fun SelectorOrden(porCampo: Boolean, onPorCampo: (Boolean) -> Unit, modifier: Mo
         SegmentedButton(!porCampo, { onPorCampo(false) }, SegmentedButtonDefaults.itemShape(0, 2), icon = {}, modifier = Modifier.testTag("cat_orden_nivel")) { Text(stringResource(R.string.cat_por_nivel), maxLines = 1) }
         SegmentedButton(porCampo, { onPorCampo(true) }, SegmentedButtonDefaults.itemShape(1, 2), icon = {}, modifier = Modifier.testTag("cat_orden_campo")) { Text(stringResource(R.string.cat_por_campo), maxLines = 1) }
     }
-}
-
-@Composable
-private fun TituloSeccion(texto: String, etiqueta: String) {
-    Text(texto, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp).testTag(etiqueta))
-    HorizontalDivider()
 }
 
 /** El color de acento de [campo] en el tema actual (claro u oscuro). */
@@ -253,13 +300,19 @@ private fun FilaModulo(modulo: Modulo, proyectoActivo: String?, onAbrir: (String
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        val descripcion = stringResource(if (favorito) R.string.cat_quitar_favorito else R.string.cat_marcar_favorito, nombre)
-        IconButton(onClick = { onFavorito(modulo) }, modifier = Modifier.size(48.dp).semantics { contentDescription = descripcion }.testTag("${prefijo}favorito_${modulo.name.lowercase()}")) {
-            Icon(
-                if (favorito) Iconos.EstrellaLlena else Iconos.Estrella, contentDescription = null, modifier = Modifier.size(22.dp),
-                tint = if (favorito) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Estrella(modulo, favorito, onFavorito, prefijo)
+    }
+}
+
+/** La estrella de favorito de un módulo (`<prefijo>favorito_…`): vacía o rellena. */
+@Composable
+private fun Estrella(modulo: Modulo, favorito: Boolean, onFavorito: (Modulo) -> Unit, prefijo: String) {
+    val descripcion = stringResource(if (favorito) R.string.cat_quitar_favorito else R.string.cat_marcar_favorito, stringResource(modulo.nombre))
+    IconButton(onClick = { onFavorito(modulo) }, modifier = Modifier.size(44.dp).semantics { contentDescription = descripcion }.testTag("${prefijo}favorito_${modulo.name.lowercase()}")) {
+        Icon(
+            if (favorito) Iconos.EstrellaLlena else Iconos.Estrella, contentDescription = null, modifier = Modifier.size(22.dp),
+            tint = if (favorito) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -274,12 +327,15 @@ private fun RejillaModulos(modulos: List<Modulo>, onAbrir: (String) -> Unit, esF
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (m in fila) {
                         OutlinedCard(Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)) {
-                            Box(
-                                Modifier.fillMaxSize().combinedClickable(onLongClick = { onFavorito(m) }) { onAbrir(m.ruta) }.padding(horizontal = 10.dp, vertical = 8.dp)
-                                    .testTag("${prefijo}modulo_${m.name.lowercase()}"),
-                                contentAlignment = Alignment.CenterStart,
-                            ) {
-                                Text((if (esFavorito(m)) "★ " else "") + stringResource(m.nombre), style = MaterialTheme.typography.bodyMedium, maxLines = 3)
+                            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    Modifier.weight(1f).fillMaxHeight().combinedClickable(onLongClick = { onFavorito(m) }) { onAbrir(m.ruta) }.padding(start = 10.dp, top = 8.dp, bottom = 8.dp)
+                                        .testTag("${prefijo}modulo_${m.name.lowercase()}"),
+                                    contentAlignment = Alignment.CenterStart,
+                                ) {
+                                    Text(stringResource(m.nombre), style = MaterialTheme.typography.bodyMedium, maxLines = 3)
+                                }
+                                Estrella(m, esFavorito(m), onFavorito, prefijo)
                             }
                         }
                     }

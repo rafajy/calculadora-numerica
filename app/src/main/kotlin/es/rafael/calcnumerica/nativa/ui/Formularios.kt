@@ -94,6 +94,9 @@ class Campo<T>(val nombre: String, val leer: (T) -> JsonElement, val poner: (T, 
  * el valor de [base]; un texto que no es JSON da `null`.
  */
 class Formulario<T>(private val base: T, val campos: List<Campo<T>>) {
+    /** Fase 29E: el nombre del formulario (el de su entrada), para guardar los últimos cálculos de cada módulo. */
+    val clave: String get() = base!!::class.java.simpleName
+
     fun guardar(e: T): String = JsonObject(campos.associate { it.nombre to it.leer(e) }).toString()
 
     fun restaurar(texto: String): T? = try {
@@ -1258,6 +1261,14 @@ object Formularios {
  */
 @Composable
 fun <T> RecordarFormulario(entrada: T, formulario: Formulario<T>, dueno: Any, restaurar: (T) -> Unit) {
+    // fase 29E: este formulario es el de la pantalla abierta (para el historial de sus cálculos)
+    val activo = LocalFormularioActivo.current
+    val actual = androidx.compose.runtime.rememberUpdatedState(entrada)
+    val alRestaurar = androidx.compose.runtime.rememberUpdatedState(restaurar)
+    androidx.compose.runtime.DisposableEffect(activo, formulario) {
+        activo?.activar(formulario.clave, { formulario.guardar(actual.value).takeIf { it.length <= Formulario.MAX_CARACTERES } }) { t -> formulario.restaurar(t)?.let { alRestaurar.value(it) } }
+        onDispose { activo?.soltar(formulario.clave) }
+    }
     var guardado by rememberSaveable { mutableStateOf<String?>(null) }
     var duenoGuardado by rememberSaveable { mutableIntStateOf(0) }
     val id = System.identityHashCode(dueno)
@@ -1270,3 +1281,40 @@ fun <T> RecordarFormulario(entrada: T, formulario: Formulario<T>, dueno: Any, re
         duenoGuardado = id
     }
 }
+
+
+/**
+ * Fase 29E: el formulario de la pantalla abierta (lo registra [RecordarFormulario]) y los últimos cálculos de cada módulo del proyecto: el armazón
+ * guarda uno al llegar un resultado pedido y los ofrece para volver a ellos. Lo da la navegación; sin ella (pruebas de una pantalla suelta), nada.
+ */
+class FormularioActivo(private val sesion: es.rafael.calcnumerica.nativa.sesion.SesionCalculo) {
+    var clave by mutableStateOf<String?>(null)
+        private set
+    private var guardar: () -> String? = { null }
+    private var restaurar: (String) -> Unit = {}
+
+    /** Los últimos cálculos de cada formulario del proyecto. */
+    val historiales get() = sesion.historiales
+
+    fun activar(clave: String, guardar: () -> String?, restaurar: (String) -> Unit) {
+        this.clave = clave
+        this.guardar = guardar
+        this.restaurar = restaurar
+    }
+
+    fun soltar(clave: String) {
+        if (this.clave == clave) this.clave = null
+    }
+
+    /** Anota el formulario tal como está, con su [resumen], como el último cálculo de su módulo. */
+    suspend fun anotar(resumen: String) {
+        val c = clave ?: return
+        val datos = guardar() ?: return
+        sesion.anotarEnHistorial(c, resumen, datos)
+    }
+
+    /** Vuelve a poner en el formulario los datos de un cálculo anterior. */
+    fun volverA(datos: String) = restaurar(datos)
+}
+
+val LocalFormularioActivo = androidx.compose.runtime.staticCompositionLocalOf<FormularioActivo?> { null }

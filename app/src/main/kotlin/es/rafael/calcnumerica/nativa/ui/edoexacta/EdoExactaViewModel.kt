@@ -56,6 +56,18 @@ enum class EjemploEdoExacta(@StringRes val nombre: Int, val entrada: EntradaEdoE
     FACTOR_INTEGRANTE(R.string.ee_ej_factor, EntradaEdoExacta(ecuacion = "y' + y = t", valores = "0")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploEdoExacta.queMuestra: Int
+    get() = when (this) {
+    EjemploEdoExacta.OSCILADOR -> R.string.ee_qm_oscilador
+    EjemploEdoExacta.DOS_EXPONENCIALES -> R.string.ee_qm_dos_exponenciales
+    EjemploEdoExacta.GAUSSIANA -> R.string.ee_qm_gaussiana
+    EjemploEdoExacta.AMORTIGUADO -> R.string.ee_qm_amortiguado
+    EjemploEdoExacta.RESONANCIA -> R.string.ee_qm_resonancia
+    EjemploEdoExacta.FACTOR_INTEGRANTE -> R.string.ee_qm_factor_integrante
+    }
+
+
 sealed interface SalidaEdoExacta {
     data object Nada : SalidaEdoExacta
     data class ErrorEntrada(val campo: CampoEdoExacta, val motivo: Motivo) : SalidaEdoExacta

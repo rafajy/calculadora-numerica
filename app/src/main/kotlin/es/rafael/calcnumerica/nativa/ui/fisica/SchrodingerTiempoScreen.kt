@@ -93,7 +93,7 @@ fun SchrodingerTiempoContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.potencial, "x₀ = ${e.x0}", "k₀ = ${e.k0}"), claveResultado = (estado.salida as? SalidaSchT.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploSchT.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "st_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploSchT.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "st_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.sq_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("st_ayuda"))
             EnlaceFicha(MetodoId.FIS_SCHRODINGER_TIEMPO)

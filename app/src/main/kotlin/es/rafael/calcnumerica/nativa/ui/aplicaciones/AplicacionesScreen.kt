@@ -6,7 +6,6 @@ import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -74,7 +73,7 @@ import kotlin.math.roundToInt
 fun AplicacionesScreen(onVolver: () -> Unit, viewModel: AplicacionesViewModel = viewModelConSesion { AplicacionesViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.APLICACIONES_INTEGRAL, viewModel, viewModel::cambiar)
-    AplicacionesContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, viewModel::cambiarN, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver)
+    AplicacionesContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, viewModel::cambiarN, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
 }
 
 private fun OperacionIntegral.nombreRes(): Int = when (this) {
@@ -120,6 +119,8 @@ fun AplicacionesContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29D: los ejemplos con nombre. */
+    onEjemploDe: (EjemploAplicacionesNombrado) -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaAplicacion.ErrorEntrada
@@ -131,7 +132,7 @@ fun AplicacionesContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.f, e.g, e.xt, e.yt, e.r, "[${e.a}, ${e.b}]"), claveResultado = estado.salida.takeIf { it !is SalidaAplicacion.Nada && it !is SalidaAplicacion.ErrorEntrada && it !is SalidaAplicacion.Interrumpido },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "ai_ejemplo") { onEjemplo() }),
+        ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "ai_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploAplicacionesNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ai_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("ai_operaciones")) {
@@ -265,7 +266,7 @@ private fun Resultado(s: SalidaAplicacion, guardar: AccionGuardar?) {
 /** El sólido: arrastrar gira, pellizcar acerca y un doble toque vuelve a la vista inicial (como en Gráficos 3D). */
 @Composable
 private fun Solido(solido: SolidoRevolucion) {
-    val oscuro = isSystemInDarkTheme()
+    val temaGrafico = es.rafael.calcnumerica.nativa.ui.graficos.temaGraficoActual()
     var camara by remember { mutableStateOf(Camara.Inicial) }
     val actual by rememberUpdatedState(camara)
     val formato = remember { { v: Double -> numero(v) } }
@@ -283,7 +284,7 @@ private fun Solido(solido: SolidoRevolucion) {
                 .pointerInput(Unit) { detectTapGestures(onDoubleTap = { camara = Camara.Inicial }) },
         ) {
             val f = solido.fotograma(camara)
-            drawIntoCanvas { RenderizadorTresD.dibujar(it.nativeCanvas, f, null, size.width, size.height, density, if (oscuro) TemaGrafico.Oscuro else TemaGrafico.Claro, formato) }
+            drawIntoCanvas { RenderizadorTresD.dibujar(it.nativeCanvas, f, null, size.width, size.height, density, temaGrafico, formato) }
         }
     }
 }

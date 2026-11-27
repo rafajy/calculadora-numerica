@@ -189,6 +189,27 @@ object InterpreteExacta {
 }
 
 /** Módulo «Álgebra exacta» (fase 21H). */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploExactaNombrado(@StringRes val nombre: Int, val operacion: OperacionExacta, val ajuste: (EntradaExacta) -> EntradaExacta = { it }) {
+    ESCALONADA(R.string.ex_ej_escalonada, OperacionExacta.ESCALONADA),
+    ESPACIOS(R.string.ex_ej_espacios, OperacionExacta.ESPACIOS),
+    HILBERT(R.string.ex_ej_hilbert, OperacionExacta.INVERSA),
+    INCOMPATIBLE(R.string.ex_ej_incompatible, OperacionExacta.SISTEMA),
+    GRAM_SCHMIDT(R.string.ex_ej_gram_schmidt, OperacionExacta.GRAM_SCHMIDT),
+    COMPATIBLE(R.string.ex_ej_compatible, OperacionExacta.SISTEMA, { it.copy(a = "2, 1, -1\n-3, -1, 2\n-2, 1, 2", b = "8; -11; -3") }),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploExactaNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploExactaNombrado.ESCALONADA -> R.string.ex_qm_escalonada
+    EjemploExactaNombrado.ESPACIOS -> R.string.ex_qm_espacios
+    EjemploExactaNombrado.HILBERT -> R.string.ex_qm_hilbert
+    EjemploExactaNombrado.INCOMPATIBLE -> R.string.ex_qm_incompatible
+    EjemploExactaNombrado.GRAM_SCHMIDT -> R.string.ex_qm_gram_schmidt
+    EjemploExactaNombrado.COMPATIBLE -> R.string.ex_qm_compatible
+    }
+
 class ExactaViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoExacta())
     val estado: StateFlow<EstadoExacta> = _estado
@@ -201,6 +222,14 @@ class ExactaViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vie
 
     fun cambiar(entrada: EntradaExacta) = _estado.update { it.copy(entrada = entrada) }
     fun ejemplo() = cambiar(_estado.value.entrada.ejemplo())
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploExactaNombrado) {
+        cambiar(_estado.value.entrada.copy(operacion = ej.operacion))
+        ejemplo()
+        cambiar(ej.ajuste(_estado.value.entrada))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
 
     /** Ir al paso [k] (0 = la matriz de partida), sin salirse. */
     fun irAPaso(k: Int) {

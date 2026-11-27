@@ -42,7 +42,7 @@ class EdpUiTest {
     @Test
     fun calorConCrankNicolsonSeAnimaYTieneMapaXt() {
         abrir()
-        regla.enFormulario("pd_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("pd_ejemplo")
         calcular("pd_grafica_perfil")
         regla.enFormulario("pd_resumen").performScrollTo().assertTextContains("r = ", substring = true)
         regla.enFormulario("pd_grafica_perfil").performScrollTo().assertIsDisplayed()
@@ -58,14 +58,14 @@ class EdpUiTest {
     fun ondaConCourantMayorQueUnoAvisaYFallaYPoissonDaSuMapa() {
         abrir()
         regla.enFormulario("pd_tipo_onda").performScrollTo().performClick()
-        regla.enFormulario("pd_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("pd_ejemplo")
         regla.enFormulario("pd_nt").performScrollTo().performTextReplacement("60") // C = 2·50/60 > 1
         regla.enFormulario("pd_estabilidad").performScrollTo().assertTextContains("> 1", substring = true)
         calcular("texto_error_pd")
         regla.onNodeWithTag("texto_error_pd").performScrollTo().assertTextContains("Courant", substring = true)
         // Poisson: el mapa de calor y el corte
         regla.enFormulario("pd_tipo_poisson").performScrollTo().performClick()
-        regla.enFormulario("pd_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("pd_ejemplo")
         calcular("pd_grafica_mapa")
         regla.enFormulario("pd_grafica_mapa").performScrollTo().assertIsDisplayed()
         regla.enFormulario("pd_grafica_corte").performScrollTo().assertIsDisplayed()
@@ -75,7 +75,7 @@ class EdpUiTest {
     @Test
     fun calorConRobinAvisaDelLimiteDelExplicitoYSeResuelve() {
         abrir()
-        regla.enFormulario("pd_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("pd_ejemplo")
         regla.enFormulario("pd_der_tipo_robin").performScrollTo().performClick()
         regla.enFormulario("pd_der_cu").performScrollTo().performTextReplacement("200")
         regla.enFormulario("pd_der_cd").performScrollTo().performTextReplacement("1")

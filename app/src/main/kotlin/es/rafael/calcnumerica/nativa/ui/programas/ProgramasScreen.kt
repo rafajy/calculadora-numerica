@@ -101,7 +101,7 @@ fun ProgramasContenido(
         onVolver = onVolver, onCalcular = acciones.ejecutar, calculando = estado.enCurso, onCancelar = acciones.cancelar,
         resumen = resumenDe(e.fuente.lineSequence().firstOrNull(), e.argumentos), claveResultado = (estado.salida as? SalidaProgramas.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = true,
-        ejemplos = EjemploProgramas.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "pg_ej_${ej.name.lowercase()}") { acciones.ejemplo(ej) } },
+        ejemplos = EjemploProgramas.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "pg_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { acciones.ejemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.pg_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("pg_ayuda"))
             if (guardados.isNotEmpty()) {

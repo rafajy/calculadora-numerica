@@ -78,6 +78,7 @@ fun AproximacionScreen(onVolver: () -> Unit, viewModel: AproximacionViewModel = 
     AproximacionContenido(
         estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, onVolver,
         acciones = AccionesAprox(AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), viewModel::nombreFuncion, viewModel::guardarComoFuncion),
+        onEjemploDe = { viewModel.ejemplo(it) },
     )
 }
 
@@ -104,6 +105,8 @@ fun AproximacionContenido(
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
     acciones: AccionesAprox = AccionesAprox(),
+    /** Fase 29D: los ejemplos con nombre. */
+    onEjemploDe: (EjemploAproximacionNombrado) -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaAprox.ErrorEntrada
@@ -121,7 +124,7 @@ fun AproximacionContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.funcion, e.centro, if (e.a.isNotBlank() || e.b.isNotBlank()) "[${e.a}, ${e.b}]" else null), claveResultado = (estado.salida as? SalidaAprox.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
-        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "ap_ejemplo") { onEjemplo() }),
+        ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "ap_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploAproximacionNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "apx_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             campo(R.string.ap_funcion, e.funcion, "ap_funcion", CampoAprox.FUNCION) { onEntrada(e.copy(funcion = it)) }

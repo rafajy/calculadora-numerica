@@ -144,10 +144,32 @@ class NivelesDisenoTest {
         for (lista in listOf(false, true)) {
             compacta = lista
             comprobar(
-                listOf("cat_orden_nivel", "cat_orden_campo", "cat_nota_campo", "cat_favoritos", "cat_recientes", "fav_modulo_matrices", "rec_modulo_schrodinger_tiempo") +
+                listOf("cat_orden_campo", "nivel_simple", "nivel_avanzado", "cat_nota_campo", "fav_modulo_matrices", "cat_recientes") +
                     es.rafael.calcnumerica.nativa.dominio.Campo.entries.map { "campo_${it.name.lowercase()}" } + Modulo.entries.map { "modulo_${it.name.lowercase()}" } +
-                    (if (lista) emptyList() else listOf("favorito_raices", "favorito_aplicaciones_integral", "fav_favorito_matrices")),
+                    listOf("favorito_raices", "favorito_aplicaciones_integral", "favorito_matrices"),
             )
+        }
+    }
+
+    /** Fase 29B, revisada: lo de encima de los módulos es compacto; en 360×780, con favoritos y recientes, la lista empieza en la primera mitad (la barra con la Calculadora, que siempre está, ocupa 107 dp). */
+    @Test
+    fun laListaDeModulosEmpiezaPronto() {
+        var porCampo by mutableStateOf(false)
+        montar {
+            CatalogoScreen(
+                onVolver = {}, onAbrir = {}, nivel = Nivel.AVANZADO, porCampo = porCampo, proyectoActivo = "Proyecto 1",
+                recientes = listOf(Modulo.EDO, Modulo.RAICES, Modulo.FOURIER, Modulo.MATRICES), favoritos = listOf(Modulo.INTEGRALES, Modulo.DERIVADAS),
+            )
+        }
+        ancho = 360
+        alto = 780
+        for (c in listOf(false, true)) {
+            porCampo = c
+            regla.waitForIdle()
+            val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
+            val primero = regla.onNodeWithTag(if (c) "campo_numeros" else "modulo_calculadora").getUnclippedBoundsInRoot()
+            val partes = listOf("cat_buscar", "selector_nivel", "fav_modulo_integrales", "cat_recientes").joinToString { t -> "$t=" + regla.onNodeWithTag(t).getUnclippedBoundsInRoot().let { "${it.top - marco.top}..${it.bottom - marco.top}" } }
+            assertTrue("la lista empieza muy abajo (por campo: $c): ${primero.top - marco.top}; $partes", primero.top - marco.top <= 780.dp / 2)
         }
     }
 

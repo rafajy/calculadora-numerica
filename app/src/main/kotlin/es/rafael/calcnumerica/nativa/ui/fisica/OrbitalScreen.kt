@@ -8,7 +8,6 @@ import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -116,7 +115,7 @@ fun OrbitalContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.cuerpos.lineSequence().take(2).joinToString("; "), e.t1), claveResultado = (estado.salida as? SalidaOrbital.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploOrbital.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ob_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploOrbital.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ob_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.ob_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ob_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
@@ -230,7 +229,7 @@ private fun Resultados(s: SalidaOrbital.Terminada, guardar: AccionGuardar?) {
 /** Las órbitas en 3D con el renderizador de la 12B: arrastrar gira, pellizcar acerca, doble toque vuelve a la vista inicial. */
 @Composable
 private fun LienzoOrbitas3D(orbitas: Orbitas3D) {
-    val oscuro = isSystemInDarkTheme()
+    val temaGrafico = es.rafael.calcnumerica.nativa.ui.graficos.temaGraficoActual()
     val inicial = Camara(-PI / 4, PI / 6)
     var camara by remember(orbitas) { mutableStateOf(inicial) }
     val formato = remember { { v: Double -> FormulaLegible.corto(v).conSeparador().replace('-', '−') } }
@@ -247,7 +246,7 @@ private fun LienzoOrbitas3D(orbitas: Orbitas3D) {
                 .pointerInput(orbitas) { detectTapGestures(onDoubleTap = { camara = inicial }) },
         ) {
             val f = orbitas.fotograma(camara)
-            drawIntoCanvas { RenderizadorTresD.dibujar(it.nativeCanvas, null, f, size.width, size.height, density, if (oscuro) TemaGrafico.Oscuro else TemaGrafico.Claro, formato) }
+            drawIntoCanvas { RenderizadorTresD.dibujar(it.nativeCanvas, null, f, size.width, size.height, density, temaGrafico, formato) }
         }
     }
 }

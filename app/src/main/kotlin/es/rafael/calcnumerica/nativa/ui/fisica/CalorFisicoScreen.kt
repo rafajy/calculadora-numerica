@@ -138,7 +138,7 @@ fun CalorFisicoContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe("L = ${e.l}", e.inicial, e.fuente), claveResultado = (estado.salida as? SalidaCalor.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploCalor.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ca_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploCalor.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ca_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.ca_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ca_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)

@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.foundation.clickable
@@ -58,7 +60,7 @@ import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.iconos.Iconos
 
 /** Un ejemplo de un módulo, para la fila de ejemplos: su [nombre] visible, su [etiqueta] de prueba y qué hace al tocarlo. */
-class EjemploUi(val nombre: String, val etiqueta: String, val alTocar: () -> Unit)
+class EjemploUi(val nombre: String, val etiqueta: String, val descripcion: String? = null, val alTocar: () -> Unit)
 
 /** A partir de este ancho la pantalla del módulo se parte en dos paneles: datos a la izquierda y resultado a la derecha. */
 private val ANCHO_DOS_PANELES = 600.dp
@@ -106,10 +108,17 @@ fun PantallaModulo(
     var verAyuda by rememberSaveable { mutableStateOf(false) }
     var plegado by rememberSaveable { mutableStateOf(false) }
     var ejemplosAbiertos by rememberSaveable { mutableStateOf(false) }
+    // fase 29D: el último ejemplo elegido, para decir qué muestra
+    var ultimoEjemplo by rememberSaveable { mutableStateOf<String?>(null) }
     val clave = claveResultado?.let { System.identityHashCode(it) } ?: 0
     var ultimaClave by rememberSaveable { mutableIntStateOf(clave) }
     // solo pliega un resultado que se ha pedido aquí (Calcular, o un ejemplo con «Rellena y calcula»): no uno que llega de otra forma
     var pedido by rememberSaveable { mutableStateOf(false) }
+    // fase 29E: los últimos cálculos de este módulo (si la navegación da el registro de formularios)
+    val activo = es.rafael.calcnumerica.nativa.ui.LocalFormularioActivo.current
+    val historiales = activo?.historiales?.collectAsState()
+    val anteriores = activo?.clave?.let { historiales?.value?.get(it) }.orEmpty()
+    val resumenActual by rememberUpdatedState(resumen)
     val calcular: () -> Unit = {
         pedido = true
         onCalcular()
@@ -122,6 +131,7 @@ fun PantallaModulo(
             if (clave != 0 && pedido) {
                 plegado = true
                 pedido = false
+                activo?.anotar(resumenActual)
             }
             // al plegar, arriba del todo: el resumen y el resultado entero quedan a la vista (después de que la tarjeta se haya traído a la vista)
             if (plegado) {
@@ -150,6 +160,7 @@ fun PantallaModulo(
             val tocarEjemplo: (EjemploUi) -> Unit = { ej ->
                 plegado = false
                 ejemplosAbiertos = false
+                ultimoEjemplo = ej.etiqueta
                 pedido = true // por si calcula al tocarlo (Ajustes: «Rellena y calcula»)
                 ej.alTocar()
             }
@@ -180,7 +191,8 @@ fun PantallaModulo(
                 }
                 if (!cerrado) {
                     debajoDeCalcular()
-                    if (ejemplos.isNotEmpty()) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo)
+                    if (ejemplos.isNotEmpty()) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo, ejemplos.firstOrNull { it.etiqueta == ultimoEjemplo })
+                    if (anteriores.isNotEmpty()) FilaHistorial(anteriores) { c -> plegado = false; activo?.volverA(c.datos) }
                 }
             }
             // una sola estructura para uno y dos paneles: los datos están siempre en el mismo sitio del árbol, así que al cambiar de disposición
@@ -191,7 +203,8 @@ fun PantallaModulo(
                     Column(Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) plegado = false }, verticalArrangement = Arrangement.spacedBy(8.dp)) { datos() }
                     if (!dosPaneles) resultado()
                     // con el formulario plegado, los ejemplos van al final: para probar otro después de leer el resultado
-                    if (cerrado && ejemplos.isNotEmpty()) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo)
+                    if (cerrado && ejemplos.isNotEmpty()) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo, ejemplos.firstOrNull { it.etiqueta == ultimoEjemplo })
+                    if (cerrado && anteriores.isNotEmpty()) FilaHistorial(anteriores) { c -> plegado = false; activo?.volverA(c.datos) }
                 }
                 if (dosPaneles) {
                     Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(desplazamientoResultado).padding(12.dp).testTag("panel_resultado"), verticalArrangement = Arrangement.spacedBy(8.dp)) { resultado() }
@@ -208,8 +221,17 @@ fun PantallaModulo(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FilaEjemplos(ejemplos: List<EjemploUi>, abiertos: Boolean, onAlternar: () -> Unit, alTocar: (EjemploUi) -> Unit) {
+fun FilaEjemplos(ejemplos: List<EjemploUi>, abiertos: Boolean, onAlternar: () -> Unit, alTocar: (EjemploUi) -> Unit, elegido: EjemploUi? = null) {
     OutlinedCard(Modifier.fillMaxWidth().testTag("fila_ejemplos")) {
+        // fase 29D: qué muestra el ejemplo elegido (una línea, bajo la cabecera)
+        @Composable
+        fun QueMuestra() {
+            val d = elegido?.descripcion ?: return
+            Text(
+                stringResource(R.string.pm_que_muestra, elegido.nombre, d).conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp).testTag("ejemplo_descripcion"),
+            )
+        }
         val unico = ejemplos.singleOrNull()
         if (unico != null) {
             Row(
@@ -222,6 +244,7 @@ fun FilaEjemplos(ejemplos: List<EjemploUi>, abiertos: Boolean, onAlternar: () ->
                 val texto = if (unico.nombre == stringResource(R.string.rz_ejemplo)) stringResource(R.string.pm_probar_ejemplo) else stringResource(R.string.pm_un_ejemplo, unico.nombre)
                 Text(texto.conIndices(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             }
+            QueMuestra()
             return@OutlinedCard
         }
         val estado = stringResource(if (abiertos) R.string.seccion_abierta else R.string.seccion_cerrada)
@@ -233,11 +256,40 @@ fun FilaEjemplos(ejemplos: List<EjemploUi>, abiertos: Boolean, onAlternar: () ->
             Text(stringResource(R.string.pm_ejemplos_n, ejemplos.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             Text(stringResource(if (abiertos) R.string.ay_cerrar else R.string.ay_abrir), style = MaterialTheme.typography.titleMedium)
         }
+        if (!abiertos) QueMuestra()
         if (abiertos) {
             FlowRow(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp).testTag("lista_ejemplos"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (ej in ejemplos) {
-                    AssistChip(onClick = { alTocar(ej) }, label = { Text(ej.nombre.conIndices(), fontSize = 14.sp, maxLines = 1) }, modifier = Modifier.testTag(ej.etiqueta))
+                    AssistChip(onClick = { alTocar(ej) }, label = { Text(ej.nombre.conIndices(), fontSize = 14.sp, maxLines = 1) }, modifier = Modifier.heightIn(min = 48.dp).testTag(ej.etiqueta))
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Fase 29E: los últimos cálculos del módulo, plegados en una línea «↺ Últimos cálculos (N) ▾» (`historial_calculos`); al desplegarla, uno por línea
+ * con su resumen (`historial_k`), y al tocar uno sus datos vuelven al formulario.
+ */
+@Composable
+private fun FilaHistorial(anteriores: List<es.rafael.calcnumerica.nativa.sesion.CalculoAnterior>, onElegir: (es.rafael.calcnumerica.nativa.sesion.CalculoAnterior) -> Unit) {
+    var abierta by rememberSaveable { mutableStateOf(false) }
+    val estado = stringResource(if (abierta) R.string.seccion_abierta else R.string.seccion_cerrada)
+    OutlinedCard(Modifier.fillMaxWidth().testTag("historial")) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { abierta = !abierta }.semantics { stateDescription = estado }
+                .padding(horizontal = 12.dp, vertical = 10.dp).testTag("historial_calculos"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.pm_historial, anteriores.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(stringResource(if (abierta) R.string.ay_cerrar else R.string.ay_abrir), style = MaterialTheme.typography.titleMedium)
+        }
+        if (abierta) {
+            for ((k, c) in anteriores.withIndex()) {
+                Text(
+                    c.resumen.conIndices(), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { abierta = false; onElegir(c) }.padding(horizontal = 12.dp, vertical = 8.dp).testTag("historial_$k"),
+                )
             }
         }
     }

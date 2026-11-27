@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -81,7 +82,7 @@ fun CarruselGraficas(graficas: List<GraficaResultado>, sufijo: String = "", clav
                                 selected = pagina == k,
                                 onClick = { pagina = k },
                                 label = { Text(g.titulo.conIndices(), fontSize = 14.sp, maxLines = 1) },
-                                modifier = Modifier.testTag("pestana_${g.etiqueta}"),
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("pestana_${g.etiqueta}"),
                             )
                         }
                     }

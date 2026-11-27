@@ -39,7 +39,7 @@ class SeriesUiTest {
     @Test
     fun basileaEnAutomaticoDaPiCuadradoSextos() {
         abrir()
-        regla.enFormulario("sr_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("sr_ejemplo")
         calcular()
         regla.onNodeWithTag("texto_valor_sr").performScrollTo().assertTextContains("1,64493406", substring = true)
         regla.enFormulario("sr_grafica_parciales").performScrollTo().assertIsDisplayed()
@@ -57,7 +57,7 @@ class SeriesUiTest {
     fun limitesYSusErrores() {
         abrir()
         regla.enFormulario("sr_op_limite").performScrollTo().performClick()
-        regla.enFormulario("sr_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("sr_ejemplo")
         calcular()
         regla.onNodeWithTag("texto_valor_sr").performScrollTo().assertTextContains("1", substring = true)
         regla.enFormulario("sr_grafica_limite").performScrollTo().assertIsDisplayed()

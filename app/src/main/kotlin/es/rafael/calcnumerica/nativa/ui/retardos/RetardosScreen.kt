@@ -92,7 +92,7 @@ fun RetardosContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.deriva.replace("\n", "; "), e.retardos, "[${e.t0}, ${e.t1}]"), claveResultado = (estado.salida as? SalidaRetardo.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploRetardo.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "re_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploRetardo.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "re_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(if (op.estocastica) R.string.re_ayuda_ede else R.string.re_ayuda_retardo), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("re_ayuda"))
             TituloParte(ParteFormulario.METODO)

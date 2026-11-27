@@ -57,7 +57,7 @@ fun LaplaceScreen(onVolver: () -> Unit, viewModel: LaplaceViewModel = viewModelC
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.LAPLACE, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
     androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
-    LaplaceContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver)
+    LaplaceContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
 }
 
 internal fun OperacionLaplace.nombreRes(): Int = when (this) {
@@ -103,6 +103,8 @@ fun LaplaceContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29D: los ejemplos con nombre. */
+    onEjemploDe: (EjemploLaplaceNombrado) -> Unit = {},
 ) {
     val e = estado.entrada
     val inversa = e.operacion.inversa
@@ -120,7 +122,7 @@ fun LaplaceContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.funcion, e.punto), claveResultado = (estado.salida as? SalidaLaplace.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
-        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "lp_ejemplo") { onEjemplo() }),
+        ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "lp_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploLaplaceNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "lp_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("lp_operaciones")) {

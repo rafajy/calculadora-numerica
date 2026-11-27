@@ -112,6 +112,27 @@ object InterpreteTabla {
 }
 
 /** Módulo Tabla de valores (fase 19C). */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploTablaValoresNombrado(@StringRes val nombre: Int, val entrada: EntradaTabla) {
+    CUADRADO_LN(R.string.tv_ej_cuadrado_ln, EntradaTabla(funciones = listOf("x^2", "ln(x)"), desde = "-1", hasta = "2", modo = ModoPaso.PASO, paso = "0.25", puntos = "13")),
+    TRIGONOMETRICAS(R.string.tv_ej_trigonometricas, EntradaTabla(funciones = listOf("sin(x)", "cos(x)", "tan(x)"), desde = "0", hasta = "pi", modo = ModoPaso.PUNTOS, paso = "0.25", puntos = "13")),
+    CRECIMIENTO(R.string.tv_ej_crecimiento, EntradaTabla(funciones = listOf("x^2", "2^x", "exp(x)"), desde = "0", hasta = "10", modo = ModoPaso.PASO, paso = "1", puntos = "11")),
+    CAPITAL(R.string.tv_ej_capital, EntradaTabla(funciones = listOf("1000*1.05^x"), desde = "0", hasta = "10", modo = ModoPaso.PASO, paso = "1", puntos = "11")),
+    TAYLOR(R.string.tv_ej_taylor, EntradaTabla(funciones = listOf("exp(x)", "1 + x + x^2/2 + x^3/6"), desde = "-2", hasta = "2", modo = ModoPaso.PASO, paso = "0.5", puntos = "9")),
+    CANCELACION(R.string.tv_ej_cancelacion, EntradaTabla(funciones = listOf("(1 - cos(x))/x^2"), desde = "1e-8", hasta = "5e-8", modo = ModoPaso.PUNTOS, paso = "0.25", puntos = "5")),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploTablaValoresNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploTablaValoresNombrado.CUADRADO_LN -> R.string.tv_qm_cuadrado_ln
+    EjemploTablaValoresNombrado.TRIGONOMETRICAS -> R.string.tv_qm_trigonometricas
+    EjemploTablaValoresNombrado.CRECIMIENTO -> R.string.tv_qm_crecimiento
+    EjemploTablaValoresNombrado.CAPITAL -> R.string.tv_qm_capital
+    EjemploTablaValoresNombrado.TAYLOR -> R.string.tv_qm_taylor
+    EjemploTablaValoresNombrado.CANCELACION -> R.string.tv_qm_cancelacion
+    }
+
 class TablaValoresViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val _estado = MutableStateFlow(EstadoTabla())
@@ -131,6 +152,12 @@ class TablaValoresViewModel(private val sesion: SesionCalculo = SesionCalculo())
 
     /** x² y ln(x) de −1 a 2 con paso 0,25: ln no está definida de −1 a 0 (sale «—» con el motivo). */
     fun ejemplo() = cambiar(EntradaTabla(funciones = listOf("x^2", "ln(x)"), desde = "-1", hasta = "2", modo = ModoPaso.PASO, paso = "0.25", puntos = "13"))
+
+    /** Fase 29D: un ejemplo con nombre; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploTablaValoresNombrado) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("tabla")
 

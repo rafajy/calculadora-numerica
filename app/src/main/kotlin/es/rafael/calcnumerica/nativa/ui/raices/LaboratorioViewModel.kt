@@ -200,6 +200,27 @@ internal object InterpreteLab {
 }
 
 /** Laboratorio de raíces: comparar métodos, regiones de atracción y sensibilidad a un parámetro. */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploLaboratorioNombrado(@StringRes val nombre: Int, val operacion: ModoLab, val ajuste: (EntradaLab) -> EntradaLab = { it }) {
+    COMPARAR(R.string.lab_ej_comparar, ModoLab.COMPARAR),
+    REGIONES(R.string.lab_ej_regiones, ModoLab.REGIONES),
+    SENSIBILIDAD(R.string.lab_ej_sensibilidad, ModoLab.SENSIBILIDAD),
+    COSENO(R.string.lab_ej_coseno, ModoLab.COMPARAR, { it.copy(funcion = "cos(x) - x", a = "0", b = "1", x0 = "0.5") }),
+    SECANTE(R.string.lab_ej_secante, ModoLab.REGIONES, { it.copy(metodo = MetodoId.SECANTE) }),
+    CUBICA(R.string.lab_ej_cubica, ModoLab.SENSIBILIDAD, { it.copy(funcion = "x^3 - 2*x - a", desde = "1", hasta = "10", x0 = "2") }),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploLaboratorioNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploLaboratorioNombrado.COMPARAR -> R.string.lab_qm_comparar
+    EjemploLaboratorioNombrado.REGIONES -> R.string.lab_qm_regiones
+    EjemploLaboratorioNombrado.SENSIBILIDAD -> R.string.lab_qm_sensibilidad
+    EjemploLaboratorioNombrado.COSENO -> R.string.lab_qm_coseno
+    EjemploLaboratorioNombrado.SECANTE -> R.string.lab_qm_secante
+    EjemploLaboratorioNombrado.CUBICA -> R.string.lab_qm_cubica
+    }
+
 class LaboratorioViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val _estado = MutableStateFlow(EstadoLab())
@@ -218,6 +239,14 @@ class LaboratorioViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
                 ModoLab.SENSIBILIDAD -> e.copy(funcion = "x^2-a", parametro = "a", desde = "1", hasta = "4", pasos = "12", x0 = "1")
             },
         )
+    }
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploLaboratorioNombrado) {
+        cambiar(_estado.value.entrada.copy(modo = ej.operacion))
+        ejemplo()
+        cambiar(ej.ajuste(_estado.value.entrada))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
     }
 
     fun nombreSugerido(): String = sesion.nombreLibre("lab")

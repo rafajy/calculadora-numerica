@@ -13,7 +13,6 @@ import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -123,7 +122,7 @@ fun TresDContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.funcion, e.fx, e.fy), claveResultado = (estado.salida as? SalidaTresD.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, etiquetaCalcular = "td_dibujar", textoCabecera = stringResource(R.string.td_dibujar),
-        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "td_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "td_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (t in TipoTresD.entries) FilterChip(
@@ -219,7 +218,7 @@ fun TresDContenido(
 /** El lienzo: arrastrar gira (azimut y elevación), pellizcar acerca, doble toque vuelve a la vista inicial. */
 @Composable
 private fun Lienzo3D(valor: Any, camara: Camara, onGirar: (Double, Double) -> Unit, onAcercar: (Double) -> Unit, onVistaInicial: () -> Unit) {
-    val oscuro = isSystemInDarkTheme()
+    val temaGrafico = es.rafael.calcnumerica.nativa.ui.graficos.temaGraficoActual()
     val girar by rememberUpdatedState(onGirar)
     val acercar by rememberUpdatedState(onAcercar)
     val inicial by rememberUpdatedState(onVistaInicial)
@@ -240,7 +239,7 @@ private fun Lienzo3D(valor: Any, camara: Camara, onGirar: (Double, Double) -> Un
                 .pointerInput(Unit) { detectTapGestures(onDoubleTap = { inicial() }) },
         ) {
             val (sup, cur) = ExportarPng3D.fotogramas(valor, camara)
-            drawIntoCanvas { RenderizadorTresD.dibujar(it.nativeCanvas, sup, cur, size.width, size.height, density, if (oscuro) TemaGrafico.Oscuro else TemaGrafico.Claro, formato) }
+            drawIntoCanvas { RenderizadorTresD.dibujar(it.nativeCanvas, sup, cur, size.width, size.height, density, temaGrafico, formato) }
         }
     }
 }

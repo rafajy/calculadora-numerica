@@ -115,6 +115,7 @@ fun IntegralesScreen(onVolver: () -> Unit, viewModel: IntegralesViewModel = view
         onExportarCsv = { exportando = true },
         errorArchivo = errorArchivo,
         asistente = viewModel::problemaAsistente,
+        onEjemploDe = { viewModel.ejemplo(it) },
     )
     if (exportando) {
         val tabla = ((estado.salida as? SalidaInteg.Terminada)?.resultado as? Resultado.Exito<*>)?.valor?.let { (it as? Acumulada)?.salidas()?.get(1)?.valor }
@@ -146,6 +147,8 @@ fun IntegralesContenido(
     asistente: (() -> ProblemaAsistente)? = null,
     onExportarCsv: (() -> Unit)? = null,
     errorArchivo: String? = null,
+    /** Fase 29D: los ejemplos con nombre. */
+    onEjemploDe: (EjemploIntegralesNombrado) -> Unit = {},
 ) {
     val e = estado.entrada
     val usa = e.metodo.parametros
@@ -165,7 +168,7 @@ fun IntegralesContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.funcion, "[${e.a}, ${e.b}]", stringResource(e.metodo.nombreRes())), claveResultado = (estado.salida as? SalidaInteg.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
-        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "ig_ejemplo") { onEjemplo() }),
+        ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "ig_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploIntegralesNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ig_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
             // 1 · el problema: qué se integra y dónde
             TituloParte(ParteFormulario.PROBLEMA)

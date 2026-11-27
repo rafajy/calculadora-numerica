@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -69,7 +71,7 @@ fun BotonInformePdf(etiquetaTest: String, @androidx.annotation.StringRes etiquet
                 crear(nombreArchivo(modelo.titulo, "pdf", "informe"))
             },
             enabled = !trabajando,
-            modifier = Modifier.testTag(etiquetaTest),
+            modifier = Modifier.heightIn(min = 48.dp).testTag(etiquetaTest),
         ) {
             Text(stringResource(etiqueta), maxLines = 1, fontSize = 13.sp)
         }

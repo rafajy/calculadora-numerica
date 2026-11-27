@@ -72,7 +72,20 @@ enum class EjemploMultivariante(@StringRes val nombre: Int, val entrada: Entrada
     DELAUNAY(R.string.mv_ej_delaunay, EntradaMultivariante(operacion = OperacionMultivariante.DELAUNAY, datos = DATOS_PLANO)),
     RBF(R.string.mv_ej_rbf, EntradaMultivariante(operacion = OperacionMultivariante.RBF, datos = DATOS_PLANO)),
     REGRESION(R.string.mv_ej_regresion, EntradaMultivariante(operacion = OperacionMultivariante.REGRESION, datos = DATOS_PLANO, grado = "1")),
+    REGRESION_CUADRATICA(R.string.mv_ej_regresion_cuadratica, EntradaMultivariante(operacion = OperacionMultivariante.REGRESION, datos = DATOS_PLANO, grado = "2")),
 }
+
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploMultivariante.queMuestra: Int
+    get() = when (this) {
+    EjemploMultivariante.PCA -> R.string.mv_qm_pca
+    EjemploMultivariante.GRUPOS -> R.string.mv_qm_grupos
+    EjemploMultivariante.DELAUNAY -> R.string.mv_qm_delaunay
+    EjemploMultivariante.RBF -> R.string.mv_qm_rbf
+    EjemploMultivariante.REGRESION -> R.string.mv_qm_regresion
+    EjemploMultivariante.REGRESION_CUADRATICA -> R.string.mv_qm_regresion_cuadratica
+    }
+
 
 /** Lo que se dibuja: una escena 2D (biplot o grupos) o una superficie 3D. */
 data class GraficaMultivariante(val escena: PlotScene?, val superficie: Superficie3D?)

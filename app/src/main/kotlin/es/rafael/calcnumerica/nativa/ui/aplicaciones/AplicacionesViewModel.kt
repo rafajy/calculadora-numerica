@@ -313,6 +313,27 @@ object InterpreteAplicaciones {
 }
 
 /** Módulo «Aplicaciones de la integral» (fase 21G). */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploAplicacionesNombrado(@StringRes val nombre: Int, val operacion: OperacionIntegral, val ajuste: (EntradaAplicacion) -> EntradaAplicacion = { it }) {
+    AREA(R.string.ai_ej_area, OperacionIntegral.AREA),
+    VOLUMEN(R.string.ai_ej_volumen, OperacionIntegral.VOLUMEN),
+    LONGITUD(R.string.ai_ej_longitud, OperacionIntegral.LONGITUD),
+    CURVATURA(R.string.ai_ej_curvatura, OperacionIntegral.CURVATURA),
+    CENTROIDE(R.string.ai_ej_centroide, OperacionIntegral.CENTROIDE),
+    RIEMANN(R.string.ai_ej_riemann, OperacionIntegral.RIEMANN),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploAplicacionesNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploAplicacionesNombrado.AREA -> R.string.ai_qm_area
+    EjemploAplicacionesNombrado.VOLUMEN -> R.string.ai_qm_volumen
+    EjemploAplicacionesNombrado.LONGITUD -> R.string.ai_qm_longitud
+    EjemploAplicacionesNombrado.CURVATURA -> R.string.ai_qm_curvatura
+    EjemploAplicacionesNombrado.CENTROIDE -> R.string.ai_qm_centroide
+    EjemploAplicacionesNombrado.RIEMANN -> R.string.ai_qm_riemann
+    }
+
 class AplicacionesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoAplicacion())
     val estado: StateFlow<EstadoAplicacion> = _estado
@@ -322,6 +343,14 @@ class AplicacionesViewModel(private val sesion: SesionCalculo = SesionCalculo())
     fun cambiar(entrada: EntradaAplicacion) = _estado.update { it.copy(entrada = entrada) }
 
     fun ejemplo() = cambiar(_estado.value.entrada.ejemplo())
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploAplicacionesNombrado) {
+        cambiar(_estado.value.entrada.copy(operacion = ej.operacion))
+        ejemplo()
+        cambiar(ej.ajuste(_estado.value.entrada))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
 
     /** El deslizador de las sumas de Riemann: cambia n y, si ya hay una suma calculada, la rehace al momento. */
     fun cambiarN(n: Int) {

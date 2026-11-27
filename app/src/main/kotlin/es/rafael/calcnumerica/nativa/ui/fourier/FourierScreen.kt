@@ -95,6 +95,7 @@ fun FourierScreen(onVolver: () -> Unit, viewModel: FourierViewModel = viewModelC
         estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, onVolver,
         guardar = AccionGuardar({ viewModel.nombreSugerido() }, viewModel::guardarComoVariable),
         onImportarCsv = abrirCsv, errorArchivo = errorArchivo,
+        onEjemploDe = { viewModel.ejemplo(it) },
     )
     csvLeido?.let { texto ->
         DialogoImportarCsv(texto = texto, sugerencia = viewModel.nombreSugerido("datos"), onGuardar = viewModel::guardarDatosImportados, onCerrar = { csvLeido = null })
@@ -156,6 +157,8 @@ fun FourierContenido(
     guardar: AccionGuardar? = null,
     onImportarCsv: (() -> Unit)? = null,
     errorArchivo: String? = null,
+    /** Fase 29D: los ejemplos con nombre. */
+    onEjemploDe: (EjemploFourierNombrado) -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaFourier.ErrorEntrada
@@ -178,7 +181,7 @@ fun FourierContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.funcion, e.datos.take(60)), claveResultado = (estado.salida as? SalidaFourier.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = e.fuente == FuenteSenal.FUNCION,
-        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "fo_ejemplo") { onEjemplo() }),
+        ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "fo_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploFourierNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "fo_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             chips(FuenteSenal.entries, e.fuente, "fo_fuente", { if (it == FuenteSenal.FUNCION) R.string.fo_fuente_funcion else R.string.fo_fuente_datos }, { it.name.lowercase() }) { onEntrada(e.copy(fuente = it)) }

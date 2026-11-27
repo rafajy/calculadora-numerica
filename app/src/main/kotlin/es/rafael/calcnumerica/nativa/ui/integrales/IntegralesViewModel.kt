@@ -318,6 +318,31 @@ internal object InterpreteInteg {
 }
 
 /** Módulo Integrales 1D (SPEC §6): valida el formulario, calcula en segundo plano (cancelable) y prepara las gráficas. */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploIntegralesNombrado(@StringRes val nombre: Int, val operacion: MetodoId, val ajuste: (EntradaInteg) -> EntradaInteg = { it }) {
+    GAUSS_KRONROD(R.string.ig_ej_gauss_kronrod, MetodoId.INTEG_GK_ADAPTATIVO),
+    SIMPSON(R.string.ig_ej_simpson, MetodoId.INTEG_SIMPSON_13),
+    SINGULAR(R.string.ig_ej_singular, MetodoId.INTEG_TANH_SINH),
+    RECTA(R.string.ig_ej_recta, MetodoId.INTEG_INFINITOS),
+    OSCILATORIA(R.string.ig_ej_oscilatoria, MetodoId.INTEG_FILON),
+    PRINCIPAL(R.string.ig_ej_principal, MetodoId.INTEG_VALOR_PRINCIPAL),
+    ACUMULADA(R.string.ig_ej_acumulada, MetodoId.INTEG_ACUMULADA),
+    MONTE_CARLO(R.string.ig_ej_monte_carlo, MetodoId.INTEG_MONTE_CARLO),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploIntegralesNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploIntegralesNombrado.GAUSS_KRONROD -> R.string.ig_qm_gauss_kronrod
+    EjemploIntegralesNombrado.SIMPSON -> R.string.ig_qm_simpson
+    EjemploIntegralesNombrado.SINGULAR -> R.string.ig_qm_singular
+    EjemploIntegralesNombrado.RECTA -> R.string.ig_qm_recta
+    EjemploIntegralesNombrado.OSCILATORIA -> R.string.ig_qm_oscilatoria
+    EjemploIntegralesNombrado.PRINCIPAL -> R.string.ig_qm_principal
+    EjemploIntegralesNombrado.ACUMULADA -> R.string.ig_qm_acumulada
+    EjemploIntegralesNombrado.MONTE_CARLO -> R.string.ig_qm_monte_carlo
+    }
+
 class IntegralesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val _estado = MutableStateFlow(EstadoInteg())
@@ -365,6 +390,14 @@ class IntegralesViewModel(private val sesion: SesionCalculo = SesionCalculo()) :
                 else -> e.copy(funcion = "exp(-x^2)", a = "0", b = "1", n = n, puntosEspeciales = "")
             },
         )
+    }
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploIntegralesNombrado) {
+        cambiar(_estado.value.entrada.copy(metodo = ej.operacion))
+        ejemplo()
+        cambiar(ej.ajuste(_estado.value.entrada))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
     }
 
     fun nombreSugerido(): String = sesion.nombreLibre("integral")

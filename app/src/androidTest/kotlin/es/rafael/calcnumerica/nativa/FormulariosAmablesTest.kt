@@ -143,7 +143,7 @@ class FormulariosAmablesTest {
         regla.waitUntil(5_000) { !existe("aviso_grados") }
         assertTrue(sesion.proyectoActivo.value.modoAngulo == es.rafael.calcnumerica.core.expr.ModoAngulo.RADIANES)
         regla.enFormulario("sr_op_limite").performScrollTo().performClick()
-        regla.enFormulario("sr_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("sr_ejemplo")
         regla.onNodeWithTag("cabecera_calcular").performClick()
         regla.waitUntil(30_000) { existe("tarjeta_resultado_sr") }
         // fase 29C: el nombre de la salida va aparte de la cifra principal

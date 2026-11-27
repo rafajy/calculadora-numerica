@@ -40,7 +40,7 @@ class FinanzasUiTest {
     @Test
     fun laHipotecaDelPlanYGuardarElCuadro() {
         abrir()
-        regla.enFormulario("fi_ejemplo").performClick()
+        regla.tocarEjemplo("fi_ejemplo")
         regla.enFormulario("fi_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("fi_cuota") }
         assertTrue(texto("fi_cuota"), "421,60 €" in texto("fi_cuota"))

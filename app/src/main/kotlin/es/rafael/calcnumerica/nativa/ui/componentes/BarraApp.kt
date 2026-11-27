@@ -275,7 +275,7 @@ fun CabeceraModulo(
                         // fase 29A, tras el piloto: relleno (el color principal) y con el triángulo de «ejecutar», para que se vea dónde se calcula
                         Button(
                             onClick = onCalcular, enabled = !calculando, contentPadding = PaddingValues(start = 10.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
-                            modifier = Modifier.padding(start = 4.dp, end = 4.dp).heightIn(min = 40.dp).testTag("cabecera_calcular"),
+                            modifier = Modifier.padding(start = 4.dp, end = 4.dp).heightIn(min = 48.dp).testTag("cabecera_calcular"),
                         ) {
                             Icon(Iconos.Ejecutar, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
@@ -283,6 +283,10 @@ fun CabeceraModulo(
                         }
                     }
                     if (enUnaFila) BarraApp(Modifier.width(anchoBarra), soloIconos = true)
+                }
+                // fase 29E: el color del campo del módulo, en una franja bajo el título
+                LocalCampo.current?.let { campo ->
+                    Box(Modifier.fillMaxWidth().height(3.dp).background(es.rafael.calcnumerica.nativa.ui.modulos.colorDe(campo)).testTag("franja_campo"))
                 }
                 // en grados, sin(x) toma x en grados en TODOS los módulos (lim sin(x)/x en 0 sale π/180): se dice, con un botón para cambiarlo
                 if (onCalcular != null && usaAngulos && LocalModoAngulo.current == ModoAngulo.GRADOS) {
@@ -292,7 +296,7 @@ fun CabeceraModulo(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(stringResource(R.string.cab_aviso_grados), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
-                        TextButton(onClick = navegacion.radianes, modifier = Modifier.testTag("aviso_grados_radianes")) { Text(stringResource(R.string.cab_usar_radianes)) }
+                        TextButton(onClick = navegacion.radianes, modifier = Modifier.heightIn(min = 48.dp).testTag("aviso_grados_radianes")) { Text(stringResource(R.string.cab_usar_radianes)) }
                     }
                 }
                 HorizontalDivider()
@@ -300,3 +304,6 @@ fun CabeceraModulo(
         }
     }
 }
+
+/** Fase 29E: el campo del módulo abierto (lo da la navegación según la pantalla); su color va en la cabecera. `null` fuera de un módulo. */
+val LocalCampo = androidx.compose.runtime.staticCompositionLocalOf<es.rafael.calcnumerica.nativa.dominio.Campo?> { null }

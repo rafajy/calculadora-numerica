@@ -169,6 +169,7 @@ class SesionCalculo(
         _cuaderno.value = almacen.cargarCuaderno(p.id)
         cargarProgramas(p.id)
         cargarCatalogo(p.id)
+        cargarHistoriales(p.id)
         siguienteId = (recientesBase.maxOfOrNull { it.id } ?: 0L) + 1
         ultimoGuardado = interprete.contexto.exportarDefiniciones()
         idActivo = p.id
@@ -497,6 +498,31 @@ class SesionCalculo(
         _favoritos.value = nueva
     }
 
+    // ---------- los últimos cálculos de cada módulo, por proyecto (fase 29E) ----------
+
+    private val _historiales = MutableStateFlow<Map<String, List<CalculoAnterior>>>(emptyMap())
+
+    /** Por cada formulario (su clave), sus últimos cálculos, el más reciente primero. */
+    val historiales: StateFlow<Map<String, List<CalculoAnterior>>> = _historiales
+
+    private fun claveHistorial(formulario: String, id: Long) = "historial_${formulario}_$id"
+
+    /** Con el cerrojo tomado. */
+    private suspend fun cargarHistoriales(id: Long) {
+        val sufijo = "_$id"
+        _historiales.value = almacen.leerAjustes().filterKeys { it.startsWith("historial_") && it.endsWith(sufijo) }
+            .mapKeys { it.key.removePrefix("historial_").removeSuffix(sufijo) }
+            .mapValues { CalculoAnterior.leer(it.value) }
+    }
+
+    /** Anota un cálculo del formulario [formulario] (sus [datos] y su [resumen]); se quedan los [CalculoAnterior.MAXIMO] últimos, sin repetir datos. */
+    suspend fun anotarEnHistorial(formulario: String, resumen: String, datos: String) = cerrojo.withLock {
+        val antes = _historiales.value[formulario].orEmpty()
+        val lista = (listOf(CalculoAnterior(resumen, datos)) + antes.filter { it.datos != datos }).take(CalculoAnterior.MAXIMO)
+        almacen.guardarAjustes(mapOf(claveHistorial(formulario, idActivo) to CalculoAnterior.escribir(lista)))
+        _historiales.value = _historiales.value + (formulario to lista)
+    }
+
     // ---------- abrir un módulo con un método elegido (búsqueda por método, fase 29B) ----------
 
     private val metodosPedidos = java.util.concurrent.ConcurrentHashMap<es.rafael.calcnumerica.nativa.dominio.Modulo, es.rafael.calcnumerica.core.common.MetodoId>()
@@ -609,3 +635,25 @@ class SesionCalculo(
 
 /** Separa las fuentes de los programas guardadas en los ajustes (un carácter que no se escribe con el teclado). */
 private const val SEPARADOR_PROGRAMAS = "\u001E"
+
+/** Fase 29E: un cálculo anterior de un módulo: el [resumen] que se ve y los [datos] del formulario (su JSON). */
+data class CalculoAnterior(val resumen: String, val datos: String) {
+    companion object {
+        const val MAXIMO = 5
+
+        fun escribir(lista: List<CalculoAnterior>): String =
+            kotlinx.serialization.json.JsonArray(lista.map { kotlinx.serialization.json.JsonObject(mapOf("r" to kotlinx.serialization.json.JsonPrimitive(it.resumen), "d" to kotlinx.serialization.json.JsonPrimitive(it.datos))) }).toString()
+
+        /** Lo que no se entienda (otra versión, texto corrupto) se omite. */
+        fun leer(texto: String): List<CalculoAnterior> = try {
+            kotlinx.serialization.json.Json.parseToJsonElement(texto).let { it as kotlinx.serialization.json.JsonArray }.mapNotNull { e ->
+                val o = e as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+                val r = (o["r"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: return@mapNotNull null
+                val d = (o["d"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: return@mapNotNull null
+                CalculoAnterior(r, d)
+            }.take(MAXIMO)
+        } catch (e: RuntimeException) {
+            emptyList()
+        }
+    }
+}

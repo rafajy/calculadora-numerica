@@ -93,6 +93,19 @@ enum class EjemploCaos(@StringRes val nombre: Int, val entrada: EntradaCaos) {
     NEWTON(R.string.ca2_ej_newton, EntradaCaos(operacion = OperacionCaos.NEWTON, x0 = "-2", x1 = "2", y0 = "-2", y1 = "2")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploCaos.queMuestra: Int
+    get() = when (this) {
+    EjemploCaos.LORENZ -> R.string.ca2_qm_lorenz
+    EjemploCaos.ROSSLER -> R.string.ca2_qm_rossler
+    EjemploCaos.SECCION -> R.string.ca2_qm_seccion
+    EjemploCaos.HENON -> R.string.ca2_qm_henon
+    EjemploCaos.MANDELBROT -> R.string.ca2_qm_mandelbrot
+    EjemploCaos.JULIA -> R.string.ca2_qm_julia
+    EjemploCaos.NEWTON -> R.string.ca2_qm_newton
+    }
+
+
 /** Los dibujos: el principal (atractor, sección, órbita o imagen) y, en Lyapunov, la convergencia de los exponentes. */
 class DibujosCaos(val principal: PlotScene, val secundario: PlotScene?)
 

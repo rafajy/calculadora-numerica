@@ -134,6 +134,29 @@ object InterpreteAprox {
 }
 
 /** Módulo Aproximación de funciones (fase 17E). */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploAproximacionNombrado(@StringRes val nombre: Int, val operacion: MetodoAprox, val ajuste: (EntradaAprox) -> EntradaAprox = { it }) {
+    TAYLOR_EXP(R.string.apx_ej_taylor_exp, MetodoAprox.TAYLOR),
+    RUNGE(R.string.apx_ej_runge, MetodoAprox.CHEBYSHEV),
+    PADE_EXP(R.string.apx_ej_pade_exp, MetodoAprox.PADE),
+    TAYLOR_SIN(R.string.apx_ej_taylor_sin, MetodoAprox.TAYLOR, { it.copy(funcion = "sin(x)", grado = "9", a = "-pi", b = "pi") }),
+    ESQUINA(R.string.apx_ej_esquina, MetodoAprox.CHEBYSHEV, { it.copy(funcion = "abs(x)", grado = "20") }),
+    PADE_TAN(R.string.apx_ej_pade_tan, MetodoAprox.PADE, { it.copy(funcion = "tan(x)", l = "3", m = "2", a = "-1.4", b = "1.4") }),
+    LOGARITMO(R.string.apx_ej_logaritmo, MetodoAprox.TAYLOR, { it.copy(funcion = "ln(1+x)", centro = "0", grado = "10", a = "-0.5", b = "0.9") }),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploAproximacionNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploAproximacionNombrado.TAYLOR_EXP -> R.string.apx_qm_taylor_exp
+    EjemploAproximacionNombrado.RUNGE -> R.string.apx_qm_runge
+    EjemploAproximacionNombrado.PADE_EXP -> R.string.apx_qm_pade_exp
+    EjemploAproximacionNombrado.TAYLOR_SIN -> R.string.apx_qm_taylor_sin
+    EjemploAproximacionNombrado.ESQUINA -> R.string.apx_qm_esquina
+    EjemploAproximacionNombrado.PADE_TAN -> R.string.apx_qm_pade_tan
+    EjemploAproximacionNombrado.LOGARITMO -> R.string.apx_qm_logaritmo
+    }
+
 class AproximacionViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val _estado = MutableStateFlow(EstadoAprox())
@@ -151,6 +174,14 @@ class AproximacionViewModel(private val sesion: SesionCalculo = SesionCalculo())
                 MetodoAprox.PADE -> e.copy(funcion = "exp(x)", centro = "0", l = "2", m = "2", a = "-2", b = "2")
             },
         )
+    }
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploAproximacionNombrado) {
+        cambiar(_estado.value.entrada.copy(metodo = ej.operacion))
+        ejemplo()
+        cambiar(ej.ajuste(_estado.value.entrada))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
     }
 
     fun nombreSugerido(): String = sesion.nombreLibre("aprox")

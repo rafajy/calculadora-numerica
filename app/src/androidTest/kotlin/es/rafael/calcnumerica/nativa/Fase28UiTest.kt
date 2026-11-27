@@ -71,7 +71,7 @@ class Fase28UiTest {
         elegirIntegral(MetodoId.INTEG_GAUSS_PESO)
         // el intervalo lo fija el peso; β solo con Jacobi
         assertTrue(!existe("ig_a") && existe("ig_dominio_peso"))
-        regla.enFormulario("ig_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ig_ejemplo")
         regla.enFormulario("ig_beta").performScrollTo().assertIsNotEnabled()
         calcularIntegral()
         regla.onNodeWithTag("texto_valor_ig").performScrollTo().assertTextContains("1,38038844704314", substring = true) // √π·e^(−1/4)
@@ -79,7 +79,7 @@ class Fase28UiTest {
         regla.enFormulario("ig_beta").performScrollTo().assertIsEnabled()
         // la oscilatoria: ∫₀^∞ sin x/x = π/2
         elegirIntegral(MetodoId.INTEG_OSCILATORIA_INFINITA)
-        regla.enFormulario("ig_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ig_ejemplo")
         calcularIntegral()
         regla.onNodeWithTag("texto_valor_ig").performScrollTo().assertTextContains("1,5707963", substring = true)
         regla.enFormulario("ig_grafica_convergencia").performScrollTo().assertIsDisplayed()
@@ -117,7 +117,7 @@ class Fase28UiTest {
         abrir("modulo_iteraciones", "pantalla_iteraciones")
         regla.enFormulario("it_op_recurrencia").performScrollTo().performClick()
         assertTrue(!existe("it_funcion"))
-        regla.enFormulario("it_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("it_ejemplo")
         regla.enFormulario("it_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe("tarjeta_resultado_it") || existe("it_error_entrada") }
         regla.enFormulario("it_radio").performScrollTo().assertTextContains("1,618", substring = true)

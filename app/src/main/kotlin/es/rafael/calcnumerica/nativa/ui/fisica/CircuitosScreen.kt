@@ -102,7 +102,7 @@ fun CircuitosContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.netlist.lineSequence().take(2).joinToString("; "), stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaCirc.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploCirc.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ci_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploCirc.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ci_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.ci_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ci_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)

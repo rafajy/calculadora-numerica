@@ -56,7 +56,21 @@ enum class EjemploCombinatoria(@StringRes val nombre: Int, val entrada: EntradaC
     TRANSPORTE(R.string.cb_ej_transporte, EntradaCombinatoria(operacion = OperacionCombinatoria.TRANSPORTE, matriz = "8 6 10 9\n9 12 13 7\n14 9 16 5", vector1 = "35, 50, 40", vector2 = "45, 20, 30, 30")),
     QP(R.string.cb_ej_qp, EntradaCombinatoria(operacion = OperacionCombinatoria.QP, matriz = "2 0\n0 2", vector1 = "-2, -4", desigualdades = "1 1 2\n-1 0 0\n0 -1 0")),
     NNLS(R.string.cb_ej_nnls, EntradaCombinatoria(operacion = OperacionCombinatoria.NNLS, matriz = "1 0\n0 1\n1 1", vector1 = "2, -1, 1")),
+    HUNGARO_LIBRO(R.string.cb_ej_hungaro_libro, EntradaCombinatoria(matriz = "9 2 7 8\n6 4 3 7\n5 8 1 8\n7 6 9 4")),
+    DOS_ALMACENES(R.string.cb_ej_dos_almacenes, EntradaCombinatoria(operacion = OperacionCombinatoria.TRANSPORTE, matriz = "2 3 1\n5 4 8", vector1 = "20, 30", vector2 = "10, 25, 15")),
 }
+
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploCombinatoria.queMuestra: Int
+    get() = when (this) {
+    EjemploCombinatoria.HUNGARO -> R.string.cb_qm_hungaro
+    EjemploCombinatoria.TRANSPORTE -> R.string.cb_qm_transporte
+    EjemploCombinatoria.QP -> R.string.cb_qm_qp
+    EjemploCombinatoria.NNLS -> R.string.cb_qm_nnls
+    EjemploCombinatoria.HUNGARO_LIBRO -> R.string.cb_qm_hungaro_libro
+    EjemploCombinatoria.DOS_ALMACENES -> R.string.cb_qm_dos_almacenes
+    }
+
 
 sealed interface SalidaCombinatoria {
     data object Nada : SalidaCombinatoria

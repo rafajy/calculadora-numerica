@@ -84,6 +84,18 @@ enum class EjemploCrec(@StringRes val nombre: Int, val entrada: EntradaCrecimien
     DECLIVE(R.string.cr_ej_declive, EntradaCrecimiento(operacion = MetodoId.BIO_CRECIMIENTO_AJUSTE, logistico = false, gompertz = false, datos = "0, 1000\n1, 742\n2, 548\n3, 410\n4, 301\n5, 222\n6, 165\n7, 122")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploCrec.queMuestra: Int
+    get() = when (this) {
+    EjemploCrec.SIMULACION -> R.string.cr_qm_simulacion
+    EjemploCrec.LEVADURA -> R.string.cr_qm_levadura
+    EjemploCrec.FASE_INICIAL -> R.string.cr_qm_fase_inicial
+    EjemploCrec.LESLIE -> R.string.cr_qm_leslie
+    EjemploCrec.LESLIE_AUREA -> R.string.cr_qm_leslie_aurea
+    EjemploCrec.DECLIVE -> R.string.cr_qm_declive
+    }
+
+
 /** Lo preparado en segundo plano: las escenas. */
 class PresentacionCrec(val curvas: PlotScene, val segunda: PlotScene?, val residuos: PlotScene?)
 

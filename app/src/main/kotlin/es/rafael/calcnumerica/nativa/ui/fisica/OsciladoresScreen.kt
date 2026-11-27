@@ -96,7 +96,7 @@ fun OsciladoresContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.masas, e.resortes, e.amortiguadores, stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaOsc.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploOsc.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "os_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploOsc.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "os_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.os_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("os_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)

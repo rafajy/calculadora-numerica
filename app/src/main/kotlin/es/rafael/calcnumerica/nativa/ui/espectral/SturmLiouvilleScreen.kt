@@ -90,7 +90,7 @@ fun SturmLiouvilleContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.p, e.q, e.w, "[${e.a}, ${e.b}]"), claveResultado = (estado.salida as? SalidaSturmLiouville.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
-        ejemplos = EjemploSturmLiouville.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "sl_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploSturmLiouville.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "sl_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.sl_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("sl_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)

@@ -123,8 +123,8 @@ fun RaicesContenido(
     val error = (estado.salida as? SalidaRaices.ErrorEntrada)
     val terminada = estado.salida as? SalidaRaices.Terminada
     val ejemplos = EjemploRaices.entries.map { ej ->
-        if (ej == EjemploRaices.CUBICA) EjemploUi(stringResource(ej.nombre), "rz_ejemplo") { onEjemplo() }
-        else EjemploUi(stringResource(ej.nombre), "rz_ej_${ej.name.lowercase()}") { onEjemploDe(ej) }
+        if (ej == EjemploRaices.CUBICA) EjemploUi(stringResource(ej.nombre), "rz_ejemplo", stringResource(ej.queMuestra)) { onEjemplo() }
+        else EjemploUi(stringResource(ej.nombre), "rz_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) }
     }
     PantallaModulo(
         titulo = stringResource(R.string.rz_titulo), etiquetaPantalla = "pantalla_raices", prefijo = "rz", textoCalcular = stringResource(R.string.rz_calcular),

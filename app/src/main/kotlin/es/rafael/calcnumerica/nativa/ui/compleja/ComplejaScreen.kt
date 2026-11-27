@@ -90,7 +90,7 @@ fun ComplejaContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.funcion, e.curva), claveResultado = (estado.salida as? SalidaCompleja.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploCompleja.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "vc_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploCompleja.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "vc_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.vc_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("vc_ayuda"))
             TituloParte(ParteFormulario.METODO)

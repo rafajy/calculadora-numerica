@@ -48,7 +48,7 @@ class EstadisticaUiTest {
     @Test
     fun laDescriptivaDelEjemploDaLaMediaYElHistograma() {
         abrir()
-        regla.enFormulario("st_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("st_ejemplo")
         calcular()
         regla.onNodeWithTag("estado_resultado_st").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("texto_valor_st").performScrollTo().assertTextContains("3,6", substring = true)
@@ -71,13 +71,13 @@ class EstadisticaUiTest {
     fun laNormalDaSuProbabilidadYSuCuantilYUnContrasteSeExplica() {
         abrir()
         regla.enFormulario("st_op_distribucion").performScrollTo().performClick()
-        regla.enFormulario("st_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("st_ejemplo")
         calcular()
         regla.onNodeWithTag("texto_valor_st").performScrollTo().assertTextContains("0,975002104851", substring = true)
         regla.enFormulario("st_grafica_distribucion").performScrollTo().assertIsDisplayed()
         // contraste t de dos muestras: la conclusión al 5 % en palabras
         regla.enFormulario("st_op_t_dos").performScrollTo().performClick()
-        regla.enFormulario("st_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("st_ejemplo")
         calcular()
         regla.enFormulario("st_conclusion").performScrollTo().assertTextContains("< 0,05", substring = true) // Welch del ejemplo: p ≈ 0,0085
         // un nivel mal escrito se señala en su campo
@@ -104,17 +104,17 @@ class EstadisticaUiTest {
         abrir()
         regla.enFormulario("st_pestana_varias").performScrollTo().performClick()
         assertTrue(existe("st_tabla") && existe("st_op_regresion") && !existe("st_op_descriptiva") && !existe("st_datos"))
-        regla.enFormulario("st_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("st_ejemplo")
         calcular()
         // Longley: la constante certificada −3482258,63459582
         regla.enFormulario("st_tabla_coeficientes").performScrollTo().assertTextContains("3482258,63", substring = true)
         regla.enFormulario("st_grafica_residuos").performScrollTo().assertIsDisplayed()
         regla.enFormulario("st_op_correlacion").performScrollTo().performClick()
-        regla.enFormulario("st_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("st_ejemplo")
         calcular()
         regla.enFormulario("st_tabla_correlaciones").performScrollTo().assertTextContains("exacta", substring = true)
         regla.enFormulario("st_op_anova").performScrollTo().performClick()
-        regla.enFormulario("st_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("st_ejemplo")
         calcular()
         regla.enFormulario("st_tabla_anova").performScrollTo().assertTextContains("1,1804623744", substring = true)
         regla.enFormulario("st_conclusion").performScrollTo().assertTextContains("≥ 0,05", substring = true)
@@ -143,17 +143,17 @@ class EstadisticaUiTest {
         regla.onNodeWithTag("texto_valor_st").performScrollTo().assertTextContains("3,70826481904", substring = true)
         // Wilcoxon pareado de Hollander y Wolfe: p = 5/128 exacta
         regla.enFormulario("st_op_wilcoxon").performScrollTo().performClick()
-        regla.enFormulario("st_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("st_ejemplo")
         calcular()
         regla.onNodeWithTag("texto_valor_st").performScrollTo().assertTextContains("0,0390625", substring = true)
         regla.enFormulario("st_tipo_p").performScrollTo().assertTextContains("exacta", substring = true)
         // bootstrap y Q–Q con su gráfica
         regla.enFormulario("st_op_bootstrap").performScrollTo().performClick()
-        regla.enFormulario("st_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("st_ejemplo")
         calcular()
         regla.enFormulario("st_grafica_bootstrap").performScrollTo().assertIsDisplayed()
         regla.enFormulario("st_op_qq").performScrollTo().performClick()
-        regla.enFormulario("st_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("st_ejemplo")
         calcular()
         regla.enFormulario("st_grafica_qq").performScrollTo().assertIsDisplayed()
         regla.onNodeWithTag("texto_valor_st").performScrollTo().assertTextContains("0,98938979", substring = true)

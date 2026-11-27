@@ -88,6 +88,29 @@ object InterpreteSimplificacion {
 }
 
 /** Módulo «Simplificación» (fase 22B). */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploSimplificacionNombrado(@StringRes val nombre: Int, val entrada: EntradaSimplificacion) {
+    CANCELAR(R.string.sp_ej_cancelar, SimplificacionViewModel.EJEMPLOS[0]),
+    RAIZ(R.string.sp_ej_raiz, SimplificacionViewModel.EJEMPLOS[1]),
+    RAIZ_POSITIVA(R.string.sp_ej_raiz_positiva, SimplificacionViewModel.EJEMPLOS[2]),
+    TRIGONOMETRICA(R.string.sp_ej_trigonometrica, SimplificacionViewModel.EJEMPLOS[3]),
+    FACTORIZAR(R.string.sp_ej_factorizar, SimplificacionViewModel.EJEMPLOS[4]),
+    LOGARITMOS(R.string.sp_ej_logaritmos, SimplificacionViewModel.EJEMPLOS[5]),
+    FRACCIONES(R.string.sp_ej_fracciones, SimplificacionViewModel.EJEMPLOS[6]),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploSimplificacionNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploSimplificacionNombrado.CANCELAR -> R.string.sp_qm_cancelar
+    EjemploSimplificacionNombrado.RAIZ -> R.string.sp_qm_raiz
+    EjemploSimplificacionNombrado.RAIZ_POSITIVA -> R.string.sp_qm_raiz_positiva
+    EjemploSimplificacionNombrado.TRIGONOMETRICA -> R.string.sp_qm_trigonometrica
+    EjemploSimplificacionNombrado.FACTORIZAR -> R.string.sp_qm_factorizar
+    EjemploSimplificacionNombrado.LOGARITMOS -> R.string.sp_qm_logaritmos
+    EjemploSimplificacionNombrado.FRACCIONES -> R.string.sp_qm_fracciones
+    }
+
 class SimplificacionViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoSimplificacion())
     val estado: StateFlow<EstadoSimplificacion> = _estado
@@ -102,6 +125,12 @@ class SimplificacionViewModel(private val sesion: SesionCalculo = SesionCalculo(
         val ej = EJEMPLOS[ejemplo % EJEMPLOS.size]
         ejemplo++
         cambiar(ej)
+    }
+
+    /** Fase 29D: un ejemplo con nombre; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploSimplificacionNombrado) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
     }
 
     fun nombreSugerido(): String = sesion.nombreLibre("s")

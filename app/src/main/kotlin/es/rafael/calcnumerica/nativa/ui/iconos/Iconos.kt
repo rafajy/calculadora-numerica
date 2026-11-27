@@ -66,6 +66,10 @@ object Iconos {
     /** Fase 29A, tras el piloto: un triángulo de «reproducir»: el botón Calcular. */
     val Ejecutar: ImageVector by lazy { icono("ejecutar", "M7.5,4.5 L19,12 L7.5,19.5 Z", "M7.5,4.5 L19,12 L7.5,19.5 Z") }
 
+    /** Fase 29B: Ayuda (un interrogante en un círculo) y Ajustes (un engranaje), para la cabecera compacta del catálogo. */
+    val Ayuda: ImageVector by lazy { icono("ayuda", "M21,12 A9,9 0 1 1 3,12 A9,9 0 1 1 21,12 Z M9.5,9.5 A2.5,2.5 0 1 1 13,11.8 C12.3,12.2 12,12.7 12,13.5 V14", "M12,17 m-1.2,0 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0") }
+    val Ajustes: ImageVector by lazy { icono("ajustes", "M15.5,12 A3.5,3.5 0 1 1 8.5,12 A3.5,3.5 0 1 1 15.5,12 Z M12,2.5 V5.5 M12,18.5 V21.5 M2.5,12 H5.5 M18.5,12 H21.5 M5.3,5.3 L7.4,7.4 M16.6,16.6 L18.7,18.7 M5.3,18.7 L7.4,16.6 M16.6,7.4 L18.7,5.3") }
+
     /** Fase 29B: una estrella vacía (marcar como favorito) y rellena (favorito). */
     val Estrella: ImageVector by lazy { icono("estrella", ESTRELLA) }
     val EstrellaLlena: ImageVector by lazy { icono("estrella_llena", ESTRELLA, ESTRELLA) }

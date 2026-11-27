@@ -58,7 +58,7 @@ class LaplaceUiTest {
         regla.waitUntil(5_000) { sesion.interprete.valorDe("f1") != null }
         assertEquals(Math.sin(1.0), (sesion.interprete.valorDe("f1") as Valor.Escalar).valor, 1e-10)
         // el ejemplo de Talbot: sin t en una tabla con su gráfica
-        regla.enFormulario("lp_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("lp_ejemplo")
         calcular()
         regla.enFormulario("lp_grafica").performScrollTo().assertIsDisplayed()
         assertTrue(existe("tarjeta_resultado_lp"))
@@ -82,7 +82,7 @@ class LaplaceUiTest {
         regla.enFormulario("lp_grafica").performScrollTo().assertIsDisplayed()
         // la directa con su ejemplo
         regla.enFormulario("lp_op_directa").performScrollTo().performClick()
-        regla.enFormulario("lp_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("lp_ejemplo")
         calcular()
         regla.enFormulario("lp_grafica").performScrollTo().assertIsDisplayed()
         assertTrue(existe("tarjeta_resultado_lp"))

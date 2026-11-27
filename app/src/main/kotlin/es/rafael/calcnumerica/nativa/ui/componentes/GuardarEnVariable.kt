@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -66,10 +67,10 @@ fun DialogoGuardarVariable(
             }
         },
         confirmButton = {
-            TextButton(onClick = { guardar() }, modifier = Modifier.testTag("boton_guardar_confirmar")) { Text(stringResource(R.string.guardar_confirmar)) }
+            TextButton(onClick = { guardar() }, modifier = Modifier.heightIn(min = 48.dp).testTag("boton_guardar_confirmar")) { Text(stringResource(R.string.guardar_confirmar)) }
         },
         dismissButton = {
-            TextButton(onClick = onCerrar, modifier = Modifier.testTag("boton_guardar_cancelar")) { Text(stringResource(R.string.accion_cancelar)) }
+            TextButton(onClick = onCerrar, modifier = Modifier.heightIn(min = 48.dp).testTag("boton_guardar_cancelar")) { Text(stringResource(R.string.accion_cancelar)) }
         },
     )
 }

@@ -41,7 +41,7 @@ class AplicacionesUiTest {
     fun elVolumenDelPlanConSuSolido() {
         abrir()
         regla.enFormulario("ai_op_volumen").performClick()
-        regla.enFormulario("ai_ejemplo").performClick()
+        regla.tocarEjemplo("ai_ejemplo")
         regla.enFormulario("ai_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("ai_valor") }
         // π/2 = 1,5707963267948966
@@ -55,7 +55,7 @@ class AplicacionesUiTest {
     fun riemannConElDeslizador() {
         abrir()
         regla.enFormulario("ai_op_riemann").performClick()
-        regla.enFormulario("ai_ejemplo").performClick()
+        regla.tocarEjemplo("ai_ejemplo")
         regla.enFormulario("ai_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("ai_suma") }
         assertTrue(texto("ai_suma"), "n = 10" in texto("ai_suma"))

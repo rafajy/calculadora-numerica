@@ -186,6 +186,27 @@ object InterpreteQuimica {
 }
 
 /** Módulo «Estequiometría» (fase 21I). */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploQuimicaNombrado(@StringRes val nombre: Int, val operacion: OperacionQuimica, val ajuste: (EntradaQuimica) -> EntradaQuimica = { it }) {
+    PERMANGANATO(R.string.qu_ej_permanganato, OperacionQuimica.AJUSTAR),
+    AGUA(R.string.qu_ej_agua, OperacionQuimica.MASA_MOLAR),
+    PROPANO(R.string.qu_ej_propano, OperacionQuimica.CANTIDADES),
+    FOTOSINTESIS(R.string.qu_ej_fotosintesis, OperacionQuimica.AJUSTAR, { it.copy(reaccion = "CO2 + H2O -> C6H12O6 + O2") }),
+    HIDROXIDO(R.string.qu_ej_hidroxido, OperacionQuimica.MASA_MOLAR, { it.copy(formula = "Ca(OH)2") }),
+    HABER(R.string.qu_ej_haber, OperacionQuimica.CANTIDADES, { it.copy(reaccion = "N2 + H2 -> NH3", cantidades = "28 g; 10 g", rendimiento = "80") }),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploQuimicaNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploQuimicaNombrado.PERMANGANATO -> R.string.qu_qm_permanganato
+    EjemploQuimicaNombrado.AGUA -> R.string.qu_qm_agua
+    EjemploQuimicaNombrado.PROPANO -> R.string.qu_qm_propano
+    EjemploQuimicaNombrado.FOTOSINTESIS -> R.string.qu_qm_fotosintesis
+    EjemploQuimicaNombrado.HIDROXIDO -> R.string.qu_qm_hidroxido
+    EjemploQuimicaNombrado.HABER -> R.string.qu_qm_haber
+    }
+
 class QuimicaViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoQuimica())
     val estado: StateFlow<EstadoQuimica> = _estado
@@ -194,6 +215,14 @@ class QuimicaViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vi
 
     fun cambiar(entrada: EntradaQuimica) = _estado.update { it.copy(entrada = entrada) }
     fun ejemplo() = cambiar(_estado.value.entrada.ejemplo())
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploQuimicaNombrado) {
+        cambiar(_estado.value.entrada.copy(operacion = ej.operacion))
+        ejemplo()
+        cambiar(ej.ajuste(_estado.value.entrada))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
     fun nombreSugerido(): String = sesion.nombreLibre(InterpreteQuimica.nombreBase(_estado.value.salida))
 
     fun guardarComoVariable(nombre: String, valor: Valor, alTerminar: (ErrorNumerico?) -> Unit) {

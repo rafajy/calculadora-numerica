@@ -68,7 +68,7 @@ class InterpolacionUiTest {
     @Test
     fun elEjemploDeNewtonDa475ConSuFormulaYSeGuardaComoFuncion() {
         abrir()
-        regla.enFormulario("ip_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ip_ejemplo")
         interpolar()
         assertTrue(textoDe("texto_valor_ip"), textoDe("texto_valor_ip").contains("4,75"))
         regla.enFormulario("ip_formula").performScrollTo().assertIsDisplayed()
@@ -83,7 +83,7 @@ class InterpolacionUiTest {
     fun elSplineMuestraSusTramosYSeGuardaComoFuncionTabulada() {
         abrir()
         elegir(MetodoId.INTERP_SPLINE)
-        regla.enFormulario("ip_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ip_ejemplo")
         interpolar()
         regla.enFormulario("ip_formula").performScrollTo()
         // los índices se dibujan como letras pequeñas desplazadas (TextoMatematico): «S₁(x)» se lee «S1(x)»
@@ -101,7 +101,7 @@ class InterpolacionUiTest {
         regla.enFormulario("ip_puntos").performScrollTo().performTextReplacement("0, 0\n1, 1")
         interpolar()
         regla.enFormulario("ip_error_entrada", useUnmergedTree = true).performScrollTo().assertTextContains("línea 1", substring = true)
-        regla.enFormulario("ip_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ip_ejemplo")
         interpolar()
         assertTrue(textoDe("texto_valor_ip"), textoDe("texto_valor_ip").contains("0,125"))
     }
@@ -126,7 +126,7 @@ class InterpolacionUiTest {
     fun laRegresionPolinomicaMuestraParametrosConErrorYSusTablasYSeGuardaComoFuncion() {
         abrir()
         elegir(MetodoId.AJUSTE_POLINOMICO)
-        regla.enFormulario("ip_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ip_ejemplo")
         interpolar()
         regla.onNodeWithText("a1 = 1,99394 ±", substring = true, useUnmergedTree = true).assertExists()
         regla.enFormulario("ip_estadisticos", useUnmergedTree = true).performScrollTo().assertTextContains("R2 = ", substring = true) // «R²», con el 2 dibujado como superíndice
@@ -142,13 +142,13 @@ class InterpolacionUiTest {
         elegir(MetodoId.AJUSTE_NO_LINEAL)
         regla.abrirOpciones()
         assertTrue(existe("ip_modelo") && existe("ip_parametros") && existe("ip_tolerancia") && !existe("ip_grado"))
-        regla.enFormulario("ip_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ip_ejemplo")
         interpolar()
         regla.enFormulario("ip_formula").performScrollTo()
         regla.onNodeWithText("y(x) = 1,99572*exp(0,500892*x)", useUnmergedTree = true).assertExists()
         elegir(MetodoId.AJUSTE_ROBUSTO)
         assertTrue(existe("ip_grado") && existe("ip_perdida_huber") && existe("ip_perdida_soft_l1") && !existe("ip_modelo"))
-        regla.enFormulario("ip_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ip_ejemplo")
         regla.enFormulario("ip_perdida_soft_l1").performScrollTo().performClick()
         interpolar()
         regla.enFormulario("ip_tabla_residuos").performScrollTo().assertIsDisplayed()
@@ -162,7 +162,7 @@ class InterpolacionUiTest {
         abrir()
         elegir(MetodoId.AJUSTE_BASES)
         assertTrue(existe("ip_bases") && existe("ip_perdida_cuadratica") && !existe("ip_grado") && !existe("ip_modelo") && !existe("ip_tolerancia"))
-        regla.enFormulario("ip_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ip_ejemplo")
         interpolar()
         regla.enFormulario("ip_formula").performScrollTo()
         regla.onNodeWithText("y(x) = 2,06761·sin(x) + 0,5031·exp(x) − 1,07102", useUnmergedTree = true).assertExists()
@@ -187,7 +187,7 @@ class InterpolacionUiTest {
         regla.enFormulario("ip_seccion_suavizado").assertExists()
         regla.enFormulario("ip_metodo_suavizado_savitzky_golay").performClick()
         assertTrue(existe("ip_ventana") && existe("ip_grado") && !existe("ip_evaluar") && !existe("ip_lambda_gcv"))
-        regla.enFormulario("ip_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ip_ejemplo")
         interpolar()
         regla.enFormulario("ip_tabla_suavizado").performScrollTo().assertIsDisplayed()
         regla.enFormulario("ip_grafica").performScrollTo().assertIsDisplayed()
@@ -197,7 +197,7 @@ class InterpolacionUiTest {
         // el spline por GCV dice su λ y se guarda como spline
         elegir(MetodoId.SUAVIZADO_SPLINE)
         assertTrue(existe("ip_lambda_gcv") && !existe("ip_ventana") && !existe("ip_lambda"))
-        regla.enFormulario("ip_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ip_ejemplo")
         interpolar("ip_estadisticos")
         assertTrue(textoDe("ip_estadisticos"), textoDe("ip_estadisticos").contains("(GCV)"))
         guardarComoFuncion("ss")
@@ -209,7 +209,7 @@ class InterpolacionUiTest {
         // la media móvil
         elegir(MetodoId.SUAVIZADO_MEDIA_MOVIL)
         assertTrue(existe("ip_ventana") && !existe("ip_grado"))
-        regla.enFormulario("ip_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ip_ejemplo")
         interpolar("ip_tabla_suavizado")
         regla.enFormulario("ip_tabla_suavizado").performScrollTo().assertIsDisplayed()
     }

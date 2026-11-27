@@ -151,6 +151,29 @@ object InterpreteSeries {
 }
 
 /** Módulo Series y límites (fase 17D). */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploSeriesNombrado(@StringRes val nombre: Int, val operacion: OperacionSeries, val ajuste: (EntradaSeries) -> EntradaSeries = { it }) {
+    SUMA(R.string.sr_ej_suma, OperacionSeries.SUMA),
+    PRODUCTO(R.string.sr_ej_producto, OperacionSeries.PRODUCTO),
+    BASILEA(R.string.sr_ej_basilea, OperacionSeries.SERIE),
+    LIMITE(R.string.sr_ej_limite, OperacionSeries.LIMITE),
+    ALTERNADA(R.string.sr_ej_alternada, OperacionSeries.SERIE, { it.copy(termino = "(-1)^(k+1)/k") }),
+    LEIBNIZ(R.string.sr_ej_leibniz, OperacionSeries.SERIE, { it.copy(termino = "4*(-1)^k/(2*k+1)", desde = "0") }),
+    LATERALES(R.string.sr_ej_laterales, OperacionSeries.LIMITE, { it.copy(funcion = "abs(x)/x") }),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploSeriesNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploSeriesNombrado.SUMA -> R.string.sr_qm_suma
+    EjemploSeriesNombrado.PRODUCTO -> R.string.sr_qm_producto
+    EjemploSeriesNombrado.BASILEA -> R.string.sr_qm_basilea
+    EjemploSeriesNombrado.LIMITE -> R.string.sr_qm_limite
+    EjemploSeriesNombrado.ALTERNADA -> R.string.sr_qm_alternada
+    EjemploSeriesNombrado.LEIBNIZ -> R.string.sr_qm_leibniz
+    EjemploSeriesNombrado.LATERALES -> R.string.sr_qm_laterales
+    }
+
 class SeriesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val _estado = MutableStateFlow(EstadoSeries())
@@ -169,6 +192,14 @@ class SeriesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vie
                 OperacionSeries.LIMITE -> e.copy(funcion = "sin(x)/x", punto = "0", lado = LadoLimite.AMBOS)
             },
         )
+    }
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploSeriesNombrado) {
+        cambiar(_estado.value.entrada.copy(operacion = ej.operacion))
+        ejemplo()
+        cambiar(ej.ajuste(_estado.value.entrada))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
     }
 
     fun nombreSugerido(): String = sesion.nombreLibre(if (_estado.value.entrada.operacion == OperacionSeries.LIMITE) "lim" else "suma")

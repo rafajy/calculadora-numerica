@@ -41,7 +41,6 @@ import es.rafael.calcnumerica.core.interp.FormulaLegible
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.mutableStateOf
@@ -109,7 +108,7 @@ fun MultivarianteContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.datos.lineSequence().take(2).joinToString("; "), e.k), claveResultado = (estado.salida as? SalidaMultivariante.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = true,
-        ejemplos = EjemploMultivariante.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "mv_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploMultivariante.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "mv_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.mv_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("mv_ayuda"))
             TituloParte(ParteFormulario.METODO)
@@ -197,7 +196,7 @@ private fun numero(v: Double): String = FormulaLegible.corto(v).replace('.', ','
 /** La superficie interpolada: arrastrar gira, pellizcar acerca y un doble toque vuelve a la vista inicial (como en Gráficos 3D). */
 @Composable
 private fun Superficie(sup: Superficie3D) {
-    val oscuro = isSystemInDarkTheme()
+    val temaGrafico = es.rafael.calcnumerica.nativa.ui.graficos.temaGraficoActual()
     var camara by remember { mutableStateOf(Camara.Inicial) }
     val actual by rememberUpdatedState(camara)
     val formato = remember { { v: Double -> numero(v) } }
@@ -215,7 +214,7 @@ private fun Superficie(sup: Superficie3D) {
                 .pointerInput(Unit) { detectTapGestures(onDoubleTap = { camara = Camara.Inicial }) },
         ) {
             val f = sup.fotograma(camara)
-            drawIntoCanvas { RenderizadorTresD.dibujar(it.nativeCanvas, f, null, size.width, size.height, density, if (oscuro) TemaGrafico.Oscuro else TemaGrafico.Claro, formato) }
+            drawIntoCanvas { RenderizadorTresD.dibujar(it.nativeCanvas, f, null, size.width, size.height, density, temaGrafico, formato) }
         }
     }
 }

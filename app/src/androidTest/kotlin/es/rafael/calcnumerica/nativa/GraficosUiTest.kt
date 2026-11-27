@@ -73,7 +73,7 @@ class GraficosUiTest {
         abrir()
         for (m in ModoGrafico.entries) {
             modo(m)
-            regla.onNodeWithTag("grafico_ejemplo").performScrollTo().performClick()
+            regla.tocarEjemplo("grafico_ejemplo")
             graficar()
             esperar()
             assertTrue("sin error en $m", !existe("gr_error_grafico_curva_0") && !existe("gr_error_grafico_xt"))
@@ -156,7 +156,7 @@ class GraficosUiTest {
     fun losParametrosLibresTienenDeslizadorYMoverloCambiaElValor() {
         abrir()
         modo(ModoGrafico.CARTESIANAS)
-        regla.onNodeWithTag("grafico_ejemplo").performScrollTo().performClick() // sin(x) y a*cos(b*x)
+        regla.tocarEjemplo("grafico_ejemplo") // sin(x) y a*cos(b*x)
         graficar()
         esperar()
         regla.onNodeWithTag("grafico_deslizador_a").performScrollTo().assertIsDisplayed()
@@ -268,7 +268,7 @@ class GraficosUiTest {
     fun elExploradorAvisaSiElGraficoNoEsCartesiano() {
         abrir()
         modo(ModoGrafico.IMPLICITAS)
-        regla.onNodeWithTag("grafico_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("grafico_ejemplo")
         graficar()
         esperar()
         regla.onNodeWithTag("grafico_exp_solo_cartesianas").performScrollTo().assertIsDisplayed()
@@ -304,7 +304,7 @@ class GraficosUiTest {
         // fase 27H: el ejemplo de inecuaciones (disco de radio a e y ≥ x) con ▶ en el deslizador de a, y el de datos (cajas)
         abrir()
         modo(ModoGrafico.INECUACIONES)
-        regla.onNodeWithTag("grafico_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("grafico_ejemplo")
         graficar()
         esperar()
         regla.onNodeWithTag("grafico_lienzo").assertIsDisplayed()
@@ -313,7 +313,7 @@ class GraficosUiTest {
         regla.onNodeWithTag("grafico_animar_a").performScrollTo().performClick()
         regla.waitUntil(20_000) { texto("grafico_param_valor_a") != antes }
         modo(ModoGrafico.DATOS)
-        regla.onNodeWithTag("grafico_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("grafico_ejemplo")
         graficar()
         esperar()
         regla.onNodeWithTag("grafico_lienzo").assertIsDisplayed()

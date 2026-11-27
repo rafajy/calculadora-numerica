@@ -77,12 +77,45 @@ data class EntradaProgramas(
 
 enum class CampoProgramas(@StringRes val nombre: Int) { FUENTE(R.string.pg_fuente), ARGUMENTOS(R.string.pg_argumentos) }
 
+private const val EJ_EUCLIDES = """programa mcd(a, b)
+  mientras b > 0
+    r = mod(a, b)
+    a = b
+    b = r
+  fin
+  devolver a
+fin"""
+private const val EJ_FIBONACCI = """programa fibonacci(n)
+  a = 0
+  b = 1
+  para k = 1 hasta n
+    c = a + b
+    a = b
+    b = c
+  fin
+  devolver a
+fin"""
+
 enum class EjemploProgramas(@StringRes val nombre: Int, val entrada: EntradaProgramas) {
     BISECCION(R.string.pg_ej_biseccion, EntradaProgramas()),
     FACTORIAL(R.string.pg_ej_factorial, EntradaProgramas(fuente = EJ_FACTORIAL, argumentos = "10")),
     ARMONICA(R.string.pg_ej_armonica, EntradaProgramas(fuente = EJ_SUMA, argumentos = "5", pasoAPaso = true)),
     BUCLE(R.string.pg_ej_bucle, EntradaProgramas(fuente = EJ_BUCLE, argumentos = "0")),
+    EUCLIDES(R.string.pg_ej_euclides, EntradaProgramas(fuente = EJ_EUCLIDES, argumentos = "1071, 462")),
+    FIBONACCI(R.string.pg_ej_fibonacci, EntradaProgramas(fuente = EJ_FIBONACCI, argumentos = "30")),
 }
+
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploProgramas.queMuestra: Int
+    get() = when (this) {
+    EjemploProgramas.BISECCION -> R.string.pg_qm_biseccion
+    EjemploProgramas.FACTORIAL -> R.string.pg_qm_factorial
+    EjemploProgramas.ARMONICA -> R.string.pg_qm_armonica
+    EjemploProgramas.BUCLE -> R.string.pg_qm_bucle
+    EjemploProgramas.EUCLIDES -> R.string.pg_qm_euclides
+    EjemploProgramas.FIBONACCI -> R.string.pg_qm_fibonacci
+    }
+
 
 sealed interface SalidaProgramas {
     data object Nada : SalidaProgramas

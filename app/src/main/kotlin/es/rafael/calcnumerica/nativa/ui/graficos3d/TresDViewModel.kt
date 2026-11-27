@@ -52,6 +52,21 @@ enum class EjemploTresD(@StringRes val nombre: Int, val tipo: TipoTresD, val f: 
     REMOLINO(R.string.td_ej_remolino, TipoTresD.CAMPO, fx = "-y", fy = "x", fz = "0.3", a = "-1", b = "1"),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploTresD.queMuestra: Int
+    get() = when (this) {
+    EjemploTresD.ONDAS -> R.string.td_qm_ondas
+    EjemploTresD.SILLA -> R.string.td_qm_silla
+    EjemploTresD.HELICE -> R.string.td_qm_helice
+    EjemploTresD.TORO -> R.string.td_qm_toro
+    EjemploTresD.MOBIUS -> R.string.td_qm_mobius
+    EjemploTresD.JARRON -> R.string.td_qm_jarron
+    EjemploTresD.ESFERA -> R.string.td_qm_esfera
+    EjemploTresD.GIROIDE -> R.string.td_qm_giroide
+    EjemploTresD.REMOLINO -> R.string.td_qm_remolino
+    }
+
+
 /** Los textos del formulario. */
 data class EntradaTresD(
     val tipo: TipoTresD = TipoTresD.SUPERFICIE,

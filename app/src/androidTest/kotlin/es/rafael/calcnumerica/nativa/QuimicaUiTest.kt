@@ -43,7 +43,7 @@ class QuimicaUiTest {
         regla.waitUntil(30_000) { existe("qu_ecuacion") }
         assertEquals("4 Fe + 3 O2 → 2 Fe2O3", texto("qu_ecuacion"))
         regla.enFormulario("qu_op_cantidades").performScrollTo().performClick()
-        regla.enFormulario("qu_ejemplo").performClick()
+        regla.tocarEjemplo("qu_ejemplo")
         regla.enFormulario("qu_calcular").performScrollTo().performClick()
         regla.waitUntil(30_000) { existe("qu_limitante") }
         assertTrue(texto("qu_limitante"), texto("qu_limitante").endsWith("O2"))

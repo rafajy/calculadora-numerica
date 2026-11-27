@@ -106,7 +106,7 @@ fun MecanicaContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenMecanica(e), claveResultado = terminada?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, ayuda = stringResource(R.string.me_ayuda), abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploMec.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "me_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploMec.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "me_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
     TituloParte(ParteFormulario.METODO)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("me_operaciones")) {

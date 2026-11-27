@@ -59,7 +59,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 fun IteracionesScreen(onVolver: () -> Unit, viewModel: IteracionesViewModel = viewModelConSesion { IteracionesViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.ITERACIONES, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
-    IteracionesContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver)
+    IteracionesContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
 }
 
 internal fun OperacionIteracion.nombreRes(): Int = when (this) {
@@ -114,6 +114,8 @@ fun IteracionesContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29D: los ejemplos con nombre. */
+    onEjemploDe: (EjemploIteracionesNombrado) -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaIteraciones.ErrorEntrada
@@ -130,7 +132,7 @@ fun IteracionesContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.funcion, e.x0, e.r), claveResultado = (estado.salida as? SalidaIteraciones.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
-        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "it_ejemplo") { onEjemplo() }),
+        ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "it_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploIteracionesNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "it_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("it_operaciones")) {

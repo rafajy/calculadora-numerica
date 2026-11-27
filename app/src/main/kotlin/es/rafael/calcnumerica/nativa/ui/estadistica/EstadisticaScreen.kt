@@ -103,6 +103,7 @@ fun EstadisticaScreen(onVolver: () -> Unit, viewModel: EstadisticaViewModel = vi
         onEjemplo = viewModel::ejemplo,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onVolver = onVolver,
+        onEjemploDe = { viewModel.ejemplo(it) },
     )
 }
 
@@ -199,6 +200,8 @@ fun EstadisticaContenido(
     modifier: Modifier = Modifier,
     onImportarCsv: (() -> Unit)? = null,
     errorArchivo: String? = null,
+    /** Fase 29D: los ejemplos con nombre. */
+    onEjemploDe: (EjemploEstadisticaNombrado) -> Unit = {},
 ) {
     val e = estado.entrada
     val usa = e.operacion.campos(e.distribucion)
@@ -217,7 +220,7 @@ fun EstadisticaContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.datos.take(60), e.datos2.take(40), e.x, e.p), claveResultado = (estado.salida as? SalidaEstad.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "st_ejemplo") { onEjemplo() }),
+        ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "st_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploEstadisticaNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "st_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
             // fase 21J: dos pestañas, una variable o varias (una tabla)
             // la pestaña de varias variables es del nivel Intermedio (si ya está abierta, se sigue viendo)

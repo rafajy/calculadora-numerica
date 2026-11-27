@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.heightIn
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Box
@@ -62,7 +64,7 @@ fun BotonCopiar(valor: ConSalidas, sufijo: String) {
     }
     Column {
         Box {
-            TextButton(onClick = { abierto = true }, modifier = Modifier.testTag("boton_copiar$sufijo")) { Text(stringResource(R.string.res_copiar), maxLines = 1, fontSize = 13.sp) }
+            TextButton(onClick = { abierto = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("boton_copiar$sufijo")) { Text(stringResource(R.string.res_copiar), maxLines = 1, fontSize = 13.sp) }
             DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.res_copiar_latex)) }, onClick = { copiar(CopiaResultado.latex(valor), R.string.res_copiado_latex) }, modifier = Modifier.testTag("boton_latex$sufijo"))
                 DropdownMenuItem(text = { Text(stringResource(R.string.res_copiar_markdown)) }, onClick = { copiar(CopiaResultado.markdown(valor), R.string.res_copiado_markdown) }, modifier = Modifier.testTag("boton_markdown$sufijo"))

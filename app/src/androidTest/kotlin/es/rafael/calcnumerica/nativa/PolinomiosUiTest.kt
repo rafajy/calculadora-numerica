@@ -45,7 +45,7 @@ class PolinomiosUiTest {
     @Test
     fun lasRaicesDelEjemploSalenConSuTablaYSusGraficas() {
         abrir()
-        regla.enFormulario("pl_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("pl_ejemplo")
         calcular()
         regla.onNodeWithTag("estado_resultado_pl").assertIsDisplayed() // la pantalla baja sola al resultado
         regla.onNodeWithTag("texto_valor_pl").performScrollTo().assertTextContains("3", substring = true)

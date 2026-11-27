@@ -79,6 +79,19 @@ enum class EjemploMec(@StringRes val nombre: Int, val entrada: EntradaMecanica) 
     PROYECTIL_CUADRATICO(R.string.me_ej_proyectil_cuadratico, EntradaMecanica(operacion = MetodoId.FIS_PROYECTIL, v0 = "40", rozamiento = Rozamiento.CUADRATICO, k = "0.005")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploMec.queMuestra: Int
+    get() = when (this) {
+    EjemploMec.PENDULO_90 -> R.string.me_qm_pendulo_90
+    EjemploMec.PENDULO_PEQUENO -> R.string.me_qm_pendulo_pequeno
+    EjemploMec.DOBLE_CAOTICO -> R.string.me_qm_doble_caotico
+    EjemploMec.DOBLE_REGULAR -> R.string.me_qm_doble_regular
+    EjemploMec.PROYECTIL_VACIO -> R.string.me_qm_proyectil_vacio
+    EjemploMec.PROYECTIL_LINEAL -> R.string.me_qm_proyectil_lineal
+    EjemploMec.PROYECTIL_CUADRATICO -> R.string.me_qm_proyectil_cuadratico
+    }
+
+
 /** Lo preparado en segundo plano: las escenas (el doble péndulo dibuja sus fotogramas en la pantalla). */
 class PresentacionMec(val primera: PlotScene?, val segunda: PlotScene?)
 

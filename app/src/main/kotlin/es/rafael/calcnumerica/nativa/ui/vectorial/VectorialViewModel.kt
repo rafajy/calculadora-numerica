@@ -102,6 +102,20 @@ enum class EjemploVectorial(@StringRes val nombre: Int, val entrada: EntradaVect
     OPERADORES(R.string.cv_ej_operadores, EntradaVectorial(operacion = OperacionVectorial.OPERADORES, funcion = "x^2*y + z", campo = "x*y; y*z; z*x", punto = "1; 2; 3")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploVectorial.queMuestra: Int
+    get() = when (this) {
+    EjemploVectorial.LONGITUD -> R.string.cv_qm_longitud
+    EjemploVectorial.TRABAJO -> R.string.cv_qm_trabajo
+    EjemploVectorial.GREEN -> R.string.cv_qm_green
+    EjemploVectorial.AREA_ESFERA -> R.string.cv_qm_area_esfera
+    EjemploVectorial.GAUSS -> R.string.cv_qm_gauss
+    EjemploVectorial.STOKES -> R.string.cv_qm_stokes
+    EjemploVectorial.CONSERVATIVO -> R.string.cv_qm_conservativo
+    EjemploVectorial.OPERADORES -> R.string.cv_qm_operadores
+    }
+
+
 /** Los métodos del menú del módulo (cada uno una vez). */
 val OPERACIONES_VECTORIAL: List<MetodoId> = OperacionVectorial.entries.map { it.metodo }.distinct()
 

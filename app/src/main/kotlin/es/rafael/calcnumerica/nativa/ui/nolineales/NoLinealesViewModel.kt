@@ -65,7 +65,20 @@ enum class EjemploNoLineal(@StringRes val nombre: Int, val entrada: EntradaNoLin
     DOBLE(R.string.nl_ej_doble, EntradaNoLineal(ecuaciones = "x^2; y^2", punto = "1, 1", maxIteraciones = "500")),
     SIN_RAIZ(R.string.nl_ej_sin_raiz, EntradaNoLineal(ecuaciones = "x^2 + 1", variables = "x", punto = "2")),
     CONTINUACION(R.string.nl_ej_continuacion, EntradaNoLineal(operacion = MetodoId.NOLINEAL_CONTINUACION, ecuaciones = "x^2 - l", variables = "x", punto = "1")),
+    TRES(R.string.nl_ej_tres, EntradaNoLineal(ecuaciones = "x + y + z - 6; x*y*z - 6; x^2 + y^2 + z^2 - 14", variables = "x, y, z", punto = "0.8, 2.2, 3.1")),
 }
+
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploNoLineal.queMuestra: Int
+    get() = when (this) {
+    EjemploNoLineal.CIRCULO -> R.string.nl_qm_circulo
+    EjemploNoLineal.ROSENBROCK -> R.string.nl_qm_rosenbrock
+    EjemploNoLineal.DOBLE -> R.string.nl_qm_doble
+    EjemploNoLineal.SIN_RAIZ -> R.string.nl_qm_sin_raiz
+    EjemploNoLineal.CONTINUACION -> R.string.nl_qm_continuacion
+    EjemploNoLineal.TRES -> R.string.nl_qm_tres
+    }
+
 
 enum class CampoNoLineal(@StringRes val nombre: Int) {
     ECUACIONES(R.string.nl_campo_ecuaciones), VARIABLES(R.string.nl_campo_variables), PUNTO(R.string.nl_campo_punto), TOLERANCIA(R.string.nl_campo_tolerancia),

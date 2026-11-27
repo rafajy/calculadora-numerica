@@ -223,6 +223,31 @@ internal object InterpreteDeriv {
 }
 
 /** Módulo Derivadas (SPEC §5): valida el formulario, calcula en segundo plano (cancelable) y prepara las gráficas. */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploDerivadasNombrado(@StringRes val nombre: Int, val operacion: MetodoId, val ajuste: (EntradaDeriv) -> EntradaDeriv = { it }) {
+    DIFERENCIAS(R.string.dv_ej_diferencias, MetodoId.DERIV_DIFERENCIAS),
+    RICHARDSON(R.string.dv_ej_richardson, MetodoId.DERIV_RICHARDSON),
+    PASO_COMPLEJO(R.string.dv_ej_paso_complejo, MetodoId.DERIV_PASO_COMPLEJO),
+    BARRIDO(R.string.dv_ej_barrido, MetodoId.DERIV_BARRIDO_H),
+    ESQUINA(R.string.dv_ej_esquina, MetodoId.DERIV_ESQUINAS),
+    JACOBIANO(R.string.dv_ej_jacobiano, MetodoId.DERIV_JACOBIANO),
+    HESSIANA(R.string.dv_ej_hessiana, MetodoId.DERIV_HESSIANA),
+    SIMBOLICA(R.string.dv_ej_simbolica, MetodoId.DERIV_SIMBOLICA),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploDerivadasNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploDerivadasNombrado.DIFERENCIAS -> R.string.dv_qm_diferencias
+    EjemploDerivadasNombrado.RICHARDSON -> R.string.dv_qm_richardson
+    EjemploDerivadasNombrado.PASO_COMPLEJO -> R.string.dv_qm_paso_complejo
+    EjemploDerivadasNombrado.BARRIDO -> R.string.dv_qm_barrido
+    EjemploDerivadasNombrado.ESQUINA -> R.string.dv_qm_esquina
+    EjemploDerivadasNombrado.JACOBIANO -> R.string.dv_qm_jacobiano
+    EjemploDerivadasNombrado.HESSIANA -> R.string.dv_qm_hessiana
+    EjemploDerivadasNombrado.SIMBOLICA -> R.string.dv_qm_simbolica
+    }
+
 class DerivadasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val _estado = MutableStateFlow(EstadoDeriv())
@@ -261,6 +286,14 @@ class DerivadasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
             }
             else -> Unit
         }
+    }
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploDerivadasNombrado) {
+        cambiar(_estado.value.entrada.copy(metodo = ej.operacion))
+        ejemplo()
+        cambiar(ej.ajuste(_estado.value.entrada))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
     }
 
     fun nombreSugerido(): String = sesion.nombreLibre("deriv")

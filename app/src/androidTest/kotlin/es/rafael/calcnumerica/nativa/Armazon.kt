@@ -41,6 +41,8 @@ fun SemanticsNodeInteractionsProvider.enFormulario(etiqueta: String, useUnmerged
         // una gráfica del carrusel que no es la de la pestaña elegida: se elige su pestaña; si no, es del formulario plegado
         if (hay("pestana_$etiqueta")) verGrafica(etiqueta) else abrirFormulario()
     }
+    // fase 29D: un ejemplo, dentro de la línea de ejemplos plegada
+    if (!hay(etiqueta) && hay("seccion_ejemplos")) onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
     return onNodeWithTag(etiqueta, useUnmergedTree)
 }
 

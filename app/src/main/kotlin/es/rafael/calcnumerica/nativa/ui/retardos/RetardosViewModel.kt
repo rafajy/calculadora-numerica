@@ -84,6 +84,18 @@ enum class EjemploRetardo(@StringRes val nombre: Int, val entrada: EntradaRetard
     ORDENES(R.string.re_ej_ordenes, EntradaRetardo(operacion = OperacionRetardo.ORDENES, estados = "S", deriva = "0.5*S", difusion = "0.8*S", x0 = "1", t1 = "1", trayectorias = "500")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploRetardo.queMuestra: Int
+    get() = when (this) {
+    EjemploRetardo.DECAIMIENTO -> R.string.re_qm_decaimiento
+    EjemploRetardo.MACKEY_GLASS -> R.string.re_qm_mackey_glass
+    EjemploRetardo.HUTCHINSON -> R.string.re_qm_hutchinson
+    EjemploRetardo.ORNSTEIN -> R.string.re_qm_ornstein
+    EjemploRetardo.BROWNIANO -> R.string.re_qm_browniano
+    EjemploRetardo.ORDENES -> R.string.re_qm_ordenes
+    }
+
+
 /** Lo dibujado: la solución (o trayectorias) y, en las estocásticas, el histograma final. */
 class DibujosRetardo(val principal: PlotScene, val histograma: PlotScene?)
 

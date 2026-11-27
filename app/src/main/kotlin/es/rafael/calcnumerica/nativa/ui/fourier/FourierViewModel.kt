@@ -276,6 +276,31 @@ object InterpreteFourier {
 }
 
 /** Módulo Fourier y señales (fase 17F). */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploFourierNombrado(@StringRes val nombre: Int, val operacion: OperacionFourier, val ajuste: (EntradaFourier) -> EntradaFourier = { it }) {
+    ESPECTRO(R.string.fo_ej_espectro, OperacionFourier.ESPECTRO),
+    FILTRO(R.string.fo_ej_filtro, OperacionFourier.FILTRO),
+    DFT(R.string.fo_ej_dft, OperacionFourier.DFT),
+    FIR(R.string.fo_ej_fir, OperacionFourier.FIR),
+    IIR(R.string.fo_ej_iir, OperacionFourier.IIR),
+    CONVOLUCION(R.string.fo_ej_convolucion, OperacionFourier.CONVOLUCION),
+    CHIRP(R.string.fo_ej_chirp, OperacionFourier.ESPECTROGRAMA),
+    ONDICULAS(R.string.fo_ej_ondiculas, OperacionFourier.ONDICULAS),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploFourierNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploFourierNombrado.ESPECTRO -> R.string.fo_qm_espectro
+    EjemploFourierNombrado.FILTRO -> R.string.fo_qm_filtro
+    EjemploFourierNombrado.DFT -> R.string.fo_qm_dft
+    EjemploFourierNombrado.FIR -> R.string.fo_qm_fir
+    EjemploFourierNombrado.IIR -> R.string.fo_qm_iir
+    EjemploFourierNombrado.CONVOLUCION -> R.string.fo_qm_convolucion
+    EjemploFourierNombrado.CHIRP -> R.string.fo_qm_chirp
+    EjemploFourierNombrado.ONDICULAS -> R.string.fo_qm_ondiculas
+    }
+
 class FourierViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val _estado = MutableStateFlow(EstadoFourier())
@@ -316,6 +341,14 @@ class FourierViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vi
                 OperacionFourier.ONDICULAS -> e.copy(fuente = FuenteSenal.FUNCION, funcion = "sin(2*pi*t) + 0.15*sin(2*pi*90*t)", t0 = "0", fs = "256", n = "512", ondicula = FamiliaOndicula.DAUBECHIES4, niveles = "5")
             },
         )
+    }
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploFourierNombrado) {
+        cambiar(_estado.value.entrada.copy(operacion = ej.operacion))
+        ejemplo()
+        cambiar(ej.ajuste(_estado.value.entrada))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
     }
 
     fun nombreSugerido(base: String = "senal"): String = sesion.nombreLibre(base)

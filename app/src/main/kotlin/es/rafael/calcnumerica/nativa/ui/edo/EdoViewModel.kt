@@ -94,6 +94,21 @@ enum class EjemploEdo(
     PENDULO(R.string.ed_ej_pendulo, "x'' = -sin(x) - 0.5*x'", "", "0", "1", metodo = MetodoId.EDO_CAMPO_DIRECCIONES, ventana = listOf("-4", "4", "-3", "3")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploEdo.queMuestra: Int
+    get() = when (this) {
+    EjemploEdo.EXPONENCIAL -> R.string.ed_qm_exponencial
+    EjemploEdo.OSCILADOR -> R.string.ed_qm_oscilador
+    EjemploEdo.LOTKA_VOLTERRA -> R.string.ed_qm_lotka_volterra
+    EjemploEdo.VAN_DER_POL -> R.string.ed_qm_van_der_pol
+    EjemploEdo.RIGIDA -> R.string.ed_qm_rigida
+    EjemploEdo.PENDIENTES -> R.string.ed_qm_pendientes
+    EjemploEdo.FASES_LOTKA -> R.string.ed_qm_fases_lotka
+    EjemploEdo.KEPLER -> R.string.ed_qm_kepler
+    EjemploEdo.PENDULO -> R.string.ed_qm_pendulo
+    }
+
+
 /** Los textos del formulario (se interpretan al calcular). */
 data class EntradaEdo(
     val metodo: MetodoId = MetodoId.EDO_RK45,

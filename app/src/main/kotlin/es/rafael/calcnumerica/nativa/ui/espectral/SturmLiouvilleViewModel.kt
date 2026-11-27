@@ -62,7 +62,20 @@ enum class EjemploSturmLiouville(@StringRes val nombre: Int, val entrada: Entrad
     ROBIN(R.string.sl_ej_robin, EntradaSturmLiouville(izquierda = CondicionHomogenea(TipoCondicion.NEUMANN), derecha = CondicionHomogenea(TipoCondicion.ROBIN, "1", "1"))),
     BESSEL(R.string.sl_ej_bessel, EntradaSturmLiouville(p = "1 + x", w = "1 + x")),
     CUERDA(R.string.sl_ej_cuerda, EntradaSturmLiouville(p = "1", w = "1 + 3*sin(pi*x)^2", n = "400")),
+    POZO(R.string.sl_ej_pozo, EntradaSturmLiouville(q = "100*(x - 0.5)^2")),
 }
+
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploSturmLiouville.queMuestra: Int
+    get() = when (this) {
+    EjemploSturmLiouville.DIRICHLET -> R.string.sl_qm_dirichlet
+    EjemploSturmLiouville.NEUMANN -> R.string.sl_qm_neumann
+    EjemploSturmLiouville.ROBIN -> R.string.sl_qm_robin
+    EjemploSturmLiouville.BESSEL -> R.string.sl_qm_bessel
+    EjemploSturmLiouville.CUERDA -> R.string.sl_qm_cuerda
+    EjemploSturmLiouville.POZO -> R.string.sl_qm_pozo
+    }
+
 
 class PresentacionSturmLiouville(val escena: PlotScene?)
 

@@ -89,7 +89,7 @@ fun ElectrostaticaContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.cargas.take(40), e.hilos.take(40), e.conductores.take(40), stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaElec.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploElec.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "el_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploElec.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "el_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.el_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("el_ayuda"))
             TituloParte(ParteFormulario.METODO)

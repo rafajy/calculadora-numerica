@@ -243,6 +243,27 @@ object InterpreteIteraciones {
 }
 
 /** Módulo Iteraciones (fase 19H). */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploIteracionesNombrado(@StringRes val nombre: Int, val operacion: OperacionIteracion, val ajuste: (EntradaIteraciones) -> EntradaIteraciones = { it }) {
+    PERIODO2(R.string.it_ej_periodo2, OperacionIteracion.ORBITA),
+    BIFURCACION(R.string.it_ej_bifurcacion, OperacionIteracion.BIFURCACION),
+    FIBONACCI(R.string.it_ej_fibonacci, OperacionIteracion.RECURRENCIA),
+    MATRICIAL(R.string.it_ej_matricial, OperacionIteracion.RECURRENCIA_MATRICIAL),
+    CAOS(R.string.it_ej_caos, OperacionIteracion.ORBITA, { it.copy(r = "4") }),
+    PERIODO3(R.string.it_ej_periodo3, OperacionIteracion.ORBITA, { it.copy(r = "3.83") }),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploIteracionesNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploIteracionesNombrado.PERIODO2 -> R.string.it_qm_periodo2
+    EjemploIteracionesNombrado.BIFURCACION -> R.string.it_qm_bifurcacion
+    EjemploIteracionesNombrado.FIBONACCI -> R.string.it_qm_fibonacci
+    EjemploIteracionesNombrado.MATRICIAL -> R.string.it_qm_matricial
+    EjemploIteracionesNombrado.CAOS -> R.string.it_qm_caos
+    EjemploIteracionesNombrado.PERIODO3 -> R.string.it_qm_periodo3
+    }
+
 class IteracionesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val _estado = MutableStateFlow(EstadoIteraciones())
@@ -263,6 +284,14 @@ class IteracionesViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
                 OperacionIteracion.RECURRENCIA_MATRICIAL -> e.copy(matriz = "0.5, 0.2; 0.1, 0.3", vectorX0 = "1, 1", n = "30")
             },
         )
+    }
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploIteracionesNombrado) {
+        cambiar(_estado.value.entrada.copy(operacion = ej.operacion))
+        ejemplo()
+        cambiar(ej.ajuste(_estado.value.entrada))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
     }
 
     fun nombreSugerido(): String = sesion.nombreLibre(

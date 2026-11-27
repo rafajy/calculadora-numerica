@@ -66,7 +66,8 @@ class CatalogoCamposUiTest {
         assertTrue("la barra no dice Avanzado", regla.onNodeWithTag("barra_nivel").fetchSemanticsNode().config.toString().contains("Avanzado"))
         assertEquals(Nivel.SIMPLE, sesion.proyectoActivo.value.nivel)
         volverAlCatalogo()
-        regla.onNodeWithTag("cat_orden_nivel").performScrollTo().performClick()
+        // elegir un nivel es volver a la vista por nivel
+        regla.onNodeWithTag("nivel_simple").performScrollTo().performClick()
         regla.waitUntil(5_000) { !sesion.ajustes.value.catalogoPorCampo }
         regla.onNodeWithTag("nivel_simple").performScrollTo().assertIsDisplayed()
         assertFalse("Optimización vuelve a no verse en Simple", existe("modulo_optimizacion"))
@@ -76,7 +77,9 @@ class CatalogoCamposUiTest {
     @Test
     fun losFavoritosYLosRecientesVanArriba() {
         abrirCatalogo()
-        assertFalse(existe("cat_favoritos") || existe("cat_recientes"))
+        assertFalse(existe("fav_modulo_integrales") || existe("rec_modulo_raices"))
+        // sin favoritos, una línea dice cómo marcarlos
+        regla.onNodeWithTag("cat_como_favorito").assertIsDisplayed()
         regla.onNodeWithTag("favorito_integrales").performScrollTo().performClick()
         regla.waitUntil(5_000) { sesion.favoritos.value == listOf(Modulo.INTEGRALES) }
         regla.onNodeWithTag("fav_modulo_integrales").performScrollTo().assertIsDisplayed()
@@ -84,16 +87,18 @@ class CatalogoCamposUiTest {
         regla.onNodeWithTag("modulo_raices").performScrollTo().performClick()
         regla.waitUntil(5_000) { existe("pantalla_raices") }
         volverAlCatalogo()
+        // los recientes van plegados en una línea: se despliegan
+        regla.waitUntil(5_000) { existe("cat_recientes") }
+        regla.onNodeWithTag("cat_recientes").performScrollTo().performClick()
         regla.waitUntil(5_000) { existe("rec_modulo_raices") }
-        regla.onNodeWithTag("cat_recientes").performScrollTo().assertIsDisplayed()
         // desde recientes se abre el módulo
         regla.onNodeWithTag("rec_modulo_raices").performScrollTo().performClick()
         regla.waitUntil(5_000) { existe("pantalla_raices") }
         volverAlCatalogo()
-        // quitar la estrella (desde la lista de favoritos)
-        regla.onNodeWithTag("fav_favorito_integrales").performScrollTo().performClick()
+        // quitar la estrella (en su fila de la lista)
+        regla.onNodeWithTag("favorito_integrales").performScrollTo().performClick()
         regla.waitUntil(5_000) { sesion.favoritos.value.isEmpty() }
-        assertFalse(existe("cat_favoritos"))
+        assertFalse(existe("fav_modulo_integrales"))
     }
 
     @Test

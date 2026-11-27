@@ -56,6 +56,18 @@ enum class EjemploAlgebraPoli(@StringRes val nombre: Int, val entrada: EntradaAl
     RAICES(R.string.ap_ej_raices, EntradaAlgebraPoli(operacion = OperacionAlgebraPoli.RAICES, expresion = "(x^2 - 2)*(x^2 + x + 1)")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploAlgebraPoli.queMuestra: Int
+    get() = when (this) {
+    EjemploAlgebraPoli.CUARTICA -> R.string.ap_qm_cuartica
+    EjemploAlgebraPoli.DOS_CUADRATICOS -> R.string.ap_qm_dos_cuadraticos
+    EjemploAlgebraPoli.FRACCION -> R.string.ap_qm_fraccion
+    EjemploAlgebraPoli.FRACCION_REPETIDA -> R.string.ap_qm_fraccion_repetida
+    EjemploAlgebraPoli.MCD -> R.string.ap_qm_mcd
+    EjemploAlgebraPoli.RAICES -> R.string.ap_qm_raices
+    }
+
+
 sealed interface SalidaAlgebraPoli {
     data object Nada : SalidaAlgebraPoli
     data class ErrorEntrada(val campo: CampoAlgebraPoli, val motivo: Motivo) : SalidaAlgebraPoli

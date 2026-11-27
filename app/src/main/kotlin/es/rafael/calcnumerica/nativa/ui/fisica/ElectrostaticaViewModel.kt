@@ -65,7 +65,20 @@ enum class EjemploElec(@StringRes val nombre: Int, val entrada: EntradaElectrost
     CORRIENTES(R.string.el_ej_corrientes, EntradaElectrostatica(operacion = MetodoId.FIS_MAGNETOSTATICA, circulo = "-0.5, 0, 0.6")),
     CONDENSADOR(R.string.el_ej_condensador, EntradaElectrostatica(operacion = MetodoId.FIS_CONDUCTORES, punto = "0, 0")),
     CILINDRO(R.string.el_ej_cilindro, EntradaElectrostatica(operacion = MetodoId.FIS_CONDUCTORES, conductores = "disco 0 0 0.5 1", punto = "1, 0")),
+    CUADRUPOLO(R.string.el_ej_cuadrupolo, EntradaElectrostatica(cargas = "-0.5, -0.5, 1e-9\n0.5, 0.5, 1e-9\n-0.5, 0.5, -1e-9\n0.5, -0.5, -1e-9")),
 }
+
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploElec.queMuestra: Int
+    get() = when (this) {
+    EjemploElec.DIPOLO -> R.string.el_qm_dipolo
+    EjemploElec.GAUSS -> R.string.el_qm_gauss
+    EjemploElec.CORRIENTES -> R.string.el_qm_corrientes
+    EjemploElec.CONDENSADOR -> R.string.el_qm_condensador
+    EjemploElec.CILINDRO -> R.string.el_qm_cilindro
+    EjemploElec.CUADRUPOLO -> R.string.el_qm_cuadrupolo
+    }
+
 
 sealed interface SalidaElec {
     data object Nada : SalidaElec

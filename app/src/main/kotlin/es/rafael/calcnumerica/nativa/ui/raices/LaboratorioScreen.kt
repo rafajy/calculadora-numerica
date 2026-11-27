@@ -76,6 +76,7 @@ fun LaboratorioScreen(onVolver: () -> Unit, viewModel: LaboratorioViewModel = vi
         onEjemplo = viewModel::ejemplo,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onVolver = onVolver,
+        onEjemploDe = { viewModel.ejemplo(it) },
     )
 }
 
@@ -90,6 +91,8 @@ fun LaboratorioContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29D: los ejemplos con nombre. */
+    onEjemploDe: (EjemploLaboratorioNombrado) -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaLab.ErrorEntrada
@@ -105,7 +108,7 @@ fun LaboratorioContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.funcion, "[${e.a}, ${e.b}]", stringResource(e.metodo.nombreRes())), claveResultado = (estado.salida as? SalidaLab.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
-        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "lab_ejemplo") { onEjemplo() }),
+        ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "lab_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploLaboratorioNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "lab_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
             SelectorModo(e.modo) { onEntrada(e.copy(modo = it)) }
             Text(

@@ -109,7 +109,7 @@ fun EcologiaContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.parametros, e.ecuaciones.replace("\n", "; "), e.x0), claveResultado = (estado.salida as? SalidaEco.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploEco.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ec_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploEco.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ec_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.ec_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ec_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)

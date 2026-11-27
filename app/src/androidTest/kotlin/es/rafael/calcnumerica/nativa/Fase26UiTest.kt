@@ -115,7 +115,7 @@ class Fase26UiTest {
     fun opcionesEnFinanzas() {
         abrir("modulo_finanzas", "pantalla_finanzas")
         regla.enFormulario("fi_op_opciones").performScrollTo().performClick()
-        regla.enFormulario("fi_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("fi_ejemplo")
         regla.enFormulario("fi_calcular").performScrollTo().performClick()
         regla.waitUntil(120_000) { existe("fi_opcion_precio") || existe("fi_interrumpido") }
         assertTrue(texto("fi_opcion_bs"), "10,45058357" in texto("fi_opcion_bs"))

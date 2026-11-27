@@ -56,6 +56,18 @@ enum class EjemploPrimitiva(@StringRes val nombre: Int, val entrada: EntradaPrim
     NO_ELEMENTAL(R.string.pri_ej_no_elemental, EntradaPrimitiva(funcion = "exp(x^2)")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploPrimitiva.queMuestra: Int
+    get() = when (this) {
+    EjemploPrimitiva.PARTES -> R.string.pri_qm_partes
+    EjemploPrimitiva.ATAN -> R.string.pri_qm_atan
+    EjemploPrimitiva.SENO2 -> R.string.pri_qm_seno2
+    EjemploPrimitiva.SUSTITUCION -> R.string.pri_qm_sustitucion
+    EjemploPrimitiva.RACIONAL -> R.string.pri_qm_racional
+    EjemploPrimitiva.NO_ELEMENTAL -> R.string.pri_qm_no_elemental
+    }
+
+
 sealed interface SalidaPrimitiva {
     data object Nada : SalidaPrimitiva
     data class ErrorEntrada(val campo: CampoPrimitiva, val motivo: Motivo) : SalidaPrimitiva

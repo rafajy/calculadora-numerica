@@ -67,7 +67,7 @@ class EnterosUiTest {
     fun euclidesFraccionContinuaYBases() {
         abrir()
         regla.enFormulario("ne_op_euclides").performScrollTo().performClick()
-        regla.enFormulario("ne_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ne_ejemplo")
         calcular("ne_mcd")
         assertEquals("mcd(240, 46) = 2", texto("ne_mcd"))
         assertEquals("240·(-9) + 46·(47) = 2", texto("ne_bezout"))

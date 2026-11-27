@@ -108,6 +108,29 @@ object FormulaPolinomio {
 }
 
 /** Módulo Polinomios (fase 17B): valida el formulario, calcula en segundo plano y prepara las gráficas. */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploPolinomiosNombrado(@StringRes val nombre: Int, val operacion: OperacionPolinomio, val ajuste: (EntradaPolinomios) -> EntradaPolinomios = { it }) {
+    RAICES(R.string.pl_ej_raices, OperacionPolinomio.RAICES),
+    DERIVADA(R.string.pl_ej_derivada, OperacionPolinomio.DERIVADA),
+    EVALUAR(R.string.pl_ej_evaluar, OperacionPolinomio.EVALUAR),
+    PRIMITIVA(R.string.pl_ej_primitiva, OperacionPolinomio.PRIMITIVA),
+    SUMA(R.string.pl_ej_suma, OperacionPolinomio.SUMA),
+    PRODUCTO(R.string.pl_ej_producto, OperacionPolinomio.PRODUCTO),
+    DIVISION(R.string.pl_ej_division, OperacionPolinomio.DIVISION),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploPolinomiosNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploPolinomiosNombrado.RAICES -> R.string.pl_qm_raices
+    EjemploPolinomiosNombrado.DERIVADA -> R.string.pl_qm_derivada
+    EjemploPolinomiosNombrado.EVALUAR -> R.string.pl_qm_evaluar
+    EjemploPolinomiosNombrado.PRIMITIVA -> R.string.pl_qm_primitiva
+    EjemploPolinomiosNombrado.SUMA -> R.string.pl_qm_suma
+    EjemploPolinomiosNombrado.PRODUCTO -> R.string.pl_qm_producto
+    EjemploPolinomiosNombrado.DIVISION -> R.string.pl_qm_division
+    }
+
 class PolinomiosViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val _estado = MutableStateFlow(EstadoPolinomios())
@@ -129,6 +152,14 @@ class PolinomiosViewModel(private val sesion: SesionCalculo = SesionCalculo()) :
                 OperacionPolinomio.DIVISION -> e.copy(p = "1, 0, 0, -1", q = "1, -1")
             },
         )
+    }
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploPolinomiosNombrado) {
+        cambiar(_estado.value.entrada.copy(operacion = ej.operacion))
+        ejemplo()
+        cambiar(ej.ajuste(_estado.value.entrada))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
     }
 
     fun nombreSugerido(): String = sesion.nombreLibre(if (_estado.value.entrada.operacion == OperacionPolinomio.RAICES) "raices" else "pol")

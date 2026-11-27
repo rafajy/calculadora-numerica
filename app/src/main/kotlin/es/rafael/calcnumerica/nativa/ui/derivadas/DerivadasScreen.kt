@@ -80,6 +80,7 @@ fun DerivadasScreen(onVolver: () -> Unit, viewModel: DerivadasViewModel = viewMo
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onVolver = onVolver,
         onGuardarFuncion = viewModel::guardarComoFuncion,
+        onEjemploDe = { viewModel.ejemplo(it) },
     )
 }
 
@@ -96,6 +97,8 @@ fun DerivadasContenido(
     modifier: Modifier = Modifier,
     /** Fase 22C: guardar la derivada simbólica como función de la sesión. */
     onGuardarFuncion: ((String, (es.rafael.calcnumerica.core.common.ErrorNumerico?) -> Unit) -> Unit)? = null,
+    /** Fase 29D: los ejemplos con nombre. */
+    onEjemploDe: (EjemploDerivadasNombrado) -> Unit = {},
 ) {
     val e = estado.entrada
     val usa = e.metodo.parametros
@@ -113,7 +116,7 @@ fun DerivadasContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(if (datos) e.tabla else e.funcion, e.punto.takeIf { !datos }?.let { "x₀ = $it" }, stringResource(e.metodo.nombreRes())), claveResultado = (estado.salida as? SalidaDeriv.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
-        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "dv_ejemplo") { onEjemplo() }),
+        ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "dv_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploDerivadasNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "dv_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             if (datos) {

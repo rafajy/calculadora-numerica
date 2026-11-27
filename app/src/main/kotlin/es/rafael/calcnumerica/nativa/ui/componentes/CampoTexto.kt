@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.foundation.layout.heightIn
 import es.rafael.calcnumerica.nativa.ui.conIndices
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,7 +66,15 @@ fun CampoTexto(
         )
         }
         when {
-            mensajeError != null -> Text(mensajeError.conIndices(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag(etiquetaError))
+            mensajeError != null -> {
+                Text(mensajeError.conIndices(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag(etiquetaError))
+                // fase 29E: si el error tiene arreglo evidente, un botón lo aplica
+                PropuestaError.para(valor, mensajeError)?.let { propuesta ->
+                    androidx.compose.material3.TextButton(onClick = { alCambiar(propuesta) }, modifier = Modifier.heightIn(min = 48.dp).testTag("${etiquetaError}_propuesta")) {
+                        Text(androidx.compose.ui.res.stringResource(es.rafael.calcnumerica.nativa.R.string.err_aplicar, propuesta).conIndices(), maxLines = 2)
+                    }
+                }
+            }
             !habilitado && motivoNo != null -> Text(motivoNo.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("${etiquetaTest}_motivo"))
             ayuda != null -> Text(ayuda.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -86,5 +95,26 @@ private fun CampoSinUso(etiqueta: String, etiquetaTest: String, motivoNo: String
         if (motivoNo != null) {
             Text(motivoNo.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline, modifier = Modifier.testTag("${etiquetaTest}_motivo"))
         }
+    }
+}
+
+/**
+ * Fase 29E: el arreglo de un error de entrada cuando es evidente:
+ * - «¿Quisiste decir x*y?» del lenguaje (`xy` → `x*y`): se cambia ese nombre, como palabra entera;
+ * - un número con coma decimal (`2,5`), que la app no lee: `2.5`.
+ * `null` si no hay ninguno.
+ */
+object PropuestaError {
+    private val sugerencia = Regex("«([^»]+)» no está definido.*¿Quisiste decir ([^?]+)\\?")
+    private val comaDecimal = Regex("^\\s*-?\\d+,\\d+\\s*$")
+
+    fun para(valor: String, mensaje: String): String? {
+        sugerencia.find(mensaje)?.let { m ->
+            val nombre = m.groupValues[1]
+            val cambio = Regex("(?<![\\w.])" + Regex.escape(nombre) + "(?![\\w(])").replace(valor, Regex.escapeReplacement(m.groupValues[2].trim()))
+            return cambio.takeIf { it != valor }
+        }
+        if (comaDecimal.matches(valor)) return valor.trim().replace(',', '.')
+        return null
     }
 }

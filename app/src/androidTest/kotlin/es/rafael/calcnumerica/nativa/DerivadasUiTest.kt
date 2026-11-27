@@ -55,7 +55,7 @@ class DerivadasUiTest {
     @Test
     fun laDerivadaDeSenoEnUnoEsElCosenoDeUno() {
         abrir()
-        regla.enFormulario("dv_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("dv_ejemplo")
         calcular()
         regla.onNodeWithTag("texto_valor_dv").performScrollTo().assertTextContains("0,540302", substring = true)
         regla.enFormulario("dv_grafica_tangente").performScrollTo().assertIsDisplayed()
@@ -66,7 +66,7 @@ class DerivadasUiTest {
         abrir()
         for (m in METODOS_DERIVACION) {
             elegir(m)
-            regla.enFormulario("dv_ejemplo").performScrollTo().performClick()
+            regla.tocarEjemplo("dv_ejemplo")
             if (m == MetodoId.DERIV_DATOS) regla.waitUntil(10_000) { sesion.interprete.valorDe("datos_ejemplo") != null }
             regla.waitForIdle()
             calcular()
@@ -138,7 +138,7 @@ class DerivadasUiTest {
     fun elBarridoDeHMuestraLaTablaYLaGraficaEnV() {
         abrir()
         elegir(MetodoId.DERIV_BARRIDO_H)
-        regla.enFormulario("dv_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("dv_ejemplo")
         calcular()
         regla.enFormulario("rz_tabla_traza").performScrollTo().assertIsDisplayed()
         regla.enFormulario("dv_grafica_barrido").performScrollTo().assertIsDisplayed()
@@ -148,11 +148,11 @@ class DerivadasUiTest {
     fun jacobianoYHessianaMuestranUnaMatriz() {
         abrir()
         elegir(MetodoId.DERIV_JACOBIANO)
-        regla.enFormulario("dv_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("dv_ejemplo")
         calcular()
         regla.enFormulario("rz_tabla_traza").performScrollTo().assertIsDisplayed()
         elegir(MetodoId.DERIV_HESSIANA)
-        regla.enFormulario("dv_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("dv_ejemplo")
         calcular()
         regla.enFormulario("rz_tabla_traza").performScrollTo().assertIsDisplayed()
     }
@@ -161,7 +161,7 @@ class DerivadasUiTest {
     fun laDerivadaDeDatosDeUnaVariableDeLaSesion() {
         abrir()
         elegir(MetodoId.DERIV_DATOS)
-        regla.enFormulario("dv_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("dv_ejemplo")
         regla.waitUntil(10_000) { sesion.interprete.valorDe("datos_ejemplo") is Valor.Matriz }
         calcular()
         regla.enFormulario("rz_tabla_traza").performScrollTo().assertIsDisplayed()
@@ -172,7 +172,7 @@ class DerivadasUiTest {
     @Test
     fun guardarLaDerivadaEnUnaVariableYUsarlaEnLaCalculadora() {
         abrir()
-        regla.enFormulario("dv_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("dv_ejemplo")
         calcular()
         regla.guardarSalida("_dv", 0)
         regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("d1")
@@ -185,7 +185,7 @@ class DerivadasUiTest {
     fun trasCalcularElFormularioSigueVisibleNoLoTapaElGrafico() {
         assumeTrue(PUEDE_CAPTURAR)
         abrir()
-        regla.enFormulario("dv_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("dv_ejemplo")
         calcular()
         regla.enFormulario("dv_funcion").performScrollTo()
         assertTrue("el campo f(x) quedó tapado", regla.onNodeWithTag("dv_funcion").coloresVisibles() > 2)

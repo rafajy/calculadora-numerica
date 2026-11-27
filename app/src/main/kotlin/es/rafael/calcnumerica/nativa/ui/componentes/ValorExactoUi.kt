@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,13 +55,13 @@ internal fun CompararConExacto(resultado: Resultado.Exito<ConSalidas>, clave: St
         estado = if (aplicado.isEmpty()) null else withContext(Dispatchers.Default) { exactos.comparar(aplicado, resultado) }
     }
     if (!abierto) {
-        TextButton(onClick = { abierto = true }, modifier = Modifier.testTag("comparar_exacto$clave")) { Text(stringResource(R.string.exacto_comparar)) }
+        TextButton(onClick = { abierto = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("comparar_exacto$clave")) { Text(stringResource(R.string.exacto_comparar)) }
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().testTag("seccion_exacto$clave")) {
         CampoTexto(stringResource(R.string.exacto_campo), escrito, "campo_exacto$clave", ayuda = stringResource(R.string.exacto_ayuda)) { escrito = it }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { exactos.aplicar(clave, escrito) }, modifier = Modifier.testTag("boton_exacto$clave")) { Text(stringResource(R.string.exacto_boton)) }
+            OutlinedButton(onClick = { exactos.aplicar(clave, escrito) }, modifier = Modifier.heightIn(min = 48.dp).testTag("boton_exacto$clave")) { Text(stringResource(R.string.exacto_boton)) }
             TextButton(
                 onClick = {
                     exactos.aplicar(clave, "")

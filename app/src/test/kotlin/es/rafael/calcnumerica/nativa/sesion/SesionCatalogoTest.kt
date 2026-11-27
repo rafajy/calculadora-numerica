@@ -71,4 +71,38 @@ class SesionCatalogoTest {
         assertEquals(OperacionEstad.entries.first { it.metodo == MetodoId.ESTAD_ANOVA }, EstadisticaViewModel(s).also { it.recibirMetodo() }.estado.value.entrada.operacion)
         assertEquals(MetodoId.NOLINEAL_DOGLEG, NoLinealesViewModel(s).also { it.recibirMetodo() }.estado.value.entrada.operacion)
     }
+
+    /** Fase 29E: los últimos cálculos de cada módulo: los 5 más recientes, sin repetir, por proyecto, y sobreviven a cerrar la app. */
+    @Test
+    fun losUltimosCalculosDeCadaModulo() = runBlocking<Unit> {
+        val almacen = AlmacenEnMemoria()
+        val s = sesion(almacen)
+        for (k in 1..7) s.anotarEnHistorial("EntradaRaices", "f$k", "{\"funcion\":\"f$k\"}")
+        s.anotarEnHistorial("EntradaRaices", "f5 otra vez", "{\"funcion\":\"f5\"}")
+        s.anotarEnHistorial("EntradaDeriv", "d", "{}")
+        val r = s.historiales.value["EntradaRaices"]!!
+        assertEquals(listOf("f5 otra vez", "f7", "f6", "f4", "f3"), r.map { it.resumen })
+        // otro proyecto empieza sin nada
+        val p1 = s.proyectoActivo.value
+        s.crearProyecto("Otro")
+        assertEquals(emptyMap<String, Any>(), s.historiales.value)
+        s.cambiarProyecto(p1.id)
+        assertEquals(5, s.historiales.value["EntradaRaices"]!!.size)
+        // cerrar y abrir
+        val otra = sesion(almacen)
+        assertEquals(r, otra.historiales.value["EntradaRaices"])
+        assertEquals(listOf("d"), otra.historiales.value["EntradaDeriv"]!!.map { it.resumen })
+        // un texto ilegible se omite
+        assertEquals(emptyList<CalculoAnterior>(), CalculoAnterior.leer("no es json"))
+    }
+
+    @Test
+    fun cadaFormularioTieneUnaClaveDistinta() {
+        val claves = es.rafael.calcnumerica.nativa.ui.Formularios::class.java.declaredFields.mapNotNull { f ->
+            f.isAccessible = true
+            (f.get(es.rafael.calcnumerica.nativa.ui.Formularios) as? es.rafael.calcnumerica.nativa.ui.Formulario<*>)?.clave
+        }
+        assertEquals(claves.size, claves.distinct().size)
+        assert(claves.size > 40)
+    }
 }

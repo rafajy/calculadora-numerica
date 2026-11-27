@@ -163,6 +163,31 @@ enum class EjemploOptimizacion(@StringRes val nombre: Int, val entrada: EntradaO
     MOCHILA(R.string.ot_ej_mochila, EntradaOptimizacion(operacion = MetodoId.OPT_PROGRAMACION_ENTERA, funcion = "8a + 11b + 6c + 4d", variables = "a, b, c, d", restricciones = "5a + 7b + 4c + 3d <= 14\na <= 1; b <= 1; c <= 1; d <= 1", maximizar = true)),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploOptimizacion.queMuestra: Int
+    get() = when (this) {
+    EjemploOptimizacion.ROSENBROCK -> R.string.ot_qm_rosenbrock
+    EjemploOptimizacion.MAL_CONDICIONADA -> R.string.ot_qm_mal_condicionada
+    EjemploOptimizacion.DOS_POZOS -> R.string.ot_qm_dos_pozos
+    EjemploOptimizacion.SILLA -> R.string.ot_qm_silla
+    EjemploOptimizacion.NO_ACOTADA -> R.string.ot_qm_no_acotada
+    EjemploOptimizacion.UNA_VARIABLE -> R.string.ot_qm_una_variable
+    EjemploOptimizacion.IGUALDAD -> R.string.ot_qm_igualdad
+    EjemploOptimizacion.CAJA -> R.string.ot_qm_caja
+    EjemploOptimizacion.DESIGUALDAD -> R.string.ot_qm_desigualdad
+    EjemploOptimizacion.INFACTIBLE -> R.string.ot_qm_infactible
+    EjemploOptimizacion.RASTRIGIN -> R.string.ot_qm_rastrigin
+    EjemploOptimizacion.HIMMELBLAU -> R.string.ot_qm_himmelblau
+    EjemploOptimizacion.PARETO -> R.string.ot_qm_pareto
+    EjemploOptimizacion.CLASIFICAR -> R.string.ot_qm_clasificar
+    EjemploOptimizacion.SENSIBILIDAD -> R.string.ot_qm_sensibilidad
+    EjemploOptimizacion.WYNDOR -> R.string.ot_qm_wyndor
+    EjemploOptimizacion.DIETA -> R.string.ot_qm_dieta
+    EjemploOptimizacion.ENTERA -> R.string.ot_qm_entera
+    EjemploOptimizacion.MOCHILA -> R.string.ot_qm_mochila
+    }
+
+
 enum class CampoOptimizacion(@StringRes val nombre: Int) {
     FUNCION(R.string.ot_campo_funcion), VARIABLES(R.string.ot_campo_variables), PUNTO(R.string.ot_campo_punto), A(R.string.ot_campo_a), B(R.string.ot_campo_b),
     TOLERANCIA(R.string.ot_campo_tolerancia), MAX_ITER(R.string.ot_campo_max_iter), RESTRICCIONES(R.string.ot_campo_restricciones),

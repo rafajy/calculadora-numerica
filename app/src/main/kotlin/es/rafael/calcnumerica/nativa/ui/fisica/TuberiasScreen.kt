@@ -91,7 +91,7 @@ fun TuberiasContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.diametro, e.caudal, e.longitud, stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaTub.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploTub.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "tu_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploTub.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "tu_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.tu_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("tu_ayuda"))
             TituloParte(ParteFormulario.METODO)

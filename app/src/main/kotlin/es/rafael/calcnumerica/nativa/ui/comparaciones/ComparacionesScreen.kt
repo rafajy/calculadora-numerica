@@ -80,6 +80,7 @@ fun ComparacionesScreen(onVolver: () -> Unit, viewModel: ComparacionesViewModel 
         onCancelar = viewModel::cancelar,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onVolver = onVolver,
+        onEjemploDe = { viewModel.ejemplo(it) },
     )
 }
 
@@ -95,6 +96,8 @@ fun ComparacionesContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29D: los ejemplos con nombre. */
+    onEjemploDe: (EjemploComparacionesNombrado) -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaCmp.ErrorEntrada
@@ -113,6 +116,7 @@ fun ComparacionesContenido(
         resumen = resumenDe(e.funcion, e.ecuacion, if (e.a.isNotBlank() || e.b.isNotBlank()) "[${e.a}, ${e.b}]" else null, e.punto), claveResultado = (estado.salida as? SalidaCmp.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
         
+        ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "cp_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploComparacionesNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "cp_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (h in Herramienta.entries.filter { it != Herramienta.CONVERGENCIA || conNivel(Nivel.AVANZADO) }) FilterChip(
@@ -136,7 +140,6 @@ fun ComparacionesContenido(
                 ),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedButton(onClick = onEjemplo, modifier = Modifier.testTag("cp_ejemplo")) { Text(stringResource(R.string.cp_ejemplo), maxLines = 1) }
 
             if (e.area == AreaCmp.EDO) {
                 campo(CampoCmp.ECUACION, e.ecuacion, ayuda = stringResource(R.string.cp_ayuda_ecuacion)) { onEntrada(e.copy(ecuacion = it)) }

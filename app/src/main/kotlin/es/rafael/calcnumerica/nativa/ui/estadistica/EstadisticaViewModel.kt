@@ -329,6 +329,31 @@ object InterpreteEstad {
 }
 
 /** Módulo Estadística y probabilidad (fase 17C). */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploEstadisticaNombrado(@StringRes val nombre: Int, val operacion: OperacionEstad, val ajuste: (EntradaEstad) -> EntradaEstad = { it }) {
+    DESCRIPTIVA(R.string.st_ej_descriptiva, OperacionEstad.DESCRIPTIVA),
+    NORMAL(R.string.st_ej_normal, OperacionEstad.DISTRIBUCION),
+    INTERVALO(R.string.st_ej_intervalo, OperacionEstad.INTERVALO_MEDIA),
+    DOS_MUESTRAS(R.string.st_ej_dos_muestras, OperacionEstad.T_DOS),
+    DADO(R.string.st_ej_dado, OperacionEstad.CHI2),
+    LONGLEY(R.string.st_ej_longley, OperacionEstad.REGRESION),
+    ANOVA(R.string.st_ej_anova, OperacionEstad.ANOVA),
+    BOOTSTRAP(R.string.st_ej_bootstrap, OperacionEstad.BOOTSTRAP),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploEstadisticaNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploEstadisticaNombrado.DESCRIPTIVA -> R.string.st_qm_descriptiva
+    EjemploEstadisticaNombrado.NORMAL -> R.string.st_qm_normal
+    EjemploEstadisticaNombrado.INTERVALO -> R.string.st_qm_intervalo
+    EjemploEstadisticaNombrado.DOS_MUESTRAS -> R.string.st_qm_dos_muestras
+    EjemploEstadisticaNombrado.DADO -> R.string.st_qm_dado
+    EjemploEstadisticaNombrado.LONGLEY -> R.string.st_qm_longley
+    EjemploEstadisticaNombrado.ANOVA -> R.string.st_qm_anova
+    EjemploEstadisticaNombrado.BOOTSTRAP -> R.string.st_qm_bootstrap
+    }
+
 class EstadisticaViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val _estado = MutableStateFlow(EstadoEstad())
@@ -388,6 +413,14 @@ class EstadisticaViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
                 OperacionEstad.ANOVA -> e.copy(tabla = EJEMPLO_ANOVA, columnaY = "resistencia", grupos = "instrumento")
             },
         )
+    }
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploEstadisticaNombrado) {
+        cambiar(_estado.value.entrada.copy(operacion = ej.operacion))
+        ejemplo()
+        cambiar(ej.ajuste(_estado.value.entrada))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
     }
 
     fun nombreSugerido(base: String = "est"): String = sesion.nombreLibre(base)

@@ -64,7 +64,7 @@ import java.util.Locale
 fun QuimicaScreen(onVolver: () -> Unit, viewModel: QuimicaViewModel = viewModelConSesion { QuimicaViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.ESTEQUIOMETRIA, viewModel, viewModel::cambiar)
-    QuimicaContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver)
+    QuimicaContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
 }
 
 private fun OperacionQuimica.nombreRes(): Int = when (this) {
@@ -133,6 +133,8 @@ fun QuimicaContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29D: los ejemplos con nombre. */
+    onEjemploDe: (EjemploQuimicaNombrado) -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaQuimica.ErrorEntrada
@@ -141,7 +143,7 @@ fun QuimicaContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.reaccion, e.formula, e.cantidades), claveResultado = estado.salida.takeIf { it !is SalidaQuimica.Nada && it !is SalidaQuimica.ErrorEntrada && it !is SalidaQuimica.Interrumpido },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "qu_ejemplo") { onEjemplo() }),
+        ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "qu_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploQuimicaNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "qu_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("qu_operaciones")) {

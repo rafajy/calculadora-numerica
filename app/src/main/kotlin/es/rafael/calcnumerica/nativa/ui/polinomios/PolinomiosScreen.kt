@@ -66,6 +66,7 @@ fun PolinomiosScreen(onVolver: () -> Unit, viewModel: PolinomiosViewModel = view
         onEjemplo = viewModel::ejemplo,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onVolver = onVolver,
+        onEjemploDe = { viewModel.ejemplo(it) },
     )
 }
 
@@ -100,6 +101,8 @@ fun PolinomiosContenido(
     guardar: AccionGuardar?,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fase 29D: los ejemplos con nombre. */
+    onEjemploDe: (EjemploPolinomiosNombrado) -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaPolinomios.ErrorEntrada
@@ -116,7 +119,7 @@ fun PolinomiosContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.p, e.q, e.x), claveResultado = (estado.salida as? SalidaPolinomios.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "pl_ejemplo") { onEjemplo() }),
+        ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "pl_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploPolinomiosNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "pl_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             campo(R.string.pl_p, e.p, "pl_p", CampoPoli.P, ayuda = R.string.pl_p_ayuda) { onEntrada(e.copy(p = it)) }

@@ -59,7 +59,22 @@ enum class EjemploNeu(@StringRes val nombre: Int, val entrada: EntradaNeuronas) 
     HH_FI(R.string.ne_ej_hh_fi, EntradaNeuronas(modo = ModoNeurona.BARRIDO, iMin = "0", iMax = "15", puntos = "16", tFinal = "200")),
     FHN_CICLO(R.string.ne_ej_fhn_ciclo, EntradaNeuronas(operacion = MetodoId.BIO_NEURONA_FHN, corriente = "0.5", tFinal = "200")),
     FHN_HOPF(R.string.ne_ej_fhn_hopf, EntradaNeuronas(operacion = MetodoId.BIO_NEURONA_FHN, modo = ModoNeurona.BARRIDO, iMin = "0", iMax = "1.5", puntos = "16", tFinal = "300")),
+    HH_FUERTE(R.string.ne_ej_hh_fuerte, EntradaNeuronas(corriente = "15")),
+    FHN_REPOSO(R.string.ne_ej_fhn_reposo, EntradaNeuronas(operacion = MetodoId.BIO_NEURONA_FHN, corriente = "0", tFinal = "100")),
 }
+
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploNeu.queMuestra: Int
+    get() = when (this) {
+    EjemploNeu.HH_TREN -> R.string.ne_qm_hh_tren
+    EjemploNeu.HH_SUBUMBRAL -> R.string.ne_qm_hh_subumbral
+    EjemploNeu.HH_FI -> R.string.ne_qm_hh_fi
+    EjemploNeu.FHN_CICLO -> R.string.ne_qm_fhn_ciclo
+    EjemploNeu.FHN_HOPF -> R.string.ne_qm_fhn_hopf
+    EjemploNeu.HH_FUERTE -> R.string.ne_qm_hh_fuerte
+    EjemploNeu.FHN_REPOSO -> R.string.ne_qm_fhn_reposo
+    }
+
 
 class PresentacionNeu(val primera: PlotScene?, val segunda: PlotScene?, val tercera: PlotScene?)
 

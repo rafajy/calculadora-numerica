@@ -70,7 +70,8 @@ class RenderizadorEscenaTest {
     fun elTemaOscuroCambiaElFondoYLosTextos() {
         val b = RenderizadorEscena.aBitmap(recta(), 600, 400, 2f, TemaGrafico.Oscuro)
         assertEquals(TemaGrafico.Oscuro.fondo, b.getPixel(2, 2))
-        assertTrue(b.contar(AZUL) > 300)
+        // fase 29E: en oscuro la curva azul se aclara hasta verse (contraste 3:1 sobre el fondo)
+        assertTrue(b.contar(TemaGrafico.Oscuro.serie(AZUL)) > 300)
         assertTrue("texto claro sobre fondo oscuro", b.contar(0xFFE6E1E5.toInt(), 30) > 100)
     }
 

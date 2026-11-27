@@ -66,6 +66,7 @@ fun EdpScreen(onVolver: () -> Unit, viewModel: EdpViewModel = viewModelConSesion
     EdpContenido(
         estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, onVolver,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
+        onEjemploDe = { viewModel.ejemplo(it) },
     )
 }
 
@@ -113,6 +114,8 @@ fun EdpContenido(
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
     guardar: AccionGuardar? = null,
+    /** Fase 29D: los ejemplos con nombre. */
+    onEjemploDe: (EjemploEdpNombrado) -> Unit = {},
 ) {
     val e = estado.entrada
     val error = estado.salida as? SalidaEdp.ErrorEntrada
@@ -159,7 +162,7 @@ fun EdpContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.inicial, e.fPoisson, e.fuente), claveResultado = (estado.salida as? SalidaEdp.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
-        ejemplos = listOf(EjemploUi(stringResource(R.string.rz_ejemplo), "pd_ejemplo") { onEjemplo() }),
+        ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "pd_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploEdpNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "pd_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             chips(TipoEdp.entries, e.tipo, "pd_tipo", { it.nombreRes() }) { onEntrada(e.copy(tipo = it)) }

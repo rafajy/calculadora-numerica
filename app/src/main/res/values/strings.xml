@@ -191,7 +191,6 @@
     <string name="es_explicacion">Están en el menú de su módulo; aquí se reúnen. Pulsa uno para abrir su módulo.</string>
     <string name="es_en_modulo">En %1$s</string>
     <string name="cat_nivel">Nivel de uso</string>
-    <string name="cat_nivel_de">Nivel de uso de «%1$s»</string>
     <string name="cat_ayuda">Ayuda</string>
     <string name="cat_ajustes">Ajustes</string>
     <string name="cat_mas_en">Con el nivel %1$s verás además: %2$s.</string>
@@ -1606,7 +1605,6 @@
     <string name="cp_explica_comparar">Los mismos datos con varios métodos de su módulo, lado a lado: valor, iteraciones, evaluaciones, error, residuo, discrepancia con la referencia y tiempo.</string>
     <string name="cp_explica_sensibilidad">Cómo cambia el resultado al mover un parámetro del problema: el valor, su derivada respecto al parámetro y la condición κ = |p·R′/R| (κ grande: problema mal condicionado).</string>
     <string name="cp_explica_convergencia">La misma aproximación con una malla cada vez más fina (n×2 o h/2): diferencia entre niveles, error (real si das el valor exacto; si no, estimado por Richardson) y orden observado.</string>
-    <string name="cp_ejemplo">Ejemplo</string>
     <string name="cp_funcion">f(x)</string>
     <string name="cp_a">a</string>
     <string name="cp_b">b</string>
@@ -5024,6 +5022,8 @@
     <!-- fase 29A: armazón de los módulos -->
     <string name="pm_ayuda">Ayuda de esta pantalla</string>
     <string name="pm_ejemplos_n">Ejemplos para probar (%1$d)</string>
+    <string name="pm_historial">↺ Últimos cálculos (%1$d)</string>
+    <string name="pm_que_muestra">«%1$s»: %2$s</string>
     <string name="pm_probar_ejemplo">Probar con un ejemplo</string>
     <string name="pm_un_ejemplo">Probar un ejemplo: %1$s</string>
     <string name="pm_datos">Datos del cálculo</string>
@@ -5082,15 +5082,617 @@
     <string name="campo_neurociencia">Neurociencia y biología celular</string>
     <string name="campo_herramientas">Herramientas de trabajo</string>
     <string name="campo_docencia">Docencia</string>
-    <string name="cat_ordenar">Ordenar</string>
     <string name="cat_por_nivel">Por nivel</string>
     <string name="cat_por_campo">Por campo</string>
-    <string name="cat_nota_campo">Por campo se ven todos los módulos, con todo lo de nivel Avanzado. El nivel del proyecto (%1$s) no cambia: vuelve al elegir «Por nivel».</string>
-    <string name="cat_favoritos">★ Favoritos</string>
-    <string name="cat_recientes">Recientes</string>
+    <string name="cat_nota_campo">Por campos se ve todo (Avanzado); el proyecto sigue en %1$s.</string>
+    <string name="cat_favoritos">★ Favoritos:</string>
+    <string name="cat_campos">Campos</string>
+    <string name="cat_chip">%1$s %2$s</string>
+    <string name="cat_como_favorito">☆ Toca la estrella de un módulo para tenerlo aquí, en favoritos.</string>
+    <string name="cat_recientes">Recientes:</string>
     <string name="cat_marcar_favorito">Marcar %1$s como favorito</string>
     <string name="cat_quitar_favorito">Quitar %1$s de favoritos</string>
     <string name="cat_campo_n">%1$s (%2$d)</string>
-    <string name="cat_favorito_largo">Mantén pulsado un módulo para marcarlo como favorito.</string>
     <string name="aj_orden_catalogo">Ordenar el catálogo</string>
+    <!-- Fase 29D: ejemplos de algebrapoli -->
+    <string name="ap_qm_cuartica">factorización exacta de una cuártica en factores irreducibles con coeficientes racionales</string>
+    <string name="ap_qm_dos_cuadraticos">x⁴ + 3x² + 2 se parte en dos factores cuadráticos sin raíces reales</string>
+    <string name="ap_qm_fraccion">1/(x² − 1) en fracciones simples: dos polos simples</string>
+    <string name="ap_qm_fraccion_repetida">fracciones simples con un polo doble y un factor cuadrático irreducible</string>
+    <string name="ap_qm_mcd">el máximo común divisor exacto de x² − 1 y (x − 1)²: x − 1</string>
+    <string name="ap_qm_raices">raíces exactas: ±√2 y las dos complejas de x² + x + 1</string>
+    <!-- Fase 29D: ejemplos de crecimiento -->
+    <string name="cr_qm_simulacion">logística, Gompertz y Richards con los mismos parámetros, simuladas a la vez</string>
+    <string name="cr_qm_levadura">ajuste de los modelos a los datos clásicos de crecimiento de levadura</string>
+    <string name="cr_qm_fase_inicial">solo con los primeros datos, el modelo exponencial y el logístico casi no se distinguen</string>
+    <string name="cr_qm_leslie">matriz de Leslie de cuatro clases de edad: tasa de crecimiento λ₁ y estructura estable</string>
+    <string name="cr_qm_leslie_aurea">dos clases de edad: λ₁ es la razón áurea (1 + √5)/2</string>
+    <string name="cr_qm_declive">unos datos que decrecen: el ajuste da una tasa negativa</string>
+    <!-- Fase 29D: ejemplos de ecologia -->
+    <string name="ec_qm_lotka_volterra">presa y depredador: ciclos cerrados alrededor del equilibrio</string>
+    <string name="ec_qm_presa_logistica">con capacidad de carga, las oscilaciones se amortiguan hacia el equilibrio</string>
+    <string name="ec_qm_enriquecimiento">respuesta de Holling tipo II: la paradoja del enriquecimiento, un ciclo límite</string>
+    <string name="ec_qm_coexistencia">competencia débil: las dos especies conviven</string>
+    <string name="ec_qm_exclusion">competencia fuerte: una especie excluye a la otra</string>
+    <string name="ec_qm_mutualismo">las dos especies se benefician y superan la capacidad de carga que tendrían solas</string>
+    <string name="ec_qm_barrido">cómo cambia el equilibrio al variar un parámetro</string>
+    <!-- Fase 29D: ejemplos de epidemias -->
+    <string name="ep_qm_sir">la epidemia SIR clásica: R₀, el pico y el tamaño final</string>
+    <string name="ep_qm_subcritico">con R₀ &lt; 1 el brote se apaga solo</string>
+    <string name="ep_qm_confinamiento">reducir los contactos entre los días 30 y 60 aplana la curva</string>
+    <string name="ep_qm_seir_endemico">con nacimientos y muertes la enfermedad se queda: equilibrio endémico</string>
+    <string name="ep_qm_sird">con mortalidad: cuántos mueren al final</string>
+    <string name="ep_qm_brote_menor">simulación estocástica (Gillespie): a veces el brote se extingue al empezar</string>
+    <string name="ep_qm_barrido">el tamaño final de la epidemia según R₀</string>
+    <!-- Fase 29D: ejemplos de genetica -->
+    <string name="ge_ej_hw_rechazo">Hardy-Weinberg rechazado</string>
+    <string name="ge_ej_letal">Recesivo letal</string>
+    <string name="ge_qm_mn">contraste de Hardy-Weinberg con los grupos sanguíneos MN: no se rechaza</string>
+    <string name="ge_qm_sobredominancia">el heterocigoto es el más eficaz: un equilibrio polimórfico estable</string>
+    <string name="ge_qm_direccional">un alelo favorable va sustituyendo al otro</string>
+    <string name="ge_qm_deriva">en una población de 20 la deriva acaba fijando o perdiendo el alelo</string>
+    <string name="ge_qm_deriva_seleccion">deriva y selección juntas: la probabilidad de fijación de Kimura</string>
+    <string name="ge_qm_hw_rechazo">demasiados homocigotos: se rechaza el equilibrio de Hardy-Weinberg</string>
+    <string name="ge_qm_letal">un alelo recesivo letal desaparece muy despacio, como 1/t</string>
+    <!-- Fase 29D: ejemplos de neuronas -->
+    <string name="ne_ej_hh_fuerte">Hodgkin-Huxley con 15 µA/cm²</string>
+    <string name="ne_ej_fhn_reposo">FitzHugh-Nagumo en reposo</string>
+    <string name="ne_qm_hh_tren">Hodgkin-Huxley con corriente constante: un tren de potenciales de acción</string>
+    <string name="ne_qm_hh_subumbral">una corriente pequeña: respuesta sin disparo</string>
+    <string name="ne_qm_hh_fi">la curva frecuencia-corriente y el umbral de disparo</string>
+    <string name="ne_qm_fhn_ciclo">FitzHugh-Nagumo: un ciclo límite en el plano de fases</string>
+    <string name="ne_qm_fhn_hopf">al subir la corriente aparece la oscilación: una bifurcación de Hopf</string>
+    <string name="ne_qm_hh_fuerte">más corriente, más frecuencia de disparo</string>
+    <string name="ne_qm_fhn_reposo">sin corriente, FitzHugh-Nagumo vuelve al reposo</string>
+    <!-- Fase 29D: ejemplos de tejido -->
+    <string name="te_qm_crecimiento">solo división: el tejido crece desde el centro</string>
+    <string name="te_qm_equilibrio">división, muerte y migración equilibradas</string>
+    <string name="te_qm_competencia">dos tipos de células: gana la que se divide más deprisa</string>
+    <string name="te_qm_clasificacion">modelo de Potts: las células se ordenan por afinidad</string>
+    <string name="te_qm_vida">el juego de la vida de Conway con bordes periódicos</string>
+    <string name="te_qm_planeador">el planeador se desplaza por la rejilla</string>
+    <string name="te_qm_r_pentomino">cinco células que tardan cientos de pasos en estabilizarse</string>
+    <!-- Fase 29D: ejemplos de caos -->
+    <string name="ca2_qm_lorenz">el atractor de Lorenz y su exponente de Lyapunov positivo</string>
+    <string name="ca2_qm_rossler">el atractor de Rössler: una banda que se estira y se pliega</string>
+    <string name="ca2_qm_seccion">una sección de Poincaré del atractor de Lorenz</string>
+    <string name="ca2_qm_henon">el mapa de Hénon: un atractor fractal en el plano</string>
+    <string name="ca2_qm_mandelbrot">el conjunto de Mandelbrot</string>
+    <string name="ca2_qm_julia">un conjunto de Julia conexo</string>
+    <string name="ca2_qm_newton">las cuencas de atracción del método de Newton para z³ = 1</string>
+    <!-- Fase 29D: ejemplos de combinatoria -->
+    <string name="cb_ej_hungaro_libro">Asignación 4 × 4</string>
+    <string name="cb_ej_dos_almacenes">Dos almacenes</string>
+    <string name="cb_qm_hungaro">la asignación de coste mínimo por el método húngaro</string>
+    <string name="cb_qm_transporte">un problema de transporte equilibrado</string>
+    <string name="cb_qm_qp">programación cuadrática con desigualdades</string>
+    <string name="cb_qm_nnls">mínimos cuadrados con coeficientes no negativos</string>
+    <string name="cb_qm_hungaro_libro">el ejemplo de libro de 4 × 4: coste mínimo 13</string>
+    <string name="cb_qm_dos_almacenes">dos almacenes y tres tiendas: el reparto más barato</string>
+    <!-- Fase 29D: ejemplos de compleja -->
+    <string name="vc_qm_residuo_i">el residuo de una función en un polo</string>
+    <string name="vc_qm_contorno_cero">una curva sin polos dentro: la integral es 0 (teorema de Cauchy)</string>
+    <string name="vc_qm_contorno_polo">una curva que rodea un polo: 2πi por el residuo</string>
+    <string name="vc_qm_rouche">cuántos ceros hay dentro del círculo unidad (principio del argumento)</string>
+    <string name="vc_qm_ceros_polos">un cero doble y dos polos dentro del círculo</string>
+    <string name="vc_qm_integral_real">∫ 1/(1 + x⁴) en toda la recta por residuos: π/√2</string>
+    <!-- Fase 29D: ejemplos de contorno -->
+    <string name="ct_qm_seno">y″ = −y con los valores de los extremos: la solución es sin x</string>
+    <string name="ct_qm_parabola">Neumann a la izquierda y Dirichlet a la derecha: una parábola</string>
+    <string name="ct_qm_robin">una condición de Robin en un extremo</string>
+    <string name="ct_qm_incompatible">Neumann en los dos extremos sin solución: el error de compatibilidad</string>
+    <string name="ct_qm_sin_unicidad">Neumann en los dos extremos: hay infinitas soluciones</string>
+    <string name="ct_qm_no_lineal">no lineal, por disparo: y = 4/(1 + x)²</string>
+    <!-- Fase 29D: ejemplos de edo -->
+    <string name="ed_qm_exponencial">y′ = y con un evento: cuándo y llega a 2 (t = ln 2)</string>
+    <string name="ed_qm_oscilador">el oscilador armónico: vuelve a −1 en t = π</string>
+    <string name="ed_qm_lotka_volterra">presa y depredador: órbitas periódicas</string>
+    <string name="ed_qm_van_der_pol">Van der Pol: un ciclo límite</string>
+    <string name="ed_qm_rigida">una ecuación rígida resuelta con BDF2 de paso variable</string>
+    <string name="ed_qm_pendientes">el campo de direcciones de y′ = y − t</string>
+    <string name="ed_qm_fases_lotka">el plano de fases de Lotka-Volterra</string>
+    <string name="ed_qm_kepler">una órbita de Kepler con Verlet: la energía se conserva</string>
+    <string name="ed_qm_pendulo">el plano de fases del péndulo amortiguado</string>
+    <!-- Fase 29D: ejemplos de edoexacta -->
+    <string name="ee_qm_oscilador">el oscilador armónico resuelto exactamente</string>
+    <string name="ee_qm_dos_exponenciales">coeficientes constantes: suma de dos exponenciales</string>
+    <string name="ee_qm_gaussiana">una ecuación separable: la gaussiana</string>
+    <string name="ee_qm_amortiguado">oscilación amortiguada: e⁻ᵗ por seno y coseno</string>
+    <string name="ee_qm_resonancia">resonancia: la amplitud crece como t·sin t</string>
+    <string name="ee_qm_factor_integrante">lineal de primer orden con factor integrante</string>
+    <!-- Fase 29D: ejemplos de sturm -->
+    <string name="sl_ej_pozo">Con potencial</string>
+    <string name="sl_qm_dirichlet">−y″ = λy con los extremos fijos: λ = (nπ)²</string>
+    <string name="sl_qm_neumann">extremos libres: el primer autovalor es 0</string>
+    <string name="sl_qm_robin">una condición de Robin: autovalores entre los de Dirichlet y los de Neumann</string>
+    <string name="sl_qm_bessel">coeficientes variables p = w = 1 + x</string>
+    <string name="sl_qm_cuerda">una cuerda de densidad variable</string>
+    <string name="sl_qm_pozo">un potencial en el centro sube los autovalores</string>
+    <!-- Fase 29D: ejemplos de fem -->
+    <string name="ef_qm_poisson">Poisson en un cuadrado con solución conocida: el error y su orden</string>
+    <string name="ef_qm_ele">un dominio en L: la esquina entrante frena la convergencia</string>
+    <string name="ef_qm_anillo">una corona circular: la solución es logarítmica</string>
+    <string name="ef_qm_neumann">flujo nulo en dos lados (Neumann)</string>
+    <string name="ef_qm_modos">los modos de vibración de una membrana</string>
+    <string name="ef_qm_malla">una malla de Delaunay con un agujero y su calidad</string>
+    <string name="ef_qm_una_dimension">Poisson en una dimensión con una condición de Neumann</string>
+    <!-- Fase 29D: ejemplos de calor -->
+    <string name="ca_qm_barra">una barra con los extremos a temperatura fija</string>
+    <string name="ca_qm_aislada">una barra de cobre aislada: el calor se reparte y se conserva</string>
+    <string name="ca_qm_enfriamiento">una placa fina que se enfría por convección (ley de Newton)</string>
+    <string name="ca_qm_radiacion">un extremo que radia al ambiente</string>
+    <string name="ca_qm_fuente">una fuente de calor interna con convección a los dos lados</string>
+    <string name="ca_qm_pared">una pared de ladrillo durante dos días de frío</string>
+    <!-- Fase 29D: ejemplos de circuitos -->
+    <string name="ci_qm_divisor">un divisor de tensión en continua</string>
+    <string name="ci_qm_wheatstone">un puente de Wheatstone desequilibrado</string>
+    <string name="ci_qm_rc">la carga de un condensador: la constante de tiempo RC</string>
+    <string name="ci_qm_rlc">un RLC en serie: oscilación amortiguada</string>
+    <string name="ci_qm_resonancia">el diagrama de Bode de un RLC: resonancia y factor Q</string>
+    <string name="ci_qm_filtro">un filtro RC paso bajo: la frecuencia de corte</string>
+    <string name="ci_qm_alterna">los fasores de un RLC a 1 kHz</string>
+    <!-- Fase 29D: ejemplos de electrostatica -->
+    <string name="el_ej_cuadrupolo">Cuadrupolo</string>
+    <string name="el_qm_dipolo">el campo y el potencial de un dipolo</string>
+    <string name="el_qm_gauss">la ley de Gauss: el flujo por un círculo da la carga encerrada</string>
+    <string name="el_qm_corrientes">el campo magnético de corrientes rectilíneas y la ley de Ampère</string>
+    <string name="el_qm_condensador">dos conductores a distinto potencial, resueltos por SOR</string>
+    <string name="el_qm_cilindro">un cilindro conductor en un campo</string>
+    <string name="el_qm_cuadrupolo">cuatro cargas alternadas: el campo decae más deprisa que el de un dipolo</string>
+    <!-- Fase 29D: ejemplos de mecanica -->
+    <string name="me_qm_pendulo_90" formatted="false">un péndulo soltado a 90°: su período es un 18 % mayor que el de oscilaciones pequeñas</string>
+    <string name="me_qm_pendulo_pequeno">a 5° el período es casi el de oscilaciones pequeñas</string>
+    <string name="me_qm_doble_caotico">un doble péndulo caótico: exponente de Lyapunov positivo</string>
+    <string name="me_qm_doble_regular">un doble péndulo con poca energía: movimiento regular</string>
+    <string name="me_qm_proyectil_vacio">el tiro parabólico sin rozamiento</string>
+    <string name="me_qm_proyectil_lineal">rozamiento lineal: solución exacta con la función W de Lambert</string>
+    <string name="me_qm_proyectil_cuadratico">rozamiento cuadrático: el mejor ángulo ya no es 45°</string>
+    <!-- Fase 29D: ejemplos de orbital -->
+    <string name="ob_qm_kepler">la órbita circular de un planeta</string>
+    <string name="ob_qm_eliptica">una órbita elíptica y sus elementos</string>
+    <string name="ob_qm_sol_tierra_luna">el Sol, la Tierra y la Luna durante un año</string>
+    <string name="ob_qm_ocho">la órbita en ocho de tres cuerpos iguales</string>
+    <string name="ob_qm_colision">dos cuerpos que pasan muy cerca</string>
+    <string name="ob_qm_inclinada">una órbita inclinada en tres dimensiones</string>
+    <!-- Fase 29D: ejemplos de osciladores -->
+    <string name="os_ej_tres_masas">Tres masas</string>
+    <string name="os_qm_dos_masas">dos masas y tres muelles: frecuencias 1 y √3</string>
+    <string name="os_qm_cadena">una cadena de ocho masas y sus modos normales</string>
+    <string name="os_qm_pulsaciones">acoplamiento débil: la energía pasa de una masa a la otra</string>
+    <string name="os_qm_resonancia">la respuesta en frecuencia: dos picos de resonancia</string>
+    <string name="os_qm_forzado">un oscilador forzado: el transitorio y el régimen</string>
+    <string name="os_qm_tres_masas">tres masas distintas: un modo simétrico y otro antisimétrico</string>
+    <!-- Fase 29D: ejemplos de schrodingert -->
+    <string name="sq_ej_barrera_ancha">Barrera ancha</string>
+    <string name="sq_qm_tunel">un paquete atraviesa una barrera por efecto túnel</string>
+    <string name="sq_qm_encima">con más energía que la barrera, aun así una parte se refleja</string>
+    <string name="sq_qm_libre">un paquete libre se ensancha con el tiempo</string>
+    <string name="sq_qm_oscilador">un estado coherente oscila en un pozo armónico sin deformarse</string>
+    <string name="sq_qm_escalon">reflexión y transmisión en un escalón de potencial</string>
+    <string name="sq_qm_barrera_ancha">una barrera más ancha: apenas pasa nada</string>
+    <!-- Fase 29D: ejemplos de tuberias -->
+    <string name="tu_ej_rugosa">Tubería rugosa</string>
+    <string name="tu_ej_capilar">Tubo fino</string>
+    <string name="tu_qm_agua">agua en una tubería: Reynolds, Colebrook y pérdida de carga</string>
+    <string name="tu_qm_aceite">un aceite viscoso: flujo laminar</string>
+    <string name="tu_qm_red">una red de tuberías resuelta por Newton</string>
+    <string name="tu_qm_dos_depositos">dos depósitos unidos por una tubería</string>
+    <string name="tu_qm_rugosa">una tubería rugosa: régimen totalmente turbulento</string>
+    <string name="tu_qm_capilar">un tubo fino: el flujo pasa a laminar</string>
+    <!-- Fase 29D: ejemplos de tresd -->
+    <string name="td_qm_ondas">la superficie z = sin x cos y</string>
+    <string name="td_qm_silla">un punto de silla</string>
+    <string name="td_qm_helice">una hélice</string>
+    <string name="td_qm_toro">un toro paramétrico</string>
+    <string name="td_qm_mobius">la banda de Möbius: una sola cara</string>
+    <string name="td_qm_jarron">una superficie de revolución</string>
+    <string name="td_qm_esfera">una esfera implícita</string>
+    <string name="td_qm_giroide">el giroide, una superficie mínima</string>
+    <string name="td_qm_remolino">un campo vectorial que gira</string>
+    <!-- Fase 29D: ejemplos de grafos -->
+    <string name="gr_qm_dijkstra">el camino más corto con pesos positivos (Dijkstra)</string>
+    <string name="gr_qm_ciclo_negativo">Bellman-Ford detecta un ciclo negativo: no hay camino más corto</string>
+    <string name="gr_qm_arbol">el árbol de expansión mínima</string>
+    <string name="gr_qm_flujo">el flujo máximo de s a t</string>
+    <string name="gr_qm_pagerank">el PageRank de cuatro páginas</string>
+    <string name="gr_qm_dos_estados">una cadena de Markov de dos estados: su distribución estacionaria</string>
+    <string name="gr_qm_ruina">la ruina del jugador: probabilidades de absorción</string>
+    <!-- Fase 29D: ejemplos de ecintegral -->
+    <string name="ei_ej_seno">Núcleo sin x · sin t</string>
+    <string name="ei_qm_degenerado">un núcleo separable: la solución exacta</string>
+    <string name="ei_qm_suave">Fredholm de segunda especie con núcleo exponencial</string>
+    <string name="ei_qm_exponencial">Volterra: la solución es eˣ</string>
+    <string name="ei_qm_oscilador">una Volterra equivalente a un oscilador: sin x</string>
+    <string name="ei_qm_green">los autovalores del núcleo de Green de una cuerda</string>
+    <string name="ei_qm_seno">un núcleo de rango uno, sin x·sin t</string>
+    <!-- Fase 29D: ejemplos de multiples -->
+    <string name="mu_ej_gaussiana">Gaussiana</string>
+    <string name="mu_qm_xy">∫∫ xy en el cuadrado unidad: ¼</string>
+    <string name="mu_qm_disco">el área del disco en polares: π</string>
+    <string name="mu_qm_piramide">el volumen de un tetraedro con límites variables: 1/6</string>
+    <string name="mu_qm_cilindro">el volumen de un cilindro en cilíndricas: 2π</string>
+    <string name="mu_qm_bola">el volumen de la bola en esféricas: 4π/3</string>
+    <string name="mu_qm_gaussiana">una gaussiana en el plano: casi π</string>
+    <!-- Fase 29D: ejemplos de multivariante -->
+    <string name="mv_ej_regresion_cuadratica">Regresión de grado 2</string>
+    <string name="mv_qm_pca">componentes principales de unos datos correlacionados</string>
+    <string name="mv_qm_grupos">k-medias encuentra tres grupos</string>
+    <string name="mv_qm_delaunay">la triangulación de Delaunay de unos puntos</string>
+    <string name="mv_qm_rbf">interpolación con funciones radiales</string>
+    <string name="mv_qm_regresion">regresión lineal con dos variables</string>
+    <string name="mv_qm_regresion_cuadratica">los mismos datos con un polinomio de grado 2</string>
+    <!-- Fase 29D: ejemplos de nolineales -->
+    <string name="nl_ej_tres">Tres incógnitas</string>
+    <string name="nl_qm_circulo">un círculo y una recta: dos ecuaciones y dos incógnitas</string>
+    <string name="nl_qm_rosenbrock">Rosenbrock como sistema: un valle curvo</string>
+    <string name="nl_qm_doble">una raíz doble: el jacobiano singular no certifica la raíz</string>
+    <string name="nl_qm_sin_raiz">x² + 1 = 0 no tiene raíz real: el error que da</string>
+    <string name="nl_qm_continuacion">continuación en un parámetro: la rama x = √λ</string>
+    <string name="nl_qm_tres">tres ecuaciones con tres incógnitas: (1, 2, 3)</string>
+    <!-- Fase 29D: ejemplos de optimizacion -->
+    <string name="ot_qm_rosenbrock">Rosenbrock: el mínimo está al fondo de un valle curvo</string>
+    <string name="ot_qm_mal_condicionada">x² + 1000y²: muy mal condicionada</string>
+    <string name="ot_qm_dos_pozos">dos mínimos: el método encuentra el más cercano</string>
+    <string name="ot_qm_silla">en un punto de silla el gradiente es nulo pero no es un mínimo</string>
+    <string name="ot_qm_no_acotada">una función no acotada: no hay mínimo</string>
+    <string name="ot_qm_una_variable">el mínimo en un intervalo con Brent</string>
+    <string name="ot_qm_igualdad">con una restricción de igualdad (Lagrangiano aumentado)</string>
+    <string name="ot_qm_caja">con cotas en cada variable (L-BFGS-B)</string>
+    <string name="ot_qm_desigualdad">con una desigualdad (SQP) y sus multiplicadores</string>
+    <string name="ot_qm_infactible">restricciones contradictorias: no hay solución</string>
+    <string name="ot_qm_rastrigin">Rastrigin: muchos mínimos locales, evolución diferencial</string>
+    <string name="ot_qm_himmelblau">Himmelblau: los cuatro mínimos con multinicio</string>
+    <string name="ot_qm_pareto">dos objetivos: el frente de Pareto</string>
+    <string name="ot_qm_clasificar">clasificar un punto estacionario por su hessiana</string>
+    <string name="ot_qm_sensibilidad">cómo cambia el óptimo con un parámetro</string>
+    <string name="ot_qm_wyndor">programación lineal: el problema de Wyndor</string>
+    <string name="ot_qm_dieta">programación lineal con una igualdad: la dieta</string>
+    <string name="ot_qm_entera">programación entera: ramificación y acotación</string>
+    <string name="ot_qm_mochila">la mochila 0–1</string>
+    <!-- Fase 29D: ejemplos de primitivas -->
+    <string name="pri_qm_partes">integración por partes</string>
+    <string name="pri_qm_atan">1/(1 + x²): el arco tangente</string>
+    <string name="pri_qm_seno2">sin² x y su integral en [0, π]: π/2</string>
+    <string name="pri_qm_sustitucion">una sustitución: x·e^(x²)</string>
+    <string name="pri_qm_racional">fracciones simples y la integral definida</string>
+    <string name="pri_qm_no_elemental">e^(x²) no tiene primitiva elemental</string>
+    <!-- Fase 29D: ejemplos de programas -->
+    <string name="pg_ej_euclides">Euclides</string>
+    <string name="pg_ej_fibonacci">Fibonacci</string>
+    <string name="pg_qm_biseccion">un programa de bisección escrito en el lenguaje de la app</string>
+    <string name="pg_qm_factorial">una función recursiva: 10! = 3 628 800</string>
+    <string name="pg_qm_armonica">paso a paso: la suma armónica</string>
+    <string name="pg_qm_bucle">un bucle sin fin se corta por el límite de evaluaciones</string>
+    <string name="pg_qm_euclides">el algoritmo de Euclides: mcd(1071, 462) = 21</string>
+    <string name="pg_qm_fibonacci">un bucle con tres variables: el término 30 de Fibonacci, 832 040</string>
+    <!-- Fase 29D: ejemplos de quenumero -->
+    <string name="qn_qm_zeta2">1,6449…: es π²/6</string>
+    <string name="qn_qm_pi4">0,7853…: es π/4</string>
+    <string name="qn_qm_raiz2pi">2,5066…: es √(2π)</string>
+    <string name="qn_qm_raiz2">1,4142…: es √2</string>
+    <string name="qn_qm_redondeado">con solo 6 cifras también se reconoce</string>
+    <string name="qn_qm_nada">un número sin forma cerrada sencilla</string>
+    <!-- Fase 29D: ejemplos de raices -->
+    <string name="rz_qm_cubica">x³ − 2x − 5, con el método que tengas elegido</string>
+    <string name="rz_qm_kepler">la ecuación de Kepler con Newton</string>
+    <string name="rz_qm_interes">el tipo de interés que duplica un capital en 10 años</string>
+    <string name="rz_qm_punto_fijo">cos x = x por punto fijo</string>
+    <string name="rz_qm_triple">una raíz triple: Newton modificado recupera la convergencia cuadrática</string>
+    <string name="rz_qm_todas">todas las raíces de sin x en [0, 10]</string>
+    <string name="rz_qm_polo">tan x cambia de signo en un polo: no es una raíz</string>
+    <string name="rz_qm_sin_signo">x² + 1 no cambia de signo: la bisección no puede empezar</string>
+    <!-- Fase 29D: ejemplos de retardos -->
+    <string name="re_qm_decaimiento">un decaimiento con retardo</string>
+    <string name="re_qm_mackey_glass">Mackey-Glass: caos producido por el retardo</string>
+    <string name="re_qm_hutchinson">la logística con retardo: oscilaciones</string>
+    <string name="re_qm_ornstein">Ornstein-Uhlenbeck: ruido que vuelve a la media</string>
+    <string name="re_qm_browniano">movimiento browniano geométrico con Milstein</string>
+    <string name="re_qm_ordenes">el orden de convergencia fuerte y débil</string>
+    <!-- Fase 29D: ejemplos de vectorial -->
+    <string name="cv_qm_longitud">la longitud de una curva</string>
+    <string name="cv_qm_trabajo">el trabajo de un campo a lo largo de una curva</string>
+    <string name="cv_qm_green">el teorema de Green</string>
+    <string name="cv_qm_area_esfera">el área de una superficie</string>
+    <string name="cv_qm_gauss">el teorema de la divergencia en la bola</string>
+    <string name="cv_qm_stokes">el teorema de Stokes</string>
+    <string name="cv_qm_conservativo">¿es conservativo? Su potencial</string>
+    <string name="cv_qm_operadores">gradiente, divergencia y rotacional en un punto</string>
+    <!-- Fase 29D: ejemplos de derivadas -->
+    <string name="dv_ej_diferencias">Diferencias de sin x</string>
+    <string name="dv_qm_diferencias">sin′(1) = cos 1 con diferencias centradas</string>
+    <string name="dv_ej_richardson">Richardson</string>
+    <string name="dv_qm_richardson">la extrapolación de Richardson gana muchas cifras con el mismo paso</string>
+    <string name="dv_ej_paso_complejo">Paso complejo</string>
+    <string name="dv_qm_paso_complejo">la derivada a precisión de máquina con un paso imaginario</string>
+    <string name="dv_ej_barrido">Barrido de h</string>
+    <string name="dv_qm_barrido">el error baja y vuelve a subir: el paso óptimo, la «V» del error</string>
+    <string name="dv_ej_esquina">Esquina de |x|</string>
+    <string name="dv_qm_esquina">|x| en 0 no es derivable: dos derivadas laterales distintas</string>
+    <string name="dv_ej_jacobiano">Jacobiano</string>
+    <string name="dv_qm_jacobiano">la matriz de derivadas de un campo de dos variables</string>
+    <string name="dv_ej_hessiana">Hessiana</string>
+    <string name="dv_qm_hessiana">las segundas derivadas de una función de tres variables</string>
+    <string name="dv_ej_simbolica">Derivada exacta</string>
+    <string name="dv_qm_simbolica">la derivada simbólica de sin(x²) y su valor en 1</string>
+    <!-- Fase 29D: ejemplos de integrales -->
+    <string name="ig_ej_gauss_kronrod">Gauss-Kronrod</string>
+    <string name="ig_qm_gauss_kronrod">∫₀¹ e^(−x²) con un método adaptativo: 0,7468…</string>
+    <string name="ig_ej_simpson">Simpson compuesto</string>
+    <string name="ig_qm_simpson">la misma integral con Simpson y n = 8, y su orden</string>
+    <string name="ig_ej_singular">Singularidad en 0</string>
+    <string name="ig_qm_singular">∫₀¹ 1/√x = 2 con tanh-sinh</string>
+    <string name="ig_ej_recta">Toda la recta</string>
+    <string name="ig_qm_recta">∫ e^(−x²) en toda la recta: √π</string>
+    <string name="ig_ej_oscilatoria">Muy oscilatoria</string>
+    <string name="ig_qm_oscilatoria">eˣ·cos(1000x): Filon no necesita seguir cada oscilación</string>
+    <string name="ig_ej_principal">Valor principal</string>
+    <string name="ig_qm_principal">el valor principal de Cauchy de eˣ/x en [−1, 1]</string>
+    <string name="ig_ej_acumulada">Función acumulada</string>
+    <string name="ig_qm_acumulada">F(x) = ∫ cos = sin, como tabla y como función</string>
+    <string name="ig_ej_monte_carlo">Monte Carlo</string>
+    <string name="ig_qm_monte_carlo">con 100 000 puntos: el error baja como 1/√N</string>
+    <!-- Fase 29D: ejemplos de interpolacion -->
+    <string name="ip_ej_newton">Tres puntos</string>
+    <string name="ip_qm_newton">el polinomio de Newton por (0, 1), (1, 3) y (2, 7)</string>
+    <string name="ip_ej_hermite">Hermite</string>
+    <string name="ip_qm_hermite">también con las derivadas en los nodos</string>
+    <string name="ip_ej_spline">Spline de sin x</string>
+    <string name="ip_qm_spline">un spline cúbico natural por seis puntos de sin x</string>
+    <string name="ip_ej_recta">Recta de regresión</string>
+    <string name="ip_qm_recta">la recta de mínimos cuadrados con sus intervalos de confianza</string>
+    <string name="ip_ej_atipicos">Con datos atípicos</string>
+    <string name="ip_qm_atipicos">la regresión robusta (Huber) no se deja arrastrar por los atípicos</string>
+    <string name="ip_ej_exponencial">Ajuste exponencial</string>
+    <string name="ip_qm_exponencial">a·e^(bx) por Levenberg-Marquardt</string>
+    <string name="ip_ej_bases">Funciones base</string>
+    <string name="ip_qm_bases">un ajuste con sin x, eˣ y 1 como funciones base</string>
+    <string name="ip_ej_suavizar">Suavizar ruido</string>
+    <string name="ip_qm_suavizar">Savitzky-Golay suaviza sin aplanar los picos</string>
+    <!-- Fase 29D: ejemplos de aproximacion -->
+    <string name="apx_ej_taylor_exp">Taylor de eˣ</string>
+    <string name="apx_qm_taylor_exp">el polinomio de Taylor de grado 6 y su error en [−2, 2]</string>
+    <string name="apx_ej_runge">Runge con Chebyshev</string>
+    <string name="apx_qm_runge">1/(1 + 25x²): Chebyshev converge donde los nodos equiespaciados fallan</string>
+    <string name="apx_ej_pade_exp">Padé de eˣ</string>
+    <string name="apx_qm_pade_exp">un cociente [2/2]: mejor que el polinomio de Taylor del mismo grado</string>
+    <string name="apx_ej_taylor_sin">Taylor de sin x</string>
+    <string name="apx_qm_taylor_sin">grado 9 en [−π, π]: el error crece hacia los bordes</string>
+    <string name="apx_ej_esquina">Chebyshev de |x|</string>
+    <string name="apx_qm_esquina">una esquina: con grado 20 el error sigue siendo visible cerca de 0</string>
+    <string name="apx_ej_pade_tan">Padé de tan x</string>
+    <string name="apx_qm_pade_tan">el denominador de [3/2] anticipa el polo en π/2</string>
+    <string name="apx_ej_logaritmo">Taylor de ln(1 + x)</string>
+    <string name="apx_qm_logaritmo">la serie converge despacio cerca de x = 1</string>
+    <!-- Fase 29D: ejemplos de aplicaciones -->
+    <string name="ai_ej_area">Área entre curvas</string>
+    <string name="ai_qm_area">el área entre x² y x + 2: 9/2</string>
+    <string name="ai_ej_volumen">Volumen de revolución</string>
+    <string name="ai_qm_volumen">√x girando alrededor del eje x, por discos: π/2</string>
+    <string name="ai_ej_longitud">Longitud de arco</string>
+    <string name="ai_qm_longitud">la longitud de x^(3/2) en [0, 4]</string>
+    <string name="ai_ej_curvatura">Curvatura</string>
+    <string name="ai_qm_curvatura">una circunferencia de radio 2 tiene curvatura ½</string>
+    <string name="ai_ej_centroide">Centroide</string>
+    <string name="ai_qm_centroide">el centroide de un semicírculo: y = 4/(3π)</string>
+    <string name="ai_ej_riemann">Sumas de Riemann</string>
+    <string name="ai_qm_riemann">10 rectángulos para eˣ frente al valor exacto e − 1</string>
+    <!-- Fase 29D: ejemplos de exacta -->
+    <string name="ex_ej_escalonada">Forma escalonada</string>
+    <string name="ex_qm_escalonada">Gauss-Jordan exacto con fracciones, paso a paso</string>
+    <string name="ex_ej_espacios">Espacios de una matriz</string>
+    <string name="ex_qm_espacios">rango 2: bases exactas del núcleo, de las filas y de las columnas</string>
+    <string name="ex_ej_hilbert">Inversa de Hilbert</string>
+    <string name="ex_qm_hilbert">la inversa exacta de la matriz de Hilbert 4 × 4: enteros grandes</string>
+    <string name="ex_ej_incompatible">Sistema incompatible</string>
+    <string name="ex_qm_incompatible">x + y = 1 y x + y = 2: la forma escalonada lo delata</string>
+    <string name="ex_ej_gram_schmidt">Gram-Schmidt</string>
+    <string name="ex_qm_gram_schmidt">el clásico pierde la ortogonalidad y el modificado no</string>
+    <string name="ex_ej_compatible">Sistema determinado</string>
+    <string name="ex_qm_compatible">una sola solución exacta: (2, 3, −1)</string>
+    <!-- Fase 29D: ejemplos de estadistica -->
+    <string name="st_ej_descriptiva">Descriptiva</string>
+    <string name="st_qm_descriptiva">media, mediana, desviación y el histograma de una muestra</string>
+    <string name="st_ej_normal">Distribución normal</string>
+    <string name="st_qm_normal">P(X ≤ 1,96) = 0,975 y el cuantil</string>
+    <string name="st_ej_intervalo">Intervalo de la media</string>
+    <string name="st_qm_intervalo" formatted="false">el intervalo de confianza al 95 % con la t de Student</string>
+    <string name="st_ej_dos_muestras">Dos muestras</string>
+    <string name="st_qm_dos_muestras">la t de dos muestras: ¿difieren las medias?</string>
+    <string name="st_ej_dado">¿Dado trucado?</string>
+    <string name="st_qm_dado">bondad de ajuste χ² con 120 tiradas</string>
+    <string name="st_ej_longley">Regresión múltiple</string>
+    <string name="st_qm_longley">los datos de Longley: una regresión mal condicionada</string>
+    <string name="st_ej_anova">ANOVA</string>
+    <string name="st_qm_anova">análisis de la varianza de varios grupos</string>
+    <string name="st_ej_bootstrap">Bootstrap</string>
+    <string name="st_qm_bootstrap">el intervalo de la mediana por remuestreo</string>
+    <!-- Fase 29D: ejemplos de enteros -->
+    <string name="ent_ej_mersenne">2⁶⁷ − 1</string>
+    <string name="ent_qm_mersenne">el número de Mersenne que Cole factorizó en 1903</string>
+    <string name="ent_ej_euclides">Euclides</string>
+    <string name="ent_qm_euclides">mcd(240, 46) y los coeficientes de Bézout</string>
+    <string name="ent_ej_pi">π en fracción continua</string>
+    <string name="ent_qm_pi">sus aproximaciones 22/7 y 355/113</string>
+    <string name="ent_ej_binario">255 en binario</string>
+    <string name="ent_qm_binario">cambio de base: 11111111</string>
+    <string name="ent_ej_primo">2⁶¹ − 1</string>
+    <string name="ent_qm_primo">es primo</string>
+    <string name="ent_ej_raiz2">√2 en fracción continua</string>
+    <string name="ent_qm_raiz2">[1; 2, 2, 2, …]: periódica</string>
+    <string name="ent_ej_hexadecimal">48879 en base 16</string>
+    <string name="ent_qm_hexadecimal">en hexadecimal se lee BEEF</string>
+    <!-- Fase 29D: ejemplos de edp -->
+    <string name="pd_ej_calor">Calor</string>
+    <string name="pd_qm_calor">sin(πx) se apaga como e^(−π²t) (Crank-Nicolson)</string>
+    <string name="pd_ej_onda">Onda</string>
+    <string name="pd_qm_onda">una cuerda que vibra vuelve a su forma en t = 2</string>
+    <string name="pd_ej_laplace">Laplace en un cuadrado</string>
+    <string name="pd_qm_laplace">el potencial con un lado a sin(πx)</string>
+    <string name="pd_ej_escalon">Escalón de temperatura</string>
+    <string name="pd_qm_escalon">un salto de temperatura se suaviza enseguida</string>
+    <string name="pd_ej_pulso">Pulso</string>
+    <string name="pd_qm_pulso">un pulso se parte en dos que viajan en sentidos opuestos</string>
+    <string name="pd_ej_fuente">Poisson con fuente</string>
+    <string name="pd_qm_fuente">una fuente uniforme con los bordes a 0</string>
+    <!-- Fase 29D: ejemplos de laplace -->
+    <string name="lp_ej_seno">Inversa: sin t</string>
+    <string name="lp_qm_seno">1/(s² + 1) es la transformada de sin t (Talbot)</string>
+    <string name="lp_ej_te">Inversa: t·e⁻ᵗ</string>
+    <string name="lp_qm_te">1/(s + 1)² con Stehfest</string>
+    <string name="lp_ej_directa">Transformada directa</string>
+    <string name="lp_qm_directa">la de e⁻ᵗ·cos 2t, calculada numéricamente</string>
+    <string name="lp_ej_raiz">Inversa de 1/√s</string>
+    <string name="lp_qm_raiz">1/√(πt): singular en t = 0</string>
+    <string name="lp_ej_retardo">Escalón retardado</string>
+    <string name="lp_qm_retardo">e^(−s)/s es un salto en t = 1: la inversión sufre en la discontinuidad</string>
+    <string name="lp_ej_potencia">Transformada de t²</string>
+    <string name="lp_qm_potencia">2/s³</string>
+    <!-- Fase 29D: ejemplos de series -->
+    <string name="sr_ej_suma">Suma finita</string>
+    <string name="sr_qm_suma">∑ 1/k² hasta k = 1000</string>
+    <string name="sr_ej_producto">Producto</string>
+    <string name="sr_qm_producto">∏ (1 − 1/k²) tiende a ½</string>
+    <string name="sr_ej_basilea">Serie de Basilea</string>
+    <string name="sr_qm_basilea">∑ 1/k² = π²/6 acelerando la convergencia</string>
+    <string name="sr_ej_limite">Límite</string>
+    <string name="sr_qm_limite">sin x/x en 0: 1</string>
+    <string name="sr_ej_alternada">Armónica alternada</string>
+    <string name="sr_qm_alternada">∑ (−1)^(k+1)/k = ln 2</string>
+    <string name="sr_ej_leibniz">Serie de Leibniz</string>
+    <string name="sr_qm_leibniz">∑ 4(−1)^k/(2k + 1) = π: muy lenta sin aceleración</string>
+    <string name="sr_ej_laterales">Límites laterales</string>
+    <string name="sr_qm_laterales">|x|/x en 0: los dos límites laterales no coinciden</string>
+    <!-- Fase 29D: ejemplos de fourier -->
+    <string name="fo_ej_espectro">Dos tonos</string>
+    <string name="fo_qm_espectro">el espectro de 5 Hz y 12 Hz con ventana de Hann</string>
+    <string name="fo_ej_filtro">Filtro paso bajo</string>
+    <string name="fo_qm_filtro">quitar un tono de 30 Hz en el dominio de la frecuencia</string>
+    <string name="fo_ej_dft">DFT de cuatro datos</string>
+    <string name="fo_qm_dft">la transformada discreta de [1, 2, 3, 4]</string>
+    <string name="fo_ej_fir">Filtro FIR</string>
+    <string name="fo_qm_fir">un FIR de orden 40 diseñado con ventana</string>
+    <string name="fo_ej_iir">Filtro IIR</string>
+    <string name="fo_qm_iir">un Butterworth de orden 4</string>
+    <string name="fo_ej_convolucion">Convolución</string>
+    <string name="fo_qm_convolucion">la convolución de dos secuencias cortas</string>
+    <string name="fo_ej_chirp">Chirp</string>
+    <string name="fo_qm_chirp">una frecuencia que sube: el espectrograma la sigue</string>
+    <string name="fo_ej_ondiculas">Ondículas</string>
+    <string name="fo_qm_ondiculas">Daubechies 4 separa la onda lenta del ruido rápido</string>
+    <!-- Fase 29D: ejemplos de iteraciones -->
+    <string name="it_ej_periodo2">Logística con r = 3,2</string>
+    <string name="it_qm_periodo2">un ciclo de período 2</string>
+    <string name="it_ej_bifurcacion">Diagrama de bifurcación</string>
+    <string name="it_qm_bifurcacion">la cascada de duplicaciones de período hasta el caos</string>
+    <string name="it_ej_fibonacci">Fibonacci</string>
+    <string name="it_qm_fibonacci">la fórmula de Binet y la razón áurea</string>
+    <string name="it_ej_matricial">Recurrencia matricial</string>
+    <string name="it_qm_matricial">xₙ₊₁ = A·xₙ tiende a 0: radio espectral menor que 1</string>
+    <string name="it_ej_caos">Logística con r = 4</string>
+    <string name="it_qm_caos">caos: la órbita no se repite</string>
+    <string name="it_ej_periodo3">Ventana de período 3</string>
+    <string name="it_qm_periodo3">r = 3,83: en pleno caos, un ciclo de período 3</string>
+    <!-- Fase 29D: ejemplos de polinomios -->
+    <string name="pl_ej_raices">Raíces</string>
+    <string name="pl_qm_raices">(x − 1)(x − 2)(x − 3): raíces 1, 2 y 3</string>
+    <string name="pl_ej_derivada">Derivada</string>
+    <string name="pl_qm_derivada">la derivada de x³ − 6x² + 11x − 6</string>
+    <string name="pl_ej_evaluar">Evaluar</string>
+    <string name="pl_qm_evaluar">x² − 3x + 2 en 0, 1, 2 y 3 (Horner)</string>
+    <string name="pl_ej_primitiva">Primitiva</string>
+    <string name="pl_qm_primitiva">la primitiva de 3x² + 2x + 1</string>
+    <string name="pl_ej_suma">Suma</string>
+    <string name="pl_qm_suma">(x² − 1) + (2x + 1)</string>
+    <string name="pl_ej_producto">Producto</string>
+    <string name="pl_qm_producto">(x − 1)(x + 1) = x² − 1</string>
+    <string name="pl_ej_division">División</string>
+    <string name="pl_qm_division">x³ − 1 entre x − 1: cociente x² + x + 1 y resto 0</string>
+    <!-- Fase 29D: ejemplos de quimica -->
+    <string name="qu_ej_permanganato">Ajustar una redox</string>
+    <string name="qu_qm_permanganato">permanganato con ácido clorhídrico</string>
+    <string name="qu_ej_agua">Masa molar del agua</string>
+    <string name="qu_qm_agua">H₂O: 18,015 g/mol</string>
+    <string name="qu_ej_propano">Combustión del propano</string>
+    <string name="qu_qm_propano">el reactivo limitante y lo que se produce</string>
+    <string name="qu_ej_fotosintesis">Fotosíntesis</string>
+    <string name="qu_qm_fotosintesis">6 CO₂ + 6 H₂O → C₆H₁₂O₆ + 6 O₂</string>
+    <string name="qu_ej_hidroxido">Hidróxido de calcio</string>
+    <string name="qu_qm_hidroxido">una fórmula con paréntesis: Ca(OH)₂</string>
+    <string name="qu_ej_haber">Síntesis de amoníaco</string>
+    <string name="qu_qm_haber" formatted="false">N₂ + 3 H₂ → 2 NH₃ con un 80 % de rendimiento</string>
+    <!-- Fase 29D: ejemplos de laboratorio -->
+    <string name="lab_ej_comparar">Comparar métodos</string>
+    <string name="lab_qm_comparar">x³ − 2x − 5 con todos los métodos y sus curvas de convergencia</string>
+    <string name="lab_ej_regiones">Regiones de Newton</string>
+    <string name="lab_qm_regiones">x³ − x: a qué raíz lleva cada punto de partida</string>
+    <string name="lab_ej_sensibilidad">Sensibilidad</string>
+    <string name="lab_qm_sensibilidad">la raíz de x² − a al variar a</string>
+    <string name="lab_ej_coseno">cos x = x</string>
+    <string name="lab_qm_coseno">todos los métodos con cos x − x</string>
+    <string name="lab_ej_secante">Regiones de la secante</string>
+    <string name="lab_qm_secante">las mismas regiones con la secante</string>
+    <string name="lab_ej_cubica">Sensibilidad de una cúbica</string>
+    <string name="lab_qm_cubica">la raíz de x³ − 2x − a al variar a</string>
+    <!-- Fase 29D: ejemplos de finanzas -->
+    <string name="fi_ej_hipoteca">Hipoteca</string>
+    <string name="fi_qm_hipoteca" formatted="false">100 000 € a 30 años al 3 %: la cuota y el cuadro de amortización</string>
+    <string name="fi_ej_tae">TIN y TAE</string>
+    <string name="fi_qm_tae" formatted="false">un 3 % nominal con pagos mensuales es un 3,04 % TAE</string>
+    <string name="fi_ej_compuesto">Interés compuesto</string>
+    <string name="fi_qm_compuesto" formatted="false">1000 € al 5 % durante 3 años</string>
+    <string name="fi_ej_renta">Renta</string>
+    <string name="fi_qm_renta">el valor actual de 10 pagos de 1000 €</string>
+    <string name="fi_ej_dos_tir">VAN y TIR</string>
+    <string name="fi_qm_dos_tir">unos flujos con dos cambios de signo: dos TIR</string>
+    <string name="fi_ej_bono">Bono</string>
+    <string name="fi_qm_bono" formatted="false">el precio de un bono con cupón del 5 %</string>
+    <string name="fi_ej_opcion">Opción europea</string>
+    <string name="fi_qm_opcion">Black-Scholes, árbol binomial y Monte Carlo</string>
+    <!-- Fase 29D: ejemplos de tabla -->
+    <string name="tv_ej_cuadrado_ln">x² y ln x</string>
+    <string name="tv_qm_cuadrado_ln">ln x no está definido para x ≤ 0: esas filas lo dicen</string>
+    <string name="tv_ej_trigonometricas">Seno, coseno y tangente</string>
+    <string name="tv_qm_trigonometricas">tan x no está definida en π/2</string>
+    <string name="tv_ej_crecimiento">x², 2ˣ y eˣ</string>
+    <string name="tv_qm_crecimiento">quién crece más deprisa</string>
+    <string name="tv_ej_capital">Un capital al 5 %</string>
+    <string name="tv_qm_capital">año a año, con interés compuesto</string>
+    <string name="tv_ej_taylor">eˣ y su polinomio de Taylor</string>
+    <string name="tv_qm_taylor">el polinomio de grado 3 se separa de eˣ al alejarse de 0</string>
+    <string name="tv_ej_cancelacion">Cancelación</string>
+    <string name="tv_qm_cancelacion">(1 − cos x)/x² debería valer ½ cerca de 0, pero pierde todas las cifras</string>
+    <!-- Fase 29D: ejemplos de simplificacion -->
+    <string name="sp_ej_cancelar">Cancelar un factor</string>
+    <string name="sp_qm_cancelar">(x² − 1)/(x − 1) = x + 1, salvo en x = 1</string>
+    <string name="sp_ej_raiz">√(x²)</string>
+    <string name="sp_qm_raiz">sin saber el signo de x, es |x|</string>
+    <string name="sp_ej_raiz_positiva">√(x²) con x &gt; 0</string>
+    <string name="sp_qm_raiz_positiva">con x positiva, es x</string>
+    <string name="sp_ej_trigonometrica">Identidad trigonométrica</string>
+    <string name="sp_qm_trigonometrica">3 sin²(2t) + 3 cos²(2t) = 3</string>
+    <string name="sp_ej_factorizar">Factorizar x⁴ − 1</string>
+    <string name="sp_qm_factorizar">(x − 1)(x + 1)(x² + 1)</string>
+    <string name="sp_ej_logaritmos">Logaritmos</string>
+    <string name="sp_qm_logaritmos">ln(xy) − ln x = ln y con x, y positivas</string>
+    <string name="sp_ej_fracciones">Sumar fracciones</string>
+    <string name="sp_qm_fracciones">1/x + 1/(x + 1) en una sola fracción</string>
+    <!-- Fase 29D: ejemplos de comparaciones -->
+    <string name="cp_ej_raices">Métodos de raíces</string>
+    <string name="cp_qm_raices">nueve métodos con la misma ecuación: iteraciones, error y tiempo</string>
+    <string name="cp_ej_derivadas">Métodos de derivación</string>
+    <string name="cp_qm_derivadas">las fórmulas de derivación lado a lado</string>
+    <string name="cp_ej_integrales">Reglas de integración</string>
+    <string name="cp_qm_integrales">todas las reglas con la misma integral</string>
+    <string name="cp_ej_edo">Métodos de EDO</string>
+    <string name="cp_qm_edo">Euler, Heun, RK4… con el mismo paso</string>
+    <string name="cp_ej_sensibilidad">Sensibilidad de una raíz</string>
+    <string name="cp_qm_sensibilidad">cómo se mueve √a al variar a</string>
+    <string name="cp_ej_orden_trapecio">Orden del trapecio</string>
+    <string name="cp_qm_orden_trapecio">el laboratorio de convergencia: el trapecio tiene orden 2</string>
+    <string name="cp_ej_orden_rk4">Orden de RK4</string>
+    <string name="cp_qm_orden_rk4">RK4 con y′ = y: orden 4</string>
+    <string name="pm_ej_actual">Del método elegido</string>
+    <string name="pm_ej_actual_qm">el ejemplo de siempre del método u operación que tengas elegido</string>
+    <!-- Fase 29E: errores con propuesta -->
+    <string name="err_aplicar">Cambiar a «%1$s»</string>
 </resources>

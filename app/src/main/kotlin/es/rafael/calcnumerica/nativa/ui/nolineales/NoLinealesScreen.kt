@@ -116,7 +116,7 @@ fun NoLinealesContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.ecuaciones.replace("\n", "; "), e.punto.takeIf { it.isNotBlank() }?.let { "x₀ = $it" }, stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaNoLineal.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
-        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "nl_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "nl_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.nl_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("nl_ayuda"))
             fun errorDe(c: CampoNoLineal) = error?.takeIf { it.campo == c }

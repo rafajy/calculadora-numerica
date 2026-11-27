@@ -418,6 +418,31 @@ internal const val EJEMPLO_BASES = "0, -0.539\n0.25, 0.058\n0.5, 0.724\n0.75, 1.
 /** y ≈ 2·e^(0,5x) con ruido (la referencia exponencial de mpmath). */
 internal const val EJEMPLO_EXPONENCIAL = "0, 2.05\n0.5, 2.53\n1, 3.31\n1.5, 4.18\n2, 5.39\n2.5, 7.04\n3, 8.92\n3.5, 11.63\n4, 14.71\n4.5, 19.05\n5, 24.41"
 
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploInterpolacionNombrado(@StringRes val nombre: Int, val operacion: MetodoId, val ajuste: (EntradaInterp) -> EntradaInterp = { it }) {
+    NEWTON(R.string.ip_ej_newton, MetodoId.INTERP_NEWTON),
+    HERMITE(R.string.ip_ej_hermite, MetodoId.INTERP_HERMITE),
+    SPLINE(R.string.ip_ej_spline, MetodoId.INTERP_SPLINE),
+    RECTA(R.string.ip_ej_recta, MetodoId.AJUSTE_POLINOMICO),
+    ATIPICOS(R.string.ip_ej_atipicos, MetodoId.AJUSTE_ROBUSTO),
+    EXPONENCIAL(R.string.ip_ej_exponencial, MetodoId.AJUSTE_NO_LINEAL),
+    BASES(R.string.ip_ej_bases, MetodoId.AJUSTE_BASES),
+    SUAVIZAR(R.string.ip_ej_suavizar, MetodoId.SUAVIZADO_SAVITZKY_GOLAY),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploInterpolacionNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploInterpolacionNombrado.NEWTON -> R.string.ip_qm_newton
+    EjemploInterpolacionNombrado.HERMITE -> R.string.ip_qm_hermite
+    EjemploInterpolacionNombrado.SPLINE -> R.string.ip_qm_spline
+    EjemploInterpolacionNombrado.RECTA -> R.string.ip_qm_recta
+    EjemploInterpolacionNombrado.ATIPICOS -> R.string.ip_qm_atipicos
+    EjemploInterpolacionNombrado.EXPONENCIAL -> R.string.ip_qm_exponencial
+    EjemploInterpolacionNombrado.BASES -> R.string.ip_qm_bases
+    EjemploInterpolacionNombrado.SUAVIZAR -> R.string.ip_qm_suavizar
+    }
+
 class InterpolacionViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val _estado = MutableStateFlow(EstadoInterp())
@@ -448,6 +473,14 @@ class InterpolacionViewModel(private val sesion: SesionCalculo = SesionCalculo()
                 else -> e.copy(fuente = FuenteDatos.MANUAL, puntos = "0, 1\n1, 3\n2, 7", evaluar = "1.5")
             },
         )
+    }
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploInterpolacionNombrado) {
+        cambiar(_estado.value.entrada.copy(metodo = ej.operacion))
+        ejemplo()
+        cambiar(ej.ajuste(_estado.value.entrada))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
     }
 
     fun nombreSugerido(base: String = "datos"): String = sesion.nombreLibre(base)

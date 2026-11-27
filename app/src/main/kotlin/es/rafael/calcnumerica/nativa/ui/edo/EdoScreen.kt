@@ -146,7 +146,7 @@ fun EdoContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.ecuaciones.replace("\n", "; "), e.iniciales, "[${e.t0}, ${e.t1}]", stringResource(e.metodo.nombreRes())), claveResultado = (estado.salida as? SalidaEdo.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
-        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "ed_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "ed_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             TituloParte(ParteFormulario.PROBLEMA)
             campo(R.string.ed_ecuaciones, e.ecuaciones, "ed_ecuaciones", CampoEdo.ECUACIONES, ayuda = stringResource(R.string.ed_ecuaciones_ayuda), lineas = 3) { onEntrada(e.copy(ecuaciones = it)) }

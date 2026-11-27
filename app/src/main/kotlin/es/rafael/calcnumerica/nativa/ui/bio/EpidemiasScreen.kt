@@ -113,7 +113,7 @@ fun EpidemiasContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.parametros, e.n, e.iniciales), claveResultado = (estado.salida as? SalidaEpi.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploEpi.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ep_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploEpi.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ep_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.ep_aviso), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ep_aviso"))
             Text(stringResource(R.string.ep_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ep_ayuda"))

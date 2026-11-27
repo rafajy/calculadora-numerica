@@ -96,6 +96,19 @@ enum class EjemploTej(@StringRes val nombre: Int, val entrada: EntradaTejido) {
     R_PENTOMINO(R.string.te_ej_r_pentomino, EntradaTejido(operacion = MetodoId.REJILLA_AUTOMATA, filas = "100", columnas = "100", patron = PatronVida.R_PENTOMINO, pasos = "500")),
 }
 
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploTej.queMuestra: Int
+    get() = when (this) {
+    EjemploTej.CRECIMIENTO -> R.string.te_qm_crecimiento
+    EjemploTej.EQUILIBRIO -> R.string.te_qm_equilibrio
+    EjemploTej.COMPETENCIA -> R.string.te_qm_competencia
+    EjemploTej.CLASIFICACION -> R.string.te_qm_clasificacion
+    EjemploTej.VIDA -> R.string.te_qm_vida
+    EjemploTej.PLANEADOR -> R.string.te_qm_planeador
+    EjemploTej.R_PENTOMINO -> R.string.te_qm_r_pentomino
+    }
+
+
 /** Lo preparado en segundo plano: la evolución (para animar) y las gráficas fijas. */
 class PresentacionTej(val evolucion: EvolucionRejilla, val recuentos: PlotScene, val crecimiento: PlotScene?, val forma: PlotScene?, val grupos: PlotScene?)
 

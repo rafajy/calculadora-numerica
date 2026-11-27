@@ -45,7 +45,7 @@ class IteracionesUiTest {
     @Test
     fun laOrbitaDeLaLogisticaLlegaAlCicloDosQueSeGuardaEnUnaVariable() {
         abrir()
-        regla.enFormulario("it_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("it_ejemplo")
         calcular()
         val ciclo = texto("it_ciclo")
         assertTrue(ciclo, "período 2" in ciclo && "0,513" in ciclo && "0,799" in ciclo && "estable" in ciclo)
@@ -75,7 +75,7 @@ class IteracionesUiTest {
     fun elDiagramaDeBifurcacionDiceDondeCambiaElPeriodoYPideElParametro() {
         abrir()
         regla.enFormulario("it_op_bifurcacion").performScrollTo().performClick()
-        regla.enFormulario("it_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("it_ejemplo")
         calcular()
         val cambio = texto("it_cambio_0")
         assertTrue(cambio, "de 1 a 2" in cambio)

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,13 +56,13 @@ fun Reproductor(fotogramas: Int, indice: Int, onIndice: (Int) -> Unit, etiqueta:
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(onClick = { reproduciendo = !reproduciendo }, modifier = Modifier.testTag("${etiqueta}_reproducir")) {
+            OutlinedButton(onClick = { reproduciendo = !reproduciendo }, modifier = Modifier.heightIn(min = 48.dp).testTag("${etiqueta}_reproducir")) {
                 Text(stringResource(if (reproduciendo) R.string.rep_pausa else R.string.rep_reproducir), maxLines = 1)
             }
-            TextButton(onClick = { reproduciendo = false; alCambiar((actual + 1).coerceAtMost(ultimo)) }, enabled = indice < ultimo, modifier = Modifier.testTag("${etiqueta}_paso")) {
+            TextButton(onClick = { reproduciendo = false; alCambiar((actual + 1).coerceAtMost(ultimo)) }, enabled = indice < ultimo, modifier = Modifier.heightIn(min = 48.dp).testTag("${etiqueta}_paso")) {
                 Text(stringResource(R.string.rep_paso), maxLines = 1)
             }
-            TextButton(onClick = { velocidad = (velocidad + 1) % VELOCIDADES.size }, modifier = Modifier.testTag("${etiqueta}_velocidad")) {
+            TextButton(onClick = { velocidad = (velocidad + 1) % VELOCIDADES.size }, modifier = Modifier.heightIn(min = 48.dp).testTag("${etiqueta}_velocidad")) {
                 Text(stringResource(R.string.rep_velocidad, VELOCIDADES[velocidad].let { if (it == 0.5) "0,5" else it.toInt().toString() }), maxLines = 1)
             }
         }

@@ -86,7 +86,7 @@ fun AlgebraPoliContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.expresion, e.segunda, e.variable), claveResultado = (estado.salida as? SalidaAlgebraPoli.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploAlgebraPoli.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ap_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploAlgebraPoli.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ap_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.ap_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ap_ayuda"))
             TituloParte(ParteFormulario.METODO)

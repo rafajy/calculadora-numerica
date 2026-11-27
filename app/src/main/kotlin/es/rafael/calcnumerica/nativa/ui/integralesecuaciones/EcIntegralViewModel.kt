@@ -58,7 +58,20 @@ enum class EjemploEcIntegral(@StringRes val nombre: Int, val entrada: EntradaEcI
     EXPONENCIAL(R.string.ei_ej_exponencial, EntradaEcIntegral(operacion = OperacionEcIntegral.VOLTERRA, f = "1", nucleo = "1")),
     OSCILADOR(R.string.ei_ej_oscilador, EntradaEcIntegral(operacion = OperacionEcIntegral.VOLTERRA, f = "sin(x)", nucleo = "x - t", lambda = "-1", b = "2")),
     GREEN(R.string.ei_ej_green, EntradaEcIntegral(operacion = OperacionEcIntegral.VALORES, nucleo = "min(x,t)*(1 - max(x,t))")),
+    SENO(R.string.ei_ej_seno, EntradaEcIntegral(f = "x", nucleo = "sin(x)*sin(t)", lambda = "0.5")),
 }
+
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploEcIntegral.queMuestra: Int
+    get() = when (this) {
+    EjemploEcIntegral.DEGENERADO -> R.string.ei_qm_degenerado
+    EjemploEcIntegral.SUAVE -> R.string.ei_qm_suave
+    EjemploEcIntegral.EXPONENCIAL -> R.string.ei_qm_exponencial
+    EjemploEcIntegral.OSCILADOR -> R.string.ei_qm_oscilador
+    EjemploEcIntegral.GREEN -> R.string.ei_qm_green
+    EjemploEcIntegral.SENO -> R.string.ei_qm_seno
+    }
+
 
 sealed interface SalidaEcIntegral {
     data object Nada : SalidaEcIntegral

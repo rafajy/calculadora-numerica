@@ -409,6 +409,29 @@ internal object EjemplosCmp {
 }
 
 /** Módulo Comparaciones (SPEC §15): comparar métodos, sensibilidad y laboratorio de convergencia, con tablas exportables. */
+/** Fase 29D: los ejemplos con nombre del módulo. */
+enum class EjemploComparacionesNombrado(@StringRes val nombre: Int, val herramienta: Herramienta, val area: AreaCmp) {
+    RAICES(R.string.cp_ej_raices, Herramienta.COMPARAR, AreaCmp.RAICES),
+    DERIVADAS(R.string.cp_ej_derivadas, Herramienta.COMPARAR, AreaCmp.DERIVADAS),
+    INTEGRALES(R.string.cp_ej_integrales, Herramienta.COMPARAR, AreaCmp.INTEGRALES),
+    EDO(R.string.cp_ej_edo, Herramienta.COMPARAR, AreaCmp.EDO),
+    SENSIBILIDAD(R.string.cp_ej_sensibilidad, Herramienta.SENSIBILIDAD, AreaCmp.RAICES),
+    ORDEN_TRAPECIO(R.string.cp_ej_orden_trapecio, Herramienta.CONVERGENCIA, AreaCmp.INTEGRALES),
+    ORDEN_RK4(R.string.cp_ej_orden_rk4, Herramienta.CONVERGENCIA, AreaCmp.EDO),
+}
+
+/** Qué muestra cada ejemplo. */
+val EjemploComparacionesNombrado.queMuestra: Int
+    get() = when (this) {
+    EjemploComparacionesNombrado.RAICES -> R.string.cp_qm_raices
+    EjemploComparacionesNombrado.DERIVADAS -> R.string.cp_qm_derivadas
+    EjemploComparacionesNombrado.INTEGRALES -> R.string.cp_qm_integrales
+    EjemploComparacionesNombrado.EDO -> R.string.cp_qm_edo
+    EjemploComparacionesNombrado.SENSIBILIDAD -> R.string.cp_qm_sensibilidad
+    EjemploComparacionesNombrado.ORDEN_TRAPECIO -> R.string.cp_qm_orden_trapecio
+    EjemploComparacionesNombrado.ORDEN_RK4 -> R.string.cp_qm_orden_rk4
+    }
+
 class ComparacionesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
     private val ejecutor = EjecutorCalculos(viewModelScope, alIniciarLargo = { sesion.hacerCopiaDeRecuperacion() })
     private val _estado = MutableStateFlow(EstadoCmp())
@@ -426,6 +449,13 @@ class ComparacionesViewModel(private val sesion: SesionCalculo = SesionCalculo()
     }
 
     fun ejemplo() = _estado.update { it.copy(entrada = EjemplosCmp.aplicar(it.entrada)) }
+
+    /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */
+    fun ejemplo(ej: EjemploComparacionesNombrado) {
+        cambiar(_estado.value.entrada.copy(herramienta = ej.herramienta, area = ej.area))
+        ejemplo()
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("cmp")
 

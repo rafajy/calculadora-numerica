@@ -55,7 +55,7 @@ class IntegralesUiTest {
     @Test
     fun elEjemploDaLaIntegralDeLaGaussianaYMuestraTablaYGraficas() {
         abrir()
-        regla.enFormulario("ig_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ig_ejemplo")
         calcular()
         regla.onNodeWithTag("texto_valor_ig").performScrollTo().assertTextContains("0,746824132812", substring = true)
         regla.enFormulario("rz_tabla_traza").performScrollTo().assertIsDisplayed()
@@ -67,7 +67,7 @@ class IntegralesUiTest {
         abrir()
         for (m in METODOS_INTEGRACION) {
             elegir(m)
-            regla.enFormulario("ig_ejemplo").performScrollTo().performClick()
+            regla.tocarEjemplo("ig_ejemplo")
             regla.waitForIdle()
             calcular()
             regla.onNodeWithTag("tarjeta_resultado_ig").performScrollTo().assertIsDisplayed()
@@ -170,7 +170,7 @@ class IntegralesUiTest {
     @Test
     fun guardarLaIntegralEnUnaVariable() {
         abrir()
-        regla.enFormulario("ig_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ig_ejemplo")
         calcular()
         regla.guardarSalida("_ig", 0)
         regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("I1")
@@ -183,7 +183,7 @@ class IntegralesUiTest {
     fun trasCalcularElFormularioSigueVisibleNoLoTapaElGrafico() {
         assumeTrue(PUEDE_CAPTURAR)
         abrir()
-        regla.enFormulario("ig_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ig_ejemplo")
         calcular()
         regla.enFormulario("ig_funcion").performScrollTo()
         assertTrue("el campo f(x) quedó tapado", regla.onNodeWithTag("ig_funcion").coloresVisibles() > 2)
@@ -264,7 +264,7 @@ class IntegralesUiTest {
     fun laAcumuladaSeGuardaComoFuncionTabuladaYSeLlamaEnLaCalculadora() {
         abrir()
         elegir(MetodoId.INTEG_ACUMULADA)
-        regla.enFormulario("ig_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ig_ejemplo")
         calcular()
         regla.enFormulario("ig_grafica_acumulada").performScrollTo().assertIsDisplayed()
         regla.enFormulario("rz_tabla_traza").performScrollTo().assertIsDisplayed()
@@ -281,7 +281,7 @@ class IntegralesUiTest {
     fun laAcumuladaOfreceExportarSuTablaACsv() {
         abrir()
         elegir(MetodoId.INTEG_ACUMULADA)
-        regla.enFormulario("ig_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("ig_ejemplo")
         calcular()
         regla.enFormulario("ig_exportar_csv").performScrollTo().performClick()
         regla.onNodeWithTag("dialogo_exportar_csv").assertIsDisplayed()

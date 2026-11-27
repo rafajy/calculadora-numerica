@@ -84,7 +84,7 @@ fun QueNumeroContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.numero, e.cifras), claveResultado = (estado.salida as? SalidaQueNumero.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        ejemplos = EjemploQueNumero.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "qn_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploQueNumero.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "qn_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.qn_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("qn_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.foundation.layout.heightIn
 import es.rafael.calcnumerica.nativa.ui.conCifras
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
@@ -178,7 +179,7 @@ fun ResultadoCard(
                             }
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 if (guardar != null && v !is Valor.FuncionDefinida) {
-                                    TextButton(onClick = { guardando = v }, modifier = Modifier.testTag("boton_guardar${sufijo}_$k")) {
+                                    TextButton(onClick = { guardando = v }, modifier = Modifier.heightIn(min = 48.dp).testTag("boton_guardar${sufijo}_$k")) {
                                         Text((if (varias) stringResource(R.string.guardar_boton_nombre, salida.nombre) else stringResource(R.string.guardar_boton)).conIndices())
                                     }
                                 }

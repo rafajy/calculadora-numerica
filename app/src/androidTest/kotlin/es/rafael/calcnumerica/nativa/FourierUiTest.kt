@@ -38,7 +38,7 @@ class FourierUiTest {
     @Test
     fun espectroDelEjemploConSuPicoEn5YSusGraficas() {
         abrir()
-        regla.enFormulario("fo_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("fo_ejemplo")
         calcular("fo_dominante")
         regla.enFormulario("fo_dominante").performScrollTo().assertTextContains("5", substring = true)
         regla.enFormulario("fo_tabla_picos").performScrollTo().assertIsDisplayed()
@@ -50,7 +50,7 @@ class FourierUiTest {
     fun filtroPasoBajoYDatosEscritos() {
         abrir()
         regla.enFormulario("fo_op_filtro").performScrollTo().performClick()
-        regla.enFormulario("fo_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("fo_ejemplo")
         calcular("fo_energia")
         regla.enFormulario("fo_energia").performScrollTo().assertIsDisplayed()
         regla.enFormulario("fo_grafica_filtrada").performScrollTo().assertIsDisplayed()
@@ -72,7 +72,7 @@ class FourierUiTest {
         kotlinx.coroutines.runBlocking { androidx.test.core.app.ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion.cambiarNivel(es.rafael.calcnumerica.core.common.Nivel.AVANZADO) }
         abrir()
         regla.enFormulario("fo_op_iir").performScrollTo().performClick()
-        regla.enFormulario("fo_ejemplo").performScrollTo().performClick()
+        regla.tocarEjemplo("fo_ejemplo")
         calcular("fo_resumen_filtro")
         regla.enFormulario("fo_resumen_filtro").performScrollTo().assertTextContains("Estable", substring = true)
         regla.enFormulario("fo_grafica_polos_ceros").performScrollTo().assertIsDisplayed()

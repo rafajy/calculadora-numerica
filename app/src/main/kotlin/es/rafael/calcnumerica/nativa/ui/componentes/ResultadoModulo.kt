@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -217,7 +218,7 @@ fun ResultadoModulo(
 private fun EnlaceIndice(texto: Int, etiqueta: String, alTocar: suspend () -> Unit) {
     var pedir by remember { mutableIntStateOf(0) }
     LaunchedEffect(pedir) { if (pedir > 0) alTocar() }
-    TextButton(onClick = { pedir++ }, modifier = Modifier.testTag(etiqueta)) { Text(stringResource(texto), fontSize = 14.sp) }
+    TextButton(onClick = { pedir++ }, modifier = Modifier.heightIn(min = 48.dp).testTag(etiqueta)) { Text(stringResource(texto), fontSize = 14.sp) }
 }
 
 /** La cifra principal, en un recuadro del color primario: su nombre (si hay varias salidas), el valor grande y el exacto si lo hay. */
@@ -298,7 +299,7 @@ private fun BandaVeredicto(resultado: Resultado<ConSalidas>, duracionMs: Long?, 
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(estado.textoVeredicto()), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag("estado_resultado$sufijo"))
-                TextButton(onClick = { onAbrir(!abierta) }, modifier = Modifier.testTag("veredicto$sufijo")) {
+                TextButton(onClick = { onAbrir(!abierta) }, modifier = Modifier.heightIn(min = 48.dp).testTag("veredicto$sufijo")) {
                     Text(stringResource(if (abierta) R.string.res_calidad_cerrar else R.string.res_calidad_abrir), style = MaterialTheme.typography.labelLarge, color = texto)
                 }
             }
@@ -360,11 +361,11 @@ private fun BarraAcciones(resultado: Resultado<ConSalidas>, duracionMs: Long?, s
         FlowRow(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
             if (guardar != null && guardables.size == 1) {
                 val (k, s) = guardables[0]
-                TextButton(onClick = { guardando = s.valor }, modifier = Modifier.testTag("boton_guardar${sufijo}_$k")) { Text(stringResource(R.string.res_accion_guardar), fontSize = 13.sp) }
+                TextButton(onClick = { guardando = s.valor }, modifier = Modifier.heightIn(min = 48.dp).testTag("boton_guardar${sufijo}_$k")) { Text(stringResource(R.string.res_accion_guardar), fontSize = 13.sp) }
             } else if (guardar != null && guardables.size > 1) {
                 var abierto by remember { mutableStateOf(false) }
                 Box {
-                    TextButton(onClick = { abierto = true }, modifier = Modifier.testTag("boton_guardar$sufijo")) { Text(stringResource(R.string.res_accion_guardar) + " ▾", fontSize = 13.sp) }
+                    TextButton(onClick = { abierto = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("boton_guardar$sufijo")) { Text(stringResource(R.string.res_accion_guardar) + " ▾", fontSize = 13.sp) }
                     DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
                         for ((k, s) in guardables) {
                             DropdownMenuItem(

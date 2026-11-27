@@ -77,7 +77,20 @@ enum class EjemploOsc(@StringRes val nombre: Int, val entrada: EntradaOsciladore
     PULSACIONES(R.string.os_ej_pulsaciones, EntradaOsciladores(operacion = MetodoId.FIS_RESPUESTA_OSCILADORES, resortes = "1, 0.05, 1", q0 = "1, 0", v0 = "0, 0", t1 = "150", paso = "0.02")),
     RESONANCIA(R.string.os_ej_resonancia, EntradaOsciladores(operacion = MetodoId.FIS_RESPUESTA_FRECUENCIA, amortiguadores = "0.02, 0.02, 0.02", f0 = "1, 0", wDesde = "0.2", wHasta = "2.5", puntos = "1000")),
     FORZADO(R.string.os_ej_forzado, EntradaOsciladores(operacion = MetodoId.FIS_RESPUESTA_OSCILADORES, masas = "2", resortes = "8", amortiguadores = "0.4", derechaFija = false, q0 = "0", v0 = "0", fuerzas = "3*cos(1.7*t)", t1 = "30")),
+    TRES_MASAS(R.string.os_ej_tres_masas, EntradaOsciladores(masas = "1, 2, 1", resortes = "1, 1, 1, 1")),
 }
+
+/** Fase 29D: qué muestra cada ejemplo (una línea bajo los ejemplos, al elegirlo). */
+val EjemploOsc.queMuestra: Int
+    get() = when (this) {
+    EjemploOsc.DOS_MASAS -> R.string.os_qm_dos_masas
+    EjemploOsc.CADENA -> R.string.os_qm_cadena
+    EjemploOsc.PULSACIONES -> R.string.os_qm_pulsaciones
+    EjemploOsc.RESONANCIA -> R.string.os_qm_resonancia
+    EjemploOsc.FORZADO -> R.string.os_qm_forzado
+    EjemploOsc.TRES_MASAS -> R.string.os_qm_tres_masas
+    }
+
 
 /** Lo preparado en segundo plano: las escenas y lo necesario para la tabla. */
 class PresentacionOsc(val escena: PlotScene?, val escenaEnergia: PlotScene? = null)

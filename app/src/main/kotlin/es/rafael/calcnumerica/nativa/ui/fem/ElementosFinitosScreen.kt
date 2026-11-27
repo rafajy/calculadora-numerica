@@ -102,7 +102,7 @@ fun ElementosFinitosContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe(e.f, e.poligono.take(50)), claveResultado = (estado.salida as? SalidaEF.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
-        ejemplos = EjemploEF.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ef_ej_${ej.name.lowercase()}") { onEjemplo(ej) } },
+        ejemplos = EjemploEF.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ef_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.ef_ayuda), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ef_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
