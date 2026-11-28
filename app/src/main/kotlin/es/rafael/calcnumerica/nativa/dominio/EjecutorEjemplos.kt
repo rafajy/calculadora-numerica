@@ -600,6 +600,79 @@ object EjecutorEjemplos {
                 val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.bio.InterpreteNeu.planear(e, contexto)
                 plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
             }
+            "enzimas" -> es.rafael.calcnumerica.nativa.ui.bio.EntradaEnzimas().let { d ->
+                val e = d.copy(
+                    operacion = metodo, modelo = c.enum("modelo", d.modelo), datos = c("datos", d.datos).replace(";", "\n"), dosis = c("dosis", d.dosis).replace(";", "\n"),
+                    nivel = c("nivel", d.nivel),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.bio.InterpreteEnz.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "acido_base" -> es.rafael.calcnumerica.nativa.ui.quimica.EntradaAcidoBase().let { d ->
+                val e = d.copy(
+                    operacion = metodo, componentes = c("componentes", d.componentes).replace(";", "\n"), titulante = c("titulante", d.titulante),
+                    v0 = c("v0", d.v0), vFinal = c("vFinal", d.vFinal), puntos = c("puntos", d.puntos), pKw = c("pKw", d.pKw),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.quimica.InterpreteAB.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "farmacocinetica" -> es.rafael.calcnumerica.nativa.ui.bio.EntradaFarmaco().let { d ->
+                val e = d.copy(
+                    operacion = metodo, modelo = c.enum("modelo", d.modelo), via = c.enum("via", d.via), cantidad = c("cantidad", d.cantidad), duracion = c("duracion", d.duracion),
+                    nDosis = c("nDosis", d.nDosis), intervalo = c("intervalo", d.intervalo), k10 = c("k10", d.k10), v = c("v", d.v), k12 = c("k12", d.k12), k21 = c("k21", d.k21),
+                    ka = c("ka", d.ka), f = c("f", d.f), tFinal = c("tFinal", d.tFinal), datos = c("datos", d.datos).replace(";", "\n"), nivel = c("nivel", d.nivel),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.bio.InterpretePK.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "cinetica_quimica" -> es.rafael.calcnumerica.nativa.ui.quimica.EntradaCinetica().let { d ->
+                val e = d.copy(
+                    operacion = metodo, mecanismo = c("mecanismo", d.mecanismo).replace(";", "\n"), parametros = c("parametros", d.parametros), iniciales = c("iniciales", d.iniciales),
+                    tFinal = c("tFinal", d.tFinal), puntos = c("puntos", d.puntos), metodo = c.enum("integrador", d.metodo), logaritmico = c("logaritmico", d.logaritmico.toString()).toBoolean(),
+                    intermedias = c("intermedias", d.intermedias), ajustar = c("ajustar", d.ajustar), observadas = c("observadas", d.observadas),
+                    datos = c("datos", d.datos).replace(";", "\n"), realizaciones = c("realizaciones", d.realizaciones), semilla = c("semilla", d.semilla), nivel = c("nivel", d.nivel),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.quimica.InterpreteCin.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "optica" -> es.rafael.calcnumerica.nativa.ui.fisica.EntradaOptica().let { d ->
+                val e = d.copy(
+                    operacion = metodo, elementos = c("elementos", d.elementos).replace(";", "\n"), objeto = c("objeto", d.objeto), altura = c("altura", d.altura),
+                    indices = c("indices", d.indices), angulo = c("angulo", d.angulo), abertura = c.enum("abertura", d.abertura), a = c("a", d.a), d = c("d", d.d), n = c("n", d.n),
+                    lambda = c("lambda", d.lambda), maximo = c("maximo", d.maximo), tramos = c("tramos", d.tramos), z = c("z", d.z), xMin = c("xMin", d.xMin), xMax = c("xMax", d.xMax),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.fisica.InterpreteOpt.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "termodinamica" -> es.rafael.calcnumerica.nativa.ui.fisica.EntradaTermo().let { d ->
+                val e = d.copy(
+                    operacion = metodo, ecuacion = c.enum("ecuacion", d.ecuacion), a = c("a", d.a), b = c("b", d.b), temperaturas = c("temperaturas", d.temperaturas),
+                    vMin = c("vMin", d.vMin), vMax = c("vMax", d.vMax), ciclo = c.enum("ciclo", d.ciclo), gamma = c("gamma", d.gamma), n = c("n", d.n), tc = c("tc", d.tc), tf = c("tf", d.tf),
+                    v1 = c("v1", d.v1), v2 = c("v2", d.v2), t1 = c("t1", d.t1), r = c("r", d.r), t3 = c("t3", d.t3), rc = c("rc", d.rc), rp = c("rp", d.rp),
+                    pInicial = c("pInicial", d.pInicial), vInicial = c("vInicial", d.vInicial), procesos = c("procesos", d.procesos).replace(";", "\n"),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.fisica.InterpreteTm.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "reaccion_difusion" -> es.rafael.calcnumerica.nativa.ui.bio.EntradaRD().let { d ->
+                val e = d.copy(
+                    operacion = metodo, modelo = c.enum("modelo", d.modelo), parametros = c("parametros", d.parametros), du = c("du", d.du), dv = c("dv", d.dv), f = c("f", d.f), g = c("g", d.g),
+                    dosD = c("dosD", d.dosD.toString()).toBoolean(), periodico = c("periodico", d.periodico.toString()).toBoolean(), celdas = c("celdas", d.celdas), longitud = c("longitud", d.longitud),
+                    dt = c("dt", d.dt), tFinal = c("tFinal", d.tFinal), fotogramas = c("fotogramas", d.fotogramas), semilla = c("semilla", d.semilla),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.bio.InterpreteRD.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
+            "fisica_estadistica" -> es.rafael.calcnumerica.nativa.ui.fisica.EntradaMC().let { d ->
+                val e = d.copy(
+                    operacion = metodo, lado = c("lado", d.lado), temperatura = c("temperatura", d.temperatura), campo = c("campo", d.campo), barridos = c("barridos", d.barridos),
+                    dinamica = c.enum("dinamica", d.dinamica), fotogramas = c("fotogramas", d.fotogramas), semilla = c("semilla", d.semilla), tMin = c("tMin", d.tMin), tMax = c("tMax", d.tMax),
+                    nT = c("nT", d.nT), termalizacion = c("termalizacion", d.termalizacion), medida = c("medida", d.medida), dimension = c("dimension", d.dimension), pasos = c("pasos", d.pasos),
+                    caminantes = c("caminantes", d.caminantes), p = c("p", d.p), replicas = c("replicas", d.replicas), pMin = c("pMin", d.pMin), pMax = c("pMax", d.pMax), puntos = c("puntos", d.puntos),
+                )
+                val (plan, fallo) = es.rafael.calcnumerica.nativa.ui.fisica.InterpreteMC.planear(e, contexto)
+                plan?.ejecutar(ctx) ?: c.invalido("${fallo?.campo}: ${fallo?.motivo}")
+            }
             "genetica" -> es.rafael.calcnumerica.nativa.ui.bio.EntradaGenetica().let { d ->
                 val e = d.copy(
                     operacion = metodo, nAA = c("nAA", d.nAA), nAa = c("nAa", d.nAa), naa = c("naa", d.naa), p0 = c("p0", d.p0), eficacias = c("eficacias", d.eficacias),

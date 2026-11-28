@@ -210,6 +210,14 @@ object Rutas {
     const val NEURONAS = RUTA_NEURONAS
     const val SCHRODINGER_TIEMPO = RUTA_SCHRODINGER_TIEMPO
     const val TUBERIAS = RUTA_TUBERIAS
+    const val FISICA_ESTADISTICA = es.rafael.calcnumerica.nativa.dominio.RUTA_FISICA_ESTADISTICA
+    const val REACCION_DIFUSION = es.rafael.calcnumerica.nativa.dominio.RUTA_REACCION_DIFUSION
+    const val TERMODINAMICA = es.rafael.calcnumerica.nativa.dominio.RUTA_TERMODINAMICA
+    const val OPTICA = es.rafael.calcnumerica.nativa.dominio.RUTA_OPTICA
+    const val CINETICA_QUIMICA = es.rafael.calcnumerica.nativa.dominio.RUTA_CINETICA_QUIMICA
+    const val FARMACOCINETICA = es.rafael.calcnumerica.nativa.dominio.RUTA_FARMACOCINETICA
+    const val ACIDO_BASE = es.rafael.calcnumerica.nativa.dominio.RUTA_ACIDO_BASE
+    const val ENZIMAS = es.rafael.calcnumerica.nativa.dominio.RUTA_ENZIMAS
     const val CALOR_FISICO = RUTA_CALOR_FISICO
     const val CRECIMIENTO = RUTA_CRECIMIENTO
     const val ECOLOGIA = RUTA_ECOLOGIA
@@ -494,6 +502,30 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
         }
         composable(Rutas.ELECTROSTATICA) {
             ElectrostaticaScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.ENZIMAS) {
+            es.rafael.calcnumerica.nativa.ui.bio.EnzimasScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.ACIDO_BASE) {
+            es.rafael.calcnumerica.nativa.ui.quimica.AcidoBaseScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.FARMACOCINETICA) {
+            es.rafael.calcnumerica.nativa.ui.bio.FarmacoScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.CINETICA_QUIMICA) {
+            es.rafael.calcnumerica.nativa.ui.quimica.CineticaScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.OPTICA) {
+            es.rafael.calcnumerica.nativa.ui.fisica.OpticaScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.TERMODINAMICA) {
+            es.rafael.calcnumerica.nativa.ui.fisica.TermoScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.REACCION_DIFUSION) {
+            es.rafael.calcnumerica.nativa.ui.bio.ReaccionDifusionScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.FISICA_ESTADISTICA) {
+            es.rafael.calcnumerica.nativa.ui.fisica.MonteCarloScreen(onVolver = { navController.popBackStack() })
         }
         composable(Rutas.GENETICA) {
             GeneticaScreen(onVolver = { navController.popBackStack() })

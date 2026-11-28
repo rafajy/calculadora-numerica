@@ -55,6 +55,14 @@ class FormulariosTest {
         Formularios.MECANICA to es.rafael.calcnumerica.nativa.ui.fisica.EntradaMecanica(), // fase 26D
         Formularios.ELECTROSTATICA to es.rafael.calcnumerica.nativa.ui.fisica.EntradaElectrostatica(), // fase 26E
         Formularios.GENETICA to es.rafael.calcnumerica.nativa.ui.bio.EntradaGenetica(), // fase 26G
+        Formularios.FISICA_ESTADISTICA to es.rafael.calcnumerica.nativa.ui.fisica.EntradaMC(), // fase 26M
+        Formularios.REACCION_DIFUSION to es.rafael.calcnumerica.nativa.ui.bio.EntradaRD(), // fase 26I
+        Formularios.TERMODINAMICA to es.rafael.calcnumerica.nativa.ui.fisica.EntradaTermo(), // fase 26L
+        Formularios.OPTICA to es.rafael.calcnumerica.nativa.ui.fisica.EntradaOptica(), // fase 26K
+        Formularios.CINETICA_QUIMICA to es.rafael.calcnumerica.nativa.ui.quimica.EntradaCinetica(), // fase 26O
+        Formularios.FARMACOCINETICA to es.rafael.calcnumerica.nativa.ui.bio.EntradaFarmaco(), // fase 26A
+        Formularios.ACIDO_BASE to es.rafael.calcnumerica.nativa.ui.quimica.EntradaAcidoBase(), // fase 26F
+        Formularios.ENZIMAS to es.rafael.calcnumerica.nativa.ui.bio.EntradaEnzimas(), // fase 26C
         Formularios.NEURONAS to es.rafael.calcnumerica.nativa.ui.bio.EntradaNeuronas(), // fase 26H
         Formularios.SCHRODINGER_TIEMPO to es.rafael.calcnumerica.nativa.ui.fisica.EntradaSchrodingerTiempo(), // fase 26J
         Formularios.TUBERIAS to es.rafael.calcnumerica.nativa.ui.fisica.EntradaTuberias(), // fase 26N

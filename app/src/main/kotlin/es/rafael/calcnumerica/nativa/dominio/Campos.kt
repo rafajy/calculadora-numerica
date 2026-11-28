@@ -21,12 +21,12 @@ enum class Campo(@StringRes val nombre: Int, val colorClaro: Long, val colorOscu
     DINAMICOS(R.string.campo_dinamicos, 0xFF8E5629, 0xFFE1B898, listOf(Modulo.ITERACIONES, Modulo.CAOS)),
     ESTADISTICA(R.string.campo_estadistica, 0xFF8E7329, 0xFFE1CD98, listOf(Modulo.ESTADISTICA, Modulo.MULTIVARIANTE, Modulo.FINANZAS)),
     VISUALIZACION(R.string.campo_visualizacion, 0xFF8D8E29, 0xFFE0E198, listOf(Modulo.GRAFICOS, Modulo.EXPLORADOR, Modulo.GRAFICOS_AVANZADOS, Modulo.PARAMETROS, Modulo.GRAFICOS_3D)),
-    MECANICA(R.string.campo_mecanica, 0xFF708E29, 0xFFCBE198, listOf(Modulo.MECANICA, Modulo.OSCILADORES, Modulo.ORBITAL)),
-    ELECTROMAGNETISMO(R.string.campo_electromagnetismo, 0xFF538E29, 0xFFB7E198, listOf(Modulo.CIRCUITOS, Modulo.ELECTROSTATICA)),
+    MECANICA(R.string.campo_mecanica, 0xFF708E29, 0xFFCBE198, listOf(Modulo.MECANICA, Modulo.OSCILADORES, Modulo.ORBITAL, Modulo.FISICA_ESTADISTICA)),
+    ELECTROMAGNETISMO(R.string.campo_electromagnetismo, 0xFF538E29, 0xFFB7E198, listOf(Modulo.CIRCUITOS, Modulo.ELECTROSTATICA, Modulo.OPTICA)),
     CUANTICA(R.string.campo_cuantica, 0xFF378E29, 0xFFA2E198, listOf(Modulo.SCHRODINGER, Modulo.SCHRODINGER_TIEMPO)),
-    QUIMICA(R.string.campo_quimica, 0xFF298E39, 0xFF98E1A4, listOf(Modulo.ESTEQUIOMETRIA, Modulo.CALOR_FISICO, Modulo.TUBERIAS)),
+    QUIMICA(R.string.campo_quimica, 0xFF298E39, 0xFF98E1A4, listOf(Modulo.ESTEQUIOMETRIA, Modulo.CALOR_FISICO, Modulo.TUBERIAS, Modulo.ACIDO_BASE, Modulo.CINETICA_QUIMICA, Modulo.TERMODINAMICA)),
     POBLACIONES(R.string.campo_poblaciones, 0xFF298E56, 0xFF98E1B8, listOf(Modulo.CRECIMIENTO, Modulo.ECOLOGIA, Modulo.GENETICA, Modulo.EPIDEMIAS)),
-    NEUROCIENCIA(R.string.campo_neurociencia, 0xFF298E73, 0xFF98E1CD, listOf(Modulo.NEURONAS, Modulo.TEJIDO)),
+    NEUROCIENCIA(R.string.campo_neurociencia, 0xFF298E73, 0xFF98E1CD, listOf(Modulo.NEURONAS, Modulo.TEJIDO, Modulo.ENZIMAS, Modulo.FARMACOCINETICA, Modulo.REACCION_DIFUSION)),
     HERRAMIENTAS(R.string.campo_herramientas, 0xFF298D8E, 0xFF98E0E1, listOf(Modulo.PROYECTOS, Modulo.CUADERNO, Modulo.PROGRAMAS, Modulo.COMPARACIONES, Modulo.LABORATORIOS, Modulo.ESPECIALIZADOS, Modulo.DIAGNOSTICO)),
     DOCENCIA(R.string.campo_docencia, 0xFF29708E, 0xFF98CBE1, listOf(Modulo.PRACTICAS, Modulo.MODO_DOCENTE));
 

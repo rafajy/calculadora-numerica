@@ -5695,4 +5695,581 @@
     <string name="pm_ej_actual_qm">el ejemplo de siempre del método u operación que tengas elegido</string>
     <!-- Fase 29E: errores con propuesta -->
     <string name="err_aplicar">Cambiar a «%1$s»</string>
+
+    <!-- fase 26C: cinética enzimática y dosis-respuesta -->
+    <string name="mod_enzimas">Cinética enzimática</string>
+    <string name="mod_enzimas_desc">Michaelis–Menten, inhibición, Hill y curvas dosis-respuesta con EC50, ajustadas con intervalos de confianza</string>
+    <string name="metodo_bio_enzima">Velocidad enzimática</string>
+    <string name="metodo_bio_dosis_respuesta">Dosis-respuesta (4 parámetros)</string>
+    <string name="en_modelo_mm">Michaelis–Menten</string>
+    <string name="en_modelo_competitiva">Competitiva</string>
+    <string name="en_modelo_no_competitiva">No competitiva</string>
+    <string name="en_modelo_acompetitiva">Acompetitiva</string>
+    <string name="en_modelo_hill">Hill</string>
+    <string name="en_campo_datos">Datos</string>
+    <string name="en_campo_dosis">Dosis y respuestas</string>
+    <string name="en_campo_nivel">Nivel de confianza</string>
+    <string name="en_calcular">Ajustar</string>
+    <string name="en_ayuda">Ajuste directo por mínimos cuadrados no lineales, con intervalos de confianza. Las réplicas se escriben una por línea y se usan tal cual.</string>
+    <string name="en_dosis">Dosis, respuesta</string>
+    <string name="en_dosis_ayuda">Una pareja «dosis, respuesta» por línea; dosis positivas (la curva usa su logaritmo).</string>
+    <string name="en_formula">Modelo: %1$s</string>
+    <string name="en_datos">Datos</string>
+    <string name="en_datos_ayuda">Una pareja «S, v» por línea (sustrato y velocidad).</string>
+    <string name="en_datos_ayuda_inhibidor">Un trío «S, I, v» por línea (sustrato, inhibidor y velocidad); incluye medidas con I = 0.</string>
+    <string name="en_nivel" formatted="false">Nivel de los intervalos (%)</string>
+    <string tools:ignore="Typos" name="en_formula_mm">v = Vmax·S/(Km + S)</string>
+    <string tools:ignore="Typos" name="en_formula_competitiva">v = Vmax·S/(Km·(1 + I/Ki) + S)</string>
+    <string tools:ignore="Typos" name="en_formula_no_competitiva">v = Vmax·S/((Km + S)·(1 + I/Ki))</string>
+    <string tools:ignore="Typos" name="en_formula_acompetitiva">v = Vmax·S/(Km + S·(1 + I/Ki))</string>
+    <string name="en_formula_hill">v = Vmax·Sⁿ/(K0,5ⁿ + Sⁿ)</string>
+    <string name="en_res_parametro_ic">%1$s = %2$s (IC %3$s %%: %4$s … %5$s)</string>
+    <string name="en_res_parametro">%1$s = %2$s</string>
+    <string name="en_res_ajuste">R² = %1$s; suma de cuadrados %2$s con %3$d puntos</string>
+    <string tools:ignore="Typos" name="en_res_linealizadas">Lineweaver–Burk: Vmax = %1$s, Km = %2$s · Eadie–Hofstee: Vmax = %3$s, Km = %4$s</string>
+    <string name="en_res_recomendacion">Las linealizaciones deforman el error de las medidas (Lineweaver–Burk da muchísimo peso a las velocidades pequeñas): se muestran para comparar; el ajuste directo es el recomendado.</string>
+    <string name="en_minimo">Mínimo</string>
+    <string name="en_maximo">Máximo</string>
+    <string name="en_pendiente">Pendiente de Hill</string>
+    <string name="en_grafica_velocidad">Velocidad frente al sustrato</string>
+    <string name="en_grafica_reciproca">Doble recíproca (Lineweaver–Burk)</string>
+    <string name="en_grafica_dosis">Respuesta frente a la dosis</string>
+    <string name="en_inf_modelo">Modelo</string>
+    <string name="en_ej_michaelis">Michaelis–Menten</string>
+    <string name="en_ej_lineweaver">Lineweaver–Burk engaña</string>
+    <string name="en_ej_replicas">Triplicados</string>
+    <string name="en_ej_competitiva">Inhibición competitiva</string>
+    <string name="en_ej_no_competitiva">No competitiva</string>
+    <string name="en_ej_acompetitiva">Acompetitiva</string>
+    <string name="en_ej_hill">Cooperatividad (Hill)</string>
+    <string name="en_ej_ec50">EC50 de un agonista</string>
+    <string name="en_ej_ic50">IC50 de un inhibidor</string>
+    <string tools:ignore="Typos" name="en_qm_michaelis" formatted="false">siete velocidades con un 3 % de ruido: Vmax y Km con sus intervalos, y las dos linealizaciones al lado</string>
+    <string name="en_qm_lineweaver">con ruido constante, las velocidades pequeñas pesan muchísimo en la doble recíproca: Lineweaver–Burk se aparta del ajuste directo</string>
+    <string name="en_qm_replicas">tres medidas por concentración, sin promediar: más grados de libertad e intervalos más estrechos</string>
+    <string name="en_qm_competitiva">tres niveles de inhibidor: las rectas de la doble recíproca se cortan en el eje vertical (la Vmax no cambia)</string>
+    <string tools:ignore="Typos" name="en_qm_no_competitiva">el inhibidor baja la Vmax y deja el Km: las rectas se cortan en el eje horizontal</string>
+    <string tools:ignore="Typos" name="en_qm_acompetitiva">bajan la Vmax y el Km aparentes: rectas paralelas en la doble recíproca</string>
+    <string name="en_qm_hill">una curva sigmoide (n ≈ 2,7, como la hemoglobina): el exponente de Hill mide la cooperatividad</string>
+    <string name="en_qm_ec50">nueve dosis de 0,001 a 10: la EC50, la pendiente y las mesetas, en escala logarítmica</string>
+    <string name="en_qm_ic50">la respuesta baja con la dosis: pendiente negativa y la IC50</string>
+
+    <!-- fase 26F: equilibrio ácido-base y valoraciones -->
+    <string name="mod_acido_base">Ácido-base</string>
+    <string name="mod_acido_base_desc">pH de ácidos, bases, sales y tampones por el balance de carga, especiación y curvas de valoración</string>
+    <string name="metodo_quim_ph">pH y especiación</string>
+    <string name="metodo_quim_valoracion">Valoración</string>
+    <string name="ab_campo_componentes">Componentes</string>
+    <string name="ab_campo_titulante">Titulante</string>
+    <string name="ab_campo_v0">Volumen inicial</string>
+    <string name="ab_campo_v_final">Volumen final</string>
+    <string name="ab_campo_puntos">Puntos</string>
+    <string name="ab_campo_pkw">pKw</string>
+    <string name="ab_calcular">Calcular el pH</string>
+    <string name="ab_ayuda">El pH es la raíz exacta del balance de carga (sin aproximaciones), con las concentraciones en mol/L.</string>
+    <string name="ab_componentes">Disolución</string>
+    <string name="ab_analito">Analito</string>
+    <string name="ab_componentes_ayuda">Uno por línea: «ácido fuerte, C», «base fuerte, C», «ácido, C, pKa₁, pKa₂…», «base, C, pKa», «sal de ácido, C, pKa…» o «sal de base, C, pKa». Las bases y sus sales llevan el pKa de su ácido conjugado.</string>
+    <string name="ab_titulante">Titulante (un componente)</string>
+    <string name="ab_v0">V₀ (mL)</string>
+    <string name="ab_v_final">V final (mL)</string>
+    <string name="ab_puntos">Puntos</string>
+    <string name="ab_pkw">pKw</string>
+    <string name="ab_pkw_ayuda">14 a 25 °C; 13,26 a 60 °C.</string>
+    <string name="ab_res_ph">pH = %1$s</string>
+    <string name="ab_res_iones">[H⁺] = %1$s M; [OH⁻] = %2$s M; fuerza iónica %3$s M</string>
+    <string name="ab_res_especies">Especies</string>
+    <string name="ab_res_especie">%1$s: %2$s M (%3$s %%)</string>
+    <string name="ab_res_equivalencias">Equivalencias: %1$s</string>
+    <string name="ab_res_equivalencia">%1$s mL (pH %2$s)</string>
+    <string name="ab_res_sin_equivalencia">Sin saltos de pH claros en el intervalo</string>
+    <string name="ab_res_extremos">pH inicial %1$s y final %2$s</string>
+    <string name="ab_grafica_especiacion">Diagrama de especiación</string>
+    <string name="ab_grafica_curva">Curva de valoración</string>
+    <string name="ab_grafica_derivada">Derivada dpH/dV</string>
+    <string name="ab_inf_titulante">Titulante</string>
+    <string name="ab_ej_acetico">Ácido acético</string>
+    <string name="ab_ej_diluido">HCl 1e-8 M</string>
+    <string name="ab_ej_tampon">Tampón acetato</string>
+    <string name="ab_ej_fosforico">Ácido fosfórico</string>
+    <string name="ab_ej_amoniaco">Amoniaco</string>
+    <string name="ab_ej_carbonato">Carbonato sódico</string>
+    <string name="ab_ej_val_fuerte">Valorar HCl con NaOH</string>
+    <string name="ab_ej_val_acetico">Valorar el acético</string>
+    <string name="ab_ej_val_fosforico">Valorar el fosfórico</string>
+    <string name="ab_ej_val_amoniaco">Valorar el amoniaco</string>
+    <string name="ab_qm_acetico" formatted="false">0,1 M con pKa 4,74: pH 2,875, apenas un 1,3 % disociado</string>
+    <string name="ab_qm_diluido">un ácido tan diluido no da pH 8: el agua aporta más H⁺ y el pH es 6,978</string>
+    <string name="ab_qm_tampon">ácido y base conjugada a partes iguales: pH = pKa (corregido por el agua)</string>
+    <string name="ab_qm_fosforico">tres pKa: el diagrama de especiación muestra las cuatro formas y el pH 1,63</string>
+    <string name="ab_qm_amoniaco">una base débil con el pKa de su ácido conjugado (NH₄⁺): pH 11,12</string>
+    <string name="ab_qm_carbonato">la sal de un ácido diprótico: el CO₃²⁻ capta protones y el pH sube a 11,5</string>
+    <string name="ab_qm_val_fuerte">ácido y base fuertes: salto brusco con la equivalencia en 25 mL y pH 7</string>
+    <string name="ab_qm_val_acetico">ácido débil: a mitad de camino el pH es el pKa y la equivalencia es básica (pH 8,73)</string>
+    <string name="ab_qm_val_fosforico">dos saltos (en 10 y 20 mL); el tercer protón, con pKa 12,35, no da salto visible</string>
+    <string name="ab_qm_val_amoniaco">una base débil valorada con HCl: la equivalencia es ácida</string>
+
+    <!-- fase 26A: farmacocinética -->
+    <string name="mod_farmacocinetica">Farmacocinética</string>
+    <string name="mod_farmacocinetica_desc">Uno y dos compartimentos, bolo, infusión y vía oral con dosis repetidas: Cmax, AUC, semivida, estado estacionario y ajuste a datos</string>
+    <string name="metodo_bio_farmaco_simulacion">Simulación de una pauta</string>
+    <string name="metodo_bio_farmaco_ajuste">Ajuste a concentraciones</string>
+    <string name="pk_via_bolo">Bolo IV</string>
+    <string name="pk_via_infusion">Infusión</string>
+    <string name="pk_via_oral">Oral</string>
+    <string name="pk_modelo_uno">Un compartimento</string>
+    <string name="pk_modelo_dos">Dos compartimentos</string>
+    <string name="pk_campo_cantidad">Dosis</string>
+    <string name="pk_campo_duracion">Duración de la infusión</string>
+    <string name="pk_campo_n_dosis">Número de dosis</string>
+    <string name="pk_campo_intervalo">Intervalo</string>
+    <string name="pk_campo_k10">k₁₀</string>
+    <string name="pk_campo_v">V</string>
+    <string name="pk_campo_k12">k₁₂</string>
+    <string name="pk_campo_k21">k₂₁</string>
+    <string name="pk_campo_ka">ka</string>
+    <string name="pk_campo_f">F</string>
+    <string name="pk_campo_t_final">Tiempo final</string>
+    <string name="pk_campo_datos">Datos</string>
+    <string name="pk_campo_nivel">Nivel de confianza</string>
+    <string name="pk_calcular">Calcular</string>
+    <string name="pk_aviso">No es una herramienta clínica: es un modelo teórico para aprender; no lo uses para decidir dosis.</string>
+    <string name="pk_cantidad">Dosis (mg)</string>
+    <string name="pk_duracion">Duración (h)</string>
+    <string name="pk_f">F (biodisponibilidad)</string>
+    <string name="pk_datos">Concentraciones</string>
+    <string name="pk_datos_ayuda">Una pareja «t, C» por línea, tras una sola dosis a t = 0.</string>
+    <string name="pk_nivel" formatted="false">Nivel de los intervalos (%)</string>
+    <string name="pk_n_dosis">Dosis</string>
+    <string name="pk_intervalo">τ (h)</string>
+    <string name="pk_t_final">t final (h)</string>
+    <string name="pk_k10">k (1/h)</string>
+    <string name="pk_v">V (L)</string>
+    <string name="pk_ka">ka (1/h)</string>
+    <string name="pk_k12">k₁₂ (1/h)</string>
+    <string name="pk_k21">k₂₁ (1/h)</string>
+    <string name="pk_res_cmax">Cmax = %1$s mg/L a t = %2$s h</string>
+    <string name="pk_res_auc">t½ = %1$s h; AUC 0–t = %2$s; AUC 0–∞ (toda la pauta) = %3$s mg·h/L</string>
+    <string name="pk_res_estacionario">Estado estacionario: Cmax %1$s, Cmin %2$s, Cmedia %3$s mg/L; acumulación ×%4$s</string>
+    <string name="pk_res_derivados">t½ = %1$s h; aclaramiento CL = %2$s L/h; R² = %3$s</string>
+    <string name="pk_grafica_curva">Concentración frente al tiempo</string>
+    <string name="pk_grafica_curva_log">Escala semilogarítmica</string>
+    <string name="pk_grafica_ajuste">Datos y ajuste</string>
+    <string name="pk_grafica_ajuste_log">Datos y ajuste (semilogarítmica)</string>
+    <string name="pk_inf_modelo">Modelo y vía</string>
+    <string name="pk_inf_pauta">Pauta</string>
+    <string name="pk_inf_parametros">Parámetros</string>
+    <string name="pk_inf_aviso">Aviso</string>
+    <string name="pk_ej_bolo">Bolo intravenoso</string>
+    <string name="pk_ej_oral">Dosis oral (Bateman)</string>
+    <string name="pk_ej_repetidas">Dosis cada 8 h</string>
+    <string name="pk_ej_infusion">Infusiones de 2 h</string>
+    <string name="pk_ej_dos">Dos compartimentos</string>
+    <string name="pk_ej_flip_flop">Absorción lenta («flip-flop»)</string>
+    <string name="pk_ej_ajuste_oral">Ajustar ka, k y V</string>
+    <string name="pk_ej_ajuste_dos">Ajustar dos compartimentos</string>
+    <string name="pk_qm_bolo">C = (D/V)·e^(−kt): una recta en la escala semilogarítmica y t½ = ln 2/k</string>
+    <string name="pk_qm_oral">la curva de Bateman: sube mientras se absorbe y baja al eliminarse, con Tmax = ln(ka/k)/(ka − k)</string>
+    <string name="pk_qm_repetidas">diez dosis: los picos crecen hasta el estado estacionario (líneas rojas) con la acumulación 1/(1 − e^(−kτ))</string>
+    <string name="pk_qm_infusion">cuatro infusiones: la concentración sube mientras dura cada una y baja después</string>
+    <string name="pk_qm_dos">una fase rápida de distribución y otra lenta de eliminación: dos rectas en la escala semilogarítmica</string>
+    <string name="pk_qm_flip_flop">con ka &lt; k, la fase terminal la marca la absorción: la semivida aparente es la de ka</string>
+    <string name="pk_qm_ajuste_oral" formatted="false">doce concentraciones con un 5 % de ruido: ka, k y V con sus intervalos</string>
+    <string name="pk_qm_ajuste_dos">un bolo con caída biexponencial: k₁₀, k₁₂, k₂₁ y V₁</string>
+
+    <!-- fase 26O: cinética química -->
+    <string name="mod_cinetica_quimica">Cinética química</string>
+    <string name="mod_cinetica_quimica_desc">Mecanismos de reacción con implícitos y jacobiano exacto, estado estacionario, ajuste de constantes y pocas moléculas</string>
+    <string name="metodo_reac_cinetica">Integrar el mecanismo</string>
+    <string name="metodo_reac_ajuste_k">Ajustar constantes</string>
+    <string name="metodo_reac_cinetica_estocastica">Pocas moléculas (Gillespie)</string>
+    <string name="cq_campo_mecanismo">Mecanismo</string>
+    <string name="cq_campo_parametros">Parámetros</string>
+    <string name="cq_campo_iniciales">Concentraciones iniciales</string>
+    <string name="cq_campo_t_final">Tiempo final</string>
+    <string name="cq_campo_puntos">Puntos</string>
+    <string name="cq_campo_intermedias">Intermedias</string>
+    <string name="cq_campo_ajustar">Constantes que ajustar</string>
+    <string name="cq_campo_observadas">Especies medidas</string>
+    <string name="cq_campo_datos">Datos</string>
+    <string name="cq_campo_realizaciones">Realizaciones</string>
+    <string name="cq_campo_semilla">Semilla</string>
+    <string name="cq_campo_nivel">Nivel de confianza</string>
+    <string name="cq_calcular">Calcular</string>
+    <string name="cq_mecanismo">Mecanismo</string>
+    <string name="cq_mecanismo_ayuda">Una reacción por línea: «reactivos -> productos : velocidad» (con un nombre o número solo, acción de masas: k·Π[Xᵢ]^νᵢ). «0» es una fuente o un sumidero.</string>
+    <string name="cq_parametros">Parámetros (k1 = 1.3, …)</string>
+    <string name="cq_iniciales">Iniciales (A = 1, …)</string>
+    <string name="cq_iniciales_ayuda">Las especies que no se nombran empiezan en 0.</string>
+    <string name="cq_iniciales_moleculas">En número de moléculas (enteros); las que no se nombran, 0.</string>
+    <string name="cq_ajustar">Ajustar</string>
+    <string name="cq_observadas">Medidas</string>
+    <string name="cq_datos">Datos</string>
+    <string name="cq_datos_ayuda">Una fila por instante: «t, concentración de cada especie medida» en el orden de «Medidas».</string>
+    <string name="cq_nivel" formatted="false">Nivel (%)</string>
+    <string name="cq_t_final">t final</string>
+    <string name="cq_puntos">Puntos</string>
+    <string name="cq_realizaciones">Realizaciones</string>
+    <string name="cq_semilla">Semilla</string>
+    <string name="cq_logaritmico">Tiempo en escala logarítmica</string>
+    <string name="cq_intermedias">Estado estacionario de</string>
+    <string name="cq_intermedias_ayuda">Especies intermedias (E, C…): se resuelven con dX/dt = 0 en cada instante y se compara con el mecanismo completo.</string>
+    <string name="cq_res_final">En t = %1$s: %2$s</string>
+    <string name="cq_res_conservadas">%1$d cantidades conservadas; deriva relativa máxima %2$s</string>
+    <string name="cq_res_pasos">%1$d pasos aceptados y %2$d rechazados</string>
+    <string name="cq_res_estacionario">Estado estacionario de %1$s: diferencia máxima con el mecanismo completo %2$s (relativa)</string>
+    <string name="cq_res_r2">R² = %1$s; suma de cuadrados %2$s</string>
+    <string name="cq_res_estocastica">Media de %1$d realizaciones al final (determinista entre paréntesis): %2$s</string>
+    <string name="cq_grafica_concentraciones">Concentraciones</string>
+    <string name="cq_grafica_logaritmica">Concentraciones (escala logarítmica)</string>
+    <string name="cq_grafica_estacionario">Completo y estado estacionario</string>
+    <string name="cq_grafica_ajuste">Datos y ajuste</string>
+    <string name="cq_grafica_estocastica" formatted="false">Media, bandas del 5–95 % y determinista</string>
+    <string name="cq_grafica_trayectorias">Trayectorias de la primera especie</string>
+    <string name="cq_inf_integrador">Integrador</string>
+    <string name="cq_ej_consecutivas">A → B → C</string>
+    <string name="cq_ej_primer_orden">Primer orden</string>
+    <string name="cq_ej_equilibrio">Equilibrio A ⇄ B</string>
+    <string name="cq_ej_robertson">Robertson (rígido)</string>
+    <string name="cq_ej_michaelis">Michaelis–Menten</string>
+    <string name="cq_ej_bruselador">Bruselador</string>
+    <string name="cq_ej_ajuste">Ajustar k₁ y k₂</string>
+    <string name="cq_ej_pocas">Pocas moléculas</string>
+    <string name="cq_qm_consecutivas">el intermedio B sube y baja; su máximo llega en t = ln(k₁/k₂)/(k₁ − k₂)</string>
+    <string name="cq_qm_primer_orden">[A] = [A]₀·e^(−kt), con la masa A + B conservada</string>
+    <string name="cq_qm_equilibrio">la reacción directa y la inversa llegan a [B]/[A] = kf/kr = 4</string>
+    <string name="cq_qm_robertson">constantes de 0,04 a 3·10⁷: muy rígido; BDF2 con el jacobiano exacto llega a 4·10¹⁰ con la masa conservada</string>
+    <string name="cq_qm_michaelis">con E₀ ≪ S₀, el estado estacionario de E y C reproduce el mecanismo completo</string>
+    <string name="cq_qm_bruselador">un oscilador químico: con b > 1 + a² las concentraciones oscilan en un ciclo límite</string>
+    <string name="cq_qm_ajuste">nueve medidas de B y C con ruido: k₁ y k₂ con sus intervalos</string>
+    <string name="cq_qm_pocas">50 moléculas: 200 realizaciones de Gillespie con sus bandas frente a la curva determinista</string>
+
+    <!-- fase 26K: óptica -->
+    <string name="mod_optica">Óptica</string>
+    <string name="mod_optica_desc">Lentes y espejos por matrices ABCD con su diagrama de rayos, ley de Snell y reflexión total, difracción de Fraunhofer y de Fresnel</string>
+    <string name="metodo_fis_optica_paraxial">Sistema paraxial (ABCD)</string>
+    <string name="metodo_fis_optica_snell">Refracción (Snell)</string>
+    <string name="metodo_fis_fraunhofer">Difracción de Fraunhofer</string>
+    <string name="metodo_fis_fresnel_borde">Fresnel: borde recto</string>
+    <string name="op_abertura_rendija">Rendija</string>
+    <string name="op_abertura_doble">Doble rendija</string>
+    <string name="op_abertura_red">Red</string>
+    <string name="op_abertura_escrita">Abertura escrita (FFT)</string>
+    <string name="op_campo_elementos">Elementos</string>
+    <string name="op_campo_objeto">Distancia del objeto</string>
+    <string name="op_campo_altura">Altura del objeto</string>
+    <string name="op_campo_indices">Índices</string>
+    <string name="op_campo_angulo">Ángulo de incidencia</string>
+    <string name="op_campo_a">Anchura de rendija</string>
+    <string name="op_campo_d">Separación</string>
+    <string name="op_campo_n">Número de rendijas</string>
+    <string name="op_campo_lambda">Longitud de onda</string>
+    <string name="op_campo_maximo">Ángulo máximo</string>
+    <string name="op_campo_tramos">Tramos abiertos</string>
+    <string name="op_campo_z">Distancia a la pantalla</string>
+    <string name="op_campo_x_min">x mínimo</string>
+    <string name="op_campo_x_max">x máximo</string>
+    <string name="op_calcular">Calcular</string>
+    <string name="op_elementos">Elementos, en orden</string>
+    <string name="op_elementos_ayuda">Uno por línea: «lente f», «espacio d [n]», «lente gruesa R₁ R₂ e n», «dioptrio R n₁ n₂» o «espejo R» (R &gt; 0: cóncavo; desplegado).</string>
+    <string name="op_objeto">s (objeto)</string>
+    <string name="op_altura">h (altura)</string>
+    <string name="op_indices">Índices n₁, n₂, …</string>
+    <string name="op_angulo">θ₁ (°)</string>
+    <string name="op_lambda">λ</string>
+    <string name="op_maximo">θ máximo (°)</string>
+    <string name="op_tramos">Tramos «x₁ x₂»</string>
+    <string name="op_tramos_ayuda">Los tramos abiertos de la abertura, separados por «;» (en las unidades de λ).</string>
+    <string name="op_a">a</string>
+    <string name="op_d">d</string>
+    <string name="op_n">N</string>
+    <string name="op_z">z</string>
+    <string name="op_x_min">x mín</string>
+    <string name="op_x_max">x máx</string>
+    <string name="op_real">real</string>
+    <string name="op_virtual">virtual</string>
+    <string name="op_invertida">invertida</string>
+    <string name="op_derecha">derecha</string>
+    <string name="op_res_imagen">Imagen a s′ = %1$s (%2$s), aumento m = %3$s (%4$s)</string>
+    <string name="op_res_infinito">El objeto está en el foco: la imagen se forma en el infinito</string>
+    <string name="op_res_focal">Focal f = %1$s; foco posterior a %2$s del último elemento; planos principales a %3$s del primero y %4$s del último</string>
+    <string name="op_res_afocal">Sistema afocal (sin focal): aumento angular %1$s</string>
+    <string name="op_res_matriz">ABCD = [[%1$s, %2$s], [%3$s, %4$s]]</string>
+    <string name="op_res_angulos">Ángulos: %1$s</string>
+    <string name="op_res_total">Reflexión total en la interfaz %1$d</string>
+    <string name="op_res_criticos">Ángulos críticos por interfaz: %1$s</string>
+    <string name="op_res_fresnel">Reflectancia en la primera interfaz: Rs = %1$s, Rp = %2$s; ángulo de Brewster %3$s°</string>
+    <string name="op_res_minimos">Mínimos de la rendija (a·sin θ = mλ): %1$s°</string>
+    <string name="op_res_ordenes">Órdenes (d·sin θ = mλ): %1$s°</string>
+    <string name="op_res_fft">Por FFT de la transmisión de la abertura, con la energía comprobada (Parseval).</string>
+    <string name="op_res_borde">Primer máximo en x = %1$s con I/I₀ = %2$s; en el borde de la sombra, I/I₀ = %3$s</string>
+    <string name="op_grafica_rayos">Diagrama de rayos</string>
+    <string name="op_grafica_snell">Rayo a través de los medios</string>
+    <string name="op_grafica_fraunhofer">Intensidad frente al ángulo</string>
+    <string name="op_grafica_borde">Intensidad en la pantalla</string>
+    <string name="op_inf_abertura">Abertura</string>
+    <string name="op_ej_lente">Lente convergente</string>
+    <string name="op_ej_lupa">Lupa (imagen virtual)</string>
+    <string name="op_ej_doblete">Lentes pegadas</string>
+    <string name="op_ej_gruesa">Lente gruesa</string>
+    <string name="op_ej_telescopio">Telescopio de Kepler</string>
+    <string name="op_ej_reflexion_total">Reflexión total</string>
+    <string name="op_ej_capas">Aire, vidrio y agua</string>
+    <string name="op_ej_rendija">Rendija</string>
+    <string name="op_ej_red">Red de 6 rendijas</string>
+    <string name="op_ej_doble_fft">Doble rendija por FFT</string>
+    <string name="op_ej_borde">Borde recto (Fresnel)</string>
+    <string name="op_qm_lente">f = 10 y objeto a 30: imagen real a 15, invertida y la mitad de grande (1/s + 1/s′ = 1/f)</string>
+    <string name="op_qm_lupa">objeto dentro de la focal: la imagen es virtual, derecha y el doble de grande</string>
+    <string name="op_qm_doblete">f₁ = 20 y f₂ = −30 juntas: las potencias se suman, f = 60</string>
+    <string name="op_qm_gruesa">la fórmula del constructor de lentes con el espesor y los dos planos principales</string>
+    <string name="op_qm_telescopio">dos lentes separadas f₁ + f₂: sistema afocal con aumento angular −5</string>
+    <string name="op_qm_reflexion_total">vidrio a aire a 45°: más allá del ángulo crítico (41,81°) la luz no sale</string>
+    <string name="op_qm_capas">la invariante n·sin θ se conserva en cada capa</string>
+    <string name="op_qm_rendija">a = 5 y λ = 0,5: mínimos en sin θ = 0,1·m, y el máximo central el doble de ancho que los demás</string>
+    <string name="op_qm_red">seis rendijas: órdenes estrechos en d·sin θ = mλ modulados por la rendija</string>
+    <string name="op_qm_doble_fft">la transformada de Fourier de la abertura escrita da las franjas cos² dentro del sinc²</string>
+    <string name="op_qm_borde">en el borde de la sombra llega un cuarto de la intensidad, y fuera hay franjas con un máximo de 1,37</string>
+
+    <!-- fase 26L: termodinámica -->
+    <string name="mod_termodinamica">Termodinámica</string>
+    <string name="mod_termodinamica_desc">Gases ideales y reales (Van der Waals, Redlich–Kwong) con la regla de Maxwell, y los ciclos de Carnot, Otto, Diesel y Brayton</string>
+    <string name="metodo_fis_termo_gas">Isotermas y gases reales</string>
+    <string name="metodo_fis_termo_ciclo">Ciclos termodinámicos</string>
+    <string name="tm_ec_ideal">Gas ideal</string>
+    <string name="tm_ec_vdw">Van der Waals</string>
+    <string name="tm_ec_rk">Redlich–Kwong</string>
+    <string name="tm_ciclo_carnot">Carnot</string>
+    <string name="tm_ciclo_otto">Otto</string>
+    <string name="tm_ciclo_diesel">Diesel</string>
+    <string name="tm_ciclo_brayton">Brayton</string>
+    <string name="tm_ciclo_escrito">Escrito</string>
+    <string name="tm_pr_isotermo">isotermo</string>
+    <string name="tm_pr_adiabatico">adiabático</string>
+    <string name="tm_pr_isobaro">isobaro</string>
+    <string name="tm_pr_isocoro">isócoro</string>
+    <string name="tm_campo_a">a</string>
+    <string name="tm_campo_b">b</string>
+    <string name="tm_campo_temperaturas">Temperaturas</string>
+    <string name="tm_campo_v_min">Volumen mínimo</string>
+    <string name="tm_campo_v_max">Volumen máximo</string>
+    <string name="tm_campo_gamma">γ</string>
+    <string name="tm_campo_n">Moles</string>
+    <string name="tm_campo_tc">Temperatura caliente</string>
+    <string name="tm_campo_tf">Temperatura fría</string>
+    <string name="tm_campo_v1">V₁</string>
+    <string name="tm_campo_v2">V₂</string>
+    <string name="tm_campo_t1">T₁</string>
+    <string name="tm_campo_r">Razón de compresión</string>
+    <string name="tm_campo_t3">T₃</string>
+    <string name="tm_campo_rc">Razón de corte</string>
+    <string name="tm_campo_rp">Razón de presiones</string>
+    <string name="tm_campo_p_inicial">Presión inicial</string>
+    <string name="tm_campo_v_inicial">Volumen inicial</string>
+    <string name="tm_campo_procesos">Procesos</string>
+    <string name="tm_calcular">Calcular</string>
+    <string name="tm_unidades">Unidades: bar, L (L/mol en las isotermas), K y mol; R = 0,08314462618 L·bar/(mol·K). Trabajos y calores en J (1 L·bar = 100 J).</string>
+    <string name="tm_a">a (L²·bar/mol²)</string>
+    <string name="tm_b">b (L/mol)</string>
+    <string name="tm_temperaturas">T (K), separadas por comas</string>
+    <string name="tm_v_min">V mín (L/mol)</string>
+    <string name="tm_v_max">V máx (L/mol)</string>
+    <string name="tm_gamma">γ = Cp/Cv</string>
+    <string name="tm_n">n (mol)</string>
+    <string name="tm_tc">T caliente (K)</string>
+    <string name="tm_tf">T fría (K)</string>
+    <string name="tm_v1">V₁ (L)</string>
+    <string name="tm_v2">V₂ (L)</string>
+    <string name="tm_t1">T₁ (K)</string>
+    <string name="tm_r">r = V₁/V₂</string>
+    <string name="tm_t3">T₃ (K)</string>
+    <string name="tm_rc">r corte</string>
+    <string name="tm_rp">P₂/P₁</string>
+    <string name="tm_p_inicial">P inicial (bar)</string>
+    <string name="tm_v_inicial">V inicial (L)</string>
+    <string name="tm_procesos">Procesos, en orden</string>
+    <string name="tm_procesos_ayuda">Uno por línea: «isotermo V = 2», «adiabatico T = 300», «isobaro V = 1», «isocoro P = 2» o «… inicio» para volver al estado inicial.</string>
+    <string name="tm_res_critico">Punto crítico: T_c = %1$s K, P_c = %2$s bar, V_c = %3$s L/mol</string>
+    <string name="tm_res_saturacion">%1$s K: presión de vapor %2$s bar (Maxwell); líquido %3$s y vapor %4$s L/mol</string>
+    <string name="tm_res_sin_saturacion">%1$s K: por encima de la temperatura crítica, una sola fase</string>
+    <string name="tm_res_rendimiento">Rendimiento η = %1$s %%; trabajo neto %2$s J con %3$s J de calor absorbido</string>
+    <string name="tm_res_sin_rendimiento">Trabajo neto %1$s J (sin rendimiento: no es un motor o no se cierra)</string>
+    <string name="tm_res_proceso">%1$d → %2$d %3$s: W = %4$s J, Q = %5$s J</string>
+    <string name="tm_res_estado">Estado %1$d: P = %2$s bar, V = %3$s L, T = %4$s K</string>
+    <string name="tm_grafica_isotermas">Isotermas P–V</string>
+    <string name="tm_grafica_ciclo">Diagrama P–V del ciclo</string>
+    <string name="tm_inf_gas">Gas</string>
+    <string name="tm_inf_ciclo">Ciclo</string>
+    <string name="tm_ej_co2_vdw">CO₂ (Van der Waals)</string>
+    <string name="tm_ej_co2_rk">CO₂ (Redlich–Kwong)</string>
+    <string name="tm_ej_ideal">Gas ideal</string>
+    <string name="tm_ej_carnot">Carnot</string>
+    <string name="tm_ej_otto">Otto (gasolina)</string>
+    <string name="tm_ej_diesel">Diesel</string>
+    <string name="tm_ej_brayton">Brayton (turbina)</string>
+    <string name="tm_ej_escrito">Un rectángulo P–V</string>
+    <string name="tm_qm_co2_vdw">por debajo de T_c la isoterma tiene un bucle; la regla de Maxwell lo sustituye por la recta de la presión de vapor</string>
+    <string tools:ignore="TypographyFractions" name="tm_qm_co2_rk">la misma sustancia con Redlich–Kwong: otra presión de vapor y Z_c = 1/3 en lugar de 3/8</string>
+    <string name="tm_qm_ideal">hipérbolas P = RT/V, sin punto crítico ni cambio de fase</string>
+    <string name="tm_qm_carnot" formatted="false">entre 600 y 300 K el rendimiento es 1 − T_f/T_c = 50 %, el máximo posible</string>
+    <string name="tm_qm_otto" formatted="false">compresión 8 con γ = 1,4: η = 1 − r^(1−γ) = 56,5 %</string>
+    <string name="tm_qm_diesel">compresión 18 y corte 2: más compresión que el Otto, rendimiento parecido</string>
+    <string name="tm_qm_brayton" formatted="false">razón de presiones 10: η = 1 − rp^((1−γ)/γ) = 48,2 %</string>
+    <string name="tm_qm_escrito">dos isobaros y dos isócoros: el trabajo neto es el área del rectángulo, ΔP·ΔV = 200 J</string>
+
+    <!-- fase 26I: reacción-difusión -->
+    <string name="mod_reaccion_difusion">Reacción-difusión</string>
+    <string name="mod_reaccion_difusion_desc">Frentes de Fisher–KPP y patrones de Turing (Gray–Scott, Schnakenberg o escritos) en 1D y 2D animados, con la relación de dispersión</string>
+    <string name="metodo_bio_reaccion_difusion">Simular el patrón</string>
+    <string name="metodo_bio_turing">Análisis de Turing</string>
+    <string name="rd_modelo_fisher">Fisher–KPP</string>
+    <string name="rd_modelo_gray_scott">Gray–Scott</string>
+    <string name="rd_modelo_schnakenberg">Schnakenberg</string>
+    <string name="rd_modelo_escrito">Escrito</string>
+    <string name="rd_formula_fisher">uₜ = D·∇²u + r·u(1 − u)</string>
+    <string name="rd_formula_gray_scott">uₜ = Du·∇²u − uv² + F(1 − u);  vₜ = Dv·∇²v + uv² − (F + k)v</string>
+    <string name="rd_formula_schnakenberg">uₜ = Du·∇²u + γ(a − u + u²v);  vₜ = Dv·∇²v + γ(b − u²v)</string>
+    <string name="rd_formula_escrito">uₜ = Du·∇²u + f(u, v);  vₜ = Dv·∇²v + g(u, v)  (u0 y v0: punto de partida del estado estacionario)</string>
+    <string name="rd_campo_parametros">Parámetros</string>
+    <string name="rd_campo_du">Du</string>
+    <string name="rd_campo_dv">Dv</string>
+    <string name="rd_campo_f">f(u, v)</string>
+    <string name="rd_campo_g">g(u, v)</string>
+    <string name="rd_campo_celdas">Celdas</string>
+    <string name="rd_campo_longitud">Longitud</string>
+    <string name="rd_campo_dt">Δt</string>
+    <string name="rd_campo_t_final">Tiempo final</string>
+    <string name="rd_campo_fotogramas">Fotogramas</string>
+    <string name="rd_campo_semilla">Semilla</string>
+    <string name="rd_calcular">Calcular</string>
+    <string name="rd_parametros">Parámetros (r = 1, …)</string>
+    <string name="rd_f">f(u, v)</string>
+    <string name="rd_g">g(u, v)</string>
+    <string name="rd_du">Du (difusión de u)</string>
+    <string name="rd_dv">Dv (difusión de v)</string>
+    <string name="rd_1d">1D</string>
+    <string name="rd_2d">2D (cuadrado)</string>
+    <string name="rd_periodico">Periódico (si no, flujo nulo)</string>
+    <string name="rd_celdas">Celdas (por lado)</string>
+    <string name="rd_longitud">Longitud L</string>
+    <string name="rd_dt">Δt</string>
+    <string name="rd_t_final">t final</string>
+    <string name="rd_fotogramas">Fotogramas</string>
+    <string name="rd_semilla">Semilla</string>
+    <string name="rd_instante">t = %1$s (u entre %2$s y %3$s)</string>
+    <string name="rd_res_velocidad">Velocidad del frente %1$s (teórica 2√(rD) = %2$s)</string>
+    <string name="rd_res_onda">Longitud de onda dominante del patrón (FFT): %1$s</string>
+    <string name="rd_res_pasos">%1$d pasos de Strang; variación de la masa por la difusión %2$s</string>
+    <string name="rd_res_estacionario">Estado estacionario homogéneo: u* = %1$s, v* = %2$s</string>
+    <string name="rd_res_banda">Banda de Turing: k de %1$s a %2$s; crece más deprisa k = %3$s (longitud de onda %4$s)</string>
+    <string name="rd_res_sin_banda">Sin inestabilidad de Turing: ningún k crece (hace falta que el inhibidor difunda bastante más deprisa)</string>
+    <string name="rd_grafica_patron">Evolución</string>
+    <string name="rd_grafica_frente">Posición del frente</string>
+    <string name="rd_grafica_dispersion">Relación de dispersión Re λ(k)</string>
+    <string name="rd_inf_modelo">Modelo</string>
+    <string name="rd_inf_dominio">Dominio</string>
+    <string name="rd_ej_fisher">Frente de Fisher</string>
+    <string name="rd_ej_fisher_2d">Fisher en 2D</string>
+    <string name="rd_ej_manchas">Gray–Scott: manchas</string>
+    <string name="rd_ej_laberinto">Gray–Scott: laberinto</string>
+    <string name="rd_ej_rayas">Rayas de Turing</string>
+    <string name="rd_ej_turing_2d">Turing en 2D</string>
+    <string name="rd_ej_dispersion">Banda de Turing</string>
+    <string name="rd_ej_bruselador">Bruselador escrito</string>
+    <string name="rd_qm_fisher">una población invade el espacio a velocidad constante, que tiende a 2√(rD)</string>
+    <string name="rd_qm_fisher_2d">la misma invasión desde un disco: un anillo que crece</string>
+    <string name="rd_qm_manchas">de un cuadrado perturbado salen manchas que se dividen y llenan el dominio</string>
+    <string name="rd_qm_laberinto">otros F y k: rayas que se doblan y forman un laberinto</string>
+    <string name="rd_qm_rayas">con el inhibidor 20 veces más rápido, el estado homogéneo se rompe en rayas de longitud de onda fija</string>
+    <string name="rd_qm_turing_2d">el mismo mecanismo en 2D: manchas regulares (las pintas de un animal)</string>
+    <string name="rd_qm_dispersion">Re λ(k) &gt; 0 solo en una banda de k: la longitud de onda que crece más deprisa</string>
+    <string name="rd_qm_bruselador">f y g escritas: el bruselador con difusión forma un patrón periódico</string>
+
+    <!-- fase 26M: física estadística por Monte Carlo -->
+    <string name="mod_fisica_estadistica">Física estadística</string>
+    <string name="mod_fisica_estadistica_desc">Modelo de Ising con Metropolis y Wolff (animación, M, C y χ frente a T), caminatas aleatorias y percolación con su umbral</string>
+    <string name="metodo_fis_ising">Ising a una temperatura</string>
+    <string name="metodo_fis_ising_barrido">Ising: barrido en T</string>
+    <string name="metodo_fis_caminata">Caminatas aleatorias</string>
+    <string name="metodo_fis_percolacion">Percolación de sitios</string>
+    <string name="mc_metropolis">Metropolis</string>
+    <string name="mc_wolff">Wolff (racimos)</string>
+    <string name="mc_campo_lado">Lado</string>
+    <string name="mc_campo_temperatura">Temperatura</string>
+    <string name="mc_campo_campo">Campo</string>
+    <string name="mc_campo_barridos">Barridos</string>
+    <string name="mc_campo_fotogramas">Fotogramas</string>
+    <string name="mc_campo_semilla">Semilla</string>
+    <string name="mc_campo_t_min">T mínima</string>
+    <string name="mc_campo_t_max">T máxima</string>
+    <string name="mc_campo_n_t">Temperaturas</string>
+    <string name="mc_campo_termalizacion">Termalización</string>
+    <string name="mc_campo_medida">Medida</string>
+    <string name="mc_campo_dimension">Dimensión</string>
+    <string name="mc_campo_pasos">Pasos</string>
+    <string name="mc_campo_caminantes">Caminantes</string>
+    <string name="mc_campo_p">Probabilidad de ocupación</string>
+    <string name="mc_campo_replicas">Réplicas</string>
+    <string name="mc_campo_p_min">p mínima</string>
+    <string name="mc_campo_p_max">p máxima</string>
+    <string name="mc_campo_puntos">Puntos</string>
+    <string name="mc_calcular">Simular</string>
+    <string name="mc_lado">L (lado)</string>
+    <string name="mc_temperatura">T</string>
+    <string name="mc_campo">h (campo)</string>
+    <string name="mc_barridos">Barridos</string>
+    <string name="mc_fotogramas">Fotogramas</string>
+    <string name="mc_t_min">T mín</string>
+    <string name="mc_t_max">T máx</string>
+    <string name="mc_n_t">Nº de T</string>
+    <string name="mc_termalizacion">Termalizar</string>
+    <string name="mc_medida">Medir</string>
+    <string name="mc_dimension">d</string>
+    <string name="mc_pasos">Pasos</string>
+    <string name="mc_caminantes">Caminantes</string>
+    <string name="mc_p">p</string>
+    <string name="mc_replicas">Réplicas</string>
+    <string name="mc_p_min">p mín</string>
+    <string name="mc_p_max">p máx</string>
+    <string name="mc_puntos">Puntos</string>
+    <string name="mc_si">sí</string>
+    <string name="mc_no">no</string>
+    <string name="mc_instante">Barrido %1$d: m = %2$s, e = %3$s</string>
+    <string name="mc_res_ising">Al final: m = %1$s y e = %2$s por espín tras %3$d barridos</string>
+    <string name="mc_res_onsager">Onsager–Yang en la red infinita: M = %1$s</string>
+    <string name="mc_res_sobre_tc">Por encima de T_c = %1$s: en la red infinita, M = 0</string>
+    <string name="mc_res_pico">El calor específico es máximo en T = %1$s (T_c = %2$s en la red infinita; con L = %3$d, algo por encima)</string>
+    <string name="mc_res_maximos">C máximo %1$s ± %2$s; χ máxima %3$s</string>
+    <string name="mc_res_caminata">⟨r²⟩ tras %1$d pasos = %2$s (IC 95 %%: %3$s … %4$s); la teoría da n</string>
+    <string name="mc_res_racimos">%1$d racimos; el mayor, de %2$d sitios; ¿atraviesa de arriba abajo? %3$s</string>
+    <string name="mc_res_umbral">Umbral de percolación %1$s ± %2$s (red infinita 0,592746)</string>
+    <string name="mc_grafica_espines">Espines</string>
+    <string name="mc_grafica_series">m y e frente a los barridos</string>
+    <string name="mc_grafica_m">Magnetización ⟨|m|⟩</string>
+    <string name="mc_grafica_c">Calor específico C</string>
+    <string name="mc_grafica_chi">Susceptibilidad χ</string>
+    <string name="mc_grafica_e">Energía ⟨e⟩</string>
+    <string name="mc_grafica_r2">⟨r²⟩ frente a n</string>
+    <string name="mc_grafica_trayectorias">Trayectorias</string>
+    <string name="mc_grafica_racimos">Racimos</string>
+    <string name="mc_grafica_atravesar">Probabilidad de atravesar</string>
+    <string name="mc_inf_red">Red</string>
+    <string name="mc_ej_orden">Ising ordenado (T = 1,8)</string>
+    <string name="mc_ej_critico">En el punto crítico</string>
+    <string name="mc_ej_desorden">Desordenado (T = 3,5)</string>
+    <string name="mc_ej_campo">Con campo</string>
+    <string name="mc_ej_barrido">Barrido en T</string>
+    <string name="mc_ej_caminata_2d">Caminata en 2D</string>
+    <string name="mc_ej_caminata_3d">Caminata en 3D</string>
+    <string name="mc_ej_percolacion">Percolación crítica</string>
+    <string name="mc_ej_subcritica">Percolación subcrítica</string>
+    <string name="mc_qm_orden">por debajo de T_c los dominios crecen hasta que domina un signo</string>
+    <string name="mc_qm_critico">en T_c hay dominios de todos los tamaños; Wolff voltea racimos enteros</string>
+    <string name="mc_qm_desorden">por encima de T_c la agitación térmica gana: m ≈ 0</string>
+    <string name="mc_qm_campo">un campo h favorece un signo: m ≠ 0 incluso por encima de T_c</string>
+    <string name="mc_qm_barrido">M cae, y C y χ tienen un pico cerca de T_c = 2,269 (desplazado por el tamaño finito)</string>
+    <string name="mc_qm_caminata_2d">2000 caminantes: ⟨r²⟩ crece como n (difusión), aunque cada trayectoria es errática</string>
+    <string name="mc_qm_caminata_3d">en 3D también ⟨r²⟩ = n; los puntos finales forman una nube gaussiana</string>
+    <string name="mc_qm_percolacion">cerca de p_c aparece un racimo que atraviesa (rojo); 100 réplicas dan el umbral 0,5927</string>
+    <string name="mc_qm_subcritica">con p = 0,45 solo hay racimos pequeños y ninguno atraviesa</string>
 </resources>

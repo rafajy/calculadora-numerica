@@ -105,16 +105,16 @@ class ArmazonTodosTest {
     @Test
     fun estadisticaVisualizacionYFisica() = recorrer(
         listOf(
-            Modulo.ESTADISTICA, Modulo.MULTIVARIANTE, Modulo.FINANZAS, Modulo.GRAFICOS_3D, Modulo.MECANICA, Modulo.OSCILADORES, Modulo.ORBITAL,
-            Modulo.CIRCUITOS, Modulo.ELECTROSTATICA, Modulo.SCHRODINGER, Modulo.SCHRODINGER_TIEMPO,
+            Modulo.ESTADISTICA, Modulo.MULTIVARIANTE, Modulo.FINANZAS, Modulo.GRAFICOS_3D, Modulo.MECANICA, Modulo.OSCILADORES, Modulo.ORBITAL, Modulo.FISICA_ESTADISTICA,
+            Modulo.CIRCUITOS, Modulo.ELECTROSTATICA, Modulo.OPTICA, Modulo.SCHRODINGER, Modulo.SCHRODINGER_TIEMPO,
         ),
     )
 
     @Test
     fun quimicaBiologiaYHerramientas() = recorrer(
         listOf(
-            Modulo.ESTEQUIOMETRIA, Modulo.CALOR_FISICO, Modulo.TUBERIAS, Modulo.CRECIMIENTO, Modulo.ECOLOGIA, Modulo.GENETICA, Modulo.EPIDEMIAS,
-            Modulo.NEURONAS, Modulo.TEJIDO, Modulo.PROGRAMAS, Modulo.COMPARACIONES, Modulo.LABORATORIOS,
+            Modulo.ESTEQUIOMETRIA, Modulo.TERMODINAMICA, Modulo.CINETICA_QUIMICA, Modulo.ACIDO_BASE, Modulo.CALOR_FISICO, Modulo.TUBERIAS, Modulo.CRECIMIENTO, Modulo.ECOLOGIA, Modulo.GENETICA, Modulo.EPIDEMIAS,
+            Modulo.NEURONAS, Modulo.TEJIDO, Modulo.REACCION_DIFUSION, Modulo.FARMACOCINETICA, Modulo.ENZIMAS, Modulo.PROGRAMAS, Modulo.COMPARACIONES, Modulo.LABORATORIOS,
         ),
     )
 }

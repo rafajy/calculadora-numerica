@@ -9676,6 +9676,646 @@
     ],
     "tolerancia": 1e-14
    }
+  },
+  {
+   "metodo": "BIO_ENZIMA",
+   "idea": "Una enzima transforma su sustrato más deprisa cuanto más sustrato hay, hasta saturarse: la velocidad tiende a Vmax, y Km es la concentración a la que va a la mitad. Un inhibidor cambia la curva de una forma característica según dónde se une.",
+   "formula": "Michaelis–Menten: v = Vmax·S/(Km + S)\ncompetitiva: v = Vmax·S/(Km(1 + I/Ki) + S)\nno competitiva: v = Vmax·S/((Km + S)(1 + I/Ki))\nacompetitiva: v = Vmax·S/(Km + S(1 + I/Ki))\nHill: v = Vmax·Sⁿ/(K₀,₅ⁿ + Sⁿ)\nLineweaver–Burk: 1/v = (Km/Vmax)·(1/S) + 1/Vmax;  Eadie–Hofstee: v = Vmax − Km·v/S",
+   "hipotesis": [
+    "velocidades iniciales (el sustrato apenas se ha consumido)",
+    "estado estacionario del complejo ES",
+    "errores de medida independientes y de varianza parecida"
+   ],
+   "convergencia": "Levenberg–Marquardt con los parámetros en escala logarítmica (siempre positivos), desde varios arranques; IC t de Student a partir de la covarianza asintótica.",
+   "cuando": [
+    "Estimar Vmax y Km (o Ki) con su incertidumbre.",
+    "Distinguir el tipo de inhibición con varias concentraciones de inhibidor.",
+    "Medir la cooperatividad con el exponente de Hill."
+   ],
+   "referencia": "Cornish-Bowden, Fundamentals of Enzyme Kinetics, 4.ª ed. (2012), cap. 2, 4 y 6; Michaelis y Menten, Biochem. Z. 49 (1913) 333.",
+   "ejemplo": {
+    "modulo": "enzimas",
+    "descripcion": "Velocidades exactas de una enzima con Vmax = 12 y Km = 4 (S = 1, 2, 4, 8, 20 y 36): el ajuste las recupera.",
+    "campos": {
+     "modelo": "MICHAELIS_MENTEN",
+     "datos": "1, 2.4; 2, 4; 4, 6; 8, 8; 20, 10; 36, 10.8"
+    },
+    "esperado": [
+     12.0,
+     4.0
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "BIO_DOSIS_RESPUESTA",
+   "idea": "La respuesta a un fármaco crece (o baja) con la dosis en forma de S en escala logarítmica, entre una meseta inferior y otra superior. La EC50 (o IC50) es la dosis que da la mitad del efecto; la pendiente de Hill mide lo brusco de la transición.",
+   "formula": "y = mín + (máx − mín)/(1 + (EC50/x)^h)\nh > 0: respuesta creciente (EC50);  h < 0: decreciente (IC50)\nen x = EC50, y = (mín + máx)/2",
+   "hipotesis": [
+    "dosis positivas",
+    "una sola transición (curva monótona)",
+    "las mesetas se ven o se pueden extrapolar"
+   ],
+   "convergencia": "Levenberg–Marquardt con ln EC50 como parámetro y varios arranques; IC t de Student.",
+   "cuando": [
+    "Comparar la potencia de fármacos por su EC50 o IC50.",
+    "Comprobar si la curva es más o menos empinada que la de un ligando simple (h = 1)."
+   ],
+   "referencia": "Motulsky y Christopoulos, Fitting Models to Biological Data Using Linear and Nonlinear Regression (2004), cap. 41; Hill, J. Physiol. 40 (1910).",
+   "ejemplo": {
+    "modulo": "enzimas",
+    "descripcion": "La curva y = 100x/(1 + x) (mínimo 0, máximo 100, EC50 = 1, h = 1) en seis dosis: la EC50 es 1.",
+    "campos": {
+     "dosis": "0.25, 20; 1, 50; 1.5, 60; 4, 80; 9, 90; 19, 95"
+    },
+    "esperado": [
+     1.0
+    ],
+    "tolerancia": 1e-08
+   }
+  },
+  {
+   "metodo": "QUIM_PH",
+   "idea": "En una disolución acuosa, las cargas positivas y negativas se compensan. Cada ácido débil reparte su concentración entre sus formas según el pH; al exigir que las cargas se anulen queda una sola ecuación en el pH, que siempre tiene una única raíz.",
+   "formula": "αⱼ ∝ Ka₁·Ka₂·…·Kaⱼ/[H⁺]ʲ  (fracción de la forma que ha perdido j protones)\nbalance: [H⁺] − Kw/[H⁺] + Σ cᵢ·(carga media del sistema i) + espectadores = 0\nmonótono en el pH: raíz única, encerrada entre pH −2 y 16",
+   "hipotesis": [
+    "concentraciones en lugar de actividades (disoluciones diluidas: fuerza iónica pequeña)",
+    "pKw = 14 a 25 °C (cambia con la temperatura)",
+    "equilibrio alcanzado"
+   ],
+   "convergencia": "TOMS 748 sobre el balance de carga, con encierro garantizado; tolerancia 1e-15 en el pH. Sin aproximaciones (ni la de Henderson–Hasselbalch ni despreciar el agua).",
+   "cuando": [
+    "El pH de ácidos y bases fuertes, débiles y polipróticos, de sales y tampones.",
+    "Ver qué forma predomina a cada pH (diagrama de especiación).",
+    "Disoluciones muy diluidas, donde el agua cuenta (HCl 1e-8 M: pH 6,978, no 8)."
+   ],
+   "referencia": "Harris, Quantitative Chemical Analysis, 9.ª ed. (2016), cap. 8–10; Butler, Ionic Equilibrium: Solubility and pH Calculations (1998), cap. 3.",
+   "ejemplo": {
+    "modulo": "acido_base",
+    "descripcion": "Ácido acético 0,1 M con Ka = 1,8e-5 (pKa 4,7447): pH 2,8753.",
+    "campos": {
+     "componentes": "ácido, 0.1, 4.744727494896694"
+    },
+    "esperado": [
+     2.875277060319267
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "QUIM_VALORACION",
+   "idea": "Al añadir poco a poco una base a un ácido (o al revés), el pH cambia despacio mientras el ácido amortigua y salta bruscamente cuando se ha neutralizado: el punto de equivalencia es donde la curva es más empinada.",
+   "formula": "tras añadir V: c_analito = C·V₀/(V₀ + V),  c_titulante = C′·V/(V₀ + V)\ndpH/dV = −(∂G/∂V)/(∂G/∂pH), con ∂G/∂ln[H⁺] = [H⁺] + [OH⁻] + Σ cᵢ·varianza de protones\nequivalencia: máximo de dpH/dV (raíz de d²pH/dV²)",
+   "hipotesis": [
+    "las mismas que el pH",
+    "volúmenes aditivos"
+   ],
+   "convergencia": "Un pH exacto por punto; los máximos de dpH/dV con relieve se afinan con Brent y como raíz de la segunda derivada por TOMS 748.",
+   "cuando": [
+    "Elegir el indicador: el pH en la equivalencia.",
+    "Ver cuántos saltos da un ácido poliprótico.",
+    "Comparar valoraciones de ácidos fuertes y débiles."
+   ],
+   "referencia": "Harris (2016), cap. 11; de Levie, Principles of Quantitative Chemical Analysis (1997), cap. 6.",
+   "ejemplo": {
+    "modulo": "acido_base",
+    "descripcion": "25 mL de HCl 0,1 M valorados con NaOH 0,1 M: equivalencia en 25 mL con pH 7.",
+    "campos": {
+     "componentes": "ácido fuerte, 0.1",
+     "titulante": "base fuerte, 0.1",
+     "v0": "25",
+     "vFinal": "50",
+     "puntos": "201"
+    },
+    "esperado": [
+     25.0,
+     7.0
+    ],
+    "tolerancia": 1e-06
+   }
+  },
+  {
+   "metodo": "BIO_FARMACO_SIMULACION",
+   "idea": "El cuerpo se modela como uno o dos «compartimentos» bien mezclados entre los que el fármaco pasa a una velocidad proporcional a la cantidad. Así, tras una dosis, la concentración es una suma de exponenciales, y varias dosis se suman.",
+   "formula": "bolo: C = (D/V)·e^(−kt);  t½ = ln 2/k;  AUC 0–∞ = F·D/CL, CL = k·V\noral (Bateman): C = F·D·ka/(V(ka − k))·(e^(−kt) − e^(−ka·t)),  Tmax = ln(ka/k)/(ka − k)\ndos compartimentos: C = (D/V₁)(A·e^(−αt) + B·e^(−βt)), α·β = k₁₀k₂₁, α + β = k₁₀ + k₁₂ + k₂₁\ndosis cada τ: acumulación 1/(1 − e^(−kτ)),  Cmedia,ss = F·D/(CL·τ)",
+   "hipotesis": [
+    "cinética lineal (de primer orden): sin saturación de la eliminación",
+    "compartimentos homogéneos",
+    "parámetros constantes en el tiempo"
+   ],
+   "convergencia": "Solución cerrada por superposición; contraste con la EDO del motor de reacciones (Dormand–Prince, tolerancia 1e-12) por tramos entre dosis. Cmax por las raíces de dC/dt (TOMS 748); AUC por trapecio lineal-logarítmico.",
+   "cuando": [
+    "Ver cómo cambia la concentración con la vía y la pauta.",
+    "Estimar el estado estacionario y la acumulación de dosis repetidas.",
+    "Entender la semivida, el aclaramiento y el volumen de distribución."
+   ],
+   "referencia": "Gibaldi y Perrier, Pharmacokinetics, 2.ª ed. (1982), cap. 1–4; Rowland y Tozer, Clinical Pharmacokinetics and Pharmacodynamics, 4.ª ed. (2011).",
+   "ejemplo": {
+    "modulo": "farmacocinetica",
+    "descripcion": "Un bolo de 500 mg con V = 40 L: Cmax = D/V = 12,5 mg/L en t = 0.",
+    "campos": {
+     "via": "BOLO",
+     "cantidad": "500",
+     "k10": "0.2",
+     "v": "40",
+     "tFinal": "24"
+    },
+    "esperado": [
+     12.5
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "BIO_FARMACO_AJUSTE",
+   "idea": "Con las concentraciones medidas tras una dosis se estiman los parámetros del modelo (absorción, eliminación y volumen) por mínimos cuadrados no lineales, con su incertidumbre.",
+   "formula": "min Σ (Cᵢ − C(tᵢ; θ))²,  θ = (ka, k, V) o (k₁₀, k₁₂, k₂₁, V₁), todos > 0 (en escala logarítmica)\nIC: exp(ln θ ± t·error estándar de ln θ)",
+   "hipotesis": [
+    "la biodisponibilidad F es conocida (con V libre no se pueden estimar las dos)",
+    "errores de medida independientes",
+    "por vía oral, ka > k (si no, «flip-flop»: dos soluciones dan la misma curva)"
+   ],
+   "convergencia": "Levenberg–Marquardt desde varios arranques (λz de la pendiente terminal, V del AUC); IC asintóticos t de Student.",
+   "cuando": [
+    "Estimar los parámetros de un fármaco a partir de un estudio.",
+    "Comparar uno y dos compartimentos."
+   ],
+   "referencia": "Gabrielsson y Weiner, Pharmacokinetic and Pharmacodynamic Data Analysis, 5.ª ed. (2016), cap. 2–3.",
+   "ejemplo": {
+    "modulo": "farmacocinetica",
+    "descripcion": "Un bolo de 160 mg que se reduce a la mitad cada 4 h desde 16 mg/L: k = ln 2/4 = 0,1733 /h y V = 10 L.",
+    "campos": {
+     "via": "BOLO",
+     "cantidad": "160",
+     "datos": "0, 16; 4, 8; 8, 4; 12, 2; 16, 1; 20, 0.5"
+    },
+    "esperado": [
+     0.17328679513998632,
+     10.0
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "REAC_CINETICA",
+   "idea": "Cada reacción elemental ocurre a una velocidad proporcional al producto de las concentraciones de sus reactivos (acción de masas). Así un mecanismo da un sistema de EDO; si las constantes son muy distintas, el sistema es rígido y hace falta un método implícito.",
+   "formula": "dx/dt = S·r(x),  rⱼ = kⱼ·Π xᵢ^νᵢⱼ\nconservadas: wᵀS = 0 ⇒ wᵀx constante\nestado estacionario de las intermedias I: dxᵢ/dt = 0 (i ∈ I) en cada instante (con las conservadas que solo las contienen a ellas)\nMichaelis–Menten: d[P]/dt = Vmax·[S]/(Km + [S]),  Km = (k₋₁ + k₂)/k₁",
+   "hipotesis": [
+    "mezcla homogénea, temperatura y volumen constantes",
+    "acción de masas (o la velocidad escrita)",
+    "estado estacionario: las intermedias se forman y se consumen mucho más deprisa que el resto"
+   ],
+   "convergencia": "BDF2 o trapecio adaptativos (o Dormand–Prince) con el jacobiano analítico del motor de reacciones: Newton converge del todo y las cantidades conservadas se mantienen a la precisión de la máquina.",
+   "cuando": [
+    "Mecanismos con intermedios (consecutivas, enzimas, radicales).",
+    "Problemas rígidos como el de Robertson.",
+    "Comprobar cuándo vale la aproximación de estado estacionario."
+   ],
+   "referencia": "Atkins y de Paula, Physical Chemistry, 11.ª ed. (2018), cap. 17–18; Hairer y Wanner, Solving ODEs II, 2.ª ed. (1996), §IV.1 y IV.10.",
+   "ejemplo": {
+    "modulo": "cinetica_quimica",
+    "descripcion": "A → B con k = 0,7 desde [A] = 2: en t = 6, [A] = 2·e^(−4,2) = 0,02999 y [B] = 1,97001.",
+    "campos": {
+     "mecanismo": "A -> B : k",
+     "parametros": "k = 0.7",
+     "iniciales": "A = 2",
+     "tFinal": "6",
+     "puntos": "61"
+    },
+    "esperado": [
+     0.029991153640955406,
+     1.9700088463590446
+    ],
+    "tolerancia": 1e-06
+   }
+  },
+  {
+   "metodo": "REAC_AJUSTE_K",
+   "idea": "Con concentraciones medidas a lo largo del tiempo se buscan las constantes de velocidad que mejor reproducen las curvas del mecanismo, integrando las EDO en cada prueba.",
+   "formula": "min Σ (x_obs(tᵢ) − x(tᵢ; k))²,  k > 0 en escala logarítmica\nIC: exp(ln k ± t·error estándar)",
+   "hipotesis": [
+    "el mecanismo es el correcto",
+    "concentraciones iniciales conocidas",
+    "errores de medida independientes"
+   ],
+   "convergencia": "Levenberg–Marquardt con el jacobiano por diferencias de las soluciones de la EDO (tolerancia 1e-10), desde tres arranques.",
+   "cuando": [
+    "Estimar constantes de velocidad de un experimento.",
+    "Ver qué constantes quedan mal determinadas por los datos."
+   ],
+   "referencia": "Bard, Nonlinear Parameter Estimation (1974), cap. 5; Seber y Wild, Nonlinear Regression (1989), cap. 8.",
+   "ejemplo": {
+    "modulo": "cinetica_quimica",
+    "descripcion": "Cinco medidas exactas de [A] = e^(−0,5t): el ajuste de k desde 1 da 0,5.",
+    "campos": {
+     "mecanismo": "A -> B : k",
+     "parametros": "k = 1",
+     "iniciales": "A = 1",
+     "ajustar": "k",
+     "observadas": "A",
+     "datos": "1, 0.606530659713; 2, 0.367879441171; 3, 0.223130160148; 4, 0.135335283237; 5, 0.0820849986239"
+    },
+    "esperado": [
+     0.5
+    ],
+    "tolerancia": 1e-06
+   }
+  },
+  {
+   "metodo": "REAC_CINETICA_ESTOCASTICA",
+   "idea": "Con pocas moléculas, las reacciones son sucesos al azar: el número de moléculas fluctúa alrededor de la curva determinista, y la media de muchas realizaciones se le acerca.",
+   "formula": "propensión de la reacción j: aⱼ = kⱼ·Π (combinaciones de reactivos)\ntiempo hasta la siguiente: exponencial de tasa a₀ = Σ aⱼ;  reacción j con probabilidad aⱼ/a₀ (Gillespie)",
+   "hipotesis": [
+    "mezcla bien agitada",
+    "constantes estocásticas (en moléculas)"
+   ],
+   "convergencia": "Gillespie es exacto; la media converge como 1/√realizaciones. La misma semilla da las mismas trayectorias.",
+   "cuando": [
+    "Reacciones en una célula, con decenas de moléculas.",
+    "Ver el tamaño de las fluctuaciones frente a la media."
+   ],
+   "referencia": "Gillespie, J. Phys. Chem. 81 (1977) 2340; Van Kampen, Stochastic Processes in Physics and Chemistry, 3.ª ed. (2007).",
+   "ejemplo": {
+    "modulo": "cinetica_quimica",
+    "descripcion": "A + B → C con 30 y 20 moléculas y k = 0,01: 200 realizaciones de Gillespie con semilla 1.",
+    "campos": {
+     "mecanismo": "A + B -> C : k",
+     "parametros": "k = 0.01",
+     "iniciales": "A = 30, B = 20",
+     "tFinal": "20",
+     "puntos": "101",
+     "realizaciones": "200",
+     "semilla": "1"
+    }
+   }
+  },
+  {
+   "metodo": "FIS_OPTICA_PARAXIAL",
+   "idea": "Cerca del eje (ángulos pequeños), cada elemento óptico transforma la altura y la inclinación de un rayo de forma lineal: una matriz 2×2. Multiplicándolas en orden se obtiene el sistema completo, su focal, sus planos principales y la imagen de cualquier objeto.",
+   "formula": "rayo (y, n·θ);  espacio [[1, d/n], [0, 1]];  lente [[1, 0], [−1/f, 1]];  dioptrio [[1, 0], [−(n₂ − n₁)/R, 1]]\nsistema M = Mₖ·…·M₁ = [[A, B], [C, D]]:  f = −1/C,  planos principales (D − 1)/C y (1 − A)/C\nimagen s′ = −(A·s + B)/(C·s + D), aumento m = A + C·s′;  lente delgada: 1/s + 1/s′ = 1/f",
+   "hipotesis": [
+    "aproximación paraxial: sin θ ≈ θ (sin aberraciones)",
+    "sistema en aire a la entrada y a la salida",
+    "elementos centrados en el eje"
+   ],
+   "convergencia": "Producto exacto de matrices; la comprobación es det M = 1.",
+   "cuando": [
+    "Diseñar combinaciones de lentes (dobletes, telescopios, microscopios).",
+    "Encontrar la focal y los planos principales de una lente gruesa.",
+    "Saber si una imagen es real o virtual y su aumento."
+   ],
+   "referencia": "Hecht, Optics, 5.ª ed. (2017), cap. 5–6; Gerrard y Burch, Introduction to Matrix Methods in Optics (1975).",
+   "ejemplo": {
+    "modulo": "optica",
+    "descripcion": "Lente de f = 10 con el objeto a 30: imagen a 15 con aumento −0,5.",
+    "campos": {
+     "elementos": "lente 10",
+     "objeto": "30",
+     "altura": "1"
+    },
+    "salida": 2,
+    "esperado": [
+     15.0,
+     -0.5
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "FIS_OPTICA_SNELL",
+   "idea": "Al pasar de un medio a otro, la luz se desvía de forma que n·sin θ se conserva. Si va a un medio de índice menor con un ángulo mayor que el crítico, no puede salir: reflexión total. Las fórmulas de Fresnel dicen qué fracción se refleja.",
+   "formula": "n₁·sin θ₁ = n₂·sin θ₂;  ángulo crítico θc = arcsin(n₂/n₁)\nrs = (n₁cos θ₁ − n₂cos θ₂)/(n₁cos θ₁ + n₂cos θ₂),  rp = (n₂cos θ₁ − n₁cos θ₂)/(n₂cos θ₁ + n₁cos θ₂),  R = r²\nBrewster: tan θB = n₂/n₁ (Rp = 0)",
+   "hipotesis": [
+    "interfaces planas y paralelas",
+    "medios transparentes e isótropos"
+   ],
+   "convergencia": "Fórmulas exactas.",
+   "cuando": [
+    "Fibras ópticas y prismas de reflexión total.",
+    "Reflexión en vidrios y el ángulo de Brewster."
+   ],
+   "referencia": "Hecht (2017), cap. 4; Born y Wolf, Principles of Optics, 7.ª ed. (1999), §1.5.",
+   "ejemplo": {
+    "modulo": "optica",
+    "descripcion": "Del vidrio (n = 1,5) al aire con 30°: sale con arcsin(0,75) = 48,59°.",
+    "campos": {
+     "indices": "1.5, 1",
+     "angulo": "30"
+    },
+    "esperado": [
+     30.0,
+     48.590377890729144
+    ],
+    "tolerancia": 1e-10
+   }
+  },
+  {
+   "metodo": "FIS_FRAUNHOFER",
+   "idea": "Lejos de una abertura, la luz que la atraviesa forma un patrón que es la transformada de Fourier de la abertura: una rendija da sinc², varias rendijas dan franjas o máximos estrechos (una red).",
+   "formula": "rendija: I = sinc²(β), β = π·a·sin θ/λ;  mínimos en a·sin θ = mλ\ndoble: I = cos²(π·d·sin θ/λ)·sinc²(β)\nred de N: I = sinc²(β)·[sin(Nγ)/(N·sin γ)]², γ = π·d·sin θ/λ;  órdenes en d·sin θ = mλ\nabertura escrita: |F(sin θ/λ)|², F la transformada (FFT) de la transmisión",
+   "hipotesis": [
+    "campo lejano (Fraunhofer): z ≫ a²/λ",
+    "iluminación por una onda plana perpendicular"
+   ],
+   "convergencia": "Fórmulas cerradas; la FFT con la transmisión promediada en cada celda y el espectro interpolado; Parseval como comprobación.",
+   "cuando": [
+    "Medir la anchura de una rendija o el paso de una red.",
+    "Ver el patrón de una abertura cualquiera."
+   ],
+   "referencia": "Hecht (2017), cap. 10; Goodman, Introduction to Fourier Optics, 3.ª ed. (2005), cap. 4.",
+   "ejemplo": {
+    "modulo": "optica",
+    "descripcion": "Rendija de anchura 5 con λ = 0,5: mínimos en sin θ = 0,1; 0,2; …; 0,5.",
+    "campos": {
+     "abertura": "RENDIJA",
+     "a": "5",
+     "lambda": "0.5",
+     "maximo": "30"
+    },
+    "esperado": [
+     5.739170477266787,
+     11.536959032815489,
+     17.457603123722095,
+     23.578178478201835,
+     30.000000000000004
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "FIS_FRESNEL_BORDE",
+   "idea": "Cerca del borde de una sombra, la luz no corta en seco: dentro de la sombra se desvanece poco a poco y fuera aparecen franjas. En el borde mismo llega un cuarto de la intensidad.",
+   "formula": "v = x·√(2/(λz));  I/I₀ = ½[(C(v) + ½)² + (S(v) + ½)²]\nC, S: integrales de Fresnel;  I(0) = 1/4;  primer máximo I ≈ 1,3704 en v ≈ 1,2172",
+   "hipotesis": [
+    "borde recto e indefinido",
+    "aproximación de Fresnel (paraxial)",
+    "onda plana incidente"
+   ],
+   "convergencia": "Integrales de Fresnel de la 28A (series y fracción continua) a precisión de máquina; el máximo como raíz de dI/dv por TOMS 748.",
+   "cuando": [
+    "Ver por qué las sombras tienen bordes con franjas.",
+    "Estimar la anchura de la zona de transición √(λz)."
+   ],
+   "referencia": "Hecht (2017), §10.3; Born y Wolf (1999), §8.7.",
+   "ejemplo": {
+    "modulo": "optica",
+    "descripcion": "λ = 0,5 y z = 1000: primer máximo en x = 1,2172·√250 = 19,245 con I/I₀ = 1,3704.",
+    "campos": {
+     "lambda": "0.5",
+     "z": "1000",
+     "xMin": "-60",
+     "xMax": "120"
+    },
+    "esperado": [
+     19.245594181623886,
+     1.37044291970311
+    ],
+    "tolerancia": 1e-08
+   }
+  },
+  {
+   "metodo": "FIS_TERMO_GAS",
+   "idea": "Un gas real no cumple PV = nRT: sus moléculas ocupan sitio (b) y se atraen (a). Con esas dos correcciones, las isotermas por debajo de una temperatura crítica tienen un bucle, que corresponde a la coexistencia de líquido y vapor; la regla de las áreas iguales de Maxwell da la presión de vapor.",
+   "formula": "ideal: P = RT/V;  Van der Waals: P = RT/(V − b) − a/V²;  Redlich–Kwong: P = RT/(V − b) − a/(√T·V(V + b))\npunto crítico (VdW): V_c = 3b, P_c = a/(27b²), T_c = 8a/(27Rb)\nMaxwell: ∫_{V_l}^{V_g} P dV = P_s·(V_g − V_l)",
+   "hipotesis": [
+    "sustancia pura",
+    "a y b constantes (de tabla o del punto crítico)",
+    "las ecuaciones cúbicas son cualitativas cerca del punto crítico"
+   ],
+   "convergencia": "Volúmenes: las raíces de la cúbica encerradas entre sus extremos (TOMS 748). Presión de vapor: TOMS 748 sobre la diferencia de áreas, con la integral exacta de la ecuación.",
+   "cuando": [
+    "Ver por qué un gas se licúa y cuándo ya no puede (T > T_c).",
+    "Estimar la presión de vapor y los volúmenes del líquido y del vapor.",
+    "Comparar el gas ideal con los reales."
+   ],
+   "referencia": "Çengel y Boles, Thermodynamics, 9.ª ed. (2019), cap. 3; Poling, Prausnitz y O'Connell, The Properties of Gases and Liquids, 5.ª ed. (2001), cap. 4.",
+   "ejemplo": {
+    "modulo": "termodinamica",
+    "descripcion": "CO₂ de Van der Waals (a = 3,640, b = 0,04267) a 280 K: presión de vapor 52,843 bar con el líquido a 0,08088 y el vapor a 0,26544 L/mol (mpmath).",
+    "campos": {
+     "ecuacion": "VAN_DER_WAALS",
+     "a": "3.640",
+     "b": "0.04267",
+     "temperaturas": "280",
+     "vMin": "0.06",
+     "vMax": "1.5"
+    },
+    "salida": 1,
+    "esperado": [
+     280.0,
+     52.84264895308165,
+     0.0808772261222391,
+     0.2654435274267595
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "FIS_TERMO_CICLO",
+   "idea": "Un motor térmico lleva un gas por una secuencia de procesos que vuelve al estado inicial: absorbe calor, hace trabajo y cede el resto. Su rendimiento es el trabajo neto entre el calor absorbido; ninguno supera al de Carnot entre las mismas temperaturas.",
+   "formula": "isotermo: W = nRT·ln(V₂/V₁) = Q;  adiabático: PV^γ = cte, W = (P₁V₁ − P₂V₂)/(γ − 1), Q = 0\nisobaro: W = P·ΔV;  isócoro: W = 0;  ΔU = n·Cv·ΔT, Cv = R/(γ − 1)\nCarnot η = 1 − T_f/T_c;  Otto η = 1 − r^(1−γ);  Brayton η = 1 − rp^((1−γ)/γ)\nDiesel η = 1 − (rc^γ − 1)/(γ·r^(γ−1)(rc − 1))",
+   "hipotesis": [
+    "gas ideal con γ constante",
+    "procesos cuasiestáticos (reversibles)"
+   ],
+   "convergencia": "Fórmulas exactas; la comprobación es el primer principio en el ciclo cerrado (calor neto = trabajo neto).",
+   "cuando": [
+    "Comparar los ciclos de los motores de gasolina, diésel y turbinas de gas.",
+    "Ver cómo depende el rendimiento de la compresión."
+   ],
+   "referencia": "Çengel y Boles (2019), cap. 9; Zemansky y Dittman, Heat and Thermodynamics, 7.ª ed. (1997), cap. 6.",
+   "ejemplo": {
+    "modulo": "termodinamica",
+    "descripcion": "Carnot entre 600 y 300 K: η = 1 − 300/600 = 0,5.",
+    "campos": {
+     "ciclo": "CARNOT",
+     "tc": "600",
+     "tf": "300",
+     "v1": "1",
+     "v2": "3",
+     "gamma": "1.4",
+     "n": "1"
+    },
+    "esperado": [
+     0.5
+    ],
+    "tolerancia": 1e-12
+   }
+  },
+  {
+   "metodo": "BIO_REACCION_DIFUSION",
+   "idea": "Sustancias (o poblaciones) que reaccionan en cada punto y se difunden por el espacio. Si la reacción hace crecer una especie, avanza como un frente a velocidad constante; si un activador se difunde más despacio que su inhibidor, el estado homogéneo se rompe en manchas o rayas (Turing).",
+   "formula": "uₜ = Du·∇²u + f(u, v),  vₜ = Dv·∇²v + g(u, v)\nStrang: R(Δt/2)·D(Δt)·R(Δt/2), reacción con RK4 y difusión implícita (Crank–Nicolson en 1D, Peaceman–Rachford en 2D)\nFisher–KPP: velocidad del frente → 2√(rD)",
+   "hipotesis": [
+    "dominio cuadrado o segmento con flujo nulo o periódico",
+    "difusión constante",
+    "Δt pequeño frente a la escala de la reacción (la reacción es explícita)"
+   ],
+   "convergencia": "Orden 2 en el tiempo (Strang) y en el espacio (volúmenes finitos centrados); la difusión implícita no limita el paso y conserva la masa en cada paso (Thomas, cíclico si es periódico).",
+   "cuando": [
+    "Invasiones biológicas y frentes de propagación.",
+    "Patrones de pigmentación y morfogénesis (Turing, 1952).",
+    "Química de reacciones con difusión (Gray–Scott, bruselador)."
+   ],
+   "referencia": "Murray, Mathematical Biology II, 3.ª ed. (2003), cap. 2 y 13; Hundsdorfer y Verwer, Numerical Solution of Time-Dependent Advection-Diffusion-Reaction Equations (2003), §IV; Pearson, Science 261 (1993) 189.",
+   "ejemplo": {
+    "modulo": "reaccion_difusion",
+    "descripcion": "Fisher–KPP con r = D = 1: el frente avanza a casi 2√(rD) = 2 (algo menos a tiempos finitos, la corrección de Bramson).",
+    "campos": {
+     "modelo": "FISHER_KPP",
+     "parametros": "r = 1",
+     "du": "1",
+     "celdas": "1000",
+     "longitud": "200",
+     "dt": "0.05",
+     "tFinal": "60",
+     "fotogramas": "31"
+    },
+    "esperado": [
+     2.0
+    ],
+    "tolerancia": 0.03
+   }
+  },
+  {
+   "metodo": "BIO_TURING",
+   "idea": "Se perturba el estado homogéneo con una onda de número k: la difusión cambia el jacobiano a J − k²·diag(Du, Dv). Si algún k tiene un autovalor con parte real positiva mientras el estado es estable sin difusión, hay inestabilidad de Turing y crece sobre todo la longitud de onda 2π/k del máximo.",
+   "formula": "λ(k): autovalores de J − k²·diag(Du, Dv)\nTuring: tr J < 0, det J > 0 y Dv·J₁₁ + Du·J₂₂ > 2√(Du·Dv·det J)\nbanda: Du·Dv·k⁴ − (Dv·J₁₁ + Du·J₂₂)k² + det J < 0",
+   "hipotesis": [
+    "dos especies",
+    "un estado estacionario homogéneo",
+    "análisis lineal (perturbaciones pequeñas)"
+   ],
+   "convergencia": "Fórmulas cerradas de los autovalores 2×2; los bordes de la banda por TOMS 748.",
+   "cuando": [
+    "Saber si un modelo puede formar patrones y de qué tamaño.",
+    "Elegir parámetros antes de simular."
+   ],
+   "referencia": "Turing, Phil. Trans. R. Soc. B 237 (1952) 37; Murray (2003), cap. 2.",
+   "ejemplo": {
+    "modulo": "reaccion_difusion",
+    "descripcion": "Schnakenberg con a = 0,1, b = 0,9, γ = 1 y Dv/Du = 20: banda de k entre √((15 − √145)/40) y √((15 + √145)/40).",
+    "campos": {
+     "modelo": "SCHNAKENBERG",
+     "parametros": "a = 0.1, b = 0.9, gamma = 1",
+     "du": "1",
+     "dv": "20"
+    },
+    "salida": 1,
+    "esperado": [
+     0.271956127951169,
+     0.8222164340791343
+    ],
+    "tolerancia": 1e-09
+   }
+  },
+  {
+   "metodo": "FIS_ISING",
+   "idea": "Cada sitio de una red tiene un espín ±1 que prefiere alinearse con sus vecinos. A temperatura baja se ordenan (imán); a alta, el azar térmico los desordena. Monte Carlo genera configuraciones con la probabilidad de Boltzmann voltando espines al azar.",
+   "formula": "E = −J·Σ⟨ij⟩ sᵢsⱼ − h·Σ sᵢ  (J = 1, k_B = 1)\nMetropolis: voltear sᵢ con probabilidad min(1, e^(−ΔE/T)),  ΔE = 2sᵢ(Σ vecinas + h)\nWolff: un racimo de espines iguales, añadiendo cada vecina con p = 1 − e^(−2/T), y se voltea entero",
+   "hipotesis": [
+    "red cuadrada L × L periódica",
+    "equilibrio térmico (tras termalizar)",
+    "Wolff solo sin campo"
+   ],
+   "convergencia": "Cadena de Markov con balance detallado; los errores se estiman por bloques (las medidas consecutivas están correladas). Cerca de T_c Metropolis se frena; Wolff no.",
+   "cuando": [
+    "Ver una transición de fase y la formación de dominios.",
+    "Comparar con la solución exacta de Onsager."
+   ],
+   "referencia": "Newman y Barkema, Monte Carlo Methods in Statistical Physics (1999), cap. 3–4; Wolff, Phys. Rev. Lett. 62 (1989) 361.",
+   "ejemplo": {
+    "modulo": "fisica_estadistica",
+    "descripcion": "Red de 64 × 64 a T = 1,8 con Metropolis: los dominios crecen y uno acaba dominando.",
+    "campos": {
+     "lado": "64",
+     "temperatura": "1.8",
+     "barridos": "300",
+     "fotogramas": "61",
+     "semilla": "1"
+    }
+   }
+  },
+  {
+   "metodo": "FIS_ISING_BARRIDO",
+   "idea": "Recorriendo temperaturas se ve la transición: la magnetización cae a cero en T_c y el calor específico y la susceptibilidad tienen un pico que se estrecha y se acerca a T_c al crecer la red.",
+   "formula": "C = N(⟨e²⟩ − ⟨e⟩²)/T²,  χ = N(⟨m²⟩ − ⟨|m|⟩²)/T  (por espín)\nT_c = 2/ln(1 + √2) = 2,269;  Onsager–Yang: M = (1 − sinh(2/T)⁻⁴)^(1/8) para T < T_c",
+   "hipotesis": [
+    "las de Ising",
+    "termalización suficiente en cada temperatura"
+   ],
+   "convergencia": "Errores por 20 bloques de medidas; el pico de C se afina con una parábola por el máximo.",
+   "cuando": [
+    "Estimar la temperatura crítica y los efectos de tamaño finito."
+   ],
+   "referencia": "Onsager, Phys. Rev. 65 (1944) 117; Yang, Phys. Rev. 85 (1952) 808; Landau y Binder, A Guide to Monte Carlo Simulations in Statistical Physics, 4.ª ed. (2015).",
+   "ejemplo": {
+    "modulo": "fisica_estadistica",
+    "descripcion": "L = 16 con Wolff de T = 1,5 a 3,5: el pico de C cerca de T_c.",
+    "campos": {
+     "lado": "16",
+     "tMin": "1.5",
+     "tMax": "3.5",
+     "nT": "21",
+     "termalizacion": "300",
+     "medida": "2000",
+     "dinamica": "WOLFF",
+     "semilla": "1"
+    }
+   }
+  },
+  {
+   "metodo": "FIS_CAMINATA",
+   "idea": "Un caminante da pasos al azar en una red. Su posición fluctúa, pero el cuadrado medio de la distancia al origen crece exactamente como el número de pasos: es la difusión.",
+   "formula": "en ℤᵈ, cada paso ±1 en un eje al azar:  ⟨r²⟩ = n  (D = 1/(2d))",
+   "hipotesis": [
+    "pasos independientes",
+    "red sin obstáculos"
+   ],
+   "convergencia": "La media de R caminantes tiene un error ∝ 1/√R; el IC 95 % es normal.",
+   "cuando": [
+    "Entender la difusión y el movimiento browniano."
+   ],
+   "referencia": "Feller, An Introduction to Probability Theory and Its Applications, vol. 1, 3.ª ed. (1968), cap. XIV; Pólya, Math. Ann. 84 (1921).",
+   "ejemplo": {
+    "modulo": "fisica_estadistica",
+    "descripcion": "2000 caminatas de 1000 pasos en 2D: ⟨r²⟩ ≈ 1000.",
+    "campos": {
+     "dimension": "2",
+     "pasos": "1000",
+     "caminantes": "2000",
+     "semilla": "1"
+    }
+   }
+  },
+  {
+   "metodo": "FIS_PERCOLACION",
+   "idea": "Cada sitio de una red está ocupado con probabilidad p. Los ocupados vecinos forman racimos; a partir de un umbral p_c aparece un racimo que atraviesa la red de un lado al otro.",
+   "formula": "Hoshen–Kopelman: una pasada con unión–búsqueda de etiquetas\nred cuadrada: p_c = 0,592746…\nmismos números aleatorios para todo p: atravesar es monótono en p y el umbral de cada réplica sale por bisección",
+   "hipotesis": [
+    "percolación de sitios con vecindad de 4",
+    "atravesar = unir la fila de arriba con la de abajo"
+   ],
+   "convergencia": "El umbral medio de R réplicas tiene un error ∝ 1/√R y un sesgo de tamaño finito ∝ L^(−3/4).",
+   "cuando": [
+    "Conductividad de mezclas, incendios forestales, epidemias en redes."
+   ],
+   "referencia": "Stauffer y Aharony, Introduction to Percolation Theory, 2.ª ed. (1994); Hoshen y Kopelman, Phys. Rev. B 14 (1976) 3438.",
+   "ejemplo": {
+    "modulo": "fisica_estadistica",
+    "descripcion": "Red de 20 × 20 con p = 1: un solo racimo con los 400 sitios.",
+    "campos": {
+     "lado": "20",
+     "p": "1",
+     "replicas": "1",
+     "semilla": "1"
+    },
+    "esperado": [
+     1.0,
+     400.0
+    ],
+    "tolerancia": 1e-15
+   }
   }
  ]
 }

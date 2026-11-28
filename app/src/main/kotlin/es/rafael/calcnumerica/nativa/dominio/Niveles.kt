@@ -75,6 +75,14 @@ object Niveles {
             Modulo.NEURONAS to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_NEURONAS, // fase 26H
             Modulo.SCHRODINGER_TIEMPO to es.rafael.calcnumerica.nativa.ui.fisica.OPERACIONES_SCHRODINGER_TIEMPO, // fase 26J
             Modulo.TUBERIAS to es.rafael.calcnumerica.nativa.ui.fisica.OPERACIONES_TUBERIAS, // fase 26N
+            Modulo.FISICA_ESTADISTICA to es.rafael.calcnumerica.nativa.ui.fisica.OPERACIONES_MC, // fase 26M
+            Modulo.REACCION_DIFUSION to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_RD, // fase 26I
+            Modulo.TERMODINAMICA to es.rafael.calcnumerica.nativa.ui.fisica.OPERACIONES_TERMO, // fase 26L
+            Modulo.OPTICA to es.rafael.calcnumerica.nativa.ui.fisica.OPERACIONES_OPTICA, // fase 26K
+            Modulo.CINETICA_QUIMICA to es.rafael.calcnumerica.nativa.ui.quimica.OPERACIONES_CINETICA, // fase 26O
+            Modulo.FARMACOCINETICA to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_FARMACO, // fase 26A
+            Modulo.ACIDO_BASE to es.rafael.calcnumerica.nativa.ui.quimica.OPERACIONES_ACIDO_BASE, // fase 26F
+            Modulo.ENZIMAS to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_ENZIMAS, // fase 26C
             Modulo.CRECIMIENTO to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_CRECIMIENTO, // fase 24C
             Modulo.ECOLOGIA to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_ECOLOGIA, // fase 24E
             Modulo.EPIDEMIAS to es.rafael.calcnumerica.nativa.ui.bio.OPERACIONES_EPIDEMIAS, // fase 24F (y los estocásticos de la 24D)

@@ -4568,10 +4568,10 @@ Hay dos matices, que van en las decisiones:
 1. «Finanzas» no usa el contrato Resultado ni tiene menú de métodos. La operación nueva sigue su esquema (`SalidaFinanzas.Opciones`), y el `MetodoId` `FIN_OPCIONES` sirve para el nivel, la ficha y «Comprobar este móvil». La ficha ejecuta el motor directamente.
 2. Para el tipo de interés se reutiliza el campo «Tasa» del VAN, en %. Las americanas solo se valoran por el árbol.
 
-### Subfases aplazadas de la fase 26 (almacenadas; no se implementan a corto plazo)
-Su diseño se conserva tal cual para retomarlas. Ninguna de las ocho que se desarrollan depende de ellas.
+### Subfases aplazadas de la fase 26 (hechas el 2026-11-28)
+Su diseño se conservó tal cual y se desarrollaron después, a petición tuya: 8 módulos nuevos (el catálogo pasa de 73 a 81).
 
-### [aplazada] 26A · PB01 · Farmacocinética: compartimentos y dosis (5–6 h)
+### [x] 26A · PB01 · Farmacocinética: compartimentos y dosis (5–6 h) — hecha el 2026-11-28
 - **Núcleo** (`bio/Farmacocinetica.kt`):
   - Modelos de 1 y 2 compartimentos con bolo IV, infusión de duración T_inf y vía oral (con biodisponibilidad F).
   - Solución cerrada cuando existe: bolo, infusión, Bateman y las biexponenciales de 2 compartimentos.
@@ -4589,7 +4589,24 @@ Su diseño se conserva tal cual para retomarlas. Ninguna de las ocho que se desa
   - casosDeEscala en la dosis.
 - **APK:** módulo «Farmacocinética» (Intermedio): C(t) con las dosis marcadas, tabla de Cmax, Tmax, t½ y AUC, y el aviso fijo «No es una herramienta clínica», también en el PDF.
 
-### [aplazada] 26C · PB03 · Cinética enzimática y dosis-respuesta (3–4 h)
+**Resultado de la 26A**
+- **Núcleo** (`bio/Farmacocinetica.kt`): uno y dos compartimentos; bolo, infusión de duración T y vía oral con F; dosis repetidas por superposición.
+  - Soluciones cerradas como sumas de exponenciales (Bateman y las biexponenciales); con ka ≈ λ, el límite t·e^(−λt).
+  - **EDO de contraste** con el motor de reacciones de la 24D (Intestino → Central → ∅, Central ⇄ Periférico), por Dormand–Prince y por tramos entre dosis.
+  - Cmax y Tmax por las raíces de dC/dt (analítica) con TOMS 748; AUC por trapecio lineal-logarítmico con la extrapolación C/λz; AUC 0–∞ exacto de la pauta.
+  - Estado estacionario por la suma geométrica de cada exponencial; acumulación 1/(1 − e^(−λz·τ)).
+  - Ajuste de (ka, k, V) o (k₁₀, k₁₂, k₂₁, V₁) por Levenberg–Marquardt en escala logarítmica con IC 95 %; aviso de «flip-flop».
+  - Aviso fijo en el formulario, en el resultado y en el PDF: «No es una herramienta clínica».
+- **Validación del fichero:** bolo (D/V)e^(−kt) a 1e-13; Tmax = ln(ka/k)/(ka − k) a 1e-8; acumulación 1/(1 − e^(−kτ)) a 1e-12; AUC = D/(V·k) a 1e-10 (y el trapecio con su extrapolación lo reproduce); la cerrada y la EDO coinciden a 1e-8 en las tres vías y los dos modelos; datos sintéticos recuperan ka, k y V (a 1e-8) y, con un 5 % de ruido, los IC contienen los verdaderos; escala de la dosis.
+- **Más:** α + β y αβ de dos compartimentos, la meseta R₀/CL de una infusión larga, Cmedia,ss = D/(CL·τ) y los errores.
+- **APK:** módulo «Farmacocinética» (Intermedio, campo «Neurociencia y biología celular»): simulación y ajuste, ocho ejemplos, C(t) lineal y semilogarítmica, y dos fichas.
+- **Verificado** (desde cero, con las ocho subfases): Verificación completa desde cero (`:core:test test lint assembleDebug assembleMedicion assembleRelease`): JVM y lint («No issues found») en verde; `connectedDebugAndroidTest` 569/569 en API 37 y en API 24; `:flujo` 6/6 en los dos (en API 24, la prueba de muerte del proceso se omite por diseño); Basilea 10⁹ con R8: 10,0 s y 9,8 s.
+
+**Decisiones de la 26A**
+1. Con V libre, F no se puede estimar: se da fija en el ajuste.
+2. La EDO de contraste usa el motor de reacciones (Intestino → Central…) en lugar de las EDO escritas a mano: lo prueba a la vez.
+
+### [x] 26C · PB03 · Cinética enzimática y dosis-respuesta (3–4 h) — hecha el 2026-11-28
 - **Núcleo** (`bio/Enzimas.kt`):
   - Michaelis–Menten.
   - Inhibición competitiva, no competitiva y acompetitiva, con [I] como segunda variable.
@@ -4603,7 +4620,21 @@ Su diseño se conserva tal cual para retomarlas. Ninguna de las ocho que se desa
   - EC50 de un 4PL sintético.
 - **APK:** módulo «Cinética enzimática» (Simple): parámetros con IC, las tres estimaciones lado a lado y gráficas lineal, doble recíproca y logarítmica de la dosis.
 
-### [aplazada] 26F · PQ02 · Equilibrio ácido-base y valoraciones (4–5 h)
+**Resultado de la 26C**
+- **Núcleo** (`bio/Enzimas.kt`): Michaelis–Menten, inhibición competitiva, no competitiva y acompetitiva (con [I] por punto) y Hill; logística de 4 parámetros.
+  - Ajuste directo por Levenberg–Marquardt con los parámetros positivos en escala logarítmica, varios arranques e IC t; las réplicas tal cual.
+  - Lineweaver–Burk y Eadie–Hofstee por mínimos cuadrados lineales, para comparar.
+  - Comprobación de mínimo local (mover cada parámetro un 0,01 % no reduce la suma de cuadrados).
+- **Validación del fichero:** datos sintéticos recuperan Vmax y Km a 1e-9; Hill con n = 1 coincide con Michaelis–Menten (y recupera n = 2,5); con ruido de semilla fija, en 200 réplicas, Lineweaver–Burk se aleja más de 1,5 veces que el ajuste directo; la EC50 de un 4PL sintético a 1e-8 (y la IC50 de uno decreciente).
+- **Más:** las tres inhibiciones recuperan Ki; cobertura del IC de Km entre el 88 y el 99 %; escala de S y v; errores (sin inhibidor no hay Ki).
+- **APK:** módulo «Cinética enzimática» (Simple, «Neurociencia y biología celular»): nueve ejemplos, v frente a S y doble recíproca (con la recta de Lineweaver–Burk), y la respuesta en escala logarítmica de la dosis.
+- **Verificado** (desde cero, con las ocho subfases): Verificación completa desde cero (`:core:test test lint assembleDebug assembleMedicion assembleRelease`): JVM y lint («No issues found») en verde; `connectedDebugAndroidTest` 569/569 en API 37 y en API 24; `:flujo` 6/6 en los dos (en API 24, la prueba de muerte del proceso se omite por diseño); Basilea 10⁹ con R8: 10,0 s y 9,8 s.
+
+**Decisiones de la 26C**
+1. Las linealizaciones se muestran solo con Michaelis–Menten (sin inhibidor no hay una recta por nivel que comparar).
+2. «Km» se escribe como en bioquímica; lint lo confunde con «km» y se le indica que lo ignore.
+
+### [x] 26F · PQ02 · Equilibrio ácido-base y valoraciones (4–5 h) — hecha el 2026-11-28
 - **Núcleo** (`chem/AcidoBase.kt`):
   - Ácidos y bases fuertes, débiles y polipróticos (hasta 4 pKa), y sales.
   - Balance de carga como función monótona de pH = −log[H⁺], con Kw.
@@ -4620,7 +4651,20 @@ Su diseño se conserva tal cual para retomarlas. Ninguna de las ocho que se desa
   - Las especiaciones suman 1.
 - **APK:** módulo «Ácido-base» (Intermedio): pH, tabla de especies, diagrama de especiación y curva de valoración con las equivalencias.
 
-### [aplazada] 26I · PB06 · Reacción-difusión y patrones de Turing (5–6 h)
+**Resultado de la 26F**
+- **Núcleo** (`chem/AcidoBase.kt`): componentes «ácido fuerte», «base fuerte», «ácido» y «base» (hasta 4 pKa) y sus sales, escritos uno por línea.
+  - Fracciones αⱼ en logaritmos; el pH, raíz del balance de carga (monótono) por TOMS 748 en [−2, 16], sin aproximaciones; fuerza iónica informativa.
+  - Valoración con dilución; dpH/dV = −G_V/G_pH en forma cerrada (la varianza del número de protones); equivalencias por los máximos con relieve, afinados con Brent y luego como raíz de d²pH/dV² (Brent no baja de √ε y el salto es muy brusco).
+- **Validación del fichero** (referencias del balance de carga resuelto con mpmath a 50 dígitos, `tools/referencia/fase26b.py`): HCl 0,01 M pH 2; acético 0,1 M pH 2,8753; tampón equimolar pH = pKa (corregido); HCl 1e-8 M pH 6,9783; H₃PO₄ con sus tres pKa; HCl con NaOH: equivalencia en C·V₀/C′ con pH 7; las especiaciones suman 1 (a 1e-14). Nueve pH contra mpmath a 1e-11.
+- **Más:** las dos equivalencias del fosfórico y la del acético contra mpmath; a media valoración pH ≈ pKa; escala de los volúmenes; lectura y errores.
+- **APK:** módulo «Ácido-base» (Intermedio, «Química e ingeniería de procesos»): pH con la tabla de especies y el diagrama de especiación, y la curva de valoración con su derivada; diez ejemplos.
+- **Verificado** (desde cero, con las ocho subfases): Verificación completa desde cero (`:core:test test lint assembleDebug assembleMedicion assembleRelease`): JVM y lint («No issues found») en verde; `connectedDebugAndroidTest` 569/569 en API 37 y en API 24; `:flujo` 6/6 en los dos (en API 24, la prueba de muerte del proceso se omite por diseño); Basilea 10⁹ con R8: 10,0 s y 9,8 s.
+
+**Decisiones de la 26F**
+1. Concentraciones, no actividades: la fuerza iónica se muestra y se avisa por encima de 0,1 M.
+2. Las bases y sus sales se escriben con el pKa de su ácido conjugado (NH₄⁺ para el amoniaco).
+
+### [x] 26I · PB06 · Reacción-difusión y patrones de Turing (5–6 h) — hecha el 2026-11-28
 - **Núcleo** (`bio/ReaccionDifusion.kt`):
   - Separación de operadores de Strang: la difusión implícita por ADI con Thomas (O(N) por paso) y la reacción explícita con RK4.
   - Dominio 1D o 2D de hasta 128×128, con contorno Neumann o periódico.
@@ -4634,7 +4678,22 @@ Su diseño se conserva tal cual para retomarlas. Ninguna de las ocho que se desa
   - Orden 2 en el tiempo de Strang.
 - **APK:** módulo «Reacción-difusión» (Avanzado): frente 1D y patrón 2D animados con el reproductor de la 24G, y la relación de dispersión con su banda.
 
-### [aplazada] 26K · PF04 · Óptica geométrica y ondulatoria (4–5 h)
+**Resultado de la 26I**
+- **Núcleo** (`bio/ReaccionDifusion.kt`): Fisher–KPP, Gray–Scott, Schnakenberg y f, g escritas; 1D (hasta 20 000 celdas) o 2D (hasta 128 × 128), flujo nulo o periódico.
+  - Strang: medio paso de reacción por RK4, difusión implícita (Crank–Nicolson en 1D, Peaceman–Rachford en 2D) con Thomas (cíclico por Sherman–Morrison) y otro medio paso.
+  - Volúmenes finitos centrados: cada paso de difusión conserva la masa.
+  - Frente de u = ½ y su velocidad (pendiente en la segunda mitad); longitud de onda del patrón por la FFT de la 17F.
+  - Turing: Re λ(k) de J − k²·diag(Du, Dv), la banda (bordes por TOMS 748) y el k dominante.
+- **Validación del fichero:** Fisher–KPP, la velocidad tiende a 2√(rD) (a menos de un 3 %, con D = 1 y D = 4); Schnakenberg, la longitud de onda medida cae en la banda predicha; difusión pura con Neumann conserva la masa a 1e-12 en 1D y 2D; orden 2 en el tiempo de Strang (2 ± 0,25).
+- **Más:** los bordes de la banda dan Re λ = 0 a 1e-10; sin difusión diferencial no hay banda; Gray–Scott en 2D; el modelo escrito igual a Fisher da lo mismo (1e-13); escala de longitud y tiempo; errores.
+- **APK:** módulo «Reacción-difusión» (Avanzado, «Neurociencia y biología celular»): animación con el reproductor de la 24G (curva en 1D, mapa de color en 2D), la posición del frente con la velocidad teórica y la relación de dispersión; ocho ejemplos.
+- **Verificado** (desde cero, con las ocho subfases): Verificación completa desde cero (`:core:test test lint assembleDebug assembleMedicion assembleRelease`): JVM y lint («No issues found») en verde; `connectedDebugAndroidTest` 569/569 en API 37 y en API 24; `:flujo` 6/6 en los dos (en API 24, la prueba de muerte del proceso se omite por diseño); Basilea 10⁹ con R8: 10,0 s y 9,8 s.
+
+**Decisiones de la 26I**
+1. La reacción es explícita (RK4) y la difusión implícita: el paso lo limita la reacción, no la difusión.
+2. La longitud de onda del patrón 2D es la del espectro medio de las filas.
+
+### [x] 26K · PF04 · Óptica geométrica y ondulatoria (4–5 h) — hecha el 2026-11-28
 - **Núcleo** (`physics/Optica.kt`):
   - Matrices ABCD paraxiales de traslación, lente delgada, lente gruesa, dioptrio y espejo.
   - Focal efectiva, planos principales, imagen y aumento.
@@ -4650,7 +4709,21 @@ Su diseño se conserva tal cual para retomarlas. Ninguna de las ocho que se desa
   - En el borde de la sombra geométrica, la intensidad de Fresnel es 1/4 de la libre.
 - **APK:** módulo «Óptica» (Intermedio): diagrama de rayos con los elementos en orden, tabla de focal, imagen y aumento, y perfil de intensidad.
 
-### [aplazada] 26L · PF05 · Termodinámica: gases reales y ciclos (4–5 h)
+**Resultado de la 26K**
+- **Núcleo** (`physics/Optica.kt`): matrices ABCD de espacios, lentes delgadas y gruesas, dioptrios y espejos (ángulos reducidos); focal, focales y planos principales, imagen y aumento, y el diagrama de rayos (con las prolongaciones de una imagen virtual).
+  - Snell exacto en una pila de medios con reflexión total, ángulos críticos, reflectancias de Fresnel y Brewster.
+  - Fraunhofer cerrado (rendija, doble, red) y por FFT de una abertura escrita (transmisión promediada por celda, con Parseval como comprobación).
+  - Borde recto de Fresnel con las integrales de la 28A y su primer máximo por TOMS 748.
+- **Validación del fichero:** 1/f = 1/s + 1/s′; lentes pegadas 1/f₁ + 1/f₂ (y separadas, Gullstrand); ángulo crítico 41,8103° (mpmath); mínimos de la rendija en a·sin θ = mλ; la FFT de la rendija coincide con el sinc² a menos de 1e-3 (y la doble rendija); I/I₀ = ¼ en el borde de la sombra.
+- **Más:** lente gruesa con la fórmula del constructor y sus planos principales; espejo de focal R/2; telescopio afocal con aumento −5; R + T = 1 y Rp = 0 en Brewster; órdenes de la red; el borde contra mpmath (v = 1,2172, I = 1,3704); escala; errores.
+- **APK:** módulo «Óptica» (Intermedio, «Electromagnetismo y circuitos»): cuatro operaciones, once ejemplos y cuatro fichas.
+- **Verificado** (desde cero, con las ocho subfases): Verificación completa desde cero (`:core:test test lint assembleDebug assembleMedicion assembleRelease`): JVM y lint («No issues found») en verde; `connectedDebugAndroidTest` 569/569 en API 37 y en API 24; `:flujo` 6/6 en los dos (en API 24, la prueba de muerte del proceso se omite por diseño); Basilea 10⁹ con R8: 10,0 s y 9,8 s.
+
+**Decisiones de la 26K**
+1. El espejo se trata «desplegado» (R > 0 cóncavo, focal R/2), como una lente.
+2. La abertura escrita son tramos abiertos (transmisión 1), no una función arbitraria.
+
+### [x] 26L · PF05 · Termodinámica: gases reales y ciclos (4–5 h) — hecha el 2026-11-28
 - **Núcleo** (`physics/Termodinamica.kt`):
   - Gas ideal, Van der Waals y Redlich–Kwong.
   - Isotermas; volúmenes de la cúbica por raíces protegidas (17B y TOMS 748).
@@ -4667,7 +4740,21 @@ Su diseño se conserva tal cual para retomarlas. Ninguna de las ocho que se desa
   - Maxwell da áreas iguales a 1e-10 y la presión de vapor del CO₂ con los a y b de tabla, contrastada con mpmath.
 - **APK:** módulo «Termodinámica» (Intermedio): diagrama P–V con el ciclo e isotermas, tabla de estados y procesos, trabajo neto y rendimiento.
 
-### [aplazada] 26M · PF06 · Física estadística por Monte Carlo (5–6 h)
+**Resultado de la 26L**
+- **Núcleo** (`physics/Termodinamica.kt`): gas ideal, Van der Waals y Redlich–Kwong (bar, L, K y mol; trabajos en J).
+  - Volúmenes de la cúbica con cada raíz encerrada entre sus extremos (TOMS 748); punto crítico cerrado (VdW y RK).
+  - Regla de Maxwell: TOMS 748 sobre la diferencia de áreas con la integral exacta de la ecuación, entre los extremos locales de la isoterma.
+  - Ciclos de un gas ideal: Carnot, Otto, Diesel y Brayton, y ciclos escritos por procesos («isotermo V = 2», «adiabatico T = 300», «… inicio»).
+- **Validación del fichero:** Carnot 1 − T_f/T_c, Otto 1 − r^(1−γ), Diesel y Brayton con sus fórmulas (a 1e-12); punto crítico de VdW 3b, a/(27b²), 8a/(27Rb) (Z_c = 3/8); trabajo isotermo nRT·ln(V₂/V₁); Maxwell con áreas iguales a 1e-10 y la presión de vapor del CO₂ (52,8426 bar a 280 K) contra mpmath a 1e-10.
+- **Más:** Redlich–Kwong con Z_c = 1/3 y dP/dV = 0 en el crítico; calor neto = trabajo neto en los ciclos; un rectángulo P–V de 200 J; escala de n; errores.
+- **APK:** módulo «Termodinámica» (Intermedio, «Química e ingeniería de procesos»): isotermas con las rectas de coexistencia y el diagrama P–V del ciclo; ocho ejemplos.
+- **Verificado** (desde cero, con las ocho subfases): Verificación completa desde cero (`:core:test test lint assembleDebug assembleMedicion assembleRelease`): JVM y lint («No issues found») en verde; `connectedDebugAndroidTest` 569/569 en API 37 y en API 24; `:flujo` 6/6 en los dos (en API 24, la prueba de muerte del proceso se omite por diseño); Basilea 10⁹ con R8: 10,0 s y 9,8 s.
+
+**Decisiones de la 26L**
+1. Unidades fijas (bar, L, K, mol; J en los trabajos), escritas en el formulario, en lugar de las de la 17H: el conversor sirve para pasar de otras.
+2. Los ciclos son de un gas ideal con γ constante; las ecuaciones de gases reales se usan en las isotermas y la coexistencia.
+
+### [x] 26M · PF06 · Física estadística por Monte Carlo (5–6 h) — hecha el 2026-11-28
 - **Núcleo** (`physics/MonteCarloFisico.kt`, sobre las rejillas de la 24G):
   - Ising 2D por Metropolis, y Wolff como opción.
   - Barrido de T con termalización y medida.
@@ -4682,7 +4769,21 @@ Su diseño se conserva tal cual para retomarlas. Ninguna de las ocho que se desa
   - Misma semilla, mismo resultado en JVM y ART.
 - **APK:** módulo «Física estadística» (Avanzado): animación de espines, M(T), C(T) y χ(T) con barras de error, caminatas y racimos de percolación.
 
-### [aplazada] 26O · PQ03 · Cinética química y redes de reacciones (3–4 h)
+**Resultado de la 26M**
+- **Núcleo** (`physics/MonteCarloFisico.kt`, con el `Rng` y `StrictMath` en las probabilidades: la misma secuencia en la JVM y en ART):
+  - Ising 2D periódico por Metropolis (tablero de ajedrez) o Wolff; animación de los espines; barrido en T con ⟨|m|⟩, ⟨e⟩, C y χ y errores por 20 bloques; el pico de C afinado con una parábola; Onsager–Yang.
+  - Caminatas en ℤᵈ (d = 1, 2, 3) con ⟨r²⟩ y su error en cada paso.
+  - Percolación de sitios con Hoshen–Kopelman; P(atravesar) con los mismos números para todo p (monótona) y el umbral de cada réplica por bisección.
+- **Validación del fichero:** el pico de C se acerca a T_c al pasar de L = 8 a L = 32 (con L = 32, a menos de 0,08); M frente a Onsager–Yang a T = 1,8, 2 y 2,1 dentro de 4 errores; ⟨r²⟩ = n dentro del IC en 1D, 2D y 3D; umbral 0,5927 dentro de 3 errores con L = 64 y 400 réplicas; misma semilla, mismos números (también en ART, en `CoreEnDispositivoTest`).
+- **Más:** Metropolis y Wolff contra la **enumeración exacta** de los 2¹⁶ estados de una red de 4 × 4 (a 1,5, 2,5 y 4); la energía llevada al día igual a la recalculada; Hoshen–Kopelman con p = 0, p = 1 y la conectividad de las etiquetas; errores.
+- **APK:** módulo «Física estadística» (Avanzado, «Mecánica clásica»): cuatro operaciones, nueve ejemplos (espines animados, M, C, χ y E con barras de error, caminatas y racimos).
+- **Verificado** (desde cero, con las ocho subfases): Verificación completa desde cero (`:core:test test lint assembleDebug assembleMedicion assembleRelease`): JVM y lint («No issues found») en verde; `connectedDebugAndroidTest` 569/569 en API 37 y en API 24; `:flujo` 6/6 en los dos (en API 24, la prueba de muerte del proceso se omite por diseño); Basilea 10⁹ con R8: 10,0 s y 9,8 s.
+
+**Decisiones de la 26M**
+1. En Wolff, los racimos por barrido se fijan antes de medir: cortar el barrido al llegar a N espines sesgaba hacia el orden (lo mostró la enumeración exacta de 4 × 4).
+2. Las pruebas de T_c con L = 32 van solo en la JVM; en ART, redes de L ≤ 16.
+
+### [x] 26O · PQ03 · Cinética química y redes de reacciones (3–4 h) — hecha el 2026-11-28
 - **Núcleo** (`reactions/Cinetica.kt`, sobre T6):
   - Mecanismo con la sintaxis de T6 e integración por los implícitos (10B) con el jacobiano analítico de T6.
   - Aproximación de estado estacionario (o de preequilibrio) para las especies intermedias marcadas, resuelta en cada instante.
@@ -4695,6 +4796,19 @@ Su diseño se conserva tal cual para retomarlas. Ninguna de las ocho que se desa
   - Michaelis–Menten por estado estacionario frente al mecanismo completo cuando E₀ ≪ S₀.
   - Datos sintéticos recuperan k.
 - **APK:** módulo «Cinética química» (Avanzado): concentraciones frente al tiempo, comparación con la aproximación y constantes ajustadas con su IC.
+
+**Resultado de la 26O**
+- **Núcleo** (`reactions/Cinetica.kt`, sobre el motor de la 24D): el mecanismo por BDF2 o trapecio adaptativos (o RK45) con el jacobiano analítico; la deriva de las cantidades conservadas; rejilla uniforme o logarítmica en t.
+  - Estado estacionario de las intermedias marcadas: Newton en cada instante con las cantidades conservadas que solo las contienen (E + C = E₀), y el resto por Dormand–Prince; diferencia con el completo.
+  - Ajuste de constantes por Levenberg–Marquardt en escala logarítmica con IC; estocástica por el Gillespie de la 24D frente a la determinista.
+- **Validación del fichero:** A → B exponencial (a 1e-7); A → B → C con su solución cerrada; **Robertson** hasta 4e10 y 1e11 con la masa conservada a 1,5e-13 y en t = 1e11 contra el «Test Set for IVP Solvers» (6e-8 relativo), y en t = 40 contra Hairer y Wanner; Michaelis–Menten por estado estacionario a menos de 2e-3 del completo con E₀ ≪ S₀ (y peor con E₀ comparable), con C = E₀S/(Km + S); datos sintéticos recuperan k₁ y k₂.
+- **Más:** la media estocástica con 1000 moléculas dentro de 5σ de la determinista; escala de las concentraciones en segundo orden; errores.
+- **APK:** módulo «Cinética química» (Avanzado, «Química e ingeniería de procesos»): tres operaciones, ocho ejemplos (con Robertson en escala logarítmica y el bruselador) y tres fichas.
+- **Verificado** (desde cero, con las ocho subfases): Verificación completa desde cero (`:core:test test lint assembleDebug assembleMedicion assembleRelease`): JVM y lint («No issues found») en verde; `connectedDebugAndroidTest` 569/569 en API 37 y en API 24; `:flujo` 6/6 en los dos (en API 24, la prueba de muerte del proceso se omite por diseño); Basilea 10⁹ con R8: 10,0 s y 9,8 s.
+
+**Decisiones de la 26O**
+1. Solo estado estacionario: el preequilibrio exige reagrupar especies (un sistema algebraico-diferencial distinto) y queda fuera.
+2. El ajuste integra la EDO en cada evaluación (tolerancia 1e-10); con pocas medidas puede tardar unos segundos.
 
 ## Fase 27 · Bloque G: simbólico avanzado y herramientas (PM13, PM14, PM15, PM16, PM17, PM18, PH07, PH08, PH09, PH10)
 Diez subfases en el orden del fichero (la fase 26, bloque F, queda para más tarde, a petición tuya). **Ninguno de los diez módulos depende del bloque F**: dependen de T1, M01 y M02 (fase 22), T4 (23G), T7 (24), PM05 (25B) y PM13/PM14, que son de este bloque; así que de la 26 no hace falta adelantar nada. Son unas 58–74 h de programación (PM13 se reduce: buena parte ya existe), más la verificación desde cero (unos 140 minutos con los dos emuladores).
@@ -5245,12 +5359,12 @@ Pedida el 2026-11-25. Prioridad: la usabilidad. La **Calculadora no cambia de ma
 | Sistemas dinámicos y caos | Iteraciones, Caos y fractales |
 | Estadística, riesgo y finanzas | Estadística, Multivariante, Finanzas |
 | Visualización | Gráficos, Explorador, Gráficos avanzados, Parámetros, Gráficos 3D |
-| Mecánica clásica | Mecánica, Osciladores, Mecánica orbital |
-| Electromagnetismo y circuitos | Circuitos, Electrostática |
+| Mecánica clásica | Mecánica, Osciladores, Mecánica orbital, Física estadística |
+| Electromagnetismo y circuitos | Circuitos, Electrostática, Óptica |
 | Física cuántica | Schrödinger (estados ligados), Schrödinger dependiente del tiempo |
-| Química e ingeniería de procesos | Estequiometría, Calor, Tuberías |
+| Química e ingeniería de procesos | Estequiometría, Calor, Tuberías, Ácido-base, Cinética química, Termodinámica |
 | Poblaciones, ecología y epidemias | Crecimiento poblacional, Ecología, Genética de poblaciones, Epidemias |
-| Neurociencia y biología celular | Neuronas, Autómatas y tejidos |
+| Neurociencia y biología celular | Neuronas, Autómatas y tejidos, Cinética enzimática, Farmacocinética, Reacción-difusión |
 | Herramientas de trabajo | Proyectos, Cuaderno, Programas, Comparaciones, Laboratorios, Especializados, Diagnóstico |
 | Docencia | Prácticas, Modo docente |
 

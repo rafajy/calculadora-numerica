@@ -803,6 +803,39 @@ enum class MetodoId(
     /** Red de tuberías por nudos: alturas y caudales por Newton y por el método de Cross, con continuidad y mallas comprobadas (fase 26N). */
     FIS_RED_TUBERIAS(Area.PHYSICS, Nivel.INTERMEDIO),
 
+    // ---------- óptica (fase 26K) ----------
+    /** Óptica paraxial por matrices ABCD: lentes delgadas y gruesas, dioptrios, espejos y espacios; focal, planos principales, imagen y aumento (fase 26K). */
+    FIS_OPTICA_PARAXIAL(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    /** Refracción exacta por la ley de Snell en una pila de medios, con reflexión total y las reflectancias de Fresnel (fase 26K). */
+    FIS_OPTICA_SNELL(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    /** Difracción de Fraunhofer: rendija, doble rendija y red cerradas, y una abertura escrita por FFT (fase 26K). */
+    FIS_FRAUNHOFER(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    /** Difracción de Fresnel por un borde recto con las integrales de Fresnel (fase 26K). */
+    FIS_FRESNEL_BORDE(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    // ---------- termodinámica (fase 26L) ----------
+    /** Gas ideal, Van der Waals y Redlich–Kwong: isotermas, volúmenes de la cúbica, punto crítico y coexistencia por la regla de Maxwell (fase 26L). */
+    FIS_TERMO_GAS(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    /** Ciclos de un gas ideal (Carnot, Otto, Diesel, Brayton o escritos por procesos): estados, trabajo, calor y rendimiento (fase 26L). */
+    FIS_TERMO_CICLO(Area.PHYSICS, Nivel.INTERMEDIO),
+
+    // ---------- física estadística por Monte Carlo (fase 26M) ----------
+    /** Modelo de Ising 2D a una temperatura por Metropolis o Wolff: animación de los espines, m(t) y e(t) (fase 26M). */
+    FIS_ISING(Area.PHYSICS, Nivel.AVANZADO),
+
+    /** Barrido en temperatura del modelo de Ising: M, E, calor específico y susceptibilidad con errores por bloques, frente a Onsager (fase 26M). */
+    FIS_ISING_BARRIDO(Area.PHYSICS, Nivel.AVANZADO),
+
+    /** Caminatas aleatorias en 1D, 2D y 3D: ⟨r²⟩ frente a n con su IC (fase 26M). */
+    FIS_CAMINATA(Area.PHYSICS, Nivel.AVANZADO),
+
+    /** Percolación de sitios con Hoshen–Kopelman: racimos, probabilidad de atravesar y umbral por bisección sobre réplicas (fase 26M). */
+    FIS_PERCOLACION(Area.PHYSICS, Nivel.AVANZADO),
+
     // ---------- valoración de opciones (fase 26P) ----------
     /** Opciones europeas y americanas: Black–Scholes y griegas, árbol de Cox–Ross–Rubinstein, Monte Carlo antitético y volatilidad implícita (fase 26P). */
     FIN_OPCIONES(Area.COMUN, Nivel.AVANZADO),
@@ -829,6 +862,27 @@ enum class MetodoId(
     /** Matriz de Leslie (o de proyección no negativa): λ₁, estructura estable, valor reproductivo, sensibilidades, elasticidades y proyección (fase 26B). */
     BIO_LESLIE(Area.BIO, Nivel.INTERMEDIO),
 
+    // ---------- farmacocinética (fase 26A) ----------
+    /** Farmacocinética de 1 y 2 compartimentos (bolo, infusión y oral, dosis múltiples): C(t), Cmax, Tmax, t½, AUC y estado estacionario (fase 26A). */
+    BIO_FARMACO_SIMULACION(Area.BIO, Nivel.INTERMEDIO),
+
+    /** Ajuste de ka, k y V (o de los dos compartimentos) a datos C(t) por Levenberg–Marquardt con IC (fase 26A). */
+    BIO_FARMACO_AJUSTE(Area.BIO, Nivel.INTERMEDIO),
+
+    // ---------- cinética enzimática (fase 26C) ----------
+    /** Michaelis–Menten, inhibición competitiva, no competitiva y acompetitiva, y Hill: ajuste directo con IC, frente a Lineweaver–Burk y Eadie–Hofstee (fase 26C). */
+    BIO_ENZIMA(Area.BIO, Nivel.SIMPLE),
+
+    /** Curva dosis-respuesta logística de 4 parámetros: EC50 o IC50, pendiente de Hill, mínimo y máximo con IC (fase 26C). */
+    BIO_DOSIS_RESPUESTA(Area.BIO, Nivel.SIMPLE),
+
+    // ---------- equilibrio ácido-base (fase 26F) ----------
+    /** pH de una disolución de ácidos, bases y sales (fuertes, débiles y polipróticos) por el balance de carga, con la especiación (fase 26F). */
+    QUIM_PH(Area.COMUN, Nivel.INTERMEDIO),
+
+    /** Curva de valoración ácido-base con la dilución y las equivalencias por el máximo de dpH/dV (fase 26F). */
+    QUIM_VALORACION(Area.COMUN, Nivel.INTERMEDIO),
+
     // ---------- genética de poblaciones (fase 26G) ----------
     /** Contraste de Hardy–Weinberg de unos recuentos genotípicos: χ² y prueba exacta (fase 26G). */
     BIO_HARDY_WEINBERG(Area.BIO, Nivel.INTERMEDIO),
@@ -846,6 +900,13 @@ enum class MetodoId(
     /** FitzHugh–Nagumo: plano de fases con nulclinas, disparos, curva f–I y bifurcación de Hopf (fase 26H). */
     BIO_NEURONA_FHN(Area.BIO, Nivel.AVANZADO),
 
+    // ---------- reacción-difusión (fase 26I) ----------
+    /** Reacción-difusión en 1D o 2D (Fisher–KPP, Gray–Scott, Schnakenberg o escrito) por Strang con difusión implícita ADI y Thomas (fase 26I). */
+    BIO_REACCION_DIFUSION(Area.BIO, Nivel.AVANZADO),
+
+    /** Análisis lineal de Turing: relación de dispersión λ(k), banda de k inestables y longitud de onda dominante (fase 26I). */
+    BIO_TURING(Area.BIO, Nivel.AVANZADO),
+
     // ---------- rejillas y tejidos (fases 24G y 24H) ----------
     /** Autómata celular en una rejilla (reglas B/S de tipo «vida», síncrono o aleatorio con semilla) (fase 24G). */
     REJILLA_AUTOMATA(Area.BIO, Nivel.AVANZADO),
@@ -859,6 +920,16 @@ enum class MetodoId(
 
     /** Simulación estocástica aproximada por tau-leaping con la elección de τ de Cao, Gillespie y Petzold (fase 24D). */
     REAC_TAU_LEAPING(Area.ODE, Nivel.AVANZADO),
+
+    // ---------- cinética química (fase 26O) ----------
+    /** Mecanismo de reacciones integrado con los implícitos y el jacobiano analítico, con la masa conservada y el estado estacionario de las intermedias (fase 26O). */
+    REAC_CINETICA(Area.ODE, Nivel.AVANZADO),
+
+    /** Ajuste de las constantes de velocidad a concentraciones medidas por Levenberg–Marquardt en escala logarítmica, con IC (fase 26O). */
+    REAC_AJUSTE_K(Area.ODE, Nivel.AVANZADO),
+
+    /** El mecanismo con pocas moléculas: Gillespie (24D) frente a la cinética determinista (fase 26O). */
+    REAC_CINETICA_ESTOCASTICA(Area.ODE, Nivel.AVANZADO),
 
     // ---------- mallas y elementos finitos (fase 23G y 23H) ----------
     /** Malla de calidad de un polígono con agujeros: Delaunay de Bowyer–Watson, lados recuperados y refinamiento de Ruppert (fase 23G). */

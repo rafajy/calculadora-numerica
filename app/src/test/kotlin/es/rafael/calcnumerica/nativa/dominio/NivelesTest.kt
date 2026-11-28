@@ -12,6 +12,7 @@ import org.junit.Test
  */
 class NivelesTest {
     private val modulosSimple = setOf(
+        Modulo.ENZIMAS, // fase 26C
         Modulo.CALCULADORA, Modulo.VARIABLES_FUNCIONES, Modulo.RAICES, Modulo.DERIVADAS, Modulo.INTEGRALES, Modulo.GRAFICOS, Modulo.MATRICES,
         Modulo.SISTEMAS, Modulo.INTERPOLACION, Modulo.EXPLORADOR, Modulo.CONVERSOR,
         Modulo.POLINOMIOS, Modulo.ESTADISTICA, // fases 17B y 17C
@@ -24,6 +25,10 @@ class NivelesTest {
         Modulo.ESTEQUIOMETRIA, // fase 21I
     )
     private val modulosIntermedio = setOf(
+        Modulo.TERMODINAMICA, // fase 26L
+        Modulo.OPTICA, // fase 26K
+        Modulo.FARMACOCINETICA, // fase 26A
+        Modulo.ACIDO_BASE, // fase 26F
         Modulo.OPTIMIZACION, Modulo.EDO, Modulo.CONTORNO, Modulo.INTEGRALES_MULTIPLES, Modulo.GRAFICOS_AVANZADOS, Modulo.PROYECTOS, Modulo.CUADERNO,
         Modulo.PARAMETROS, Modulo.COMPARACIONES, Modulo.SERIES, Modulo.APROXIMACION, Modulo.FOURIER, // fases 17D, 17E y 17F
         Modulo.ITERACIONES, // fase 19H
@@ -35,6 +40,9 @@ class NivelesTest {
         Modulo.MECANICA, Modulo.ELECTROSTATICA, Modulo.GENETICA, Modulo.TUBERIAS, // fases 26D, 26E, 26G y 26N
     )
     private val modulosAvanzado = setOf(
+        Modulo.FISICA_ESTADISTICA, // fase 26M
+        Modulo.REACCION_DIFUSION, // fase 26I
+        Modulo.CINETICA_QUIMICA, // fase 26O
         Modulo.LABORATORIOS, Modulo.ALGEBRA_MAS, Modulo.ALGEBRA_DISPERSA, Modulo.GRAFICOS_3D, Modulo.ESPECIALIZADOS, Modulo.PRACTICAS,
         Modulo.MODO_DOCENTE, Modulo.DIAGNOSTICO, Modulo.EDP, // fase 17G
         Modulo.LAPLACE, // fase 19L
@@ -51,6 +59,10 @@ class NivelesTest {
     )
 
     private val metodosIntermedio = setOf(
+        "FIS_TERMO_GAS", "FIS_TERMO_CICLO", // fase 26L
+        "FIS_OPTICA_PARAXIAL", "FIS_OPTICA_SNELL", "FIS_FRAUNHOFER", "FIS_FRESNEL_BORDE", // fase 26K
+        "BIO_FARMACO_SIMULACION", "BIO_FARMACO_AJUSTE", // fase 26A
+        "QUIM_PH", "QUIM_VALORACION", // fase 26F
         "SERIES_SUMA_FINITA", "SERIES_LEVIN", "SERIES_WYNN", "SERIES_AITKEN", "SERIES_RICHARDSON", "SERIES_LIMITE", "ITERACION_ORBITA", "ITERACION_BIFURCACION", "ITERACION_RECURRENCIA", "APROX_TAYLOR", "APROX_CHEBYSHEV", "APROX_PADE", "SENAL_ESPECTRO", "SENAL_DFT", "SENAL_FILTRO", // fases 17D, 17E y 17F
         "HALLEY", "NEWTON_MODIFICADO", "COMPARACION_RAICES", "DERIV_RICHARDSON", "DERIV_ESQUINAS", "DERIV_JACOBIANO", "DERIV_HESSIANA",
         "OPT_SECCION_AUREA", "OPT_BRENT_1D", "MATRICES_QR_PIVOTEO", "MATRICES_LDLT", "MATRICES_SVD", "MATRICES_PINV", "MATRICES_KRON", "MATRICES_EXPM", "MATRICES_SQRTM", "MATRICES_LOGM",
@@ -85,6 +97,9 @@ class NivelesTest {
         "POLI_FACTORIZAR_EXACTO", "POLI_FRACCIONES_SIMPLES", "POLI_MCD", "POLI_RAICES_EXACTAS", // fase 27A
     )
     private val metodosAvanzado = setOf(
+        "FIS_ISING", "FIS_ISING_BARRIDO", "FIS_CAMINATA", "FIS_PERCOLACION", // fase 26M
+        "BIO_REACCION_DIFUSION", "BIO_TURING", // fase 26I
+        "REAC_CINETICA", "REAC_AJUSTE_K", "REAC_CINETICA_ESTOCASTICA", // fase 26O
         "BIO_NEURONA_HH", "BIO_NEURONA_FHN", // fase 26H
         "FIS_SCHRODINGER_TIEMPO", // fase 26J
         "FIN_OPCIONES", // fase 26P

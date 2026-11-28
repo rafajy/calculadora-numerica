@@ -80,6 +80,22 @@ enum class Modulo(val nivel: Nivel, @StringRes val nombre: Int, val ruta: String
     GENETICA(Nivel.INTERMEDIO, R.string.mod_genetica, RUTA_GENETICA, R.string.mod_genetica_desc),
     /** Fase 26H: neuronas excitables. */
     NEURONAS(Nivel.AVANZADO, R.string.mod_neuronas, RUTA_NEURONAS, R.string.mod_neuronas_desc),
+    /** Fase 26C: cinética enzimática y dosis-respuesta. */
+    ENZIMAS(Nivel.SIMPLE, R.string.mod_enzimas, RUTA_ENZIMAS, R.string.mod_enzimas_desc),
+    /** Fase 26F: equilibrio ácido-base y valoraciones. */
+    ACIDO_BASE(Nivel.INTERMEDIO, R.string.mod_acido_base, RUTA_ACIDO_BASE, R.string.mod_acido_base_desc),
+    /** Fase 26A: farmacocinética de compartimentos. */
+    FARMACOCINETICA(Nivel.INTERMEDIO, R.string.mod_farmacocinetica, RUTA_FARMACOCINETICA, R.string.mod_farmacocinetica_desc),
+    /** Fase 26O: cinética química y redes de reacciones. */
+    CINETICA_QUIMICA(Nivel.AVANZADO, R.string.mod_cinetica_quimica, RUTA_CINETICA_QUIMICA, R.string.mod_cinetica_quimica_desc),
+    /** Fase 26K: óptica geométrica y ondulatoria. */
+    OPTICA(Nivel.INTERMEDIO, R.string.mod_optica, RUTA_OPTICA, R.string.mod_optica_desc),
+    /** Fase 26L: termodinámica de gases reales y ciclos. */
+    TERMODINAMICA(Nivel.INTERMEDIO, R.string.mod_termodinamica, RUTA_TERMODINAMICA, R.string.mod_termodinamica_desc),
+    /** Fase 26I: reacción-difusión y patrones de Turing. */
+    REACCION_DIFUSION(Nivel.AVANZADO, R.string.mod_reaccion_difusion, RUTA_REACCION_DIFUSION, R.string.mod_reaccion_difusion_desc),
+    /** Fase 26M: física estadística por Monte Carlo. */
+    FISICA_ESTADISTICA(Nivel.AVANZADO, R.string.mod_fisica_estadistica, RUTA_FISICA_ESTADISTICA, R.string.mod_fisica_estadistica_desc),
     EDP(Nivel.AVANZADO, R.string.mod_edp, RUTA_EDP, R.string.mod_edp_desc),
     LAPLACE(Nivel.AVANZADO, R.string.mod_laplace, RUTA_LAPLACE, R.string.mod_laplace_desc),
     /** Fase 23B: autovalores de Sturm–Liouville. */
@@ -169,6 +185,14 @@ const val RUTA_GENETICA = "genetica_poblaciones"
 const val RUTA_NEURONAS = "neuronas"
 const val RUTA_SCHRODINGER_TIEMPO = "schrodinger_tiempo"
 const val RUTA_TUBERIAS = "tuberias"
+const val RUTA_FISICA_ESTADISTICA = "fisica_estadistica"
+const val RUTA_REACCION_DIFUSION = "reaccion_difusion"
+const val RUTA_TERMODINAMICA = "termodinamica"
+const val RUTA_OPTICA = "optica"
+const val RUTA_CINETICA_QUIMICA = "cinetica_quimica"
+const val RUTA_FARMACOCINETICA = "farmacocinetica"
+const val RUTA_ACIDO_BASE = "acido_base"
+const val RUTA_ENZIMAS = "cinetica_enzimatica"
 const val RUTA_CALOR_FISICO = "calor_fisico"
 const val RUTA_CRECIMIENTO = "crecimiento"
 const val RUTA_ECOLOGIA = "ecologia"

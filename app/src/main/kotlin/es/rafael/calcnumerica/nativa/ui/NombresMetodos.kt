@@ -162,6 +162,27 @@ fun MetodoId.nombreRes(): Int = when (this) {
     MetodoId.BIO_CRECIMIENTO_SIMULACION -> R.string.metodo_bio_crecimiento_simulacion
     MetodoId.BIO_CRECIMIENTO_AJUSTE -> R.string.metodo_bio_crecimiento_ajuste
     MetodoId.BIO_LESLIE -> R.string.metodo_bio_leslie
+    MetodoId.BIO_ENZIMA -> R.string.metodo_bio_enzima
+    MetodoId.BIO_DOSIS_RESPUESTA -> R.string.metodo_bio_dosis_respuesta
+    MetodoId.QUIM_PH -> R.string.metodo_quim_ph
+    MetodoId.QUIM_VALORACION -> R.string.metodo_quim_valoracion
+    MetodoId.BIO_FARMACO_SIMULACION -> R.string.metodo_bio_farmaco_simulacion
+    MetodoId.BIO_FARMACO_AJUSTE -> R.string.metodo_bio_farmaco_ajuste
+    MetodoId.REAC_CINETICA -> R.string.metodo_reac_cinetica
+    MetodoId.REAC_AJUSTE_K -> R.string.metodo_reac_ajuste_k
+    MetodoId.REAC_CINETICA_ESTOCASTICA -> R.string.metodo_reac_cinetica_estocastica
+    MetodoId.FIS_OPTICA_PARAXIAL -> R.string.metodo_fis_optica_paraxial
+    MetodoId.FIS_OPTICA_SNELL -> R.string.metodo_fis_optica_snell
+    MetodoId.FIS_FRAUNHOFER -> R.string.metodo_fis_fraunhofer
+    MetodoId.FIS_FRESNEL_BORDE -> R.string.metodo_fis_fresnel_borde
+    MetodoId.FIS_TERMO_GAS -> R.string.metodo_fis_termo_gas
+    MetodoId.FIS_TERMO_CICLO -> R.string.metodo_fis_termo_ciclo
+    MetodoId.BIO_REACCION_DIFUSION -> R.string.metodo_bio_reaccion_difusion
+    MetodoId.BIO_TURING -> R.string.metodo_bio_turing
+    MetodoId.FIS_ISING -> R.string.metodo_fis_ising
+    MetodoId.FIS_ISING_BARRIDO -> R.string.metodo_fis_ising_barrido
+    MetodoId.FIS_CAMINATA -> R.string.metodo_fis_caminata
+    MetodoId.FIS_PERCOLACION -> R.string.metodo_fis_percolacion
     MetodoId.BIO_HARDY_WEINBERG -> R.string.metodo_bio_hardy_weinberg
     MetodoId.BIO_SELECCION -> R.string.metodo_bio_seleccion
     MetodoId.BIO_WRIGHT_FISHER -> R.string.metodo_bio_wright_fisher

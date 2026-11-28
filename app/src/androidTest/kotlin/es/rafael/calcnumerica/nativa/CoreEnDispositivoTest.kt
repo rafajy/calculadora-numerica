@@ -1362,4 +1362,49 @@ class CoreEnDispositivoTest {
         val bucle = (es.rafael.calcnumerica.core.expr.Programas.analizar("programa eterno(x)\n mientras 1\n  x = x + 1\n fin\n devolver x\nfin") as es.rafael.calcnumerica.core.expr.Analizado.Ok).valor
         assertTrue(es.rafael.calcnumerica.core.expr.Programas.ejecutar(bucle, listOf(Valor.Escalar(0.0)), es.rafael.calcnumerica.core.expr.Contexto(), ctx, maxPasos = 5000) is Resultado.Fallo)
     }
+
+    /** Las subfases aplazadas de la fase 26 (A, C, F, I, K, L, M y O) en ART: las mismas referencias que en la JVM y, con semilla, los mismos números. */
+    @Test
+    fun lasSubfasesAplazadasDe26DanLoMismoEnArt() {
+        val ref = es.rafael.calcnumerica.core.testutil.ReferenciasFase26b
+        // 26C: Michaelis–Menten exacto
+        val s = doubleArrayOf(0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0)
+        val v = DoubleArray(s.size) { 10 * s[it] / (2 + s[it]) }
+        val en = (es.rafael.calcnumerica.core.bio.Enzimas.ajustar(es.rafael.calcnumerica.core.bio.ModeloEnzima.MICHAELIS_MENTEN, s, v, null) as Resultado.Exito).valor
+        assertEquals(10.0, en.parametros[0], 1e-9)
+        assertEquals(2.0, en.parametros[1], 1e-9)
+        // 26F: el pH del acético y del HCl 1e-8 M frente a mpmath
+        for ((k, texto) in listOf(2 to "ácido, 0.1, ${-kotlin.math.log10(1.8e-5)}", 1 to "ácido fuerte, 1e-8", 4 to "ácido, 0.1, 2.15, 7.20, 12.35")) {
+            val c = (es.rafael.calcnumerica.core.chem.AcidoBase.leer(texto) as Resultado.Exito).valor.componentes
+            assertEquals(ref.PH[k], (es.rafael.calcnumerica.core.chem.AcidoBase.ph(c) as Resultado.Exito).valor.ph, 1e-11)
+        }
+        // 26A: la solución cerrada y la EDO coinciden; Tmax de la vía oral
+        val pk = (es.rafael.calcnumerica.core.bio.Farmacocinetica.simular(es.rafael.calcnumerica.core.bio.ParametrosPK(k10 = 0.15, v = 30.0, ka = 1.2, f = 0.8), es.rafael.calcnumerica.core.bio.PautaPK(es.rafael.calcnumerica.core.bio.ViaPK.ORAL, 200.0, dosis = 3, intervalo = 8.0), 36.0) as Resultado.Exito)
+        assertTrue(pk.comprobacion!!.superada, pk.comprobacion.toString())
+        // 26O: Robertson hasta 4e10 conserva la masa
+        val rob = (es.rafael.calcnumerica.core.reactions.Reacciones.leer("A -> B : 0.04\n2 B -> B + C : 3e7\nB + C -> A + C : 1e4") as Resultado.Exito).valor
+        val r = (es.rafael.calcnumerica.core.reactions.Cinetica.simular(rob, emptyMap(), doubleArrayOf(1.0, 0.0, 0.0), 4e10, es.rafael.calcnumerica.core.expr.Contexto(), puntos = 41, logaritmico = true) as Resultado.Exito).valor
+        assertTrue(r.derivaConservadas <= 1e-10, "deriva ${r.derivaConservadas}")
+        // 26K: Fresnel y el ángulo crítico
+        assertEquals(ref.BORDE_FRESNEL[4], es.rafael.calcnumerica.core.physics.Optica.intensidadBorde(1.0), 1e-13)
+        assertEquals(ref.ANGULO_CRITICO, (es.rafael.calcnumerica.core.physics.Optica.snell(doubleArrayOf(1.5, 1.0), 30.0) as Resultado.Exito).valor.criticos[0]!!, 1e-12)
+        // 26L: la presión de vapor del CO₂ por Maxwell
+        val sat = es.rafael.calcnumerica.core.physics.Termodinamica.maxwell(es.rafael.calcnumerica.core.physics.Gas(es.rafael.calcnumerica.core.physics.EcuacionEstado.VAN_DER_WAALS, 3.640, 0.04267), 280.0)!!
+        assertEquals(ref.MAXWELL_CO2[0], sat.presion, 1e-10 * ref.MAXWELL_CO2[0])
+        // 26I: la difusión conserva la masa
+        val rd = (es.rafael.calcnumerica.core.bio.ReaccionDifusion.simular(es.rafael.calcnumerica.core.bio.ProblemaRD(es.rafael.calcnumerica.core.bio.ModeloRD.ESCRITO, f = "0", g = "0", du = 0.7, dv = 0.2, dimension = 2, celdas = 32, longitud = 10.0, dt = 0.01, tFinal = 0.5, fotogramas = 3, semilla = 3), es.rafael.calcnumerica.core.expr.Contexto()) as Resultado.Exito).valor
+        assertTrue(rd.derivaMasa <= 1e-12, "masa ${rd.derivaMasa}")
+        // 26M: la misma semilla da en ART los mismos números que en la JVM (redes pequeñas)
+        val i = (es.rafael.calcnumerica.core.physics.MonteCarloFisico.ising(16, 2.2, 0.0, 50, es.rafael.calcnumerica.core.physics.DinamicaIsing.METROPOLIS, 2, 7) as Resultado.Exito).valor
+        assertEquals(-0.8515625, i.m.last(), 0.0)
+        assertEquals(-1.546875, i.e.last(), 0.0)
+        val w = (es.rafael.calcnumerica.core.physics.MonteCarloFisico.ising(16, 2.2, 0.0, 50, es.rafael.calcnumerica.core.physics.DinamicaIsing.WOLFF, 2, 7) as Resultado.Exito).valor
+        assertEquals(0.8203125, w.m.last(), 0.0)
+        assertEquals(-1.46875, w.e.last(), 0.0)
+        val pe = (es.rafael.calcnumerica.core.physics.MonteCarloFisico.percolacion(16, 0.6, 20, 0.5, 0.7, 5, 3) as Resultado.Exito).valor
+        assertEquals(0.5775659634810836, pe.umbral!!, 1e-15)
+        assertEquals(11, pe.racimos)
+        assertEquals(139, pe.mayor)
+        assertEquals(93.88, (es.rafael.calcnumerica.core.physics.MonteCarloFisico.caminatas(2, 100, 50, 5) as Resultado.Exito).valor.r2.last(), 1e-12)
+    }
 }

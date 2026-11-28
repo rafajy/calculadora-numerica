@@ -264,6 +264,130 @@ internal fun es.rafael.calcnumerica.nativa.ui.bio.EntradaNeuronas.paraInforme(t:
     )
 }
 
+/** Fase 26C. */
+internal fun es.rafael.calcnumerica.nativa.ui.bio.EntradaEnzimas.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val lineas = { x: String -> x.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("; ") }
+    return listOf(R.string.inf_metodo to t(operacion.nombreRes())) + if (operacion == MetodoId.BIO_DOSIS_RESPUESTA) {
+        listOf(R.string.en_campo_dosis to lineas(dosis))
+    } else {
+        listOf(R.string.en_inf_modelo to t(es.rafael.calcnumerica.nativa.ui.bio.nombreModeloEnzima(modelo)), R.string.en_campo_datos to lineas(datos))
+    } + listOf(R.string.en_campo_nivel to "$nivel %")
+}
+
+/** Fase 26F. */
+internal fun es.rafael.calcnumerica.nativa.ui.quimica.EntradaAcidoBase.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val lineas = componentes.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("; ")
+    val c = { x: es.rafael.calcnumerica.nativa.ui.quimica.CampoAB -> x.nombre }
+    return listOf(R.string.inf_metodo to t(operacion.nombreRes()), c(es.rafael.calcnumerica.nativa.ui.quimica.CampoAB.COMPONENTES) to lineas) + if (operacion == MetodoId.QUIM_VALORACION) listOf(
+        R.string.ab_inf_titulante to titulante, c(es.rafael.calcnumerica.nativa.ui.quimica.CampoAB.V0) to "$v0 mL", c(es.rafael.calcnumerica.nativa.ui.quimica.CampoAB.V_FINAL) to "$vFinal mL",
+        c(es.rafael.calcnumerica.nativa.ui.quimica.CampoAB.PUNTOS) to puntos, c(es.rafael.calcnumerica.nativa.ui.quimica.CampoAB.PKW) to pKw,
+    ) else listOf(c(es.rafael.calcnumerica.nativa.ui.quimica.CampoAB.PKW) to pKw)
+}
+
+/** Fase 26A. */
+internal fun es.rafael.calcnumerica.nativa.ui.bio.EntradaFarmaco.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val dos = modelo == es.rafael.calcnumerica.core.bio.ModeloPK.DOS_COMPARTIMENTOS
+    val oral = via == es.rafael.calcnumerica.core.bio.ViaPK.ORAL
+    val base = listOf(
+        R.string.pk_inf_aviso to t(R.string.pk_aviso),
+        R.string.inf_metodo to t(operacion.nombreRes()),
+        R.string.pk_inf_modelo to t(es.rafael.calcnumerica.nativa.ui.bio.nombreModeloPK(modelo)) + " · " + t(es.rafael.calcnumerica.nativa.ui.bio.nombreViaPK(via)),
+    )
+    return base + if (operacion == MetodoId.BIO_FARMACO_AJUSTE) listOfNotNull(
+        R.string.pk_inf_pauta to "$cantidad mg" + if (via == es.rafael.calcnumerica.core.bio.ViaPK.INFUSION) " en $duracion h" else "",
+        si(oral, R.string.pk_campo_f, f),
+        R.string.pk_campo_datos to datos.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("; "),
+        R.string.pk_campo_nivel to "$nivel %",
+    ) else listOfNotNull(
+        R.string.pk_inf_pauta to "$nDosis × $cantidad mg cada $intervalo h" + if (via == es.rafael.calcnumerica.core.bio.ViaPK.INFUSION) " (infusión de $duracion h)" else "",
+        R.string.pk_inf_parametros to "k₁₀ = $k10, V = $v" + (if (dos) ", k₁₂ = $k12, k₂₁ = $k21" else "") + if (oral) ", ka = $ka, F = $f" else "",
+        R.string.pk_campo_t_final to tFinal,
+    )
+}
+
+/** Fase 26O. */
+internal fun es.rafael.calcnumerica.nativa.ui.quimica.EntradaCinetica.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val c = { x: es.rafael.calcnumerica.nativa.ui.quimica.CampoCin -> x.nombre }
+    val q = es.rafael.calcnumerica.nativa.ui.quimica.CampoCin.MECANISMO
+    val base = listOf(R.string.inf_metodo to t(operacion.nombreRes()), c(q) to mecanismo.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("; "),
+        c(es.rafael.calcnumerica.nativa.ui.quimica.CampoCin.PARAMETROS) to parametros, c(es.rafael.calcnumerica.nativa.ui.quimica.CampoCin.INICIALES) to iniciales)
+    return base + when (operacion) {
+        MetodoId.REAC_AJUSTE_K -> listOf(
+            R.string.cq_inf_integrador to t(metodo.nombreRes()), c(es.rafael.calcnumerica.nativa.ui.quimica.CampoCin.AJUSTAR) to ajustar,
+            c(es.rafael.calcnumerica.nativa.ui.quimica.CampoCin.OBSERVADAS) to observadas, c(es.rafael.calcnumerica.nativa.ui.quimica.CampoCin.DATOS) to datos.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("; "),
+            c(es.rafael.calcnumerica.nativa.ui.quimica.CampoCin.NIVEL) to "$nivel %",
+        )
+        MetodoId.REAC_CINETICA_ESTOCASTICA -> listOf(
+            c(es.rafael.calcnumerica.nativa.ui.quimica.CampoCin.T_FINAL) to tFinal, c(es.rafael.calcnumerica.nativa.ui.quimica.CampoCin.REALIZACIONES) to realizaciones,
+            c(es.rafael.calcnumerica.nativa.ui.quimica.CampoCin.SEMILLA) to semilla,
+        )
+        else -> listOfNotNull(
+            R.string.cq_inf_integrador to t(metodo.nombreRes()), c(es.rafael.calcnumerica.nativa.ui.quimica.CampoCin.T_FINAL) to tFinal,
+            si(intermedias.isNotBlank(), c(es.rafael.calcnumerica.nativa.ui.quimica.CampoCin.INTERMEDIAS), intermedias),
+        )
+    }
+}
+
+/** Fase 26K. */
+internal fun es.rafael.calcnumerica.nativa.ui.fisica.EntradaOptica.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val c = { x: es.rafael.calcnumerica.nativa.ui.fisica.CampoOpt -> x.nombre }
+    val o = es.rafael.calcnumerica.nativa.ui.fisica.CampoOpt.ELEMENTOS
+    val base = listOf(R.string.inf_metodo to t(operacion.nombreRes()))
+    return base + when (operacion) {
+        MetodoId.FIS_OPTICA_SNELL -> listOf(c(es.rafael.calcnumerica.nativa.ui.fisica.CampoOpt.INDICES) to indices, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoOpt.ANGULO) to "$angulo°")
+        MetodoId.FIS_FRAUNHOFER -> listOf(
+            R.string.op_inf_abertura to t(abertura.nombre) + if (abertura == es.rafael.calcnumerica.nativa.ui.fisica.ModoAbertura.ESCRITA) ": $tramos" else ": a = $a" + (if (abertura != es.rafael.calcnumerica.nativa.ui.fisica.ModoAbertura.RENDIJA) ", d = $d" else "") + if (abertura == es.rafael.calcnumerica.nativa.ui.fisica.ModoAbertura.RED) ", N = $n" else "",
+            c(es.rafael.calcnumerica.nativa.ui.fisica.CampoOpt.LAMBDA) to lambda, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoOpt.MAXIMO) to "$maximo°",
+        )
+        MetodoId.FIS_FRESNEL_BORDE -> listOf(c(es.rafael.calcnumerica.nativa.ui.fisica.CampoOpt.LAMBDA) to lambda, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoOpt.Z) to z, R.string.op_x_min to "$xMin … $xMax")
+        else -> listOf(c(o) to elementos.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("; "), c(es.rafael.calcnumerica.nativa.ui.fisica.CampoOpt.OBJETO) to objeto, c(es.rafael.calcnumerica.nativa.ui.fisica.CampoOpt.ALTURA) to altura)
+    }
+}
+
+/** Fase 26L. */
+internal fun es.rafael.calcnumerica.nativa.ui.fisica.EntradaTermo.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val base = listOf(R.string.inf_metodo to t(operacion.nombreRes()))
+    return base + if (operacion == MetodoId.FIS_TERMO_CICLO) {
+        val detalle = when (ciclo) {
+            es.rafael.calcnumerica.nativa.ui.fisica.TipoCiclo.CARNOT -> "T = $tc K y $tf K; V = $v1 → $v2 L"
+            es.rafael.calcnumerica.nativa.ui.fisica.TipoCiclo.OTTO -> "T₁ = $t1 K, r = $r, T₃ = $t3 K"
+            es.rafael.calcnumerica.nativa.ui.fisica.TipoCiclo.DIESEL -> "T₁ = $t1 K, r = $r, corte $rc"
+            es.rafael.calcnumerica.nativa.ui.fisica.TipoCiclo.BRAYTON -> "T₁ = $t1 K, P₂/P₁ = $rp, T₃ = $t3 K"
+            es.rafael.calcnumerica.nativa.ui.fisica.TipoCiclo.ESCRITO -> "P = $pInicial bar, V = $vInicial L; " + procesos.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("; ")
+        }
+        listOf(R.string.tm_inf_ciclo to t(ciclo.nombre) + ": " + detalle, R.string.tm_campo_gamma to gamma, R.string.tm_campo_n to n)
+    } else {
+        listOf(R.string.tm_inf_gas to t(es.rafael.calcnumerica.nativa.ui.fisica.nombreEcuacionEstado(ecuacion)) + if (ecuacion != es.rafael.calcnumerica.core.physics.EcuacionEstado.IDEAL) " (a = $a, b = $b)" else "",
+            R.string.tm_campo_temperaturas to "$temperaturas K", R.string.tm_campo_v_min to "$vMin … $vMax L/mol")
+    }
+}
+
+/** Fase 26I. */
+internal fun es.rafael.calcnumerica.nativa.ui.bio.EntradaRD.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val escrito = modelo == es.rafael.calcnumerica.core.bio.ModeloRD.ESCRITO
+    val base = listOfNotNull(
+        R.string.inf_metodo to t(operacion.nombreRes()), R.string.rd_inf_modelo to t(es.rafael.calcnumerica.nativa.ui.bio.nombreModeloRD(modelo)),
+        R.string.rd_campo_parametros to parametros, si(escrito, R.string.rd_campo_f, f), si(escrito, R.string.rd_campo_g, g), R.string.rd_campo_du to du, R.string.rd_campo_dv to dv,
+    )
+    return base + if (operacion == MetodoId.BIO_REACCION_DIFUSION) listOf(
+        R.string.rd_inf_dominio to (if (dosD) "2D" else "1D") + ", $celdas celdas, L = $longitud" + if (periodico) ", periódico" else ", flujo nulo",
+        R.string.rd_campo_dt to dt, R.string.rd_campo_t_final to tFinal, R.string.rd_campo_semilla to semilla,
+    ) else emptyList()
+}
+
+/** Fase 26M. */
+internal fun es.rafael.calcnumerica.nativa.ui.fisica.EntradaMC.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
+    val base = listOf(R.string.inf_metodo to t(operacion.nombreRes()))
+    val din = t(es.rafael.calcnumerica.nativa.ui.fisica.nombreDinamicaIsing(dinamica))
+    return base + when (operacion) {
+        MetodoId.FIS_ISING -> listOf(R.string.mc_inf_red to "$lado × $lado, $din", R.string.mc_campo_temperatura to temperatura, R.string.mc_campo_campo to campo, R.string.mc_campo_barridos to barridos, R.string.mc_campo_semilla to semilla)
+        MetodoId.FIS_ISING_BARRIDO -> listOf(R.string.mc_inf_red to "$lado × $lado, $din", R.string.mc_campo_temperatura to "$tMin … $tMax ($nT)", R.string.mc_campo_campo to campo,
+            R.string.mc_campo_termalizacion to termalizacion, R.string.mc_campo_medida to medida, R.string.mc_campo_semilla to semilla)
+        MetodoId.FIS_CAMINATA -> listOf(R.string.mc_campo_dimension to dimension, R.string.mc_campo_pasos to pasos, R.string.mc_campo_caminantes to caminantes, R.string.mc_campo_semilla to semilla)
+        else -> listOf(R.string.mc_inf_red to "$lado × $lado", R.string.mc_campo_p to p, R.string.mc_campo_replicas to replicas, R.string.mc_campo_p_min to "$pMin … $pMax ($puntos)", R.string.mc_campo_semilla to semilla)
+    }
+}
+
 /** Fase 26G. */
 internal fun es.rafael.calcnumerica.nativa.ui.bio.EntradaGenetica.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
     val c = { x: es.rafael.calcnumerica.nativa.ui.bio.CampoGen -> x.nombre }

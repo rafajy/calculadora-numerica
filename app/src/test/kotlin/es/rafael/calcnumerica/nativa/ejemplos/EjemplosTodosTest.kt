@@ -17,6 +17,30 @@ import es.rafael.calcnumerica.nativa.ui.bio.EjemploCrec
 import es.rafael.calcnumerica.nativa.ui.bio.EjemploEco
 import es.rafael.calcnumerica.nativa.ui.bio.EjemploEpi
 import es.rafael.calcnumerica.nativa.ui.bio.EjemploGen
+import es.rafael.calcnumerica.nativa.ui.fisica.EjemploMC
+import es.rafael.calcnumerica.nativa.ui.fisica.MonteCarloViewModel
+import es.rafael.calcnumerica.nativa.ui.fisica.SalidaMC
+import es.rafael.calcnumerica.nativa.ui.bio.EjemploRD
+import es.rafael.calcnumerica.nativa.ui.bio.ReaccionDifusionViewModel
+import es.rafael.calcnumerica.nativa.ui.bio.SalidaRD
+import es.rafael.calcnumerica.nativa.ui.fisica.EjemploTm
+import es.rafael.calcnumerica.nativa.ui.fisica.TermoViewModel
+import es.rafael.calcnumerica.nativa.ui.fisica.SalidaTm
+import es.rafael.calcnumerica.nativa.ui.fisica.EjemploOpt
+import es.rafael.calcnumerica.nativa.ui.fisica.OpticaViewModel
+import es.rafael.calcnumerica.nativa.ui.fisica.SalidaOpt
+import es.rafael.calcnumerica.nativa.ui.quimica.EjemploCin
+import es.rafael.calcnumerica.nativa.ui.quimica.CineticaViewModel
+import es.rafael.calcnumerica.nativa.ui.quimica.SalidaCin
+import es.rafael.calcnumerica.nativa.ui.bio.EjemploPK
+import es.rafael.calcnumerica.nativa.ui.bio.FarmacoViewModel
+import es.rafael.calcnumerica.nativa.ui.bio.SalidaPK
+import es.rafael.calcnumerica.nativa.ui.quimica.EjemploAB
+import es.rafael.calcnumerica.nativa.ui.quimica.AcidoBaseViewModel
+import es.rafael.calcnumerica.nativa.ui.quimica.SalidaAB
+import es.rafael.calcnumerica.nativa.ui.bio.EjemploEnz
+import es.rafael.calcnumerica.nativa.ui.bio.EnzimasViewModel
+import es.rafael.calcnumerica.nativa.ui.bio.SalidaEnz
 import es.rafael.calcnumerica.nativa.ui.bio.EjemploNeu
 import es.rafael.calcnumerica.nativa.ui.bio.EjemploTej
 import es.rafael.calcnumerica.nativa.ui.bio.EpidemiasViewModel
@@ -260,6 +284,78 @@ class EjemplosTodosTest {
         vm.calcular()
         val s = withTimeout(LIMITE) { vm.estado.first { !it.enCurso && it.salida !is SalidaEpi.Nada } }.salida
         (s as? SalidaEpi.Terminada)?.resultado as? Resultado.Exito<*> != null
+    }
+
+    @Test
+    fun enz() = comprobar(EjemploEnz.entries) { ej ->
+        val vm = EnzimasViewModel(SesionCalculo())
+        vm.ejemplo(ej)
+        vm.calcular()
+        val s = withTimeout(LIMITE) { vm.estado.first { !it.enCurso && it.salida !is SalidaEnz.Nada } }.salida
+        (s as? SalidaEnz.Terminada)?.resultado as? Resultado.Exito<*> != null
+    }
+
+    @Test
+    fun ab() = comprobar(EjemploAB.entries) { ej ->
+        val vm = AcidoBaseViewModel(SesionCalculo())
+        vm.ejemplo(ej)
+        vm.calcular()
+        val s = withTimeout(LIMITE) { vm.estado.first { !it.enCurso && it.salida !is SalidaAB.Nada } }.salida
+        (s as? SalidaAB.Terminada)?.resultado as? Resultado.Exito<*> != null
+    }
+
+    @Test
+    fun pk() = comprobar(EjemploPK.entries) { ej ->
+        val vm = FarmacoViewModel(SesionCalculo())
+        vm.ejemplo(ej)
+        vm.calcular()
+        val s = withTimeout(LIMITE) { vm.estado.first { !it.enCurso && it.salida !is SalidaPK.Nada } }.salida
+        (s as? SalidaPK.Terminada)?.resultado as? Resultado.Exito<*> != null
+    }
+
+    @Test
+    fun cin() = comprobar(EjemploCin.entries) { ej ->
+        val vm = CineticaViewModel(SesionCalculo())
+        vm.ejemplo(ej)
+        vm.calcular()
+        val s = withTimeout(LIMITE) { vm.estado.first { !it.enCurso && it.salida !is SalidaCin.Nada } }.salida
+        (s as? SalidaCin.Terminada)?.resultado as? Resultado.Exito<*> != null
+    }
+
+    @Test
+    fun opt() = comprobar(EjemploOpt.entries) { ej ->
+        val vm = OpticaViewModel(SesionCalculo())
+        vm.ejemplo(ej)
+        vm.calcular()
+        val s = withTimeout(LIMITE) { vm.estado.first { !it.enCurso && it.salida !is SalidaOpt.Nada } }.salida
+        (s as? SalidaOpt.Terminada)?.resultado as? Resultado.Exito<*> != null
+    }
+
+    @Test
+    fun tm() = comprobar(EjemploTm.entries) { ej ->
+        val vm = TermoViewModel(SesionCalculo())
+        vm.ejemplo(ej)
+        vm.calcular()
+        val s = withTimeout(LIMITE) { vm.estado.first { !it.enCurso && it.salida !is SalidaTm.Nada } }.salida
+        (s as? SalidaTm.Terminada)?.resultado as? Resultado.Exito<*> != null
+    }
+
+    @Test
+    fun rd() = comprobar(EjemploRD.entries) { ej ->
+        val vm = ReaccionDifusionViewModel(SesionCalculo())
+        vm.ejemplo(ej)
+        vm.calcular()
+        val s = withTimeout(LIMITE) { vm.estado.first { !it.enCurso && it.salida !is SalidaRD.Nada } }.salida
+        (s as? SalidaRD.Terminada)?.resultado as? Resultado.Exito<*> != null
+    }
+
+    @Test
+    fun mc() = comprobar(EjemploMC.entries) { ej ->
+        val vm = MonteCarloViewModel(SesionCalculo())
+        vm.ejemplo(ej)
+        vm.calcular()
+        val s = withTimeout(LIMITE) { vm.estado.first { !it.enCurso && it.salida !is SalidaMC.Nada } }.salida
+        (s as? SalidaMC.Terminada)?.resultado as? Resultado.Exito<*> != null
     }
 
     @Test
