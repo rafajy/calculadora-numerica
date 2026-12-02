@@ -77,7 +77,30 @@ data class FormatoNumeros(val cifras: Int = 0, val notacion: Notacion = Notacion
         return texto.replace('.', separador)
     }
 
+    /**
+     * Auditoría 2026-11-29 (BUG-005): [texto] (un mensaje, un aviso o un criterio del motor, que escribe los números con punto y con la notación de
+     * Kotlin: «2.0», «1.0E-10», «7.8e-13») con cada número decimal escrito con el separador de este formato y sin ceros de sobra. Los enteros, los
+     * nombres con cifras (x2, log2) y lo que va entre «…» (lo que escribió el usuario, que se lee con punto) no cambian. Las cifras no se recortan:
+     * un mensaje conserva su precisión.
+     */
+    fun numerosDelMotor(texto: String): String {
+        if (texto.none { it == '.' || it == 'e' || it == 'E' }) return texto
+        val completo = FormatoNumeros(comaDecimal = comaDecimal)
+        val partes = CITA.split(texto)
+        val citas = CITA.findAll(texto).map { it.value }.toList()
+        return buildString {
+            for ((i, p) in partes.withIndex()) {
+                append(NUMERO_MOTOR.replace(p) { m -> m.value.toDoubleOrNull()?.let { completo.formatear(it) } ?: m.value })
+                if (i < citas.size) append(citas[i])
+            }
+        }
+    }
+
     companion object {
+        private val CITA = Regex("«[^»]*»")
+        /** Un número del motor con parte decimal o exponente (no un entero suelto), que no forma parte de un nombre. */
+        private val NUMERO_MOTOR = Regex("(?<![\\p{L}\\p{N}_.])(?:\\d+\\.\\d+(?:[eE][-+]?\\d+)?|\\d+[eE][-+]?\\d+)(?![\\p{L}\\p{N}_])")
+
         /** Las cifras significativas que se pueden elegir (0 = todas). */
         val CIFRAS: List<Int> = listOf(0, 4, 6, 8, 10, 12, 15)
 

@@ -62,6 +62,7 @@ import es.rafael.calcnumerica.nativa.ui.exactoComoTexto
 import es.rafael.calcnumerica.nativa.ui.nombreRes
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 import es.rafael.calcnumerica.nativa.ui.theme.coloresApp
+import es.rafael.calcnumerica.nativa.ui.delMotor
 
 /**
  * Una cifra secundaria del resultado (fase 29A), en su loseta: el [nombre] pequeño, el [valor] grande, su [unidad] y una [nota] (de dónde sale o con
@@ -189,7 +190,7 @@ fun ResultadoModulo(
                         if (todas.isNotEmpty()) Losetas(todas, sufijo)
                     }
                     is Resultado.Fallo -> {
-                        Text(resultado.error.mensaje.conIndices(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("texto_error$sufijo"))
+                        Text(resultado.error.mensaje.delMotor().conIndices(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("texto_error$sufijo"))
                         resultado.mejorParcial?.let { parcial ->
                             Surface(color = colores.surface, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth().testTag("parcial$sufijo")) {
                                 Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -284,7 +285,7 @@ private fun BandaVeredicto(resultado: Resultado<ConSalidas>, duracionMs: Long?, 
     val exito = resultado as? Resultado.Exito
     val resumen = buildList {
         exito?.metodo?.let { add(stringResource(it.nombreRes())) }
-        exito?.comprobacion?.let { add(stringResource(if (it.superada) R.string.res_veredicto_comprobado else R.string.res_veredicto_no_comprobado, it.metodo)) }
+        exito?.comprobacion?.let { add(stringResource(if (it.superada) R.string.res_veredicto_comprobado else R.string.res_veredicto_no_comprobado, it.metodo.delMotor())) }
         exito?.errorEstimado?.absoluto?.let { add(stringResource(R.string.res_veredicto_error, it.aTextoCorto())) }
         if (resultado.avisos.isNotEmpty()) add(stringResource(R.string.res_veredicto_avisos, resultado.avisos.size))
         add(stringResource(R.string.res_veredicto_iteraciones, resultado.iteraciones))
@@ -323,13 +324,13 @@ private fun CalidadResultado(resultado: Resultado<ConSalidas>, duracionMs: Long?
             resultado.errorEstimado?.let { e ->
                 Dato(stringResource(R.string.res_dato_error), stringResource(R.string.res_error_valor, e.absoluto?.aTextoCorto() ?: sinDato, e.relativo?.aTextoCorto() ?: sinDato), stringResource(e.origen.textoRes()))
             }
-            resultado.residuo?.let { r -> Dato(stringResource(R.string.res_dato_residuo), r.norma.aTextoCorto(), r.definicion) }
+            resultado.residuo?.let { r -> Dato(stringResource(R.string.res_dato_residuo), r.norma.aTextoCorto(), r.definicion.delMotor()) }
             resultado.comprobacion?.let { c ->
-                Dato(stringResource(R.string.res_dato_comprobacion), stringResource(if (c.superada) R.string.res_comprobacion_si else R.string.res_comprobacion_no), c.metodo, etiqueta = "dato_comprobacion$sufijo")
+                Dato(stringResource(R.string.res_dato_comprobacion), stringResource(if (c.superada) R.string.res_comprobacion_si else R.string.res_comprobacion_no), c.metodo.delMotor(), etiqueta = "dato_comprobacion$sufijo")
             }
         }
         Dato(stringResource(R.string.res_dato_iteraciones), stringResource(R.string.res_iteraciones_valor, resultado.iteraciones.toString(), resultado.evaluaciones.toString()))
-        if (resultado is Resultado.Exito) Dato(stringResource(R.string.res_dato_criterio), resultado.criterioParada.descripcion, ancho = true, numerico = false)
+        if (resultado is Resultado.Exito) Dato(stringResource(R.string.res_dato_criterio), resultado.criterioParada.descripcion.delMotor(), ancho = true, numerico = false)
         duracionMs?.let { Dato(stringResource(R.string.res_dato_tiempo), stringResource(R.string.res_tiempo_valor, (it / 1000.0).conDecimales(2))) }
     }
     if (resultado is Resultado.Exito) CompararConExacto(resultado, sufijo)
@@ -341,7 +342,7 @@ private fun AvisosResultado(resultado: Resultado<ConSalidas>, sufijo: String) {
     val app = MaterialTheme.coloresApp
     for ((k, aviso) in resultado.avisos.withIndex()) {
         Surface(color = app.contenedorAviso, contentColor = app.enContenedorAviso, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth().testTag("aviso${sufijo}_$k")) {
-            Text(stringResource(R.string.res_aviso, aviso.mensaje).conIndices(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(10.dp))
+            Text(stringResource(R.string.res_aviso, aviso.mensaje.delMotor()).conIndices(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(10.dp))
         }
     }
 }

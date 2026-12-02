@@ -8,6 +8,7 @@ import es.rafael.calcnumerica.core.common.ToleranciaCaso
 import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ui.nombreRes
+import es.rafael.calcnumerica.nativa.ui.conSeparador
 
 /** Textos de la autoverificación (fase 21E) compartidos por la pantalla y el PDF. */
 object TextosAutoverificacion {
@@ -63,7 +64,7 @@ object InformeAutoverificacion {
         val bloques = ArrayList<BloqueInforme>()
         bloques.add(BloqueInforme.Parrafo(movil))
         bloques.add(BloqueInforme.Parrafo(TextosAutoverificacion.resumen(i, t)))
-        bloques.add(BloqueInforme.Parrafo(t.texto(R.string.av_tiempo, "%.1f".format(java.util.Locale.ROOT, i.duracionMs / 1000.0)), EstiloTexto.PEQUENO))
+        bloques.add(BloqueInforme.Parrafo(t.texto(R.string.av_tiempo, "%.1f".format(java.util.Locale.ROOT, i.duracionMs / 1000.0).conSeparador()), EstiloTexto.PEQUENO))
         bloques.add(BloqueInforme.Seccion(t.texto(R.string.av_por_areas)))
         bloques.add(BloqueInforme.Datos(TextosAutoverificacion.porAreas(i).map { (a, bien, n) -> t.texto(TextosAutoverificacion.area(a)) to "$bien / $n" }))
         val malos = i.discrepancias

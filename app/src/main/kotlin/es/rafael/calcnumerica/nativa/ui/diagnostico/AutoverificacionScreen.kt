@@ -44,6 +44,7 @@ import es.rafael.calcnumerica.nativa.ui.componentes.BotonInformePdf
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.fechaInforme
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
+import es.rafael.calcnumerica.nativa.ui.conSeparador
 
 /**
  * «Comprobar este móvil» (fase 21E), dentro del módulo Diagnóstico y con un botón en Ajustes. Con [alAbrir] = true empieza nada más abrirse
@@ -104,7 +105,7 @@ private fun Informe(i: InformeBateria, movil: String, t: TextosInforme) {
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(TextosAutoverificacion.resumen(i, t), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("av_resumen"))
-            Text(stringResource(R.string.av_tiempo, "%.1f".format(java.util.Locale.ROOT, i.duracionMs / 1000.0)), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.av_tiempo, "%.1f".format(java.util.Locale.ROOT, i.duracionMs / 1000.0).conSeparador()), style = MaterialTheme.typography.bodySmall)
             if (bien) Text(stringResource(R.string.av_todo_bien), modifier = Modifier.testTag("av_todo_bien"))
         }
     }

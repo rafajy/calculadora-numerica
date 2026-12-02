@@ -48,6 +48,7 @@ import es.rafael.calcnumerica.nativa.ui.raices.Motivo
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 import java.math.BigInteger
+import es.rafael.calcnumerica.nativa.ui.aTexto
 
 /** Módulo «Números enteros» (fase 21C). */
 @Composable
@@ -260,7 +261,7 @@ private fun Fraccion(s: SalidaEnteros.FraccionContinua) {
             LineaNumero(stringResource(R.string.ne_cabecera_convergentes), "ne_cabecera_convergentes")
             for (c in s.convergentes) {
                 val d = es.rafael.calcnumerica.core.numtheory.Fraccion.de(c.p, c.q)
-                LineaNumero("${c.k}.  a = ${c.termino}   ${d}   ≈ ${d.aDouble()}", "ne_convergente_${c.k}")
+                LineaNumero("${c.k}.  a = ${c.termino}   ${d}   ≈ ${d.aDouble().aTexto()}", "ne_convergente_${c.k}") // auditoría BUG-005: con coma
             }
         }
     }

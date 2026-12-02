@@ -93,4 +93,27 @@ class FormatoNumerosTest {
         assertEquals(FormatoNumeros(), raro.formato)
         assertEquals(FormatoNumeros(), AjustesApp().formato)
     }
+
+    /**
+     * Auditoría 2026-11-29, BUG-005: los mensajes del motor traían los números con punto y con la notación de Kotlin («2.0», «1.0E-10»). En pantalla
+     * van con el formato de Ajustes; lo que va entre «…» (lo que escribió el usuario, que se lee con punto), los enteros y los nombres no cambian.
+     */
+    @Test
+    fun `los numeros de los mensajes del motor siguen el formato de Ajustes`() {
+        val coma = FormatoNumeros()
+        assertEquals(
+            "x = 1,570796326793586 no es una raíz verificada (|f(x)| = 7,630276533937319E11)",
+            coma.numerosDelMotor("x = 1.570796326793586 no es una raíz verificada (|f(x)| = 7.630276533937319E11)"),
+        )
+        assertEquals("No hay cambio de signo en [-1, 1] (f(a) = 2, f(b) = 2)", coma.numerosDelMotor("No hay cambio de signo en [-1.0, 1.0] (f(a) = 2.0, f(b) = 2.0)"))
+        assertEquals("Tolerancia combinada (abs 0, rel 1E-10)", coma.numerosDelMotor("Tolerancia combinada (abs 0.0, rel 1.0E-10)"))
+        assertEquals("residuo relativo 7,8E-13", coma.numerosDelMotor("residuo relativo 7.8e-13"))
+        assertEquals("Se superó el límite de tiempo (2 s).", coma.numerosDelMotor("Se superó el límite de tiempo (2.0 s)."))
+        assertEquals("cambia 4,98093E-7, κ2 = 6,166", coma.numerosDelMotor("cambia 4.98093e-7, κ2 = 6.166"))
+        // no cambian: lo citado entre «…», enteros, nombres con cifras, versiones de la fórmula
+        assertEquals("«1.5+x» no está definido (carácter 3)", coma.numerosDelMotor("«1.5+x» no está definido (carácter 3)"))
+        assertEquals("línea 2: «y__d1», log2(8) y x2", coma.numerosDelMotor("línea 2: «y__d1», log2(8) y x2"))
+        // con punto decimal en Ajustes, solo se quita la notación de Kotlin
+        assertEquals("[-1, 1.5] y 1E-10", FormatoNumeros(comaDecimal = false).numerosDelMotor("[-1.0, 1.5] y 1.0E-10"))
+    }
 }

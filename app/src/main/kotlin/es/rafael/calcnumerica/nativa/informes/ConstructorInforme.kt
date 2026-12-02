@@ -15,6 +15,7 @@ import es.rafael.calcnumerica.nativa.ui.componentes.textoRes
 import es.rafael.calcnumerica.nativa.ui.conDecimales
 import es.rafael.calcnumerica.nativa.ui.exactoComoTexto
 import es.rafael.calcnumerica.nativa.ui.nombreRes
+import es.rafael.calcnumerica.nativa.ui.delMotor
 
 /** De dónde salen los textos del informe: `strings.xml` en la app ([deRecursos]) o uno falso en las pruebas. */
 fun interface TextosInforme {
@@ -73,20 +74,20 @@ object ConstructorInforme {
                 resultado.errorEstimado?.let { e ->
                     bloques.add(BloqueInforme.Parrafo(t.texto(R.string.res_error_estimado, e.absoluto?.aTexto() ?: sinDato, e.relativo?.aTexto() ?: sinDato, t.texto(e.origen.textoRes()))))
                 }
-                resultado.residuo?.let { bloques.add(BloqueInforme.Parrafo(t.texto(R.string.res_residuo, "${it.norma.aTexto()} (${it.definicion})"))) }
+                resultado.residuo?.let { bloques.add(BloqueInforme.Parrafo(t.texto(R.string.res_residuo, "${it.norma.aTexto()} (${it.definicion.delMotor()})"))) }
                 bloques.add(BloqueInforme.Parrafo(t.texto(R.string.res_iteraciones, resultado.iteraciones)))
                 bloques.add(BloqueInforme.Parrafo(t.texto(R.string.res_evaluaciones, resultado.evaluaciones)))
-                bloques.add(BloqueInforme.Parrafo(t.texto(R.string.res_criterio, resultado.criterioParada.descripcion)))
+                bloques.add(BloqueInforme.Parrafo(t.texto(R.string.res_criterio, resultado.criterioParada.descripcion.delMotor())))
                 bloques.add(BloqueInforme.Parrafo(t.texto(R.string.res_metodo, metodo!!)))
                 resultado.comprobacion?.let { c ->
                     val estado = t.texto(if (c.superada) R.string.res_comprobacion_ok else R.string.res_comprobacion_mal)
-                    bloques.add(BloqueInforme.Parrafo(t.texto(R.string.res_comprobacion, c.metodo, estado)))
+                    bloques.add(BloqueInforme.Parrafo(t.texto(R.string.res_comprobacion, c.metodo.delMotor(), estado)))
                 }
                 duracionMs?.let { bloques.add(BloqueInforme.Parrafo(t.texto(R.string.res_tiempo, (it / 1000.0).conDecimales(2)))) }
             }
             is Resultado.Fallo -> {
                 bloques.add(BloqueInforme.Seccion(t.texto(R.string.inf_sin_resultado)))
-                bloques.add(BloqueInforme.Parrafo(resultado.error.mensaje, EstiloTexto.AVISO))
+                bloques.add(BloqueInforme.Parrafo(resultado.error.mensaje.delMotor(), EstiloTexto.AVISO))
                 resultado.mejorParcial?.let { bloques.add(BloqueInforme.Parrafo(t.texto(R.string.res_parcial, it.comoTexto()), EstiloTexto.NUMERICO)) }
                 bloques.add(BloqueInforme.Parrafo(t.texto(R.string.res_iteraciones, resultado.iteraciones)))
                 bloques.add(BloqueInforme.Parrafo(t.texto(R.string.res_evaluaciones, resultado.evaluaciones)))
@@ -96,7 +97,7 @@ object ConstructorInforme {
 
         if (resultado.avisos.isNotEmpty()) {
             bloques.add(BloqueInforme.Seccion(t.texto(R.string.res_avisos)))
-            for (a in resultado.avisos) bloques.add(BloqueInforme.Parrafo("• " + a.mensaje, EstiloTexto.AVISO))
+            for (a in resultado.avisos) bloques.add(BloqueInforme.Parrafo("• " + a.mensaje.delMotor(), EstiloTexto.AVISO))
         }
         resultado.traza?.takeIf { it.filas.isNotEmpty() }?.let { traza ->
             bloques.add(BloqueInforme.Seccion(t.texto(datos?.tituloTraza ?: R.string.inf_traza)))

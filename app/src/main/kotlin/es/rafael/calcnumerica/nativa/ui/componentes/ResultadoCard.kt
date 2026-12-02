@@ -60,6 +60,7 @@ import es.rafael.calcnumerica.nativa.ui.exactoComoTexto
 import es.rafael.calcnumerica.nativa.ui.conDecimales
 import es.rafael.calcnumerica.nativa.ui.nombreRes
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
+import es.rafael.calcnumerica.nativa.ui.delMotor
 
 /** Cómo guardar un resultado en una variable (SPEC §3, «Guardar en variable» en CUALQUIER resultado de CUALQUIER módulo). */
 class AccionGuardar(
@@ -201,24 +202,24 @@ fun ResultadoCard(
                                 stringResource(e.origen.textoRes()),
                             )
                         }
-                        resultado.residuo?.let { r -> Dato(stringResource(R.string.res_dato_residuo), r.norma.aTextoCorto(), r.definicion) }
+                        resultado.residuo?.let { r -> Dato(stringResource(R.string.res_dato_residuo), r.norma.aTextoCorto(), r.definicion.delMotor()) }
                         resultado.comprobacion?.let { c ->
                             Dato(
                                 stringResource(R.string.res_dato_comprobacion),
                                 stringResource(if (c.superada) R.string.res_comprobacion_si else R.string.res_comprobacion_no),
-                                c.metodo,
+                                c.metodo.delMotor(),
                                 color = if (c.superada) colores.primary else colores.tertiary,
                                 etiqueta = "dato_comprobacion$sufijo",
                             )
                         }
                         Dato(stringResource(R.string.res_dato_iteraciones), stringResource(R.string.res_iteraciones_valor, resultado.iteraciones.toString(), resultado.evaluaciones.toString()))
-                        Dato(stringResource(R.string.res_dato_criterio), resultado.criterioParada.descripcion, ancho = true, numerico = false)
+                        Dato(stringResource(R.string.res_dato_criterio), resultado.criterioParada.descripcion.delMotor(), ancho = true, numerico = false)
                         duracionMs?.let { Dato(stringResource(R.string.res_dato_tiempo), stringResource(R.string.res_tiempo_valor, (it / 1000.0).conDecimales(2))) }
                     }
                     if (compararExacto) CompararConExacto(resultado, sufijo)
                 }
                 is Resultado.Fallo -> {
-                    Text(resultado.error.mensaje.conIndices(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("texto_error$sufijo"))
+                    Text(resultado.error.mensaje.delMotor().conIndices(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("texto_error$sufijo"))
                     resultado.mejorParcial?.let { parcial ->
                         Surface(color = colores.surface, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth().testTag("parcial$sufijo")) {
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -236,7 +237,7 @@ fun ResultadoCard(
             // los avisos, destacados (cada uno en su recuadro)
             for ((k, aviso) in resultado.avisos.withIndex()) {
                 Surface(color = colores.tertiaryContainer, contentColor = colores.onTertiaryContainer, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth().testTag("aviso${sufijo}_$k")) {
-                    Text(stringResource(R.string.res_aviso, aviso.mensaje).conIndices(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(10.dp))
+                    Text(stringResource(R.string.res_aviso, aviso.mensaje.delMotor()).conIndices(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(10.dp))
                 }
             }
             // todo resultado, de cualquier módulo, se puede guardar como informe (SPEC §15)

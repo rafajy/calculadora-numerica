@@ -30,6 +30,7 @@ import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ui.nombreRes
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 import java.util.Locale
+import es.rafael.calcnumerica.nativa.ui.delMotor
 
 /**
  * La tabla de una comparación de métodos (SPEC §15): una fila por método con su valor, iteraciones, evaluaciones, error estimado,
@@ -68,7 +69,7 @@ fun <V : ConSalidas> TablaComparacion(comparacion: Comparacion<V>, modifier: Mod
                     Celda(fila.tiempoMs.toString() + " ms", ANCHO)
                 }
                 if (!fila.exito && fila.mensaje != null) {
-                    Text(fila.mensaje!!.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp).width(ANCHO_METODO + ANCHO * 4).testTag("cmp_mensaje_${fila.metodo.name.lowercase()}"))
+                    Text(fila.mensaje!!.delMotor().conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp).width(ANCHO_METODO + ANCHO * 4).testTag("cmp_mensaje_${fila.metodo.name.lowercase()}"))
                 }
             }
         }

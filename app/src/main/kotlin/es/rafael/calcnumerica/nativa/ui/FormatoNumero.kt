@@ -18,6 +18,9 @@ fun Double.aTexto(): String = FormatoActual.formato.formatear(this)
 /** Cambia el punto de un número ya escrito por el separador decimal elegido en Ajustes (fase 17A). */
 fun String.conSeparador(): String = replace('.', FormatoActual.formato.separador)
 
+/** Auditoría 2026-11-29 (BUG-005): un mensaje del motor con sus números en el formato de Ajustes (ver [FormatoNumeros.numerosDelMotor]). */
+fun String.delMotor(): String = FormatoActual.formato.numerosDelMotor(this)
+
 /** Un número con [n] cifras significativas y coma decimal (para mostrar celdas de una matriz); notación científica fuera de 1e-4…1e7. */
 fun Double.conCifras(n: Int = 6): String {
     val formato = FormatoActual.formato
