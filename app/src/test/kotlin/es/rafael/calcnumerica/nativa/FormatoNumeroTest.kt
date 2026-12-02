@@ -11,6 +11,17 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class FormatoNumeroTest {
+    /** Auditoría 2026-11-29, BUG-007: nCr(60,30) se mostraba «1,18264581564861424E17»; un entero exacto se escribe entero. */
+    @Test
+    fun `un entero grande con etiqueta exacta se muestra entero y sin etiqueta en notacion E`() {
+        val ncr = (es.rafael.calcnumerica.core.expr.Interprete().ejecutar("nCr(60,30)") as es.rafael.calcnumerica.core.common.Resultado.Exito).valor
+        assertEquals("118264581564861424", ncr.comoTexto())
+        assertEquals("118264581564861424", Valor.Escalar(118264581564861424.0, Exacto.Racional(118264581564861424L, 1L)).comoTexto())
+        // sin etiqueta exacta, un double tan grande no se puede escribir entero sin inventar cifras: sigue en notación E
+        assertEquals("1,2345678901234568E18", Valor.Escalar(1.2345678901234568E18).comoTexto())
+        assertEquals("1E-20", Valor.Escalar(1e-20).comoTexto())
+    }
+
     @Test
     fun `un complejo se muestra con su signo y coma decimal`() {
         assertEquals("3 + 4i", Valor.Complejo(3.0, 4.0).comoTexto())

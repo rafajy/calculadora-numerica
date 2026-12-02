@@ -168,7 +168,10 @@ internal object Mat {
     private const val LIMITE_BITS = 1030
 
     /** C(n, k) exacto con BigInteger (c = c·(n−k+j)/j es siempre entero) y un solo redondeo a double. */
-    fun combinaciones(n: Double, k: Double, pos: Int): Double {
+    fun combinaciones(n: Double, k: Double, pos: Int): Double = finito(combinacionesExactas(n, k, pos).toDouble(), pos)
+
+    /** C(n, k) exacto (auditoría 2026-11-29, BUG-007: el valor entero completo para la etiqueta exacta). */
+    fun combinacionesExactas(n: Double, k: Double, pos: Int): BigInteger {
         enterosParaCombinatoria("nCr", n, k, pos)
         val nl = n.toLong()
         val kk = minOf(k.toLong(), nl - k.toLong())
@@ -177,11 +180,14 @@ internal object Mat {
             c = c.multiply(BigInteger.valueOf(nl - kk + j)).divide(BigInteger.valueOf(j))
             if (c.bitLength() > LIMITE_BITS) falla(pos, RANGO)
         }
-        return finito(c.toDouble(), pos)
+        return c
     }
 
     /** P(n, k) = n·(n−1)·…·(n−k+1) exacto con BigInteger. */
-    fun variaciones(n: Double, k: Double, pos: Int): Double {
+    fun variaciones(n: Double, k: Double, pos: Int): Double = finito(variacionesExactas(n, k, pos).toDouble(), pos)
+
+    /** P(n, k) exacto (auditoría 2026-11-29, BUG-007). */
+    fun variacionesExactas(n: Double, k: Double, pos: Int): BigInteger {
         enterosParaCombinatoria("nPr", n, k, pos)
         val nl = n.toLong()
         var p = BigInteger.ONE
@@ -189,6 +195,6 @@ internal object Mat {
             p = p.multiply(BigInteger.valueOf(nl - j))
             if (p.bitLength() > LIMITE_BITS) falla(pos, RANGO)
         }
-        return finito(p.toDouble(), pos)
+        return p
     }
 }

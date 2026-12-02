@@ -52,7 +52,8 @@ data class FormatoNumeros(val cifras: Int = 0, val notacion: Notacion = Notacion
     fun formatear(x: Double): String {
         if (!x.isFinite()) return x.toString()
         if (esPorOmision) {
-            val t = if (x == Math.rint(x) && kotlin.math.abs(x) < 1e15) x.toLong().toString() else x.toString()
+            // auditoría 2026-11-29 (BUG-007): sin el «.0» que Double.toString pone antes de la E (1.0E-20 → 1E-20)
+            val t = if (x == Math.rint(x) && kotlin.math.abs(x) < 1e15) x.toLong().toString() else x.toString().replace(".0E", "E")
             return t.replace('.', separador)
         }
         if (x == 0.0) return "0"

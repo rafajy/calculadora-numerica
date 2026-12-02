@@ -16,8 +16,10 @@ class FormatoNumerosTest {
         assertEquals("0,30000000000000004", f(0.1 + 0.2))
         assertEquals("-1,5", f(-1.5))
         assertEquals("0", f(-0.0))
-        assertEquals("1,0E-5", f(1e-5))
-        assertEquals("1,0E20", f(1e20))
+        // auditoría 2026-11-29 (BUG-007): sin el «,0» sobrante de Double.toString antes de la E
+        assertEquals("1E-5", f(1e-5))
+        assertEquals("1E20", f(1e20))
+        assertEquals("1,5E-8", f(1.5e-8))
         assertEquals("123456789012345", f(123456789012345.0))
         assertEquals("NaN", f(Double.NaN))
         assertEquals("Infinity", f(Double.POSITIVE_INFINITY))

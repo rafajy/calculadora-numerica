@@ -291,6 +291,14 @@ internal object Funciones {
             }
         }
 
+        /** Una función entera de dos argumentos calculada con BigInteger: el double más cercano y, si cabe en un Long, su etiqueta exacta. */
+        fun enteraExacta(n: String, op: (Double, Double, Int) -> java.math.BigInteger) {
+            m[n] = Funcion(n, 2, 2) { a, p, aj ->
+                val b = op(real(n, a[0], p).valor, real(n, a[1], p).valor, p)
+                escalar(b.toDouble(), p, if (aj.exactos && b.bitLength() < 63) Exacto.Racional(b.toLong(), 1) else null)
+            }
+        }
+
         fun f2(n: String, op: (Double, Double, Int) -> Double) {
             m[n] = Funcion(n, 2, 2) { a, p, _ -> escalar(op(real(n, a[0], p).valor, real(n, a[1], p).valor, p), p) }
         }
@@ -435,8 +443,9 @@ internal object Funciones {
 
         // combinatoria exacta
         f1("fact") { n, p -> Mat.factorial(n, p) }
-        f2("nCr") { n, k, p -> Mat.combinaciones(n, k, p) }
-        f2("nPr") { n, k, p -> Mat.variaciones(n, k, p) }
+        // auditoría 2026-11-29 (BUG-007): con su etiqueta exacta entera si cabe en 64 bits (nCr(60,30) se ve 118264581564861424, no en notación E)
+        enteraExacta("nCr") { n, k, p -> Mat.combinacionesExactas(n, k, p) }
+        enteraExacta("nPr") { n, k, p -> Mat.variacionesExactas(n, k, p) }
 
         // máximo y mínimo de números, vectores o matrices (conserva la etiqueta del elegido)
         agregado("max") { a, b -> b > a }

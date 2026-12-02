@@ -149,9 +149,19 @@ fun Valor.comoTextoResumido(maximo: Int = 12): String {
     }
 }
 
+/**
+ * Auditoría 2026-11-29 (BUG-007): un entero exacto de 15 cifras o más (`nCr(60,30)`) escrito con todas sus cifras, en vez de la notación E de
+ * Double.toString. Solo con la etiqueta exacta (sin ella se inventarían cifras) y con el formato por omisión (con cifras elegidas manda el ajuste).
+ */
+private fun Valor.Escalar.enteroExacto(): String? {
+    val e = exacto as? Exacto.Racional ?: return null
+    if (e.den != 1L || abs(valor) < 1e15 || e.num.toDouble() != valor || !FormatoActual.formato.esPorOmision) return null
+    return e.num.toString()
+}
+
 /** Presentación de un [Valor] con el formato de Ajustes (cifras, notación y separador; fase 17A). */
 fun Valor.comoTexto(): String = when (this) {
-    is Valor.Escalar -> valor.aTexto()
+    is Valor.Escalar -> enteroExacto() ?: valor.aTexto()
     is Valor.Complejo -> complejoATexto(re.aTexto(), im < 0, abs(im).aTexto())
     is Valor.Vector -> (0 until tamano).joinToString(", ", "[", "]") { this[it].aTexto() }
     is Valor.Matriz -> (0 until filas).joinToString(", ", "[", "]") { i ->
