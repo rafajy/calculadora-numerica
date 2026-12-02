@@ -41,6 +41,8 @@ import es.rafael.calcnumerica.core.csv.OpcionesCsv
 import es.rafael.calcnumerica.core.csv.ResultadoCsv
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 
 /** Las opciones con otro separador; si coincide con el decimal, el decimal pasa al otro carácter (no pueden ser el mismo). */
 internal fun OpcionesCsv.conSeparador(s: Char) = copy(separador = s, decimal = if (decimal == s) (if (s == ',') '.' else ',') else decimal)
@@ -62,8 +64,12 @@ internal fun ElegirOpciones(opciones: OpcionesCsv, alCambiar: (OpcionesCsv) -> U
         FilterChip(selected = opciones.decimal == ',', onClick = { alCambiar(opciones.conDecimal(',')) }, label = { Text(stringResource(R.string.csv_dec_coma), fontSize = 12.sp) }, modifier = Modifier.testTag("${prefijo}_dec_coma"))
         FilterChip(selected = opciones.decimal == '.', onClick = { alCambiar(opciones.conDecimal('.')) }, label = { Text(stringResource(R.string.csv_dec_punto), fontSize = 12.sp) }, modifier = Modifier.testTag("${prefijo}_dec_punto"))
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = opciones.cabecera, onCheckedChange = { alCambiar(opciones.copy(cabecera = it)) }, modifier = Modifier.testTag("${prefijo}_cabecera"))
+    // auditoría 2026-11-29 (BUG-010): toda la fila (casilla y texto) cambia la opción, no solo el cuadro
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = opciones.cabecera, role = Role.Checkbox) { alCambiar(opciones.copy(cabecera = it)) }.testTag("${prefijo}_cabecera"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = opciones.cabecera, onCheckedChange = null)
         Text(stringResource(R.string.csv_cabecera), fontSize = 14.sp)
     }
 }
@@ -163,8 +169,8 @@ fun DialogoExportarCsv(onExportar: (OpcionesCsv, Boolean) -> Unit, onCerrar: () 
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ElegirOpciones(opciones, { opciones = it }, "csvx")
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                    Checkbox(checked = bom, onCheckedChange = { bom = it }, modifier = Modifier.testTag("csvx_bom"))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp).fillMaxWidth().toggleable(value = bom, role = Role.Checkbox) { bom = it }.testTag("csvx_bom")) {
+                    Checkbox(checked = bom, onCheckedChange = null)
                     Text(stringResource(R.string.csv_bom), fontSize = 14.sp)
                 }
             }
