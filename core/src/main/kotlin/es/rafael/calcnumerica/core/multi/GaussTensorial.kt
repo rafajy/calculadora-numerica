@@ -133,16 +133,29 @@ object IntegralMultiple {
         var comprobacion: Comprobacion? = null
         val avisos = ArrayList<Aviso>()
         if (o.comprobar) {
+            // Auditoría 2026-11-29 (BUG-003): la otra regla se refina en SU PROPIA malla hasta la misma tolerancia (como en la 25B). Evaluada en la
+            // malla final de esta, la de 3 puntos aún no ha convergido y la comprobación fallaba con integrandos suaves (la bola en esféricas).
             val otra = if (o.puntos == 5) 3 else 5
-            val nodosOtra = (k.toDouble() * otra).pow(limites.size).toLong()
-            val puede = try { ctx.reservarCeldas(nodosOtra); true } catch (e: InterrupcionCalculo) { if (e.error is ErrorNumerico.MemoriaInsuficiente) false else throw e }
-            if (puede) {
-                val v = malla(f, limites, coordenadas, otra, k, ctx)
+            var kk = o.subdivisiones
+            var previo: Double? = null
+            var v = 0.0
+            var difOtra = Double.POSITIVE_INFINITY
+            for (nivel in 1..o.maxNiveles) {
+                val nodosOtra = (kk.toDouble() * otra).pow(limites.size).toLong()
+                val puede = try { ctx.reservarCeldas(nodosOtra); true } catch (e: InterrupcionCalculo) { if (e.error is ErrorNumerico.MemoriaInsuficiente) false else throw e }
+                if (!puede) break
+                v = malla(f, limites, coordenadas, otra, kk, ctx)
                 evaluaciones += nodosOtra
+                previo?.let { difOtra = abs(v - it) }
+                if (difOtra <= max(o.tolAbs, o.tolRel * abs(v))) break
+                previo = v
+                kk *= 2
+            }
+            if (difOtra.isFinite()) { // con una sola malla de la otra regla no hay nada que contrastar
                 val discrepancia = abs(v - valor)
-                val ok = discrepancia <= 10 * dif + 1e-13 * max(abs(valor), Double.MIN_VALUE)
-                comprobacion = Comprobacion("la misma malla con Gauss-Legendre de $otra puntos", ok, discrepancia)
-                if (!ok) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "con la regla de $otra puntos la integral cambia ${FormulaLegible.corto(discrepancia)}, más que el error estimado: el integrando o los límites no son suaves"))
+                val ok = discrepancia <= 5 * (dif + difOtra) + 1e-13 * max(abs(valor), Double.MIN_VALUE)
+                comprobacion = Comprobacion("Gauss-Legendre de $otra puntos con su propia malla", ok, discrepancia)
+                if (!ok) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "con la regla de $otra puntos (refinada aparte) la integral difiere ${FormulaLegible.corto(discrepancia)}, más que los errores estimados de las dos: puede que el integrando o los límites no sean suaves"))
             }
         }
         val escala = abs(valor)

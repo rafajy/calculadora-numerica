@@ -47,6 +47,26 @@ class IntegralMultipleTest {
         assertCercano(4 * Math.PI / 3, r.valor.valor, tolRel = 1e-10)
     }
 
+    /**
+     * Auditoría 2026-11-29, BUG-003: la bola daba 4π/3 bien pero «sin confirmar», porque la regla de 3 puntos se evaluaba en la malla final de la de 5,
+     * donde aún no había convergido. Con su propio refinamiento, los integrandos suaves quedan confirmados.
+     */
+    @Test
+    fun `los integrandos suaves quedan confirmados por la otra regla con su propia malla`() {
+        val casos = listOf(
+            Triple(const(1.0), listOf(limite(0.0, 2 * Math.PI), limite(0.0, Math.PI), limite(0.0, 1.0)), Coordenadas.ESFERICAS),
+            Triple(const(1.0), listOf(limite(0.0, 2 * Math.PI), limite(0.0, 1.0), limite(0.0, 2.0)), Coordenadas.CILINDRICAS),
+            Triple(const(1.0), listOf(limite(0.0, 2 * Math.PI), limite(0.0, 1.0)), Coordenadas.POLARES),
+            Triple(f { exp(it[0] + it[1]) }, listOf(limite(0.0, 1.0), limite(0.0, 1.0)), Coordenadas.CARTESIANAS),
+        )
+        for ((g, lim, coord) in casos) {
+            val r = exito(IntegralMultiple.integrar(g, lim, coord))
+            val c = assertNotNull(r.comprobacion, "$coord")
+            assertTrue(c.superada, "$coord: discrepancia ${c.discrepancia}, avisos ${r.avisos}")
+            assertTrue(r.avisos.none { it.mensaje.contains("no son suaves") }, "$coord: ${r.avisos}")
+        }
+    }
+
     @Test
     fun `la triple con limites variables vale 1-6`() {
         // ∫₀¹ ∫₀ˣ ∫₀ʸ 1 dz dy dx: el límite de y depende de x y el de z de y
