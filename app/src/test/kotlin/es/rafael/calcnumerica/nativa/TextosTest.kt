@@ -42,5 +42,8 @@ class TextosTest {
         assertTrue("bus_mas_niveles debe ser <plurals>", plural != null)
         assertTrue(plural!!.groupValues[1], Regex("""quantity="one">Hay %1\${'$'}d resultado más """).containsMatchIn(plural.groupValues[1]))
         assertTrue("rz_falta no debe tener género", !xml.contains("falta escribirlo"))
+        // BUG-011: la tabla cuenta FILAS (la fila 0 es el punto inicial), no iteraciones: «4 iteraciones» y «5 iteraciones» se contradecían
+        val traza = Regex("""<plurals name="rz_traza_filas">(.*?)</plurals>""", RegexOption.DOT_MATCHES_ALL).find(xml)!!.groupValues[1]
+        assertTrue(traza, "fila" in traza && "iteraci" !in traza)
     }
 }

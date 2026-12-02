@@ -1758,9 +1758,9 @@
     <string name="pr_pdf_instrucciones">Responde con al menos 6 cifras significativas (las raíces y los mínimos, con las que pida la pregunta). Se admite la coma o el punto decimal.</string>
     <string name="pr_pdf_solucion">%1$s (se admite %2$s)</string>
     <plurals name="rz_traza_filas">
-        <item quantity="one">%1$d iteración</item>
-        <item quantity="other">%1$d iteraciones</item>
-        <item quantity="many">%1$d iteraciones</item>
+        <item quantity="one">%1$d fila</item>
+        <item quantity="other">%1$d filas</item>
+        <item quantity="many">%1$d filas</item>
     </plurals>
     <plurals name="rz_raices_filas">
         <item quantity="one">%1$d raíz</item>
