@@ -1363,6 +1363,7 @@
     <string name="metodo_bvp_diferencias">Diferencias finitas</string>
     <string name="ct_titulo">Problemas de contorno</string>
     <string name="ct_ej_seno">y″ = −y, y(0) = 0, y(π/2) = 1</string>
+    <string name="ct_ej_seno_diferencias">y″ = −y con diferencias finitas</string>
     <string name="ct_ej_parabola">y″ = 2, y′(0) = 0, y(1) = 1</string>
     <string name="ct_ej_robin">y″ = 0, y(0) = 0, y(1) + y′(1) = 2</string>
     <string name="ct_ej_incompatible">Neumann incompatible</string>
@@ -5188,7 +5189,8 @@
     <string name="vc_qm_ceros_polos">un cero doble y dos polos dentro del círculo</string>
     <string name="vc_qm_integral_real">∫ 1/(1 + x⁴) en toda la recta por residuos: π/√2</string>
     <!-- Fase 29D: ejemplos de contorno -->
-    <string name="ct_qm_seno">y″ = −y con los valores de los extremos: la solución es sin x</string>
+    <string name="ct_qm_seno">y″ = −y con los valores de los extremos, por disparo: la solución es sin x, y y(π/4) = 0,7071067812</string>
+    <string name="ct_qm_seno_diferencias">El mismo problema con diferencias finitas (N = 100): el error de malla, unos 6e-6, cae dentro del error estimado</string>
     <string name="ct_qm_parabola">Neumann a la izquierda y Dirichlet a la derecha: una parábola</string>
     <string name="ct_qm_robin">una condición de Robin en un extremo</string>
     <string name="ct_qm_incompatible">Neumann en los dos extremos sin solución: el error de compatibilidad</string>

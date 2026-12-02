@@ -52,7 +52,9 @@ enum class EjemploContorno(
     @StringRes val nombre: Int, val g: String, val p: String, val q: String, val r: String, val a: String, val b: String,
     val izquierda: EntradaCondicion, val derecha: EntradaCondicion, val evaluar: String, val estimacion: String = "", val metodo: MetodoId? = null,
 ) {
-    SENO(R.string.ct_ej_seno, "-y", "0", "-1", "0", "0", "pi/2", EntradaCondicion(valor = "0"), EntradaCondicion(valor = "1"), "pi/4"),
+    // auditoría 2026-11-29, CAMBIO-03 (DUDA-04): con disparo da 0,7071067812 a 1e-8; el de diferencias enseña el error de malla
+    SENO(R.string.ct_ej_seno, "-y", "0", "-1", "0", "0", "pi/2", EntradaCondicion(valor = "0"), EntradaCondicion(valor = "1"), "pi/4", metodo = MetodoId.BVP_DISPARO),
+    SENO_DIFERENCIAS(R.string.ct_ej_seno_diferencias, "-y", "0", "-1", "0", "0", "pi/2", EntradaCondicion(valor = "0"), EntradaCondicion(valor = "1"), "pi/4", metodo = MetodoId.BVP_DIFERENCIAS),
     PARABOLA(R.string.ct_ej_parabola, "2", "0", "0", "2", "0", "1", EntradaCondicion(TipoCondicion.NEUMANN, valor = "0"), EntradaCondicion(valor = "1"), "0.5"),
     ROBIN(R.string.ct_ej_robin, "0", "0", "0", "0", "0", "1", EntradaCondicion(valor = "0"), EntradaCondicion(TipoCondicion.ROBIN, cy = "1", cd = "1", gamma = "2"), "0.5"),
     INCOMPATIBLE(R.string.ct_ej_incompatible, "1", "0", "0", "1", "0", "1", EntradaCondicion(TipoCondicion.NEUMANN, valor = "0"), EntradaCondicion(TipoCondicion.NEUMANN, valor = "0"), ""),
@@ -64,6 +66,7 @@ enum class EjemploContorno(
 val EjemploContorno.queMuestra: Int
     get() = when (this) {
     EjemploContorno.SENO -> R.string.ct_qm_seno
+    EjemploContorno.SENO_DIFERENCIAS -> R.string.ct_qm_seno_diferencias
     EjemploContorno.PARABOLA -> R.string.ct_qm_parabola
     EjemploContorno.ROBIN -> R.string.ct_qm_robin
     EjemploContorno.INCOMPATIBLE -> R.string.ct_qm_incompatible
