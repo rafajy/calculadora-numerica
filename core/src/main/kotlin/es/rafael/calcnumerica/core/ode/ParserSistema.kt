@@ -11,7 +11,8 @@ import es.rafael.calcnumerica.core.expr.ReferenciasExpresion
 /**
  * Lee un sistema de EDO escrito una ecuación por línea (o separadas por «;»), SPEC §13: `y' = -2*t*y`, `y1' = y2`, `x'' = -x - 0.1*x'`
  * (la prima vale como `'` o `′`, y `″` como dos). Una ecuación de orden k en `y` crea los estados y, y′, …, y⁽ᵏ⁻¹⁾ y se reduce a primer orden
- * (y)′ = y′, …, (y⁽ᵏ⁻¹⁾)′ = f. En el lado derecho se pueden usar t, todos los estados (con sus primas) y las variables y funciones de la sesión.
+ * (y)′ = y′, …, (y⁽ᵏ⁻¹⁾)′ = f. En el lado derecho se pueden usar t, todos los estados (con sus primas) y las variables y funciones de la sesión;
+ * un estado con el nombre de una variable de la sesión la tapa dentro de la EDO ([SistemaEdo.tapadas]).
  */
 object ParserSistema {
     private val ECUACION = Regex("""^\s*([A-Za-z_][A-Za-z0-9_]*)\s*('+)\s*=(.*)$""")
@@ -24,12 +25,14 @@ object ParserSistema {
         val lineas = normal.split('\n', ';').map { it.trim() }.withIndex().filter { it.value.isNotEmpty() && !it.value.startsWith("#") }
         if (lineas.isEmpty()) return error("escribe al menos una ecuación, por ejemplo y' = -y")
         val ecuaciones = ArrayList<Ecuacion>()
+        val tapadas = ArrayList<String>()
         for ((i, linea) in lineas) {
             val m = ECUACION.matchEntire(linea) ?: return error("línea ${i + 1}: cada ecuación es «nombre' = expresión» (y' = -y, o y'' = -y para orden 2)")
             val nombre = m.groupValues[1]
             if (nombre == "t") return error("línea ${i + 1}: «t» es la variable independiente, no puede ser un estado")
             Nombres.motivoReservado(nombre)?.let { return error("línea ${i + 1}: $it") }
-            if (contexto.esDefinidoPublico(nombre)) return error("línea ${i + 1}: «$nombre» ya es una variable o función de la sesión; usa otro nombre para el estado")
+            // auditoría 2026-11-29 (BUG-001): el estado tapa a la variable de la sesión con su nombre (se avisa), como el índice de `sum`
+            if (contexto.esDefinidoPublico(nombre)) tapadas.add(nombre)
             if (ecuaciones.any { it.nombre == nombre }) return error("línea ${i + 1}: hay dos ecuaciones para «$nombre»")
             val derecha = m.groupValues[3].trim()
             if (derecha.isEmpty()) return error("línea ${i + 1}: falta el lado derecho")
@@ -83,7 +86,7 @@ object ParserSistema {
             val derecha = DERIVADA.replace(e.derecha) { r -> interno(r.groupValues[1], r.groupValues[2].length) }
             ecuaciones.all { otra -> ReferenciasExpresion.usa(derecha, interno(otra.nombre, 1)) == false }
         }
-        return Analizado.Ok(SistemaEdo(visibles, autonomo, mecanico, campo = campo))
+        return Analizado.Ok(SistemaEdo(visibles, autonomo, mecanico, tapadas = tapadas, campo = campo))
     }
 
     /**

@@ -1,0 +1,24 @@
+# Regresión BUG-001 (REQ-069, REQ-084.4): con una variable «y» en el proyecto, los ejemplos de EDO siguen funcionando
+appId: ${APP_ID}
+name: "20 BUG-001: EDO con la variable y definida"
+tags: [regresion]
+---
+- launchApp:
+    stopApp: true
+- tapOn: {id: "barra_calculadora"}
+- tapOn: {id: "boton_teclado_sistema"}
+- inputText: "y=2"
+- tapOn: {id: "boton_calcular_arriba"}
+- tapOn: {id: "boton_teclado_sistema"}
+- tapOn: {id: "barra_buscar"}
+- inputText: "rk45"
+- tapOn: {text: "Dormand-Prince RK45 adaptativo"}   # abre EDO con RK45
+- scrollUntilVisible: {element: {text: "Ejemplos para probar.*"}, direction: DOWN}
+- tapOn: {text: "Ejemplos para probar.*"}
+- scrollUntilVisible: {element: {text: "Crecimiento.*"}, direction: DOWN}
+- tapOn: {text: "Crecimiento.*"}
+- tapOn: {id: "cabecera_calcular"}
+- extendedWaitUntil: {visible: {id: "formulario_editar"}, timeout: 15000}
+- assertNotVisible: {text: ".*ya es una variable o función de la sesión.*"}
+- scrollUntilVisible: {element: {text: ".*tapa a la variable.*"}, direction: DOWN}
+- takeScreenshot: 20_edo_con_y

@@ -50,6 +50,13 @@ object Integrador {
         else -> throw IllegalArgumentException("$m no es un método de EDO")
     }
 
+    /** Auditoría 2026-11-29 (BUG-001): el aviso de los estados que tapan variables o funciones de la sesión. */
+    fun avisoTapadas(tapadas: List<String>) = Aviso(
+        CodigoAviso.GENERAL,
+        tapadas.joinToString(", ") { "«$it»" } + (if (tapadas.size == 1) " es un estado de la EDO y tapa" else " son estados de la EDO y tapan") +
+            " a la variable o función de la sesión con el mismo nombre (dentro de la EDO vale el estado)",
+    )
+
     fun resolver(
         metodo: MetodoId,
         sistema: SistemaEdo,
@@ -67,7 +74,8 @@ object Integrador {
         val ev = EvaluadorEdo(sistema, ctx)
         ctx.reservarCeldas(16L * sistema.dimension * (sistema.dimension + 1))
         return try {
-            if (esAdaptativo(metodo)) adaptativo(metodo, sistema, ev, t0, t1, y0, opciones, ctx) else fijo(metodo, sistema, ev, t0, t1, y0, opciones, ctx)
+            val r = if (esAdaptativo(metodo)) adaptativo(metodo, sistema, ev, t0, t1, y0, opciones, ctx) else fijo(metodo, sistema, ev, t0, t1, y0, opciones, ctx)
+            if (sistema.tapadas.isEmpty()) r else r.conAviso(avisoTapadas(sistema.tapadas))
         } catch (e: EvaluadorEdo.NoDefinida) {
             Resultado.fallo(ev.error(e), evaluaciones = ev.evaluaciones)
         } catch (e: EventoNoDefinido) {

@@ -164,6 +164,12 @@ sealed interface Resultado<out V : ConSalidas> {
         override fun toString() = "Fallo(${error.mensaje})"
     }
 
+    /** El mismo resultado con [aviso] añadido al final (auditoría 2026-11-29: avisos que añade quien llama, sin rehacer el cálculo). */
+    fun conAviso(aviso: Aviso): Resultado<V> = when (this) {
+        is Exito -> Exito(valor, errorEstimado, residuo, iteraciones, evaluaciones, criterioParada, avisos + aviso, comprobacion, traza, metodo)
+        is Fallo -> Fallo(error, mejorParcial, iteraciones, evaluaciones, avisos + aviso, traza)
+    }
+
     companion object {
         /**
          * Construye un éxito. Devuelve [Fallo] (en lugar de un resultado engañoso) si:

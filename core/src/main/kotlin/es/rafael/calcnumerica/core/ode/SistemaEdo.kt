@@ -44,6 +44,11 @@ class SistemaEdo(
     val mecanico: Boolean = false,
     /** Fase 24D: el jacobiano ∂f/∂y analítico, si se conoce (lo usan los implícitos en lugar de las diferencias). */
     val jacobiano: JacobianoEdo? = null,
+    /**
+     * Auditoría 2026-11-29 (BUG-001): variables o funciones de la sesión con el nombre de un estado. Dentro de la EDO el estado las tapa
+     * (los nombres locales mandan en el compilador); el integrador lo avisa.
+     */
+    val tapadas: List<String> = emptyList(),
     val campo: CampoEdo,
 ) {
     val dimension: Int get() = nombres.size

@@ -150,6 +150,31 @@ class EdoTest {
         assertEquals(3, s.dimension)
     }
 
+    /** Auditoría 2026-11-29, BUG-001: un estado con el nombre de una variable de la sesión la tapa dentro de la EDO (con un aviso), no es un error. */
+    @Test
+    fun `un estado tapa a una variable de la sesion con el mismo nombre y se avisa`() {
+        val c = Contexto()
+        assertTrue(es.rafael.calcnumerica.core.expr.Interprete(c).definir("y = 2") == null)
+        assertTrue(es.rafael.calcnumerica.core.expr.Interprete(c).definir("x = 4") == null)
+        val s = sistema("y' = y", c)
+        assertEquals(listOf("y"), s.tapadas)
+        val r = Integrador.resolver(MetodoId.EDO_RK45, s, 0.0, 1.0, doubleArrayOf(1.0))
+        assertTrue(r is Resultado.Exito, "$r")
+        assertTrue(abs(r.valor.final()[0] - Math.E) < 1e-8, "y(1) = ${r.valor.final()[0]}")
+        assertTrue(r.avisos.any { it.mensaje.contains("«y»") && it.mensaje.contains("tapa") }, "${r.avisos}")
+        // un sistema de orden 2 en x con la variable x = 4 de la sesión: x″ = −x da cos t
+        val o = sistema("x'' = -x", c)
+        assertEquals(listOf("x"), o.tapadas)
+        val ro = exito(Integrador.resolver(MetodoId.EDO_RK45, o, 0.0, Math.PI, doubleArrayOf(1.0, 0.0)))
+        assertCercano(-1.0, ro.final()[0], tolRel = 1e-8)
+        // las demás variables de la sesión siguen visibles en el lado derecho
+        val w = sistema("z' = -y*z", c)
+        assertEquals(emptyList(), w.tapadas)
+        val dz = DoubleArray(1)
+        w.campo.evaluar(0.0, doubleArrayOf(3.0), dz)
+        assertEquals(-6.0, dz[0])
+    }
+
     @Test
     fun `los errores del analizador dicen la linea`() {
         fun error(texto: String) = (ParserSistema.analizar(texto, Contexto()) as Analizado.Error).error.mensaje
