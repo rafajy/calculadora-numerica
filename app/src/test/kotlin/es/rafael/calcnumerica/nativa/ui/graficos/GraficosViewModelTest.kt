@@ -99,6 +99,28 @@ class GraficosViewModelTest {
         assertEquals(100.0, v.estado.value.deslizadores.first { it.nombre == "a" }.max, 0.0)
     }
 
+    /**
+     * Auditoría 2026-11-29, CAMBIO-01 (DUDA-03): con `a = 3` en el proyecto, `a*sin(b*x)` usa el valor de `a` (las variables mandan) y solo `b` es
+     * deslizador; el estado dice qué variables tapan un parámetro, y convertirlas las añade a «Con deslizador aunque ya sean variables».
+     */
+    @Test
+    fun `las variables del proyecto que tapan un parametro se avisan y se pueden convertir en deslizadores`() {
+        val sesion = SesionCalculo()
+        sesion.interprete.definir("a = 3")
+        val v = vm(sesion).con(EntradaGraficos(curvas = listOf("a*sin(b*x)")))
+        assertEquals(listOf("b"), v.estado.value.deslizadores.map { it.nombre })
+        assertEquals(listOf("a"), v.estado.value.tapados)
+        v.deslizarTapados()
+        assertEquals("a", v.estado.value.entrada.deslizar)
+        assertEquals(listOf("a", "b"), v.estado.value.deslizadores.map { it.nombre })
+        assertEquals(emptyList(), v.estado.value.tapados)
+        // la variable x de la gráfica y las funciones no son «tapadas»
+        sesion.interprete.definir("x = 4")
+        sesion.interprete.definir("f(t) = t^2")
+        val w = vm(sesion).con(EntradaGraficos(curvas = listOf("f(x) + c")))
+        assertEquals(emptyList(), w.estado.value.tapados)
+    }
+
     @Test
     fun `volver a graficar conserva el valor de un deslizador que sigue existiendo`() {
         val v = vm().con(EntradaGraficos(curvas = listOf("a*x")))

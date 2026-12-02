@@ -135,6 +135,8 @@ data class EstadoGraficos(
     val numeroDeCurvas: Int = 0,
     @StringRes val aviso: Int? = null,
     val avisoTexto: String? = null,
+    /** Auditoría 2026-11-29, CAMBIO-01: variables del proyecto que tapan un parámetro de la curva (se avisa y se ofrece convertirlas). */
+    val tapados: List<String> = emptyList(),
     /** Lo que halló el explorador (sus marcadores se dibujan sobre las curvas) y si está buscando. */
     val exploracion: Exploracion? = null,
     val explorando: Boolean = false,
@@ -183,6 +185,8 @@ internal class PlanGrafico(
     val intervaloY: Pair<Double, Double>? = null,
     /** Fase 27H: las series del modo Datos. */
     val datos: List<DoubleArray> = emptyList(),
+    /** Auditoría 2026-11-29, CAMBIO-01: las variables del proyecto que tapan un parámetro (usan su valor en vez de un deslizador). */
+    val tapados: List<String> = emptyList(),
     val dispersion: Boolean = false,
 )
 
@@ -309,7 +313,8 @@ internal object InterpreteGraficos {
                 is Analizado.Error -> return fallo(campo, i, Motivo.Texto(r.error.mensaje))
             }
         }
-        return PlanGrafico(modo, funciones, libres, tMin, tMax, niveles, intervaloX, intervaloY) to null
+        val tapados = ParametrosLibres.tapados(fuentes.map { it.third }, fijas, contexto, forzados)
+        return PlanGrafico(modo, funciones, libres, tMin, tMax, niveles, intervaloX, intervaloY, tapados = tapados) to null
     }
 
     private sealed interface Intervalo {
@@ -559,15 +564,25 @@ class GraficosViewModel(
         if (p == null) {
             trabajo?.cancel()
             plan = null
-            _estado.update { it.copy(error = fallo!!.error, hayGrafico = false, trabajando = false, primitivas = emptyList(), polilineas = emptyList(), deslizadores = emptyList(), lectura = null, aviso = null) }
+            _estado.update { it.copy(error = fallo!!.error, hayGrafico = false, trabajando = false, primitivas = emptyList(), polilineas = emptyList(), deslizadores = emptyList(), lectura = null, aviso = null, tapados = emptyList()) }
             return
         }
         plan = p
         val anteriores = _estado.value.deslizadores.associateBy { it.nombre }
         val deslizadores = p.parametros.map { anteriores[it] ?: Deslizador(it, 1.0) }
         trabajoExplorar?.cancel()
-        _estado.update { it.copy(error = null, deslizadores = deslizadores, lectura = null, hayGrafico = true, exploracion = null, explorando = false, errorExplorador = null) }
+        _estado.update { it.copy(error = null, deslizadores = deslizadores, lectura = null, hayGrafico = true, exploracion = null, explorando = false, errorExplorador = null, tapados = p.tapados) }
         remuestrear(ajustar = true)
+    }
+
+    /** Auditoría 2026-11-29, CAMBIO-01: las variables que tapan un parámetro pasan a «Con deslizador aunque ya sean variables» y se vuelve a graficar. */
+    fun deslizarTapados() {
+        val e = _estado.value.entrada
+        val forzados = e.deslizar.split(',', ';', ' ').map { it.trim() }.filter { it.isNotEmpty() }
+        val nuevos = (forzados + _estado.value.tapados).distinct()
+        if (nuevos == forzados) return
+        cambiar(e.copy(deslizar = nuevos.joinToString(", ")))
+        graficar()
     }
 
     /** Vuelve a ajustar la vista a toda la gráfica. */

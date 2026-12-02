@@ -680,6 +680,12 @@
     <string name="gr_campo_tmin">t mín</string>
     <string name="gr_campo_tmax">t máx</string>
     <string name="gr_campo_niveles">Niveles</string>
+    <plurals name="gr_tapados">
+        <item quantity="one">%2$s es una variable del proyecto: la curva usa su valor y no tiene deslizador.</item>
+        <item quantity="many">%2$s son variables del proyecto: la curva usa sus valores y no tienen deslizador.</item>
+        <item quantity="other">%2$s son variables del proyecto: la curva usa sus valores y no tienen deslizador.</item>
+    </plurals>
+    <string name="gr_tapados_convertir">Convertir en deslizadores</string>
     <string name="gr_campo_deslizar">Con deslizador aunque ya sean variables (a, b…)</string>
     <string name="gr_graficar">Graficar</string>
     <string name="gr_ejemplo">Ejemplo</string>

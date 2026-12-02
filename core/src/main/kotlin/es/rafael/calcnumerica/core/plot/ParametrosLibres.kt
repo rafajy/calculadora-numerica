@@ -4,6 +4,7 @@ import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.expr.Analizado
 import es.rafael.calcnumerica.core.expr.CompiladorReal
 import es.rafael.calcnumerica.core.expr.Contexto
+import es.rafael.calcnumerica.core.expr.ReferenciasExpresion
 
 /**
  * Detección de los parámetros libres de unas expresiones (los que llevarán un deslizador). En `a*sin(b*x)` con la variable `x`, `a` y `b` no están
@@ -56,6 +57,19 @@ object ParametrosLibres {
         }
         return Deteccion.Parametros(enOrdenDeAparicion(libres, fuentes).filter { aparece(it, fuentes) })
     }
+
+    /**
+     * Auditoría 2026-11-29, CAMBIO-01 (DUDA-03): las VARIABLES del proyecto que se usan en [fuentes] y por eso no son deslizadores (las variables
+     * mandan sobre los parámetros). No cuentan las variables de la gráfica ([fijas]), las ya [forzados], las funciones ni los índices ligados.
+     */
+    fun tapados(fuentes: List<String>, fijas: List<String>, contexto: Contexto, forzados: List<String> = emptyList()): List<String> {
+        val candidatos = fuentes.flatMap { f -> IDENTIFICADOR.findAll(f).map { it.value } }.distinct()
+            .filter { it !in fijas && it !in forzados && synchronized(contexto) { contexto.variable(it) != null } }
+            .filter { n -> fuentes.any { ReferenciasExpresion.usa(it, n) == true } }
+        return enOrdenDeAparicion(candidatos, fuentes).take(MAXIMO)
+    }
+
+    private val IDENTIFICADOR = Regex("(?<![\\p{L}\\p{N}_.])[\\p{L}_][\\p{L}\\p{N}_]*(?![\\p{L}\\p{N}_])(?!\\s*\\()")
 
     private fun aparece(nombre: String, fuentes: List<String>): Boolean {
         val re = Regex("(?<![\\p{L}\\p{N}_])${Regex.escape(nombre)}(?![\\p{L}\\p{N}_])")

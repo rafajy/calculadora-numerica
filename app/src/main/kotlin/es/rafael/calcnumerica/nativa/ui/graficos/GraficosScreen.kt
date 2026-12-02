@@ -77,6 +77,7 @@ import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
 import es.rafael.calcnumerica.nativa.ui.raices.Motivo
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
+import androidx.compose.ui.res.pluralStringResource
 
 /** Módulo Gráficos 2D (SPEC §8). */
 @Composable
@@ -415,6 +416,21 @@ private fun Controles(
         Box(Modifier.fillMaxWidth().height(4.dp)) { if (estado.trabajando) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("grafico_progreso")) }
         val aviso = estado.aviso?.let { stringResource(it) } ?: estado.avisoTexto
         if (aviso != null) Text(aviso, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("grafico_aviso"))
+        // auditoría 2026-11-29, CAMBIO-01: variables del proyecto que tapan un parámetro de la curva, con un botón que las convierte en deslizadores
+        if (estado.tapados.isNotEmpty()) {
+            val lista = estado.tapados.joinToString(", ") { "«$it»" }
+            Column(Modifier.fillMaxWidth().testTag("grafico_tapados")) {
+                Text(pluralStringResource(R.plurals.gr_tapados, estado.tapados.size, estado.tapados.size, lista), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                TextButton(
+                    onClick = {
+                        val forzados = e.deslizar.split(',', ';', ' ').map { it.trim() }.filter { it.isNotEmpty() }
+                        onEntrada(e.copy(deslizar = (forzados + estado.tapados).distinct().joinToString(", ")))
+                        onGraficar()
+                    },
+                    modifier = Modifier.testTag("grafico_tapados_convertir"),
+                ) { Text(stringResource(R.string.gr_tapados_convertir)) }
+            }
+        }
         if (estado.deslizadores.isNotEmpty()) {
             Text(stringResource(R.string.gr_parametros), style = MaterialTheme.typography.titleSmall)
             for (d in estado.deslizadores) FilaDeslizador(d, onParametro, onRango)
