@@ -20,3 +20,6 @@ __pycache__/
 
 # Sistema
 .DS_Store
+auditoria/evidencias/
+auditoria/paquete_chat/
+auditoria/config/auditoria.env

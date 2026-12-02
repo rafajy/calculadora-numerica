@@ -1,0 +1,178 @@
+REQ_ID;Descripcion;Prioridad;Caso_de_prueba;Metodo;Dispositivo;Resultado;Fallos;Evidencia;Observaciones;Tiempo_estimado;Tiempo_real
+REQ-001;App sin conexión y sin permisos peligrosos;Alta;Manifiesto, red cortada;Estático + ciclo de vida;Emulador API 35;OK;;"estatico/AndroidManifest.xml; capturas/013-015";"Sin INTERNET; solo permiso de firma AndroidX";4 min;1 min
+REQ-002;Todo en español;Alta;Errores con posición y ^;Exploratoria;Emulador API 35;PARCIAL;"BUG-008;BUG-009;BUG-005";"capturas/228_bu3.png; 243_vacio.png";"Errores con «carácter N» y ^ OK; plural y concordancia · Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9)";;
+REQ-003;Nunca un resultado no convergido como válido;Alta;"x^2+1 bisección; tan x Brent";Exploratoria;Emulador API 35;OK;;"capturas/142_rz_tan.png; 191_rz_x2.png";Sin resultado + «NO es un resultado»;;
+REQ-004;Valor, error, residuo, iteraciones, criterio;Alta;¿Cuánto me fío? en Kepler;Exploratoria;Emulador API 35;PARCIAL;BUG-011;capturas/130_kep_det.png;"Datos completos; contador de iteraciones contradictorio · Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9)";;
+REQ-005;Cálculos largos cancelables y con progreso;Alta;Basilea 1e9: progreso 43 %, Cancelar;Exploratoria;Emulador API 35;OK;;capturas/214_prog.png;"Cancelación correcta; 3,1-3,5 s en Xiaomi no medido";8 min;1 min 51 s
+REQ-006;Límites de tiempo y evaluaciones;Media;"1e9 con límite 2 s; opciones en Ajustes";Exploratoria;Emulador API 35;OK;;capturas/216_lim.png;Fallo tipado «Se superó el límite de tiempo»;;
+REQ-007;Pantalla principal y barra común;Alta;"Barra en calculadora y módulos; horizontal";Exploratoria;Emulador API 35;OK;;"capturas/021_g02_raices.png; 208_rot1.png";;10 min;1 min 38 s
+REQ-008;"Atrás coherente; Atrás cierra el teclado";Alta;"Teclado app y Android en Raíces; raíz sale de la app";Exploratoria + Maestro 12;Emulador API 35;OK;;"capturas/022-026; maestro 12_atras_teclado";No se apila la calculadora;;
+REQ-009;320 dp, horizontal y dos paneles;Alta;Horizontal dos paneles y cabecera de una fila;Exploratoria;Emulador API 35;PARCIAL;;capturas/208_rot1.png;320 dp no probado;6 min;1 min 03 s
+REQ-010;Girar conserva el estado;Media;"Plegado→horizontal abierto→vertical plegado; abierto sigue abierto";Exploratoria;Emulador API 35;OK;;capturas/207-209;;;
+REQ-011;Tema, escala y colores;Media;"Oscuro + Tinta y ámbar; opciones de Ajustes";Exploratoria;Emulador API 35;PARCIAL;;capturas/242_oscuro_raices.png;"Contraste AA no medido; escala no probada";10 min;16 min 17 s
+REQ-012;Sin rectángulos en índices;Media;;;Emulador API 35;NO PROBADO;;;Necesita fuentes del Xiaomi;;
+REQ-013;Calculadora: solo cambios visuales;Media;Teclado, modos y barra;Exploratoria;Emulador API 35;OK;;capturas/100_hist1.png;;;
+REQ-020;Reglas del lenguaje;Alta;13 expresiones del criterio;Exploratoria;Emulador API 35;PARCIAL;BUG-007;capturas/041-062;"Todas correctas; nCr en notación E; DUDA-02 resuelta (sugerencia solo con x e y) · Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9)";15 min;6 min 55 s
+REQ-021;Funciones de SPEC §3 con tecla;Alta;Familias y ⇧ revisadas;Exploratoria;Emulador API 35;PARCIAL;;capturas/100_hist1.png;«Todas f(x)» no revisada al detalle;;
+REQ-022;Complejos y ángulos;Alta;sqrt(-4), e^(i*pi), sin(30) en grados, tan(pi/2);Exploratoria;Emulador API 35;OK;;capturas/062_calc_tanpi2.png;sqrt(-4) se muestra «0 + 2i»;;
+REQ-023;Valores exactos;Alta;sin(pi), sin(2pi), cos(pi/2), atan(1), cos(a), sin(1e-20), cos(1.57…);Exploratoria;Emulador API 35;OK;;capturas/066_calc_atan1.png;;;
+REQ-024;Aritmética IEEE;Media;0.1+0.2;Exploratoria;Emulador API 35;OK;;;DUDA-01 resuelta: 0,30000000000000004 + Exacto 3/10 es lo correcto;;
+REQ-025;Teclado 7×6 con «e»;Alta;"Captura del teclado; 1e-1";Exploratoria;Emulador API 35;OK;;capturas/100_hist1.png;DUDA-06 resuelta: 13 pestañas;10 min;1 min
+REQ-026;Modos simple e historial;Alta;Simple→Hist con e1, e2;Exploratoria;Emulador API 35;OK;CAMBIO-02;capturas/100_hist1.png;"DUDA-07 resuelta: el modo debe recordarse; hoy vuelve a Simple · Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9)";;
+REQ-027;Edición, borrar mantenido;Alta;"⌫ mantenido borra; 7 mantenido da 1";Exploratoria;Emulador API 35;OK;;;80 pasos cubiertos por pruebas JVM;;
+REQ-028;Teclado Android a petición;Alta;Botón ⌨ Android en módulo y calculadora;Exploratoria;Emulador API 35;PARCIAL;;;Escritura rápida no probada;;
+REQ-029;ABC, < >, prima;Alta;ABC con ñ, _, < y >;Exploratoria;Emulador API 35;PARCIAL;;;Tecla prima no probada;;
+REQ-030;Tecla ⇧;Media;⇧+sin = asin, una pulsación;Exploratoria;Emulador API 35;OK;;;;;
+REQ-031;División igual en los dos teclados;Alta;"355÷113 (ABC) y 355/113 (Android) = [3; 7, 16]";Exploratoria;Emulador API 35;OK;;capturas/116_fr_res.png;;5 min;2 min 36 s
+REQ-032;Variables vivas y persistentes;Alta;"p=3;q=p^2+1;p=4→17; ciclo; k tras force-stop";Exploratoria;Emulador API 35;OK;;;;8 min;53 s
+REQ-033;Funciones de usuario y editor;Alta;"f(3)=10; g(1,2,3); h llama a f";Exploratoria;Emulador API 35;PARCIAL;;;Editor y buscador no probados;;
+REQ-034;Tabuladas desde CSV;Alta;"tabulada.csv → t(2)=2,5; t(4) error de dominio";Exploratoria;Emulador API 35;OK;;;Abscisas no crecientes no probadas;;
+REQ-035;Salidas reutilizables;Alta;"Ans, e1 no persistente; guardar raíz en r";Exploratoria;Emulador API 35;PARCIAL;;;Recientes no probados;;
+REQ-036;Errores solo al calcular, con propuesta;Media;Posición de error OK;Exploratoria;Emulador API 35;PARCIAL;;;Propuesta «x*pi» en campo no probada;;
+REQ-037;Unidades y constantes;Media;4 casos del criterio;Exploratoria;Emulador API 35;OK;BUG-006;capturas/077_calc_c2s.png;3 de 4 correctos · Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9);;
+REQ-038;Formato de números;Media;Opciones de Ajustes;Exploratoria;Emulador API 35;PARCIAL;BUG-005;capturas/240_autov.png;Muchos textos ignoran la coma · Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9);;
+REQ-040;Proyectos independientes;Alta;"Crear P2; calculadora limpia; abrir Proyecto 1";Exploratoria;Emulador API 35;OK;;;;12 min;8 min 40 s
+REQ-041;Exportar/importar JSON con fusión;Alta;"P2.json exportado; fusión a_2, b_2; roto y ciclo rechazados";Exploratoria (selector real);Emulador API 35;PARCIAL;BUG-004;"capturas/262_fus.png; 265_roto.png";"Fusión correcta; mensaje previo falso · Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9)";;
+REQ-042;Copia de recuperación;Media;3 copias listadas;Exploratoria;Emulador API 35;OK;;;Restaurar no probado;;
+REQ-043;CSV configurable;Alta;"BOM, ;, CRLF, cabecera; error con fila y columna";Exploratoria;Emulador API 35;PARCIAL;BUG-010;capturas/281_csverr5.png;Exportación CSV no probada · Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9);12 min;5 min 06 s
+REQ-044;Niveles reversibles por proyecto;Alta;S→A→S sin perder datos;Exploratoria;Emulador API 35;OK;;;;;
+REQ-045;Datos solo por exportación;Media;allowBackup=false, dataExtractionRules;Estático;Emulador API 35;OK;;estatico/AndroidManifest.xml;;;
+REQ-050;Raíces;Alta;Kepler, bisección, triple, tan x, x^2+1;Exploratoria + Maestro 03;Emulador API 35;OK;;capturas/129_kep_res.png;DUDA-05 resuelta: bisección dentro de su tolerancia;12 min;7 min 50 s
+REQ-051;Todas las raíces y laboratorio;Media;sin x en [0,10];Exploratoria;Emulador API 35;PARCIAL;;;Laboratorio no probado;;
+REQ-052;Derivadas;Alta;8 ejemplos;Exploratoria (lote);Emulador API 35;PARCIAL;BUG-005;;Esquina de |x| no ejecutada · Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9);;
+REQ-053;Integración 1D;Alta;Ejemplos GK, Filon, √π;Exploratoria (lote);Emulador API 35;OK;;;;;
+REQ-054;Integración 1D: especiales;Alta;1/√x, toda la recta, valor principal, acumulada;Exploratoria (lote);Emulador API 35;PARCIAL;;;F(1.5) en calculadora no probado;;
+REQ-055;Integrales múltiples;Alta;Disco, tetraedro, cilindro, bola;Exploratoria (lote);Emulador API 35;PARCIAL;BUG-003;capturas/519_ejr_Bolaesfricas.png;"Valores correctos; bola «Sin confirmar» · Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9)";;
+REQ-056;Gráficos 2D;Alta;a*sin(b*x) con deslizadores;Exploratoria;Emulador API 35;PARCIAL;CAMBIO-01;capturas/545_gr4.png;"DUDA-03 resuelta: falta el aviso de parámetros tapados; PNG/CSV no probados · Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9)";10 min;1 min 15 s
+REQ-057;Explorador;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-058;Gráficos 3D;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-059;Matrices;Alta;det([[1,2],[3,4]]) = -2 en calculadora;Exploratoria;Emulador API 35;PARCIAL;;;Módulo Matrices no probado;;
+REQ-060;Valores propios y Álgebra +;Alta;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; ver informe §7";;
+REQ-061;Sistemas lineales;Alta;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; ver informe §7";;
+REQ-062;Álgebra dispersa;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; ver informe §7";;
+REQ-063;Sistemas no lineales;Alta;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; ver informe §7";;
+REQ-064;Optimización sin restricciones;Alta;Rosenbrock, cuadrática, dos mínimos, silla;Exploratoria (lote);Emulador API 35;PARCIAL;;;«No acotada» no leída;;
+REQ-065;Optimización con restricciones;Alta;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-066;Multinicio, Pareto;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-067;Interpolación;Alta;"Spline natural 4,8125; guardar como función";Exploratoria;Emulador API 35;PARCIAL;;;Newton/Lagrange/Hermite no probados;;
+REQ-068;Regresión y ajuste;Alta;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-069;EDO de valor inicial;Alta;Ejemplos con y definida en sesión;Exploratoria;Emulador API 35;OK;BUG-001;capturas/526_edo3.png;Ejemplos fallan con una variable y en el proyecto · Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9);;
+REQ-070;Problemas de contorno;Alta;Ejemplos 1 y 2;Exploratoria (lote);Emulador API 35;PARCIAL;CAMBIO-03;;"DUDA-04 resuelta: el ejemplo debe usar disparo; Neumann no leídos · Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9)";;
+REQ-071;Conversor;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-072;Cuaderno;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-073;Comparaciones;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-074;Informes PDF;Media;Integrales → Informe PDF → selector;Exploratoria (selector real);Emulador API 35;OK;;"pdf/integrales_1d.pdf; pdf/pag-1.png";"A4, sin imágenes, tildes; título huérfano";6 min;2 min 19 s
+REQ-075;Modo docente;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-076;Prácticas;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-077;Ayuda;Baja;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-080;Buscar;Alta;"Newton→Raíces con Newton; rk45, black scholes, dogleg";Exploratoria;Emulador API 35;PARCIAL;BUG-008;capturas/228_bu3.png;"Funciona; plural incorrecto · Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9)";14 min;2 min 47 s
+REQ-081;Catálogo: buscador, compacta, desactivar;Alta;"Buscador; opciones en Ajustes";Exploratoria;Emulador API 35;PARCIAL;;;Desactivar módulos no ejercitado;;
+REQ-082;Catálogo por campos;Alta;"Campos plegables; Optimización en Avanzado; vuelve a Simple";Exploratoria;Emulador API 35;OK;;;;;
+REQ-083;Favoritos y recientes;Media;"Estrella Optimización; recientes";Exploratoria;Emulador API 35;PARCIAL;;;Persistencia por proyecto no verificada;;
+REQ-084;Ejemplos plegados, ≥6, qué muestra;Alta;Raíces 8, Integrales 9, EDO 9…;Exploratoria;Emulador API 35;PARCIAL;BUG-001;;Ejemplos de EDO fallan con y definida · Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9);;
+REQ-085;Calcular evidente y formulario plegable;Alta;"Kepler plegado con «Cambiar los datos»; fallo abierto";Exploratoria + Maestro 03;Emulador API 35;OK;;capturas/129_kep_res.png;;;
+REQ-086;Resultado: valor antes del veredicto;Alta;Orden de la tarjeta;Exploratoria;Emulador API 35;OK;;capturas/129_kep_res.png;;;
+REQ-087;Gráficas en carrusel;Media;Pestañas Residuo/Función;Exploratoria;Emulador API 35;PARCIAL;;;Ajuste «una debajo de otra» no probado;;
+REQ-088;Últimos cálculos;Baja;Contador visible;Exploratoria;Emulador API 35;PARCIAL;;;Restaurar uno no probado;;
+REQ-089;Toque y accesibilidad;Media;Tabla de elementos con nombres;Exploratoria;Emulador API 35;PARCIAL;"BUG-010;BUG-002";;Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9);;
+REQ-090;Abrir en… y accesos directos;Baja;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-091;Autoverificación;Baja;Comprobar este móvil;Exploratoria;Emulador API 35;OK;;capturas/240_autov.png;668 de 668;;
+REQ-100;Criterio común de módulos;Alta;Muestreo en ~10 módulos;Exploratoria;Emulador API 35;PARCIAL;"BUG-001;BUG-003";;Resto no probado · Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9);30 min;—
+REQ-110;Polinomios;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-111;Estadística;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-112;Tabla de valores;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-113;Números enteros;Media;factor, modinv, crt, totient, rat;Exploratoria;Emulador API 35;PARCIAL;BUG-005;capturas/116_fr_res.png;"Todo correcto; convergentes con punto · Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9)";;
+REQ-114;Coma flotante;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-115;Finanzas;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-116;Aplicaciones de la integral;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-117;Álgebra exacta;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-118;Estequiometría;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-119;Simplificación;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-120;Series y límites;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-121;Iteraciones;Media;Diagrama de bifurcación de r·x·(1−x), r de 2,5 a 4;Instrumentada/Exploratoria;Emulador API 24 y 37;PARCIAL;BUG-012;"capturas/635_it24_res.png; 637_it24_graf2.png; 640_fix_bug012_api24_tabs.png";"Solo la bifurcación (IteracionesUiTest en API 24 y 37); BUG-012 corregido y verificado el 2026-12-02 (informe §9)";;
+REQ-122;Aproximación;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-123;Fourier;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-124;Osciladores;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-125;Mecánica orbital;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-126;Circuitos;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-127;Calor físico;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-128;Mecánica;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-129;Electrostática;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-130;Schrödinger en el tiempo;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-131;Tuberías;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-132;Crecimiento;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-133;Ecología;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-134;Epidemias;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-135;Genética;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-136;Neuronas;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-137;Cinética enzimática;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-138;Ácido-base;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-139;Farmacocinética;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-140;Cinética química;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-141;Óptica;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-142;Termodinámica;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-143;Reacción-difusión;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-144;Física estadística;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-145;EDP;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-146;Laplace;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-147;Sturm–Liouville;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-148;Schrödinger 1D;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-149;Elementos finitos;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-150;Autómatas y tejidos;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-151;Retardos y EDE;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-152;Caos y fractales;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-153;Variable compleja;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-154;¿Qué número es?;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-155;Grafos y Markov;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-156;Álgebra de polinomios;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-157;Primitivas;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-158;EDO exactas;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-159;Ecuaciones integrales;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-160;Multivariante;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-161;Asignación y transporte;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-162;Programas;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-163;Cálculo vectorial;Media;;;Emulador API 35;NO PROBADO;;;"Sin tiempo; cubierto por EjemplosTodosTest (no ejecutado aquí)";;
+REQ-190;Métodos en la calculadora;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-191;Comparar con el valor exacto;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-192;Funciones especiales;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-193;Vectores y datos;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-194;Aleatorios y Monte Carlo;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-195;Incertidumbres;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-196;Campo de direcciones;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-197;Programación lineal;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-198;Suavizado;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-199;Funciones base;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-200;Lógica y a trozos;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-201;Matrices CSV y Matrix Market;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-203;Elemento a elemento;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-204;LaTeX y Markdown;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-205;Opcionales 28B-28F;Media;;;Emulador API 35;NO PROBADO;;;Sin tiempo;;
+REQ-202;Simbólico y derivada exacta;Media;Ejemplo «Derivada exacta» 2*x*cos(x^2);Exploratoria (lote);Emulador API 35;PARCIAL;;;;;
+RNF-01;Sin conexión;Media;Sin conexión;Automático/Exploratoria;Emulador API 35;OK;;capturas/013-015;Ciclo de vida red;;
+RNF-02;Android mínimo;Media;Android mínimo;Automático/Exploratoria;Emulador API 35 + API 24;PARCIAL;;capturas/539_api24_res.png;Humo en API 24 (2^3^2=512) API 24;;
+RNF-03;Pantallas pequeñas;Media;Pantallas pequeñas;Automático/Exploratoria;Emulador API 35;NO PROBADO;;;320 dp no probado;;
+RNF-04;Sin bloqueos;Media;Sin bloqueos;Automático/Exploratoria;Emulador API 35 y 24;OK;BUG-012;monkey/monkey_12345_5000.txt;"0 ANR en API 35; en API 24 el diagrama de bifurcación bloqueaba la interfaz (BUG-012, corregido y verificado el 2026-12-02)";;
+RNF-05;Arranque en frío;Media;Arranque en frío;Automático/Exploratoria;Emulador API 35;OK;;rendimiento/rendimiento.txt;435 ms en emulador;;
+RNF-06;Rotación;Media;Rotación;Automático/Exploratoria;Emulador API 35;OK;;ciclo_vida/resultados.txt;;;
+RNF-07;Muerte del proceso;Media;Muerte del proceso;Automático/Exploratoria;Emulador API 35;PARCIAL;;capturas/007-008;"Sin cierre; formulario de módulo no comprobado";;
+RNF-08;Permisos/selector cancelado;Media;Permisos/selector cancelado;Automático/Exploratoria;Emulador API 35;OK;;capturas/268_cancel_sel.png;;;
+RNF-09;Accesibilidad y letra 200 %;Media;Accesibilidad y letra 200 %;Automático/Exploratoria;Emulador API 35;OK;BUG-002;"capturas/012_fuente_200.png; 244_fuente200_raices.png";Fallos/cambios corregidos y verificados el 2026-12-01 (informe §9);;
+RNF-10;Tema oscuro;Media;Tema oscuro;Automático/Exploratoria;Emulador API 35;OK;;capturas/242_oscuro_raices.png;;;
+RNF-11;Memoria;Media;Memoria;Automático/Exploratoria;Emulador API 35;NO PROBADO;;;;;
+RNF-12;Seguridad;Media;Seguridad;Automático/Exploratoria;Emulador API 35;OK;;estatico/;Sin logs de datos;;
+RNF-13;Pantalla dividida;Media;Pantalla dividida;Automático/Exploratoria;Emulador API 35;NO PROBADO;;;;;
+RNF-14;Rendimiento en Xiaomi;Media;Rendimiento en Xiaomi;Automático/Exploratoria;Emulador API 35;NO PROBADO;;;Necesita móvil;;
+RNF-15;Fluidez 3D;Media;Fluidez 3D;Automático/Exploratoria;Emulador API 35;NO PROBADO;;;;;
+FLUJO-01;Flujo crítico;Alta;Ver especificación §5;Exploratoria;Emulador API 35;OK;;;maestro 01_calculadora_lenguaje;;
+FLUJO-02;Flujo crítico;Alta;Ver especificación §5;Exploratoria;Emulador API 35;OK;;;;;
+FLUJO-03;Flujo crítico;Alta;Ver especificación §5;Exploratoria;Emulador API 35;OK;;;maestro 03_raices_kepler;;
+FLUJO-04;Flujo crítico;Alta;Ver especificación §5;Exploratoria;Emulador API 35;OK;;;capturas/262_fus.png;;
+FLUJO-05;Flujo crítico;Alta;Ver especificación §5;Exploratoria;Emulador API 35;OK;;;;;
+FLUJO-06;Flujo crítico;Alta;Ver especificación §5;Exploratoria;Emulador API 35;PARCIAL;;;Solo deslizadores;;
+FLUJO-07;Flujo crítico;Alta;Ver especificación §5;Exploratoria;Emulador API 35;PARCIAL;;;Multinicio no probado;;
+FLUJO-08;Flujo crítico;Alta;Ver especificación §5;Exploratoria;Emulador API 35;OK;;;pdf/;;
+FLUJO-09;Flujo crítico;Alta;Ver especificación §5;Exploratoria;Emulador API 35;OK;;;;;
+FLUJO-10;Flujo crítico;Alta;Ver especificación §5;Exploratoria;Emulador API 35;PARCIAL;;;Álgebra dispersa no abierto;;
+FLUJO-11;Flujo crítico;Alta;Ver especificación §5;Exploratoria;Emulador API 35;OK;;;;;
+FLUJO-12;Flujo crítico;Alta;Ver especificación §5;Exploratoria;Emulador API 35;OK;;;maestro 12_atras_teclado (en Raíces, no EDO);;
+FLUJO-13;Flujo crítico;Alta;Ver especificación §5;Exploratoria;Emulador API 35;OK;;;;;

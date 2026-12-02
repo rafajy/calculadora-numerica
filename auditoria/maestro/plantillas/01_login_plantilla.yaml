@@ -1,0 +1,51 @@
+# PLANTILLA — Adapta los textos/ids a tu app (Claude puede hacerlo leyendo el código o
+# 31_capturar_estado.sh). Cubre: REQ-001 acceso correcto, REQ-002 credenciales erróneas,
+# validación de campos vacíos.
+# Las variables llegan desde auditoria.env vía 39_maestro.sh (-e TEST_USER=... -e TEST_PASSWORD=...).
+appId: ${APP_ID}
+name: "01 Inicio de sesión"
+tags:
+  - critico
+---
+- launchApp:
+    clearState: true
+
+# --- Campos vacíos: el botón no debe enviar o debe mostrar error
+- tapOn:
+    id: ".*btn_login"          # o text: "Iniciar sesión"
+    optional: true
+- takeScreenshot: 01_login_campos_vacios
+
+# --- Credenciales incorrectas
+- tapOn:
+    id: ".*email"              # o text: "Correo"
+- inputText: ${TEST_USER}
+- tapOn:
+    id: ".*pass.*"
+- inputText: "contrasena_incorrecta"
+- hideKeyboard
+- tapOn:
+    id: ".*btn_login"
+- waitForAnimationToEnd
+- takeScreenshot: 01_login_credenciales_malas
+# - assertVisible: "Usuario o contraseña incorrectos"   # descomenta con tu mensaje real
+
+# --- Credenciales correctas
+- clearState
+- launchApp
+- tapOn:
+    id: ".*email"
+- inputText: ${TEST_USER}
+- tapOn:
+    id: ".*pass.*"
+- inputText: ${TEST_PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: ".*btn_login"
+- extendedWaitUntil:
+    visible:
+      text: ".+"               # cambia por un elemento de la pantalla principal
+    timeout: 15000
+- takeScreenshot: 01_login_correcto
+- assertNotVisible:
+    id: ".*btn_login"          # ya no debe verse el botón de acceso

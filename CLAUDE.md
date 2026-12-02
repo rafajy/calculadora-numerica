@@ -46,3 +46,6 @@
 - Textos de la interfaz en español, en strings.xml.
 - Funciones pequeñas con KDoc que indique el método numérico y su referencia bibliográfica.
 - Al acabar cada fase: resumen de cambios, qué probar en el móvil y mensaje de commit.
+
+## Auditoría funcional
+- @auditoria/CLAUDE_AUDITORIA.md

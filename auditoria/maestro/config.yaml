@@ -1,0 +1,5 @@
+# Espacio de trabajo Maestro: "39_maestro.sh" ejecuta todos los flujos de ESTA carpeta.
+# Las plantillas de plantillas/ no se ejecutan hasta que las adaptes y las muevas aquí
+# (o pidas a Claude que lo haga a partir de tus especificaciones).
+flows:
+  - "*"

@@ -1,0 +1,21 @@
+# FLUJO-03 / REQ-050, REQ-085, REQ-086: ejemplo Kepler, formulario plegado, valor antes del veredicto
+appId: ${APP_ID}
+name: "03 Raíces: ejemplo de Kepler"
+tags: [critico]
+---
+- launchApp:
+    stopApp: true
+- tapOn: {id: "boton_modulos"}
+- scrollUntilVisible: {element: {id: "modulo_raices"}, direction: DOWN}
+- tapOn: {id: "modulo_raices"}
+- scrollUntilVisible: {element: {text: "Ejemplos para probar.*"}, direction: DOWN}
+- tapOn: {text: "Ejemplos para probar.*"}
+- scrollUntilVisible: {element: {text: ".*Kepler.*"}, direction: DOWN}
+- tapOn: {text: ".*Kepler.*"}
+- tapOn: {id: "cabecera_calcular"}
+- extendedWaitUntil: {visible: {id: "texto_valor_rz"}, timeout: 10000}
+- assertVisible: {id: "texto_valor_rz", text: "1,2880913132118377"}
+- assertVisible: {id: "formulario_editar"}
+- assertVisible: {id: "barra_calculadora"}
+- assertVisible: {id: "estado_resultado_rz", text: ".*Correcto.*"}
+- takeScreenshot: 03_kepler

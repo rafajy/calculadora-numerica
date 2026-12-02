@@ -1,0 +1,21 @@
+# FLUJO-01 / REQ-020, REQ-025, REQ-026: la calculadora con el teclado propio (sin borrar datos)
+appId: ${APP_ID}
+name: "01 Calculadora: 2^3^2 y 5!"
+tags: [critico]
+---
+- launchApp:
+    stopApp: true
+- tapOn: {id: "barra_calculadora"}
+- tapOn: {id: "tecla_2_5"}          # C
+- tapOn: {id: "tecla_4_1"}          # 2
+- tapOn: {id: "tecla_5_4"}          # ^
+- tapOn: {id: "tecla_4_2"}          # 3
+- tapOn: {id: "tecla_5_4"}          # ^
+- tapOn: {id: "tecla_4_1"}          # 2
+- tapOn: {id: "boton_calcular_arriba"}
+- assertVisible: {id: "salida_simple", text: "512"}
+- tapOn: {id: "tecla_3_1"}          # 5
+- tapOn: {id: "tecla_6_2"}          # !
+- tapOn: {id: "boton_calcular_arriba"}
+- assertVisible: {id: "salida_simple", text: "120"}
+- takeScreenshot: 01_calculadora

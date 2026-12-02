@@ -1,0 +1,17 @@
+# FLUJO-12 / REQ-008: Atrás con el teclado de la app abierto cierra el teclado y sigue en el módulo
+appId: ${APP_ID}
+name: "12 Atrás cierra el teclado"
+tags: [critico]
+---
+- launchApp:
+    stopApp: true
+- tapOn: {id: "boton_modulos"}
+- scrollUntilVisible: {element: {id: "modulo_raices"}, direction: DOWN}
+- tapOn: {id: "modulo_raices"}
+- tapOn: {id: "rz_funcion"}
+- assertVisible: {id: "teclado_app_ocultar"}
+- back
+- assertNotVisible: {id: "teclado_app_ocultar"}
+- assertVisible: {id: "titulo_pantalla", text: "Raíces de ecuaciones"}
+- back
+- assertVisible: {id: "cat_buscar"}

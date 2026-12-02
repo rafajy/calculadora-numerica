@@ -1,0 +1,5 @@
+REQ_ID;Descripcion;Prioridad;Caso_de_prueba;Metodo;Dispositivo;Resultado;Fallos;Evidencia;Observaciones;Tiempo_estimado;Tiempo_real
+REQ-001;Inicio de sesión con correo y contraseña;Alta;Credenciales correctas, incorrectas, campos vacíos, sesión persistente;Exploratoria + Maestro 01_login;Emulador API 35;OK|FALLO|PARCIAL|BLOQUEADO|NO PROBADO;BUG-001;capturas/005_login_error.png;;6 min;8 min
+REQ-002;;;;;;;;;;;
+RNF-01;Arranque en frío < 2 s;Media;37_rendimiento.sh (5 arranques);Automático;;;;rendimiento/rendimiento.txt;;;
+RNF-03;Sin pérdida de datos al rotar;Alta;34_ciclo_vida.sh rotacion muerte;Automático + revisión de capturas;;;;ciclo_vida/resultados.txt;;;

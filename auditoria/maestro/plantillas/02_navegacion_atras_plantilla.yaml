@@ -1,0 +1,33 @@
+# PLANTILLA — Navegación: entrar en cada sección principal y volver con el botón Atrás
+# sin perder estado ni cerrar la app. Duplica el bloque por cada sección del menú.
+appId: ${APP_ID}
+name: "02 Navegación y botón Atrás"
+tags:
+  - navegacion
+---
+- launchApp
+- waitForAnimationToEnd
+
+# Sección 1 (cambia el texto por el de tu menú)
+- tapOn:
+    text: "Sección 1"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 02_seccion1
+- back
+- waitForAnimationToEnd
+- takeScreenshot: 02_vuelta_desde_seccion1
+
+# Scroll hasta el final de una lista larga y vuelta arriba
+- scrollUntilVisible:
+    element:
+      text: ".+"
+    direction: DOWN
+    timeout: 10000
+    optional: true
+- swipe:
+    direction: DOWN
+
+# Atrás en la pantalla principal: debe salir de la app (o pedir confirmación), no cerrarse con error
+- back
+- takeScreenshot: 02_atras_en_principal

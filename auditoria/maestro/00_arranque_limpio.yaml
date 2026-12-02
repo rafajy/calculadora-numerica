@@ -1,0 +1,20 @@
+# REQ: arranque — La app abre desde cero (sin datos) sin cerrarse y muestra la primera pantalla.
+# Ejecutar: bash auditoria/scripts/39_maestro.sh auditoria/maestro/00_arranque_limpio.yaml
+appId: ${APP_ID}
+name: "00 Arranque limpio"
+tags:
+  - humo
+---
+- launchApp:
+    clearState: true          # como recién instalada
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 00_arranque_primera_pantalla
+# Sustituye por un texto o id que SIEMPRE aparezca en tu primera pantalla:
+- assertVisible:
+    text: ".+"                # cualquier texto visible (cámbialo por uno concreto)
+- stopApp
+- launchApp                   # segundo arranque, ya con datos
+- waitForAnimationToEnd
+- takeScreenshot: 00_segundo_arranque
