@@ -75,6 +75,37 @@ class RenderizadorEscenaTest {
         assertTrue("texto claro sobre fondo oscuro", b.contar(0xFFE6E1E5.toInt(), 30) > 100)
     }
 
+    /**
+     * Auditoría 2026-12-02, BUG-012: el diagrama de bifurcación (40 000 puntos) bloqueaba el hilo principal varios segundos por fotograma en
+     * Android 7 («Skipped 2310 frames»), porque cada punto era un `drawCircle`. Una nube de puntos se dibuja en UNA llamada a `drawPoints`,
+     * con el extremo redondo para que cada punto siga siendo un círculo.
+     */
+    @Test
+    fun unaNubeDePuntosSeDibujaDeUnaVezYSiguenSiendoCirculos() {
+        val n = 40_000
+        val xs = DoubleArray(n) { it / (n - 1.0) }
+        val ys = DoubleArray(n) { (it * 7919 % n) / (n - 1.0) }
+        val escena = PlotScene(listOf(Puntos(xs, ys, ROJO, 0.8f)), EjeSpec("r"), EjeSpec("x"))
+        var circulos = 0
+        var llamadasPuntos = 0
+        var puntos = 0
+        var redondo = false
+        val b = Bitmap.createBitmap(600, 400, Bitmap.Config.ARGB_8888)
+        val lienzo = object : android.graphics.Canvas(b) {
+            override fun drawCircle(cx: Float, cy: Float, radius: Float, paint: android.graphics.Paint) { circulos++; super.drawCircle(cx, cy, radius, paint) }
+            override fun drawPoints(pts: FloatArray, offset: Int, count: Int, paint: android.graphics.Paint) {
+                llamadasPuntos++; puntos += count / 2; redondo = paint.strokeCap == android.graphics.Paint.Cap.ROUND
+                super.drawPoints(pts, offset, count, paint)
+            }
+        }
+        RenderizadorEscena.dibujar(lienzo, escena, 600f, 400f, 2f, TemaGrafico.Claro)
+        assertEquals("ni un drawCircle por punto", 0, circulos)
+        assertEquals("una sola llamada para toda la nube", 1, llamadasPuntos)
+        assertEquals(n, puntos)
+        assertTrue("extremo redondo: cada punto es un círculo", redondo)
+        assertTrue("los puntos se ven", b.contar(ROJO) > 1000)
+    }
+
     @Test
     fun laMismaEscenaDaLaMismaImagenYUnaDensidadMayorLaAgranda() {
         val a = RenderizadorEscena.aBitmap(recta(), 600, 400, 2f)

@@ -124,12 +124,21 @@ object RenderizadorEscena {
                         if (!vacio) { camino.close(); canvas.drawPath(camino, pintura) }
                     }
                     is Puntos -> {
-                        val pintura = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tema.serie(p.color); style = Paint.Style.FILL }
+                        // Auditoría 2026-12-02 (BUG-012): toda la nube en UNA llamada a drawPoints; con el extremo redondo y el grosor igual al
+                        // diámetro, cada punto es el mismo círculo que antes. Con un drawCircle por punto, los 40 000 del diagrama de bifurcación
+                        // bloqueaban el hilo principal varios segundos por fotograma en Android 7.
+                        val pintura = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = tema.serie(p.color); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = 2 * p.radio * densidad
+                        }
+                        val coordenadas = FloatArray(2 * p.xs.size)
+                        var n = 0
                         for (i in p.xs.indices) {
                             val x = px(p.xs[i]) ?: continue
                             val y = py(p.ys[i]) ?: continue
-                            canvas.drawCircle(x, y, p.radio * densidad, pintura)
+                            coordenadas[n++] = x
+                            coordenadas[n++] = y
                         }
+                        if (n > 0) canvas.drawPoints(coordenadas, 0, n, pintura)
                     }
                     is LineaVertical -> px(p.x)?.let { x -> canvas.drawLine(x, area.top, x, area.bottom, trazo(tema.serie(p.color), p.grosor * densidad, p.discontinua, densidad)) }
                     is LineaHorizontal -> py(p.y)?.let { y -> canvas.drawLine(area.left, y, area.right, y, trazo(tema.serie(p.color), p.grosor * densidad, p.discontinua, densidad)) }
