@@ -2037,7 +2037,11 @@
     <string name="bus_explicacion">Escribe lo que buscas: un módulo («integrales»), un método («simpson», «rk4»), una función de la calculadora («raíz», «det») o una de tus variables. Sin importar mayúsculas ni tildes.</string>
     <string name="bus_nada">No hay nada con «%1$s».</string>
     <string name="bus_afinar">Y %1$s resultados más: escribe algo más para afinar.</string>
-    <string name="bus_mas_niveles">Hay %1$s resultados más en niveles por encima de %2$s.</string>
+    <plurals name="bus_mas_niveles">
+        <item quantity="one">Hay %1$d resultado más en niveles por encima de %2$s.</item>
+        <item quantity="many">Hay %1$d resultados más en niveles por encima de %2$s.</item>
+        <item quantity="other">Hay %1$d resultados más en niveles por encima de %2$s.</item>
+    </plurals>
     <string name="bus_mostrar">Mostrarlos</string>
     <string name="bus_tipo_modulos">Módulos</string>
     <string name="bus_tipo_metodos">Métodos</string>

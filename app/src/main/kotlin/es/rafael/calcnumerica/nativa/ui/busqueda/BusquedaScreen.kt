@@ -32,6 +32,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -124,7 +125,7 @@ fun BusquedaContenido(
                         if (busqueda.enNivelesSuperiores > 0) {
                             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    stringResource(R.string.bus_mas_niveles, busqueda.enNivelesSuperiores.toString(), stringResource(nivel.nombreRes())),
+                                    pluralStringResource(R.plurals.bus_mas_niveles, busqueda.enNivelesSuperiores, busqueda.enNivelesSuperiores, stringResource(nivel.nombreRes())),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.weight(1f),
