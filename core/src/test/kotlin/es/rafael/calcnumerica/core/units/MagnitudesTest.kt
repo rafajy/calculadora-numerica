@@ -72,6 +72,13 @@ class MagnitudesTest {
         assertEquals("km", s.unidad!!.texto)
         val k = magnitud("2{kW}*3{h}")
         cerca(6.0, k.enSuUnidad)
+        assertEquals("kW·h", k.unidad!!.texto)
+        // auditoría 2026-11-29 (BUG-006): en unidades SI coherentes se simplifica (m/s·s es m; kg·m/s² es N)
+        val d = magnitud("_c*2{s}")
+        cerca(599584916.0, d.enSuUnidad)
+        assertEquals("m", d.unidad!!.texto)
+        assertEquals("N", magnitud("9.81{m/s^2}*2{kg}").unidad!!.texto)
+        assertEquals("m", magnitud("6{m^2}/2{m}").unidad!!.texto)
         cerca(6 * 3.6e6, k.valor)
         // un cociente sin dimensiones es un número
         cerca(1500.0, (valor("3{km}/2{m}") as Valor.Escalar).valor)

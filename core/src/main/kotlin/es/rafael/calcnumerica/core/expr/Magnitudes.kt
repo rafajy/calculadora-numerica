@@ -103,6 +103,16 @@ internal object Magnitudes {
         }
     }
 
+    /**
+     * Auditoría 2026-11-29 (BUG-006): una unidad compuesta en unidades SI coherentes (factor 1) se escribe con su nombre SI si es más corto:
+     * m/s·s → m, m/s^2·kg → N. Las que no son coherentes (kW·h) o ya son el nombre SI (m·s) no cambian.
+     */
+    private fun simplificada(u: UnidadMostrada, d: Dimension): UnidadMostrada {
+        if (u.factor != 1.0) return u
+        val si = UnidadesTexto.textoSI(d)
+        return if (si.length < u.texto.length) UnidadMostrada(si, 1.0) else u
+    }
+
     private fun envolver(t: String) = if (t.any { it == '/' || it == '·' || it == ' ' || it == '^' }) "($t)" else t
 
     private fun unidadDe(m: Valor.Magnitud) = m.unidad ?: UnidadMostrada(UnidadesTexto.textoSI(m.dimension), 1.0)
@@ -141,7 +151,7 @@ internal object Magnitudes {
                 a is Valor.Magnitud && b is Valor.Magnitud -> {
                     val ua = unidadDe(a)
                     val ub = unidadDe(b)
-                    val u = if (a.unidad == null && b.unidad == null) null else UnidadMostrada("${ua.texto}·${ub.texto}", ua.factor * ub.factor)
+                    val u = if (a.unidad == null && b.unidad == null) null else simplificada(UnidadMostrada("${ua.texto}·${ub.texto}", ua.factor * ub.factor), a.dimension + b.dimension)
                     resultado(a.valor * b.valor, a.dimension + b.dimension, u, pos)
                 }
                 a is Valor.Magnitud -> (b as Valor.Escalar).valor.let { k -> resultado(a.valor * k, a.dimension, a.unidad, pos, a.enUnidad?.let { it * k }) }
@@ -152,7 +162,7 @@ internal object Magnitudes {
                     if (b.valor == 0.0) falla(pos, "división por cero")
                     val ua = unidadDe(a)
                     val ub = unidadDe(b)
-                    val u = if (a.unidad == null && b.unidad == null) null else UnidadMostrada("${ua.texto}/${envolver(ub.texto)}", ua.factor / ub.factor)
+                    val u = if (a.unidad == null && b.unidad == null) null else simplificada(UnidadMostrada("${ua.texto}/${envolver(ub.texto)}", ua.factor / ub.factor), a.dimension - b.dimension)
                     resultado(a.valor / b.valor, a.dimension - b.dimension, u, pos)
                 }
                 a is Valor.Magnitud -> {
