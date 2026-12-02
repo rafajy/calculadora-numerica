@@ -64,6 +64,7 @@ import es.rafael.calcnumerica.nativa.ui.LocalNivel
 import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.iconos.Iconos
 import es.rafael.calcnumerica.nativa.ui.teclado.PerfilTeclado
+import androidx.compose.ui.platform.LocalDensity
 
 /** Las secciones a las que lleva la barra (la actual se marca). */
 enum class SeccionApp { CALCULADORA, VARIABLES, FUNCIONES, MODULOS, BUSCAR, OTRA }
@@ -214,7 +215,9 @@ private fun RowScope.BotonNivel(nivel: Nivel, conNombre: Boolean, onNivel: (Nive
         Row(Modifier.fillMaxHeight()) {
             ElementoBarra(stringResource(R.string.barra_nivel_de, nombre), "barra_nivel", false, conNombre, { abierto = true }, visible = nombre) {
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp)) {
-                    Box(contentAlignment = Alignment.Center) { Text(nombre.take(1), color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                    // auditoría 2026-11-29 (BUG-002): la letra va en un círculo de 22 dp; en dp, para que la letra grande del sistema no la corte
+                    val letra = with(LocalDensity.current) { 12.dp.toSp() }
+                    Box(contentAlignment = Alignment.Center) { Text(nombre.take(1), color = MaterialTheme.colorScheme.onPrimary, fontSize = letra, lineHeight = letra, fontWeight = FontWeight.Bold) }
                 }
             }
         }

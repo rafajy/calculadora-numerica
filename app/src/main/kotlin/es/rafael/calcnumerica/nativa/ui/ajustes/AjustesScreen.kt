@@ -50,6 +50,7 @@ import es.rafael.calcnumerica.nativa.datos.TamanoAlternativas
 import es.rafael.calcnumerica.nativa.dominio.Niveles
 import es.rafael.calcnumerica.nativa.dominio.nombreRes
 import es.rafael.calcnumerica.nativa.ui.LocalEscalaAplicada
+import es.rafael.calcnumerica.nativa.ui.LocalLetraSistema
 import es.rafael.calcnumerica.nativa.ui.SelectorNivel
 import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 import androidx.compose.foundation.clickable
@@ -207,6 +208,8 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
             }
             val aplicada = LocalEscalaAplicada.current
             if (aplicada < a.escala) Nota(stringResource(R.string.aj_escala_limitada, (aplicada * 100).roundToInt()), "aj_escala_nota")
+            val (letraSistema, letraAplicada) = LocalLetraSistema.current
+            if (letraAplicada < letraSistema) Nota(stringResource(R.string.aj_letra_limitada, (letraSistema * 100).roundToInt(), (letraAplicada * 100).roundToInt()), "aj_letra_nota")
             HorizontalDivider()
 
             // teclado (fase 18A)

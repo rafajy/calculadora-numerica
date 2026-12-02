@@ -20,6 +20,15 @@ object EscalaUi {
     val MINIMO_VERTICAL = 320f to 640f
     val MINIMO_HORIZONTAL = 640f to 360f
 
+    /**
+     * Auditoría 2026-11-29 (BUG-002): el tamaño de letra del sistema más grande que se aplica dentro de la app. Con 200 % se cortaban la barra
+     * superior, «= Calcular» y las pestañas del teclado; con 130 % todo cabe en 320 dp. Ajustes avisa cuando se limita.
+     */
+    const val LETRA_MAXIMA = 1.3f
+
+    /** El tamaño de letra que se aplica de verdad si el del sistema es [sistema]. */
+    fun letra(sistema: Float): Float = min(sistema, LETRA_MAXIMA)
+
     /** La escala que se aplica de verdad en un espacio de [anchoDp] × [altoDp] (dp sin escalar) si se pide [pedida]. */
     fun efectiva(pedida: Float, anchoDp: Float, altoDp: Float): Float {
         if (pedida <= 1f) return pedida
@@ -31,6 +40,9 @@ object EscalaUi {
 
 /** La escala que se está aplicando de verdad (Ajustes la muestra si es menor que la pedida). */
 val LocalEscalaAplicada = compositionLocalOf { 1f }
+
+/** El tamaño de letra del sistema y el que se aplica de verdad (auditoría 2026-11-29, BUG-002: Ajustes lo dice si se limita). */
+val LocalLetraSistema = compositionLocalOf { 1f to 1f }
 
 /**
  * Aplica la escala de la interfaz [pedida] (ver [EscalaUi]) a [contenido], según el espacio que tiene de verdad (la ventana entera, media pantalla en
@@ -44,7 +56,8 @@ fun EscalaInterfaz(pedida: Float, contenido: @Composable () -> Unit) {
         val alto = if (constraints.hasBoundedHeight) maxHeight.value else 0f
         val f = EscalaUi.efectiva(pedida, ancho, alto)
         // siempre la misma estructura: cambiar la escala no debe recrear el contenido (se perdería la navegación)
-        val densidad = if (f == 1f) base else Density(base.density * f, base.fontScale)
-        CompositionLocalProvider(LocalDensity provides densidad, LocalEscalaAplicada provides f) { contenido() }
+        val letra = EscalaUi.letra(base.fontScale)
+        val densidad = if (f == 1f && letra == base.fontScale) base else Density(base.density * f, letra)
+        CompositionLocalProvider(LocalDensity provides densidad, LocalEscalaAplicada provides f, LocalLetraSistema provides (base.fontScale to letra)) { contenido() }
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -55,7 +56,7 @@ fun CampoTexto(
         OutlinedTextField(
             value = campo,
             onValueChange = alEscribir,
-            label = { Text(etiqueta.conIndices(), maxLines = 1) },
+            label = { Text(etiqueta.conIndices(), maxLines = 1, overflow = TextOverflow.Ellipsis) }, // auditoría BUG-002: con «…» si no cabe
             enabled = habilitado,
             isError = mensajeError != null,
             singleLine = lineas <= 1,

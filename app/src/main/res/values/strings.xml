@@ -167,6 +167,7 @@
     <string name="aj_tema_oscuro">Oscuro</string>
     <string name="aj_escala">Escala de la interfaz</string>
     <string name="aj_porcentaje">%1$d %%</string>
+    <string name="aj_letra_limitada">La letra de Android está al %1$d %%; en esta app se limita al %2$d %% para que la barra, los botones y el teclado no se corten.</string>
     <string name="aj_escala_limitada">En esta pantalla se aplica el %1$d %%: con más, el teclado no cabría.</string>
     <string name="aj_limites">Límites de cada cálculo</string>
     <string name="aj_limites_explicacion">Un cálculo se detiene con un aviso si pasa de este tiempo o de este número de evaluaciones de tus funciones. Siempre puedes cancelarlo antes.</string>

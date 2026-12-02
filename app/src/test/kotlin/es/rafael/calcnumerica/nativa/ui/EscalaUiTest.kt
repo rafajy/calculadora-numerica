@@ -21,4 +21,15 @@ class EscalaUiTest {
         assertEquals(1.1f, EscalaUi.efectiva(1.3f, 914f, 396f), 1e-6f) // horizontal: 396/360
         assertEquals(1f, EscalaUi.efectiva(1.3f, 0f, 0f)) // aún sin medir
     }
+
+    /** Auditoría 2026-11-29, BUG-002: con la letra del sistema al 200 % se cortaban la barra y los botones; la app la limita a 130 % y lo dice. */
+    @Test
+    fun laLetraDelSistemaSeLimitaA130PorCiento() {
+        assertEquals(1f, EscalaUi.letra(1f))
+        assertEquals(0.85f, EscalaUi.letra(0.85f))
+        assertEquals(1.3f, EscalaUi.letra(1.3f))
+        assertEquals(1.3f, EscalaUi.letra(1.5f))
+        assertEquals(1.3f, EscalaUi.letra(2f))
+        assertEquals(EscalaUi.LETRA_MAXIMA, 1.3f)
+    }
 }
