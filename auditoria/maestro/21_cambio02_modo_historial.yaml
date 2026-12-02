@@ -1,0 +1,20 @@
+# Regresión CAMBIO-02 (REQ-026.6): el modo Historial se recuerda al cerrar y abrir la app
+appId: ${APP_ID}
+name: "21 CAMBIO-02: el modo Historial se recuerda"
+tags: [regresion]
+---
+- launchApp:
+    stopApp: true
+- tapOn: {id: "barra_calculadora"}
+- tapOn: {id: "boton_modo"}
+- tapOn: {id: "tecla_2_5"}
+- tapOn: {id: "tecla_4_1"}
+- tapOn: {id: "boton_calcular_arriba"}
+- assertVisible: {text: "e[0-9]+ = 2"}
+- stopApp
+- launchApp
+- tapOn: {id: "tecla_4_2"}
+- tapOn: {id: "boton_calcular_arriba"}
+- assertVisible: {text: "e[0-9]+ = 3"}     # sigue en Historial: la salida va con su eN
+- tapOn: {id: "boton_modo"}                 # deja la app en Simple, como estaba
+- takeScreenshot: 21_modo_historial

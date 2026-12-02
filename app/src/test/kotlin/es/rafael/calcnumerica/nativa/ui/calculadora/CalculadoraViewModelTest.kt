@@ -192,6 +192,26 @@ class CalculadoraViewModelTest {
         assertFalse(vm.estado.value.alternativa)
     }
 
+    /** Auditoría 2026-11-29, CAMBIO-02 (DUDA-07): el modo Simple o Historial se recuerda al cerrar la app; las entradas e1, e2… no. */
+    @Test
+    fun `el modo de la calculadora se guarda como ajuste y vuelve al abrir, sin las entradas`() = runBlocking<Unit> {
+        val sesion = es.rafael.calcnumerica.nativa.sesion.SesionCalculo()
+        val vm = CalculadoraViewModel(sesion)
+        vm.cambiarModo(ModoCalculadora.HISTORIAL)
+        vm.escribirYCalcular("2+3")
+        assertTrue(sesion.ajustes.value.modoHistorial)
+        // ida y vuelta por las claves guardadas
+        assertTrue(es.rafael.calcnumerica.nativa.datos.AjustesApp.desde(sesion.ajustes.value.aClaves()).modoHistorial)
+        // una calculadora nueva (la app abierta de nuevo) empieza en Historial y vacía
+        val otra = CalculadoraViewModel(sesion)
+        assertEquals(ModoCalculadora.HISTORIAL, otra.estado.value.modo)
+        assertTrue(otra.estado.value.historial.isEmpty())
+        // volver a Simple también se guarda
+        otra.cambiarModo(ModoCalculadora.SIMPLE)
+        assertFalse(sesion.ajustes.value.modoHistorial)
+        assertEquals(ModoCalculadora.SIMPLE, CalculadoraViewModel(sesion).estado.value.modo)
+    }
+
     // ---------- modo simple ----------
 
     @Test

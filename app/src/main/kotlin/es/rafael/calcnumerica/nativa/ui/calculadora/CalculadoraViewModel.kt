@@ -117,6 +117,9 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val interprete = sesion.interprete
     private val historial = DeshacerRehacer<TextoEditable>(PASOS_DESHACER)
+
+    /** Si ya se aplicó el modo guardado en los ajustes (CAMBIO-02); va antes de `init`, que lo usa. */
+    private var modoRestaurado = false
     private val _estado = MutableStateFlow(EstadoCalculadora())
     val estado: StateFlow<EstadoCalculadora> = _estado
     private var observador: Job? = null
@@ -130,6 +133,11 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
         // perfil de teclado y favoritas: son ajustes de la app (se guardan y vuelven al abrirla)
         viewModelScope.launch {
             sesion.ajustes.collect { a ->
+                // auditoría 2026-11-29, CAMBIO-02: al abrir, el modo guardado (una sola vez: después manda lo que se pulse)
+                if (!modoRestaurado && a.modoHistorial) {
+                    modoRestaurado = true
+                    if (_estado.value.modo != ModoCalculadora.HISTORIAL) cambiarModo(ModoCalculadora.HISTORIAL)
+                }
                 val perfil = PerfilTeclado.entries.firstOrNull { it.name == a.perfilTeclado } ?: PerfilTeclado.GENERAL
                 _estado.update { e ->
                     val conAjustes = e.copy(favoritas = a.favoritas, tecladoAlternativo = a.tecladoAlternativo, tamanoAlternativas = a.tamanoAlternativas, alternativa = e.alternativa && a.tecladoAlternativo)
@@ -279,10 +287,13 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
         viewModelScope.launch { sesion.cambiarAjustes { it.copy(favoritas = nuevas) } }
     }
 
-    /** Cambia entre el modo simple y el del historial (ver [ModoCalculadora]). */
+    /** Cambia entre el modo simple y el del historial (ver [ModoCalculadora]); el modo se guarda en los ajustes de la app (CAMBIO-02). */
     fun cambiarModo(nuevo: ModoCalculadora) {
         val actual = _estado.value
         if (nuevo == actual.modo) return
+        modoRestaurado = true
+        val historial = nuevo == ModoCalculadora.HISTORIAL
+        if (sesion.ajustes.value.modoHistorial != historial) viewModelScope.launch { sesion.cambiarAjustes { it.copy(modoHistorial = historial) } }
         when (nuevo) {
             ModoCalculadora.HISTORIAL -> {
                 // el último resultado simple pasa a ser el siguiente eN libre, sin línea de expresión

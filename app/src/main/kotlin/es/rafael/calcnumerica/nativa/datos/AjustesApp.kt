@@ -55,6 +55,8 @@ data class AjustesApp(
     val graficasEnCarrusel: Boolean = true,
     /** Fase 29B: el catálogo por campos (todos los módulos, con lo de nivel Avanzado) en lugar de por niveles; el nivel del proyecto no cambia. */
     val catalogoPorCampo: Boolean = false,
+    /** Auditoría 2026-11-29, CAMBIO-02 (DUDA-07): la calculadora estaba en el modo Historial (se recuerda al abrir; las entradas eN, no). */
+    val modoHistorial: Boolean = false,
 ) {
     /** Los módulos desactivados. */
     val ocultos: Set<Modulo> get() = Modulo.entries.filter { it.name in modulosOcultos }.toSet()
@@ -83,6 +85,7 @@ data class AjustesApp(
         EJEMPLO to if (ejemploCalcula) "calcula" else "rellena",
         GRAFICAS to if (graficasEnCarrusel) "carrusel" else "apiladas",
         ORDEN_CATALOGO to if (catalogoPorCampo) "campo" else "nivel",
+        MODO_CALCULADORA to if (modoHistorial) "historial" else "simple",
     )
 
     companion object {
@@ -105,9 +108,10 @@ data class AjustesApp(
         const val EJEMPLO = "ejemplo"
         const val GRAFICAS = "graficas"
         const val ORDEN_CATALOGO = "orden_catalogo"
+        const val MODO_CALCULADORA = "calculadora_modo"
 
         /** Las claves de los ajustes de la app (las demás de la tabla, como el proyecto activo, no son de aquí). */
-        val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS, CIFRAS, NOTACION, SEPARADOR, TECLADO_ALTERNATIVO, TAMANO_ALTERNATIVAS, TECLADO_MODULOS, MODULOS_OCULTOS, CATALOGO, EXPONENTE, PALETA, EJEMPLO, GRAFICAS, ORDEN_CATALOGO)
+        val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS, CIFRAS, NOTACION, SEPARADOR, TECLADO_ALTERNATIVO, TAMANO_ALTERNATIVAS, TECLADO_MODULOS, MODULOS_OCULTOS, CATALOGO, EXPONENTE, PALETA, EJEMPLO, GRAFICAS, ORDEN_CATALOGO, MODO_CALCULADORA)
 
         val ESCALAS: List<Float> = listOf(0.85f, 1f, 1.15f, 1.3f)
         val TIEMPOS: List<Int> = listOf(10, 30, 60, 120, 300)
@@ -139,6 +143,7 @@ data class AjustesApp(
                 ejemploCalcula = when (claves[EJEMPLO]) { "calcula" -> true; "rellena" -> false; else -> d.ejemploCalcula },
                 graficasEnCarrusel = when (claves[GRAFICAS]) { "carrusel" -> true; "apiladas" -> false; else -> d.graficasEnCarrusel },
                 catalogoPorCampo = when (claves[ORDEN_CATALOGO]) { "campo" -> true; "nivel" -> false; else -> d.catalogoPorCampo },
+                modoHistorial = when (claves[MODO_CALCULADORA]) { "historial" -> true; "simple" -> false; else -> d.modoHistorial },
             )
         }
     }

@@ -76,7 +76,7 @@ class AjustesViewModel(private val sesion: SesionCalculo) : ViewModel() {
         AjustesApp(
             perfilTeclado = it.perfilTeclado, favoritas = it.favoritas, tecladoAlternativo = it.tecladoAlternativo,
             tamanoAlternativas = it.tamanoAlternativas, tecladoAppEnModulos = it.tecladoAppEnModulos,
-            modulosOcultos = it.modulosOcultos, catalogoCompacto = it.catalogoCompacto,
+            modulosOcultos = it.modulosOcultos, catalogoCompacto = it.catalogoCompacto, modoHistorial = it.modoHistorial,
         )
     }
 }
