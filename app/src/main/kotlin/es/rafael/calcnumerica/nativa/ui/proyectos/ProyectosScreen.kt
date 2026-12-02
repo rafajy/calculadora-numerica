@@ -84,7 +84,9 @@ fun ProyectosScreen(onVolver: () -> Unit, viewModel: ProyectosViewModel = viewMo
         if (uri != null) {
             ambito.launch {
                 try {
-                    importado = withContext(Dispatchers.IO) { Documentos.leerTexto(resolver, uri) }
+                    val texto = withContext(Dispatchers.IO) { Documentos.leerTexto(resolver, uri) }
+                    // auditoría 2026-11-29 (BUG-004): solo se pregunta qué hacer con él si es un proyecto válido
+                    if (viewModel.validarImportacion(texto)) importado = texto
                 } catch (e: ArchivoNoLegible) {
                     viewModel.avisarError(e.message ?: "no se pudo leer")
                 }

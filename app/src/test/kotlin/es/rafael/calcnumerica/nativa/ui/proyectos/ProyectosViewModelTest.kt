@@ -118,4 +118,27 @@ class ProyectosViewModelTest {
             assertEquals("a → a_2", h.detalle)
         }
     }
+
+    /**
+     * Auditoría 2026-11-29, BUG-004: un JSON roto o con un ciclo se rechazaba DESPUÉS de un diálogo que decía «El archivo es un proyecto válido».
+     * Ahora se valida al elegirlo, el error empieza con mayúscula y no cambia nada.
+     */
+    @Test
+    fun `un archivo no valido se rechaza al elegirlo, con mayuscula, sin preguntar ni cambiar nada`() {
+        val s = sesion()
+        val vm = ProyectosViewModel(s)
+        assertTrue(!vm.validarImportacion("{ esto no es json"))
+        val e1 = assertIs<Aviso.Error>(vm.aviso.value)
+        assertTrue(e1.mensaje, e1.mensaje.first().isUpperCase())
+        val ciclo = """{"formato":"calculadora-numerica-proyecto","version":2,"nombre":"Roto","variables":[{"nombre":"a","tipo":"viva","fuente":"b"},{"nombre":"b","tipo":"viva","fuente":"a"}]}"""
+        assertTrue(!vm.validarImportacion(ciclo))
+        val e2 = assertIs<Aviso.Error>(vm.aviso.value)
+        assertTrue(e2.mensaje, "ciclo" in e2.mensaje && e2.mensaje.first().isUpperCase())
+        assertEquals(1, vm.proyectos.value.size)
+        // un proyecto válido sí pasa (y entonces se pregunta qué hacer con él)
+        vm.avisoMostrado()
+        val valido = """{"formato":"calculadora-numerica-proyecto","version":2,"nombre":"P2","variables":[{"nombre":"a","tipo":"viva","fuente":"5"}]}"""
+        assertTrue(vm.validarImportacion(valido))
+        assertNull(vm.aviso.value)
+    }
 }

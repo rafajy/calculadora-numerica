@@ -2,6 +2,7 @@ package es.rafael.calcnumerica.nativa.ui.proyectos
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import es.rafael.calcnumerica.nativa.datos.ExportImportJson
 import es.rafael.calcnumerica.nativa.datos.ImportacionInvalida
 import es.rafael.calcnumerica.nativa.datos.InfoCopia
 import es.rafael.calcnumerica.nativa.datos.Proyecto
@@ -61,7 +62,26 @@ class ProyectosViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
     }
 
     private fun error(mensaje: String, alTerminar: ((String?) -> Unit)?) {
-        if (alTerminar != null) alTerminar(mensaje) else _aviso.value = Aviso.Error(mensaje)
+        if (alTerminar != null) alTerminar(mensaje) else _aviso.value = Aviso.Error(conMayuscula(mensaje))
+    }
+
+    /** Auditoría 2026-11-29 (BUG-004): los motivos de los errores de importación empiezan en minúscula («el archivo no es un JSON válido»). */
+    private fun conMayuscula(m: String) = m.replaceFirstChar { it.uppercaseChar() }
+
+    /**
+     * Auditoría 2026-11-29 (BUG-004): comprueba el archivo elegido ANTES de preguntar qué hacer con él (antes se decía «El archivo es un proyecto
+     * válido» y el error llegaba después). Es la misma validación completa que al importar (formato, versión, nombres, ciclos). Si no vale, deja el
+     * error y devuelve false; no cambia nada.
+     */
+    fun validarImportacion(texto: String): Boolean = try {
+        ExportImportJson.decodificar(texto)
+        true
+    } catch (e: ImportacionInvalida) {
+        _aviso.value = Aviso.Error(conMayuscula(e.message ?: "archivo no válido"))
+        false
+    } catch (e: IllegalArgumentException) {
+        _aviso.value = Aviso.Error(conMayuscula(e.message ?: "archivo no válido"))
+        false
     }
 
     fun crear(nombre: String, alTerminar: (String?) -> Unit) = lanzar(alTerminar) { Aviso.Hecho(ClaveAviso.CREADO, sesion.crearProyecto(nombre).nombre) }
@@ -100,7 +120,7 @@ class ProyectosViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
     }
 
     fun avisarError(mensaje: String) {
-        _aviso.value = Aviso.Error(mensaje)
+        _aviso.value = Aviso.Error(conMayuscula(mensaje))
     }
 
     fun importarComoNuevo(texto: String, abrir: Boolean) = lanzar { Aviso.Hecho(ClaveAviso.IMPORTADO, sesion.importarComoNuevo(texto, abrir).nombre) }
