@@ -109,7 +109,7 @@ class LaboratorioUiTest {
     fun unCampoQueFaltaSeSenalaSinCalcular() {
         abrirLaboratorio()
         calcular()
-        regla.enFormulario("lab_error_entrada").performScrollTo().assertTextContains("falta", substring = true)
+        regla.enFormulario("lab_error_entrada").performScrollTo().assertTextContains("sin escribir", substring = true) // auditoría BUG-009
         assertEquals(false, existe("tarjeta_resultado_lab"))
     }
 

@@ -444,7 +444,7 @@
     <string name="rz_campo_tol_abs">La tolerancia absoluta</string>
     <string name="rz_campo_tol_rel">La tolerancia relativa</string>
     <string name="rz_campo_max_iter">El máximo de iteraciones</string>
-    <string name="rz_falta">falta escribirlo</string>
+    <string name="rz_falta">sin escribir</string>
     <string name="rz_no_numero">no es un número (puedes usar pi, variables, 1e-6…)</string>
     <string name="rz_no_entero">debe ser un entero</string>
     <string name="rz_traza_titulo">Tabla de iteraciones</string>

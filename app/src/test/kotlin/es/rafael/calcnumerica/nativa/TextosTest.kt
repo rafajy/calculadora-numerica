@@ -34,12 +34,13 @@ class TextosTest {
         assertTrue("textos fuera de strings.xml: $culpables", culpables.isEmpty())
     }
 
-    /** Auditoría 2026-11-29, BUG-008: «Hay 1 resultados más en niveles por encima de Simple.» */
+    /** Auditoría 2026-11-29, BUG-008 y BUG-009: «Hay 1 resultados más» y «La función: falta escribirlo» (los campos son de los dos géneros). */
     @Test
-    fun `los avisos de busqueda tienen plural`() {
+    fun `los avisos de busqueda tienen plural y el de campo vacio es neutro`() {
         val xml = strings.readText()
         val plural = Regex("""<plurals name="bus_mas_niveles">(.*?)</plurals>""", RegexOption.DOT_MATCHES_ALL).find(xml)
         assertTrue("bus_mas_niveles debe ser <plurals>", plural != null)
         assertTrue(plural!!.groupValues[1], Regex("""quantity="one">Hay %1\${'$'}d resultado más """).containsMatchIn(plural.groupValues[1]))
+        assertTrue("rz_falta no debe tener género", !xml.contains("falta escribirlo"))
     }
 }

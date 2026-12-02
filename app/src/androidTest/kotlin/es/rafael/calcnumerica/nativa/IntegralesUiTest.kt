@@ -140,7 +140,7 @@ class IntegralesUiTest {
     fun unaFuncionOUnLimiteQueFaltanSeSenalan() {
         abrir()
         calcular()
-        regla.enFormulario("ig_error_entrada").performScrollTo().assertTextContains("falta", substring = true)
+        regla.enFormulario("ig_error_entrada").performScrollTo().assertTextContains("sin escribir", substring = true) // auditoría BUG-009
     }
 
     @Test

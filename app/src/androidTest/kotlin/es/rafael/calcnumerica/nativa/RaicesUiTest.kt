@@ -101,7 +101,7 @@ class RaicesUiTest {
     fun unCampoQueFaltaOUnErrorDeSintaxisSeSenalanSinCalcular() {
         abrirRaices()
         calcular()
-        regla.enFormulario("rz_error_entrada").performScrollTo().assertTextContains("falta", substring = true)
+        regla.enFormulario("rz_error_entrada").performScrollTo().assertTextContains("sin escribir", substring = true) // auditoría BUG-009
         regla.enFormulario("rz_funcion").performTextReplacement("x^2-")
         calcular()
         regla.enFormulario("rz_error_entrada").assertTextContains("carácter", substring = true)

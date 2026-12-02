@@ -126,7 +126,7 @@ class DerivadasUiTest {
     fun unaFuncionOUnPuntoQueFaltanSeSenalan() {
         abrir()
         calcular()
-        regla.enFormulario("dv_error_entrada").performScrollTo().assertTextContains("falta", substring = true)
+        regla.enFormulario("dv_error_entrada").performScrollTo().assertTextContains("sin escribir", substring = true) // auditoría BUG-009
         regla.enFormulario("dv_funcion").performTextReplacement("sin(x)")
         regla.enFormulario("dv_punto").performTextReplacement("1, 2")
         calcular()
