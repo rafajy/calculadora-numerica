@@ -167,7 +167,7 @@ fun RaicesContenido(
             if (vistaPrevia != null) MiniGrafica(stringResource(R.string.rz_minigrafica), "rz_minigrafica", e.funcion, e.a, e.b, e.x0, e.metodo, e.buscar) { vistaPrevia(e) }
             TituloParte(ParteFormulario.METODO)
             SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
-            AyudaMetodo(e.metodo, asistente) { onEntrada(e.copy(metodo = it)) }
+            AyudaMetodo(e.metodo, asistente, comoFunciona = false) { onEntrada(e.copy(metodo = it)) }
             EnlaceComoFunciona(e.metodo) // fase 30A: la idea del método con su dibujo
             if (e.metodo == MetodoId.RAICES_AUTOMATICO) {
                 Text(stringResource(R.string.rz_ayuda_automatico), style = MaterialTheme.typography.bodySmall)
@@ -280,6 +280,8 @@ private fun Resultados(s: SalidaRaices.Terminada, guardar: AccionGuardar?) {
     ResultadoModulo(
         s.resultado, s.duracionMs, sufijo = "_rz", interpretacion = interpretacion, losetas = losetas, graficas = graficas, guardar = guardar, informe = informe,
         hayDetalles = traza != null || sinGrafica,
+        // fase 30F: el paso a paso genérico solo en «todas las raíces», que no tiene el dibujado de la 30A
+        pasoAPaso = todas,
         acciones = {
             // fase 28G: la función a Gráficos o a Integrales, con el intervalo de búsqueda
             s.entrada?.takeIf { it.funcion.isNotBlank() }?.let { en ->

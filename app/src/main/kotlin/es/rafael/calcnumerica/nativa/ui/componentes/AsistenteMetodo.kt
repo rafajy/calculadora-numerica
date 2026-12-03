@@ -60,19 +60,31 @@ class ProblemaAsistente(
     val delFormulario: List<Hallazgo> = emptyList(),
 )
 
-/** El enlace «Ficha del método» (fase 21L): abre la ficha docente del método elegido (Atrás vuelve al módulo). */
-@Composable
-fun EnlaceFicha(metodo: MetodoId, modifier: Modifier = Modifier) {
-    val navegacion = LocalNavegacion.current
-    TextButton(onClick = { navegacion.ficha(metodo) }, modifier = modifier.testTag("enlace_ficha")) { Text(stringResource(R.string.as_ficha_metodo), maxLines = 1) }
-}
-
-/** Debajo del selector de método (fase 21L): el enlace a su ficha y, si el módulo tiene asistente, el botón «¿Qué método uso?». */
+/**
+ * El enlace «Ficha del método» (fase 21L): abre la ficha docente del método elegido (Atrás vuelve al módulo). Fase 30F: con [comoFunciona], a su
+ * lado «Cómo funciona» ([BotonComoFunciona]), en todos los módulos.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AyudaMetodo(metodo: MetodoId, problema: (() -> ProblemaAsistente)?, modifier: Modifier = Modifier, onUsar: (MetodoId) -> Unit) {
+fun EnlaceFicha(metodo: MetodoId, modifier: Modifier = Modifier, comoFunciona: Boolean = true) {
+    val navegacion = LocalNavegacion.current
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextButton(onClick = { navegacion.ficha(metodo) }, modifier = Modifier.testTag("enlace_ficha")) { Text(stringResource(R.string.as_ficha_metodo), maxLines = 1) }
+        if (comoFunciona) BotonComoFunciona(metodo)
+    }
+}
+
+/**
+ * Debajo del selector de método (fase 21L): el enlace a su ficha y, si el módulo tiene asistente, el botón «¿Qué método uso?». Fase 30F: con
+ * [comoFunciona], también «Cómo funciona» (Raíces lo quita: tiene el suyo de la 30A).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AyudaMetodo(metodo: MetodoId, problema: (() -> ProblemaAsistente)?, modifier: Modifier = Modifier, comoFunciona: Boolean = true, onUsar: (MetodoId) -> Unit) {
     FlowRow(modifier.testTag("ayuda_metodo"), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        EnlaceFicha(metodo)
+        val navegacion = LocalNavegacion.current
+        TextButton(onClick = { navegacion.ficha(metodo) }, modifier = Modifier.testTag("enlace_ficha")) { Text(stringResource(R.string.as_ficha_metodo), maxLines = 1) }
+        if (comoFunciona) BotonComoFunciona(metodo)
         if (problema != null) BotonAsistente(problema, onUsar)
     }
 }

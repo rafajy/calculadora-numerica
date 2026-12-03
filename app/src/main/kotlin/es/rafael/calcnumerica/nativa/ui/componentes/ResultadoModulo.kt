@@ -147,6 +147,8 @@ fun ResultadoModulo(
      * tras la cifra principal y la interpretación (o tras el error).
      */
     explicacion: (@Composable ColumnScope.() -> Unit)? = null,
+    /** Fase 30F: «Paso a paso» de los métodos iterativos con plantilla en su ficha ([PasoAPasoResultado]); Raíces lo quita (tiene el suyo). */
+    pasoAPaso: Boolean = true,
     detalles: @Composable ColumnScope.() -> Unit = {},
 ) {
     val colores = MaterialTheme.colorScheme
@@ -247,6 +249,7 @@ fun ResultadoModulo(
             }
         }
         if (graficas.isNotEmpty()) Box(Modifier.bringIntoViewRequester(aGraficas)) { CarruselGraficas(graficas, sufijo, clave) }
+        if (pasoAPaso && exito != null) PasoAPasoResultado(exito, sufijo)
         if (hayDetalles) Column(Modifier.fillMaxWidth().onSizeChanged { detallesConAlgo = it.height > 0 }.bringIntoViewRequester(aDetalles), verticalArrangement = Arrangement.spacedBy(8.dp), content = detalles)
         AvisosResultado(resultado, sufijo)
         BarraAcciones(resultado, duracionMs, sufijo, guardar, informe, acciones)

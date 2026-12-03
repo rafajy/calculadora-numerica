@@ -5679,6 +5679,45 @@ Pedida el 2026-12-02 tras el estudio `auditoria/usabilidad/ESTUDIO_USABILIDAD.md
 
 **Validación de la 30E**: `:core:test` 2768/0 y `:app` (JVM) 839/0, con `Fase30ETest`; lint limpio. Tanda instrumentada completa en los dos emuladores a la vez (`auditoria/evidencias/usabilidad_20261202/instrumentadas_30e/`): 597 pruebas en cada uno. En API 37 hubo 1 fallo y en API 24 2. El fallo común era `PilotoUiTest.conLasGraficasUnaDebajoDeOtraNoHayCarrusel`, que esperaba el residuo antes que la función. Se ha adaptado al orden nuevo. Repetida con `Fase30EUiTest` en los dos emuladores (`instrumentadas_30e_repeticion/`): 8/0 en cada uno. El otro fallo de API 24 es el límite de tiempo de `Fase26bDisenoTest.cineticaQuimica`, el mismo de la 30D con los dos emuladores a la vez, en código del motor que la 30E no toca. Esta vez Autoverificación y Fichas pasaron. Sigue sin confirmarse en un solo emulador.
 
+**Arreglos pedidos al probar la 30E en el móvil (2026-12-03)**
+- **Exponentes en Ajustes**: con «1,5×10⁻⁸» elegido, la opción «1,5E-8» también salía como potencia de 10, porque su etiqueta pasaba por la misma conversión que los resultados. Ahora la etiqueta de cada opción se escribe tal cual (`conIndices(potencias = false)`).
+- **Inicio en la barra con la interfaz al 115 % y al 130 %**: en un móvil de 375 dp, Inicio pasaba al ⋮ porque el ancho por botón se medía en dp escalados. Ahora se mide en la pantalla de verdad (`MedidasBarra.inicioCabe`, ancho × escala): cada botón sigue midiendo al menos 44 dp reales, y en un móvil de 320 dp con escala 1 Inicio sigue yendo al ⋮.
+- Pruebas: `CorreccionesTras30ETest` (JVM) y `CorreccionesTras30EUiTest`; las dos fallaban antes del arreglo en API 37. Con `BarraDisenoTest`, 7/0 en API 24 y en API 37.
+
+### [ ] 30F · Explicar los métodos (18–24 h)
+**Resultado de la 30F**
+- **«Cómo funciona» en todos los módulos** (`BotonComoFunciona`): va junto a «Ficha del método» en las 52 pantallas que la enlazan y en las que usan `AyudaMetodo`. Es un diálogo breve con:
+  - el **dibujo** de la familia del método, si lo hay, y lo que se ve contado en llano y con su nombre técnico;
+  - **la idea** de su ficha (con el glosario), **la fórmula** y **cuándo conviene**;
+  - «Ficha completa», que lleva a la ficha docente (hipótesis, convergencia, referencia y ejemplo).
+- **Dibujos fieles** (`ComoFunciona`, 23 dibujos para más de 100 métodos). Se calculan con la idea del método sobre un problema de juguete:
+  - raíces: los cinco de la 30A;
+  - derivadas: las secantes que se acercan a la tangente;
+  - integrales: rectángulos, trapecios, trozos que se afinan junto al pico, y puntos al azar en Monte Carlo;
+  - sistemas lineales: el corte de dos rectas, y en los iterativos el zigzag de Gauss-Seidel;
+  - sistemas no lineales: los pasos de Newton hacia el corte de dos curvas;
+  - optimización: el descenso por un valle, y el encierro áureo;
+  - interpolación, ajuste por mínimos cuadrados y aproximación de Taylor;
+  - EDO: el polígono de Euler frente a la solución exacta;
+  - contorno: el disparo;
+  - series: las sumas parciales alrededor del límite;
+  - iteraciones: la telaraña;
+  - calor: el perfil que se aplana.
+- **Métodos sin dibujo** (operaciones con matrices, estadística, grafos…). **Decisión**: muestran solo la idea, la fórmula y cuándo conviene. Mejor nada que un dibujo que engañe.
+- **«Paso a paso» en el resultado de todos los iterativos** (`PasoAPasoResultado`, en el armazón común). Sale en los 64 métodos con plantilla en su ficha: integrales, optimización, sistemas lineales y dispersos, no lineales, múltiples, derivadas, iteraciones, laboratorio, comparaciones y EDO.
+  - Va plegado.
+  - Muestra un paso a la vista: ⏮ ◀ Paso k de N ▶ ⏭, con botones de 48 dp.
+  - Cada paso lleva la frase de la ficha con sus valores y los valores de esa fila de la tabla.
+  - Lleva una **gráfica de cómo avanza el método** con ese paso en naranja (`PasoAPaso.escena`). La columna que se dibuja es la que mide cuánto falta: la norma del residuo o del gradiente, |Δx|, la diferencia o el error. Si los valores son positivos y bajan órdenes de magnitud, va en escala logarítmica. El pie dice qué se dibuja.
+  - El último paso dice por qué se para.
+  - Sale de la traza: no recalcula nada.
+- **Raíces** conserva su «Cómo funciona» y su «Paso a paso» dibujado de la 30A, sin los genéricos. El genérico solo aparece en «Todas las raíces», que no tenía el suyo.
+- Las fichas se leen una vez por proceso y fuera del hilo principal (`FichasEnMemoria`).
+- **Validación**:
+  - JVM: `Fase30FTest` (el dibujo de cada familia; dibujos fieles: el zigzag acaba en la solución, el descenso baja, Euler sale del valor inicial; la columna de progreso y la escala de la gráfica del paso); `:core:test` 2768/0, `:app` 844/0; lint limpio.
+  - Dispositivo: `Fase30FUiTest` (paso a paso de BFGS con su texto, sus valores, su gráfica y el último paso; «Cómo funciona» con dibujo y su paso a la ficha; sin dibujo en el determinante; Raíces sin duplicados): 3/0 en API 24 y en API 37.
+  - Tanda completa instrumentada (2026-12-03, `auditoria/evidencias/usabilidad_20261202/instrumentadas_30f.log` e `instrumentadas_30f/`): **API 37, 602/0**, sin regresiones y, esta vez, sin tiempos agotados. **API 24, sin ejecutar**: el ejecutor de pruebas no pudo instalar la app (`INSTALL_FAILED_ALREADY_EXISTS`) porque quedó instalada fuera de él con `installDebug`. Repetida sola en API 24, pasa lo mismo (`instrumentadas_30f_api24.log`). **Falta**: desinstalarla de emulator-5560 y repetir la tanda en API 24.
+
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
 |---|---|---|
