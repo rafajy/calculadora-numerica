@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
@@ -54,9 +55,8 @@ fun BotonExportarCsv(nombreArchivo: String, etiquetaTest: String = "boton_export
         }
     }
     Column {
-        TextButton(onClick = { mensaje = null; dialogo = true }, modifier = Modifier.heightIn(min = 48.dp).testTag(etiquetaTest)) {
-            Text(stringResource(R.string.csv_exportar_tabla), maxLines = 1, fontSize = 13.sp)
-        }
+        // fase 30E: con su icono, como las demás acciones
+        BotonAccion(stringResource(R.string.csv_exportar_tabla), androidx.compose.material.icons.Icons.Outlined.TableChart, etiquetaTest) { mensaje = null; dialogo = true }
         mensaje?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("${etiquetaTest}_mensaje")) }
     }
     if (dialogo) {

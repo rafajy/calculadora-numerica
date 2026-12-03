@@ -265,13 +265,14 @@ private fun Resultados(s: SalidaRaices.Terminada, guardar: AccionGuardar?) {
         s.orden?.let { o -> Loseta(stringResource(R.string.rz_orden_nombre), "p ≈ ${o.orden.formatoOrden()} (${stringResource(tipoOrden(o.tipo))})", etiqueta = "rz_orden", ancha = true) },
     )
     val graficas = buildList {
-        s.graficoResiduo?.let { esc ->
-            val t = stringResource(R.string.rz_grafica_residuo)
-            add(GraficaResultado(t, "rz_grafica_residuo") { alto -> LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, t), Modifier.testTag("rz_grafica_residuo"), alto = alto) })
-        }
+        // fase 30E (U9): la gráfica intuitiva primero (la función con la raíz); el residuo, después
         s.graficoFuncion?.let { esc ->
             val t = stringResource(if (todas) R.string.rz_grafica_todas else R.string.rz_grafica_funcion)
             add(GraficaResultado(t, "rz_grafica_funcion") { alto -> LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, t), Modifier.testTag("rz_grafica_funcion"), alto = alto) })
+        }
+        s.graficoResiduo?.let { esc ->
+            val t = stringResource(R.string.rz_grafica_residuo)
+            add(GraficaResultado(t, "rz_grafica_residuo") { alto -> LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, t), Modifier.testTag("rz_grafica_residuo"), alto = alto) })
         }
     }
     val traza = s.resultado.traza?.takeIf { it.filas.isNotEmpty() }

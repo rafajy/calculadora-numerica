@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.FilledTonalButton
@@ -227,7 +229,8 @@ fun PantallaModulo(
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(if (dosPaneles) 12.dp else 0.dp)) {
                 Column(Modifier.weight(if (dosPaneles) 0.45f else 1f).fillMaxHeight().verticalScroll(desplazamiento).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     // editar un campo abre el formulario para siempre (hasta el próximo resultado): así, tras girar, no se pliega lo que se está cambiando
-                    Column(Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) plegado = false }, verticalArrangement = Arrangement.spacedBy(8.dp)) { datos() }
+                    // fase 30E: al plegarse o abrirse el formulario, o al entrar los campos de otro método, el cambio de tamaño se anima (breve)
+                    Column(Modifier.fillMaxWidth().animateContentSize(tween(220)).onFocusChanged { if (it.hasFocus) plegado = false }, verticalArrangement = Arrangement.spacedBy(8.dp)) { datos() }
                     if (!dosPaneles) resultado()
                     // con el formulario plegado, los ejemplos van al final: para probar otro después de leer el resultado
                     if (cerrado && ejemplos.isNotEmpty()) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo, ejemplos.firstOrNull { it.etiqueta == ultimoEjemplo })

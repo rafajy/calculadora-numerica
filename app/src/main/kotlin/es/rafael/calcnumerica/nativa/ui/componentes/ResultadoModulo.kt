@@ -1,5 +1,14 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material.icons.outlined.Save
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.Arrangement
@@ -183,8 +192,11 @@ fun ResultadoModulo(
                 }
             }
         }
+        // fase 30E: cada resultado nuevo aparece con un fundido breve
+        val aparicion = remember(clave) { Animatable(0f) }
+        LaunchedEffect(clave) { aparicion.animateTo(1f, tween(250)) }
         Card(
-            modifier = Modifier.fillMaxWidth().bringIntoViewRequester(traer).testTag("tarjeta_resultado$sufijo"),
+            modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = aparicion.value }.bringIntoViewRequester(traer).testTag("tarjeta_resultado$sufijo"),
             colors = CardDefaults.cardColors(containerColor = if (exito == null) colores.errorContainer else colores.surfaceContainerLow),
         ) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -361,9 +373,12 @@ private fun BandaVeredicto(resultado: Resultado<ConSalidas>, duracionMs: Long?, 
                 }
             }
             Text(resumen.conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(end = 8.dp).testTag("veredicto_resumen$sufijo"))
-            if (abierta) {
-                HorizontalDivider(Modifier.padding(vertical = 4.dp), color = texto.copy(alpha = 0.3f))
-                CalidadResultado(resultado, duracionMs, sufijo)
+            // fase 30E: «¿Cuánto me fío?» se despliega con una animación breve
+            AnimatedVisibility(abierta, enter = expandVertically(tween(200)) + fadeIn(tween(200)), exit = shrinkVertically(tween(160)) + fadeOut(tween(160))) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    HorizontalDivider(Modifier.padding(vertical = 4.dp), color = texto.copy(alpha = 0.3f))
+                    CalidadResultado(resultado, duracionMs, sufijo)
+                }
             }
         }
     }
@@ -415,14 +430,14 @@ private fun BarraAcciones(resultado: Resultado<ConSalidas>, duracionMs: Long?, s
     val guardables = salidas.withIndex().filter { it.value.valor !is Valor.FuncionDefinida }
     val recursos = LocalResources.current
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().testTag("acciones_resultado$sufijo")) {
-        FlowRow(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+        FlowRow(Modifier.padding(horizontal = 4.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(0.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (guardar != null && guardables.size == 1) {
                 val (k, s) = guardables[0]
-                TextButton(onClick = { guardando = s.valor }, modifier = Modifier.heightIn(min = 48.dp).testTag("boton_guardar${sufijo}_$k")) { Text(stringResource(R.string.res_accion_guardar), fontSize = 13.sp) }
+                BotonAccion(stringResource(R.string.res_accion_guardar), androidx.compose.material.icons.Icons.Outlined.Save, "boton_guardar${sufijo}_$k") { guardando = s.valor } // fase 30E
             } else if (guardar != null && guardables.size > 1) {
                 var abierto by remember { mutableStateOf(false) }
                 Box {
-                    TextButton(onClick = { abierto = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("boton_guardar$sufijo")) { Text(stringResource(R.string.res_accion_guardar) + " ▾", fontSize = 13.sp) }
+                    BotonAccion(stringResource(R.string.res_accion_guardar) + " ▾", androidx.compose.material.icons.Icons.Outlined.Save, "boton_guardar$sufijo") { abierto = true }
                     DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
                         for ((k, s) in guardables) {
                             DropdownMenuItem(

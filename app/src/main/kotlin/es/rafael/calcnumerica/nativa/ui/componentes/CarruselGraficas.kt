@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.dominio.TituloGrafica
 import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.iconos.Iconos
 
@@ -81,7 +82,8 @@ fun CarruselGraficas(graficas: List<GraficaResultado>, sufijo: String = "", clav
                             FilterChip(
                                 selected = pagina == k,
                                 onClick = { pagina = k },
-                                label = { Text(g.titulo.conIndices(), fontSize = 14.sp, maxLines = 1) },
+                                // fase 30E: el título corto (cabe en una línea); el completo va encima de la gráfica
+                                label = { Text(TituloGrafica.corto(g.titulo).conIndices(), fontSize = 14.sp, maxLines = 1) },
                                 modifier = Modifier.heightIn(min = 48.dp).testTag("pestana_${g.etiqueta}"),
                             )
                         }
@@ -91,6 +93,13 @@ fun CarruselGraficas(graficas: List<GraficaResultado>, sufijo: String = "", clav
                 IconButton(onClick = { ampliada = !ampliada }, modifier = Modifier.size(48.dp).semantics { contentDescription = descripcion }.testTag("ampliar$sufijo")) {
                     Icon(if (ampliada) Iconos.Reducir else Iconos.Ampliar, contentDescription = null, modifier = Modifier.size(20.dp))
                 }
+            }
+            // fase 30E: el título completo de la gráfica elegida, con su leyenda, si la pestaña no lo dice todo
+            graficas.getOrNull(pagina)?.takeIf { graficas.size > 1 && TituloGrafica.recortado(it.titulo) }?.let { g ->
+                Text(
+                    g.titulo.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp, bottom = 4.dp).testTag("titulo_grafica$sufijo"),
+                )
             }
             // deslizar a la izquierda o a la derecha cambia de gráfica (un control de dentro, como el deslizador de una animación, se queda el gesto)
             var arrastre by remember { mutableFloatStateOf(0f) }

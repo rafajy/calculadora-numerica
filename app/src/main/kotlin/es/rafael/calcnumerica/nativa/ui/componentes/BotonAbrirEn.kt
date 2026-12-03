@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
@@ -34,7 +35,8 @@ fun BotonAbrirEn(apertura: Apertura?, destinos: List<DestinoApertura>, motivoNo:
     Column {
         // fase 29A: [compacto], en la barra de acciones del resultado nuevo
         if (compacto) {
-            TextButton(onClick = { abierto = true }, enabled = apertura != null, modifier = Modifier.heightIn(min = 48.dp).testTag("abrir_en$sufijo")) { Text(stringResource(R.string.abrir_en) + " ▾", maxLines = 1, fontSize = 13.sp) }
+            // fase 30E: con su icono, como las demás acciones
+            BotonAccion(stringResource(R.string.abrir_en) + " ▾", androidx.compose.material.icons.Icons.AutoMirrored.Outlined.OpenInNew, "abrir_en$sufijo", enabled = apertura != null) { abierto = true }
         } else {
             OutlinedButton(onClick = { abierto = true }, enabled = apertura != null, modifier = Modifier.fillMaxWidth().testTag("abrir_en$sufijo")) {
                 Text(stringResource(R.string.abrir_en) + "  ▾", maxLines = 1)

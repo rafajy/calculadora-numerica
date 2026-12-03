@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
@@ -63,17 +64,12 @@ fun BotonInformePdf(etiquetaTest: String, @androidx.annotation.StringRes etiquet
         }
     }
     Column {
-        TextButton(
-            onClick = {
-                mensaje = null
-                val modelo = generar()
-                pendiente = modelo
-                crear(nombreArchivo(modelo.titulo, "pdf", "informe"))
-            },
-            enabled = !trabajando,
-            modifier = Modifier.heightIn(min = 48.dp).testTag(etiquetaTest),
-        ) {
-            Text(stringResource(etiqueta), maxLines = 1, fontSize = 13.sp)
+        // fase 30E: con su icono, como las demás acciones
+        BotonAccion(stringResource(etiqueta), androidx.compose.material.icons.Icons.Outlined.PictureAsPdf, etiquetaTest, enabled = !trabajando) {
+            mensaje = null
+            val modelo = generar()
+            pendiente = modelo
+            crear(nombreArchivo(modelo.titulo, "pdf", "informe"))
         }
         mensaje?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("${etiquetaTest}_mensaje")) }
     }

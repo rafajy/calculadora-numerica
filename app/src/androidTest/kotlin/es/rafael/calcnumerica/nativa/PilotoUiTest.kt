@@ -144,10 +144,10 @@ class PilotoUiTest {
         assertFalse(existe("pestana_rz_grafica_funcion"))
         regla.enFormulario("rz_grafica_funcion").performScrollTo().assertIsDisplayed()
         regla.enFormulario("rz_grafica_residuo").performScrollTo().assertIsDisplayed()
-        // las dos posiciones con el mismo desplazamiento de la pantalla
+        // las dos posiciones con el mismo desplazamiento de la pantalla; desde la 30E, la intuitiva (la función) va primero
         val residuo = regla.onNodeWithTag("rz_grafica_residuo").getUnclippedBoundsInRoot()
         val funcion = regla.onNodeWithTag("rz_grafica_funcion").getUnclippedBoundsInRoot()
-        assertTrue("las dos gráficas no van una debajo de otra: $residuo, $funcion", funcion.top >= residuo.bottom)
+        assertTrue("las dos gráficas no van una debajo de otra: $funcion, $residuo", residuo.top >= funcion.bottom)
     }
 
     @Test
