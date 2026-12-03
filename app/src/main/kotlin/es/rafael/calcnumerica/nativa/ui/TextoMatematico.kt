@@ -105,9 +105,10 @@ object IndicesTexto {
 }
 
 /** El texto con sus índices dibujados como letras pequeñas desplazadas, válido con cualquier fuente (ver [IndicesTexto]). */
-fun String.conIndices(): AnnotatedString {
-    // fase 29A: con «Exponentes: potencia de 10» en Ajustes, 1,5E-8 se ve 1,5×10⁻⁸ (y el ⁻⁸ se dibuja como los demás índices)
-    val texto = if (FormatoActual.formato.exponente == Exponente.POTENCIA) FormatoNumeros.conPotencias(this) else this
+fun String.conIndices(potencias: Boolean = true): AnnotatedString {
+    // fase 29A: con «Exponentes: potencia de 10» en Ajustes, 1,5E-8 se ve 1,5×10⁻⁸ (y el ⁻⁸ se dibuja como los demás índices); con
+    // [potencias] = false, tal cual (tras la 30E: la opción «1,5E-8» del propio ajuste debe decir E aunque esté elegida la potencia)
+    val texto = if (potencias && FormatoActual.formato.exponente == Exponente.POTENCIA) FormatoNumeros.conPotencias(this) else this
     if (texto.none { IndicesTexto.seConvierte(it) }) return AnnotatedString(texto)
     return buildAnnotatedString {
         for (t in IndicesTexto.tramos(texto, todos = true)) {

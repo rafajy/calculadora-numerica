@@ -327,7 +327,7 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
                     SegmentedButton(
                         selected = f.exponente == x, onClick = { acciones.onFormato(f.copy(exponente = x)) },
                         shape = SegmentedButtonDefaults.itemShape(i, Exponente.entries.size), icon = {}, modifier = Modifier.testTag("aj_exponente_${x.name.lowercase()}"),
-                    ) { Text(stringResource(if (x == Exponente.E) R.string.aj_exponente_e else R.string.aj_exponente_potencia).conIndices(), maxLines = 1) }
+                    ) { Text(stringResource(if (x == Exponente.E) R.string.aj_exponente_e else R.string.aj_exponente_potencia).conIndices(potencias = false), maxLines = 1) }
                 }
             }
             Text(

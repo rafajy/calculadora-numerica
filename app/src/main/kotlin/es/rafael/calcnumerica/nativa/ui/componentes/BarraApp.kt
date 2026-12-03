@@ -3,6 +3,7 @@ package es.rafael.calcnumerica.nativa.ui.componentes
 import es.rafael.calcnumerica.nativa.ui.recorrido.objetivoRecorrido
 import androidx.compose.material.icons.outlined.FolderOpen
 import es.rafael.calcnumerica.nativa.ui.LocalAjustesApp
+import es.rafael.calcnumerica.nativa.ui.LocalEscalaAplicada
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -133,7 +134,7 @@ fun BarraApp(modifier: Modifier = Modifier, menu: MenuBarra? = null, soloIconos:
     BoxWithConstraints(modifier.fillMaxWidth().testTag("barra_app")) {
         val botones = if (compacta) BOTONES_COMPACTA else BOTONES_BARRA
         val conNombres = !soloIconos && maxWidth / botones >= ANCHO_CON_NOMBRE
-        val inicioEnBarra = compacta || maxWidth / BOTONES_BARRA >= ANCHO_MINIMO_BOTON
+        val inicioEnBarra = compacta || MedidasBarra.inicioCabe(maxWidth.value, LocalEscalaAplicada.current)
         Row(Modifier.fillMaxWidth().height(if (conNombres) 54.dp else if (soloIconos) 48.dp else 46.dp), verticalAlignment = Alignment.CenterVertically) {
             if (inicioEnBarra) BotonBarra(androidx.compose.material.icons.Icons.Outlined.Home, R.string.barra_inicio, "barra_inicio", seccion == SeccionApp.INICIO, conNombres, onClick = nav.inicio)
             BotonBarra(Iconos.Calculadora, R.string.barra_calculadora, "barra_calculadora", seccion == SeccionApp.CALCULADORA, conNombres, corto = R.string.barra_calculadora_corto, onClick = nav.calculadora)
@@ -166,14 +167,24 @@ private const val BOTONES_COMPACTA = 5
 private val ALTO_CABECERA_COMPACTA = 480.dp
 private val ANCHO_CABECERA_COMPACTA = 600.dp
 
-/**
- * Fase 30A: con menos de esto por botón (8 botones: móviles de 320 dp), Inicio sale de la barra y pasa al ⋮, para que los otros siete sigan
- * siendo fáciles de pulsar.
- */
-private val ANCHO_MINIMO_BOTON = 44.dp
-
 /** Los botones de la barra: siete secciones (Inicio, fase 30A) y el ⋮. */
 private const val BOTONES_BARRA = 8
+
+/** Cuándo cabe Inicio en la barra (fase 30A; corregido tras probar la 30E con la interfaz al 115 % y al 130 %). */
+object MedidasBarra {
+    /**
+     * Con menos de esto por botón, medido en la pantalla de verdad (8 botones: móviles de 320 dp), Inicio sale de la barra y pasa al ⋮, para que
+     * los otros siete sigan siendo fáciles de pulsar.
+     */
+    const val ANCHO_MINIMO_BOTON_DP = 44f
+
+    /**
+     * ¿Cabe Inicio en una barra de [anchoDp] dp (escalados) con la escala de la interfaz [escala]? Con la escala, cada dp ocupa [escala] dp de la
+     * pantalla: un botón de 39 dp al 115 % mide 45 dp de verdad y se pulsa igual de bien. Antes se medía sin la escala y, en un móvil de 375 dp al
+     * 115 % o al 130 %, Inicio salía de la barra.
+     */
+    fun inicioCabe(anchoDp: Float, escala: Float): Boolean = anchoDp * escala / BOTONES_BARRA >= ANCHO_MINIMO_BOTON_DP
+}
 
 /**
  * El ⋮ de la barra: resultados recientes, Ajustes, Ayuda y los perfiles de teclado; con [onInicio], también Inicio (cuando no cabe en la barra) y,
