@@ -43,6 +43,8 @@ fun SemanticsNodeInteractionsProvider.enFormulario(etiqueta: String, useUnmerged
     }
     // fase 29D: un ejemplo, dentro de la línea de ejemplos plegada
     if (!hay(etiqueta) && hay("seccion_ejemplos")) onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
+    // fase 30A: un dato que el método no usa, dentro de «Otros datos de otros métodos», plegada
+    if (!hay(etiqueta) && hay("otros_datos")) onNodeWithTag("otros_datos").performScrollTo().performClick()
     return onNodeWithTag(etiqueta, useUnmergedTree)
 }
 

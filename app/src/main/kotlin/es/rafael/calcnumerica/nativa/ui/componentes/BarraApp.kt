@@ -1,5 +1,9 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.ui.recorrido.objetivoRecorrido
+import androidx.compose.material.icons.outlined.FolderOpen
+import es.rafael.calcnumerica.nativa.ui.LocalAjustesApp
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -67,15 +71,19 @@ import es.rafael.calcnumerica.nativa.ui.teclado.PerfilTeclado
 import androidx.compose.ui.platform.LocalDensity
 
 /** Las secciones a las que lleva la barra (la actual se marca). */
-enum class SeccionApp { CALCULADORA, VARIABLES, FUNCIONES, MODULOS, BUSCAR, OTRA }
+enum class SeccionApp { INICIO, CALCULADORA, VARIABLES, FUNCIONES, MODULOS, BUSCAR, MIS_DATOS, PROYECTOS, OTRA }
 
 /** Adónde llevan los botones de la barra: los da la navegación de la app; en una pantalla suelta (pruebas) no hacen nada. */
 class Navegacion(
+    /** Fase 30A: la pantalla de Inicio (primera pestaña de la barra). */
+    val inicio: () -> Unit = {},
     val calculadora: () -> Unit = {},
     val variables: () -> Unit = {},
     val funciones: () -> Unit = {},
     val modulos: () -> Unit = {},
     val buscar: () -> Unit = {},
+    /** Fase 30B: «Mis datos» (en la barra compacta). */
+    val misDatos: () -> Unit = {},
     val nivel: (Nivel) -> Unit = {},
     val ajustes: () -> Unit = {},
     /** Pasa el proyecto a radianes (aviso de grados de la cabecera de los módulos). */
@@ -107,7 +115,7 @@ val LocalModoAngulo = compositionLocalOf { ModoAngulo.RADIANES }
 val LocalSeccion = compositionLocalOf { SeccionApp.OTRA }
 
 /** Por debajo de este ancho por botón, la barra muestra solo los iconos (los nombres los dice TalkBack). */
-private val ANCHO_CON_NOMBRE = 50.dp
+private val ANCHO_CON_NOMBRE = 48.dp // fase 30A: con Inicio son 8 botones; a 411 dp (un móvil normal) siguen con su nombre
 
 /**
  * La barra fija de la app (fase 16A, pedida por ti), la MISMA en todas las pantallas (fase 20A): Calculadora · Variables · Funciones · Módulos ·
@@ -120,34 +128,75 @@ fun BarraApp(modifier: Modifier = Modifier, menu: MenuBarra? = null, soloIconos:
     val nav = LocalNavegacion.current
     val seccion = LocalSeccion.current
     val acciones = menu ?: MenuBarra(nav.recientes, nav.ajustes, nav.ayuda, nav.perfil)
+    // fase 30B (decisión 5): la barra compacta, si se eligió en Ajustes
+    val compacta = LocalAjustesApp.current.barraCompacta
     BoxWithConstraints(modifier.fillMaxWidth().testTag("barra_app")) {
-        val conNombres = !soloIconos && maxWidth / BOTONES_BARRA >= ANCHO_CON_NOMBRE
+        val botones = if (compacta) BOTONES_COMPACTA else BOTONES_BARRA
+        val conNombres = !soloIconos && maxWidth / botones >= ANCHO_CON_NOMBRE
+        val inicioEnBarra = compacta || maxWidth / BOTONES_BARRA >= ANCHO_MINIMO_BOTON
         Row(Modifier.fillMaxWidth().height(if (conNombres) 54.dp else if (soloIconos) 48.dp else 46.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (inicioEnBarra) BotonBarra(androidx.compose.material.icons.Icons.Outlined.Home, R.string.barra_inicio, "barra_inicio", seccion == SeccionApp.INICIO, conNombres, onClick = nav.inicio)
             BotonBarra(Iconos.Calculadora, R.string.barra_calculadora, "barra_calculadora", seccion == SeccionApp.CALCULADORA, conNombres, corto = R.string.barra_calculadora_corto, onClick = nav.calculadora)
-            BotonBarra(Iconos.Variables, R.string.barra_variables, "barra_variables", seccion == SeccionApp.VARIABLES, conNombres, onClick = nav.variables)
-            BotonBarra(Iconos.Funciones, R.string.barra_funciones, "barra_funciones", seccion == SeccionApp.FUNCIONES, conNombres, onClick = nav.funciones)
-            BotonBarra(Iconos.Modulos, R.string.barra_modulos, "boton_modulos", seccion == SeccionApp.MODULOS, conNombres, onClick = nav.modulos)
-            BotonBarra(Iconos.Buscar, R.string.barra_buscar, "barra_buscar", seccion == SeccionApp.BUSCAR, conNombres, onClick = nav.buscar)
-            BotonNivel(LocalNivel.current, conNombres, nav.nivel, nav.ajustes)
-            MenuMas(acciones, conNombres)
+            if (compacta) {
+                BotonBarra(Iconos.Modulos, R.string.barra_modulos, "boton_modulos", seccion == SeccionApp.MODULOS, conNombres, onClick = nav.modulos)
+                BotonBarra(
+                    androidx.compose.material.icons.Icons.Outlined.FolderOpen, R.string.barra_mis_datos, "barra_mis_datos",
+                    seccion in setOf(SeccionApp.MIS_DATOS, SeccionApp.VARIABLES, SeccionApp.FUNCIONES, SeccionApp.PROYECTOS), conNombres, corto = R.string.barra_mis_datos_corto, onClick = nav.misDatos,
+                )
+                MenuMas(acciones, conNombres, extras = MenuCompacta(nav.buscar, LocalNivel.current, nav.nivel))
+            } else {
+                BotonBarra(Iconos.Variables, R.string.barra_variables, "barra_variables", seccion == SeccionApp.VARIABLES, conNombres, onClick = nav.variables)
+                BotonBarra(Iconos.Funciones, R.string.barra_funciones, "barra_funciones", seccion == SeccionApp.FUNCIONES, conNombres, corto = R.string.barra_funciones_corto, onClick = nav.funciones)
+                BotonBarra(Iconos.Modulos, R.string.barra_modulos, "boton_modulos", seccion == SeccionApp.MODULOS, conNombres, onClick = nav.modulos)
+                BotonBarra(Iconos.Buscar, R.string.barra_buscar, "barra_buscar", seccion == SeccionApp.BUSCAR, conNombres, onClick = nav.buscar)
+                BotonNivel(LocalNivel.current, conNombres, nav.nivel, nav.ajustes)
+                MenuMas(acciones, conNombres, onInicio = if (inicioEnBarra) null else nav.inicio)
+            }
         }
     }
 }
+
+/** Fase 30B: lo que la barra compacta deja en el ⋮: Buscar y el nivel de uso. */
+private class MenuCompacta(val onBuscar: () -> Unit, val nivel: Nivel, val onNivel: (Nivel) -> Unit)
+
+/** Fase 30B: los botones de la barra compacta (Inicio, Calculadora, Módulos, Mis datos y el ⋮). */
+private const val BOTONES_COMPACTA = 5
 
 /** Fase 29A: por debajo de este alto y desde este ancho (horizontal), la cabecera de un módulo va en una sola fila con la barra de la app. */
 private val ALTO_CABECERA_COMPACTA = 480.dp
 private val ANCHO_CABECERA_COMPACTA = 600.dp
 
-/** Los botones de la barra: seis secciones y el ⋮. */
-private const val BOTONES_BARRA = 7
+/**
+ * Fase 30A: con menos de esto por botón (8 botones: móviles de 320 dp), Inicio sale de la barra y pasa al ⋮, para que los otros siete sigan
+ * siendo fáciles de pulsar.
+ */
+private val ANCHO_MINIMO_BOTON = 44.dp
 
-/** El ⋮ de la barra: resultados recientes, Ajustes, Ayuda y los perfiles de teclado. */
+/** Los botones de la barra: siete secciones (Inicio, fase 30A) y el ⋮. */
+private const val BOTONES_BARRA = 8
+
+/**
+ * El ⋮ de la barra: resultados recientes, Ajustes, Ayuda y los perfiles de teclado; con [onInicio], también Inicio (cuando no cabe en la barra) y,
+ * en la barra compacta ([extras]), Buscar y el nivel de uso (`menu_buscar`, `menu_nivel_<nivel>`).
+ */
 @Composable
-private fun RowScope.MenuMas(acciones: MenuBarra, conNombres: Boolean) {
+private fun RowScope.MenuMas(acciones: MenuBarra, conNombres: Boolean, onInicio: (() -> Unit)? = null, extras: MenuCompacta? = null) {
     var abierto by remember { mutableStateOf(false) }
     Box(Modifier.weight(1f).fillMaxHeight()) {
         Row(Modifier.fillMaxHeight()) { BotonBarra(Iconos.Menu, R.string.calc_mas_opciones, "boton_perfil", false, conNombres, R.string.barra_mas) { abierto = true } }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            onInicio?.let { ir -> DropdownMenuItem(text = { Text(stringResource(R.string.barra_inicio)) }, onClick = { abierto = false; ir() }, modifier = Modifier.testTag("menu_inicio")) }
+            extras?.let { e ->
+                DropdownMenuItem(text = { Text(stringResource(R.string.menu_buscar)) }, onClick = { abierto = false; e.onBuscar() }, modifier = Modifier.testTag("menu_buscar"))
+                for (n in Nivel.entries) {
+                    DropdownMenuItem(
+                        text = { Text((if (n == e.nivel) "✓ " else "    ") + stringResource(R.string.menu_nivel, stringResource(n.nombreRes()))) },
+                        onClick = { abierto = false; e.onNivel(n) },
+                        modifier = Modifier.testTag("menu_nivel_${n.name.lowercase()}"),
+                    )
+                }
+                HorizontalDivider()
+            }
             DropdownMenuItem(text = { Text(stringResource(R.string.calc_recientes)) }, onClick = { abierto = false; acciones.onRecientes() }, modifier = Modifier.testTag("menu_recientes"))
             DropdownMenuItem(text = { Text(stringResource(R.string.cat_ajustes)) }, onClick = { abierto = false; acciones.onAjustes() }, modifier = Modifier.testTag("menu_ajustes"))
             DropdownMenuItem(text = { Text(stringResource(R.string.cat_ayuda)) }, onClick = { abierto = false; acciones.onAyuda() }, modifier = Modifier.testTag("menu_ayuda"))
@@ -188,6 +237,7 @@ private fun RowScope.ElementoBarra(
                 contentDescription = texto
                 selected = seleccionado
             }
+            .objetivoRecorrido(etiqueta) // fase 30B: el recorrido con globos los señala
             .testTag(etiqueta),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,

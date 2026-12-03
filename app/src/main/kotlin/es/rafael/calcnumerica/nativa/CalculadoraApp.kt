@@ -25,6 +25,9 @@ class CalculadoraApp : Application() {
     lateinit var sesion: SesionCalculo
         private set
 
+    /** Fase 30B: el recorrido con globos (uno para toda la app: lo abren la bienvenida, Inicio y Ajustes, y lo enseña `MainActivity`). */
+    val recorrido = es.rafael.calcnumerica.nativa.ui.recorrido.EstadoRecorrido()
+
     override fun onCreate() {
         super.onCreate()
         sesion = nuevaSesion()

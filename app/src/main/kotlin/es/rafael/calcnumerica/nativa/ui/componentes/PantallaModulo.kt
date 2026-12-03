@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.sp
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.iconos.Iconos
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lightbulb
 
 /** Un ejemplo de un módulo, para la fila de ejemplos: su [nombre] visible, su [etiqueta] de prueba y qué hace al tocarlo. */
 class EjemploUi(val nombre: String, val etiqueta: String, val descripcion: String? = null, val alTocar: () -> Unit)
@@ -102,6 +104,10 @@ fun PantallaModulo(
     etiquetaCalcular: String = "${prefijo}_calcular",
     /** El texto del botón de la cabecera, si no es «Calcular» («Dibujar» en Gráficos 3D). */
     textoCabecera: String? = null,
+    /** Fase 30A: qué hace el módulo, en palabras de tarea y con sus métodos («Encuentra dónde una función vale cero · bisección, Newton…»). */
+    tarea: String? = null,
+    /** Fase 30A: el formulario aún está vacío: los ejemplos suben arriba, destacados («Empieza con un ejemplo»). */
+    vacio: Boolean = false,
     formulario: @Composable ColumnScope.() -> Unit,
     resultado: @Composable ColumnScope.() -> Unit,
 ) {
@@ -166,6 +172,8 @@ fun PantallaModulo(
             }
             val alternarEjemplos = { ejemplosAbiertos = !ejemplosAbiertos }
             val cerrado = !dosPaneles && plegado && !abrirFormulario && clave != 0
+            // fase 30A: con el formulario vacío y sin resultado, los ejemplos van arriba y destacados (un novato no tiene que buscarlos)
+            val ejemplosArriba = vacio && clave == 0 && ejemplos.isNotEmpty() && !calculando
             @Composable
             fun ColumnScope.datos() {
                 if (verAyuda && ayuda != null) {
@@ -173,6 +181,10 @@ fun PantallaModulo(
                         Text(ayuda.conIndices(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(10.dp).testTag("ayuda_pantalla"))
                     }
                 }
+                if (!cerrado && tarea != null) {
+                    TextoConGlosario(tarea, MaterialTheme.typography.bodyMedium, Modifier.fillMaxWidth().testTag("tarea_modulo"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (ejemplosArriba) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo, ejemplos.firstOrNull { it.etiqueta == ultimoEjemplo }, destacada = true)
                 if (cerrado) {
                     // plegado: solo el resumen («Calcular» sigue en la cabecera); así el resultado entero cabe sin desplazarse
                     FormularioPlegado(resumen) { plegado = false }
@@ -191,7 +203,7 @@ fun PantallaModulo(
                 }
                 if (!cerrado) {
                     debajoDeCalcular()
-                    if (ejemplos.isNotEmpty()) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo, ejemplos.firstOrNull { it.etiqueta == ultimoEjemplo })
+                    if (ejemplos.isNotEmpty() && !ejemplosArriba) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo, ejemplos.firstOrNull { it.etiqueta == ultimoEjemplo })
                     if (anteriores.isNotEmpty()) FilaHistorial(anteriores) { c -> plegado = false; activo?.volverA(c.datos) }
                 }
             }
@@ -221,7 +233,11 @@ fun PantallaModulo(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FilaEjemplos(ejemplos: List<EjemploUi>, abiertos: Boolean, onAlternar: () -> Unit, alTocar: (EjemploUi) -> Unit, elegido: EjemploUi? = null) {
+fun FilaEjemplos(ejemplos: List<EjemploUi>, abiertos: Boolean, onAlternar: () -> Unit, alTocar: (EjemploUi) -> Unit, elegido: EjemploUi? = null, destacada: Boolean = false) {
+    if (destacada && ejemplos.size > 1) {
+        EjemplosDestacados(ejemplos, abiertos, onAlternar, alTocar)
+        return
+    }
     OutlinedCard(Modifier.fillMaxWidth().testTag("fila_ejemplos")) {
         // fase 29D: qué muestra el ejemplo elegido (una línea, bajo la cabecera)
         @Composable
@@ -261,6 +277,58 @@ fun FilaEjemplos(ejemplos: List<EjemploUi>, abiertos: Boolean, onAlternar: () ->
             FlowRow(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp).testTag("lista_ejemplos"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (ej in ejemplos) {
                     AssistChip(onClick = { alTocar(ej) }, label = { Text(ej.nombre.conIndices(), fontSize = 14.sp, maxLines = 1) }, modifier = Modifier.heightIn(min = 48.dp).testTag(ej.etiqueta))
+                }
+            }
+        }
+    }
+}
+
+/** Cuántos ejemplos se destacan (con lo que muestran) al desplegar «Empieza con un ejemplo»; los demás van debajo, en fichas. */
+private const val DESTACADOS = 3
+
+/**
+ * Fase 30A (usabilidad, U7): con el formulario vacío, los ejemplos arriba, en una línea **plegada** «Empieza con un ejemplo (N) ▾»
+ * (`seccion_ejemplos`; pedido al probar la 30A: no debe salir desplegada). Al desplegarla, los [DESTACADOS] primeros con lo que muestran y los
+ * demás en fichas (`lista_ejemplos`). Mismas etiquetas que la fila de siempre.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EjemplosDestacados(ejemplos: List<EjemploUi>, abiertos: Boolean, onAlternar: () -> Unit, alTocar: (EjemploUi) -> Unit) {
+    val colores = MaterialTheme.colorScheme
+    Surface(color = colores.secondaryContainer, contentColor = colores.onSecondaryContainer, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().testTag("fila_ejemplos")) {
+        Column(Modifier.padding(vertical = 4.dp)) {
+            val estado = stringResource(if (abiertos) R.string.seccion_abierta else R.string.seccion_cerrada)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onAlternar).semantics { stateDescription = estado }
+                    .padding(horizontal = 14.dp, vertical = 8.dp).testTag("seccion_ejemplos"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.Lightbulb, contentDescription = null, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.pm_empieza_ejemplo_n, ejemplos.size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).testTag("ejemplos_arriba"))
+                Text(stringResource(if (abiertos) R.string.ay_cerrar else R.string.ay_abrir), style = MaterialTheme.typography.titleMedium)
+            }
+            if (abiertos) {
+                for (ej in ejemplos.take(DESTACADOS)) {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button) { alTocar(ej) }.padding(horizontal = 14.dp, vertical = 8.dp).testTag(ej.etiqueta),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Iconos.Ejecutar, contentDescription = null, modifier = Modifier.size(18.dp), tint = colores.primary)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(ej.nombre.conIndices(), style = MaterialTheme.typography.titleSmall)
+                            ej.descripcion?.let { Text(it.replaceFirstChar { c -> c.uppercase() }.conIndices(), style = MaterialTheme.typography.bodySmall, color = colores.onSecondaryContainer.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                        }
+                    }
+                }
+                val resto = ejemplos.drop(DESTACADOS)
+                if (resto.isNotEmpty()) {
+                    FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).testTag("lista_ejemplos"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (ej in resto) {
+                            AssistChip(onClick = { alTocar(ej) }, label = { Text(ej.nombre.conIndices(), fontSize = 14.sp, maxLines = 1) }, modifier = Modifier.heightIn(min = 48.dp).testTag(ej.etiqueta))
+                        }
+                    }
                 }
             }
         }

@@ -36,6 +36,8 @@ class FlujoCompletoTest {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or (if (limpiando) Intent.FLAG_ACTIVITY_CLEAR_TASK else 0))
         instrumentacion.context.startActivity(intent)
         assertNotNull("la app no se abre", dispositivo.wait(Until.hasObject(By.pkg(APP).depth(0)), ESPERA))
+        // fase 30A: en una instalación nueva sale la bienvenida (tres pantallas); quien la usa puede saltarla
+        dispositivo.wait(Until.findObject(By.res("bienvenida_saltar")), 3_000)?.click()
     }
 
     @Before
@@ -117,7 +119,7 @@ class FlujoCompletoTest {
             Log.i("FlujoCompleto", salida.toString().take(20_000))
             throw AssertionError("el ejemplo no llega al editor")
         }
-        pulsar("boton_calcular_arriba")
+        pulsar("boton_calcular_abajo")
         val salida = esperar("salida_simple")
         assertTrue("2^3^2 debería dar 512 y da «${salida.text}»", dispositivo.wait(Until.hasObject(By.res("salida_simple").textContains("512")), ESPERA))
     }

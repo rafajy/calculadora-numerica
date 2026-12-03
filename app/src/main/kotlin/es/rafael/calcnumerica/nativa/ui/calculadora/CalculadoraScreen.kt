@@ -1,5 +1,16 @@
 package es.rafael.calcnumerica.nativa.ui.calculadora
 
+import es.rafael.calcnumerica.nativa.ui.recorrido.objetivoRecorrido
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Redo
+import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import es.rafael.calcnumerica.nativa.ui.conCifras
 import es.rafael.calcnumerica.nativa.ui.nombreRes
 import es.rafael.calcnumerica.nativa.ui.teclado.PaletaFunciones
@@ -166,8 +177,6 @@ fun CalculadoraScreen(
 /** Por debajo de este alto (en vertical) la calculadora se desplaza: pantalla dividida, ventanas pequeñas. */
 private val ALTO_MINIMO_VERTICAL = 600.dp
 
-/** Por debajo de este ancho, «= Calcular» de arriba ocupa su propia fila (con el resto de botones debajo). */
-private val ANCHO_FILA_COMPLETA = 300.dp
 
 /** El alto de la zona de resultados cuando la calculadora se desplaza. */
 private val ALTO_SALIDA_COMPACTA = 120.dp
@@ -206,6 +215,7 @@ fun CalculadoraContenido(
                         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             BarraDeAcciones(estado, acciones)
                             EditorExpresion(estado.editor, estado.tecladoSistema, acciones.onCursor, acciones.onTexto, acciones.onCalcular)
+                            Pizarra(estado)
                             ZonaSalida(estado, acciones, Modifier.weight(1f), abrirGuardar)
                             BotonCalcular("boton_calcular_abajo", acciones.onCalcular)
                         }
@@ -222,6 +232,7 @@ fun CalculadoraContenido(
                     Cabecera(acciones) { recientesAbierto = true }
                     BarraDeAcciones(estado, acciones)
                     EditorExpresion(estado.editor, estado.tecladoSistema, acciones.onCursor, acciones.onTexto, acciones.onCalcular)
+                    Pizarra(estado)
                     ZonaSalida(estado, acciones, Modifier.height(ALTO_SALIDA_COMPACTA), abrirGuardar)
                     TecladoDe(estado, acciones, Modifier, alturaFila = 36.dp)
                     BotonCalcular("boton_calcular_abajo", acciones.onCalcular)
@@ -231,6 +242,7 @@ fun CalculadoraContenido(
                     Cabecera(acciones) { recientesAbierto = true }
                     BarraDeAcciones(estado, acciones)
                     EditorExpresion(estado.editor, estado.tecladoSistema, acciones.onCursor, acciones.onTexto, acciones.onCalcular)
+                    Pizarra(estado)
                     ZonaSalida(estado, acciones, Modifier.weight(1f), abrirGuardar)
                     // las teclas son pequeñas a propósito (7 filas × 6 columnas + 8 pestañas): más altas si hay sitio
                     TecladoDe(estado, acciones, Modifier, alturaFila = if (alto >= 720.dp) 42.dp else 36.dp)
@@ -298,8 +310,32 @@ private fun TecladoDe(estado: EstadoCalculadora, acciones: AccionesCalculadora, 
 
 @Composable
 private fun BotonCalcular(etiqueta: String, onCalcular: () -> Unit, modifier: Modifier = Modifier) {
-    Button(onClick = onCalcular, modifier = modifier.fillMaxWidth().height(44.dp).testTag(etiqueta)) {
-        Text(stringResource(R.string.calc_calcular))
+    // fase 30A: el único «Calcular», grande, con el triángulo de «ejecutar» como en los módulos
+    Button(onClick = onCalcular, modifier = modifier.fillMaxWidth().height(52.dp).objetivoRecorrido(etiqueta).testTag(etiqueta)) {
+        Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.calc_calcular_grande), style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+/**
+ * Fase 30A (usabilidad, decisiones 1 y 15): bajo el editor, lo que se está escribiendo en notación matemática (si está activado en Ajustes) y su
+ * valor en vivo («= 2,828427…», en gris: aún no es un resultado). Si no se puede leer o calcular, no se ve nada (los errores salen al calcular).
+ */
+@Composable
+private fun Pizarra(estado: EstadoCalculadora) {
+    val texto = estado.editor.texto
+    if (texto.isBlank()) return
+    val bonita = es.rafael.calcnumerica.nativa.ui.LocalAjustesApp.current.formulaBonita
+    val previa = estado.vistaPrevia?.takeIf { es.rafael.calcnumerica.nativa.ui.LocalAjustesApp.current.vistaPrevia }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalAlignment = androidx.compose.ui.Alignment.End) {
+        if (bonita) es.rafael.calcnumerica.nativa.ui.componentes.FormulaDe(texto, Modifier.fillMaxWidth(), tamano = 22.sp, etiqueta = "formula_calculadora")
+        previa?.let {
+            Text(
+                "= " + Valor.Escalar(it).comoTexto(), style = es.rafael.calcnumerica.nativa.ui.theme.EstiloCifra.copy(fontSize = 22.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.testTag("vista_previa"),
+            )
+        }
     }
 }
 
@@ -317,11 +353,9 @@ private fun BarraDeAcciones(estado: EstadoCalculadora, acciones: AccionesCalcula
     val sistema = stringResource(R.string.calc_teclado_sistema)
     val compacto = PaddingValues(horizontal = 6.dp)
     // si la fila es estrecha (medio panel en horizontal, pantalla dividida), «= Calcular» va solo en su fila y los demás debajo
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val estrecha = maxWidth < ANCHO_FILA_COMPLETA
-        if (estrecha) BotonCalcular("boton_calcular_arriba", acciones.onCalcular)
-        Row(Modifier.fillMaxWidth().padding(top = if (estrecha) 48.dp else 0.dp), horizontalArrangement = if (estrecha) Arrangement.SpaceBetween else Arrangement.spacedBy(2.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            if (!estrecha) BotonCalcular("boton_calcular_arriba", acciones.onCalcular, Modifier.weight(1f))
+    // fase 30A (usabilidad, decisión 1): un solo «Calcular», el grande de abajo; esta fila queda para los modos y la edición
+    Box(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             val grados = estado.modoAngulo == ModoAngulo.GRADOS
             TextButton(onClick = { acciones.onModoAngulo(if (grados) ModoAngulo.RADIANES else ModoAngulo.GRADOS) }, contentPadding = compacto, modifier = Modifier.testTag("boton_angulo")) {
                 Text(stringResource(if (grados) R.string.angulo_corto_grados else R.string.angulo_corto_radianes))
@@ -329,30 +363,27 @@ private fun BarraDeAcciones(estado: EstadoCalculadora, acciones: AccionesCalcula
             // el historial se enciende y se apaga (apagado = modo simple: solo el último resultado); «Simple» se reserva al nivel de uso
             val historial = estado.modo == ModoCalculadora.HISTORIAL
             val estadoHistorial = stringResource(if (historial) R.string.modo_historial_activo else R.string.modo_historial_inactivo)
-            TextButton(
+            // fase 30A: un interruptor con su nombre entero (antes «Hist.» tachado para decir «apagado»)
+            FilterChip(
+                selected = historial,
                 onClick = { acciones.onModo(if (historial) ModoCalculadora.SIMPLE else ModoCalculadora.HISTORIAL) },
-                contentPadding = compacto,
+                label = { Text(stringResource(R.string.modo_historial_largo), maxLines = 1) },
+                leadingIcon = if (historial) ({ Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }) else null,
                 modifier = Modifier.testTag("boton_modo").semantics { stateDescription = estadoHistorial },
-            ) {
-                Text(
-                    stringResource(R.string.modo_historial_corto),
-                    color = if (historial) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                    fontWeight = if (historial) androidx.compose.ui.text.font.FontWeight.Bold else null,
-                    textDecoration = if (historial) null else androidx.compose.ui.text.style.TextDecoration.LineThrough,
-                )
+            )
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = acciones.onDeshacer, enabled = estado.puedeDeshacer, modifier = Modifier.size(44.dp).testTag("boton_deshacer").semantics { contentDescription = deshacer }) {
+                Icon(Icons.AutoMirrored.Outlined.Undo, contentDescription = null)
             }
-            IconButton(onClick = acciones.onDeshacer, enabled = estado.puedeDeshacer, modifier = Modifier.size(36.dp).testTag("boton_deshacer").semantics { contentDescription = deshacer }) {
-                Text(stringResource(R.string.icono_deshacer), style = MaterialTheme.typography.titleLarge)
-            }
-            IconButton(onClick = acciones.onRehacer, enabled = estado.puedeRehacer, modifier = Modifier.size(36.dp).testTag("boton_rehacer").semantics { contentDescription = rehacer }) {
-                Text(stringResource(R.string.icono_rehacer), style = MaterialTheme.typography.titleLarge)
+            IconButton(onClick = acciones.onRehacer, enabled = estado.puedeRehacer, modifier = Modifier.size(44.dp).testTag("boton_rehacer").semantics { contentDescription = rehacer }) {
+                Icon(Icons.AutoMirrored.Outlined.Redo, contentDescription = null)
             }
             IconToggleButton(
                 checked = estado.tecladoSistema,
                 onCheckedChange = { acciones.onTecladoSistema() },
-                modifier = Modifier.size(36.dp).testTag("boton_teclado_sistema").semantics { contentDescription = sistema },
+                modifier = Modifier.size(44.dp).testTag("boton_teclado_sistema").semantics { contentDescription = sistema },
             ) {
-                Text(stringResource(R.string.icono_teclado), style = MaterialTheme.typography.titleLarge, color = if (estado.tecladoSistema) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+                Icon(Icons.Outlined.Keyboard, contentDescription = null, tint = if (estado.tecladoSistema) MaterialTheme.colorScheme.primary else LocalContentColor.current)
             }
         }
     }
@@ -380,7 +411,7 @@ private fun ZonaSalida(estado: EstadoCalculadora, acciones: AccionesCalculadora,
                 SalidaSimple(it, estado.estimacionSimple, estado.notaSimple, acciones.guardar != null, onGuardar, acciones.onQueNumero)
                 if (it is Valor.Incierto) DetalleIncertidumbre(it, estado.monteCarloEnCurso, estado.errorMonteCarlo, acciones.onMonteCarlo.takeIf { estado.textoSimple != null })
             }
-            ModoCalculadora.HISTORIAL -> for (entrada in estado.historial) EntradaVista(entrada, acciones.onInsertarSesion, onGuardar)
+            ModoCalculadora.HISTORIAL -> for ((i, entrada) in estado.historial.withIndex()) EntradaVista(entrada, acciones.onInsertarSesion, onGuardar, ultima = i == estado.historial.lastIndex)
         }
         estado.error?.let { ErrorDeCalculo(it) }
     }
@@ -389,11 +420,12 @@ private fun ZonaSalida(estado: EstadoCalculadora, acciones: AccionesCalculadora,
 @Composable
 private fun SalidaSimple(valor: Valor, estimacion: Estimacion?, nota: NotaResultado?, puedeGuardar: Boolean, onGuardar: (Valor) -> Unit, onQueNumero: (() -> Unit)? = null) {
     Column(Modifier.fillMaxWidth().padding(end = 4.dp), horizontalAlignment = androidx.compose.ui.Alignment.End) {
-        Text(
+        // fase 30A: grande y en Inter con cifras tabulares; si no cabe, se encoge hasta 20 sp antes de partirse
+        androidx.compose.foundation.text.BasicText(
             valor.comoTexto(),
-            style = EstiloNumerico.copy(fontSize = 30.sp, color = MaterialTheme.colorScheme.onSurface),
-            textAlign = TextAlign.End,
-            modifier = Modifier.testTag("salida_simple"),
+            style = es.rafael.calcnumerica.nativa.ui.theme.EstiloCifra.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.End),
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 40.sp, stepSize = 1.sp),
+            modifier = Modifier.fillMaxWidth().testTag("salida_simple"),
         )
         valor.exactoComoTexto()?.let {
             Text(stringResource(R.string.res_exacto, it), style = EstiloNumerico, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("salida_exacta"))
@@ -505,7 +537,7 @@ private val TAMANO_HISTORIAL = 14.sp
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EntradaVista(entrada: EntradaHistorial, onInsertar: (Int) -> Unit, onGuardar: (Valor) -> Unit) {
+private fun EntradaVista(entrada: EntradaHistorial, onInsertar: (Int) -> Unit, onGuardar: (Valor) -> Unit, ultima: Boolean = false) {
     val k = entrada.k
     Column(
         Modifier
@@ -515,15 +547,23 @@ private fun EntradaVista(entrada: EntradaHistorial, onInsertar: (Int) -> Unit, o
             .padding(end = 4.dp),
         horizontalAlignment = androidx.compose.ui.Alignment.End,
     ) {
+        // fase 30A (decisión 1): la expresión en notación matemática (TalkBack lee lo escrito) y el resultado en Inter, grande en la última entrada
         entrada.expresion?.let {
-            Text(it, style = EstiloNumerico.copy(fontSize = TAMANO_HISTORIAL, color = MaterialTheme.colorScheme.onSurfaceVariant), textAlign = TextAlign.End, modifier = Modifier.testTag("historial_expresion_${k ?: "f"}"))
+            val etiqueta = "historial_expresion_${k ?: "f"}"
+            val caja = if (es.rafael.calcnumerica.nativa.ui.LocalAjustesApp.current.formulaBonita) androidx.compose.runtime.remember(it) { es.rafael.calcnumerica.core.expr.FormulaCajas.deTexto(it) } else null
+            if (caja != null) {
+                es.rafael.calcnumerica.nativa.ui.componentes.Formula(caja, it, Modifier.testTag(etiqueta), tamano = if (ultima) 18.sp else 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Text(it, style = EstiloNumerico.copy(fontSize = TAMANO_HISTORIAL, color = MaterialTheme.colorScheme.onSurfaceVariant), textAlign = TextAlign.End, modifier = Modifier.testTag(etiqueta))
+            }
         }
         val valor = entrada.valor.comoTexto()
-        Text(
+        val estiloValor = es.rafael.calcnumerica.nativa.ui.theme.EstiloCifra.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.End)
+        androidx.compose.foundation.text.BasicText(
             if (k != null) stringResource(R.string.sesion_chip, k, valor) else valor,
-            style = EstiloNumerico.copy(fontSize = TAMANO_HISTORIAL, color = MaterialTheme.colorScheme.onSurface),
-            textAlign = TextAlign.End,
-            modifier = Modifier.testTag(if (k != null) "historial_e$k" else "historial_valor"),
+            style = if (ultima) estiloValor else estiloValor.copy(fontSize = 17.sp),
+            autoSize = if (ultima) androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 30.sp, stepSize = 1.sp) else null,
+            modifier = Modifier.fillMaxWidth().testTag(if (k != null) "historial_e$k" else "historial_valor"),
         )
         entrada.estimacion?.let { TextoEstimacion(it, EstiloNumerico.copy(fontSize = TAMANO_HISTORIAL), "historial_estimacion_${k ?: "f"}") }
         entrada.nota?.let { TextoNota(it, EstiloNumerico.copy(fontSize = TAMANO_HISTORIAL), "historial_${k ?: "f"}") }

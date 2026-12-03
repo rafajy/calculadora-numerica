@@ -53,7 +53,7 @@ class VariablesUiTest {
     private fun teclear(texto: String) = texto.forEach { pulsar(it.toString()) }
 
     private fun calcularYEsperarSalida(contiene: String) {
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         regla.waitUntil(30_000) {
             try {
                 regla.onNodeWithTag("salida_simple").assertTextContains(contiene, substring = true)
@@ -108,7 +108,7 @@ class VariablesUiTest {
         teclear("6")
         pulsar("×")
         teclear("7")
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         regla.waitUntil(30_000) { existe("historial_e1") }
         regla.onNodeWithTag("historial_e1", useUnmergedTree = true).performTouchInput { longClick() }
         regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("p")

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.calculadora
 
+import es.rafael.calcnumerica.nativa.ui.recorrido.objetivoRecorrido
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -108,7 +109,7 @@ private fun EditorPropio(
         if (visorAlto > 0 && inferior > desplazamiento.value + visorAlto) desplazamiento.scrollTo(inferior - visorAlto)
         else if (r.top.roundToInt() < desplazamiento.value) desplazamiento.scrollTo(r.top.roundToInt())
     }
-    Box(modifier.verticalScroll(desplazamiento).testTag("editor_propio")) {
+    Box(modifier.verticalScroll(desplazamiento).objetivoRecorrido("editor_propio").testTag("editor_propio")) {
         Box(
             Modifier
                 .fillMaxWidth()

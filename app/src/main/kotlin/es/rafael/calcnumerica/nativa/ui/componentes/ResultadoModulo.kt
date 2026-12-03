@@ -61,6 +61,21 @@ import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.exactoComoTexto
 import es.rafael.calcnumerica.nativa.ui.nombreRes
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
+import es.rafael.calcnumerica.nativa.ui.theme.EstiloCifra
+import es.rafael.calcnumerica.nativa.ui.LocalAjustesApp
+import es.rafael.calcnumerica.nativa.dominio.FormatoActual
+import es.rafael.calcnumerica.nativa.datos.CifrasResultado
+import es.rafael.calcnumerica.nativa.dominio.CifrasFiables
+import es.rafael.calcnumerica.nativa.dominio.ExplicacionError
+import es.rafael.calcnumerica.nativa.dominio.Exponente
+import es.rafael.calcnumerica.nativa.dominio.FormatoNumeros
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import es.rafael.calcnumerica.nativa.ui.theme.coloresApp
 import es.rafael.calcnumerica.nativa.ui.delMotor
 
@@ -173,12 +188,12 @@ fun ResultadoModulo(
                 when (resultado) {
                     is Resultado.Exito -> {
                         salidas.getOrNull(principal)?.let { s ->
-                            CifraPrincipal(s.nombre.takeIf { salidas.size > 1 }, if (resumirMatrices && s.valor is Valor.Matriz) stringResource(R.string.res_matriz_resumen, (s.valor as Valor.Matriz).filas, (s.valor as Valor.Matriz).columnas) else textoDe(s.valor), s.valor, sufijo)
+                            CifraPrincipal(s.nombre.takeIf { salidas.size > 1 }, if (resumirMatrices && s.valor is Valor.Matriz) stringResource(R.string.res_matriz_resumen, (s.valor as Valor.Matriz).filas, (s.valor as Valor.Matriz).columnas) else textoDe(s.valor), s.valor, sufijo, resultado.errorEstimado?.absoluto)
                         }
                         // la frase que lo explica, en su recuadro de color (se distingue de las fichas de datos)
                         interpretacion?.let {
                             Surface(color = colores.primaryContainer, contentColor = colores.onPrimaryContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-                                Text(it.conIndices(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp).testTag(etiquetaInterpretacion ?: "interpretacion$sufijo"))
+                                TextoConGlosario(it, MaterialTheme.typography.bodyLarge, Modifier.padding(horizontal = 12.dp, vertical = 10.dp).testTag(etiquetaInterpretacion ?: "interpretacion$sufijo"))
                             }
                         }
                         val todas = salidas.withIndex().filter { it.index != principal }.map { (k, s) ->
@@ -190,7 +205,14 @@ fun ResultadoModulo(
                         if (todas.isNotEmpty()) Losetas(todas, sufijo)
                     }
                     is Resultado.Fallo -> {
+                        // fase 30A (decisión 17): en tres partes; «qué ha pasado» es el mensaje del motor de siempre
+                        val tresPartes = ExplicacionError.de(resultado.error)
+                        Text(stringResource(R.string.err_que_paso), style = MaterialTheme.typography.labelLarge, color = colores.onErrorContainer.copy(alpha = 0.8f))
                         Text(resultado.error.mensaje.delMotor().conIndices(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("texto_error$sufijo"))
+                        Text(stringResource(R.string.err_por_que), style = MaterialTheme.typography.labelLarge, color = colores.onErrorContainer.copy(alpha = 0.8f))
+                        TextoConGlosario(stringResource(tresPartes.porque), MaterialTheme.typography.bodyMedium, Modifier.testTag("error_porque$sufijo"))
+                        Text(stringResource(R.string.err_que_hacer), style = MaterialTheme.typography.labelLarge, color = colores.onErrorContainer.copy(alpha = 0.8f))
+                        TextoConGlosario(stringResource(tresPartes.hacer), MaterialTheme.typography.bodyMedium, Modifier.testTag("error_hacer$sufijo"))
                         resultado.mejorParcial?.let { parcial ->
                             Surface(color = colores.surface, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth().testTag("parcial$sufijo")) {
                                 Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -222,19 +244,48 @@ private fun EnlaceIndice(texto: Int, etiqueta: String, alTocar: suspend () -> Un
     TextButton(onClick = { pedir++ }, modifier = Modifier.heightIn(min = 48.dp).testTag(etiqueta)) { Text(stringResource(texto), fontSize = 14.sp) }
 }
 
-/** La cifra principal, en un recuadro del color primario: su nombre (si hay varias salidas), el valor grande y el exacto si lo hay. */
+/**
+ * La cifra principal, en un recuadro del color primario: su nombre (si hay varias salidas), el valor grande y el exacto si lo hay. Fase 30A: en
+ * Inter con cifras tabulares y, según Ajustes, con las cifras que el [error] estimado no avala en gris u ocultas tras «+N cifras»
+ * ([CifrasFiables]); el texto que se lee, se copia o se guarda es siempre el completo.
+ */
 @Composable
-private fun CifraPrincipal(nombre: String?, texto: String, v: Valor, sufijo: String) {
+private fun CifraPrincipal(nombre: String?, texto: String, v: Valor, sufijo: String, error: Double? = null) {
     val colores = MaterialTheme.colorScheme
     val numero = v is Valor.Escalar || v is Valor.Complejo
+    val modo = LocalAjustesApp.current.cifrasResultado
+    // con «Exponentes: potencia de 10» se convierte el texto entero antes de partirlo, así el exponente queda en la cola
+    val completo = if (FormatoActual.formato.exponente == Exponente.POTENCIA) FormatoNumeros.conPotencias(texto) else texto
+    val partes = (v as? Valor.Escalar)?.let { CifrasFiables.cuantas(it.valor, error) }?.takeIf { modo != CifrasResultado.TODAS_IGUALES }
+        ?.let { CifrasFiables.partir(completo, it) }?.takeIf { it.dudosa.isNotEmpty() }
+    var verTodas by rememberSaveable { mutableStateOf(false) }
     Surface(color = colores.primaryContainer, contentColor = colores.onPrimaryContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             nombre?.let { Text(it.conIndices(), style = MaterialTheme.typography.labelLarge) }
-            Text(
-                texto.conIndices(),
-                style = (if (numero) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.bodyMedium).merge(EstiloNumerico),
-                modifier = Modifier.testTag("texto_valor$sufijo"),
-            )
+            val estilo = if (numero) MaterialTheme.typography.headlineMedium.merge(EstiloCifra) else MaterialTheme.typography.bodyMedium.merge(EstiloNumerico)
+            if (partes == null) {
+                Text(texto.conIndices(), style = estilo, modifier = Modifier.testTag("texto_valor$sufijo"))
+            } else {
+                val gris = SpanStyle(color = LocalContentColor.current.copy(alpha = 0.42f))
+                val ocultar = modo == CifrasResultado.SOLO_FIABLES && !verTodas
+                val dibujo = buildAnnotatedString {
+                    append(partes.fiable.conIndices())
+                    if (ocultar) withStyle(gris) { append("…") } else withStyle(gris) { append(partes.dudosa.conIndices()) }
+                    append(partes.cola.conIndices())
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // TalkBack y las pruebas leen el número completo aunque se vea recortado
+                    Text(dibujo, style = estilo, modifier = Modifier.weight(1f, fill = false).semantics { text = AnnotatedString(completo) }.testTag("texto_valor$sufijo"))
+                    if (modo == CifrasResultado.SOLO_FIABLES) {
+                        TextButton(onClick = { verTodas = !verTodas }, modifier = Modifier.heightIn(min = 48.dp).testTag("cifras_mas$sufijo")) {
+                            Text(if (verTodas) stringResource(R.string.res_cifras_menos) else pluralStringResource(R.plurals.res_cifras_mas, partes.dudosasCifras, partes.dudosasCifras))
+                        }
+                    }
+                }
+                if (modo == CifrasResultado.DUDOSAS_EN_GRIS) {
+                    Text(stringResource(R.string.res_cifras_gris), style = MaterialTheme.typography.labelSmall, color = LocalContentColor.current.copy(alpha = 0.7f), modifier = Modifier.testTag("cifras_nota$sufijo"))
+                }
+            }
             v.exactoComoTexto()?.let { Text(stringResource(R.string.res_exacto, it).conIndices(), style = EstiloNumerico, modifier = Modifier.testTag("texto_exacto$sufijo")) }
         }
     }
@@ -257,7 +308,7 @@ fun Losetas(losetas: List<Loseta>, sufijo: String = "") {
                 ) {
                     Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(l.nombre.conIndices(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text((l.valor + (l.unidad?.let { " $it" } ?: "")).conIndices(), style = MaterialTheme.typography.titleMedium.merge(EstiloNumerico))
+                        Text((l.valor + (l.unidad?.let { " $it" } ?: "")).conIndices(), style = MaterialTheme.typography.titleMedium.merge(EstiloCifra)) // fase 30A: Inter con cifras tabulares
                         l.nota?.let { Text(it.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }

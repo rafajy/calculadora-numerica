@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa
 
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getBoundsInRoot
@@ -51,6 +52,8 @@ class PilotoUiTest {
     @Test
     fun alCalcularElFormularioSePliegaYVuelveAlTocarSuResumen() {
         abrir("modulo_raices", "pantalla_raices")
+        // fase 30A: con el formulario vacío los ejemplos van arriba (Fase30AUiTest); con algo escrito, como siempre:
+        regla.enFormulario("rz_funcion").performTextReplacement("x^2-2")
         // los ejemplos van debajo de Calcular (no al principio de la pantalla), plegados en una línea; al desplegarlos, en varias líneas, todos a la
         // vista sin deslizar a lo ancho. Las dos posiciones con el mismo desplazamiento de la pantalla
         assertFalse("los ejemplos se ven sin desplegarlos", existe("rz_ej_kepler"))
@@ -98,7 +101,7 @@ class PilotoUiTest {
         assertFalse(existe("calidad_resultado_rz"))
         regla.onNodeWithTag("veredicto_rz").performScrollTo().performClick()
         regla.onNodeWithTag("calidad_resultado_rz").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("interpretacion_rz").assertTextContains("f se anula", substring = true)
+        regla.onNodeWithTag("interpretacion_rz").assertTextContains("f se anula", substring = true) // fase 30A: «La ecuación se cumple en x = …: f se anula ahí…»
         regla.onNodeWithTag("formulario_resumen").performScrollTo()
         // un fallo instructivo: el polo de tan x. El formulario no se pliega (hay que cambiar algo)
         regla.onNodeWithTag("formulario_resumen").performClick()

@@ -69,7 +69,7 @@ class NavegacionUiTest {
         regla.onNodeWithTag("pantalla_raices").assertIsDisplayed()
         // desde un módulo, la misma barra: a la calculadora de un toque
         regla.onNodeWithTag("barra_calculadora").performClick()
-        regla.onNodeWithTag("boton_calcular_arriba").assertIsDisplayed()
+        regla.onNodeWithTag("boton_calcular_abajo").assertIsDisplayed()
         // y «Volver» (en la fila del título) vuelve a donde se estaba
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_derivadas").performScrollTo().performClick()
@@ -138,6 +138,6 @@ class NavegacionUiTest {
         regla.onNodeWithTag("boton_perfil").performClick()
         regla.onNodeWithTag("menu_recientes").performClick()
         regla.onNodeWithTag("panel_recientes").assertIsDisplayed()
-        regla.onNodeWithTag("boton_calcular_arriba").assertExists()
+        regla.onNodeWithTag("boton_calcular_abajo").assertExists()
     }
 }

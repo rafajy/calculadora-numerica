@@ -43,6 +43,7 @@ class SesionLimpia(
             try {
                 val app = ApplicationProvider.getApplicationContext<CalculadoraApp>()
                 app.reiniciarSesionParaPruebas(nivel)
+                app.recorrido.terminar() // fase 30B: ninguna prueba empieza con el recorrido abierto
                 if (!tecladoAppEnModulos) kotlinx.coroutines.runBlocking { app.sesion.cambiarAjustes { it.copy(tecladoAppEnModulos = false) } }
                 base.evaluate()
             } finally {

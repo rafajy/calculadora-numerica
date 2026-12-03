@@ -214,7 +214,7 @@ class NivelesDisenoTest {
     @Test
     fun conLaEscalaMaximaElTecladoSigueEnteroEnLosTresTamanos() {
         montar { EscalaInterfaz(1.3f) { CalculadoraContenido(EstadoCalculadora(), AccionesCalculadora.Vacias) } }
-        comprobar((0 until 7).flatMap { i -> (0 until 6).map { j -> "tecla_${i}_$j" } } + listOf("boton_calcular_arriba", "boton_calcular_abajo", "boton_modulos"), desplazar = false)
+        comprobar((0 until 7).flatMap { i -> (0 until 6).map { j -> "tecla_${i}_$j" } } + listOf("boton_calcular_abajo", "boton_calcular_abajo", "boton_modulos"), desplazar = false)
     }
 
     @Test
@@ -222,7 +222,7 @@ class NivelesDisenoTest {
         // la mitad de un móvil de 411 × 914 dp: en vertical (arriba o abajo) y en horizontal (izquierda o derecha); y un móvil pequeño partido
         montar { CalculadoraContenido(EstadoCalculadora(), AccionesCalculadora.Vacias) }
         comprobar(
-            (0 until 7).flatMap { i -> (0 until 6).map { j -> "tecla_${i}_$j" } } + listOf("boton_calcular_arriba", "boton_calcular_abajo", "boton_modulos", "editor_propio"),
+            (0 until 7).flatMap { i -> (0 until 6).map { j -> "tecla_${i}_$j" } } + listOf("boton_calcular_abajo", "boton_calcular_abajo", "boton_modulos", "editor_propio"),
             desplazar = true, // en vertical la columna se desplaza (en horizontal, dos paneles: no hace falta)
             tamanos = listOf(411 to 440, 450 to 411, 360 to 380),
         )

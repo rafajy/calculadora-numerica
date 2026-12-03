@@ -245,13 +245,13 @@ class CalculadoraDisenoTest {
                 for (a in teclas.indices) for (b in a + 1 until teclas.size) {
                     assertFalse("las teclas $a y $b se solapan en $donde", cruza(teclas[a], teclas[b]))
                 }
-                for (etiqueta in listOf("boton_calcular_arriba", "boton_calcular_abajo", "editor_propio", "boton_modulos", "boton_angulo", "boton_deshacer", "boton_rehacer", "boton_teclado_sistema", "boton_modo")) {
+                for (etiqueta in listOf("boton_calcular_abajo", "editor_propio", "boton_modulos", "boton_angulo", "boton_deshacer", "boton_rehacer", "boton_teclado_sistema", "boton_modo")) {
                     regla.enFormulario(etiqueta).assertIsDisplayed()
                     val b = regla.enFormulario(etiqueta).getUnclippedBoundsInRoot()
                     assertTrue("$etiqueta se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
                     for (t in teclas) assertFalse("$etiqueta se solapa con una tecla en $donde", cruza(b, t))
                 }
-                // las 11 familias del perfil y «Todas f(x)»
+                // las 11 familias del perfil y «Todas f(x)», todas a la vista a la vez (en dos filas; nada que desplazar)
                 val pestanas = (perfil.orden.map { it.clave } + "todas").map { clave ->
                     regla.onNodeWithTag("familia_$clave").assertIsDisplayed()
                     regla.onNodeWithTag("familia_$clave").getUnclippedBoundsInRoot().also {
@@ -267,11 +267,9 @@ class CalculadoraDisenoTest {
                     for (b in a + 1 until pestanas.size) assertFalse("las pestañas $a y $b se solapan en $donde", cruza(pestanas[a], pestanas[b]))
                 }
                 assertTrue("las pestañas van sobre las teclas en $donde", pestanas.maxOf { it.bottom } <= teclas.minOf { it.top })
-                if (h > w) { // en vertical, «= Calcular» está arriba Y debajo del teclado
-                    val arriba = regla.onNodeWithTag("boton_calcular_arriba").getUnclippedBoundsInRoot()
+                if (h > w) { // en vertical, el único «Calcular» (fase 30A) está debajo del teclado
                     val abajo = regla.onNodeWithTag("boton_calcular_abajo").getUnclippedBoundsInRoot()
-                    assertTrue("«= Calcular» de arriba debe estar sobre el teclado en $donde", arriba.bottom <= teclas.minOf { it.top })
-                    assertTrue("«= Calcular» de abajo debe estar bajo el teclado en $donde", abajo.top >= teclas.maxOf { it.bottom })
+                    assertTrue("«Calcular» debe estar bajo el teclado en $donde", abajo.top >= teclas.maxOf { it.bottom })
                 }
             }
         }

@@ -13,6 +13,12 @@ enum class Tema { SISTEMA, CLARO, OSCURO }
 /** Fase 29A: la paleta de colores. La del sistema (Material You) toma los colores del fondo de pantalla en Android 12 o posterior. */
 enum class Paleta { AZUL_PIZARRA, VERDE_PETROLEO, TINTA_AMBAR, GRANATE, VIOLETA, GRAFITO, SISTEMA }
 
+/**
+ * Fase 30A: cómo se escribe la cifra principal de un resultado. Por omisión, todas las cifras con las que el error estimado no avala en gris;
+ * o solo las fiables (con «+N» para ver el resto); o todas iguales (como antes). Lo que se copia o se guarda va siempre completo.
+ */
+enum class CifrasResultado { DUDOSAS_EN_GRIS, SOLO_FIABLES, TODAS_IGUALES }
+
 /** Fase 18B: el tamaño de la etiqueta pequeña que muestra la alternativa de cada tecla (en sp). */
 enum class TamanoAlternativas(val sp: Float) { PEQUENO(9f), MEDIANO(11f), GRANDE(13f) }
 
@@ -57,6 +63,20 @@ data class AjustesApp(
     val catalogoPorCampo: Boolean = false,
     /** Auditoría 2026-11-29, CAMBIO-02 (DUDA-07): la calculadora estaba en el modo Historial (se recuerda al abrir; las entradas eN, no). */
     val modoHistorial: Boolean = false,
+    /** Fase 30A: cómo se escriben las cifras de la cifra principal de un resultado. */
+    val cifrasResultado: CifrasResultado = CifrasResultado.DUDOSAS_EN_GRIS,
+    /** Fase 30A: una minigráfica de f(x), en vivo, bajo el campo de la función (Raíces y, en la 30D, más módulos). Apagada salvo que se active. */
+    val minigrafica: Boolean = false,
+    /** Fase 30A: en la calculadora, el valor de lo escrito según se escribe («= 3,548…» en gris). Apagada salvo que se active. */
+    val vistaPrevia: Boolean = false,
+    /** Fase 30A: la expresión en notación matemática (fracciones, raíces, exponentes) encima del campo donde se escribe. */
+    val formulaBonita: Boolean = true,
+    /** Fase 30A: vibración suave al pulsar las teclas de la calculadora. */
+    val vibracion: Boolean = true,
+    /** Fase 30B (decisión 5): la barra compacta (Inicio · Calculadora · Módulos · Mis datos · ⋮) en lugar de la de 8 botones. */
+    val barraCompacta: Boolean = false,
+    /** Fase 30A: la bienvenida ya se vio (no vuelve a salir sola; se puede ver desde Ayuda). «Restablecer» no la toca. */
+    val bienvenidaVista: Boolean = false,
 ) {
     /** Los módulos desactivados. */
     val ocultos: Set<Modulo> get() = Modulo.entries.filter { it.name in modulosOcultos }.toSet()
@@ -86,6 +106,13 @@ data class AjustesApp(
         GRAFICAS to if (graficasEnCarrusel) "carrusel" else "apiladas",
         ORDEN_CATALOGO to if (catalogoPorCampo) "campo" else "nivel",
         MODO_CALCULADORA to if (modoHistorial) "historial" else "simple",
+        CIFRAS_RESULTADO to cifrasResultado.name,
+        MINIGRAFICA to if (minigrafica) "si" else "no",
+        VISTA_PREVIA to if (vistaPrevia) "si" else "no",
+        FORMULA_BONITA to if (formulaBonita) "si" else "no",
+        VIBRACION to if (vibracion) "si" else "no",
+        BIENVENIDA to if (bienvenidaVista) "vista" else "pendiente",
+        BARRA to if (barraCompacta) "compacta" else "completa",
     )
 
     companion object {
@@ -109,13 +136,23 @@ data class AjustesApp(
         const val GRAFICAS = "graficas"
         const val ORDEN_CATALOGO = "orden_catalogo"
         const val MODO_CALCULADORA = "calculadora_modo"
+        const val CIFRAS_RESULTADO = "cifras_resultado"
+        const val MINIGRAFICA = "minigrafica"
+        const val VISTA_PREVIA = "vista_previa"
+        const val FORMULA_BONITA = "formula_bonita"
+        const val VIBRACION = "vibracion"
+        const val BIENVENIDA = "bienvenida"
+        const val BARRA = "barra"
 
         /** Las claves de los ajustes de la app (las demás de la tabla, como el proyecto activo, no son de aquí). */
-        val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS, CIFRAS, NOTACION, SEPARADOR, TECLADO_ALTERNATIVO, TAMANO_ALTERNATIVAS, TECLADO_MODULOS, MODULOS_OCULTOS, CATALOGO, EXPONENTE, PALETA, EJEMPLO, GRAFICAS, ORDEN_CATALOGO, MODO_CALCULADORA)
+        val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS, CIFRAS, NOTACION, SEPARADOR, TECLADO_ALTERNATIVO, TAMANO_ALTERNATIVAS, TECLADO_MODULOS, MODULOS_OCULTOS, CATALOGO, EXPONENTE, PALETA, EJEMPLO, GRAFICAS, ORDEN_CATALOGO, MODO_CALCULADORA,
+            CIFRAS_RESULTADO, MINIGRAFICA, VISTA_PREVIA, FORMULA_BONITA, VIBRACION, BIENVENIDA, BARRA)
 
         val ESCALAS: List<Float> = listOf(0.85f, 1f, 1.15f, 1.3f)
         val TIEMPOS: List<Int> = listOf(10, 30, 60, 120, 300)
         val EVALUACIONES: List<Long> = listOf(1_000_000L, 10_000_000L, 100_000_000L, 1_000_000_000L)
+
+        private fun siNo(v: String?): Boolean? = when (v) { "si" -> true; "no" -> false; else -> null }
 
         /** Lee los ajustes de [claves]; lo que falte, no se entienda o no sea una de las opciones queda con su valor por omisión. */
         fun desde(claves: Map<String, String>): AjustesApp {
@@ -144,6 +181,13 @@ data class AjustesApp(
                 graficasEnCarrusel = when (claves[GRAFICAS]) { "carrusel" -> true; "apiladas" -> false; else -> d.graficasEnCarrusel },
                 catalogoPorCampo = when (claves[ORDEN_CATALOGO]) { "campo" -> true; "nivel" -> false; else -> d.catalogoPorCampo },
                 modoHistorial = when (claves[MODO_CALCULADORA]) { "historial" -> true; "simple" -> false; else -> d.modoHistorial },
+                cifrasResultado = CifrasResultado.entries.firstOrNull { it.name == claves[CIFRAS_RESULTADO] } ?: d.cifrasResultado,
+                minigrafica = siNo(claves[MINIGRAFICA]) ?: d.minigrafica,
+                vistaPrevia = siNo(claves[VISTA_PREVIA]) ?: d.vistaPrevia,
+                formulaBonita = siNo(claves[FORMULA_BONITA]) ?: d.formulaBonita,
+                vibracion = siNo(claves[VIBRACION]) ?: d.vibracion,
+                bienvenidaVista = when (claves[BIENVENIDA]) { "vista" -> true; "pendiente" -> false; else -> d.bienvenidaVista },
+                barraCompacta = when (claves[BARRA]) { "compacta" -> true; "completa" -> false; else -> d.barraCompacta },
             )
         }
     }

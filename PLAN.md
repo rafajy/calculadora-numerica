@@ -5565,6 +5565,87 @@ Cuatro tandas, por campos, cada una verificada en los dos emuladores:
 2. **El historial guarda los datos del formulario, no el resultado**: al volver a uno se recalcula (el resultado de antes podría depender de variables que han cambiado).
 3. **Propuestas solo cuando el arreglo es evidente** (dos casos); un error sin arreglo claro sigue diciendo qué pasa, sin botón.
 
+## Fase 30 · Usabilidad (2): más fácil, más explicativa, más clara y más atractiva
+Pedida el 2026-12-02 tras el estudio `auditoria/usabilidad/ESTUDIO_USABILIDAD.md` (15 hallazgos, U1–U15). **No se pierde nada de lo hecho**: lo técnico sigue a la vista o a un toque, se conservan las etiquetas de prueba y cada cambio lleva su prueba antes. Unas 110–140 h en siete subfases; **la 30A es un piloto** que se prueba en el móvil antes de extenderlo.
+
+**Decisiones tomadas contigo (2026-12-02)**
+- **Lenguaje**: el de tarea y el de método van **juntos**, en todos los niveles; lo técnico nunca se quita («Encuentra dónde una función vale cero · bisección, Newton, Brent…»; «Precisión alta: tolerancia 1e-12»).
+- **Calculadora**: se mejora (revoca el «no cambia de manejo» de la 29): resultado grande, vista previa en vivo, fórmula en notación matemática, un solo Calcular, pestañas del teclado en una fila deslizable y vibración suave (con ajuste).
+- **Inicio**: nueva primera pestaña de la barra (tareas frecuentes, «Seguir donde lo dejé», favoritos, «Prueba esto» diario), pero **la app sigue abriendo en la Calculadora**. Bienvenida de tres pantallas la primera vez y, después, recorrido opcional con globos.
+- **Barra**: las 7 entradas de ahora más Inicio; ajuste opcional «Barra compacta» (Inicio · Calculadora · Módulos · Mis datos · Más).
+- **Recursos**: permiso para `material-icons-extended` (BOM, 1.7.8) y para incluir **Inter** (OFL 1.1, recortada a los caracteres de la app: unos 280 KB).
+- **Formularios**: los campos que el método no usa, plegados en «Otros datos de otros métodos (N) ▾»; con el formulario vacío, los ejemplos arriba; minigráfica de f(x) en vivo (con [a, b] en Raíces; ajuste para quitarla); fórmula bonita encima de los campos de función (ajuste para quitarla).
+- **Resultado**: por omisión todas las cifras con las **dudosas en gris** según el error estimado (ajuste: solo las fiables con «+N» · todas iguales); lo copiado o guardado, siempre completo. La gráfica intuitiva primero. Acciones con icono.
+- **Explicar**: «Paso a paso» opcional (cada iteración en palabras con su gráfica) y ficha «Cómo funciona este método» con dibujo; glosario con el término subrayado y explicación al tocarlo; errores en tres partes (qué ha pasado · por qué · qué puedes hacer) con botón si el arreglo es evidente.
+- **Aspecto**: catálogo en tarjetas con icono y color del campo (rejilla de iconos en la vista compacta); dibujos vectoriales sencillos en la bienvenida, los estados vacíos y «¿Qué hago aquí?»; animaciones sobrias.
+- **Otros**: ajuste «Lectura fácil»; widget de pantalla de inicio (calculadora mínima y favoritos). Compartir como imagen: **no**.
+
+| Subfase | Contenido | Horas |
+|---|---|---|
+| 30A · Piloto | Fuente e iconos, sistema visual, Inicio y bienvenida, calculadora mejorada, Raíces con todo lo decidido | 22–28 |
+| 30B · Entrada y navegación | Inicio completo, «Mis datos», barra compacta, estados vacíos con dibujos, recorrido con globos | 10–14 |
+| 30C · Lenguaje y catálogo | Tarea · método en los 77 módulos, catálogo en tarjetas, glosario, veredicto e interpretación en llano con lo técnico | 16–20 |
+| 30D · Formularios | Lo de Raíces en todos los módulos | 20–26 |
+| 30E · Resultados y gráficas | Cifras dudosas en gris, gráfica intuitiva primero, acciones con icono, animaciones | 12–16 |
+| 30F · Explicar los métodos | «Cómo funciona» de cada método y «Paso a paso» en los iterativos | 18–24 |
+| 30G · Ayuda, Ajustes, Lectura fácil y widget | «¿Qué hago aquí?», Ajustes por secciones, «Lectura fácil», widget | 12–16 |
+
+### [x] 30A · Piloto: fuente, iconos, Inicio, bienvenida, calculadora y Raíces (22–28 h)
+- **Recursos**: Inter (4 pesos, recortada) en `res/font` con su licencia en `assets/licencias`; `material-icons-extended`. Tipografía con escala y cifras tabulares (`tnum`) en los números; la monoespaciada solo en tablas y editor.
+- **Inicio** (`ui/inicio/`): primera pestaña de la barra; buscador «¿Qué quieres calcular?», tareas frecuentes con icono, «Seguir donde lo dejé», favoritos y «Prueba esto».
+- **Bienvenida** (tres pantallas con dibujo, saltable, una sola vez; se vuelve a ver desde Ayuda).
+- **Calculadora**: resultado grande, vista previa en vivo, fórmula bonita, un Calcular, pestañas en una fila, vibración (ajuste).
+- **Raíces**: tarea · método; campos no usados plegados; ejemplos arriba con el formulario vacío; minigráfica con [a, b]; cifras dudosas en gris; glosario; errores en tres partes; «Paso a paso» y «Cómo funciona».
+- **Ajustes nuevos**: «Cifras del resultado», «Minigráfica de la función», «Fórmula en notación matemática», «Vibración del teclado».
+- **Pruebas**: JVM de la lógica nueva (cifras fiables, maquetación de la fórmula, glosario, pasos, errores, bienvenida una sola vez) y de dispositivo (Inicio, bienvenida, calculadora, Raíces); las existentes siguen pasando con sus etiquetas.
+- **Tu parte**: probarlo en el móvil y decidir antes de la 30B.
+
+**Resultado de la 30A**
+- **Recursos**: Inter (Regular, Medium, SemiBold y Bold) recortada con `fonttools` a los caracteres de la app (latín, griego, operadores y flechas: unos 175 KB por peso, 280 KB comprimidos en la APK), en `res/font`, con su licencia en `assets/licencias/Inter-OFL.txt`; `material-icons-extended` (BOM, 1.7.8). `Tipografia` en Inter con títulos y etiquetas más pesados; `EstiloCifra` (Inter con cifras tabulares) para la cifra principal, las losetas y la calculadora; la monoespaciada queda en tablas y editor.
+- **Ajustes nuevos** (sección «Ayudas para entender»): «Cifras del resultado» (dudosas en gris, por omisión · solo las fiables con «+N cifras» · todas iguales), «Minigráfica de la función», «Fórmula en notación matemática», «Vibración del teclado» y «Ver la bienvenida otra vez». `LocalAjustesApp` los lleva a cualquier pantalla. «Restablecer» no vuelve a mostrar la bienvenida.
+- **Inicio** (`ui/inicio/InicioScreen.kt`, `dominio/Inicio.kt`): primera pestaña de la barra (8 botones; con nombre desde 48 dp por botón, «Func.» abreviado; por debajo de 44 dp por botón, como en un móvil de 320 dp, Inicio pasa al ⋮ para que los demás sigan siendo fáciles de pulsar); la app sigue abriendo en la Calculadora. «¿Qué quieres calcular?» con el buscador, 9 tareas frecuentes en tarjetas con icono (tarea y métodos juntos, filtradas por nivel y módulos ocultos), «Seguir donde lo dejé», favoritos y «Prueba esto» (10 propuestas, una por día, que abren Raíces, Integrales o Gráficos con la función y el intervalo puestos, por «Abrir en…»).
+- **Bienvenida** (`ui/inicio/Bienvenida.kt`): tres pantallas con dibujo (qué es la app, ✓ / ⚠ / ✗, el nivel), «Saltar» y Atrás la cierran; sale una vez, cuando ya se han leído los ajustes, y nunca bajo las pruebas instrumentadas (taparía cada prueba; `EnPruebas`). El flujo de caja negra la salta.
+- **Calculadora**: un solo «▶ Calcular» (52 dp, abajo); «Historial» como interruptor con su nombre (antes «Hist.» tachado); iconos de deshacer, rehacer y teclado; pestañas del teclado en una fila que se desliza («Todas f(x)» primero; la elegida se trae a la vista); **pizarra** bajo el editor con la fórmula en notación matemática y la **vista previa** «= 3,548…» en gris (sin efectos ni errores: `VistaPreviaExpresion`, 200 ms tras la última tecla, 300 ms como mucho); resultado grande en Inter (40 sp, se encoge hasta 20); en Historial, la última entrada grande y las expresiones en notación matemática; vibración suave en las teclas.
+- **Fórmula** (`core/expr/FormulaCajas.kt` y `ui/componentes/Formula.kt`): el árbol de la expresión en cajas (fracciones apiladas, potencias, subíndices, raíces con su barra, |x|, ⌊x⌋, matrices, π y griegas, ×10ⁿ), con paréntesis solo donde la precedencia los exige; TalkBack lee lo escrito.
+- **Raíces**:
+  - la tarea arriba («Encuentra los valores de x en los que una función vale cero · bisección, Newton…»);
+  - con el formulario vacío, «Empieza con un ejemplo» arriba con 3 ejemplos destacados y «Ver los otros 5»;
+  - los datos que el método no usa, plegados en «Otros datos de otros métodos (N)»; etiquetas cortas «a (izquierda)», «b (derecha)»;
+  - minigráfica de f(x) en vivo (`GraficosRaiz.vistaPrevia`) con [a, b] o x₀ en naranja;
+  - la cifra principal con las cifras que el error no avala en gris (`CifrasFiables`, la misma cuenta que «unas N cifras correctas»), y la frase con solo las fiables («x ≈ 1,288091313»);
+  - interpretación con lo llano y lo técnico juntos («La ecuación se cumple en x ≈ …: f se anula ahí (el residuo |f(x)| es 0). Es fiable: unas 10 cifras correctas…»);
+  - «Paso a paso» (plegado): cada iteración contada en palabras y dibujada (tangente, secante, intervalo) a partir de la traza; «Cómo funciona», con un dibujo por familia de métodos (tangente, secante, encierro, punto fijo, automático).
+- **Para todos los módulos** (por el armazón común): el glosario (12 términos subrayados en la interpretación; al tocar, su explicación) y **los fallos en tres partes** (qué ha pasado · por qué · qué puedes hacer, con un `when` exhaustivo sobre los 24 errores del motor).
+- **Validación**:
+  - JVM: `TipografiaTest`, `AjustesFase30Test`, `CifrasFiablesTest`, `GlosarioTest`, `ExplicacionErrorTest`, `InicioTest`, `CamposRaicesTest`, `VistaPreviaRaicesTest`, `ExplicarRaicesTest`, `VistaPreviaCalculadoraTest`; en `:core`, `FormulaCajasTest`, `VistaPreviaExpresionTest`, `VistaPreviaRaizTest`.
+  - Dispositivo: `Fase30AUiTest` (7: Inicio y sus tareas, «Prueba esto», ejemplos arriba, datos plegados y minigráfica, cifras dudosas, glosario y paso a paso, fallo en tres partes y «Cómo funciona», calculadora) y `BienvenidaTest` (3).
+  - Pruebas adaptadas al diseño nuevo (lo que comprueban no cambia): `boton_calcular_arriba` → `boton_calcular_abajo`; tocar una pestaña del teclado la desplaza antes (`performScrollTo`); `CalculadoraDisenoTest` mide cada pestaña tras traerla a la vista; dos comprobaciones del historial aceptan la expresión como texto o como descripción; `PilotoUiTest` escribe una función antes de medir la fila de ejemplos; `enFormulario` abre también «Otros datos»; `FormulariosAmablesTest` desplaza hasta el «no se usa» (ahora dentro de lo plegado); `Fase29EUiTest` no exige 48 dp a los términos del glosario, que son enlaces dentro de una frase (excepción «en línea» de WCAG 2.5.8); `BarraDisenoTest` comprueba que Inicio va en la barra solo si cabe con 44 dp.
+  - Resultados: `:core:test` 2768/0, `:app:testDebugUnitTest` 821/0, lint sin avisos. Instrumentadas completas (580 por dispositivo, `auditoria/evidencias/usabilidad_20261202/instrumentadas_30a.log`): 6 fallos en API 24 y 6 en API 37; tres eran del piloto (la barra en 320 dp, los enlaces del glosario y el «no se usa» plegado) y se corrigieron; las clases afectadas, repetidas en los dos (100 pruebas): API 37 100/0 y API 24 99/1. Los otros fallos fueron límites de tiempo de cálculos del motor con los dos emuladores a la vez (Green-Stokes-Gauss en la autoverificación, `CalorFisicoUiTest`, `Fase26bDisenoTest.cineticaQuimica`): pasan al repetirlos, y `cineticaQuimica` en API 24, sola, en 80 s.
+
+**Decisiones de la 30A**
+1. **Un solo «Calcular», el de abajo**: junto al teclado, donde está el pulgar; la fila de arriba queda para los modos y la edición.
+2. **La vista previa respeta SPEC §3** («los errores salen al calcular»): solo muestra un valor; nunca un error, ni nada con azar, ni un número suelto.
+3. **Las cifras dudosas solo en la cifra principal** (y en la frase de Raíces); las losetas y las tablas se tratan en la 30E.
+4. **La bienvenida no sale bajo las pruebas instrumentadas**: taparía las 569; su prueba la dibuja aparte.
+5. **En el piloto, «lenguaje llano» y ejemplos arriba solo en Raíces**; el glosario y los fallos en tres partes ya valen para todos los módulos porque viven en el armazón común.
+
+**Cambios pedidos al probar la 30A en el móvil (2026-12-02)**
+- Las pestañas del teclado vuelven a **dos filas, todas a la vista** (sin deslizar); se conserva la vibración.
+- **«Resultado mientras escribes»** (vista previa de la calculadora): **apagado por omisión**, ajuste nuevo en «Ayudas para entender» (`vista_previa`).
+- **Minigráfica de f(x)**: **apagada por omisión** (se enciende en Ajustes).
+- **«Empieza con un ejemplo (N)»**: sale **plegado** arriba; al desplegarlo, los 3 destacados con lo que muestran y los demás en fichas.
+- **Raíces da la tolerancia, como antes**: la frase lleva la raíz completa, «Precisión: ± error estimado, con tolerancia 1e-12» y las cifras correctas; el gris queda como ayuda añadida.
+- Pruebas: `AjustesFase30Test` y `VistaPreviaCalculadoraTest` (apagadas por omisión), `Fase30AUiTest` (plegado, apagadas hasta activarlas, «Precisión: ±» y «tolerancia 1e-12»), `CalculadoraDisenoTest` vuelve a medir las 12 pestañas a la vez. API 37: 53/0.
+
+### [x] 30B · Entrada y navegación (10–14 h)
+**Resultado de la 30B**
+- **Estados vacíos con dibujo** (`ui/componentes/EstadoVacio.kt`, dibujos vectoriales del color del tema): Variables («Aún no tienes variables», qué es, «Crear a = 3 de ejemplo»), Funciones («Crear f(x) = x² − 2 de ejemplo») y Buscar (lupa, la explicación de siempre y **búsquedas sugeridas** en fichas: raíces, integral, simpson, matriz, media, derivada; también cuando no hay resultados). Etiquetas de siempre (`sin_variables`, `sin_funciones`).
+- **«Mis datos»** (`ui/misdatos/MisDatosScreen.kt`, ruta `mis_datos`): variables, funciones, proyectos (con el abierto) y resultados recientes, cada uno con cuántos hay y para qué sirve; lleva a las pantallas de siempre.
+- **Barra compacta** (ajuste, apagado por omisión): Inicio · Calculadora · Módulos · Mis datos · ⋮; en el ⋮ quedan Buscar y el nivel de uso, además de lo de siempre. Con cinco botones caben holgados en 320 dp (la prueba exige ≥ 48 dp y sin solaparse).
+- **Inicio completo**: tarjeta «Tus datos» (N variables · M funciones · proyecto) que abre «Mis datos» y «¿Primera vez? Haz el recorrido guiado».
+- **Recorrido con globos** (`dominio/Recorrido.kt`, `ui/recorrido/CapaRecorrido.kt`): oscurece la pantalla menos el elemento del paso (con un anillo) y explica cada uno en un globo colocado donde hay sitio (Inicio, Calculadora, el editor y «Calcular» si se está en la calculadora, Módulos, Mis datos o Variables y Funciones según la barra, Buscar, el nivel, ⋮ y el cierre). Se abre desde la última pantalla de la bienvenida, desde Inicio y desde Ajustes; «Salir del recorrido» y Atrás lo cierran; tapa los toques mientras dura.
+- **Validación**: JVM `Fase30BTest` (pasos según lo que hay en pantalla, lado del globo, ajuste, sugerencias y ejemplos válidos); dispositivo `Fase30BUiTest` (6), `BienvenidaTest` (+1), `BarraDisenoTest.laBarraCompacta`. Tanda completa (2026-12-03): JVM `:core` 2768/0 y `:app` 828/0, lint sin avisos; instrumentadas en API 24 y API 37, 588 cada una con 1 fallo, `Fase26bDisenoTest.cineticaQuimica`, por el límite de 30 s con dos emuladores cargados; repetida sola, pasa en ambos (`auditoria/evidencias/usabilidad_20261202/instrumentadas_30b*`).
+
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
 |---|---|---|

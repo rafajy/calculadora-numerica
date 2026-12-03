@@ -1,11 +1,15 @@
 package es.rafael.calcnumerica.nativa.ui.busqueda
 
+import es.rafael.calcnumerica.nativa.dominio.EstadosVacios
+import es.rafael.calcnumerica.nativa.ui.componentes.DibujoVacio
+import es.rafael.calcnumerica.nativa.ui.componentes.EstadoVacio
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -101,8 +105,15 @@ fun BusquedaContenido(
             )
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("bus_resultados")) {
                 when {
-                    consulta.isBlank() -> Nota(stringResource(R.string.bus_explicacion))
-                    busqueda.hallazgos.isEmpty() && busqueda.enNivelesSuperiores == 0 -> Nota(stringResource(R.string.bus_nada, consulta.trim()))
+                    // fase 30B: con el campo vacío o sin resultados, un dibujo y búsquedas que se pueden tocar
+                    consulta.isBlank() -> {
+                        EstadoVacio(DibujoVacio.BUSCAR, stringResource(R.string.vacio_buscar_titulo), stringResource(R.string.bus_explicacion), "bus_vacio")
+                        Sugerencias { consulta = it }
+                    }
+                    busqueda.hallazgos.isEmpty() && busqueda.enNivelesSuperiores == 0 -> {
+                        Nota(stringResource(R.string.bus_nada, consulta.trim()))
+                        Sugerencias { consulta = it }
+                    }
                     else -> {
                         val mostrados = busqueda.hallazgos.take(MAX_RESULTADOS)
                         var tipoAnterior: TipoHallazgo? = null
@@ -168,3 +179,17 @@ private fun Resultado(h: Hallazgo, etiqueta: String, onClick: () -> Unit) {
 @Composable
 private fun Nota(texto: String) =
     Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp).testTag("bus_nota"))
+
+/** Fase 30B: las búsquedas sugeridas, en fichas que rellenan el campo ([EstadosVacios.SUGERENCIAS_BUSQUEDA]; `bus_sugerencia_<k>`). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun Sugerencias(onElegir: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.vacio_buscar_prueba), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("bus_sugerencias")) {
+            for ((k, s) in EstadosVacios.SUGERENCIAS_BUSQUEDA.withIndex()) {
+                androidx.compose.material3.SuggestionChip(onClick = { onElegir(s) }, label = { Text(s) }, modifier = Modifier.heightIn(min = 48.dp).testTag("bus_sugerencia_$k"))
+            }
+        }
+    }
+}

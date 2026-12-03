@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
@@ -68,7 +69,12 @@ class BarraDisenoTest {
             alto = h
             regla.waitForIdle()
             val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
-            val rects = etiquetas.map { tag ->
+            // fase 30A: Inicio va en la barra si caben sus 8 botones con 44 dp (en 320 dp, no: va dentro del ⋮)
+            val barraApp = regla.onNodeWithTag("barra_app").getUnclippedBoundsInRoot()
+            val conInicio = (barraApp.right - barraApp.left) / 8 >= 44.dp
+            if (w == 320) assertFalse("en 320 dp Inicio no cabe en la barra", conInicio)
+            assertTrue("Inicio en la barra en ${w}x$h: ${!conInicio}", regla.onAllNodesWithTag("barra_inicio").fetchSemanticsNodes().isNotEmpty() == conInicio)
+            val rects = (if (conInicio) etiquetas + "barra_inicio" else etiquetas).map { tag ->
                 regla.enFormulario(tag).assertIsDisplayed()
                 val r = regla.enFormulario(tag).getUnclippedBoundsInRoot()
                 assertTrue("$tag se sale en ${w}x$h: $r", r.left >= marco.left - 0.5.dp && r.right <= marco.left + w.dp + 0.5.dp)
@@ -86,7 +92,7 @@ class BarraDisenoTest {
         montar { CalculadoraContenido(EstadoCalculadora(), AccionesCalculadora.Vacias) }
         comprobar(barra + "boton_perfil")
         // y la fila de «= Calcular», con la unidad de ángulo y el modo, también cabe sin solapes
-        comprobarFila(listOf("boton_calcular_arriba", "boton_angulo", "boton_modo", "boton_deshacer", "boton_rehacer", "boton_teclado_sistema"))
+        comprobarFila(listOf("boton_calcular_abajo", "boton_angulo", "boton_modo", "boton_deshacer", "boton_rehacer", "boton_teclado_sistema"))
     }
 
     @Test
@@ -97,6 +103,26 @@ class BarraDisenoTest {
         comprobarFila(listOf("boton_volver", "titulo_pantalla"))
         regla.onNodeWithTag("boton_volver").assertIsDisplayed()
         regla.onNodeWithTag("titulo_pantalla").assertIsDisplayed()
+    }
+
+    /** Fase 30B: la barra compacta (5 botones) cabe sin solapes y con botones de al menos 48 dp en 320 dp, 360 dp y horizontal. */
+    @Test
+    fun laBarraCompacta() {
+        montar {
+            CompositionLocalProvider(es.rafael.calcnumerica.nativa.ui.LocalAjustesApp provides es.rafael.calcnumerica.nativa.datos.AjustesApp(barraCompacta = true)) {
+                CalculadoraContenido(EstadoCalculadora(), AccionesCalculadora.Vacias)
+            }
+        }
+        for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {
+            ancho = w
+            alto = h
+            regla.waitForIdle()
+            val tags = listOf("barra_inicio", "barra_calculadora", "boton_modulos", "barra_mis_datos", "boton_perfil")
+            val rects = tags.map { t -> t to regla.onNodeWithTag(t).assertIsDisplayed().getUnclippedBoundsInRoot() }
+            for ((t, r) in rects) assertTrue("$t demasiado pequeño en ${w}x$h: $r", r.right - r.left >= 48.dp && r.bottom - r.top >= 44.dp)
+            for (i in rects.indices) for (j in i + 1 until rects.size) assertFalse("${rects[i].first} y ${rects[j].first} se solapan en ${w}x$h", cruza(rects[i].second, rects[j].second))
+            assertTrue(regla.onAllNodesWithTag("barra_variables").fetchSemanticsNodes().isEmpty())
+        }
     }
 
     /** Fase 29A: en horizontal, la barra de la app va en la fila del título (con «Calcular»), y la cabecera entera no pasa de 60 dp. */
@@ -151,7 +177,12 @@ class BarraDisenoTest {
             alto = h
             regla.waitForIdle()
             val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
-            val rects = etiquetas.map { tag -> tag to regla.enFormulario(tag).getUnclippedBoundsInRoot() }
+            // fase 30A: Inicio va en la barra si caben sus 8 botones con 44 dp (en 320 dp, no: va dentro del ⋮)
+            val barraApp = regla.onNodeWithTag("barra_app").getUnclippedBoundsInRoot()
+            val conInicio = (barraApp.right - barraApp.left) / 8 >= 44.dp
+            if (w == 320) assertFalse("en 320 dp Inicio no cabe en la barra", conInicio)
+            assertTrue("Inicio en la barra en ${w}x$h: ${!conInicio}", regla.onAllNodesWithTag("barra_inicio").fetchSemanticsNodes().isNotEmpty() == conInicio)
+            val rects = (if (conInicio) etiquetas + "barra_inicio" else etiquetas).map { tag -> tag to regla.enFormulario(tag).getUnclippedBoundsInRoot() }
             for ((tag, r) in rects) assertTrue("$tag se sale en ${w}x$h: $r", r.left >= marco.left - 0.5.dp && r.right <= marco.left + w.dp + 0.5.dp && r.right - r.left >= 32.dp)
             for (i in rects.indices) for (j in i + 1 until rects.size) assertFalse("${rects[i].first} y ${rects[j].first} se solapan en ${w}x$h", cruza(rects[i].second, rects[j].second))
         }

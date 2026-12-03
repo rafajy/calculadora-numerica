@@ -234,6 +234,22 @@ internal object InterpreteRaices {
         else -> CampoRaices.TOL_ABS
     }
 
+    /**
+     * Fase 30A (decisión 8): la minigráfica de f(x) mientras se escribe. Compila aquí (en el hilo de quien llama, con el contexto de la sesión) y
+     * devuelve el dibujo por hacer, para muestrear f en segundo plano; `null` si la función está vacía o no se entiende. Los datos que no son un
+     * número se ignoran (la ventana se elige con los que valen: ver `GraficosRaiz.vistaPrevia`).
+     */
+    fun preparaVista(entrada: EntradaRaices, contexto: Contexto): (() -> es.rafael.calcnumerica.core.plot.PlotScene)? {
+        if (entrada.funcion.isBlank()) return null
+        val f = compilar(entrada.funcion, contexto) ?: return null
+        val usa = entrada.metodo.parametros
+        val num = { t: String -> t.takeIf { it.isNotBlank() }?.let { escalar(it, contexto) } }
+        val a = if (ParametroId.INTERVALO in usa) num(entrada.a) else null
+        val b = if (ParametroId.INTERVALO in usa) num(entrada.b) else null
+        val x0 = if (ParametroId.PUNTO_INICIAL in usa) num(entrada.x0) else null
+        return { es.rafael.calcnumerica.core.plot.GraficosRaiz.vistaPrevia(f, a, b, x0) }
+    }
+
     internal fun compilar(texto: String, contexto: Contexto): FuncionEscalar? =
         (CompiladorReal.compilar(texto, listOf("x"), contexto) as? Analizado.Ok)?.valor?.let { fr -> FuncionEscalar { fr.evaluar(it) } }
 
@@ -305,6 +321,9 @@ class RaicesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vie
         return ProblemaAsistente(AreaAsistente.RAICES, { ctx -> Asistente.sondearRaices(f, a, b, ctx) }, null, delFormulario)
     }
 
+    /** Fase 30A: la minigráfica de f(x) de [entrada], por hacer (se compila aquí; se dibuja donde se pida). */
+    fun preparaVista(entrada: EntradaRaices) = InterpreteRaices.preparaVista(entrada, sesion.interprete.contexto)
+
     fun calcular() {
         val entrada = _estado.value.entrada
         val (plan, fallo) = InterpreteRaices.planear(entrada, sesion.interprete.contexto)
@@ -345,4 +364,22 @@ class RaicesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vie
         val orden = if (traza != null && raiz != null) OrdenConvergencia.desdeTraza(traza, raiz).takeIf { it.orden != null } else null
         return Extras(residuo, funcion, orden)
     }
+}
+
+/**
+ * Fase 30A (usabilidad): los datos opcionales del formulario (intervalo, puntos iniciales, derivadas y multiplicidad) que usa [metodo] y los que no.
+ * Los que no usa van plegados en «Otros datos de otros métodos», con su «no se usa» y su porqué.
+ */
+fun camposOpcionalesRaices(metodo: MetodoId): Pair<Set<CampoRaices>, Set<CampoRaices>> {
+    val usa = metodo.parametros
+    val usados = buildSet {
+        if (ParametroId.INTERVALO in usa) { add(CampoRaices.A); add(CampoRaices.B) }
+        if (ParametroId.PUNTO_INICIAL in usa) add(CampoRaices.X0)
+        if (ParametroId.SEGUNDO_PUNTO in usa) add(CampoRaices.X1)
+        if (ParametroId.DERIVADA in usa) add(CampoRaices.DERIVADA)
+        if (ParametroId.SEGUNDA_DERIVADA in usa) add(CampoRaices.SEGUNDA)
+        if (ParametroId.MULTIPLICIDAD in usa) add(CampoRaices.MULTIPLICIDAD)
+    }
+    val todos = setOf(CampoRaices.A, CampoRaices.B, CampoRaices.X0, CampoRaices.X1, CampoRaices.DERIVADA, CampoRaices.SEGUNDA, CampoRaices.MULTIPLICIDAD)
+    return usados to (todos - usados)
 }

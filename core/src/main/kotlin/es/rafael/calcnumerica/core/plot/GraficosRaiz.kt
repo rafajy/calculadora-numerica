@@ -64,6 +64,31 @@ object GraficosRaiz {
         return PlotScene(primitivas, EjeSpec("x"), EjeSpec("f(x)", min = ventana?.first, max = ventana?.second), "f(x)")
     }
 
+    /** Fase 30A: el color de las marcas de la minigráfica (el intervalo [a, b] y el punto inicial). */
+    const val COLOR_MARCA = 0xFFE65100.toInt()
+
+    /**
+     * Fase 30A (usabilidad): la minigráfica de f que se ve mientras se escribe en Raíces, para elegir bien el intervalo o el punto inicial. La
+     * ventana horizontal es [a, b] con un 20 % de margen a cada lado (con las dos líneas del intervalo), o x₀ ± 5 (con x₀ marcado), o [−10, 10];
+     * el eje y = 0 siempre, y la ventana vertical, la de [funcion] (recorta los polos). Un intervalo vacío o al revés no se usa.
+     */
+    fun vistaPrevia(f: FuncionEscalar, a: Double?, b: Double?, x0: Double?, muestras: Int = 240): PlotScene {
+        val intervalo = if (a != null && b != null && a.isFinite() && b.isFinite() && b > a) a to b else null
+        val (lo, hi) = when {
+            intervalo != null -> (intervalo.second - intervalo.first).let { w -> (intervalo.first - 0.2 * w) to (intervalo.second + 0.2 * w) }
+            x0 != null && x0.isFinite() -> (x0 - 5.0) to (x0 + 5.0)
+            else -> -10.0 to 10.0
+        }
+        val base = funcion(f, lo, hi, null, null, muestras)
+        val marcas = ArrayList<Primitiva>()
+        intervalo?.let { (ia, ib) -> marcas.add(LineaVertical(ia, COLOR_MARCA, 1.5f, true)); marcas.add(LineaVertical(ib, COLOR_MARCA, 1.5f, true)) }
+        if (intervalo == null && x0 != null && x0.isFinite()) {
+            val y = f.evaluar(x0)
+            marcas.add(Puntos(doubleArrayOf(x0), doubleArrayOf(if (y.isFinite()) y else 0.0), COLOR_MARCA, 4f))
+        }
+        return PlotScene(base.primitivas + marcas, EjeSpec("x", min = lo, max = hi), base.ejeY, base.titulo)
+    }
+
     /**
      * La ventana vertical de una función con polos: si el rango de los valores es mucho mayor que el que ocupan el 96 % centrales
      * (un `tan x` o un `1/x` muestreados, con valores de 1e12 junto al polo), devuelve la ventana de ese 96 % con un margen y el 0

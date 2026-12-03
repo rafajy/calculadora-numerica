@@ -123,12 +123,9 @@
     <string name="tema_oscuro">oscuro</string>
 
     <!-- Calculadora (fase 2A) -->
-    <string name="calc_calcular">= Calcular</string>
     <string name="calc_deshacer">Deshacer</string>
     <string name="calc_rehacer">Rehacer</string>
     <string name="calc_teclado_sistema">Teclado del sistema</string>
-    <string name="icono_deshacer">↶</string>
-    <string name="icono_rehacer">↷</string>
     <string name="sesion_chip">e%1$d = %2$s</string>
     <string name="editor_descripcion">Expresión</string>
     <string name="editor_ayuda">Escribe una expresión</string>
@@ -334,8 +331,6 @@
     <string name="vf_editar_variable">Editar variable</string>
     <string name="vf_nueva_funcion">Nueva función</string>
     <string name="vf_editar_funcion">Editar función</string>
-    <string name="vf_sin_variables">No hay variables. Se crean escribiendo a = 3 en la calculadora, con «Nueva variable» o guardando un resultado.</string>
-    <string name="vf_sin_funciones">No hay funciones. Se crean escribiendo f(x) = x^2 en la calculadora o con «Nueva función».</string>
     <string name="vf_expresion">Expresión o valor</string>
     <string name="vf_parametros">Parámetros (separados por comas)</string>
     <string name="vf_cuerpo">Cuerpo de la función</string>
@@ -411,8 +406,8 @@
     <string name="rz_funcion_g">g(x) =  (se resuelve x = g(x))</string>
     <string name="rz_funcion_ayuda">Usa x como variable. Ej.: x^3 − 2x − 5, cos(x) − x, a*x − 1 (con a definida)</string>
     <string name="rz_metodo">Método</string>
-    <string name="rz_a">a (extremo izquierdo)</string>
-    <string name="rz_b">b (extremo derecho)</string>
+    <string name="rz_a">a (izquierda)</string>
+    <string name="rz_b">b (derecha)</string>
     <string name="rz_x0">x₀ (punto inicial)</string>
     <string name="rz_x1">x₁ (segundo punto)</string>
     <string name="rz_derivada">f′(x) (opcional: si falta, numérica)</string>
@@ -444,6 +439,247 @@
     <string name="rz_campo_tol_abs">La tolerancia absoluta</string>
     <string name="rz_campo_tol_rel">La tolerancia relativa</string>
     <string name="rz_campo_max_iter">El máximo de iteraciones</string>
+    <!-- Fase 30A: los fallos en tres partes (qué ha pasado · por qué · qué puedes hacer) -->
+    <string name="err_que_paso">Qué ha pasado</string>
+    <string name="err_por_que">Por qué</string>
+    <string name="err_que_hacer">Qué puedes hacer</string>
+    <string name="err_no_converge_porque">El método no se acercó lo bastante a la solución en las iteraciones permitidas: puede que empezara demasiado lejos, que la función sea difícil cerca de la solución o que no haya solución.</string>
+    <string name="err_no_converge_hacer">Empieza más cerca de la solución (mira la gráfica), sube el máximo de iteraciones en Opciones o usa un método más robusto, como Brent o el automático.</string>
+    <string name="err_sin_encierro_porque">Un método de intervalo necesita que f cambie de signo entre a y b para encerrar una raíz; aquí f(a) y f(b) tienen el mismo signo.</string>
+    <string name="err_sin_encierro_hacer">Elige otro intervalo en el que la curva cruce el eje (la minigráfica ayuda) o usa Newton o la secante desde un punto inicial.</string>
+    <string name="err_raiz_no_verificada_porque">El método se detuvo en un punto, pero al sustituirlo f no vale casi cero: suele ser un polo (la función salta de signo pasando por el infinito), no una raíz.</string>
+    <string name="err_raiz_no_verificada_hacer">Mira la gráfica: si hay un salto vertical, busca la raíz en otro intervalo que no contenga el polo.</string>
+    <string name="err_sin_raices_porque">En el intervalo no se encontró ningún punto donde la función valga cero con las muestras usadas.</string>
+    <string name="err_sin_raices_hacer">Amplía el intervalo, aumenta el número de muestras o comprueba en la gráfica si la curva llega a cortar el eje.</string>
+    <string name="err_sin_hallazgos_porque">En el intervalo no se encontró lo que se buscaba con las muestras usadas.</string>
+    <string name="err_sin_hallazgos_hacer">Amplía el intervalo o aumenta el número de muestras; la gráfica ayuda a ver dónde mirar.</string>
+    <string name="err_funcion_no_definida_porque">La función no tiene valor en algún punto que el método necesitaba (por ejemplo, log de un número negativo o una división por cero).</string>
+    <string name="err_funcion_no_definida_hacer">Elige un intervalo o un punto inicial donde la función esté definida, o reescríbela para evitar ese punto.</string>
+    <string name="err_matriz_singular_porque">La matriz no tiene inversa (o casi): sus filas o columnas dependen unas de otras, así que el sistema no tiene una única solución.</string>
+    <string name="err_matriz_singular_hacer">Revisa los datos por si hay una fila repetida o proporcional; para sistemas casi singulares, prueba mínimos cuadrados o la SVD.</string>
+    <string name="err_jacobiano_singular_porque">En el punto alcanzado el jacobiano no tiene inversa: el método no sabe en qué dirección seguir.</string>
+    <string name="err_jacobiano_singular_hacer">Prueba con otro punto inicial o con un método con región de confianza (dogleg, Levenberg-Marquardt).</string>
+    <string name="err_no_spd_porque">El método elegido (Cholesky o gradiente conjugado) solo vale para matrices simétricas definidas positivas, y esta no lo es.</string>
+    <string name="err_no_spd_hacer">Usa LU o un método general (GMRES, BiCGSTAB) en lugar del de matrices simétricas definidas positivas.</string>
+    <string name="err_ruptura_metodo_porque">El método llegó a una operación imposible (como dividir entre cero) a mitad del cálculo; pasa con algunos datos concretos.</string>
+    <string name="err_ruptura_metodo_hacer">Cambia ligeramente los datos o el punto inicial, o elige otro método del mismo módulo.</string>
+    <string name="err_incompatible_porque">Las condiciones del problema se contradicen entre sí, así que no hay ninguna solución que las cumpla todas.</string>
+    <string name="err_incompatible_hacer">Revisa los datos y las condiciones de contorno: quita o cambia la que choque con las demás.</string>
+    <string name="err_no_acotado_porque">El valor que se busca puede crecer (o bajar) sin límite: no hay un óptimo finito.</string>
+    <string name="err_no_acotado_hacer">Añade restricciones que acoten la región, o comprueba que el objetivo y su signo (máximo o mínimo) son los que querías.</string>
+    <string name="err_sin_unicidad_porque">El problema tiene infinitas soluciones (o ninguna), así que no hay una respuesta única que dar.</string>
+    <string name="err_sin_unicidad_hacer">Añade una condición que fije la solución (por ejemplo, un valor en un punto) o revisa los datos.</string>
+    <string name="err_parametro_invalido_porque">Uno de los datos está fuera de lo que admite el método (por ejemplo, una tolerancia negativa o un número de pasos cero).</string>
+    <string name="err_parametro_invalido_hacer">Corrige el dato que se indica; los valores por omisión del ejemplo suelen ser un buen punto de partida.</string>
+    <string name="err_expresion_invalida_porque">La expresión no está bien escrita: falta o sobra algún símbolo en el lugar que se señala.</string>
+    <string name="err_expresion_invalida_hacer">Revisa ese carácter: paréntesis sin cerrar, un operador sin número al lado o un producto sin «*» (2x se escribe 2*x).</string>
+    <string name="err_evaluacion_fallida_porque">La expresión está bien escrita, pero no se puede calcular con esos valores (por ejemplo, una raíz de un negativo o una división por cero).</string>
+    <string name="err_evaluacion_fallida_hacer">Cambia los valores que llegan a esa parte de la expresión o reescríbela para evitar ese caso.</string>
+    <string name="err_nombre_no_definido_porque">La expresión usa un nombre que la app no conoce: no es una función, ni una constante, ni una de tus variables.</string>
+    <string name="err_nombre_no_definido_hacer">Comprueba cómo está escrito (la app propone el más parecido) o define esa variable o función antes.</string>
+    <string name="err_dependencia_circular_porque">Unas variables o funciones se definen unas con otras en círculo, así que ninguna se puede calcular.</string>
+    <string name="err_dependencia_circular_hacer">Rompe el círculo: da un valor concreto a una de ellas.</string>
+    <string name="err_cancelado_porque">Has detenido el cálculo antes de que terminara.</string>
+    <string name="err_cancelado_hacer">Vuelve a pulsar Calcular cuando quieras; si tardaba mucho, prueba con menos puntos o una tolerancia menos exigente.</string>
+    <string name="err_limite_tiempo_porque">El cálculo tardaba más que el tiempo máximo fijado en Ajustes, y se detuvo para no dejar la app bloqueada.</string>
+    <string name="err_limite_tiempo_hacer">Sube el límite de tiempo en Ajustes, o pide menos: menos puntos, un intervalo más pequeño o una tolerancia menos exigente.</string>
+    <string name="err_limite_evaluaciones_porque">El método necesitaba evaluar la función más veces que el máximo fijado en Ajustes.</string>
+    <string name="err_limite_evaluaciones_hacer">Sube el límite de evaluaciones en Ajustes o haz el problema más pequeño (menos puntos, menos precisión).</string>
+    <string name="err_memoria_porque">El cálculo necesita más memoria de la que hay disponible en el móvil.</string>
+    <string name="err_memoria_hacer">Reduce el tamaño del problema (menos puntos, una malla más gruesa o una matriz más pequeña).</string>
+    <string name="err_no_finito_porque">El cálculo dio infinito o un valor indefinido (NaN), que no es un resultado: la app no lo muestra como si lo fuera.</string>
+    <string name="err_no_finito_hacer">Revisa si la función se dispara a infinito en la zona elegida y cambia el intervalo o los datos.</string>
+    <string name="err_interno_porque">Algo ha fallado dentro de la app, no en tus datos.</string>
+    <string name="err_interno_hacer">Prueba de nuevo; si se repite, cambia ligeramente los datos o usa otro método.</string>
+    <!-- Fase 30A: «Paso a paso» y «Cómo funciona» en Raíces -->
+    <string name="rz_paso_a_paso">Paso a paso (%1$d pasos)</string>
+    <string name="rz_paso_de">Paso %1$d de %2$d</string>
+    <string name="rz_paso_anterior">Paso anterior</string>
+    <string name="rz_paso_siguiente">Paso siguiente</string>
+    <string name="rz_paso_inicio">Punto de partida: x = %1$s, donde f(x) = %2$s.</string>
+    <string name="rz_paso_tangente">En x = %1$s la función vale %2$s. Se traza la tangente (la recta que roza la curva en ese punto) y donde corta el eje sale el punto nuevo: x = %3$s, con f(x) = %4$s.</string>
+    <string name="rz_paso_secante">Se traza la recta que pasa por los dos últimos puntos (x = %1$s y x = %2$s); donde corta el eje sale el punto nuevo: x = %3$s, con f(x) = %4$s.</string>
+    <string name="rz_paso_encierro">La raíz está entre a = %1$s y b = %2$s, porque f tiene un cambio de signo entre ellos. Se prueba x = %3$s: f(x) = %4$s. El intervalo se queda con la parte en la que sigue el cambio de signo.</string>
+    <string name="rz_paso_punto_fijo">Se aplica g al punto anterior: de x = %1$s se pasa a x = g(x) = %2$s.</string>
+    <string name="rz_paso_generico">El método pasa de x = %1$s a x = %2$s, donde f(x) = %3$s.</string>
+    <string name="rz_paso_para">Aquí se para: %1$s.</string>
+    <string name="rz_paso_para_sin">Aquí se para.</string>
+    <string name="rz_como_funciona">Cómo funciona</string>
+    <string name="rz_como_funciona_titulo">Cómo funciona: %1$s</string>
+    <string name="rz_cf_tangente">Empieza en un punto x₀. En cada iteración traza la tangente a la curva en el punto actual y toma como punto nuevo el corte de esa recta con el eje. Cerca de una raíz simple duplica las cifras correctas en cada paso (orden de convergencia 2), pero si empieza lejos puede escaparse.</string>
+    <string name="rz_cf_secante">Como Newton, pero sin derivada: traza la recta que pasa por los dos últimos puntos y toma su corte con el eje. Es casi tan rápida (orden de convergencia ≈ 1,618) y solo necesita f, aunque también puede escaparse si empieza lejos.</string>
+    <string name="rz_cf_encierro">Parte de un intervalo [a, b] en el que f tiene un cambio de signo, así que la raíz está dentro. Prueba un punto del intervalo y se queda con la mitad donde sigue el cambio de signo. Nunca se escapa: el intervalo siempre contiene la raíz (bisección lo parte por la mitad; Brent e Illinois eligen el punto con más tino para ir más deprisa).</string>
+    <string name="rz_cf_punto_fijo">Reescribe la ecuación como x = g(x) y repite x ← g(x). En el dibujo, la escalera entre la curva y = g(x) y la diagonal y = x se acerca al punto donde se cortan. Converge si g no estira las distancias cerca de la solución (|g′| &lt; 1).</string>
+    <string name="rz_cf_automatico">Combina lo seguro y lo rápido: primero busca un intervalo con cambio de signo para que la raíz quede encerrada, y dentro da pasos rápidos (como los de Newton o la secante) siempre que no se salgan del intervalo. Si un paso rápido no sirve, parte el intervalo como la bisección.</string>
+    <!-- Fase 30A: el glosario (al tocar un término subrayado) -->
+    <string name="glo_orden_titulo">Orden de convergencia</string>
+    <string name="glo_orden_def">Lo rápido que se acerca un método a la solución. Con orden 1 (lineal) gana más o menos las mismas cifras en cada paso; con orden 2 (cuadrática) las duplica: 1, 2, 4, 8 cifras correctas…</string>
+    <string name="glo_error_estimado_titulo">Error estimado</string>
+    <string name="glo_error_estimado_def">Cuánto puede diferir el resultado del valor exacto, según el propio método. Ejemplo: 1,4142 con error estimado 1e-4 está entre 1,4141 y 1,4143.</string>
+    <string name="glo_cifras_titulo">Cifras correctas (significativas)</string>
+    <string name="glo_cifras_def">Las cifras del resultado que coinciden con las del valor exacto, contadas desde la primera que no es cero. 3,14159 tiene 6 cifras correctas de π; 0,00123 tiene 3.</string>
+    <string name="glo_cambio_signo_titulo">Cambio de signo</string>
+    <string name="glo_cambio_signo_def">f(a) y f(b) tienen signos distintos (una es positiva y la otra negativa). Si f es continua, entre a y b hay al menos una raíz: la curva tiene que cruzar el eje.</string>
+    <string name="glo_residuo_titulo">Residuo</string>
+    <string name="glo_residuo_def">Lo que falta para que la ecuación se cumpla al sustituir la solución. En f(x) = 0 es |f(x)|: un residuo 0 o diminuto (1e-15) quiere decir que x la cumple.</string>
+    <string name="glo_tolerancia_titulo">Tolerancia</string>
+    <string name="glo_tolerancia_def">La precisión que se pide al método: para cuando dos aproximaciones seguidas difieren menos que ella. Tolerancia 1e-12 ≈ unas 12 cifras correctas.</string>
+    <string name="glo_iteracion_titulo">Iteración</string>
+    <string name="glo_iteracion_def">Cada paso de un método que mejora una aproximación usando la anterior. Newton para √2 empieza en 1 y da 1,5, 1,4167, 1,41421…: tres iteraciones.</string>
+    <string name="glo_convergencia_titulo">Convergencia</string>
+    <string name="glo_convergencia_def">Un método converge si sus aproximaciones se acercan cada vez más a la solución. Si no converge (se aleja o da vueltas), no hay resultado fiable.</string>
+    <string name="glo_intervalo_titulo">Intervalo</string>
+    <string name="glo_intervalo_def">Todos los números entre a y b, escrito [a, b]. En Raíces, el trozo del eje x donde se busca: [1, 2] son los x entre 1 y 2.</string>
+    <string name="glo_raiz_titulo">Raíz</string>
+    <string name="glo_raiz_def">Un valor de x en el que la función vale cero, f(x) = 0: es donde la curva corta el eje horizontal. x² − 4 tiene dos raíces: −2 y 2.</string>
+    <string name="glo_multiplicidad_titulo">Multiplicidad</string>
+    <string name="glo_multiplicidad_def">Cuántas veces se repite una raíz. En (x − 1)³ la raíz 1 es triple: la curva toca el eje sin cruzarlo con fuerza, y los métodos rápidos se vuelven lentos.</string>
+    <string name="glo_polo_titulo">Polo</string>
+    <string name="glo_polo_def">Un punto donde la función se dispara a infinito, como tan x en π/2 o 1/x en 0. Ahí f cambia de signo sin pasar por cero: no es una raíz.</string>
+    <string name="glo_cerrar">Entendido</string>
+    <string name="modo_historial_largo">Historial</string>
+    <string name="calc_calcular_grande">Calcular</string>
+    <!-- Fase 30A: Ajustes, ayudas para entender -->
+    <string name="aj_ayudas">Ayudas para entender</string>
+    <string name="aj_cifras_resultado">Cifras del resultado</string>
+    <string name="aj_cres_gris">Dudosas en gris</string>
+    <string name="aj_cres_fiables">Solo las fiables</string>
+    <string name="aj_cres_todas">Todas iguales</string>
+    <string name="aj_minigrafica">Minigráfica de la función</string>
+    <string name="aj_vista_previa">Resultado mientras escribes (calculadora)</string>
+    <string name="aj_vista_previa_nota">El valor de lo que escribes, en gris bajo la expresión, antes de pulsar Calcular. Apagado: solo se calcula al pulsar.</string>
+    <string name="aj_minigrafica_nota">Mientras escribes f(x), una gráfica pequeña para elegir bien el intervalo o el punto de partida.</string>
+    <string name="aj_formula">Fórmula en notación matemática</string>
+    <string name="aj_formula_nota">Lo que escribes, también con fracciones, raíces y exponentes de verdad.</string>
+    <string name="aj_vibracion">Vibración del teclado</string>
+    <string name="aj_vibracion_nota">Una vibración suave al pulsar cada tecla de la calculadora.</string>
+    <!-- Fase 30A: la bienvenida de la primera vez -->
+    <string name="bv_saltar">Saltar</string>
+    <string name="bv_siguiente">Siguiente</string>
+    <string name="bv_empezar">Empezar</string>
+    <string name="bv_ver">Ver la bienvenida otra vez</string>
+    <string name="bv_1_titulo">Calcula, dibuja y entiende</string>
+    <string name="bv_1_texto">Una calculadora científica y 77 herramientas de matemáticas, física, química y biología. Todo funciona sin Internet. Empieza por Inicio o abre la calculadora.</string>
+    <string name="bv_2_titulo">Cada resultado dice cuánto fiarse</string>
+    <string name="bv_2_texto">✓ Correcto: comprobado de otra forma.\n⚠ Sin confirmar: revísalo.\n✗ Sin resultado: no hay una respuesta fiable, y la app te dice por qué y qué puedes hacer.</string>
+    <string name="bv_3_titulo">Elige tu nivel</string>
+    <string name="bv_3_texto">Simple, Intermedio o Avanzado: decide cuántos módulos y métodos ves. Lo cambias cuando quieras con el círculo S · I · A de la barra de arriba.</string>
+    <!-- Fase 30A: la pantalla de Inicio -->
+    <string name="barra_inicio">Inicio</string>
+    <string name="barra_funciones_corto">Func.</string>
+    <string name="ini_titulo">Inicio</string>
+    <string name="ini_pregunta">¿Qué quieres calcular?</string>
+    <string name="ini_buscar">Busca un módulo, un método o un concepto</string>
+    <string name="ini_tareas">Tareas frecuentes</string>
+    <string name="ini_seguir">Seguir donde lo dejé</string>
+    <string name="ini_favoritos">Tus favoritos</string>
+    <string name="ini_prueba">Prueba esto</string>
+    <string name="ini_prueba_abrir">Probar</string>
+    <!-- fase 30B: entrada y navegación -->
+    <string name="ini_tus_datos">Tus datos</string>
+    <string name="ini_tus_datos_resumen">%1$d variables · %2$d funciones · proyecto «%3$s»</string>
+    <string name="ini_recorrido">¿Primera vez? Haz el recorrido guiado</string>
+    <string name="bv_recorrido">Hacer el recorrido guiado</string>
+    <string name="aj_recorrido">Hacer el recorrido guiado</string>
+    <string name="aj_barra_compacta">Barra compacta</string>
+    <string name="aj_barra_compacta_nota">Cinco botones grandes: Inicio, Calculadora, Módulos, Mis datos y ⋮ (donde quedan Buscar, el nivel, Ajustes y Ayuda).</string>
+    <string name="barra_mis_datos">Mis datos</string>
+    <string name="barra_mis_datos_corto">Datos</string>
+    <string name="menu_buscar">Buscar</string>
+    <string name="menu_nivel">Nivel de uso: %1$s</string>
+    <string name="md_titulo">Mis datos</string>
+    <string name="md_intro">Lo que guardas en el proyecto abierto: se usa en la calculadora y en todos los módulos.</string>
+    <string name="md_variables">Variables</string>
+    <string name="md_variables_nota">Números, vectores y matrices con nombre (a = 3, v = [1, 2]).</string>
+    <string name="md_funciones">Funciones</string>
+    <string name="md_funciones_nota">Fórmulas con nombre que se pueden usar en todas partes (f(x) = x^2 − 2).</string>
+    <string name="md_proyectos">Proyectos</string>
+    <string name="md_proyectos_nota">Proyecto abierto: «%1$s». Cada proyecto guarda sus datos, su nivel y sus ángulos.</string>
+    <string name="md_recientes">Resultados recientes</string>
+    <string name="md_recientes_nota">Lo último que has calculado en la calculadora.</string>
+    <string name="vacio_variables_titulo">Aún no tienes variables</string>
+    <string name="vacio_variables_texto">Una variable guarda un valor con nombre para usarlo después: a = 3, v = [1, 2]. Se crean con «Nueva variable», escribiendo a = 3 en la calculadora o guardando un resultado.</string>
+    <string name="vacio_variables_boton">Crear a = 3 de ejemplo</string>
+    <string name="vacio_funciones_titulo">Aún no tienes funciones</string>
+    <string name="vacio_funciones_texto">Una función guarda una fórmula con nombre: f(x) = x^2 − 2. Luego se usa en la calculadora (f(3)) y en los módulos (Raíces, Gráficos, Integrales…).</string>
+    <string name="vacio_funciones_boton">Crear f(x) = x² − 2 de ejemplo</string>
+    <string name="vacio_buscar_titulo">¿Qué buscas?</string>
+    <string name="vacio_buscar_prueba">Prueba con:</string>
+    <string name="rec_paso">Paso %1$d de %2$d</string>
+    <string name="rec_siguiente">Siguiente</string>
+    <string name="rec_terminar">Terminar</string>
+    <string name="rec_saltar">Salir del recorrido</string>
+    <string name="rec_inicio_titulo">Inicio</string>
+    <string name="rec_inicio_texto">Qué puedes calcular, en palabras de tarea («Resolver una ecuación · Newton, bisección…»), lo último que usaste y una propuesta para probar cada día.</string>
+    <string name="rec_calculadora_titulo">Calculadora</string>
+    <string name="rec_calculadora_texto">Escribe una expresión (sqrt(2) + pi/4, sin(30°), matrices…) y pulsa Calcular. Siempre vuelves a ella con un toque.</string>
+    <string name="rec_editor_titulo">Aquí se escribe</string>
+    <string name="rec_editor_texto">Toca para mover el cursor. Las pestañas de encima del teclado cambian de familia: trigonometría, estadística, matrices…</string>
+    <string name="rec_calcular_titulo">Calcular</string>
+    <string name="rec_calcular_texto">Calcula lo escrito. El resultado sale arriba; con «Historial», todo lo calculado queda en la lista.</string>
+    <string name="rec_modulos_titulo">Módulos</string>
+    <string name="rec_modulos_texto">Las herramientas para problemas concretos: ecuaciones (raíces), integrales, derivadas, matrices, ecuaciones diferenciales, estadística… Cada una con ejemplos.</string>
+    <string name="rec_mis_datos_titulo">Mis datos</string>
+    <string name="rec_mis_datos_texto">Tus variables, funciones y proyectos: lo que guardas se puede usar en la calculadora y en todos los módulos.</string>
+    <string name="rec_variables_titulo">Variables</string>
+    <string name="rec_variables_texto">Valores con nombre (a = 3, una matriz, una tabla de datos) para usarlos en cualquier cálculo.</string>
+    <string name="rec_funciones_titulo">Funciones</string>
+    <string name="rec_funciones_texto">Fórmulas con nombre (f(x) = x^2 − 2) para usarlas en la calculadora y en los módulos.</string>
+    <string name="rec_buscar_titulo">Buscar</string>
+    <string name="rec_buscar_texto">Escribe lo que necesitas («integral», «simpson», «media») y te lleva al módulo, al método o a la función.</string>
+    <string name="rec_nivel_titulo">Nivel de uso</string>
+    <string name="rec_nivel_texto">Simple, Intermedio o Avanzado: cuántos módulos y opciones se ven. Cambiarlo no borra nada.</string>
+    <string name="rec_mas_titulo">Más (⋮)</string>
+    <string name="rec_mas_texto">Resultados recientes, Ajustes, Ayuda y la disposición del teclado.</string>
+    <string name="rec_fin_titulo">¡Listo!</string>
+    <string name="rec_fin_texto">Puedes repetir este recorrido desde Inicio o desde Ajustes. En cada módulo, «Empieza con un ejemplo» y «Cómo funciona» te ayudan a dar el primer paso.</string>
+    <string name="ini_cuenta">Hacer una cuenta</string>
+    <string name="ini_cuenta_metodos">Calculadora: funciones, variables, complejos, matrices y unidades</string>
+    <string name="ini_ecuacion">Resolver una ecuación</string>
+    <string name="ini_ecuacion_metodos">f(x) = 0 · bisección, Newton, secante, Brent…</string>
+    <string name="ini_dibujar">Dibujar una función</string>
+    <string name="ini_dibujar_metodos">Gráficos 2D con zoom, deslizadores y exportación</string>
+    <string name="ini_derivar">Calcular una derivada</string>
+    <string name="ini_derivar_metodos">La pendiente de una curva · diferencias finitas, Richardson</string>
+    <string name="ini_integrar">Calcular un área o una integral</string>
+    <string name="ini_integrar_metodos">Simpson, Gauss, adaptativos, integrales impropias</string>
+    <string name="ini_matrices">Resolver un sistema de ecuaciones</string>
+    <string name="ini_matrices_metodos">Ax = b · Gauss, LU, Cholesky, métodos iterativos</string>
+    <string name="ini_estadistica">Analizar datos</string>
+    <string name="ini_estadistica_metodos">Media, desviación, histogramas, distribuciones y ajustes</string>
+    <string name="ini_edo">Simular algo que cambia con el tiempo</string>
+    <string name="ini_edo_metodos">Ecuaciones diferenciales · Euler, Runge-Kutta, RK45</string>
+    <string name="ini_todo">Ver todos los módulos</string>
+    <string name="ini_todo_metodos">Por nivel o por campos: álgebra, física, química, biología…</string>
+    <string name="ini_p_cos">¿En qué punto la curva cos x corta a la recta y = x?</string>
+    <string name="ini_p_campana">¿Cuánto mide el área bajo la campana e^(−x²)? (Pista: sale √π.)</string>
+    <string name="ini_p_sinc">¿Qué forma tiene sin(x)/x? ¿Cuánto vale cerca de 0?</string>
+    <string name="ini_p_interes">¿Qué tipo de interés anual duplica un capital en 10 años?</string>
+    <string name="ini_p_pi">Calcula π como un área: la integral de 4/(1 + x²) entre 0 y 1.</string>
+    <string name="ini_p_ondas">Suma de ondas: sin x + sin 3x/3 + sin 5x/5 empieza a parecerse a un cuadrado.</string>
+    <string name="ini_p_caida">¿Cuántos segundos tarda una piedra en caer 100 m? (4,9 t² = 100)</string>
+    <string name="ini_p_seno">¿Cuánto vale el área bajo un arco de seno, de 0 a π?</string>
+    <string name="ini_p_wallis">La ecuación de Wallis, x³ − 2x − 5 = 0: la primera que se resolvió con el método de Newton.</string>
+    <string name="ini_p_decae">x·e^(−x): sube deprisa y luego se apaga. ¿Dónde está su máximo?</string>
+    <!-- Fase 30A: ejemplos arriba con el formulario vacío, y la tarea de cada módulo -->
+    <string name="pm_empieza_ejemplo_n">Empieza con un ejemplo (%1$d)</string>
+    <string name="rz_minigrafica">Vista previa de f(x); en naranja, el intervalo [a, b] o el punto inicial</string>
+    <string name="rz_tarea">Encuentra los valores de x en los que una función vale cero · bisección, Newton, secante, Brent, punto fijo y más</string>
+    <!-- Fase 30A: los datos que el método elegido no usa, plegados -->
+    <plurals name="otros_datos">
+        <item quantity="one">Otro dato, de otros métodos (%d)</item>
+        <item quantity="many">Otros datos de otros métodos (%d)</item>
+        <item quantity="other">Otros datos de otros métodos (%d)</item>
+    </plurals>
+    <string name="otros_datos_nota">El método elegido no los usa. Se conservan por si cambias de método.</string>
+    <!-- Fase 30A: las cifras de la cifra principal que el error estimado no avala -->
+    <string name="res_cifras_gris">En gris, las cifras que el error estimado no garantiza.</string>
+    <string name="res_cifras_menos">Solo las fiables</string>
+    <plurals name="res_cifras_mas">
+        <item quantity="one">+%d cifra</item>
+        <item quantity="many">+%d cifras</item>
+        <item quantity="other">+%d cifras</item>
+    </plurals>
     <string name="rz_falta">sin escribir</string>
     <string name="rz_no_numero">no es un número (puedes usar pi, variables, 1e-6…)</string>
     <string name="rz_no_entero">debe ser un entero</string>
@@ -2036,8 +2272,6 @@
     <string name="barra_buscar">Buscar</string>
     <string name="barra_nivel_de">Nivel de uso: %1$s</string>
     <string name="barra_mas">Más</string>
-    <string name="modo_historial_corto">Hist.</string>
-    <string name="icono_teclado">⌨</string>
     <string name="bus_titulo">Buscar</string>
     <string name="bus_pista">Módulo, método, función o variable</string>
     <string name="bus_borrar">Borrar</string>
@@ -5049,8 +5283,12 @@
     <string name="rz_ej_todas">Todas las raíces de sin x</string>
     <string name="rz_ej_polo">tan x en [1, 2]: un polo no es raíz</string>
     <string name="rz_ej_sin_signo">x² + 1: sin cambio de signo</string>
-    <string name="rz_interp_raiz">f se anula en x = %1$s: el residuo |f(x)| es %2$s.</string>
-    <string name="rz_interp_cifras">Cifras correctas según el error estimado: unas %1$s.</string>
+    <string name="rz_interp_raiz">La ecuación se cumple en x %1$s: f se anula ahí (el residuo |f(x)| es %2$s).</string>
+    <string name="rz_interp_precision">Precisión: ± %1$s (error estimado), con tolerancia %2$s.</string>
+    <string name="rz_interp_precision_sin_tol">Precisión: ± %1$s (error estimado).</string>
+    <string name="rz_interp_tolerancia">Tolerancia pedida: %1$s.</string>
+    <string name="rz_interp_tol_ambas">absoluta %1$s y relativa %2$s</string>
+    <string name="rz_interp_cifras">Es fiable: unas %1$s cifras correctas según el error estimado.</string>
     <string name="rz_orden_nombre">Orden de convergencia observado</string>
     <plurals name="rz_interp_todas">
         <item quantity="one">Una raíz de f en [%2$s, %3$s], comprobada con su residuo.</item>

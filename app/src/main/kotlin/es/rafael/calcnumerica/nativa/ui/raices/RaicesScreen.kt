@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.raices
 
+import es.rafael.calcnumerica.nativa.ui.componentes.aTextoCorto
 import es.rafael.calcnumerica.nativa.ui.componentes.BotonAbrirEn
 import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
 import es.rafael.calcnumerica.nativa.sesion.Apertura
@@ -10,6 +11,15 @@ import es.rafael.calcnumerica.nativa.ui.componentes.tituloTraza
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
+import es.rafael.calcnumerica.nativa.ui.componentes.OtrosDatos
+import es.rafael.calcnumerica.nativa.ui.LocalAjustesApp
+import es.rafael.calcnumerica.core.plot.PlotScene
+import androidx.compose.runtime.produceState
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
 import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenOpciones
@@ -97,7 +107,28 @@ fun RaicesScreen(onVolver: () -> Unit, onLaboratorio: (() -> Unit)? = {}, viewMo
         onLaboratorio = onLaboratorio,
         asistente = viewModel::problemaAsistente,
         onEjemploDe = viewModel::ejemplo,
+        vistaPrevia = viewModel::preparaVista,
     )
+}
+
+/**
+ * Fase 30A (usabilidad, decisión 8): la minigráfica de f(x) bajo su campo, en vivo: se rehace 300 ms después de la última tecla y se dibuja en
+ * segundo plano (una función costosa no traba la escritura). Marca el intervalo [a, b] o el punto inicial; sin función válida no se ve.
+ */
+@Composable
+private fun MiniGraficaRaices(e: EntradaRaices, preparar: (EntradaRaices) -> (() -> PlotScene)?) {
+    val escena by produceState<PlotScene?>(null, e.funcion, e.a, e.b, e.x0, e.metodo) {
+        delay(300)
+        val dibujo = preparar(e)
+        value = if (dibujo == null) null else withContext(Dispatchers.Default) { runCatching { dibujo() }.getOrNull() }
+    }
+    val actual = escena ?: return
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().testTag("rz_minigrafica")) {
+        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.rz_minigrafica), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LinePlot(actual, stringResource(R.string.rz_minigrafica), alto = 150.dp)
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -117,6 +148,8 @@ fun RaicesContenido(
     onLaboratorio: (() -> Unit)? = {},
     /** Fase 29A: los ejemplos con nombre (el clásico, [EjemploRaices.CUBICA], va por [onEjemplo]). */
     onEjemploDe: (EjemploRaices) -> Unit = {},
+    /** Fase 30A: prepara la minigráfica de f(x) de unos datos (`null`: sin minigráfica). */
+    vistaPrevia: ((EntradaRaices) -> (() -> PlotScene)?)? = null,
 ) {
     val e = estado.entrada
     val usa = e.metodo.parametros
@@ -131,6 +164,7 @@ fun RaicesContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenRaices(e), claveResultado = terminada?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, ejemplos = ejemplos, abrirFormulario = error != null,
+        tarea = stringResource(R.string.rz_tarea), vacio = e.funcion.isBlank() && estado.salida == SalidaRaices.Nada,
         debajoDeCalcular = {
             if (onLaboratorio != null) OutlinedButton(onClick = onLaboratorio, modifier = Modifier.fillMaxWidth().testTag("rz_laboratorio")) { Text(stringResource(R.string.rz_laboratorio), maxLines = 2) }
         },
@@ -141,28 +175,22 @@ fun RaicesContenido(
                 valor = e.funcion, etiquetaTest = "rz_funcion", error = error?.takeIf { it.campo == CampoRaices.FUNCION },
                 ayuda = stringResource(R.string.rz_funcion_ayuda),
             ) { onEntrada(e.copy(funcion = it)) }
+            if (vistaPrevia != null && LocalAjustesApp.current.minigrafica) MiniGraficaRaices(e, vistaPrevia)
             TituloParte(ParteFormulario.METODO)
             SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
             AyudaMetodo(e.metodo, asistente) { onEntrada(e.copy(metodo = it)) }
+            EnlaceComoFunciona(e.metodo) // fase 30A: la idea del método con su dibujo
             if (e.metodo == MetodoId.RAICES_AUTOMATICO) Text(stringResource(R.string.rz_ayuda_automatico), style = MaterialTheme.typography.bodySmall)
             if (e.metodo == MetodoId.PUNTO_FIJO) Text(stringResource(R.string.rz_ayuda_punto_fijo), style = MaterialTheme.typography.bodySmall)
             if (e.metodo == MetodoId.TODAS_LAS_RAICES) Text(stringResource(R.string.rz_ayuda_todas), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("rz_ayuda_todas"))
 
-            val intervalo = ParametroId.INTERVALO in usa
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Campo(stringResource(R.string.rz_a), e.a, "rz_a", Modifier.weight(1f), habilitado = intervalo, motivoNo = R.string.rz_no_intervalo, error = error?.takeIf { it.campo == CampoRaices.A }) { onEntrada(e.copy(a = it)) }
-                Campo(stringResource(R.string.rz_b), e.b, "rz_b", Modifier.weight(1f), habilitado = intervalo, motivoNo = R.string.rz_no_intervalo, error = error?.takeIf { it.campo == CampoRaices.B }) { onEntrada(e.copy(b = it)) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Campo(stringResource(R.string.rz_x0), e.x0, "rz_x0", Modifier.weight(1f), habilitado = ParametroId.PUNTO_INICIAL in usa, motivoNo = R.string.rz_no_x0, error = error?.takeIf { it.campo == CampoRaices.X0 }) { onEntrada(e.copy(x0 = it)) }
-                Campo(stringResource(R.string.rz_x1), e.x1, "rz_x1", Modifier.weight(1f), habilitado = ParametroId.SEGUNDO_PUNTO in usa, motivoNo = R.string.rz_no_x1, error = error?.takeIf { it.campo == CampoRaices.X1 }) { onEntrada(e.copy(x1 = it)) }
-            }
-            Campo(stringResource(R.string.rz_derivada), e.derivada, "rz_derivada", habilitado = ParametroId.DERIVADA in usa, motivoNo = R.string.rz_no_derivada, error = error?.takeIf { it.campo == CampoRaices.DERIVADA }) { onEntrada(e.copy(derivada = it)) }
-            Campo(stringResource(R.string.rz_segunda), e.segunda, "rz_segunda", habilitado = ParametroId.SEGUNDA_DERIVADA in usa, motivoNo = R.string.rz_no_segunda, error = error?.takeIf { it.campo == CampoRaices.SEGUNDA }) { onEntrada(e.copy(segunda = it)) }
+            // fase 30A (usabilidad): a la vista, solo los datos que usa el método; los demás, plegados en «Otros datos de otros métodos (N)»
+            val (usados, otros) = camposOpcionalesRaices(e.metodo)
+            CamposOpcionales(usados, e, error, true, onEntrada)
             if (ParametroId.DERIVADA in usa || ParametroId.SEGUNDA_DERIVADA in usa) {
                 es.rafael.calcnumerica.nativa.ui.componentes.SelectorDerivada(e.derivadaAutomatica, { onEntrada(e.copy(derivadaAutomatica = it)) })
             }
-            Campo(stringResource(R.string.rz_multiplicidad), e.multiplicidad, "rz_multiplicidad", habilitado = ParametroId.MULTIPLICIDAD in usa, motivoNo = R.string.rz_no_multiplicidad, error = error?.takeIf { it.campo == CampoRaices.MULTIPLICIDAD }) { onEntrada(e.copy(multiplicidad = it)) }
+            OtrosDatos(otros.size) { CamposOpcionales(otros, e, error, false, onEntrada) }
             val resumen = resumenOpciones(stringResource(R.string.rz_tol_abs) to e.tolAbs, stringResource(R.string.rz_tol_rel) to e.tolRel, stringResource(R.string.rz_max_iter) to e.maxIter)
             OpcionesPlegables(resumen, abrir = error?.campo in setOf(CampoRaices.TOL_ABS, CampoRaices.TOL_REL, CampoRaices.MAX_ITER)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -199,9 +227,20 @@ private fun Resultados(s: SalidaRaices.Terminada, guardar: AccionGuardar?) {
     // la frase que dice qué significa el resultado (se añade a lo de siempre: no sustituye nada)
     val interpretacion = when (val v = exito?.valor) {
         is Raiz -> {
-            val base = stringResource(R.string.rz_interp_raiz, v.x.aTexto(), kotlin.math.abs(v.fx).aTexto())
-            val cifras = exito.errorEstimado?.absoluto?.takeIf { it > 0 && v.x != 0.0 }?.let { (kotlin.math.log10(kotlin.math.abs(v.x) / it)).toInt().coerceIn(1, 16) }
-            if (cifras != null) base + " " + stringResource(R.string.rz_interp_cifras, cifras.toString()) else base
+            val error = exito.errorEstimado?.absoluto
+            val cifras = es.rafael.calcnumerica.nativa.dominio.CifrasFiables.cuantas(v.x, error) // fase 30A: la misma cuenta que el gris de la cifra
+            // pedido al probar la 30A: la raíz completa, su error estimado (±) y la tolerancia pedida, con palabras; el gris no basta
+            val base = stringResource(R.string.rz_interp_raiz, "= " + v.x.aTexto(), kotlin.math.abs(v.fx).aTexto())
+            val tol = s.entrada?.let { en ->
+                if (en.tolAbs.trim() == en.tolRel.trim()) en.tolAbs.trim() else stringResource(R.string.rz_interp_tol_ambas, en.tolAbs.trim(), en.tolRel.trim())
+            }
+            val precision = when {
+                error != null && tol != null -> stringResource(R.string.rz_interp_precision, error.aTextoCorto(), tol)
+                error != null -> stringResource(R.string.rz_interp_precision_sin_tol, error.aTextoCorto())
+                tol != null -> stringResource(R.string.rz_interp_tolerancia, tol)
+                else -> null
+            }
+            listOfNotNull(base, precision, cifras?.let { stringResource(R.string.rz_interp_cifras, it.toString()) }).joinToString(" ")
         }
         is ListaRaices -> pluralStringResource(R.plurals.rz_interp_todas, v.raices.size, v.raices.size, v.a.aTexto(), v.b.aTexto()) +
             if (v.descartadas.isNotEmpty()) " " + pluralStringResource(R.plurals.rz_interp_descartadas, v.descartadas.size, v.descartadas.size) else ""
@@ -232,6 +271,12 @@ private fun Resultados(s: SalidaRaices.Terminada, guardar: AccionGuardar?) {
             }
         },
     ) {
+        // fase 30A (decisión 9a): cada iteración contada en palabras y dibujada (plegado al empezar)
+        traza?.takeIf { !todas }?.let { t ->
+            SeccionResultado(stringResource(R.string.rz_paso_a_paso, t.filas.size), Modifier.testTag("rz_seccion_pasos"), abiertaAlEmpezar = false) {
+                PasoAPasoRaices(s.metodo, t, s.graficoFuncion, exito?.criterioParada?.descripcion?.let { d -> d.replaceFirstChar { c -> c.lowercase() }.trimEnd('.') })
+            }
+        }
         traza?.let { t ->
             SeccionResultado(tituloTraza(t.filas.size, raices = todas)) {
                 TablaTraza(t)
@@ -270,6 +315,34 @@ private fun SelectorMetodo(metodo: MetodoId, onElegir: (MetodoId) -> Unit) {
                     modifier = Modifier.testTag("rz_metodo_${m.name.lowercase()}"),
                 )
             }
+        }
+    }
+}
+
+/**
+ * Fase 30A: los datos opcionales [campos] del formulario, en su orden y por parejas (a y b; x₀ y x₁), activos si el método los usa ([usados]) o
+ * desactivados con su «no se usa» y su porqué si van en «Otros datos».
+ */
+@Composable
+private fun CamposOpcionales(campos: Set<CampoRaices>, e: EntradaRaices, error: SalidaRaices.ErrorEntrada?, usados: Boolean, onEntrada: (EntradaRaices) -> Unit) {
+    val err = { c: CampoRaices -> error?.takeIf { it.campo == c } }
+    @Composable
+    fun uno(c: CampoRaices, m: Modifier) = when (c) {
+        CampoRaices.A -> Campo(stringResource(R.string.rz_a), e.a, "rz_a", m, habilitado = usados, motivoNo = R.string.rz_no_intervalo, error = err(c)) { onEntrada(e.copy(a = it)) }
+        CampoRaices.B -> Campo(stringResource(R.string.rz_b), e.b, "rz_b", m, habilitado = usados, motivoNo = R.string.rz_no_intervalo, error = err(c)) { onEntrada(e.copy(b = it)) }
+        CampoRaices.X0 -> Campo(stringResource(R.string.rz_x0), e.x0, "rz_x0", m, habilitado = usados, motivoNo = R.string.rz_no_x0, error = err(c)) { onEntrada(e.copy(x0 = it)) }
+        CampoRaices.X1 -> Campo(stringResource(R.string.rz_x1), e.x1, "rz_x1", m, habilitado = usados, motivoNo = R.string.rz_no_x1, error = err(c)) { onEntrada(e.copy(x1 = it)) }
+        CampoRaices.DERIVADA -> Campo(stringResource(R.string.rz_derivada), e.derivada, "rz_derivada", m, habilitado = usados, motivoNo = R.string.rz_no_derivada, error = err(c)) { onEntrada(e.copy(derivada = it)) }
+        CampoRaices.SEGUNDA -> Campo(stringResource(R.string.rz_segunda), e.segunda, "rz_segunda", m, habilitado = usados, motivoNo = R.string.rz_no_segunda, error = err(c)) { onEntrada(e.copy(segunda = it)) }
+        CampoRaices.MULTIPLICIDAD -> Campo(stringResource(R.string.rz_multiplicidad), e.multiplicidad, "rz_multiplicidad", m, habilitado = usados, motivoNo = R.string.rz_no_multiplicidad, error = err(c)) { onEntrada(e.copy(multiplicidad = it)) }
+        else -> Unit
+    }
+    for (pareja in listOf(listOf(CampoRaices.A, CampoRaices.B), listOf(CampoRaices.X0, CampoRaices.X1), listOf(CampoRaices.DERIVADA), listOf(CampoRaices.SEGUNDA), listOf(CampoRaices.MULTIPLICIDAD))) {
+        val aqui = pareja.filter { it in campos }
+        when (aqui.size) {
+            0 -> Unit
+            1 -> uno(aqui[0], Modifier.fillMaxWidth())
+            else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (c in aqui) uno(c, Modifier.weight(1f)) }
         }
     }
 }

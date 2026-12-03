@@ -54,7 +54,7 @@ class TecladoPropioUiTest {
         regla.onNodeWithTag("familia_trig").performClick()
         tecla(FamiliaTeclas.TRIG, "4")
         regla.onNodeWithTag("editor_texto").assertTextEquals("precio_A=4")
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         regla.waitUntil(5_000) { sesion.definiciones.value.variables.any { it.nombre == "precio_A" } }
         // «Mis var» la ofrece como tecla
         regla.onNodeWithTag("familia_mis_var").performClick()
@@ -74,13 +74,13 @@ class TecladoPropioUiTest {
         }
         escribir("f(x, y)=sin(x)÷(1+x^2 exp(−x))")
         regla.onNodeWithTag("editor_texto").assertTextEquals("f(x, y)=sin(x)÷(1+x^2 exp(−x))")
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         regla.waitUntil(5_000) { sesion.definiciones.value.funciones.any { it.nombre == "f" } }
         // sigue en ABC: C borra y se calcula f(1, 2)
         regla.onNodeWithTag("familia_abc").assertIsDisplayed()
         tecla(FamiliaTeclas.ABC, "C")
         escribir("f(1, 2)")
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         regla.waitUntil(5_000) {
             regla.onAllNodesWithTag("salida_simple").fetchSemanticsNodes().any { n ->
                 n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }.any { "0,61" in it.text }
@@ -89,7 +89,7 @@ class TecladoPropioUiTest {
         tecla(FamiliaTeclas.ABC, "C")
         escribir("[[1,2],[2,3]]")
         regla.onNodeWithTag("editor_texto").assertTextEquals("[[1,2],[2,3]]")
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         regla.waitUntil(5_000) { regla.onAllNodesWithTag("texto_error_expr").fetchSemanticsNodes().isEmpty() && regla.onAllNodesWithTag("editor_texto").fetchSemanticsNodes().isNotEmpty() }
         assertTrue("la matriz no da error", regla.onAllNodesWithTag("texto_error_expr").fetchSemanticsNodes().isEmpty())
     }
@@ -108,7 +108,7 @@ class TecladoPropioUiTest {
         regla.onNodeWithTag("familia_abc").performClick()
         for (c in "exp(−x^2), x, 0, 1)") tecla(FamiliaTeclas.ABC, c.toString())
         regla.onNodeWithTag("editor_texto").assertTextEquals("integral(exp(−x^2), x, 0, 1)")
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         regla.waitUntil(10_000) { existe("salida_estimacion") }
         regla.onNodeWithTag("salida_simple").assertTextContains("0,746824132812427", substring = true)
         regla.onNodeWithTag("salida_estimacion", useUnmergedTree = true).assertTextContains("±", substring = true)
@@ -130,7 +130,7 @@ class TecladoPropioUiTest {
         regla.onNodeWithTag("editor_texto").assertTextEquals("0.1+0.2 == ")
         regla.onNodeWithTag("familia_abc").performClick()
         for (c in "0.3") tecla(FamiliaTeclas.ABC, c.toString())
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         regla.waitUntil(10_000) { existe("salida_logico") }
         regla.onNodeWithTag("salida_simple").assertTextEquals("0")
         regla.onNodeWithTag("salida_logico", useUnmergedTree = true).assertTextEquals("falso")
@@ -147,12 +147,12 @@ class TecladoPropioUiTest {
         regla.onNodeWithTag("editor_texto").assertTextEquals("gamma(")
         regla.onNodeWithTag("familia_abc").performClick()
         for (c in "0.5)") tecla(FamiliaTeclas.ABC, c.toString())
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         regla.waitUntil(5_000) { existe("salida_simple") }
         regla.onNodeWithTag("salida_simple").assertTextContains("1,77245385090551", substring = true)
         // Γ(−2): polo
         for (c in "gamma(−2)") tecla(FamiliaTeclas.ABC, c.toString())
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         regla.waitUntil(5_000) { existe("texto_error_expr") }
         regla.onNodeWithTag("texto_error_expr").assertTextContains("polo", substring = true)
     }

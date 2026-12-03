@@ -58,7 +58,7 @@ class FormatoNumerosUiTest {
     @Test
     fun cambiarLasCifrasYElSeparadorCambiaLoQueSeVePeroNoElValor() {
         "1÷7".forEach { pulsar(it.toString()) }
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         esperarSalida("0,14285714285714285")
         // Ajustes → Números: 4 cifras y punto decimal
         regla.onNodeWithTag("boton_perfil").performClick()

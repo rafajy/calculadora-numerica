@@ -67,7 +67,9 @@ fun AjustesScreen(onVolver: () -> Unit, onComprobarMovil: (() -> Unit)? = null, 
     val estado by viewModel.estado.collectAsState()
     AjustesContenido(
         estado = estado,
-        acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato, viewModel::tecladoAlternativo, viewModel::tamanoAlternativas, viewModel::tecladoAppEnModulos, viewModel::moduloActivo, viewModel::catalogoCompacto, viewModel::paleta, viewModel::ejemploCalcula, viewModel::graficasEnCarrusel, viewModel::catalogoPorCampo),
+        acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato, viewModel::tecladoAlternativo, viewModel::tamanoAlternativas, viewModel::tecladoAppEnModulos, viewModel::moduloActivo, viewModel::catalogoCompacto, viewModel::paleta, viewModel::ejemploCalcula, viewModel::graficasEnCarrusel, viewModel::catalogoPorCampo,
+            onCifrasResultado = viewModel::cifrasResultado, onMinigrafica = viewModel::minigrafica, onVistaPrevia = viewModel::vistaPrevia, onFormulaBonita = viewModel::formulaBonita,
+            onVibracion = viewModel::vibracion, onVerBienvenida = viewModel::verBienvenida, onBarraCompacta = viewModel::barraCompacta),
         onVolver = onVolver,
         onComprobarMovil = onComprobarMovil,
     )
@@ -96,6 +98,14 @@ class AccionesAjustes(
     val onGraficasEnCarrusel: (Boolean) -> Unit = {},
     /** Fase 29B: el catálogo por campos (true) o por niveles. */
     val onCatalogoPorCampo: (Boolean) -> Unit = {},
+    /** Fase 30A: las ayudas para entender y volver a ver la bienvenida. */
+    val onCifrasResultado: (es.rafael.calcnumerica.nativa.datos.CifrasResultado) -> Unit = {},
+    val onMinigrafica: (Boolean) -> Unit = {},
+    val onVistaPrevia: (Boolean) -> Unit = {},
+    val onFormulaBonita: (Boolean) -> Unit = {},
+    val onVibracion: (Boolean) -> Unit = {},
+    val onVerBienvenida: () -> Unit = {},
+    val onBarraCompacta: (Boolean) -> Unit = {},
 )
 
 /** Ajustes (SPEC §2): nivel de uso del proyecto, tema, escala de la interfaz, formato de los números y límites de cada cálculo. */
@@ -190,6 +200,30 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
                         shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}, modifier = Modifier.testTag(if (carrusel) "aj_graficas_carrusel" else "aj_graficas_apiladas"),
                     ) { Text(stringResource(if (carrusel) R.string.aj_graficas_carrusel else R.string.aj_graficas_apiladas), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
+            }
+            HorizontalDivider()
+
+            // fase 30A (usabilidad): las ayudas para entender
+            Titulo(stringResource(R.string.aj_ayudas))
+            Text(stringResource(R.string.aj_cifras_resultado), style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("aj_cifras_resultado")) {
+                for (c in es.rafael.calcnumerica.nativa.datos.CifrasResultado.entries) {
+                    androidx.compose.material3.FilterChip(
+                        selected = a.cifrasResultado == c, onClick = { acciones.onCifrasResultado(c) },
+                        label = { Text(stringResource(c.nombreRes()), maxLines = 1) }, modifier = Modifier.heightIn(min = 48.dp).testTag("aj_cifras_${c.name.lowercase()}"),
+                    )
+                }
+            }
+            FilaInterruptor(stringResource(R.string.aj_minigrafica), stringResource(R.string.aj_minigrafica_nota), a.minigrafica, "aj_minigrafica", acciones.onMinigrafica)
+            FilaInterruptor(stringResource(R.string.aj_vista_previa), stringResource(R.string.aj_vista_previa_nota), a.vistaPrevia, "aj_vista_previa", acciones.onVistaPrevia)
+            FilaInterruptor(stringResource(R.string.aj_formula), stringResource(R.string.aj_formula_nota), a.formulaBonita, "aj_formula", acciones.onFormulaBonita)
+            FilaInterruptor(stringResource(R.string.aj_vibracion), stringResource(R.string.aj_vibracion_nota), a.vibracion, "aj_vibracion", acciones.onVibracion)
+            // fase 30B: la barra de 5 botones y el recorrido con globos
+            FilaInterruptor(stringResource(R.string.aj_barra_compacta), stringResource(R.string.aj_barra_compacta_nota), a.barraCompacta, "aj_barra_compacta", acciones.onBarraCompacta)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.OutlinedButton(onClick = acciones.onVerBienvenida, modifier = Modifier.heightIn(min = 48.dp).testTag("aj_ver_bienvenida")) { Text(stringResource(R.string.bv_ver)) }
+                val recorrido = es.rafael.calcnumerica.nativa.ui.recorrido.LocalRecorrido.current
+                androidx.compose.material3.OutlinedButton(onClick = recorrido::empezar, modifier = Modifier.heightIn(min = 48.dp).testTag("aj_recorrido")) { Text(stringResource(R.string.aj_recorrido)) }
             }
             HorizontalDivider()
 
@@ -381,6 +415,27 @@ private fun ModulosActivos(a: AjustesApp, onModuloActivo: (Modulo, Boolean) -> U
 private fun textoEvaluaciones(n: Long): String = when (n) {
     1_000_000L -> stringResource(R.string.aj_un_millon)
     else -> stringResource(R.string.aj_millones, (n / 1_000_000L).toString())
+}
+
+/** Fase 30A: un ajuste de sí o no, con su explicación debajo; toda la fila cambia el interruptor. */
+@Composable
+private fun FilaInterruptor(texto: String, nota: String, valor: Boolean, etiqueta: String, onCambio: (Boolean) -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(valor, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onCambio).testTag(etiqueta),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+            Text(texto, style = MaterialTheme.typography.bodyLarge)
+            Text(nota, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        androidx.compose.material3.Switch(checked = valor, onCheckedChange = null)
+    }
+}
+
+private fun es.rafael.calcnumerica.nativa.datos.CifrasResultado.nombreRes(): Int = when (this) {
+    es.rafael.calcnumerica.nativa.datos.CifrasResultado.DUDOSAS_EN_GRIS -> R.string.aj_cres_gris
+    es.rafael.calcnumerica.nativa.datos.CifrasResultado.SOLO_FIABLES -> R.string.aj_cres_fiables
+    es.rafael.calcnumerica.nativa.datos.CifrasResultado.TODAS_IGUALES -> R.string.aj_cres_todas
 }
 
 @Composable

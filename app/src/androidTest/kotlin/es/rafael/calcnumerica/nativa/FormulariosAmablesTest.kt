@@ -99,7 +99,7 @@ class FormulariosAmablesTest {
         x0.assertIsNotEnabled().assert(hasSetTextAction().not())
         val alto = x0.getBoundsInRoot().let { it.bottom - it.top }
         assertTrue("una línea de texto, no un cuadro de 56 dp ($alto)", alto < 32.dp)
-        regla.enFormulario("rz_x0_motivo").assertIsDisplayed()
+        regla.enFormulario("rz_x0_motivo").performScrollTo().assertIsDisplayed()
         regla.enFormulario("rz_a").performScrollTo().assertIsEnabled().assert(hasSetTextAction())
     }
 

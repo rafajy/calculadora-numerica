@@ -75,13 +75,13 @@ class AjustesAyudaUiTest {
 
     @Test
     fun laEscalaAgrandaLaInterfazYElTecladoSigueCabiendo() {
-        val antes = regla.onNodeWithTag("boton_calcular_arriba").fetchSemanticsNode().size
+        val antes = regla.onNodeWithTag("boton_calcular_abajo").fetchSemanticsNode().size
         menu("menu_ajustes")
         regla.onNodeWithTag("aj_escala_115").performScrollTo().performClick()
         regla.waitUntil(5_000) { sesion.ajustes.value.escala == 1.15f }
         regla.onNodeWithTag("boton_volver").performClick()
         regla.onNodeWithTag("tecla_6_0").assertIsDisplayed()
-        val despues = regla.onNodeWithTag("boton_calcular_arriba").fetchSemanticsNode().size
+        val despues = regla.onNodeWithTag("boton_calcular_abajo").fetchSemanticsNode().size
         val factor = despues.height.toFloat() / antes.height
         val vista = regla.activity.window.decorView
         val d = regla.activity.resources.displayMetrics.density
@@ -104,7 +104,7 @@ class AjustesAyudaUiTest {
         regla.onNodeWithTag("ay_ejemplo_operadores_0_resultado").performScrollTo().assertTextEquals("= 512")
         regla.onNodeWithTag("ay_ejemplo_operadores_0_probar").performClick()
         regla.onNodeWithTag("editor_texto").assertTextEquals("2^3^2")
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         regla.waitUntil(5_000) { existe("salida_simple") }
         regla.onNodeWithTag("salida_simple").assertTextContains("512", substring = true)
     }

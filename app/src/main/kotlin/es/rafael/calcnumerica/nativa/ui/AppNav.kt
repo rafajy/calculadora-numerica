@@ -173,6 +173,8 @@ import es.rafael.calcnumerica.nativa.ui.variables.VariablesFuncionesScreen
 
 object Rutas {
     const val CALCULADORA = RUTA_CALCULADORA
+    /** Fase 30A: la pantalla de Inicio. */
+    const val INICIO = "inicio"
     const val CATALOGO = "catalogo"
     const val DIAGNOSTICO = RUTA_DIAGNOSTICO
     const val VARIABLES = RUTA_VARIABLES
@@ -260,15 +262,20 @@ object Rutas {
     const val ESPECIALIZADOS = RUTA_ESPECIALIZADOS
     const val FUNCIONES = "funciones"
     const val BUSQUEDA = "busqueda"
+    /** Fase 30B: «Mis datos» (variables, funciones, proyectos y recientes). */
+    const val MIS_DATOS = "mis_datos"
 }
 
 /** La sección de la barra que corresponde a una ruta (la de la pantalla abierta). */
 private fun seccionDe(ruta: String?): SeccionApp = when (ruta) {
+    Rutas.INICIO -> SeccionApp.INICIO
     Rutas.CALCULADORA -> SeccionApp.CALCULADORA
     Rutas.VARIABLES -> SeccionApp.VARIABLES
     Rutas.FUNCIONES -> SeccionApp.FUNCIONES
     Rutas.CATALOGO -> SeccionApp.MODULOS
     Rutas.BUSQUEDA -> SeccionApp.BUSCAR
+    Rutas.MIS_DATOS -> SeccionApp.MIS_DATOS
+    Rutas.PROYECTOS -> SeccionApp.PROYECTOS
     else -> SeccionApp.OTRA
 }
 
@@ -296,11 +303,13 @@ fun AppNav(navController: NavHostController = rememberNavController()) {
     }
     val navegacion = remember(navController) {
         Navegacion(
+            inicio = { abrir(Rutas.INICIO) },
             calculadora = { abrir(Rutas.CALCULADORA) },
             variables = { abrir(Rutas.VARIABLES) },
             funciones = { abrir(Rutas.FUNCIONES) },
             modulos = { abrir(Rutas.CATALOGO) },
             buscar = { abrir(Rutas.BUSQUEDA) },
+            misDatos = { abrir(Rutas.MIS_DATOS) },
             // elegir un nivel es pedir la vista por niveles (fase 29B): el catálogo deja la vista por campo
             nivel = { n ->
                 alcance.launch {
@@ -363,6 +372,39 @@ private fun Destinos(navController: NavHostController, app: CalculadoraApp, proy
                 onAjustes = { navController.navigate(Rutas.AJUSTES) },
                 onAyuda = { navController.navigate(Rutas.AYUDA) },
                 onQueNumero = { navController.navigate("${Rutas.QUE_NUMERO}?ans=true") },
+            )
+        }
+        composable(Rutas.INICIO) {
+            // fase 30A: la pantalla de Inicio; «Prueba esto» abre su módulo con la función y el intervalo puestos (como «Abrir en…», 28G)
+            val ajustes by app.sesion.ajustes.collectAsState()
+            val delProyecto by app.sesion.proyectoActivo.collectAsState()
+            val recientes by app.sesion.modulosRecientes.collectAsState()
+            val favoritos by app.sesion.favoritos.collectAsState()
+            val definiciones by app.sesion.definiciones.collectAsState()
+            es.rafael.calcnumerica.nativa.ui.inicio.InicioScreen(
+                nivel = if (ajustes.catalogoPorCampo) es.rafael.calcnumerica.core.common.Nivel.AVANZADO else delProyecto.nivel,
+                ocultos = ajustes.ocultos, recientes = recientes, favoritos = favoritos,
+                onAbrir = abrir, onCatalogo = { abrir(Rutas.CATALOGO) }, onBuscar = { abrir(Rutas.BUSQUEDA) },
+                onPrueba = { p ->
+                    app.sesion.pedirApertura(p.destino, es.rafael.calcnumerica.nativa.sesion.Apertura.Funcion(p.funcion, p.a, p.b))
+                    abrir(p.destino.ruta)
+                },
+                datos = es.rafael.calcnumerica.nativa.ui.inicio.TusDatos(definiciones.variables.size, definiciones.funciones.size, delProyecto.nombre),
+                onMisDatos = { abrir(Rutas.MIS_DATOS) },
+            )
+        }
+        composable(Rutas.MIS_DATOS) {
+            // fase 30B: lo que se guarda, en un solo sitio (destino de «Mis datos» en la barra compacta y de «Tus datos» en Inicio)
+            val definiciones by app.sesion.definiciones.collectAsState()
+            val proyectos by app.sesion.proyectos.collectAsState()
+            val delProyecto by app.sesion.proyectoActivo.collectAsState()
+            val recientes by app.sesion.recientes.collectAsState()
+            es.rafael.calcnumerica.nativa.ui.misdatos.MisDatosScreen(
+                variables = definiciones.variables.size, funciones = definiciones.funciones.size, proyectos = proyectos.size, proyecto = delProyecto.nombre,
+                recientes = recientes.size,
+                onVariables = { abrir(Rutas.VARIABLES) }, onFunciones = { abrir(Rutas.FUNCIONES) }, onProyectos = { abrir(Rutas.PROYECTOS) },
+                onRecientes = LocalNavegacion.current.recientes,
+                onVolver = { navController.popBackStack() },
             )
         }
         composable(Rutas.CATALOGO) {

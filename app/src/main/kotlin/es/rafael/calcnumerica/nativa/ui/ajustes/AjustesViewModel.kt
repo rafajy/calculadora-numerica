@@ -71,12 +71,26 @@ class AjustesViewModel(private val sesion: SesionCalculo) : ViewModel() {
 
     fun catalogoPorCampo(porCampo: Boolean) = cambiar { it.copy(catalogoPorCampo = porCampo) }
 
+    /** Fase 30A: las ayudas para entender (cifras del resultado, minigráfica, fórmula, vibración) y volver a ver la bienvenida. */
+    fun cifrasResultado(c: es.rafael.calcnumerica.nativa.datos.CifrasResultado) = cambiar { it.copy(cifrasResultado = c) }
+    fun minigrafica(si: Boolean) = cambiar { it.copy(minigrafica = si) }
+
+    /** Fase 30B: la barra compacta (Inicio · Calculadora · Módulos · Mis datos · ⋮). */
+    fun barraCompacta(si: Boolean) = cambiar { it.copy(barraCompacta = si) }
+
+    /** Fase 30A: la vista previa de la calculadora (el valor según se escribe). */
+    fun vistaPrevia(si: Boolean) = cambiar { it.copy(vistaPrevia = si) }
+    fun formulaBonita(si: Boolean) = cambiar { it.copy(formulaBonita = si) }
+    fun vibracion(si: Boolean) = cambiar { it.copy(vibracion = si) }
+    fun verBienvenida() = cambiar { it.copy(bienvenidaVista = false) }
+
     /** Vuelve a los ajustes por omisión de tema, escala, límites y formato de los números (el teclado y el nivel de los proyectos no se tocan). */
     fun restablecer() = cambiar {
         AjustesApp(
             perfilTeclado = it.perfilTeclado, favoritas = it.favoritas, tecladoAlternativo = it.tecladoAlternativo,
             tamanoAlternativas = it.tamanoAlternativas, tecladoAppEnModulos = it.tecladoAppEnModulos,
             modulosOcultos = it.modulosOcultos, catalogoCompacto = it.catalogoCompacto, modoHistorial = it.modoHistorial,
+            bienvenidaVista = it.bienvenidaVista, // fase 30A: restablecer no vuelve a mostrar la bienvenida
         )
     }
 }

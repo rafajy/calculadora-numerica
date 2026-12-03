@@ -84,7 +84,10 @@ class Fase29EUiTest {
         regla.onNodeWithTag("rz_ej_kepler").performScrollTo().performClick()
         calcular()
         val pulsables = SemanticsMatcher("pulsable") { it.config.getOrNull(SemanticsActions.OnClick) != null }
-        val mal = regla.onAllNodes(pulsables).fetchSemanticsNodes().filter { n ->
+        // fase 30A: los términos del glosario son enlaces dentro de una frase; como los enlaces de un texto (WCAG 2.5.8, «en línea»), miden lo que la línea
+        fun enlaceEnTexto(n: androidx.compose.ui.semantics.SemanticsNode) =
+            n.parent?.config?.getOrNull(SemanticsProperties.Text)?.any { it.getLinkAnnotations(0, it.length).isNotEmpty() } == true
+        val mal = regla.onAllNodes(pulsables).fetchSemanticsNodes().filterNot { enlaceEnTexto(it) }.filter { n ->
             // el tamaño del nodo, no lo que se ve de él (uno cortado por el borde de la pantalla mide lo mismo)
             val alto = with(regla.density) { n.size.height.toDp() }
             alto < 47.5.dp && n.size.height > 0

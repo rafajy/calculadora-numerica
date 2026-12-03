@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.variables
 
+import es.rafael.calcnumerica.nativa.dominio.EstadosVacios
+import es.rafael.calcnumerica.nativa.ui.componentes.DibujoVacio
+import es.rafael.calcnumerica.nativa.ui.componentes.EstadoVacio
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -188,7 +191,13 @@ fun VariablesFuncionesContenido(
                         OutlinedButton(onClick = onImportarCsv, modifier = Modifier.weight(1f).testTag("boton_importar_csv")) { Text(stringResource(R.string.csv_importar), maxLines = 1) }
                     }
                     errorArchivo?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("error_archivo")) }
-                    if (definiciones.variables.isEmpty()) Text(stringResource(R.string.vf_sin_variables), modifier = Modifier.testTag("sin_variables"))
+                    // fase 30B: vacía, con su dibujo y un ejemplo que se crea con un toque
+                    if (definiciones.variables.isEmpty()) {
+                        EstadoVacio(
+                            DibujoVacio.VARIABLES, stringResource(R.string.vacio_variables_titulo), stringResource(R.string.vacio_variables_texto), "sin_variables",
+                            boton = stringResource(R.string.vacio_variables_boton), onBoton = { onDefinir(EstadosVacios.VARIABLE_EJEMPLO) {} },
+                        )
+                    }
                     for (v in definiciones.variables) {
                         TarjetaVariable(
                             v,
@@ -201,7 +210,12 @@ fun VariablesFuncionesContenido(
                     }
                 } else {
                     Button(onClick = { dialogo = Dialogo.Funcion(null) }, modifier = Modifier.fillMaxWidth().testTag("boton_nueva_funcion")) { Text(stringResource(R.string.vf_nueva_funcion)) }
-                    if (definiciones.funciones.isEmpty()) Text(stringResource(R.string.vf_sin_funciones), modifier = Modifier.testTag("sin_funciones"))
+                    if (definiciones.funciones.isEmpty()) {
+                        EstadoVacio(
+                            DibujoVacio.FUNCIONES, stringResource(R.string.vacio_funciones_titulo), stringResource(R.string.vacio_funciones_texto), "sin_funciones",
+                            boton = stringResource(R.string.vacio_funciones_boton), onBoton = { onDefinir(EstadosVacios.FUNCION_EJEMPLO) {} },
+                        )
+                    }
                     // fase 20C: buscador en la lista de funciones
                     if (definiciones.funciones.isNotEmpty()) {
                         CampoTexto(etiqueta = stringResource(R.string.vf_buscar_funcion), valor = consultaFunciones, etiquetaTest = "funciones_buscar", modifier = Modifier.fillMaxWidth()) { consultaFunciones = it }

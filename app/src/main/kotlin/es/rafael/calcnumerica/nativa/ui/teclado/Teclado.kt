@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.teclado
 
+import androidx.compose.ui.platform.LocalView
+import android.view.HapticFeedbackConstants
 import es.rafael.calcnumerica.nativa.R
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -31,7 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Surface
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +58,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 
 /**
- * Teclado propio: las 10 pestañas de familia y «Todas f(x)» (el buscador de funciones), en dos filas de 6, y 7 filas × 6 columnas. Con [alturaFila] = `null` las filas se reparten
+ * Teclado propio: las 10 pestañas de familia y «Todas f(x)» (el buscador de funciones), en dos filas de 6 (todas a la vista: pedido al probar la 30A), y 7 filas × 6 columnas. Con [alturaFila] = `null` las filas se reparten
  * el alto disponible (disposición horizontal); si no, cada fila mide [alturaFila].
  *
  * Una pulsación larga sobre una tecla de función la marca (o desmarca) como favorita.
@@ -212,6 +213,9 @@ private fun TeclaVista(
         else -> stringResource(R.string.tecla_con_alternativa, propia, alternativa.descripcion?.let { stringResource(it) } ?: alternativa.etiqueta)
     }
     val haptico = LocalHapticFeedback.current
+    // fase 30A (decisión 13): una vibración suave en cada tecla, si está activada en Ajustes (sin permiso de vibración: es la del sistema)
+    val vista = LocalView.current
+    val vibrar = es.rafael.calcnumerica.nativa.ui.LocalAjustesApp.current.vibracion
     // ⌫ borra al tocarla y repite mientras se mantenga; las demás teclas dan UNA pulsación aunque se mantengan (al soltar)
     val pulsacion = if (efectiva.accion == AccionTecla.Borrar && tecla.activa) {
         Modifier.repetirMientrasSePulse { onTecla(AccionTecla.Borrar) }
@@ -219,7 +223,10 @@ private fun TeclaVista(
         Modifier.combinedClickable(
             enabled = tecla.activa,
             role = Role.Button,
-            onClick = { onTecla(efectiva.accion) },
+            onClick = {
+                if (vibrar) vista.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                onTecla(efectiva.accion)
+            },
             onLongClick = efectiva.funcion?.let { nombre ->
                 {
                     haptico.performHapticFeedback(HapticFeedbackType.LongPress)

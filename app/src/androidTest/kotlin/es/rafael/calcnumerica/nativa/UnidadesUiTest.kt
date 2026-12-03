@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa
 
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
@@ -72,7 +73,7 @@ class UnidadesUiTest {
     }
 
     private fun calcular() {
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         regla.waitUntil(10_000) { regla.onAllNodesWithTag("salida_simple").fetchSemanticsNodes().isNotEmpty() || regla.onAllNodesWithTag("texto_error_expr").fetchSemanticsNodes().isNotEmpty() }
     }
 
@@ -95,7 +96,7 @@ class UnidadesUiTest {
         regla.onNodeWithTag("salida_simple").assertTextContains("299792458 m/s", substring = true)
         // sumar metros y segundos es un error que lo dice
         for (t in listOf("3", "{", "m", "}", "+", "2", "{", "s", "}")) pulsar(t)
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         regla.waitUntil(10_000) { regla.onAllNodesWithTag("texto_error_expr").fetchSemanticsNodes().isNotEmpty() }
         regla.onNodeWithTag("texto_error_expr").assertTextContains("dimensiones", substring = true)
         // el perfil elegido se ve en el menú y se puede volver al general

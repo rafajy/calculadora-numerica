@@ -13,6 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -130,7 +133,7 @@ class CalculadoraUiTest {
     @Test
     fun enModoSimpleLaExpresionDesapareceYQuedaElResultado() {
         teclear("2+3")
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         esperarSalidaSimple("5")
         regla.onNodeWithTag("editor_ayuda").assertIsDisplayed() // el editor quedó vacío, listo para otra
         pulsar("C")
@@ -145,14 +148,14 @@ class CalculadoraUiTest {
     @Test
     fun laTeclaEEscribeLaConstanteLosResultadosYLaNotacionCientifica() {
         pulsar("e")
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         esperarSalidaSimple("2,718281828")
         teclear("1")
         pulsar("e")
         pulsar("−")
         teclear("1")
         textoDelEditor().assertTextEquals("1e−1")
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         esperarSalidaSimple("0,1")
     }
 
@@ -161,7 +164,7 @@ class CalculadoraUiTest {
         teclear("2+")
         pulsar("×")
         assertEquals(0, regla.onAllNodesWithTag("tarjeta_error_expresion").fetchSemanticsNodes().size)
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         regla.waitUntil(30_000) { regla.onAllNodesWithTag("tarjeta_error_expresion").fetchSemanticsNodes().isNotEmpty() }
         regla.onNodeWithTag("texto_error_expr").assertTextContains("carácter 3", substring = true)
     }
@@ -169,12 +172,12 @@ class CalculadoraUiTest {
     @Test
     fun ansFuncionaEnModoSimpleYLosEnModoHistorial() {
         teclear("2+3")
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         esperarSalidaSimple("5")
         pulsar("Ans")
         pulsar("×")
         teclear("2")
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         esperarSalidaSimple("10")
         // al pasar al historial, el último resultado simple es el siguiente e libre (e1), sin expresión
         regla.onNodeWithTag("boton_modo").performClick()
@@ -183,9 +186,9 @@ class CalculadoraUiTest {
         pulsar("+")
         pulsar("e")
         teclear("1")
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         regla.waitUntil(30_000) { regla.onAllNodesWithTag("historial_e2", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-        regla.onNodeWithTag("historial_expresion_2", useUnmergedTree = true).assertTextContains("3+e1")
+        regla.onNodeWithTag("historial_expresion_2", useUnmergedTree = true).assert(hasText("3+e1", substring = true) or hasContentDescription("3+e1", substring = true)) // fase 30A: en notación matemática, con lo escrito como descripción
         regla.onNodeWithTag("historial_e2", useUnmergedTree = true).assertTextContains("e2 = 13")
         // tocar un resultado inserta su eN en el editor
         regla.onNodeWithTag("historial_e1", useUnmergedTree = true).performClick()
@@ -202,9 +205,9 @@ class CalculadoraUiTest {
         teclear("4")
         pulsar("×")
         teclear("5")
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         regla.waitUntil(30_000) { regla.onAllNodesWithTag("historial_e1", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-        regla.onNodeWithTag("historial_expresion_1", useUnmergedTree = true).assertTextContains("4×5")
+        regla.onNodeWithTag("historial_expresion_1", useUnmergedTree = true).assert(hasText("4×5", substring = true) or hasContentDescription("4×5", substring = true)) // fase 30A: en notación matemática, con lo escrito como descripción
         regla.onNodeWithTag("historial_e1", useUnmergedTree = true).assertTextContains("e1 = 20")
         regla.onNodeWithTag("editor_ayuda").assertIsDisplayed()
     }
@@ -212,7 +215,7 @@ class CalculadoraUiTest {
     @Test
     fun noHayLineaDeResultadosEYLasFamiliasSeVenTodasAlaVez() {
         teclear("2+3")
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         esperarSalidaSimple("5")
         assertEquals("no hay línea de salidas e", 0, regla.onAllNodesWithTag("sesion").fetchSemanticsNodes().size)
         for (f in PerfilTeclado.GENERAL.orden) regla.onNodeWithTag("familia_${f.clave}").assertIsDisplayed()
@@ -280,7 +283,7 @@ class CalculadoraUiTest {
     fun unValorConIncertidumbreMuestraLaContribucionDeCadaEntradaYSuMonteCarlo() {
         // fase 19G: P = V²/R con V = 5 ± 0,01 y R = 10 ± 0,05
         escribirConElSistema("V = 5±0.01; R = 10±0.05; V^2/R")
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         esperarSalidaSimple("2,500 ± 0,016")
         regla.onNodeWithTag("contribucion_0", useUnmergedTree = true).assertTextContains("R: ", substring = true).assertTextContains("61 %", substring = true)
         regla.onNodeWithTag("contribucion_1", useUnmergedTree = true).assertTextContains("V: ", substring = true).assertTextContains("39 %", substring = true)
@@ -290,7 +293,7 @@ class CalculadoraUiTest {
         regla.onNodeWithTag("mc_coincide", useUnmergedTree = true).assertExists()
         // 1/z con z = 0,1 ± 0,05: la aproximación lineal no vale
         escribirConElSistema("z = 0.1±0.05; 1/z")
-        regla.onNodeWithTag("boton_calcular_arriba").performClick()
+        regla.onNodeWithTag("boton_calcular_abajo").performClick()
         esperarSalidaSimple("10,0 ± 5,0")
         assertEquals("con una sola entrada no hay contribuciones", 0, regla.onAllNodesWithTag("contribucion_0", useUnmergedTree = true).fetchSemanticsNodes().size)
         regla.onNodeWithTag("boton_monte_carlo").performScrollTo().performClick()

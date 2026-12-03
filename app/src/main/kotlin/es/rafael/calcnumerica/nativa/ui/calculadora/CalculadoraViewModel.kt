@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
@@ -101,6 +103,8 @@ data class EstadoCalculadora(
     val recientes: List<Reciente> = emptyList(),
     /** Cuántos cálculos han terminado (con éxito o con error): para saber cuándo hay una salida nueva. */
     val calculos: Int = 0,
+    /** Fase 30A: el valor de lo que se está escribiendo, en vivo («= 2,828427…»); `null` si no hay vista previa (ver `VistaPreviaExpresion`). */
+    val vistaPrevia: Double? = null,
 )
 
 /**
@@ -172,8 +176,31 @@ class CalculadoraViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
     /** El resultado simple que todavía no se ha convertido en `eN` (se convierte al pasar al historial). */
     private var pendienteSimple = false
 
+    /** Fase 30A: la vista previa en curso (se cancela al escribir otra tecla). */
+    private var previa: Job? = null
+
+    /**
+     * Fase 30A (decisión 1): recalcula la vista previa de [texto] 200 ms después de la última tecla: se compila aquí (con el contexto de la sesión)
+     * y se evalúa en segundo plano con 300 ms como mucho; sin efectos en la sesión y sin errores (si no hay valor, no se ve nada). Solo con el
+     * ajuste «Resultado mientras escribes» activado (por omisión, apagado: pedido al probar la 30A).
+     */
+    private fun programarVistaPrevia(texto: String) {
+        previa?.cancel()
+        if (texto.isBlank() || !sesion.ajustes.value.vistaPrevia) {
+            _estado.update { it.copy(vistaPrevia = null) }
+            return
+        }
+        previa = viewModelScope.launch {
+            delay(200)
+            val preparada = es.rafael.calcnumerica.core.expr.VistaPreviaExpresion.preparar(texto, interprete.contexto)
+            val valor = preparada?.let { f -> withTimeoutOrNull(300) { withContext(Dispatchers.Default) { f() } } }
+            _estado.update { if (it.editor.texto == texto) it.copy(vistaPrevia = valor) else it }
+        }
+    }
+
     private fun cambiar(nuevo: TextoEditable) {
         val actual = _estado.value.editor
+        if (nuevo.texto != actual.texto) programarVistaPrevia(nuevo.texto)
         if (nuevo.texto != actual.texto) historial.registrar(actual)
         _estado.update {
             it.copy(
