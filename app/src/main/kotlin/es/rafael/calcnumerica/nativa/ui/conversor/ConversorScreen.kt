@@ -86,6 +86,7 @@ fun ConversorContenido(
             Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            es.rafael.calcnumerica.nativa.ui.componentes.TareaDeModulo(es.rafael.calcnumerica.nativa.dominio.Modulo.CONVERSOR)
             SelectorMagnitud(e.magnitud, onMagnitud)
             val error = estado.salida as? SalidaConversor.ErrorEntrada
             CampoTexto(

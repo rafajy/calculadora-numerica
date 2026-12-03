@@ -157,6 +157,7 @@ private fun ListaFichas(estado: EstadoDocente, onBuscar: (String) -> Unit, onAbr
     val grupos = remember(estado.fichas, estado.busqueda) { fichasFiltradas(estado.fichas, estado.busqueda) { t(it.nombreRes()) } }
     val buscando = estado.busqueda.isNotBlank()
     Column(modifier.padding(horizontal = 12.dp)) {
+        es.rafael.calcnumerica.nativa.ui.componentes.TareaDeModulo(es.rafael.calcnumerica.nativa.dominio.Modulo.MODO_DOCENTE)
         CampoTexto(etiqueta = stringResource(R.string.doc_buscar), valor = estado.busqueda, etiquetaTest = "doc_buscar", ayuda = stringResource(R.string.doc_ayuda)) { onBuscar(it) }
         if (grupos.isEmpty()) Text(stringResource(R.string.doc_sin_resultados), Modifier.padding(top = 12.dp).testTag("doc_sin_resultados"))
         LazyColumn(Modifier.fillMaxSize().testTag("doc_lista")) {

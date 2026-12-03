@@ -198,7 +198,7 @@ class IntegralesUiTest {
         regla.enFormulario("ig_omega").performScrollTo().assertIsEnabled()
         regla.enFormulario("ig_tipo_seno").performScrollTo().assertIsEnabled()
         regla.enFormulario("ig_singular").performScrollTo().assertIsNotEnabled()
-        regla.enFormulario("ig_singular_motivo").assertIsDisplayed()
+        regla.enFormulario("ig_singular_motivo").performScrollTo().assertIsDisplayed()
         regla.enFormulario("ig_puntos_salida").performScrollTo().assertIsNotEnabled()
         elegir(MetodoId.INTEG_VALOR_PRINCIPAL)
         regla.enFormulario("ig_singular").performScrollTo().assertIsEnabled()

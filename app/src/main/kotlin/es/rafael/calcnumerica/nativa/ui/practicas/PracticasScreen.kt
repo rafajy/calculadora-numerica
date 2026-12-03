@@ -104,6 +104,7 @@ fun PracticasContenido(estado: EstadoPracticas, acciones: AccionesPracticas, onV
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            es.rafael.calcnumerica.nativa.ui.componentes.TareaDeModulo(es.rafael.calcnumerica.nativa.dominio.Modulo.PRACTICAS)
             Text(stringResource(R.string.pr_ayuda), style = MaterialTheme.typography.bodySmall)
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CampoTexto(

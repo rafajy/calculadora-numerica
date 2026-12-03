@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.dominio.NivelPrecision
 import es.rafael.calcnumerica.nativa.ui.teclado.CampoConTecladoApp
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
  * Un campo de texto de un formulario de módulo: se DESHABILITA, con el [motivoNo] debajo, si el método no lo usa (SPEC §6), y señala el
  * [mensajeError] si es el culpable del error de entrada ([etiquetaError] es su etiqueta de prueba). Sin sugerencias ni mayúsculas automáticas.
  * Deshabilitado no se dibuja como un campo vacío sino como una línea compacta con su nombre y el motivo (fase 16D): el formulario se lee mejor.
+ * Un campo de tolerancia dice debajo su sentido llano con su valor («Precisión alta: tolerancia 1e-12», fase 30C).
  */
 @Composable
 fun CampoTexto(
@@ -78,6 +80,13 @@ fun CampoTexto(
             }
             !habilitado && motivoNo != null -> Text(motivoNo.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("${etiquetaTest}_motivo"))
             ayuda != null -> Text(ayuda.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // fase 30C: un campo de tolerancia dice su sentido delante de su valor: «Precisión alta: tolerancia 1e-12»
+            NivelPrecision.esTolerancia(etiqueta) -> NivelPrecision.deTexto(valor)?.let { n ->
+                Text(
+                    stringResource(R.string.prec_formato, stringResource(n.texto), valor.trim()), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("${etiquetaTest}_precision"),
+                )
+            }
         }
     }
 }

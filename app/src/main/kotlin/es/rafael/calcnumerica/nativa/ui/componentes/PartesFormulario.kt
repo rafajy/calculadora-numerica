@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.dominio.NivelPrecision
 import es.rafael.calcnumerica.nativa.ui.conIndices
 
 /** Las tres partes de un formulario de módulo (fase 16D), siempre en este orden: qué se resuelve, con qué método y los ajustes finos. */
@@ -70,7 +71,9 @@ fun OpcionesPlegables(resumen: String, modifier: Modifier = Modifier, abrir: Boo
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.form_opciones), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 if (!abiertas && resumen.isNotBlank()) {
-                    Text(resumen.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("opciones_resumen"))
+                    // fase 30C: cada tolerancia con su sentido delante («Precisión alta: tolerancia relativa 1e-10»)
+                    val niveles = NivelPrecision.entries.associateWith { stringResource(it.texto) }
+                    Text(NivelPrecision.anotar(resumen) { niveles.getValue(it) }.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("opciones_resumen"))
                 }
             }
             Text(stringResource(if (abiertas) R.string.ay_cerrar else R.string.ay_abrir), style = MaterialTheme.typography.titleMedium)

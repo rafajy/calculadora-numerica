@@ -37,6 +37,7 @@ fun EspecializadosScreen(onVolver: () -> Unit, onAbrir: (String) -> Unit, modifi
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+            es.rafael.calcnumerica.nativa.ui.componentes.TareaDeModulo(es.rafael.calcnumerica.nativa.dominio.Modulo.ESPECIALIZADOS)
             Text(stringResource(R.string.es_explicacion), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))
             for (m in Niveles.ESPECIALIZADOS) {
                 val modulo = Niveles.moduloDe(m)

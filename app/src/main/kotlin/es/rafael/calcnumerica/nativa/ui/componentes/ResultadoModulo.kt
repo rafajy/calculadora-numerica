@@ -51,6 +51,9 @@ import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.csv.CsvEscritor
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.dominio.Comprobado
+import es.rafael.calcnumerica.nativa.dominio.Tolerancias
+import es.rafael.calcnumerica.nativa.dominio.toleranciaCompacta
 import es.rafael.calcnumerica.nativa.informes.ConstructorInforme
 import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import es.rafael.calcnumerica.nativa.informes.TextosInforme
@@ -190,8 +193,9 @@ fun ResultadoModulo(
                         salidas.getOrNull(principal)?.let { s ->
                             CifraPrincipal(s.nombre.takeIf { salidas.size > 1 }, if (resumirMatrices && s.valor is Valor.Matriz) stringResource(R.string.res_matriz_resumen, (s.valor as Valor.Matriz).filas, (s.valor as Valor.Matriz).columnas) else textoDe(s.valor), s.valor, sufijo, resultado.errorEstimado?.absoluto)
                         }
-                        // la frase que lo explica, en su recuadro de color (se distingue de las fichas de datos)
-                        interpretacion?.let {
+                        // la frase que lo explica, en su recuadro de color (se distingue de las fichas de datos); fase 30C: si el módulo no da la suya,
+                        // la de precisión (error estimado, tolerancia y cifras fiables), para que se diga en todos con su valor
+                        (interpretacion ?: fraseDePrecision(resultado, salidas.getOrNull(principal)?.valor))?.let {
                             Surface(color = colores.primaryContainer, contentColor = colores.onPrimaryContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
                                 TextoConGlosario(it, MaterialTheme.typography.bodyLarge, Modifier.padding(horizontal = 12.dp, vertical = 10.dp).testTag(etiquetaInterpretacion ?: "interpretacion$sufijo"))
                             }
@@ -336,7 +340,8 @@ private fun BandaVeredicto(resultado: Resultado<ConSalidas>, duracionMs: Long?, 
     val exito = resultado as? Resultado.Exito
     val resumen = buildList {
         exito?.metodo?.let { add(stringResource(it.nombreRes())) }
-        exito?.comprobacion?.let { add(stringResource(if (it.superada) R.string.res_veredicto_comprobado else R.string.res_veredicto_no_comprobado, it.metodo.delMotor())) }
+        // fase 30C: cómo se comprobó, sin jerga, con el nombre técnico entre paréntesis
+        exito?.comprobacion?.let { val forma = Comprobado.de(it.metodo); add(stringResource(if (it.superada) forma.si else forma.no, it.metodo.delMotor())) }
         exito?.errorEstimado?.absoluto?.let { add(stringResource(R.string.res_veredicto_error, it.aTextoCorto())) }
         if (resultado.avisos.isNotEmpty()) add(stringResource(R.string.res_veredicto_avisos, resultado.avisos.size))
         add(stringResource(R.string.res_veredicto_iteraciones, resultado.iteraciones))
@@ -452,4 +457,32 @@ private fun EstadoResultado.textoVeredicto(): Int = when (this) {
     EstadoResultado.CON_AVISOS -> R.string.res_veredicto_con_avisos
     EstadoResultado.SIN_CONFIRMAR -> R.string.res_veredicto_dudoso
     EstadoResultado.FALLO -> R.string.res_veredicto_fallo
+}
+
+/**
+ * Fase 30C: la frase de precisión de un resultado cuyo módulo no da su propia interpretación: «Precisión: ± 1,2e-10 (error estimado), con
+ * tolerancia 1e-12. Es fiable: unas 10 cifras correctas según el error estimado.» Toma el error estimado del resultado, la tolerancia de su
+ * criterio de parada ([Tolerancias]) y, si la cifra [principal] es un número, cuántas de sus cifras son fiables ([CifrasFiables]). `null` si no
+ * hay ni error estimado ni tolerancia (métodos directos o exactos): entonces no hay nada que añadir.
+ */
+@Composable
+private fun fraseDePrecision(resultado: Resultado.Exito<ConSalidas>, principal: Valor?): String? {
+    val error = resultado.errorEstimado?.absoluto?.takeIf { it.isFinite() }
+    fun Double.texto() = toleranciaCompacta(aTextoCorto())
+    val tol = Tolerancias.de(resultado.criterioParada)?.let { t ->
+        when {
+            t.absoluta != null && t.relativa != null && t.absoluta == t.relativa -> t.absoluta.texto()
+            t.absoluta != null && t.relativa != null -> stringResource(R.string.rz_interp_tol_ambas, t.absoluta.texto(), t.relativa.texto())
+            t.absoluta != null -> stringResource(R.string.res_interp_tol_abs, t.absoluta.texto())
+            else -> stringResource(R.string.res_interp_tol_rel, t.relativa!!.texto())
+        }
+    }
+    val precision = when {
+        error != null && tol != null -> stringResource(R.string.rz_interp_precision, error.aTextoCorto(), tol)
+        error != null -> stringResource(R.string.rz_interp_precision_sin_tol, error.aTextoCorto())
+        tol != null -> stringResource(R.string.rz_interp_tolerancia, tol)
+        else -> return null
+    }
+    val cifras = (principal as? Valor.Escalar)?.let { CifrasFiables.cuantas(it.valor, error) }
+    return listOfNotNull(precision, cifras?.let { stringResource(R.string.rz_interp_cifras, it.toString()) }).joinToString(" ")
 }

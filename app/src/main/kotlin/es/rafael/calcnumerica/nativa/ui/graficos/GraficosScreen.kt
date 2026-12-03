@@ -334,6 +334,7 @@ private fun Controles(
         )
     }
     Column(modifier.testTag("grafico_controles"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        es.rafael.calcnumerica.nativa.ui.componentes.TareaDeModulo(es.rafael.calcnumerica.nativa.dominio.Modulo.GRAFICOS)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             // nivel Simple: solo cartesianas (las demás son «Gráficos avanzados», Intermedio)
             for (m in ModoGrafico.entries.filter { it == ModoGrafico.CARTESIANAS || conNivel(Nivel.INTERMEDIO) }) {

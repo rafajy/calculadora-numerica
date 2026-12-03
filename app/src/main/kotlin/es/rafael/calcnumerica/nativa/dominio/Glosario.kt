@@ -23,6 +23,20 @@ object Glosario {
         RAIZ("glo_raiz", R.string.glo_raiz_titulo, R.string.glo_raiz_def, "raíz", "raíces"),
         MULTIPLICIDAD("glo_multiplicidad", R.string.glo_multiplicidad_titulo, R.string.glo_multiplicidad_def, "multiplicidad", "raíz triple", "raíz doble"),
         POLO("glo_polo", R.string.glo_polo_titulo, R.string.glo_polo_def, "polo", "polos"),
+        // fase 30C: los términos de los métodos (la línea de métodos de cada módulo y sus resultados)
+        JACOBIANO("glo_jacobiano", R.string.glo_jacobiano_titulo, R.string.glo_jacobiano_def, "jacobiano", "jacobiana", "matriz jacobiana"),
+        HESSIANA("glo_hessiana", R.string.glo_hessiana_titulo, R.string.glo_hessiana_def, "hessiana", "hessiano"),
+        AUTOVALOR("glo_autovalor", R.string.glo_autovalor_titulo, R.string.glo_autovalor_def, "autovalor", "autovalores", "valor propio", "valores propios"),
+        CONDICIONAMIENTO("glo_condicionamiento", R.string.glo_condicionamiento_titulo, R.string.glo_condicionamiento_def, "condicionamiento", "número de condición", "mal condicionada", "mal condicionado"),
+        RIGIDEZ("glo_rigidez", R.string.glo_rigidez_titulo, R.string.glo_rigidez_def, "rigidez", "rígida", "rígidas"),
+        INTERPOLACION("glo_interpolacion", R.string.glo_interpolacion_titulo, R.string.glo_interpolacion_def, "interpolación", "interpolar", "interpola"),
+        SPLINE("glo_spline", R.string.glo_spline_titulo, R.string.glo_spline_def, "spline", "splines"),
+        MINIMOS_CUADRADOS("glo_minimos_cuadrados", R.string.glo_minimos_cuadrados_titulo, R.string.glo_minimos_cuadrados_def, "mínimos cuadrados"),
+        DIFERENCIAS_FINITAS("glo_diferencias_finitas", R.string.glo_diferencias_finitas_titulo, R.string.glo_diferencias_finitas_def, "diferencias finitas"),
+        CUADRATURA("glo_cuadratura", R.string.glo_cuadratura_titulo, R.string.glo_cuadratura_def, "cuadratura", "cuadraturas"),
+        RICHARDSON("glo_richardson", R.string.glo_richardson_titulo, R.string.glo_richardson_def, "extrapolación de Richardson", "Richardson"),
+        MALLA("glo_malla", R.string.glo_malla_titulo, R.string.glo_malla_def, "malla", "mallas"),
+        ESTABILIDAD("glo_estabilidad", R.string.glo_estabilidad_titulo, R.string.glo_estabilidad_def, "estabilidad", "inestable", "inestables"),
     }
 
     /** Un término encontrado en un texto: de [inicio] a [fin] (sin incluir). */

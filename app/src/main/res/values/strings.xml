@@ -664,7 +664,6 @@
     <!-- Fase 30A: ejemplos arriba con el formulario vacío, y la tarea de cada módulo -->
     <string name="pm_empieza_ejemplo_n">Empieza con un ejemplo (%1$d)</string>
     <string name="rz_minigrafica">Vista previa de f(x); en naranja, el intervalo [a, b] o el punto inicial</string>
-    <string name="rz_tarea">Encuentra los valores de x en los que una función vale cero · bisección, Newton, secante, Brent, punto fijo y más</string>
     <!-- Fase 30A: los datos que el método elegido no usa, plegados -->
     <plurals name="otros_datos">
         <item quantity="one">Otro dato, de otros métodos (%d)</item>
@@ -5253,9 +5252,7 @@
     <string name="res_indice_graficas">Gráficas</string>
     <string name="res_indice_detalles">Tablas y detalles</string>
     <string name="res_indice_calidad">¿Cuánto me fío?</string>
-    <string name="res_veredicto_comprobado">comprobado con %1$s</string>
-    <string name="res_veredicto_no_comprobado">no confirmado con %1$s</string>
-    <string name="res_veredicto_error">error ≈ %1$s</string>
+    <string name="res_veredicto_error">error estimado ± %1$s</string>
     <string name="res_veredicto_avisos">avisos: %1$d</string>
     <string name="res_veredicto_iteraciones">iteraciones: %1$d</string>
     <string name="res_calidad_abrir">Detalles ▾</string>
@@ -6523,4 +6520,135 @@
     <string name="mc_qm_caminata_3d">en 3D también ⟨r²⟩ = n; los puntos finales forman una nube gaussiana</string>
     <string name="mc_qm_percolacion">cerca de p_c aparece un racimo que atraviesa (rojo); 100 réplicas dan el umbral 0,5927</string>
     <string name="mc_qm_subcritica">con p = 0,45 solo hay racimos pequeños y ninguno atraviesa</string>
+    <!-- Fase 30C: la tarea de cada módulo, en palabras llanas (los métodos siguen en mod_*_desc) -->
+    <string name="tarea_calculadora">Haz cuentas, desde una suma hasta matrices y números complejos</string>
+    <string name="tarea_variables_funciones">Guarda números y fórmulas con nombre para usarlos en toda la app</string>
+    <string name="tarea_raices">Encuentra los valores de x en los que una función vale cero</string>
+    <string name="tarea_derivadas">Calcula la pendiente de una función o de unos datos</string>
+    <string name="tarea_integrales">Calcula el área bajo una curva</string>
+    <string name="tarea_graficos">Dibuja funciones y mira su forma</string>
+    <string name="tarea_matrices">Opera con matrices: multiplica, invierte y descompón</string>
+    <string name="tarea_sistemas">Resuelve varias ecuaciones a la vez</string>
+    <string name="tarea_interpolacion">Traza una curva que pasa por tus puntos o se ajusta a ellos</string>
+    <string name="tarea_polinomios">Encuentra las raíces de un polinomio y opera con polinomios</string>
+    <string name="tarea_estadistica">Resume datos, calcula probabilidades y contrasta hipótesis</string>
+    <string name="tarea_tabla_valores">Haz una tabla con los valores de una o varias funciones</string>
+    <string name="tarea_explorador">Encuentra los puntos notables de una curva sobre su gráfica</string>
+    <string name="tarea_conversor">Pasa una medida de una unidad a otra</string>
+    <string name="tarea_enteros">Descompón en primos, calcula el mcd y cambia de base</string>
+    <string name="tarea_coma_flotante">Mira cómo guarda el móvil los decimales y dónde se equivoca</string>
+    <string name="tarea_finanzas">Calcula préstamos, intereses e inversiones</string>
+    <string name="tarea_aplicaciones_integral">Calcula áreas, volúmenes, longitudes y centros de gravedad</string>
+    <string name="tarea_algebra_exacta">Resuelve sistemas y matrices con fracciones exactas, paso a paso</string>
+    <string name="tarea_estequiometria">Ajusta reacciones químicas y calcula cantidades</string>
+    <string name="tarea_simplificacion">Simplifica, desarrolla o factoriza una expresión</string>
+    <string name="tarea_optimizacion">Encuentra el mínimo o el máximo de una función</string>
+    <string name="tarea_edo">Predice cómo cambia algo con el tiempo a partir de su ritmo de cambio</string>
+    <string name="tarea_contorno">Resuelve una ecuación diferencial sabiendo lo que vale en los extremos</string>
+    <string name="tarea_integrales_multiples">Calcula volúmenes y masas con integrales dobles y triples</string>
+    <string name="tarea_series">Suma infinitos términos y calcula límites</string>
+    <string name="tarea_iteraciones">Repite una fórmula una y otra vez y mira adónde lleva</string>
+    <string name="tarea_aproximacion">Cambia una función por un polinomio o una fracción más sencilla</string>
+    <string name="tarea_fourier">Descompón una señal en sus frecuencias y fíltrala</string>
+    <string name="tarea_osciladores">Estudia cómo vibran masas unidas por muelles</string>
+    <string name="tarea_orbital">Simula planetas y estrellas que se atraen por la gravedad</string>
+    <string name="tarea_circuitos">Calcula corrientes y tensiones en circuitos eléctricos</string>
+    <string name="tarea_calor_fisico">Calcula cómo se reparte el calor en una barra</string>
+    <string name="tarea_mecanica">Estudia péndulos y lanzamientos de proyectiles</string>
+    <string name="tarea_electrostatica">Dibuja los campos eléctricos y magnéticos de cargas y corrientes</string>
+    <string name="tarea_schrodinger_tiempo">Mira cómo se mueve una partícula cuántica con el tiempo</string>
+    <string name="tarea_tuberias">Calcula la pérdida de presión del agua en tuberías</string>
+    <string name="tarea_crecimiento">Modela cómo crece una población y ajústalo a tus datos</string>
+    <string name="tarea_ecologia">Simula especies que compiten o se comen entre sí</string>
+    <string name="tarea_epidemias">Simula cómo se propaga una enfermedad</string>
+    <string name="tarea_genetica">Sigue cómo cambian los genes de una población con las generaciones</string>
+    <string name="tarea_neuronas">Simula los impulsos eléctricos de una neurona</string>
+    <string name="tarea_enzimas">Ajusta la velocidad de una enzima o la respuesta a una dosis</string>
+    <string name="tarea_acido_base">Calcula el pH y las curvas de valoración</string>
+    <string name="tarea_farmacocinetica">Calcula cómo sube y baja un fármaco en la sangre</string>
+    <string name="tarea_cinetica_quimica">Simula cómo avanzan las reacciones químicas</string>
+    <string name="tarea_optica">Sigue la luz por lentes y espejos, y mira cómo se difracta</string>
+    <string name="tarea_termodinamica">Calcula estados de gases y el rendimiento de motores térmicos</string>
+    <string name="tarea_reaccion_difusion">Mira cómo se forman frentes y manchas cuando algo reacciona y se extiende</string>
+    <string name="tarea_fisica_estadistica">Simula imanes, paseos al azar y percolación</string>
+    <string name="tarea_edp">Simula el calor, las ondas y los potenciales en el espacio y el tiempo</string>
+    <string name="tarea_laplace">Pasa una función al dominio de Laplace y vuelve de él</string>
+    <string name="tarea_sturm_liouville">Encuentra las frecuencias propias de una cuerda o una barra</string>
+    <string name="tarea_schrodinger">Calcula los niveles de energía de una partícula cuántica</string>
+    <string name="tarea_elementos_finitos">Resuelve problemas de calor o difusión sobre una forma dividida en triángulos</string>
+    <string name="tarea_tejido">Simula células que crecen y se mueven en una rejilla</string>
+    <string name="tarea_retardos">Resuelve ecuaciones que dependen del pasado o del azar</string>
+    <string name="tarea_caos">Explora el caos y dibuja fractales</string>
+    <string name="tarea_compleja">Estudia funciones de números complejos: ceros, polos e integrales</string>
+    <string name="tarea_que_numero">Averigua qué número exacto se esconde tras un decimal</string>
+    <string name="tarea_grafos">Encuentra caminos y flujos en redes, y estudia cadenas de Markov</string>
+    <string name="tarea_algebra_poli">Factoriza polinomios y descompón fracciones de forma exacta</string>
+    <string name="tarea_primitivas">Calcula integrales indefinidas con su fórmula exacta</string>
+    <string name="tarea_edo_exacta">Resuelve ecuaciones diferenciales lineales con su fórmula exacta</string>
+    <string name="tarea_ec_integral">Resuelve ecuaciones en las que la incógnita está dentro de una integral</string>
+    <string name="tarea_multivariante">Encuentra patrones y grupos en datos de varias columnas</string>
+    <string name="tarea_combinatoria">Reparte tareas, envíos o recursos de la mejor forma</string>
+    <string name="tarea_programas">Escribe tus propias funciones de varias líneas</string>
+    <string name="tarea_vectorial">Calcula gradientes, flujos y circulaciones de campos</string>
+    <string name="tarea_graficos_avanzados">Dibuja curvas paramétricas, polares e implícitas</string>
+    <string name="tarea_proyectos">Guarda tu trabajo en proyectos separados</string>
+    <string name="tarea_cuaderno">Escribe cálculos y notas que se recalculan solos</string>
+    <string name="tarea_parametros">Mueve los parámetros de una curva y mira cómo cambia</string>
+    <string name="tarea_comparaciones">Compara varios métodos sobre el mismo problema</string>
+    <string name="tarea_laboratorios">Experimenta con los métodos de raíces y su convergencia</string>
+    <string name="tarea_algebra_mas">Estudia los espacios de una matriz y cuánto cambia su solución</string>
+    <string name="tarea_algebra_dispersa">Resuelve sistemas enormes con casi todos los números a cero</string>
+    <string name="tarea_graficos_3d">Dibuja superficies y curvas en el espacio</string>
+    <string name="tarea_especializados">Encuentra métodos especiales para casos difíciles</string>
+    <string name="tarea_practicas">Practica con ejercicios que se corrigen solos</string>
+    <string name="tarea_modo_docente">Aprende cada método: fórmula, hipótesis y ejemplo</string>
+    <string name="tarea_diagnostico">Comprueba que el motor de cálculo funciona bien en tu móvil</string>
+    <!-- Fase 30C: glosario de los términos de los métodos -->
+    <string name="glo_jacobiano_titulo">Jacobiano</string>
+    <string name="glo_jacobiano_def">La tabla de todas las derivadas parciales de un sistema de funciones: dice cómo cambia cada ecuación al mover cada incógnita. Para f(x, y) = (x·y, x + y) es [[y, x], [1, 1]].</string>
+    <string name="glo_hessiana_titulo">Hessiana</string>
+    <string name="glo_hessiana_def">La tabla de las segundas derivadas de una función de varias variables: describe su curvatura. Si en un punto plano todos sus autovalores son positivos, ahí hay un mínimo.</string>
+    <string name="glo_autovalor_titulo">Autovalor (valor propio)</string>
+    <string name="glo_autovalor_def">Un número λ tal que la matriz A, aplicada a cierto vector v, solo lo estira: A·v = λ·v. [[2, 0], [0, 3]] tiene los autovalores 2 y 3.</string>
+    <string name="glo_condicionamiento_titulo">Condicionamiento</string>
+    <string name="glo_condicionamiento_def">Cuánto se amplifica un pequeño error en los datos al calcular. Con número de condición 10⁸ se pueden perder unas 8 cifras: el problema está mal condicionado.</string>
+    <string name="glo_rigidez_titulo">Rigidez (EDO rígida)</string>
+    <string name="glo_rigidez_def">Una ecuación diferencial en la que conviven cambios muy rápidos y muy lentos. Los métodos explícitos necesitan pasos diminutos; los implícitos la resuelven con pasos normales.</string>
+    <string name="glo_interpolacion_titulo">Interpolación</string>
+    <string name="glo_interpolacion_def">Construir una curva que pasa exactamente por unos puntos dados, para estimar valores entre ellos. Por (0, 1) y (2, 5) pasa la recta y = 1 + 2x.</string>
+    <string name="glo_spline_titulo">Spline</string>
+    <string name="glo_spline_def">Una curva hecha de trozos de polinomio (normalmente cúbicos) unidos con suavidad. Pasa por todos los puntos sin las oscilaciones de un único polinomio de grado alto.</string>
+    <string name="glo_minimos_cuadrados_titulo">Mínimos cuadrados</string>
+    <string name="glo_minimos_cuadrados_def">Elegir la curva que mejor se ajusta a unos datos con error: la que hace mínima la suma de los cuadrados de las distancias. Es la recta de regresión de siempre.</string>
+    <string name="glo_diferencias_finitas_titulo">Diferencias finitas</string>
+    <string name="glo_diferencias_finitas_def">Aproximar una derivada con valores cercanos: f′(x) ≈ (f(x + h) − f(x − h)) / (2h). Cuanto menor es h, mejor, hasta que el redondeo lo estropea.</string>
+    <string name="glo_cuadratura_titulo">Cuadratura</string>
+    <string name="glo_cuadratura_def">Cálculo aproximado de una integral como suma de valores de la función por unos pesos. El trapecio, Simpson y Gauss son reglas de cuadratura.</string>
+    <string name="glo_richardson_titulo">Extrapolación de Richardson</string>
+    <string name="glo_richardson_def">Combinar dos cálculos hechos con pasos h y h/2 para cancelar su error principal y ganar cifras. Con el trapecio da Romberg.</string>
+    <string name="glo_malla_titulo">Malla</string>
+    <string name="glo_malla_def">Los puntos (o triángulos) en los que se divide el dominio para calcular. Una malla más fina da más precisión a cambio de más trabajo.</string>
+    <string name="glo_estabilidad_titulo">Estabilidad</string>
+    <string name="glo_estabilidad_def">Un método es estable si los pequeños errores no crecen paso a paso. Un método inestable puede dar cualquier cosa aunque cada paso sea correcto.</string>
+    <!-- Fase 30C: el sentido llano de la tolerancia, delante del valor técnico -->
+    <string name="prec_formato">%1$s: tolerancia %2$s</string>
+    <string name="prec_maxima">Precisión máxima</string>
+    <string name="prec_alta">Precisión alta</string>
+    <string name="prec_media">Precisión media</string>
+    <string name="prec_baja">Precisión baja</string>
+    <string name="prec_muy_baja">Precisión muy baja</string>
+    <!-- Fase 30C: cómo se comprobó el resultado, sin jerga y con el nombre técnico entre paréntesis -->
+    <string name="ver_comp_sustituyendo">comprobado sustituyendo la solución (%1$s)</string>
+    <string name="ver_nocomp_sustituyendo">sin confirmar al sustituir la solución (%1$s)</string>
+    <string name="ver_comp_repitiendo">comprobado repitiendo el cálculo de otra forma (%1$s)</string>
+    <string name="ver_nocomp_repitiendo">sin confirmar al repetir el cálculo de otra forma (%1$s)</string>
+    <string name="ver_comp_derivando">comprobado derivando el resultado (%1$s)</string>
+    <string name="ver_nocomp_derivando">sin confirmar al derivar el resultado (%1$s)</string>
+    <string name="ver_comp_recomponiendo">comprobado deshaciendo el cálculo (%1$s)</string>
+    <string name="ver_nocomp_recomponiendo">sin confirmar al deshacer el cálculo (%1$s)</string>
+    <string name="ver_comp_otra">comprobado: %1$s</string>
+    <string name="ver_nocomp_otra">sin confirmar: %1$s</string>
+    <!-- Fase 30C: la frase de precisión de los módulos sin interpretación propia -->
+    <string name="res_interp_tol_abs">absoluta %1$s</string>
+    <string name="res_interp_tol_rel">relativa %1$s</string>
 </resources>

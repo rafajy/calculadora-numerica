@@ -56,7 +56,7 @@ class FormulariosAmablesTest {
         assertTrue("las opciones van después del método", selector < opciones)
         // plegadas: no se ven las tolerancias, pero el resumen dice cuáles son
         assertFalse(existe("rz_tol_abs"))
-        regla.onNodeWithTag("opciones_resumen", useUnmergedTree = true).assertTextContains("Tolerancia absoluta", substring = true)
+        regla.onNodeWithTag("opciones_resumen", useUnmergedTree = true).assertTextContains("tolerancia absoluta", substring = true, ignoreCase = true)
         regla.onNodeWithTag(ETIQUETA_OPCIONES).performClick()
         regla.enFormulario("rz_tol_abs").performScrollTo().assertIsDisplayed()
         regla.enFormulario("rz_max_iter").performScrollTo().assertIsDisplayed()

@@ -18,7 +18,7 @@ object IndiceBusqueda {
     /** [ocultos]: los módulos desactivados en Ajustes (fase 20B); no salen, ni sus métodos. */
     fun construir(texto: (Int) -> String, ayuda: List<SeccionAyuda>, definiciones: Definiciones, ocultos: Set<Modulo> = emptySet()): List<Hallazgo> {
         val modulos = Modulo.entries.filter { it !in ocultos || !it.desactivable }.map { m ->
-            Hallazgo(TipoHallazgo.MODULO, texto(m.nombre), texto(m.descripcion), AccionHallazgo.Abrir(m.ruta), m.nivel, claves = m.name.replace('_', ' '))
+            Hallazgo(TipoHallazgo.MODULO, texto(m.nombre), texto(m.descripcion), AccionHallazgo.Abrir(m.ruta), m.nivel, claves = m.name.replace('_', ' ') + " " + texto(m.tarea))
         }
         val metodos = MetodoId.entries.filter { Niveles.moduloDe(it) !in ocultos }.map { m ->
             val modulo = Niveles.moduloDe(m)

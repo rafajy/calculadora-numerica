@@ -65,6 +65,8 @@ import es.rafael.calcnumerica.nativa.dominio.Niveles
 import es.rafael.calcnumerica.nativa.dominio.nombreRes
 import es.rafael.calcnumerica.nativa.ui.SelectorNivel
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.IconoModulo
+import es.rafael.calcnumerica.nativa.dominio.tarea
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
 import es.rafael.calcnumerica.nativa.ui.componentes.textosRecursos
 import es.rafael.calcnumerica.nativa.ui.iconos.Iconos
@@ -77,8 +79,8 @@ import es.rafael.calcnumerica.nativa.ui.iconos.Iconos
  * - **por campo**: todos los módulos, en los 21 campos de [Campo], plegables, con su color y su número de módulos. La app usa entonces el nivel
  *   Avanzado (lo da la navegación), pero [nivel], el del proyecto, no cambia: vuelve al elegir «por nivel».
  *
- * Detallada: cada módulo con una línea que dice qué hace y su estrella de favorito; [compacta]: solo los nombres, en una rejilla (mantener pulsado
- * marca un favorito).
+ * Detallada (fase 30C): cada módulo en una tarjeta con su icono, su tarea, sus métodos y su estrella de favorito; [compacta]: una rejilla de
+ * iconos con su nombre (mantener pulsado marca un favorito).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -280,27 +282,37 @@ private fun Lista(
     else for (m in modulos) FilaModulo(m, proyectoActivo, onAbrir, esFavorito(m), onFavorito, prefijo)
 }
 
-/** Un módulo en la lista detallada: su nombre, qué hace y su estrella de favorito (`<prefijo>favorito_…`). */
+/**
+ * Un módulo en la lista detallada (fase 30C, decisión 14): una tarjeta con su icono en el color de su campo, su nombre, su tarea en palabras llanas y,
+ * más pequeños, sus métodos; y su estrella de favorito (`<prefijo>favorito_…`). Toda la tarjeta, salvo la estrella, abre el módulo.
+ */
 @Composable
 private fun FilaModulo(modulo: Modulo, proyectoActivo: String?, onAbrir: (String) -> Unit, favorito: Boolean, onFavorito: (Modulo) -> Unit, prefijo: String) {
     val nombre = stringResource(modulo.nombre)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(
-            Modifier
-                .weight(1f)
-                .clickable { onAbrir(modulo.ruta) }
-                .padding(vertical = 10.dp)
-                .testTag("${prefijo}modulo_${modulo.name.lowercase()}"),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(nombre, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                if (modulo == Modulo.PROYECTOS && proyectoActivo != null) stringResource(R.string.cat_proyecto_abierto, proyectoActivo) else stringResource(modulo.descripcion),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    OutlinedCard(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .weight(1f)
+                    .clickable { onAbrir(modulo.ruta) }
+                    .padding(start = 10.dp, top = 10.dp, bottom = 10.dp)
+                    .testTag("${prefijo}modulo_${modulo.name.lowercase()}"),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconoModulo(modulo, 40.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(nombre, style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(modulo.tarea), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        if (modulo == Modulo.PROYECTOS && proyectoActivo != null) stringResource(R.string.cat_proyecto_abierto, proyectoActivo) else stringResource(modulo.descripcion),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Estrella(modulo, favorito, onFavorito, prefijo)
         }
-        Estrella(modulo, favorito, onFavorito, prefijo)
     }
 }
 
@@ -328,11 +340,13 @@ private fun RejillaModulos(modulos: List<Modulo>, onAbrir: (String) -> Unit, esF
                     for (m in fila) {
                         OutlinedCard(Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)) {
                             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    Modifier.weight(1f).fillMaxHeight().combinedClickable(onLongClick = { onFavorito(m) }) { onAbrir(m.ruta) }.padding(start = 10.dp, top = 8.dp, bottom = 8.dp)
+                                // fase 30C: la rejilla de iconos, cada uno en el color de su campo, con el nombre debajo
+                                Column(
+                                    Modifier.weight(1f).fillMaxHeight().combinedClickable(onLongClick = { onFavorito(m) }) { onAbrir(m.ruta) }.padding(start = 8.dp, top = 8.dp, bottom = 8.dp)
                                         .testTag("${prefijo}modulo_${m.name.lowercase()}"),
-                                    contentAlignment = Alignment.CenterStart,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                                 ) {
+                                    IconoModulo(m, 32.dp)
                                     Text(stringResource(m.nombre), style = MaterialTheme.typography.bodyMedium, maxLines = 3)
                                 }
                                 Estrella(m, esFavorito(m), onFavorito, prefijo)

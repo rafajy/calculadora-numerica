@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.dominio.tarea
 import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.iconos.Iconos
 import androidx.compose.material.icons.Icons
@@ -104,13 +105,19 @@ fun PantallaModulo(
     etiquetaCalcular: String = "${prefijo}_calcular",
     /** El texto del botón de la cabecera, si no es «Calcular» («Dibujar» en Gráficos 3D). */
     textoCabecera: String? = null,
-    /** Fase 30A: qué hace el módulo, en palabras de tarea y con sus métodos («Encuentra dónde una función vale cero · bisección, Newton…»). */
+    /**
+     * Fase 30A: qué hace el módulo, en palabras de tarea. Fase 30C: por omisión, la tarea del módulo de esta pantalla ([moduloDePantalla]) con sus
+     * métodos debajo; se da solo para decir otra cosa.
+     */
     tarea: String? = null,
     /** Fase 30A: el formulario aún está vacío: los ejemplos suben arriba, destacados («Empieza con un ejemplo»). */
     vacio: Boolean = false,
     formulario: @Composable ColumnScope.() -> Unit,
     resultado: @Composable ColumnScope.() -> Unit,
 ) {
+    val modulo = moduloDePantalla()
+    val textoTarea = tarea ?: modulo?.let { stringResource(it.tarea) }
+    val metodos = if (tarea == null) modulo?.let { stringResource(it.descripcion) } else null
     var verAyuda by rememberSaveable { mutableStateOf(false) }
     var plegado by rememberSaveable { mutableStateOf(false) }
     var ejemplosAbiertos by rememberSaveable { mutableStateOf(false) }
@@ -178,12 +185,11 @@ fun PantallaModulo(
             fun ColumnScope.datos() {
                 if (verAyuda && ayuda != null) {
                     Surface(color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        Text(ayuda.conIndices(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(10.dp).testTag("ayuda_pantalla"))
+                        TextoConGlosario(ayuda, MaterialTheme.typography.bodyMedium, Modifier.padding(10.dp).testTag("ayuda_pantalla"))
                     }
                 }
-                if (!cerrado && tarea != null) {
-                    TextoConGlosario(tarea, MaterialTheme.typography.bodyMedium, Modifier.fillMaxWidth().testTag("tarea_modulo"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                // fase 30C: la tarea en palabras llanas y, debajo, los métodos (la del módulo de esta pantalla si no se da otra)
+                if (!cerrado && textoTarea != null) TareaModulo(modulo, textoTarea, metodos)
                 if (ejemplosArriba) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo, ejemplos.firstOrNull { it.etiqueta == ultimoEjemplo }, destacada = true)
                 if (cerrado) {
                     // plegado: solo el resumen («Calcular» sigue en la cabecera); así el resultado entero cabe sin desplazarse

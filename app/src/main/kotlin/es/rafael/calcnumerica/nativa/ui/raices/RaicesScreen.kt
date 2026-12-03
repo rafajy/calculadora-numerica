@@ -164,7 +164,7 @@ fun RaicesContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenRaices(e), claveResultado = terminada?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, ejemplos = ejemplos, abrirFormulario = error != null,
-        tarea = stringResource(R.string.rz_tarea), vacio = e.funcion.isBlank() && estado.salida == SalidaRaices.Nada,
+        vacio = e.funcion.isBlank() && estado.salida == SalidaRaices.Nada,
         debajoDeCalcular = {
             if (onLaboratorio != null) OutlinedButton(onClick = onLaboratorio, modifier = Modifier.fillMaxWidth().testTag("rz_laboratorio")) { Text(stringResource(R.string.rz_laboratorio), maxLines = 2) }
         },

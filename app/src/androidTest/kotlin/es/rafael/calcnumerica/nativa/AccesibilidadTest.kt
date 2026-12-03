@@ -37,7 +37,10 @@ class AccesibilidadTest {
     /** Los pulsables sin nombre de la pantalla actual (con su etiqueta de prueba, para encontrarlos). */
     private fun sinNombre(pantalla: String): List<String> {
         regla.waitForIdle()
-        return regla.onAllNodes(hasClickAction()).fetchSemanticsNodes().filter { n -> nombre(n).none { it.isLetterOrDigit() } }
+        // los enlaces del glosario dentro de un texto (Fase 30C) no son nodos aparte para TalkBack: se leen dentro del texto que los contiene, que
+        // es su nombre (Compose los marca con «LinkTestMarker» y los expone como ClickableSpan del texto padre)
+        return regla.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+            .filter { n -> n.config.none { it.key.name == "LinkTestMarker" } && nombre(n).none { it.isLetterOrDigit() } }
             .map { "$pantalla: ${it.config.getOrNull(SemanticsProperties.TestTag) ?: "(sin etiqueta)"} «${nombre(it)}»" }
     }
 
