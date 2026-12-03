@@ -12,7 +12,16 @@ import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.OpcionesPlegables
 import es.rafael.calcnumerica.nativa.ui.componentes.OtrosDatos
-import es.rafael.calcnumerica.nativa.ui.LocalAjustesApp
+import es.rafael.calcnumerica.nativa.ui.componentes.MiniGrafica
+import es.rafael.calcnumerica.nativa.ui.conIndices
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.Alignment
 import es.rafael.calcnumerica.core.plot.PlotScene
 import androidx.compose.runtime.produceState
 import androidx.compose.material3.Surface
@@ -111,26 +120,6 @@ fun RaicesScreen(onVolver: () -> Unit, onLaboratorio: (() -> Unit)? = {}, viewMo
     )
 }
 
-/**
- * Fase 30A (usabilidad, decisión 8): la minigráfica de f(x) bajo su campo, en vivo: se rehace 300 ms después de la última tecla y se dibuja en
- * segundo plano (una función costosa no traba la escritura). Marca el intervalo [a, b] o el punto inicial; sin función válida no se ve.
- */
-@Composable
-private fun MiniGraficaRaices(e: EntradaRaices, preparar: (EntradaRaices) -> (() -> PlotScene)?) {
-    val escena by produceState<PlotScene?>(null, e.funcion, e.a, e.b, e.x0, e.metodo) {
-        delay(300)
-        val dibujo = preparar(e)
-        value = if (dibujo == null) null else withContext(Dispatchers.Default) { runCatching { dibujo() }.getOrNull() }
-    }
-    val actual = escena ?: return
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().testTag("rz_minigrafica")) {
-        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.rz_minigrafica), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            LinePlot(actual, stringResource(R.string.rz_minigrafica), alto = 150.dp)
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RaicesContenido(
@@ -175,17 +164,21 @@ fun RaicesContenido(
                 valor = e.funcion, etiquetaTest = "rz_funcion", error = error?.takeIf { it.campo == CampoRaices.FUNCION },
                 ayuda = stringResource(R.string.rz_funcion_ayuda),
             ) { onEntrada(e.copy(funcion = it)) }
-            if (vistaPrevia != null && LocalAjustesApp.current.minigrafica) MiniGraficaRaices(e, vistaPrevia)
+            if (vistaPrevia != null) MiniGrafica(stringResource(R.string.rz_minigrafica), "rz_minigrafica", e.funcion, e.a, e.b, e.x0, e.metodo, e.buscar) { vistaPrevia(e) }
             TituloParte(ParteFormulario.METODO)
             SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
             AyudaMetodo(e.metodo, asistente) { onEntrada(e.copy(metodo = it)) }
             EnlaceComoFunciona(e.metodo) // fase 30A: la idea del método con su dibujo
-            if (e.metodo == MetodoId.RAICES_AUTOMATICO) Text(stringResource(R.string.rz_ayuda_automatico), style = MaterialTheme.typography.bodySmall)
+            if (e.metodo == MetodoId.RAICES_AUTOMATICO) {
+                Text(stringResource(R.string.rz_ayuda_automatico), style = MaterialTheme.typography.bodySmall)
+                // fase 30D (U3): la alternativa se elige, no se adivina
+                ElegirBusqueda(e.buscarEfectivo()) { onEntrada(e.copy(buscar = it)) }
+            }
             if (e.metodo == MetodoId.PUNTO_FIJO) Text(stringResource(R.string.rz_ayuda_punto_fijo), style = MaterialTheme.typography.bodySmall)
             if (e.metodo == MetodoId.TODAS_LAS_RAICES) Text(stringResource(R.string.rz_ayuda_todas), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("rz_ayuda_todas"))
 
             // fase 30A (usabilidad): a la vista, solo los datos que usa el método; los demás, plegados en «Otros datos de otros métodos (N)»
-            val (usados, otros) = camposOpcionalesRaices(e.metodo)
+            val (usados, otros) = camposOpcionalesRaices(e)
             CamposOpcionales(usados, e, error, true, onEntrada)
             if (ParametroId.DERIVADA in usa || ParametroId.SEGUNDA_DERIVADA in usa) {
                 es.rafael.calcnumerica.nativa.ui.componentes.SelectorDerivada(e.derivadaAutomatica, { onEntrada(e.copy(derivadaAutomatica = it)) })
@@ -204,10 +197,32 @@ fun RaicesContenido(
     )
 }
 
+/**
+ * Fase 30D (usabilidad, U3): «Buscar la raíz: ◉ entre dos valores (a y b) ○ cerca de un valor (x₀)» en el método automático (`rz_buscar_entre`,
+ * `rz_buscar_cerca`). Lo elegido decide qué datos se ven y se usan; el otro queda en «Otros datos», con su valor.
+ */
+@Composable
+private fun ElegirBusqueda(actual: BuscarRaiz, onElegir: (BuscarRaiz) -> Unit) {
+    Column(Modifier.fillMaxWidth().selectableGroup()) {
+        Text(stringResource(R.string.rz_buscar_titulo), style = MaterialTheme.typography.labelLarge)
+        for ((opcion, texto) in listOf(BuscarRaiz.ENTRE to R.string.rz_buscar_entre, BuscarRaiz.CERCA to R.string.rz_buscar_cerca)) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = actual == opcion, role = Role.RadioButton) { onElegir(opcion) }
+                    .testTag("rz_buscar_${opcion.name.lowercase()}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = actual == opcion, onClick = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(texto).conIndices(), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
 /** El resumen del formulario plegado: la función, el método y los datos que ese método usa. */
 @Composable
 private fun resumenRaices(e: EntradaRaices): String {
-    val usa = e.metodo.parametros
+    val usa = e.usa()
     return listOfNotNull(
         e.funcion.takeIf { it.isNotBlank() }?.let { (if (e.metodo == MetodoId.PUNTO_FIJO) "g(x) = " else "f(x) = ") + it },
         stringResource(e.metodo.nombreRes()),

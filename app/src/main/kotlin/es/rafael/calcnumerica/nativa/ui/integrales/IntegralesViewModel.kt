@@ -344,6 +344,11 @@ val EjemploIntegralesNombrado.queMuestra: Int
     }
 
 class IntegralesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
+    /** Fase 30D: la minigráfica de f(x) con [a, b] marcado (solo si el método usa el intervalo). */
+    fun preparaVista(e: EntradaInteg) = es.rafael.calcnumerica.nativa.dominio.VistaPreviaFuncion.preparar(
+        e.funcion, "x", e.a.takeIf { ParametroId.INTERVALO in e.metodo.parametros }, e.b.takeIf { ParametroId.INTERVALO in e.metodo.parametros }, null, sesion.interprete.contexto,
+    )
+
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val _estado = MutableStateFlow(EstadoInteg())
     val estado: StateFlow<EstadoInteg> = _estado

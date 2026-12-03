@@ -56,6 +56,7 @@ import es.rafael.calcnumerica.nativa.ui.raices.CampoLab
 import es.rafael.calcnumerica.nativa.ui.raices.CampoRaices
 import es.rafael.calcnumerica.nativa.ui.raices.EntradaLab
 import es.rafael.calcnumerica.nativa.ui.raices.EntradaRaices
+import es.rafael.calcnumerica.nativa.ui.raices.usa
 import es.rafael.calcnumerica.nativa.ui.raices.ModoLab
 
 /*
@@ -66,7 +67,7 @@ import es.rafael.calcnumerica.nativa.ui.raices.ModoLab
 private fun si(condicion: Boolean, etiqueta: Int, valor: String): Pair<Int, String>? = if (condicion) etiqueta to valor else null
 
 internal fun EntradaRaices.paraInforme(t: (Int) -> String): List<Pair<Int, String>> {
-    val usa = metodo.parametros
+    val usa = usa()
     return listOfNotNull(
         CampoRaices.FUNCION.nombre to funcion,
         si(ParametroId.INTERVALO in usa, CampoRaices.A.nombre, a), si(ParametroId.INTERVALO in usa, CampoRaices.B.nombre, b),

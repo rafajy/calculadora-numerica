@@ -80,6 +80,7 @@ fun DerivadasScreen(onVolver: () -> Unit, viewModel: DerivadasViewModel = viewMo
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onVolver = onVolver,
         onGuardarFuncion = viewModel::guardarComoFuncion,
+        vistaPrevia = viewModel::preparaVista,
         onEjemploDe = { viewModel.ejemplo(it) },
     )
 }
@@ -99,6 +100,8 @@ fun DerivadasContenido(
     onGuardarFuncion: ((String, (es.rafael.calcnumerica.core.common.ErrorNumerico?) -> Unit) -> Unit)? = null,
     /** Fase 29D: los ejemplos con nombre. */
     onEjemploDe: (EjemploDerivadasNombrado) -> Unit = {},
+    /** Fase 30D: prepara la minigráfica de f de unos datos (`null`: sin minigráfica). */
+    vistaPrevia: ((EntradaDeriv) -> (() -> es.rafael.calcnumerica.core.plot.PlotScene)?)? = null,
 ) {
     val e = estado.entrada
     val usa = e.metodo.parametros
@@ -125,6 +128,7 @@ fun DerivadasContenido(
                 campo(if (e.metodo == MetodoId.DERIV_JACOBIANO) R.string.dv_funcion_jacobiano else R.string.dv_funcion, e.funcion, "dv_funcion", CampoDeriv.FUNCION, ayuda = R.string.dv_funcion_ayuda) { onEntrada(e.copy(funcion = it)) }
                 campo(R.string.dv_variables, e.variables, "dv_variables", CampoDeriv.VARIABLES) { onEntrada(e.copy(variables = it)) }
                 campo(R.string.dv_punto, e.punto, "dv_punto", CampoDeriv.PUNTO) { onEntrada(e.copy(punto = it)) }
+                if (vistaPrevia != null) es.rafael.calcnumerica.nativa.ui.componentes.MiniGrafica(stringResource(R.string.dv_minigrafica), "dv_minigrafica", e.funcion, e.variables, e.punto, e.metodo) { vistaPrevia(e) }
             }
             TituloParte(ParteFormulario.METODO)
             SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
@@ -142,8 +146,9 @@ fun DerivadasContenido(
                     campo(R.string.dv_orden, e.orden, "dv_orden", CampoDeriv.ORDEN, Modifier.weight(1f), habilitado = ParametroId.ORDEN_DERIVADA in usa, motivoNo = R.string.dv_no_orden) { onEntrada(e.copy(orden = it)) }
                     campo(R.string.dv_precision, e.precision, "dv_precision", CampoDeriv.PRECISION, Modifier.weight(1f), habilitado = ParametroId.ORDEN_PRECISION in usa, motivoNo = R.string.dv_no_precision) { onEntrada(e.copy(precision = it)) }
                 }
-                SelectorEsquema(e.esquema, habilitado = ParametroId.ESQUEMA_DIFERENCIAS in usa) { onEntrada(e.copy(esquema = it)) }
-                if (ParametroId.ESQUEMA_DIFERENCIAS !in usa) Text(stringResource(R.string.dv_no_esquema), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("dv_esquema_motivo"))
+                // fase 30D: sin uso, plegado en «Otros datos», como los campos que no se usan
+                if (ParametroId.ESQUEMA_DIFERENCIAS in usa) SelectorEsquema(e.esquema, habilitado = true) { onEntrada(e.copy(esquema = it)) }
+                else es.rafael.calcnumerica.nativa.ui.componentes.DatoSinUsoEnFormulario(stringResource(R.string.dv_esquema), "dv_esquema", stringResource(R.string.dv_no_esquema))
                 campo(R.string.dv_h, e.h, "dv_h", CampoDeriv.H, habilitado = ParametroId.PASO_H in usa, motivoNo = R.string.dv_no_h) { onEntrada(e.copy(h = it)) }
                 val niveles = ParametroId.NIVELES_RICHARDSON in usa
                 OpcionesPlegables(

@@ -43,7 +43,9 @@ class EjemplosPlegadosTest {
         regla.waitForIdle()
         val boton = regla.onNodeWithTag(calcular).getUnclippedBoundsInRoot()
         val seccion = regla.onNodeWithTag("seccion_ejemplos").getUnclippedBoundsInRoot()
-        assertTrue("los ejemplos van antes que $calcular: $seccion, $boton", seccion.top >= boton.bottom)
+        // fase 30A/30D: con el formulario vacío, «Empieza con un ejemplo» va arriba (también plegado); con datos, después de Calcular
+        if (existe("ejemplos_arriba")) assertTrue("con el formulario vacío los ejemplos van arriba: $seccion, $boton", seccion.bottom <= boton.top)
+        else assertTrue("los ejemplos van antes que $calcular: $seccion, $boton", seccion.top >= boton.bottom)
         regla.onNodeWithTag("seccion_ejemplos").performClick()
         assertTrue("$ejemplo no sale al abrir la sección", existe(ejemplo))
         // fase 29C: al elegir uno, la sección se vuelve a plegar

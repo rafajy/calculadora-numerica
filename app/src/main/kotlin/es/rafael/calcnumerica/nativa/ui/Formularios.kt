@@ -205,6 +205,7 @@ object Formularios {
         texto("tolRel", { it.tolRel }) { e, v -> e.copy(tolRel = v) }
         texto("maxIter", { it.maxIter }) { e, v -> e.copy(maxIter = v) }
         booleano("derivadaAutomatica", { it.derivadaAutomatica }) { e, v -> e.copy(derivadaAutomatica = v) }
+        enumerado("buscar", es.rafael.calcnumerica.nativa.ui.raices.BuscarRaiz.entries, { it.buscar }) { e, v -> e.copy(buscar = v) }
     }
 
     val LABORATORIO = formulario(EntradaLab()) {

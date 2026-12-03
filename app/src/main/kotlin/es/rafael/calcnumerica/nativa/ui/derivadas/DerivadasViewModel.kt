@@ -249,6 +249,13 @@ val EjemploDerivadasNombrado.queMuestra: Int
     }
 
 class DerivadasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewModel() {
+    /** Fase 30D: la minigráfica de f con el punto marcado (solo con una variable; con varias o con una tabla, nada). */
+    fun preparaVista(e: EntradaDeriv): (() -> es.rafael.calcnumerica.core.plot.PlotScene)? {
+        val v = e.variables.trim()
+        if (v.isEmpty() || ',' in v) return null
+        return es.rafael.calcnumerica.nativa.dominio.VistaPreviaFuncion.preparar(e.funcion, v, null, null, e.punto.takeIf { ',' !in it }, sesion.interprete.contexto)
+    }
+
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val _estado = MutableStateFlow(EstadoDeriv())
     val estado: StateFlow<EstadoDeriv> = _estado

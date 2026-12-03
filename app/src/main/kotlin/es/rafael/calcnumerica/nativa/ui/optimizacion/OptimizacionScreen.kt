@@ -95,6 +95,7 @@ fun OptimizacionScreen(onVolver: () -> Unit, viewModel: OptimizacionViewModel = 
         estado = estado, onEntrada = viewModel::cambiar, onEjemplo = viewModel::cargarEjemplo, onCalcular = viewModel::calcular, onCancelar = viewModel::cancelar,
         onVolver = onVolver, guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         asistente = viewModel::problemaAsistente,
+        vistaPrevia = viewModel::preparaVista,
     )
 }
 
@@ -121,6 +122,8 @@ fun OptimizacionContenido(
     modifier: Modifier = Modifier,
     /** Fase 21L: el problema escrito, para el asistente «¿qué método uso?» (`null`: sin asistente). */
     asistente: (() -> ProblemaAsistente)? = null,
+    /** Fase 30D: prepara la minigráfica de f(x) de unos datos (`null`: sin minigráfica). */
+    vistaPrevia: ((EntradaOptimizacion) -> (() -> es.rafael.calcnumerica.core.plot.PlotScene)?)? = null,
 ) {
     val e = estado.entrada
     val error = (estado.salida as? SalidaOptimizacion.ErrorEntrada)?.error
@@ -150,6 +153,7 @@ fun OptimizacionContenido(
             if (una) {
                 Campo(stringResource(R.string.ot_a), e.a, "ot_a", errorDe(CampoOptimizacion.A)) { onEntrada(e.copy(a = it)) }
                 Campo(stringResource(R.string.ot_b), e.b, "ot_b", errorDe(CampoOptimizacion.B)) { onEntrada(e.copy(b = it)) }
+                if (vistaPrevia != null) es.rafael.calcnumerica.nativa.ui.componentes.MiniGrafica(stringResource(R.string.ig_minigrafica), "ot_minigrafica", e.funcion, e.a, e.b, e.operacion) { vistaPrevia(e) }
             } else {
                 Campo(stringResource(R.string.ot_variables), e.variables, "ot_variables", errorDe(CampoOptimizacion.VARIABLES)) { onEntrada(e.copy(variables = it)) }
                 if (!enCaja(op) && !lin) {

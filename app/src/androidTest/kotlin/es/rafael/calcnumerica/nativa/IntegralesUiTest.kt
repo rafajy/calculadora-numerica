@@ -82,7 +82,7 @@ class IntegralesUiTest {
         regla.opcion("ig_tol_rel").performScrollTo().assertIsEnabled()
         regla.opcion("ig_max_sub").performScrollTo().assertIsEnabled()
         regla.enFormulario("ig_n").performScrollTo().assertIsNotEnabled()
-        regla.enFormulario("ig_n_motivo").assertIsDisplayed()
+        regla.enFormulario("ig_n_motivo").performScrollTo().assertIsDisplayed()
         regla.opcion("ig_niveles").performScrollTo().assertIsNotEnabled()
         // regla compuesta: n sí; tolerancias, subdivisiones y niveles no
         elegir(MetodoId.INTEG_TRAPECIO)

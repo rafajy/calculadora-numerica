@@ -95,7 +95,7 @@ class LaboratorioUiTest {
         modo(ModoLab.REGIONES)
         regla.enFormulario("lab_puntos").performScrollTo().assertIsDisplayed()
         regla.enFormulario("lab_derivada").performScrollTo().assertIsNotEnabled()
-        regla.enFormulario("lab_derivada_motivo").assertIsDisplayed()
+        regla.enFormulario("lab_derivada_motivo").performScrollTo().assertIsDisplayed()
         regla.enFormulario("lab_metodo").performScrollTo().performClick()
         regla.enFormulario("lab_metodo_newton").performClick()
         regla.enFormulario("lab_derivada").performScrollTo().assertIsEnabled()

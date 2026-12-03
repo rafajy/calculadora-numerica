@@ -471,6 +471,10 @@ internal object InterpreteOptimizacion {
 
 /** Optimización sin restricciones (SPEC §11): de una variable (sección áurea, Brent) y de varias (gradiente, Newton, BFGS, Nelder-Mead, coordenadas), con comparación. */
 class OptimizacionViewModel(private val sesion: SesionCalculo = SesionCalculo(), operacionInicial: MetodoId = MetodoId.OPT_BFGS) : ViewModel() {
+    /** Fase 30D: la minigráfica de f(x) con [a, b] marcado, en los métodos de una variable (en los demás, nada). */
+    fun preparaVista(e: EntradaOptimizacion) =
+        if (!esUnaVariable(e.operacion)) null else es.rafael.calcnumerica.nativa.dominio.VistaPreviaFuncion.preparar(e.funcion, "x", e.a, e.b, null, sesion.interprete.contexto)
+
     private val ejecutor = EjecutorCalculos(viewModelScope)
     private val _estado = MutableStateFlow(EstadoOptimizacion(EntradaOptimizacion(operacion = operacionInicial)))
     val estado: StateFlow<EstadoOptimizacion> = _estado

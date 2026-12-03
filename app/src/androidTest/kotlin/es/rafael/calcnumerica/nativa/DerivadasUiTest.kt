@@ -81,8 +81,9 @@ class DerivadasUiTest {
         elegir(MetodoId.DERIV_PASO_COMPLEJO)
         regla.abrirOpciones()
         for (tag in listOf("dv_orden", "dv_precision", "dv_h", "dv_niveles")) {
-            regla.onNodeWithTag(tag).performScrollTo().assertIsNotEnabled()
-            regla.onNodeWithTag("${tag}_motivo").performScrollTo().assertIsDisplayed()
+            // fase 30D: los que no se usan van plegados en «Otros datos de otros métodos»
+            regla.enFormulario(tag).performScrollTo().assertIsNotEnabled()
+            regla.enFormulario("${tag}_motivo").performScrollTo().assertIsDisplayed()
         }
         regla.enFormulario("dv_esquema").performScrollTo().assertIsNotEnabled()
         regla.enFormulario("dv_respecto").assertIsEnabled()

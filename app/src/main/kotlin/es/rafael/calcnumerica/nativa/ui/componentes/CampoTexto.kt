@@ -10,6 +10,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.sp
+import es.rafael.calcnumerica.nativa.dominio.EtiquetaCorta
+import es.rafael.calcnumerica.nativa.dominio.FormulaCampo
+import es.rafael.calcnumerica.nativa.ui.LocalAjustesApp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -48,17 +55,34 @@ fun CampoTexto(
     alCambiar: (String) -> Unit,
 ) {
     val (campo, alEscribir) = rememberCampoSincrono(valor, alCambiar)
+    val registro = LocalRegistroFormulario.current
     if (!habilitado && mensajeError == null) {
-        CampoSinUso(etiqueta, etiquetaTest, motivoNo, modifier)
+        if (registro != null) {
+            // fase 30D: en el armazón común, plegado con los demás en «Otros datos de otros métodos»
+            DisposableEffect(registro, etiquetaTest, etiqueta, motivoNo) {
+                registro.anotarSinUso(DatoSinUso(etiquetaTest, etiqueta, motivoNo))
+                onDispose { registro.quitarSinUso(etiquetaTest) }
+            }
+        } else {
+            CampoSinUso(etiqueta, etiquetaTest, motivoNo, modifier)
+        }
         return
     }
+    if (registro != null) {
+        val vacio = valor.isBlank()
+        DisposableEffect(registro, etiquetaTest) { onDispose { registro.quitarCampo(etiquetaTest) } }
+        SideEffect { registro.anotarCampo(etiquetaTest, vacio) }
+    }
+    // fase 30D (U13): una etiqueta larga se queda en lo corto; su explicación va debajo del campo
+    val (corta, apoyo) = remember(etiqueta) { EtiquetaCorta.partir(etiqueta) }
+    val formula = if (LocalAjustesApp.current.formulaBonita && habilitado) remember(valor) { FormulaCampo.caja(valor) } else null
     Column(modifier) {
         // fase 18B: con el teclado de la app en los módulos, el campo se escribe con él
         CampoConTecladoApp(campo, alEscribir, variasLineas = lineas > 1, prima = prima) { registro ->
         OutlinedTextField(
             value = campo,
             onValueChange = alEscribir,
-            label = { Text(etiqueta.conIndices(), maxLines = 1, overflow = TextOverflow.Ellipsis) }, // auditoría BUG-002: con «…» si no cabe
+            label = { Text(corta.conIndices(), maxLines = 1, overflow = TextOverflow.Ellipsis) }, // auditoría BUG-002: con «…» si no cabe
             enabled = habilitado,
             isError = mensajeError != null,
             singleLine = lineas <= 1,
@@ -68,6 +92,9 @@ fun CampoTexto(
             modifier = Modifier.fillMaxWidth().testTag(etiquetaTest).then(registro),
         )
         }
+        // fase 30D (decisión 15): lo escrito en notación matemática, si aporta algo (fracciones, potencias, raíces…)
+        formula?.let { Formula(it, valor, Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp).testTag("${etiquetaTest}_formula"), tamano = 18.sp) }
+        apoyo?.let { Text(it.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp).testTag("${etiquetaTest}_apoyo")) }
         when {
             mensajeError != null -> {
                 Text(mensajeError.conIndices(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag(etiquetaError))
@@ -96,7 +123,7 @@ fun CampoTexto(
  * apagado del mismo tamaño que los que sí se rellenan. Sigue siendo el nodo [etiquetaTest], deshabilitado para la accesibilidad.
  */
 @Composable
-private fun CampoSinUso(etiqueta: String, etiquetaTest: String, motivoNo: String?, modifier: Modifier) {
+internal fun CampoSinUso(etiqueta: String, etiquetaTest: String, motivoNo: String?, modifier: Modifier) {
     Column(modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)) {
         Text(
             stringResource(R.string.form_no_se_usa, etiqueta).conIndices(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,

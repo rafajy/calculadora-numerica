@@ -39,6 +39,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -110,8 +112,11 @@ fun PantallaModulo(
      * métodos debajo; se da solo para decir otra cosa.
      */
     tarea: String? = null,
-    /** Fase 30A: el formulario aún está vacío: los ejemplos suben arriba, destacados («Empieza con un ejemplo»). */
-    vacio: Boolean = false,
+    /**
+     * Fase 30A: el formulario aún está vacío: los ejemplos suben arriba, destacados («Empieza con un ejemplo»). Fase 30D: por omisión (`null`), está
+     * vacío si su primer campo de texto lo está ([RegistroFormulario.primeroVacio]).
+     */
+    vacio: Boolean? = null,
     formulario: @Composable ColumnScope.() -> Unit,
     resultado: @Composable ColumnScope.() -> Unit,
 ) {
@@ -138,6 +143,8 @@ fun PantallaModulo(
     }
     val desplazamiento = rememberScrollState()
     val desplazamientoResultado = rememberScrollState()
+    // fase 30D: los campos del formulario se anotan aquí (los que el método no usa, para plegarlos; el primero, para saber si está vacío)
+    val registro = remember { RegistroFormulario() }
     LaunchedEffect(clave) {
         if (clave != ultimaClave) {
             ultimaClave = clave
@@ -180,7 +187,7 @@ fun PantallaModulo(
             val alternarEjemplos = { ejemplosAbiertos = !ejemplosAbiertos }
             val cerrado = !dosPaneles && plegado && !abrirFormulario && clave != 0
             // fase 30A: con el formulario vacío y sin resultado, los ejemplos van arriba y destacados (un novato no tiene que buscarlos)
-            val ejemplosArriba = vacio && clave == 0 && ejemplos.isNotEmpty() && !calculando
+            val ejemplosArriba = (vacio ?: registro.primeroVacio) && clave == 0 && ejemplos.isNotEmpty() && !calculando
             @Composable
             fun ColumnScope.datos() {
                 if (verAyuda && ayuda != null) {
@@ -195,7 +202,9 @@ fun PantallaModulo(
                     // plegado: solo el resumen («Calcular» sigue en la cabecera); así el resultado entero cabe sin desplazarse
                     FormularioPlegado(resumen) { plegado = false }
                 } else {
-                    formulario()
+                    CompositionLocalProvider(LocalRegistroFormulario provides registro) { formulario() }
+                    // fase 30D: los datos que el método no usa, todos juntos y plegados (como en Raíces)
+                    OtrosDatosDelRegistro(registro)
                     // grande, del color principal y con el triángulo de «ejecutar»: que no haya duda de dónde se calcula
                     Button(onClick = calcular, enabled = !calculando, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(etiquetaCalcular)) {
                         Icon(Iconos.Ejecutar, contentDescription = null, modifier = Modifier.size(20.dp))

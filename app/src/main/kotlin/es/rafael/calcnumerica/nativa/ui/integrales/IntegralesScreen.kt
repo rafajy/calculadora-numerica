@@ -115,6 +115,7 @@ fun IntegralesScreen(onVolver: () -> Unit, viewModel: IntegralesViewModel = view
         onExportarCsv = { exportando = true },
         errorArchivo = errorArchivo,
         asistente = viewModel::problemaAsistente,
+        vistaPrevia = viewModel::preparaVista,
         onEjemploDe = { viewModel.ejemplo(it) },
     )
     if (exportando) {
@@ -149,6 +150,8 @@ fun IntegralesContenido(
     errorArchivo: String? = null,
     /** Fase 29D: los ejemplos con nombre. */
     onEjemploDe: (EjemploIntegralesNombrado) -> Unit = {},
+    /** Fase 30D: prepara la minigráfica de f(x) de unos datos (`null`: sin minigráfica). */
+    vistaPrevia: ((EntradaInteg) -> (() -> es.rafael.calcnumerica.core.plot.PlotScene)?)? = null,
 ) {
     val e = estado.entrada
     val usa = e.metodo.parametros
@@ -178,6 +181,7 @@ fun IntegralesContenido(
                 else -> R.string.ig_funcion
             }
             campo(etiquetaFuncion, e.funcion, "ig_funcion", CampoInteg.FUNCION, ayuda = R.string.ig_funcion_ayuda) { onEntrada(e.copy(funcion = it)) }
+            if (vistaPrevia != null) es.rafael.calcnumerica.nativa.ui.componentes.MiniGrafica(stringResource(R.string.ig_minigrafica), "ig_minigrafica", e.funcion, e.a, e.b, e.metodo) { vistaPrevia(e) }
             if (ParametroId.INTERVALO in usa) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     campo(R.string.ig_a, e.a, "ig_a", CampoInteg.A, Modifier.weight(1f)) { onEntrada(e.copy(a = it)) }
@@ -213,8 +217,8 @@ fun IntegralesContenido(
                     }
                 }
             } else {
-                Text(stringResource(R.string.form_no_se_usa, stringResource(R.string.ig_tipo)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
-                Text(stringResource(R.string.ig_no_tipo), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(horizontal = 4.dp).testTag("ig_tipo_motivo"))
+                // fase 30D: plegado en «Otros datos», como los campos que no se usan
+                es.rafael.calcnumerica.nativa.ui.componentes.DatoSinUsoEnFormulario(stringResource(R.string.ig_tipo), "ig_tipo", stringResource(R.string.ig_no_tipo))
             }
             campo(R.string.ig_singular, e.singular, "ig_singular", CampoInteg.SINGULAR, habilitado = ParametroId.PUNTO_SINGULAR in usa, motivoNo = R.string.ig_no_singular) { onEntrada(e.copy(singular = it)) }
             campo(R.string.ig_puntos_especiales, e.puntosEspeciales, "ig_puntos_especiales", CampoInteg.PUNTOS_ESPECIALES, habilitado = ParametroId.PUNTOS_ESPECIALES in usa, motivoNo = R.string.ig_no_puntos_especiales, ayuda = if (ParametroId.PUNTOS_ESPECIALES in usa) R.string.ig_ayuda_puntos_especiales else null) { onEntrada(e.copy(puntosEspeciales = it)) }

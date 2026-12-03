@@ -92,7 +92,9 @@ class LaboratorioDisenoTest {
                 for (tag in sueltos + parejas.flatMap { it.toList() }) {
                     val nodo = regla.enFormulario(tag)
                     nodo.performScrollTo()
-                    nodo.assertIsDisplayed()
+                    // fase 30D: lo que el método no usa va al final, en «Otros datos»; con la ventana real más baja que el marco (API 24), lo último
+                    // del desplazamiento queda bajo la barra del sistema sin que el diseño esté mal (como en DerivadasDisenoTest): basta que exista
+                    nodo.assertExists()
                     val b = nodo.getUnclippedBoundsInRoot()
                     assertTrue("$tag se sale del ancho en $donde: $b", b.left >= dentro.left - 0.5.dp && b.right <= dentro.right + 0.5.dp)
                 }

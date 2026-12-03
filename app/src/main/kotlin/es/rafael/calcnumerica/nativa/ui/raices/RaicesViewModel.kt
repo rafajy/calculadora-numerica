@@ -72,7 +72,31 @@ data class EntradaRaices(
     val maxIter: String = "100",
     /** Fase 22D: sin derivada escrita, Newton y Halley usan la derivada EXACTA (simbólica compilada) en lugar de diferencias. */
     val derivadaAutomatica: Boolean = true,
+    /** Fase 30D: con el método automático, si se busca entre dos valores o cerca de uno ([BuscarRaiz.DEDUCIR]: según lo escrito). */
+    val buscar: BuscarRaiz = BuscarRaiz.DEDUCIR,
 )
+
+/**
+ * Fase 30D (usabilidad, U3): la alternativa del método automático, elegida y no adivinada: «Buscar la raíz: ◉ entre dos valores ○ cerca de un
+ * valor». [DEDUCIR] (lo que hay al empezar, o tras un ejemplo) la toma de lo escrito: cerca si solo está x₀, entre dos valores si no.
+ */
+enum class BuscarRaiz { DEDUCIR, ENTRE, CERCA }
+
+/** La alternativa en vigor de estos datos ([BuscarRaiz.ENTRE] o [BuscarRaiz.CERCA]). */
+fun EntradaRaices.buscarEfectivo(): BuscarRaiz = when (buscar) {
+    BuscarRaiz.DEDUCIR -> if (x0.isNotBlank() && a.isBlank() && b.isBlank()) BuscarRaiz.CERCA else BuscarRaiz.ENTRE
+    else -> buscar
+}
+
+/**
+ * Los datos que se usan de verdad: los del método y, en el automático, solo los de la alternativa elegida (el intervalo o el punto inicial; el
+ * otro queda en «Otros datos», con su valor guardado).
+ */
+fun EntradaRaices.usa(): Set<ParametroId> {
+    val p = metodo.parametros
+    if (metodo != MetodoId.RAICES_AUTOMATICO) return p
+    return if (buscarEfectivo() == BuscarRaiz.CERCA) p - ParametroId.INTERVALO else p - ParametroId.PUNTO_INICIAL
+}
 
 /** Los campos del formulario (para señalar cuál falla). */
 enum class CampoRaices(@StringRes val nombre: Int) {
@@ -182,7 +206,7 @@ internal object InterpreteRaices {
     class Fallo(val campo: CampoRaices, val motivo: Motivo)
 
     fun planear(entrada: EntradaRaices, contexto: Contexto): Pair<PlanRaiz?, Fallo?> {
-        val usa = entrada.metodo.parametros
+        val usa = entrada.usa()
         fun fallo(campo: CampoRaices, motivo: Motivo) = null to Fallo(campo, motivo)
 
         if (entrada.funcion.isBlank()) return fallo(CampoRaices.FUNCION, Motivo.Falta)
@@ -199,6 +223,8 @@ internal object InterpreteRaices {
             val x0 = if (ParametroId.PUNTO_INICIAL in usa) numero(CampoRaices.X0, entrada.x0, abierto) else null
             val x1 = if (ParametroId.SEGUNDO_PUNTO in usa) numero(CampoRaices.X1, entrada.x1, true) else null
             if (entrada.metodo == MetodoId.RAICES_AUTOMATICO && x0 == null && (a == null || b == null)) {
+                // fase 30D: «cerca de un valor» sin x₀ señala x₀
+                if (ParametroId.INTERVALO !in usa) throw FalloCampo(CampoRaices.X0, Motivo.Falta)
                 throw FalloCampo(if (a == null) CampoRaices.A else CampoRaices.B, Motivo.Falta)
             }
             // fase 22D: la derivada automática (exacta) cuando no está escrita; si la función no se puede derivar, las diferencias de siempre
@@ -242,7 +268,7 @@ internal object InterpreteRaices {
     fun preparaVista(entrada: EntradaRaices, contexto: Contexto): (() -> es.rafael.calcnumerica.core.plot.PlotScene)? {
         if (entrada.funcion.isBlank()) return null
         val f = compilar(entrada.funcion, contexto) ?: return null
-        val usa = entrada.metodo.parametros
+        val usa = entrada.usa()
         val num = { t: String -> t.takeIf { it.isNotBlank() }?.let { escalar(it, contexto) } }
         val a = if (ParametroId.INTERVALO in usa) num(entrada.a) else null
         val b = if (ParametroId.INTERVALO in usa) num(entrada.b) else null
@@ -370,8 +396,12 @@ class RaicesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vie
  * Fase 30A (usabilidad): los datos opcionales del formulario (intervalo, puntos iniciales, derivadas y multiplicidad) que usa [metodo] y los que no.
  * Los que no usa van plegados en «Otros datos de otros métodos», con su «no se usa» y su porqué.
  */
-fun camposOpcionalesRaices(metodo: MetodoId): Pair<Set<CampoRaices>, Set<CampoRaices>> {
-    val usa = metodo.parametros
+fun camposOpcionalesRaices(metodo: MetodoId): Pair<Set<CampoRaices>, Set<CampoRaices>> = camposOpcionales(metodo.parametros)
+
+/** Fase 30D: los datos opcionales a la vista y los plegados según [e] (en el automático, según la alternativa elegida). */
+fun camposOpcionalesRaices(e: EntradaRaices): Pair<Set<CampoRaices>, Set<CampoRaices>> = camposOpcionales(e.usa())
+
+private fun camposOpcionales(usa: Set<ParametroId>): Pair<Set<CampoRaices>, Set<CampoRaices>> {
     val usados = buildSet {
         if (ParametroId.INTERVALO in usa) { add(CampoRaices.A); add(CampoRaices.B) }
         if (ParametroId.PUNTO_INICIAL in usa) add(CampoRaices.X0)

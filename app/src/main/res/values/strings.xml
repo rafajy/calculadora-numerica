@@ -422,7 +422,10 @@
     <string name="rz_no_derivada">No se usa: este método no emplea la derivada.</string>
     <string name="rz_no_segunda">No se usa: este método no emplea la segunda derivada.</string>
     <string name="rz_no_multiplicidad">No se usa: solo el Newton modificado admite una multiplicidad conocida.</string>
-    <string name="rz_ayuda_automatico">Da un intervalo [a, b], o un punto inicial x₀ (se buscará un intervalo con cambio de signo a su alrededor).</string>
+    <string name="rz_ayuda_automatico">El método automático elige el algoritmo por ti. Dile si sabes entre qué dos valores está la raíz o solo un valor cercano (alrededor de x₀ buscará un intervalo con cambio de signo).</string>
+    <string name="rz_buscar_titulo">Buscar la raíz</string>
+    <string name="rz_buscar_entre">Entre dos valores, a y b</string>
+    <string name="rz_buscar_cerca">Cerca de un valor, x₀</string>
     <string name="rz_ayuda_punto_fijo">Aquí la función es g: se itera x ← g(x) y el residuo es g(x) − x.</string>
     <string name="rz_calcular">Calcular raíz</string>
     <string name="rz_cancelar">Cancelar</string>
@@ -663,6 +666,8 @@
     <string name="ini_p_decae">x·e^(−x): sube deprisa y luego se apaga. ¿Dónde está su máximo?</string>
     <!-- Fase 30A: ejemplos arriba con el formulario vacío, y la tarea de cada módulo -->
     <string name="pm_empieza_ejemplo_n">Empieza con un ejemplo (%1$d)</string>
+    <string name="ig_minigrafica">Vista previa de f(x); en naranja, el intervalo [a, b]</string>
+    <string name="dv_minigrafica">Vista previa de la función; en naranja, el punto</string>
     <string name="rz_minigrafica">Vista previa de f(x); en naranja, el intervalo [a, b] o el punto inicial</string>
     <!-- Fase 30A: los datos que el método elegido no usa, plegados -->
     <plurals name="otros_datos">

@@ -73,7 +73,7 @@ class MultiplesUiTest {
         assertEquals(4 * Math.PI / 3, integrar(), 0.05)
         regla.enFormulario("mu_mallas").performScrollTo().assertIsDisplayed()
         regla.enFormulario("mu_mc_halton").performScrollTo().performClick()
-        assertTrue(existe("mu_semilla_motivo"))
+        regla.enFormulario("mu_semilla_motivo").assertExists() // fase 30D: plegado en «Otros datos»
         assertEquals(4 * Math.PI / 3, integrar(), 5e-3)
         // vuelta a Gauss-Legendre
         regla.enFormulario("mu_metodo_gauss").performScrollTo().performClick()
