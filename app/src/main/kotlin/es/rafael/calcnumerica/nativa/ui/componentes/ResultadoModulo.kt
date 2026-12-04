@@ -1,5 +1,11 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.runtime.key
+import es.rafael.calcnumerica.nativa.datos.EstiloInterfaz
+import es.rafael.calcnumerica.nativa.ui.theme.LocalEstiloInterfaz
 import es.rafael.calcnumerica.nativa.ui.theme.rellenoContenido
 import es.rafael.calcnumerica.nativa.ui.theme.huecoContenido
 import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
@@ -117,7 +123,12 @@ data class Loseta(
 class GraficaResultado(val titulo: String, val etiqueta: String, val contenido: @Composable (alto: androidx.compose.ui.unit.Dp) -> Unit)
 
 /**
- * El resultado de un módulo con el formato de la fase 29A, en el orden de lectura acordado contigo:
+ * Propuestas A-009 a A-012 (agente A): el orden de lectura es ahora la cifra principal y, justo debajo, el veredicto (A-009); las métricas (error
+ * estimado, tolerancia, iteraciones y tiempo) en una rejilla (A-010); la interpretación con las demás salidas, plegada en el estilo Atlas (A-011);
+ * los avisos; y las acciones adelantadas, antes que las gráficas salvo que la salida principal no sea un número o [graficaPrincipal] (A-012). Con
+ * «Lectura fácil», el orden de la fase 30G (cifra, frase y veredicto; lo demás, con las métricas, en «Más datos del resultado»).
+ *
+ * Antes (fase 29A), en el orden de lectura acordado contigo:
  * 1. la cifra principal (la salida [principal]), destacada, con su valor exacto si lo tiene;
  * 2. la [interpretacion], una frase que dice qué significa (se AÑADE: no sustituye nada);
  * 3. las demás salidas y las [losetas] del módulo, en una rejilla de 2 columnas (3 a partir de 480 dp);
@@ -158,6 +169,11 @@ fun ResultadoModulo(
     explicacion: (@Composable ColumnScope.() -> Unit)? = null,
     /** Fase 30F: «Paso a paso» de los métodos iterativos con plantilla en su ficha ([PasoAPasoResultado]); Raíces lo quita (tiene el suyo). */
     pasoAPaso: Boolean = true,
+    /**
+     * A-012: las gráficas son la salida principal y van antes que las acciones. Por omisión (`null`), cuando la salida principal no es un número
+     * (EDO: un estado; una función tabulada…).
+     */
+    graficaPrincipal: Boolean? = null,
     detalles: @Composable ColumnScope.() -> Unit = {},
 ) {
     val colores = MaterialTheme.colorScheme
@@ -203,18 +219,22 @@ fun ResultadoModulo(
             completo = compacto?.let { v.comoTexto() }, cuantos = v.cuantosNumeros(),
         )
     } + losetas
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(huecoContenido(10.dp))) {
-        // el índice: solo si hay algo más abajo que la tarjeta
-        if (!facil && (graficas.isNotEmpty() || (hayDetalles && detallesConAlgo))) {
-            Row(Modifier.fillMaxWidth().testTag("indice_resultado$sufijo"), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (graficas.isNotEmpty()) EnlaceIndice(R.string.res_indice_graficas, "indice_graficas$sufijo") { aGraficas.bringIntoView() }
-                if (hayDetalles && detallesConAlgo) EnlaceIndice(R.string.res_indice_detalles, "indice_detalles$sufijo") { aDetalles.bringIntoView() }
-                EnlaceIndice(R.string.res_indice_calidad, "indice_calidad$sufijo") {
-                    calidadAbierta = true
-                    saltarACalidad++
-                }
+    val atlas = LocalEstiloInterfaz.current == EstiloInterfaz.ATLAS
+    val metricas = exito?.let { metricasDe(it, duracionMs, sufijo) }.orEmpty()
+    val valorPrincipal = salidas.getOrNull(principal)?.valor
+    val graficasPrimero = graficaPrincipal ?: (valorPrincipal != null && valorPrincipal !is Valor.Escalar && valorPrincipal !is Valor.Complejo)
+    val frase = exito?.let { interpretacion ?: fraseDePrecision(it, valorPrincipal) }
+    @Composable
+    fun Frase() {
+        // la frase que lo explica, en su recuadro de color (se distingue de las fichas de datos); fase 30C: si el módulo no da la suya, la de
+        // precisión (error estimado, tolerancia y cifras fiables), para que se diga en todos con su valor
+        frase?.let {
+            Surface(color = colores.primaryContainer, contentColor = colores.onPrimaryContainer, shape = formaContenido(10.dp), modifier = Modifier.fillMaxWidth()) {
+                TextoConGlosario(it, MaterialTheme.typography.bodyLarge, Modifier.padding(horizontal = 12.dp, vertical = 10.dp).testTag(etiquetaInterpretacion ?: "interpretacion$sufijo"))
             }
         }
+    }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(huecoContenido(10.dp))) {
         // fase 30E: cada resultado nuevo aparece con un fundido breve
         val aparicion = remember(clave) { Animatable(0f) }
         LaunchedEffect(clave) { aparicion.animateTo(1f, tween(250)) }
@@ -233,17 +253,8 @@ fun ResultadoModulo(
                                 s.valor, sufijo, resultado.errorEstimado?.absoluto, listaCompleta = compacto?.let { s.valor.comoTexto() },
                             )
                         }
-                        // la frase que lo explica, en su recuadro de color (se distingue de las fichas de datos); fase 30C: si el módulo no da la suya,
-                        // la de precisión (error estimado, tolerancia y cifras fiables), para que se diga en todos con su valor
-                        (interpretacion ?: fraseDePrecision(resultado, salidas.getOrNull(principal)?.valor))?.let {
-                            Surface(color = colores.primaryContainer, contentColor = colores.onPrimaryContainer, shape = formaContenido(10.dp), modifier = Modifier.fillMaxWidth()) {
-                                TextoConGlosario(it, MaterialTheme.typography.bodyLarge, Modifier.padding(horizontal = 12.dp, vertical = 10.dp).testTag(etiquetaInterpretacion ?: "interpretacion$sufijo"))
-                            }
-                        }
-                        if (!facil) {
-                            explicacion?.let { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp), content = it) }
-                            if (todas.isNotEmpty()) Losetas(todas, sufijo)
-                        }
+                        // fase 30G: con «Lectura fácil», cifra, frase y veredicto, en ese orden
+                        if (facil) Frase()
                     }
                     is Resultado.Fallo -> {
                         // fase 30A (decisión 17): en tres partes; «qué ha pasado» es el mensaje del motor de siempre
@@ -266,30 +277,136 @@ fun ResultadoModulo(
                         if (losetas.isNotEmpty()) Losetas(losetas, sufijo)
                     }
                 }
+                // A-009: el veredicto, justo después de la cifra (con métricas en la rejilla, su resumen no las repite)
                 Box(Modifier.bringIntoViewRequester(aCalidad)) {
-                    BandaVeredicto(resultado, duracionMs, sufijo, calidadAbierta) { calidadAbierta = it }
+                    BandaVeredicto(resultado, duracionMs, sufijo, calidadAbierta, sinMetricas = metricas.isNotEmpty() && !facil) { calidadAbierta = it }
+                }
+                if (exito != null && !facil) {
+                    // A-010: las métricas, en su rejilla
+                    if (metricas.isNotEmpty()) Metricas(metricas, sufijo)
+                    // A-011: la interpretación y las demás salidas; en Atlas, plegadas tras cada cálculo (un toque las abre)
+                    val hayInterpretacion = frase != null || explicacion != null || todas.isNotEmpty()
+                    @Composable
+                    fun Interpretacion() {
+                        Frase()
+                        explicacion?.let { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp), content = it) }
+                        if (todas.isNotEmpty()) Losetas(todas, sufijo)
+                    }
+                    if (hayInterpretacion && atlas) {
+                        key(clave) {
+                            SeccionResultado(stringResource(R.string.res_interpretacion_precision), Modifier.testTag("interpretacion_precision$sufijo"), abiertaAlEmpezar = false) { Interpretacion() }
+                        }
+                    } else if (hayInterpretacion) {
+                        Interpretacion()
+                    }
                 }
             }
         }
+        AvisosResultado(resultado, sufijo)
         @Composable
-        fun resto() {
+        fun Graficas() {
             if (graficas.isNotEmpty()) Box(Modifier.bringIntoViewRequester(aGraficas)) { CarruselGraficas(graficas, sufijo, clave) }
+        }
+        @Composable
+        fun Detalles() {
             if (pasoAPaso && exito != null) PasoAPasoResultado(exito, sufijo)
             if (hayDetalles) Column(Modifier.fillMaxWidth().onSizeChanged { detallesConAlgo = it.height > 0 }.bringIntoViewRequester(aDetalles), verticalArrangement = Arrangement.spacedBy(8.dp), content = detalles)
         }
         if (facil && exito != null) {
             SeccionResultado(stringResource(R.string.res_mas_datos), Modifier.testTag("mas_datos$sufijo"), abiertaAlEmpezar = false) {
+                if (metricas.isNotEmpty()) Metricas(metricas, sufijo)
                 explicacion?.let { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp), content = it) }
                 if (todas.isNotEmpty()) Losetas(todas, sufijo)
-                resto()
+                Graficas()
+                Detalles()
             }
+            BarraAcciones(resultado, duracionMs, sufijo, guardar, informe, acciones)
         } else {
-            resto()
+            // A-012: las acciones adelantadas; la gráfica antes, solo si es la salida principal
+            if (graficasPrimero) Graficas()
+            BarraAcciones(resultado, duracionMs, sufijo, guardar, informe, acciones)
+            // el índice (A-009: ya no antes de la cifra): solo si hay algo más abajo
+            if (!facil && (graficas.isNotEmpty() || (hayDetalles && detallesConAlgo))) {
+                Row(Modifier.fillMaxWidth().testTag("indice_resultado$sufijo"), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (graficas.isNotEmpty()) EnlaceIndice(R.string.res_indice_graficas, "indice_graficas$sufijo") { aGraficas.bringIntoView() }
+                    if (hayDetalles && detallesConAlgo) EnlaceIndice(R.string.res_indice_detalles, "indice_detalles$sufijo") { aDetalles.bringIntoView() }
+                    EnlaceIndice(R.string.res_indice_calidad, "indice_calidad$sufijo") {
+                        calidadAbierta = true
+                        saltarACalidad++
+                    }
+                }
+            }
+            if (!graficasPrimero) Graficas()
+            Detalles()
         }
-        AvisosResultado(resultado, sufijo)
-        BarraAcciones(resultado, duracionMs, sufijo, guardar, informe, acciones)
     }
 }
+
+/** A-010: una métrica del cálculo, para la rejilla: su [nombre], su [valor], su [etiqueta] de prueba y su nombre para TalkBack. */
+private class Metrica(val nombre: String, val valor: String, val etiqueta: String, val accesible: String = nombre)
+
+/**
+ * A-010: las métricas de un resultado aproximado: error estimado, tolerancia (absoluta y relativa, cada una con su nombre), iteraciones y tiempo,
+ * las que haya. Sin error estimado ni tolerancia (métodos directos o exactos, estadística) no hay rejilla: no se inventan métricas.
+ */
+@Composable
+private fun metricasDe(r: Resultado.Exito<ConSalidas>, duracionMs: Long?, sufijo: String): List<Metrica> {
+    val error = r.errorEstimado?.absoluto?.takeIf { it.isFinite() }
+    val tol = Tolerancias.de(r.criterioParada)
+    fun Double.texto() = toleranciaCompacta(aTextoCorto())
+    val tolerancia = tol?.let { t ->
+        when {
+            t.absoluta != null && t.relativa != null && t.absoluta == t.relativa -> Metrica(stringResource(R.string.res_metrica_tolerancia), t.absoluta.texto(), "metrica_tolerancia$sufijo")
+            t.absoluta != null && t.relativa != null -> Metrica(
+                stringResource(R.string.res_metrica_tolerancias), "${t.absoluta.texto()} / ${t.relativa.texto()}", "metrica_tolerancia$sufijo", stringResource(R.string.res_metrica_tolerancias_accesible),
+            )
+            t.absoluta != null -> Metrica(stringResource(R.string.res_metrica_tol_abs), t.absoluta.texto(), "metrica_tolerancia$sufijo")
+            t.relativa != null -> Metrica(stringResource(R.string.res_metrica_tol_rel), t.relativa.texto(), "metrica_tolerancia$sufijo")
+            else -> null
+        }
+    }
+    if (error == null && tolerancia == null) return emptyList()
+    return listOfNotNull(
+        error?.let { Metrica(stringResource(R.string.res_dato_error), stringResource(R.string.res_metrica_error_valor, it.aTextoCorto()), "metrica_error$sufijo") },
+        tolerancia,
+        Metrica(stringResource(R.string.res_metrica_iteraciones), r.iteraciones.toString(), "metrica_iteraciones$sufijo"),
+        duracionMs?.let { Metrica(stringResource(R.string.res_dato_tiempo), stringResource(R.string.res_tiempo_valor, (it / 1000.0).conDecimales(2)), "metrica_tiempo$sufijo") },
+    )
+}
+
+/**
+ * A-010: las métricas en dos columnas de igual ancho (una, si no caben), con contorno; cada celda es un nodo para TalkBack. En filas con pesos
+ * iguales (no en un FlowRow: dos mitades exactas pueden no caber por el redondeo a píxeles y bajar de línea).
+ */
+@Composable
+private fun Metricas(metricas: List<Metrica>, sufijo: String) {
+    BoxWithConstraints(Modifier.fillMaxWidth().testTag("metricas$sufijo")) {
+        val hueco = huecoContenido(8.dp)
+        val columnas = if (maxWidth >= ANCHO_DOS_COLUMNAS_METRICAS) 2 else 1
+        Column(verticalArrangement = Arrangement.spacedBy(hueco)) {
+            for (fila in metricas.chunked(columnas)) {
+                Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(hueco)) {
+                    for (m in fila) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surface, shape = formaContenido(10.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.weight(1f).fillMaxHeight().semantics(mergeDescendants = true) { contentDescription = "${m.accesible}: ${m.valor}" }.testTag(m.etiqueta),
+                        ) {
+                            Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                Text(m.nombre, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(m.valor.conIndices(), style = MaterialTheme.typography.titleMedium.merge(EstiloCifra))
+                            }
+                        }
+                    }
+                    repeat(columnas - fila.size) { Box(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+/** A-010: con menos ancho que esto (320 dp con la interfaz al 130 %), las métricas van en una columna. */
+private val ANCHO_DOS_COLUMNAS_METRICAS = 240.dp
 
 @Composable
 private fun EnlaceIndice(texto: Int, etiqueta: String, alTocar: suspend () -> Unit) {
@@ -385,7 +502,7 @@ fun Losetas(losetas: List<Loseta>, sufijo: String = "") {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BandaVeredicto(resultado: Resultado<ConSalidas>, duracionMs: Long?, sufijo: String, abierta: Boolean, onAbrir: (Boolean) -> Unit) {
+private fun BandaVeredicto(resultado: Resultado<ConSalidas>, duracionMs: Long?, sufijo: String, abierta: Boolean, sinMetricas: Boolean = false, onAbrir: (Boolean) -> Unit) {
     val estado = estadoDe(resultado)
     val app = MaterialTheme.coloresApp
     val colores = MaterialTheme.colorScheme
@@ -400,10 +517,11 @@ private fun BandaVeredicto(resultado: Resultado<ConSalidas>, duracionMs: Long?, 
         exito?.metodo?.let { add(stringResource(it.nombreRes())) }
         // fase 30C: cómo se comprobó, sin jerga, con el nombre técnico entre paréntesis
         exito?.comprobacion?.let { val forma = Comprobado.de(it.metodo); add(stringResource(if (it.superada) forma.si else forma.no, it.metodo.delMotor())) }
-        exito?.errorEstimado?.absoluto?.let { add(stringResource(R.string.res_veredicto_error, it.aTextoCorto())) }
+        // A-010: el error, las iteraciones y el tiempo ya están en la rejilla de métricas ([sinMetricas])
+        if (!sinMetricas) exito?.errorEstimado?.absoluto?.let { add(stringResource(R.string.res_veredicto_error, it.aTextoCorto())) }
         if (resultado.avisos.isNotEmpty()) add(stringResource(R.string.res_veredicto_avisos, resultado.avisos.size))
-        add(stringResource(R.string.res_veredicto_iteraciones, resultado.iteraciones))
-        duracionMs?.let { add(stringResource(R.string.res_tiempo_valor, (it / 1000.0).conDecimales(2))) }
+        if (!sinMetricas) add(stringResource(R.string.res_veredicto_iteraciones, resultado.iteraciones))
+        if (!sinMetricas) duracionMs?.let { add(stringResource(R.string.res_tiempo_valor, (it / 1000.0).conDecimales(2))) }
     }.joinToString(" · ")
     // toda la banda se toca para abrir o cerrar (sin fusionar sus textos en un botón: el estado y el resumen siguen siendo textos aparte),
     // y para TalkBack y las pruebas hay además un botón «Detalles» explícito
@@ -499,10 +617,11 @@ private fun BarraAcciones(resultado: Resultado<ConSalidas>, duracionMs: Long?, s
             val tablas = salidas.withIndex().filter { (_, s) -> s.valor.esTabular() }.map { (k, s) ->
                 TablaCsv(s.nombre, nombreArchivoCsv(s.nombre), "boton_csv${sufijo}_$k") { op, bom -> CsvEscritor.deValor(s.valor, op, bom) }
             }
-            ExportarCsv(tablas, "boton_csv$sufijo")
-            BotonInformePdf("boton_pdf$sufijo") { ConstructorInforme.construir(resultado, duracionMs, informe, TextosInforme.deRecursos(recursos), fechaInforme()) }
+            // A-012: Guardar, Copiar, Informe PDF, las del módulo («Abrir en…») y Exportar CSV
             if (resultado is Resultado.Exito) BotonCopiar(resultado.valor, sufijo)
+            BotonInformePdf("boton_pdf$sufijo") { ConstructorInforme.construir(resultado, duracionMs, informe, TextosInforme.deRecursos(recursos), fechaInforme()) }
             acciones()
+            ExportarCsv(tablas, "boton_csv$sufijo")
         }
     }
     val valor = guardando

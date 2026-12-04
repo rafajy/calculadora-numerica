@@ -197,4 +197,83 @@ class PropuestasAUiTest {
         val atlas = alturaDeA()
         assertTrue("«a» no sube en Atlas: $actual → $atlas dp", atlas <= actual - 30f)
     }
+
+    /** Raíces con su primer ejemplo (x³ − 2x − 5 en [2, 3]), calculado. */
+    private fun raicesCalculada() {
+        abrirModulo("modulo_raices", "pantalla_raices")
+        regla.tocarEjemplo("rz_ejemplo")
+        regla.enFormulario("rz_calcular").performScrollTo().performClick()
+        regla.waitUntil(30_000) { existe("tarjeta_resultado_rz") }
+        regla.waitForIdle()
+    }
+
+    private fun limites(etiqueta: String) = regla.onNodeWithTag(etiqueta, useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+    /** A-009: tras calcular, la cifra principal y justo debajo el veredicto, los dos en la primera pantalla (en g01, el veredicto a 791 dp). */
+    @Test
+    fun a009LaCifraYJustoDebajoElVeredicto() {
+        raicesCalculada()
+        val cifra = limites("texto_valor_rz")
+        val banda = limites("banda_veredicto_rz")
+        assertTrue("el veredicto no va justo después de la cifra: $cifra / $banda", banda.top >= cifra.bottom && banda.top - cifra.bottom < 40.dp)
+        regla.onNodeWithTag("estado_resultado_rz", useUnmergedTree = true).assertIsDisplayed()
+        assertTrue("el veredicto no se ve sin desplazarse: $banda", banda.bottom < regla.onRoot().getUnclippedBoundsInRoot().bottom)
+    }
+
+    /** A-010: error estimado, tolerancia, iteraciones y tiempo en una rejilla de dos columnas de igual ancho, tras el veredicto. */
+    @Test
+    fun a010LasMetricasEnUnaRejilla() {
+        raicesCalculada()
+        val banda = limites("banda_veredicto_rz")
+        val celdas = listOf("metrica_error_rz", "metrica_tolerancia_rz", "metrica_iteraciones_rz", "metrica_tiempo_rz").map { it to limites(it) }
+        for ((e, b) in celdas) assertTrue("$e no va tras el veredicto", b.top >= banda.bottom - 0.5.dp)
+        val (error, tol) = celdas[0].second to celdas[1].second
+        assertEquals("dos columnas de igual ancho", (error.right - error.left).value, (tol.right - tol.left).value, 0.6f)
+        assertTrue("la tolerancia no va a la derecha del error", tol.left >= error.right)
+        regla.onNodeWithTag("metrica_tolerancia_rz").assertTextContains("1e-12", substring = true)
+        regla.onNodeWithTag("metrica_tolerancia_rz").assertContentDescriptionContains("Tolerancia", substring = true)
+    }
+
+    /** A-011: en Atlas, «Interpretación y precisión» va plegada tras cada cálculo y se abre con un toque; en Actual, la frase sigue a la vista. */
+    @Test
+    fun a011LaInterpretacionPlegadaEnAtlas() {
+        raicesCalculada()
+        regla.onNodeWithTag("interpretacion_rz").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithTag("boton_volver").performClick()
+        kotlinx.coroutines.runBlocking { sesion.cambiarAjustes { it.copy(estilo = EstiloInterfaz.ATLAS) } }
+        regla.waitUntil(5_000) { sesion.ajustes.value.estilo == EstiloInterfaz.ATLAS }
+        raicesCalculada()
+        assertTrue("la interpretación se ve sin abrirla", !existe("interpretacion_rz"))
+        regla.onNodeWithTag("interpretacion_precision_rz").performScrollTo().performClick()
+        regla.onNodeWithTag("interpretacion_rz").performScrollTo().assertTextContains("f se anula", substring = true)
+        // un cálculo nuevo la vuelve a plegar
+        regla.onNodeWithTag("cabecera_calcular").performClick()
+        regla.waitUntil(30_000) { !existe("interpretacion_rz") }
+    }
+
+    /**
+     * A-012: las acciones (Guardar, Copiar, Informe PDF…) justo tras el bloque principal, antes que las gráficas, en un resultado de una cifra
+     * (Raíces); en uno cuya salida principal no es un número (EDO), la gráfica sigue antes que las acciones.
+     */
+    @Test
+    fun a012LasAccionesAntesQueLasGraficas() {
+        raicesCalculada()
+        val acciones = limites("acciones_resultado_rz")
+        assertTrue("las acciones de Raíces no van antes que las gráficas", acciones.bottom <= limites("carrusel_rz").top + 0.5.dp)
+        val orden = listOf("boton_copiar_rz", "boton_pdf_rz").map { limites(it) }
+        val guardar = regla.onAllNodesWithTag("boton_guardar_rz_0", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        if (guardar) assertTrue("Guardar no va primero", limites("boton_guardar_rz_0").left < orden[0].left || limites("boton_guardar_rz_0").top < orden[0].top)
+        assertTrue("Copiar no va antes que el informe", orden[0].left < orden[1].left || orden[0].top < orden[1].top)
+        regla.onNodeWithTag("boton_volver").performClick()
+        abrirModulo("modulo_edo", "pantalla_edo")
+        // el primer ejemplo, como en ArmazonTodosTest
+        regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
+        val ejemplo = androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag("fila_ejemplos")) and androidx.compose.ui.test.hasClickAction() and
+            !androidx.compose.ui.test.hasTestTag("seccion_ejemplos")
+        regla.onAllNodes(ejemplo).onFirst().performScrollTo().performClick()
+        regla.onNodeWithTag("cabecera_calcular").performClick()
+        regla.waitUntil(60_000) { existe("tarjeta_resultado_ed") }
+        regla.waitForIdle()
+        assertTrue("en EDO la gráfica no va antes que las acciones", limites("carrusel_ed").bottom <= limites("acciones_resultado_ed").top + 0.5.dp)
+    }
 }

@@ -2495,6 +2495,14 @@
     <string name="res_iteraciones_valor">%1$s · %2$s</string>
     <string name="res_dato_criterio">Criterio de parada</string>
     <string name="res_dato_tiempo">Tiempo</string>
+    <string name="res_metrica_iteraciones">Iteraciones</string>
+    <string name="res_metrica_tolerancia">Tolerancia</string>
+    <string name="res_metrica_tol_abs">Tolerancia absoluta</string>
+    <string name="res_metrica_tol_rel">Tolerancia relativa</string>
+    <string name="res_metrica_tolerancias">Tolerancias abs. / rel.</string>
+    <string name="res_metrica_tolerancias_accesible">Tolerancias absoluta y relativa</string>
+    <string name="res_metrica_error_valor">± %1$s</string>
+    <string name="res_interpretacion_precision">Interpretación y precisión</string>
     <string name="res_tiempo_valor">%1$s s</string>
     <string name="res_parcial_titulo">Última aproximación (NO es un resultado)</string>
     <string name="res_aviso">⚠ %1$s</string>
