@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.ajustes
 
+import es.rafael.calcnumerica.nativa.datos.conEstilo
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.rafael.calcnumerica.core.common.Nivel
@@ -62,6 +63,9 @@ class AjustesViewModel(private val sesion: SesionCalculo) : ViewModel() {
 
     /** Fase 29A. */
     fun paleta(p: Paleta) = cambiar { it.copy(paleta = p) }
+
+    /** A-001: el estilo de la interfaz (Atlas trae su paleta solo si se seguía la de por omisión: [conEstilo]). */
+    fun estilo(e: es.rafael.calcnumerica.nativa.datos.EstiloInterfaz) = cambiar { it.conEstilo(e) }
 
     /** Fase 29A: tocar un ejemplo también calcula. */
     fun ejemploCalcula(calcula: Boolean) = cambiar { it.copy(ejemploCalcula = calcula) }

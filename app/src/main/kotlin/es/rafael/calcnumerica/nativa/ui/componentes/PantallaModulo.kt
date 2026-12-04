@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.rememberUpdatedState
@@ -197,7 +198,7 @@ fun PantallaModulo(
             @Composable
             fun ColumnScope.datos() {
                 if (verAyuda && ayuda != null) {
-                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, shape = formaContenido(10.dp), modifier = Modifier.fillMaxWidth()) {
                         TextoConGlosario(ayuda, MaterialTheme.typography.bodyMedium, Modifier.padding(10.dp).testTag("ayuda_pantalla"))
                     }
                 }
@@ -317,7 +318,7 @@ private const val DESTACADOS = 3
 @Composable
 private fun EjemplosDestacados(ejemplos: List<EjemploUi>, abiertos: Boolean, onAlternar: () -> Unit, alTocar: (EjemploUi) -> Unit) {
     val colores = MaterialTheme.colorScheme
-    Surface(color = colores.secondaryContainer, contentColor = colores.onSecondaryContainer, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().testTag("fila_ejemplos")) {
+    Surface(color = colores.secondaryContainer, contentColor = colores.onSecondaryContainer, shape = formaContenido(16.dp), modifier = Modifier.fillMaxWidth().testTag("fila_ejemplos")) {
         Column(Modifier.padding(vertical = 4.dp)) {
             val estado = stringResource(if (abiertos) R.string.seccion_abierta else R.string.seccion_cerrada)
             Row(
@@ -392,7 +393,7 @@ private fun FilaHistorial(anteriores: List<es.rafael.calcnumerica.nativa.sesion.
 @Composable
 private fun FormularioPlegado(resumen: String, onAbrir: () -> Unit) {
     Surface(
-        onClick = onAbrir, color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(12.dp),
+        onClick = onAbrir, color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = formaContenido(12.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("formulario_resumen"),
     ) {

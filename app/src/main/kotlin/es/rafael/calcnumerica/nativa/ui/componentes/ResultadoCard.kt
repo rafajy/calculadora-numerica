@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
 import androidx.compose.foundation.layout.heightIn
 import es.rafael.calcnumerica.nativa.ui.conCifras
 import androidx.compose.ui.text.style.TextAlign
@@ -221,7 +222,7 @@ fun ResultadoCard(
                 is Resultado.Fallo -> {
                     Text(resultado.error.mensaje.delMotor().conIndices(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("texto_error$sufijo"))
                     resultado.mejorParcial?.let { parcial ->
-                        Surface(color = colores.surface, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth().testTag("parcial$sufijo")) {
+                        Surface(color = colores.surface, shape = formaContenido(8.dp), modifier = Modifier.fillMaxWidth().testTag("parcial$sufijo")) {
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(stringResource(R.string.res_parcial_titulo), style = MaterialTheme.typography.labelMedium, color = colores.error)
                                 Text((if (resumirVectores) parcial.comoTextoResumido() else parcial.comoTexto()).conIndices(), style = EstiloNumerico)
@@ -236,7 +237,7 @@ fun ResultadoCard(
             }
             // los avisos, destacados (cada uno en su recuadro)
             for ((k, aviso) in resultado.avisos.withIndex()) {
-                Surface(color = colores.tertiaryContainer, contentColor = colores.onTertiaryContainer, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth().testTag("aviso${sufijo}_$k")) {
+                Surface(color = colores.tertiaryContainer, contentColor = colores.onTertiaryContainer, shape = formaContenido(8.dp), modifier = Modifier.fillMaxWidth().testTag("aviso${sufijo}_$k")) {
                     Text(stringResource(R.string.res_aviso, aviso.mensaje.delMotor()).conIndices(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(10.dp))
                 }
             }

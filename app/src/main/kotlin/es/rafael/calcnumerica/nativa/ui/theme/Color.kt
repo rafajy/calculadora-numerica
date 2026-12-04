@@ -480,6 +480,85 @@ internal val GrafitoOscuro = darkColorScheme(
     surfaceContainerHighest = Color(0xFF323537),
 )
 
+/** A-001 (agente A): «Azul mineral», la paleta del estilo Atlas, con los roles de `tokens_A.yaml` tal cual. */
+internal val AzulMineralClaro = lightColorScheme(
+    primary = Color(0xFF205B73),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFE0EDF2),
+    onPrimaryContainer = Color(0xFF152832),
+    inversePrimary = Color(0xFF9DD3E7),
+    secondary = Color(0xFF405762),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFDCE7EC),
+    onSecondaryContainer = Color(0xFF152832),
+    tertiary = Color(0xFF536376),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFE2E9F1),
+    onTertiaryContainer = Color(0xFF152832),
+    background = Color(0xFFF1F5F7),
+    onBackground = Color(0xFF152832),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF152832),
+    surfaceVariant = Color(0xFFE5EDF1),
+    onSurfaceVariant = Color(0xFF405762),
+    surfaceTint = Color(0xFF205B73),
+    inverseSurface = Color(0xFF253943),
+    inverseOnSurface = Color(0xFFECF5F8),
+    error = Color(0xFFA22730),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFDE7E7),
+    onErrorContainer = Color(0xFF711C24),
+    outline = Color(0xFF738994),
+    outlineVariant = Color(0xFFB7C7CE),
+    scrim = Color(0xFF000000),
+    surfaceBright = Color(0xFFFFFFFF),
+    surfaceDim = Color(0xFFE0E8EB),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF5F8F9),
+    surfaceContainer = Color(0xFFF1F5F7),
+    surfaceContainerHigh = Color(0xFFE8EFF2),
+    surfaceContainerHighest = Color(0xFFE0E8EB),
+)
+
+internal val AzulMineralOscuro = darkColorScheme(
+    primary = Color(0xFF9DD3E7),
+    onPrimary = Color(0xFF14232A),
+    primaryContainer = Color(0xFF25414E),
+    onPrimaryContainer = Color(0xFFECF5F8),
+    inversePrimary = Color(0xFF205B73),
+    secondary = Color(0xFFB9CFD9),
+    onSecondary = Color(0xFF192831),
+    secondaryContainer = Color(0xFF2B414C),
+    onSecondaryContainer = Color(0xFFECF5F8),
+    tertiary = Color(0xFFBCCBE0),
+    onTertiary = Color(0xFF192831),
+    tertiaryContainer = Color(0xFF35475B),
+    onTertiaryContainer = Color(0xFFECF5F8),
+    background = Color(0xFF101B22),
+    onBackground = Color(0xFFECF5F8),
+    surface = Color(0xFF192831),
+    onSurface = Color(0xFFECF5F8),
+    surfaceVariant = Color(0xFF21343F),
+    onSurfaceVariant = Color(0xFFB9CFD9),
+    surfaceTint = Color(0xFF9DD3E7),
+    inverseSurface = Color(0xFFECF5F8),
+    inverseOnSurface = Color(0xFF152832),
+    error = Color(0xFFFFB4B5),
+    onError = Color(0xFF551F24),
+    errorContainer = Color(0xFF551F24),
+    onErrorContainer = Color(0xFFFFB4B5),
+    outline = Color(0xFF829AA5),
+    outlineVariant = Color(0xFF405762),
+    scrim = Color(0xFF000000),
+    surfaceBright = Color(0xFF35475B),
+    surfaceDim = Color(0xFF101B22),
+    surfaceContainerLowest = Color(0xFF0C161C),
+    surfaceContainerLow = Color(0xFF14232B),
+    surfaceContainer = Color(0xFF192831),
+    surfaceContainerHigh = Color(0xFF21343F),
+    surfaceContainerHighest = Color(0xFF2B414C),
+)
+
 /** El esquema de [paleta] (la del sistema se resuelve en el tema: necesita el contexto). */
 internal fun esquemaDe(paleta: Paleta, oscuro: Boolean): ColorScheme = when (paleta) {
     Paleta.AZUL_PIZARRA, Paleta.SISTEMA -> if (oscuro) AzulPizarraOscuro else AzulPizarraClaro
@@ -488,11 +567,12 @@ internal fun esquemaDe(paleta: Paleta, oscuro: Boolean): ColorScheme = when (pal
     Paleta.GRANATE -> if (oscuro) GranateOscuro else GranateClaro
     Paleta.VIOLETA -> if (oscuro) VioletaOscuro else VioletaClaro
     Paleta.GRAFITO -> if (oscuro) GrafitoOscuro else GrafitoClaro
+    Paleta.AZUL_MINERAL -> if (oscuro) AzulMineralOscuro else AzulMineralClaro
 }
 
 /**
- * Colores con significado que Material 3 no tiene: «correcto» (verde) y «aviso» (ámbar), cada uno con su contenedor. Son los mismos en las tres
- * paletas, para que el veredicto de un resultado se lea igual con cualquiera.
+ * Colores con significado que Material 3 no tiene: «correcto» (verde) y «aviso» (ámbar), cada uno con su contenedor. Son los mismos en todas las
+ * paletas, para que el veredicto de un resultado se lea igual con cualquiera, salvo «Azul mineral» (A-001), que trae los suyos, más apagados.
  */
 data class ColoresApp(
     val exito: Color,
@@ -512,3 +592,20 @@ internal val ColoresAppOscuro = ColoresApp(
     exito = Color(0xFF8CD895), contenedorExito = Color(0xFF02531E), enContenedorExito = Color(0xFFC8ECCA),
     aviso = Color(0xFFFEB958), contenedorAviso = Color(0xFF633F02), enContenedorAviso = Color(0xFFFDDDBA),
 )
+
+/** A-001: los de «Azul mineral» (`tokens_A.yaml`). */
+internal val ColoresAppMineralClaro = ColoresApp(
+    exito = Color(0xFF17563A), contenedorExito = Color(0xFFDCEFE2), enContenedorExito = Color(0xFF17563A),
+    aviso = Color(0xFF664008), contenedorAviso = Color(0xFFFCE8C7), enContenedorAviso = Color(0xFF664008),
+)
+
+internal val ColoresAppMineralOscuro = ColoresApp(
+    exito = Color(0xFFB6F0CC), contenedorExito = Color(0xFF174C38), enContenedorExito = Color(0xFFB6F0CC),
+    aviso = Color(0xFFFFE0A6), contenedorAviso = Color(0xFF533B16), enContenedorAviso = Color(0xFFFFE0A6),
+)
+
+/** Los colores con significado de [paleta]. */
+internal fun coloresAppDe(paleta: Paleta, oscuro: Boolean): ColoresApp = when {
+    paleta == Paleta.AZUL_MINERAL -> if (oscuro) ColoresAppMineralOscuro else ColoresAppMineralClaro
+    else -> if (oscuro) ColoresAppOscuro else ColoresAppClaro
+}

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.inicio
 
+import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -115,7 +116,7 @@ private fun Seccion(titulo: String) = Text(titulo, style = MaterialTheme.typogra
 @Composable
 private fun Buscador(onBuscar: () -> Unit) {
     Surface(
-        onClick = onBuscar, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        onClick = onBuscar, shape = formaContenido(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("ini_buscar"),
     ) {
         Row(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -149,7 +150,7 @@ private fun Tareas(tareas: List<Inicio.Tarea>, onAbrir: (String) -> Unit, onCata
                     for (t in fila) {
                         Surface(
                             onClick = { t.modulo?.let { onAbrir(it.ruta) } ?: onCatalogo() },
-                            shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            shape = formaContenido(16.dp), color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 112.dp).testTag("ini_tarea_${t.name.lowercase()}"),
                         ) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -183,7 +184,7 @@ data class TusDatos(val variables: Int, val funciones: Int, val proyecto: String
 @Composable
 private fun TarjetaTusDatos(d: TusDatos, onAbrir: () -> Unit) {
     Surface(
-        onClick = onAbrir, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        onClick = onAbrir, shape = formaContenido(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("ini_mis_datos"),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -201,7 +202,7 @@ private fun TarjetaTusDatos(d: TusDatos, onAbrir: () -> Unit) {
 @Composable
 private fun PruebaEsto(p: Inicio.Prueba, onProbar: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        shape = formaContenido(16.dp), color = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         modifier = Modifier.fillMaxWidth().testTag("ini_prueba"),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -5349,6 +5349,11 @@
     <string name="aj_paleta_granate">Granate</string>
     <string name="aj_paleta_violeta">Violeta</string>
     <string name="aj_paleta_grafito">Grafito</string>
+    <string name="aj_paleta_azul_mineral">Azul mineral</string>
+    <string name="aj_estilo">Estilo</string>
+    <string name="aj_estilo_actual">Actual</string>
+    <string name="aj_estilo_atlas">Atlas</string>
+    <string name="aj_estilo_nota">Atlas: esquinas rectas, más compacto y la paleta Azul mineral (si no habías elegido otra). Nada cambia de sitio ni se quita.</string>
     <string name="aj_paleta_sistema">Del sistema</string>
     <string name="aj_paleta_sistema_no">Los colores del sistema necesitan Android 12 o posterior: en este móvil se usa el azul pizarra.</string>
     <string name="aj_ejemplos">Al tocar un ejemplo</string>

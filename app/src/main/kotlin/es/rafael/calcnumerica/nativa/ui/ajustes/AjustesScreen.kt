@@ -84,7 +84,7 @@ fun AjustesScreen(onVolver: () -> Unit, onComprobarMovil: (() -> Unit)? = null, 
         estado = estado,
         acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato, viewModel::tecladoAlternativo, viewModel::tamanoAlternativas, viewModel::tecladoAppEnModulos, viewModel::moduloActivo, viewModel::catalogoCompacto, viewModel::paleta, viewModel::ejemploCalcula, viewModel::graficasEnCarrusel, viewModel::catalogoPorCampo,
             onCifrasResultado = viewModel::cifrasResultado, onMinigrafica = viewModel::minigrafica, onVistaPrevia = viewModel::vistaPrevia, onFormulaBonita = viewModel::formulaBonita,
-            onVibracion = viewModel::vibracion, onVerBienvenida = viewModel::verBienvenida, onBarraCompacta = viewModel::barraCompacta, onLecturaFacil = viewModel::lecturaFacil),
+            onVibracion = viewModel::vibracion, onVerBienvenida = viewModel::verBienvenida, onBarraCompacta = viewModel::barraCompacta, onLecturaFacil = viewModel::lecturaFacil, onEstilo = viewModel::estilo),
         onVolver = onVolver,
         onComprobarMovil = onComprobarMovil,
     )
@@ -123,6 +123,8 @@ class AccionesAjustes(
     val onBarraCompacta: (Boolean) -> Unit = {},
     /** Fase 30G: «Lectura fácil». */
     val onLecturaFacil: (Boolean) -> Unit = {},
+    /** A-001: el estilo de la interfaz. */
+    val onEstilo: (es.rafael.calcnumerica.nativa.datos.EstiloInterfaz) -> Unit = {},
 )
 
 /** Ajustes (SPEC §2): nivel de uso del proyecto, tema, escala de la interfaz, formato de los números y límites de cada cálculo. */
@@ -195,6 +197,18 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
                         }
                     }
                 }
+                // A-001 (agente A): el estilo, Actual o Atlas
+                Text(stringResource(R.string.aj_estilo), style = MaterialTheme.typography.labelLarge)
+                val estilos = es.rafael.calcnumerica.nativa.datos.EstiloInterfaz.entries
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_estilo")) {
+                    for ((i, e) in estilos.withIndex()) {
+                        SegmentedButton(
+                            selected = a.estilo == e, onClick = { acciones.onEstilo(e) }, shape = SegmentedButtonDefaults.itemShape(i, estilos.size), icon = {},
+                            modifier = Modifier.testTag("aj_estilo_${e.name.lowercase()}"),
+                        ) { Text(stringResource(if (e == es.rafael.calcnumerica.nativa.datos.EstiloInterfaz.ATLAS) R.string.aj_estilo_atlas else R.string.aj_estilo_actual), maxLines = 1) }
+                    }
+                }
+                Nota(stringResource(R.string.aj_estilo_nota), "aj_estilo_nota")
                 // fase 29A: la paleta de colores
                 Text(stringResource(R.string.aj_paleta), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("aj_paleta")) {
@@ -471,6 +485,7 @@ private fun Paleta.nombreRes(): Int = when (this) {
     Paleta.GRANATE -> R.string.aj_paleta_granate
     Paleta.VIOLETA -> R.string.aj_paleta_violeta
     Paleta.GRAFITO -> R.string.aj_paleta_grafito
+    Paleta.AZUL_MINERAL -> R.string.aj_paleta_azul_mineral
     Paleta.SISTEMA -> R.string.aj_paleta_sistema
 }
 

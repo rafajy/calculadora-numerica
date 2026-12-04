@@ -1,6 +1,18 @@
 package es.rafael.calcnumerica.nativa
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
+import es.rafael.calcnumerica.nativa.datos.AjustesApp
+import es.rafael.calcnumerica.nativa.datos.EstiloInterfaz
+import es.rafael.calcnumerica.nativa.datos.Paleta
+import es.rafael.calcnumerica.nativa.datos.conEstilo
+import es.rafael.calcnumerica.nativa.ui.theme.Contraste
+import es.rafael.calcnumerica.nativa.ui.theme.coloresAppDe
+import es.rafael.calcnumerica.nativa.ui.theme.esquemaDe
+import es.rafael.calcnumerica.nativa.ui.theme.formasDe
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,5 +35,58 @@ class PropuestasATest {
         assertTrue(paso2, "«Calcular»" in paso2)
         val paso3 = texto("qh_calc_3")
         assertTrue(paso3, "Activa «Historial»" in paso3)
+    }
+
+    /** A-001: el estilo «Atlas» se añade; «Actual» sigue por omisión y las 6 paletas y la del sistema siguen ahí, con «Azul mineral» de más. */
+    @Test
+    fun `A-001 Atlas se anade sin quitar nada`() {
+        assertEquals(EstiloInterfaz.ACTUAL, AjustesApp().estilo)
+        assertEquals(Paleta.AZUL_PIZARRA, AjustesApp().paleta)
+        val antes = listOf("AZUL_PIZARRA", "VERDE_PETROLEO", "TINTA_AMBAR", "GRANATE", "VIOLETA", "GRAFITO", "SISTEMA")
+        assertTrue(Paleta.entries.map { it.name }.containsAll(antes + "AZUL_MINERAL"))
+        for (e in EstiloInterfaz.entries) assertEquals(e, AjustesApp.desde(AjustesApp(estilo = e).aClaves()).estilo)
+        assertEquals(Paleta.AZUL_MINERAL, AjustesApp.desde(AjustesApp(paleta = Paleta.AZUL_MINERAL).aClaves()).paleta)
+        assertEquals(EstiloInterfaz.ACTUAL, AjustesApp.desde(mapOf(AjustesApp.ESTILO to "barroco")).estilo)
+        assertTrue(AjustesApp.ESTILO in AjustesApp.CLAVES)
+    }
+
+    /** A-001: elegir Atlas trae su paleta solo si seguía la de por omisión; volver a Actual la devuelve. Una paleta elegida no se toca. */
+    @Test
+    fun `A-001 elegir el estilo no pisa una paleta elegida`() {
+        assertEquals(Paleta.AZUL_MINERAL, AjustesApp().conEstilo(EstiloInterfaz.ATLAS).paleta)
+        assertEquals(Paleta.AZUL_PIZARRA, AjustesApp().conEstilo(EstiloInterfaz.ATLAS).conEstilo(EstiloInterfaz.ACTUAL).paleta)
+        assertEquals(Paleta.GRANATE, AjustesApp(paleta = Paleta.GRANATE).conEstilo(EstiloInterfaz.ATLAS).paleta)
+        assertEquals(Paleta.GRANATE, AjustesApp(paleta = Paleta.GRANATE, estilo = EstiloInterfaz.ATLAS).conEstilo(EstiloInterfaz.ACTUAL).paleta)
+        assertEquals(EstiloInterfaz.ATLAS, AjustesApp().conEstilo(EstiloInterfaz.ATLAS).estilo)
+    }
+
+    /** A-001: los colores de `tokens_A.yaml` y su contraste (texto sobre su fondo, al menos 4,5:1). */
+    @Test
+    fun `A-001 Azul mineral con los colores de los tokens`() {
+        val claro = esquemaDe(Paleta.AZUL_MINERAL, false)
+        val oscuro = esquemaDe(Paleta.AZUL_MINERAL, true)
+        assertEquals(0xFF205B73.toInt(), claro.primary.toArgb())
+        assertEquals(0xFFF1F5F7.toInt(), claro.background.toArgb())
+        assertEquals(0xFF9DD3E7.toInt(), oscuro.primary.toArgb())
+        assertEquals(0xFF101B22.toInt(), oscuro.background.toArgb())
+        for (o in listOf(false, true)) {
+            val a = coloresAppDe(Paleta.AZUL_MINERAL, o)
+            for ((t, f) in listOf(a.enContenedorExito to a.contenedorExito, a.enContenedorAviso to a.contenedorAviso)) {
+                assertTrue("$o: ${Contraste.razon(t.toArgb(), f.toArgb())}", Contraste.razon(t.toArgb(), f.toArgb()) >= 4.5)
+            }
+        }
+        // las demás paletas conservan sus colores de éxito y aviso
+        assertEquals(coloresAppDe(Paleta.AZUL_PIZARRA, false), coloresAppDe(Paleta.GRANATE, false))
+    }
+
+    /** A-001: Atlas, esquinas de 6 dp en el contenido; los diálogos (extraLarge) conservan su forma. Actual, las de Material como hasta ahora. */
+    @Test
+    fun `A-001 formas de Atlas`() {
+        val atlas = formasDe(EstiloInterfaz.ATLAS)
+        assertEquals(RoundedCornerShape(6.dp), atlas.small)
+        assertEquals(RoundedCornerShape(6.dp), atlas.medium)
+        assertEquals(RoundedCornerShape(6.dp), atlas.large)
+        assertEquals(formasDe(EstiloInterfaz.ACTUAL).extraLarge, atlas.extraLarge)
+        assertEquals(androidx.compose.material3.Shapes(), formasDe(EstiloInterfaz.ACTUAL))
     }
 }

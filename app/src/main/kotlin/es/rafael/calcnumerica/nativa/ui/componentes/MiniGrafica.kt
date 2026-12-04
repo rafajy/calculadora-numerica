@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,7 +39,7 @@ fun MiniGrafica(titulo: String, etiqueta: String, vararg claves: Any?, preparar:
         value = if (dibujo == null) null else withContext(Dispatchers.Default) { runCatching { dibujo() }.getOrNull() }
     }
     val actual = escena ?: return
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().testTag(etiqueta)) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = formaContenido(12.dp), modifier = Modifier.fillMaxWidth().testTag(etiqueta)) {
         Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(titulo, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             LinePlot(actual, titulo, alto = 150.dp)

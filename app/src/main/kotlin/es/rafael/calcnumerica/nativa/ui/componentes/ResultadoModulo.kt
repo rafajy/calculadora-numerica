@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
 import es.rafael.calcnumerica.nativa.ui.cuantosNumeros
 import es.rafael.calcnumerica.nativa.ui.comoTextoCompacto
 import androidx.compose.animation.AnimatedVisibility
@@ -233,7 +234,7 @@ fun ResultadoModulo(
                         // la frase que lo explica, en su recuadro de color (se distingue de las fichas de datos); fase 30C: si el módulo no da la suya,
                         // la de precisión (error estimado, tolerancia y cifras fiables), para que se diga en todos con su valor
                         (interpretacion ?: fraseDePrecision(resultado, salidas.getOrNull(principal)?.valor))?.let {
-                            Surface(color = colores.primaryContainer, contentColor = colores.onPrimaryContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            Surface(color = colores.primaryContainer, contentColor = colores.onPrimaryContainer, shape = formaContenido(10.dp), modifier = Modifier.fillMaxWidth()) {
                                 TextoConGlosario(it, MaterialTheme.typography.bodyLarge, Modifier.padding(horizontal = 12.dp, vertical = 10.dp).testTag(etiquetaInterpretacion ?: "interpretacion$sufijo"))
                             }
                         }
@@ -252,7 +253,7 @@ fun ResultadoModulo(
                         Text(stringResource(R.string.err_que_hacer), style = MaterialTheme.typography.labelLarge, color = colores.onErrorContainer.copy(alpha = 0.8f))
                         TextoConGlosario(stringResource(tresPartes.hacer), MaterialTheme.typography.bodyMedium, Modifier.testTag("error_hacer$sufijo"))
                         resultado.mejorParcial?.let { parcial ->
-                            Surface(color = colores.surface, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth().testTag("parcial$sufijo")) {
+                            Surface(color = colores.surface, shape = formaContenido(8.dp), modifier = Modifier.fillMaxWidth().testTag("parcial$sufijo")) {
                                 Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(stringResource(R.string.res_parcial_titulo), style = MaterialTheme.typography.labelMedium, color = colores.error)
                                     Text((if (resumirVectores) parcial.comoTextoResumido() else parcial.comoTexto()).conIndices(), style = EstiloNumerico)
@@ -310,7 +311,7 @@ private fun CifraPrincipal(nombre: String?, texto: String, v: Valor, sufijo: Str
     val partes = (v as? Valor.Escalar)?.let { CifrasFiables.cuantas(it.valor, error) }?.takeIf { modo != CifrasResultado.TODAS_IGUALES }
         ?.let { CifrasFiables.partir(completo, it) }?.takeIf { it.dudosa.isNotEmpty() }
     var verTodas by rememberSaveable { mutableStateOf(false) }
-    Surface(color = colores.primaryContainer, contentColor = colores.onPrimaryContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+    Surface(color = colores.primaryContainer, contentColor = colores.onPrimaryContainer, shape = formaContenido(12.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             nombre?.let { Text(it.conIndices(), style = MaterialTheme.typography.labelLarge) }
             val estilo = if (numero) MaterialTheme.typography.headlineMedium.merge(EstiloCifra) else MaterialTheme.typography.bodyMedium.merge(EstiloNumerico)
@@ -360,7 +361,7 @@ fun Losetas(losetas: List<Loseta>, sufijo: String = "") {
                 var entera by rememberSaveable(l.etiqueta, l.completo) { mutableStateOf(false) }
                 // la loseta entera es un nodo (nombre, valor y nota juntos): TalkBack la lee de una vez y su etiqueta de prueba la abarca
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = formaContenido(10.dp),
                     modifier = (if (l.ancha) Modifier.fillMaxWidth() else Modifier.width(ancho)).semantics(mergeDescendants = true) {}.then(if (l.etiqueta != null) Modifier.testTag(l.etiqueta) else Modifier),
                 ) {
                     Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -404,7 +405,7 @@ private fun BandaVeredicto(resultado: Resultado<ConSalidas>, duracionMs: Long?, 
     }.joinToString(" · ")
     // toda la banda se toca para abrir o cerrar (sin fusionar sus textos en un botón: el estado y el resumen siguen siendo textos aparte),
     // y para TalkBack y las pruebas hay además un botón «Detalles» explícito
-    Surface(color = fondo, contentColor = texto, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().testTag("banda_veredicto$sufijo")) {
+    Surface(color = fondo, contentColor = texto, shape = formaContenido(10.dp), modifier = Modifier.fillMaxWidth().testTag("banda_veredicto$sufijo")) {
         Column(
             Modifier.pointerInput(abierta) { detectTapGestures { onAbrir(!abierta) } }.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -455,7 +456,7 @@ private fun CalidadResultado(resultado: Resultado<ConSalidas>, duracionMs: Long?
 private fun AvisosResultado(resultado: Resultado<ConSalidas>, sufijo: String) {
     val app = MaterialTheme.coloresApp
     for ((k, aviso) in resultado.avisos.withIndex()) {
-        Surface(color = app.contenedorAviso, contentColor = app.enContenedorAviso, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth().testTag("aviso${sufijo}_$k")) {
+        Surface(color = app.contenedorAviso, contentColor = app.enContenedorAviso, shape = formaContenido(8.dp), modifier = Modifier.fillMaxWidth().testTag("aviso${sufijo}_$k")) {
             Text(stringResource(R.string.res_aviso, aviso.mensaje.delMotor()).conIndices(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(10.dp))
         }
     }
@@ -472,7 +473,7 @@ private fun BarraAcciones(resultado: Resultado<ConSalidas>, duracionMs: Long?, s
     val salidas = (resultado as? Resultado.Exito)?.valor?.salidas().orEmpty()
     val guardables = salidas.withIndex().filter { it.value.valor !is Valor.FuncionDefinida }
     val recursos = LocalResources.current
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().testTag("acciones_resultado$sufijo")) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = formaContenido(10.dp), modifier = Modifier.fillMaxWidth().testTag("acciones_resultado$sufijo")) {
         FlowRow(Modifier.padding(horizontal = 4.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(0.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (guardar != null && guardables.size == 1) {
                 val (k, s) = guardables[0]
