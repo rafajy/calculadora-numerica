@@ -439,8 +439,8 @@
     <string name="qh_modulo_2">Elige el método. Si dudas, deja el que viene puesto o el automático: suele ser el más seguro.</string>
     <string name="qh_modulo_3">Pulsa Calcular. Arriba sale la cifra, una frase que dice qué significa y el veredicto: si es fiable y cuánto (error estimado y comprobación).</string>
     <string name="qh_calc_1">Escribe la cuenta con el teclado. Las pestañas de encima tienen funciones (sin, log…), constantes y más.</string>
-    <string name="qh_calc_2">Pulsa «= Calcular». El resultado sale grande; si es una fórmula, también en notación matemática.</string>
-    <string name="qh_calc_3">Cada cuenta queda en el historial: tócala para reutilizarla, o guarda el resultado en una variable para usarlo por su nombre.</string>
+    <string name="qh_calc_2">Pulsa «Calcular». El resultado sale grande; si es una fórmula, también en notación matemática.</string>
+    <string name="qh_calc_3">Activa «Historial» para ver las cuentas de la sesión. Toca un resultado para reutilizarlo o guárdalo en una variable.</string>
     <string name="qh_inicio_1">Escribe en el buscador lo que quieres calcular («integral», «sistema de ecuaciones»…): te lleva al módulo y al método.</string>
     <string name="qh_inicio_2">O toca una de las tareas frecuentes, o «Seguir donde lo dejé» para volver a tu último cálculo.</string>
     <string name="qh_inicio_3">Marca con ☆ los módulos que más usas: saldrán aquí, en «Favoritos».</string>

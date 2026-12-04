@@ -71,7 +71,8 @@ fun DialogoQueHagoAqui(onCerrar: () -> Unit, onAyuda: () -> Unit) {
                         DibujoDePaso(paso.dibujo, k + 1)
                         Text(
                             (if (pantalla == PantallaAyuda.MODULO && k == 0) stringResource(paso.texto, tarea) else stringResource(paso.texto)).conIndices(),
-                            style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f),
+                            // A-033 (propuestas de A): cuerpo de 14 sp, el diálogo cabe sin desplazarse también al 130 %
+                            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
                         )
                     }
                 }
