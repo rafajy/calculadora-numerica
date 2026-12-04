@@ -108,4 +108,27 @@ class PropuestasAUiTest {
         regla.onNodeWithTag("perfil_ciencias").assertIsSelected()
         regla.onNodeWithTag("perfil_general").assertIsNotSelected()
     }
+
+    /**
+     * A-005: las tareas de Inicio en dos columnas de igual ancho, con su texto entero (la tarjeta abarca el título y los métodos, sin cortarlos) y
+     * de al menos 48 dp; siguen abriendo su módulo.
+     */
+    @Test
+    fun a005LasTareasDeInicioEnDosColumnasConSuTextoEntero() {
+        regla.onNodeWithTag("barra_inicio").performClick()
+        regla.onNodeWithTag("pantalla_inicio").assertIsDisplayed()
+        val cuenta = regla.onNodeWithTag("ini_tarea_cuenta").getUnclippedBoundsInRoot()
+        val ecuacion = regla.onNodeWithTag("ini_tarea_ecuacion").getUnclippedBoundsInRoot()
+        assertEquals("dos columnas de igual ancho", (cuenta.right - cuenta.left).value, (ecuacion.right - ecuacion.left).value, 0.6f)
+        assertTrue("la segunda tarea no va a la derecha de la primera", ecuacion.left >= cuenta.right)
+        for (tarea in listOf("cuenta", "ecuacion", "dibujar", "derivar", "integrar", "matrices", "estadistica", "edo", "todo")) {
+            val nodo = regla.onNodeWithTag("ini_tarea_$tarea").performScrollTo()
+            val b = nodo.getUnclippedBoundsInRoot()
+            assertTrue("$tarea mide menos de 48 dp", b.bottom - b.top >= 48.dp)
+            // sin «…»: el texto de los métodos no se corta (antes, 3 líneas como mucho)
+            assertTrue("los métodos de $tarea se cortan", sinCortar("ini_tarea_${tarea}_metodos"))
+        }
+        regla.onNodeWithTag("ini_tarea_ecuacion").performScrollTo().performClick()
+        regla.onNodeWithTag("pantalla_raices").assertIsDisplayed()
+    }
 }
