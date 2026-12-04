@@ -131,4 +131,22 @@ class PropuestasAUiTest {
         regla.onNodeWithTag("ini_tarea_ecuacion").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_raices").assertIsDisplayed()
     }
+
+    /**
+     * A-006: en el catálogo, cada módulo en una fila más baja (en g09, Raíces medía 335×116 dp) con su estrella de favorito aparte, de 48×48 dp,
+     * sin solaparse con la zona que abre el módulo; siguen los 82 registros y la vista compacta no cambia.
+     */
+    @Test
+    fun a006ElCatalogoMasCompactoConLaEstrellaDe48() {
+        regla.onNodeWithTag("boton_modulos").performClick()
+        val fila = regla.onNodeWithTag("modulo_raices").performScrollTo().getUnclippedBoundsInRoot()
+        val estrella = regla.onNodeWithTag("favorito_raices").getUnclippedBoundsInRoot()
+        assertTrue("la fila de Raíces mide ${fila.bottom - fila.top}", fila.bottom - fila.top < 100.dp)
+        assertTrue("la estrella mide ${estrella.right - estrella.left} × ${estrella.bottom - estrella.top}", estrella.right - estrella.left >= 48.dp && estrella.bottom - estrella.top >= 48.dp)
+        assertTrue("la estrella se solapa con la zona que abre el módulo", estrella.left >= fila.right - 0.5.dp)
+        assertTrue("la tarea de Raíces se corta", sinCortar("tarea_modulo_raices"))
+        regla.onNodeWithTag("favorito_raices").performClick()
+        regla.waitUntil(5_000) { existe("fav_modulo_raices") }
+        assertEquals(false, sesion.ajustes.value.catalogoCompacto)
+    }
 }
