@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.raices
 
+import es.rafael.calcnumerica.nativa.ui.componentes.SEPARADOR_RESUMEN
 import es.rafael.calcnumerica.nativa.ui.componentes.aTextoCorto
 import es.rafael.calcnumerica.nativa.ui.componentes.BotonAbrirEn
 import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
@@ -229,7 +230,7 @@ private fun resumenRaices(e: EntradaRaices): String {
         if (ParametroId.INTERVALO in usa && (e.a.isNotBlank() || e.b.isNotBlank())) "[${e.a}, ${e.b}]" else null,
         if (ParametroId.PUNTO_INICIAL in usa && e.x0.isNotBlank()) "x₀ = ${e.x0}" else null,
         if (ParametroId.SEGUNDO_PUNTO in usa && e.x1.isNotBlank()) "x₁ = ${e.x1}" else null,
-    ).joinToString(" · ")
+    ).joinToString(SEPARADOR_RESUMEN)
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.fisica
 
+import es.rafael.calcnumerica.nativa.ui.componentes.SEPARADOR_RESUMEN
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -176,7 +177,7 @@ private fun resumenMecanica(e: EntradaMecanica): String = (listOf(stringResource
     MetodoId.FIS_PENDULO -> listOf("L = ${e.longitud}", "θ₀ = ${e.amplitud}°")
     MetodoId.FIS_DOBLE_PENDULO -> listOf("θ₁ = ${e.theta1}", "θ₂ = ${e.theta2}", "t = ${e.tFinal}")
     else -> listOf("v₀ = ${e.v0}", "α = ${e.angulo}°", stringResource(nombreRozamiento(e.rozamiento)))
-}).joinToString(" · ")
+}).joinToString(SEPARADOR_RESUMEN)
 
 @Composable
 private fun textoDelError(e: SalidaMec.ErrorEntrada): String {

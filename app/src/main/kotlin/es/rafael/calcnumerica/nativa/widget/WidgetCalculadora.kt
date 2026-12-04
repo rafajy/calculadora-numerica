@@ -76,7 +76,10 @@ class WidgetCalculadora : AppWidgetProvider() {
 
         private fun clave(id: Int, que: String) = "${que}_$id"
 
-        private fun pintar(context: Context, manager: AppWidgetManager, id: Int) {
+        private fun pintar(context: Context, manager: AppWidgetManager, id: Int) = manager.updateAppWidget(id, vistas(context, id))
+
+        /** Las vistas del widget [id] ya rellenas (lo escrito, las teclas y los favoritos); también para retratarlo en las capturas de la app. */
+        fun vistas(context: Context, id: Int): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.widget_calculadora)
             val e = estado(context, id)
             v.setTextViewText(R.id.w_expresion, e.expresion)
@@ -107,7 +110,7 @@ class WidgetCalculadora : AppWidgetProvider() {
             }
             val abrir = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             v.setOnClickPendingIntent(R.id.w_abrir, PendingIntent.getActivity(context, 999, abrir, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-            manager.updateAppWidget(id, v)
+            return v
         }
 
         private fun favoritosDeLaApp(context: Context): List<Modulo> =
