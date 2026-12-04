@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.compleja
 
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
@@ -88,7 +89,7 @@ fun ComplejaContenido(
     PantallaModulo(
         titulo = stringResource(R.string.mod_compleja), etiquetaPantalla = "pantalla_compleja", prefijo = "vc", textoCalcular = stringResource(R.string.vc_calcular),
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
-        resumen = resumenDe(e.funcion, e.curva), claveResultado = (estado.salida as? SalidaCompleja.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        resumen = resumenDe(e.funcion, e.curva.siUsa(op.usaContorno && e.tipo == TipoContorno.PARAMETRICO)), claveResultado = (estado.salida as? SalidaCompleja.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
         ejemplos = EjemploCompleja.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "vc_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.teclado
 
+import es.rafael.calcnumerica.nativa.ui.componentes.BotonBorrarCampo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -67,6 +68,7 @@ fun PaletaFunciones(onElegir: (String) -> Unit, onCerrar: () -> Unit) {
                     singleLine = true,
                     label = { Text(stringResource(R.string.paleta_buscar)) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search),
+                    trailingIcon = if (consulta.isNotEmpty()) { { BotonBorrarCampo("paleta_buscar_borrar") { consulta = "" } } } else null,
                     modifier = Modifier.fillMaxWidth().testTag("paleta_buscar"),
                 )
                 // los grupos en UNA fila que se desplaza de lado (pedido al probar la 21C: en varias filas apenas dejaban ver las funciones)

@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.ui.cuantosNumeros
+import es.rafael.calcnumerica.nativa.ui.comoTextoCompacto
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -102,6 +104,10 @@ data class Loseta(
     val nota: String? = null,
     val etiqueta: String? = null,
     val ancha: Boolean = false,
+    /** Corrección tras la 30E: si [valor] es la forma compacta de una lista larga, la lista entera (a un toque, «Ver la lista completa»). */
+    val completo: String? = null,
+    /** Cuántos números tiene la lista entera ([completo]). */
+    val cuantos: Int = 0,
 )
 
 /** Una gráfica del carrusel: su [titulo], la [etiqueta] de prueba de la pestaña (`pestana_<etiqueta>`) y su [contenido], que recibe el alto. */
@@ -182,9 +188,21 @@ fun ResultadoModulo(
         resumirVectores -> v.comoTextoResumido()
         else -> v.comoTexto()
     }
+    // fase 30G: «Lectura fácil»: en la tarjeta, solo la cifra, la frase y el veredicto; lo demás, plegado en «Más datos del resultado»
+    val facil = LocalAjustesApp.current.lecturaFacil
+    val todas = if (exito == null) losetas else salidas.withIndex().filter { it.index != principal }.map { (k, s) ->
+        val v = s.valor
+        // corrección tras la 30E: una lista larga (vector o matriz) sale compacta, con la completa a un toque
+        val compacto = if (resumirMatrices && v is Valor.Matriz) null else v.comoTextoCompacto()
+        val texto = if (resumirMatrices && v is Valor.Matriz) stringResource(R.string.res_matriz_resumen, v.filas, v.columnas) else compacto ?: textoDe(v)
+        Loseta(
+            s.nombre, texto, etiqueta = etiquetasSalidas[k] ?: "texto_valor${sufijo}_$k", ancha = v !is Valor.Escalar && v !is Valor.Complejo,
+            completo = compacto?.let { v.comoTexto() }, cuantos = v.cuantosNumeros(),
+        )
+    } + losetas
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // el índice: solo si hay algo más abajo que la tarjeta
-        if (graficas.isNotEmpty() || (hayDetalles && detallesConAlgo)) {
+        if (!facil && (graficas.isNotEmpty() || (hayDetalles && detallesConAlgo))) {
             Row(Modifier.fillMaxWidth().testTag("indice_resultado$sufijo"), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (graficas.isNotEmpty()) EnlaceIndice(R.string.res_indice_graficas, "indice_graficas$sufijo") { aGraficas.bringIntoView() }
                 if (hayDetalles && detallesConAlgo) EnlaceIndice(R.string.res_indice_detalles, "indice_detalles$sufijo") { aDetalles.bringIntoView() }
@@ -205,7 +223,12 @@ fun ResultadoModulo(
                 when (resultado) {
                     is Resultado.Exito -> {
                         salidas.getOrNull(principal)?.let { s ->
-                            CifraPrincipal(s.nombre.takeIf { salidas.size > 1 }, if (resumirMatrices && s.valor is Valor.Matriz) stringResource(R.string.res_matriz_resumen, (s.valor as Valor.Matriz).filas, (s.valor as Valor.Matriz).columnas) else textoDe(s.valor), s.valor, sufijo, resultado.errorEstimado?.absoluto)
+                            val compacto = if (resumirMatrices && s.valor is Valor.Matriz) null else s.valor.comoTextoCompacto()
+                            CifraPrincipal(
+                                s.nombre.takeIf { salidas.size > 1 },
+                                if (resumirMatrices && s.valor is Valor.Matriz) stringResource(R.string.res_matriz_resumen, (s.valor as Valor.Matriz).filas, (s.valor as Valor.Matriz).columnas) else compacto ?: textoDe(s.valor),
+                                s.valor, sufijo, resultado.errorEstimado?.absoluto, listaCompleta = compacto?.let { s.valor.comoTexto() },
+                            )
                         }
                         // la frase que lo explica, en su recuadro de color (se distingue de las fichas de datos); fase 30C: si el módulo no da la suya,
                         // la de precisión (error estimado, tolerancia y cifras fiables), para que se diga en todos con su valor
@@ -214,13 +237,10 @@ fun ResultadoModulo(
                                 TextoConGlosario(it, MaterialTheme.typography.bodyLarge, Modifier.padding(horizontal = 12.dp, vertical = 10.dp).testTag(etiquetaInterpretacion ?: "interpretacion$sufijo"))
                             }
                         }
-                        val todas = salidas.withIndex().filter { it.index != principal }.map { (k, s) ->
-                            val v = s.valor
-                            val texto = if (resumirMatrices && v is Valor.Matriz) stringResource(R.string.res_matriz_resumen, v.filas, v.columnas) else textoDe(v)
-                            Loseta(s.nombre, texto, etiqueta = etiquetasSalidas[k] ?: "texto_valor${sufijo}_$k", ancha = v !is Valor.Escalar && v !is Valor.Complejo)
-                        } + losetas
-                        explicacion?.let { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp), content = it) }
-                        if (todas.isNotEmpty()) Losetas(todas, sufijo)
+                        if (!facil) {
+                            explicacion?.let { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp), content = it) }
+                            if (todas.isNotEmpty()) Losetas(todas, sufijo)
+                        }
                     }
                     is Resultado.Fallo -> {
                         // fase 30A (decisión 17): en tres partes; «qué ha pasado» es el mensaje del motor de siempre
@@ -248,9 +268,21 @@ fun ResultadoModulo(
                 }
             }
         }
-        if (graficas.isNotEmpty()) Box(Modifier.bringIntoViewRequester(aGraficas)) { CarruselGraficas(graficas, sufijo, clave) }
-        if (pasoAPaso && exito != null) PasoAPasoResultado(exito, sufijo)
-        if (hayDetalles) Column(Modifier.fillMaxWidth().onSizeChanged { detallesConAlgo = it.height > 0 }.bringIntoViewRequester(aDetalles), verticalArrangement = Arrangement.spacedBy(8.dp), content = detalles)
+        @Composable
+        fun resto() {
+            if (graficas.isNotEmpty()) Box(Modifier.bringIntoViewRequester(aGraficas)) { CarruselGraficas(graficas, sufijo, clave) }
+            if (pasoAPaso && exito != null) PasoAPasoResultado(exito, sufijo)
+            if (hayDetalles) Column(Modifier.fillMaxWidth().onSizeChanged { detallesConAlgo = it.height > 0 }.bringIntoViewRequester(aDetalles), verticalArrangement = Arrangement.spacedBy(8.dp), content = detalles)
+        }
+        if (facil && exito != null) {
+            SeccionResultado(stringResource(R.string.res_mas_datos), Modifier.testTag("mas_datos$sufijo"), abiertaAlEmpezar = false) {
+                explicacion?.let { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp), content = it) }
+                if (todas.isNotEmpty()) Losetas(todas, sufijo)
+                resto()
+            }
+        } else {
+            resto()
+        }
         AvisosResultado(resultado, sufijo)
         BarraAcciones(resultado, duracionMs, sufijo, guardar, informe, acciones)
     }
@@ -269,7 +301,7 @@ private fun EnlaceIndice(texto: Int, etiqueta: String, alTocar: suspend () -> Un
  * ([CifrasFiables]); el texto que se lee, se copia o se guarda es siempre el completo.
  */
 @Composable
-private fun CifraPrincipal(nombre: String?, texto: String, v: Valor, sufijo: String, error: Double? = null) {
+private fun CifraPrincipal(nombre: String?, texto: String, v: Valor, sufijo: String, error: Double? = null, listaCompleta: String? = null) {
     val colores = MaterialTheme.colorScheme
     val numero = v is Valor.Escalar || v is Valor.Complejo
     val modo = LocalAjustesApp.current.cifrasResultado
@@ -282,7 +314,12 @@ private fun CifraPrincipal(nombre: String?, texto: String, v: Valor, sufijo: Str
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             nombre?.let { Text(it.conIndices(), style = MaterialTheme.typography.labelLarge) }
             val estilo = if (numero) MaterialTheme.typography.headlineMedium.merge(EstiloCifra) else MaterialTheme.typography.bodyMedium.merge(EstiloNumerico)
-            if (partes == null) {
+            if (partes == null && listaCompleta != null) {
+                // corrección tras la 30E: una lista larga, compacta; la completa, a un toque
+                var entera by rememberSaveable { mutableStateOf(false) }
+                Text((if (entera) listaCompleta else texto).conIndices(), style = estilo, modifier = Modifier.testTag("texto_valor$sufijo"))
+                BotonListaCompleta(entera, v.cuantosNumeros(), "lista_completa$sufijo") { entera = !entera }
+            } else if (partes == null) {
                 Text(texto.conIndices(), style = estilo, modifier = Modifier.testTag("texto_valor$sufijo"))
             } else {
                 val gris = SpanStyle(color = LocalContentColor.current.copy(alpha = 0.42f))
@@ -320,6 +357,7 @@ fun Losetas(losetas: List<Loseta>, sufijo: String = "") {
         val ancho = (maxWidth - hueco * (columnas - 1)) / columnas
         FlowRow(horizontalArrangement = Arrangement.spacedBy(hueco), verticalArrangement = Arrangement.spacedBy(hueco)) {
             for (l in losetas) {
+                var entera by rememberSaveable(l.etiqueta, l.completo) { mutableStateOf(false) }
                 // la loseta entera es un nodo (nombre, valor y nota juntos): TalkBack la lee de una vez y su etiqueta de prueba la abarca
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(10.dp),
@@ -327,7 +365,9 @@ fun Losetas(losetas: List<Loseta>, sufijo: String = "") {
                 ) {
                     Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(l.nombre.conIndices(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text((l.valor + (l.unidad?.let { " $it" } ?: "")).conIndices(), style = MaterialTheme.typography.titleMedium.merge(EstiloCifra)) // fase 30A: Inter con cifras tabulares
+                        val valor = if (entera && l.completo != null) l.completo else l.valor
+                        Text((valor + (l.unidad?.let { " $it" } ?: "")).conIndices(), style = MaterialTheme.typography.titleMedium.merge(EstiloCifra)) // fase 30A: Inter con cifras tabulares
+                        if (l.completo != null) BotonListaCompleta(entera, l.cuantos, "${l.etiqueta ?: "loseta"}_completa") { entera = !entera }
                         l.nota?.let { Text(it.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
@@ -452,12 +492,11 @@ private fun BarraAcciones(resultado: Resultado<ConSalidas>, duracionMs: Long?, s
                     }
                 }
             }
-            for ((k, s) in salidas.withIndex()) {
-                val v = s.valor
-                if (v is Valor.Tabla || v is Valor.Matriz || v is Valor.FuncionTabulada || (v is Valor.Vector && v.tamano > 1)) {
-                    BotonExportarCsv(nombreArchivoCsv(s.nombre), "boton_csv${sufijo}_$k") { op, bom -> CsvEscritor.deValor(v, op, bom) }
-                }
+            // corrección tras la 30E: cada tabla con su nombre; con varias, un solo «Exportar CSV ▾» con un menú
+            val tablas = salidas.withIndex().filter { (_, s) -> s.valor.esTabular() }.map { (k, s) ->
+                TablaCsv(s.nombre, nombreArchivoCsv(s.nombre), "boton_csv${sufijo}_$k") { op, bom -> CsvEscritor.deValor(s.valor, op, bom) }
             }
+            ExportarCsv(tablas, "boton_csv$sufijo")
             BotonInformePdf("boton_pdf$sufijo") { ConstructorInforme.construir(resultado, duracionMs, informe, TextosInforme.deRecursos(recursos), fechaInforme()) }
             if (resultado is Resultado.Exito) BotonCopiar(resultado.valor, sufijo)
             acciones()
@@ -503,4 +542,12 @@ private fun fraseDePrecision(resultado: Resultado.Exito<ConSalidas>, principal: 
     }
     val cifras = (principal as? Valor.Escalar)?.let { CifrasFiables.cuantas(it.valor, error) }
     return listOfNotNull(precision, cifras?.let { stringResource(R.string.rz_interp_cifras, it.toString()) }).joinToString(" ")
+}
+
+/** Corrección tras la 30E: «Ver la lista completa (N números)» o «Ver menos» de una lista larga mostrada compacta. */
+@Composable
+private fun BotonListaCompleta(entera: Boolean, cuantos: Int, etiqueta: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp).testTag(etiqueta)) {
+        Text(if (entera) stringResource(R.string.res_lista_compacta) else pluralStringResource(R.plurals.res_lista_completa, cuantos, cuantos))
+    }
 }

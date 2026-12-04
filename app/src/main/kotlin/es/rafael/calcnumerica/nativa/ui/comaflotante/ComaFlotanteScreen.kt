@@ -1,6 +1,9 @@
 package es.rafael.calcnumerica.nativa.ui.comaflotante
 
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.CarruselGraficas
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
 import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.horizontalScroll
@@ -118,7 +121,7 @@ fun ComaFlotanteContenido(
     PantallaModulo(
         titulo = stringResource(R.string.mod_coma_flotante), etiquetaPantalla = "pantalla_coma_flotante", prefijo = "cf", textoCalcular = stringResource(R.string.cabecera_calcular),
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
-        resumen = resumenDe(e.x, e.y, e.f1, e.f2, e.termino), claveResultado = estado.salida.takeIf { it !is SalidaComaFlotante.Nada && it !is SalidaComaFlotante.ErrorEntrada && it !is SalidaComaFlotante.Interrumpido },
+        resumen = resumenDe(e.x.siUsa(e.operacion == OperacionComaFlotante.NUMERO), e.y.siUsa(e.operacion == OperacionComaFlotante.NUMERO), e.f1.siUsa(e.operacion == OperacionComaFlotante.FORMULAS), e.f2.siUsa(e.operacion == OperacionComaFlotante.FORMULAS), e.termino.siUsa(e.operacion == OperacionComaFlotante.SUMA)), claveResultado = estado.salida.takeIf { it !is SalidaComaFlotante.Nada && it !is SalidaComaFlotante.ErrorEntrada && it !is SalidaComaFlotante.Interrumpido },
         modifier = modifier, abrirFormulario = error != null,
         
         formulario = {
@@ -275,10 +278,11 @@ private fun Formulas(s: SalidaComaFlotante.Formulas) {
         )
     }
     s.grafica?.let { g ->
-        SeccionResultado(stringResource(R.string.cf_grafica)) {
-            LinePlot(g, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cf_grafica)), Modifier.testTag("cf_grafica"))
+        // corrección tras la 30E: la gráfica con el aspecto del carrusel común, como en los demás módulos
+        CarruselGraficas(listOf(GraficaResultado(stringResource(R.string.cf_grafica), "cf_grafica") { alto ->
+            LinePlot(g, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cf_grafica)), Modifier.testTag("cf_grafica"), alto = alto)
             Text(stringResource(R.string.cf_leyenda_grafica), style = MaterialTheme.typography.bodySmall)
-        }
+        }), "_cf")
     }
 }
 

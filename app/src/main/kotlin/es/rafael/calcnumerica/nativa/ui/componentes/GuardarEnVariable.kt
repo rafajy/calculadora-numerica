@@ -59,6 +59,7 @@ fun DialogoGuardarVariable(
                     singleLine = true,
                     isError = mensaje != null,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                    trailingIcon = if (nombre.isNotEmpty()) { { BotonBorrarCampo("campo_nombre_variable_borrar") { nombre = ""; mensaje = null } } } else null,
                     modifier = Modifier.fillMaxWidth().testTag("campo_nombre_variable"),
                 )
                 mensaje?.let {

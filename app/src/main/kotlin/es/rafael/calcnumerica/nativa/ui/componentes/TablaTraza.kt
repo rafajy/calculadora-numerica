@@ -65,7 +65,7 @@ fun TablaTraza(traza: Traza, modifier: Modifier = Modifier, maxFilas: Int = 200,
         }
     }
     // la tabla entera (también las filas que no se muestran), con toda la precisión
-    if (exportar != null) BotonExportarCsv(exportar, "boton_csv_traza") { op, bom -> CsvEscritor.deTraza(traza, op, bom) }
+    if (exportar != null) BotonExportarCsv(exportar, "boton_csv_traza", que = stringResource(R.string.csv_esta_tabla)) { op, bom -> CsvEscritor.deTraza(traza, op, bom) }
 }
 
 private val ANCHO = 112.dp

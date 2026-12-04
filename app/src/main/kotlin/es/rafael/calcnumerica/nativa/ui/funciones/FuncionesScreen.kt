@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.funciones
 
+import es.rafael.calcnumerica.nativa.ui.componentes.BotonBorrarCampo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -98,6 +99,7 @@ fun DialogoFuncion(original: FuncionVista?, onDefinir: (String, (ErrorNumerico?)
             enabled = original == null,
             singleLine = true,
             keyboardOptions = opciones,
+            trailingIcon = if (nombre.isNotEmpty()) { { BotonBorrarCampo("campo_funcion_nombre_borrar") { nombre = ""; mensaje = null } } } else null,
             modifier = Modifier.fillMaxWidth().testTag("campo_funcion_nombre"),
         )
         OutlinedTextField(
@@ -106,6 +108,7 @@ fun DialogoFuncion(original: FuncionVista?, onDefinir: (String, (ErrorNumerico?)
             label = { Text(stringResource(R.string.vf_parametros)) },
             singleLine = true,
             keyboardOptions = opciones,
+            trailingIcon = if (parametros.isNotEmpty()) { { BotonBorrarCampo("campo_funcion_parametros_borrar") { parametros = ""; mensaje = null } } } else null,
             modifier = Modifier.fillMaxWidth().testTag("campo_funcion_parametros"),
         )
         val alEscribir = { v: TextFieldValue -> if (v.text != cuerpo.text) mensaje = null; cuerpo = v }
@@ -116,6 +119,7 @@ fun DialogoFuncion(original: FuncionVista?, onDefinir: (String, (ErrorNumerico?)
                 label = { Text(stringResource(R.string.vf_cuerpo)) },
                 isError = mensaje != null,
                 keyboardOptions = opciones,
+                trailingIcon = if (cuerpo.text.isNotEmpty()) { { BotonBorrarCampo("campo_funcion_cuerpo_borrar") { alEscribir(androidx.compose.ui.text.input.TextFieldValue("")) } } } else null,
                 modifier = Modifier.fillMaxWidth().testTag("campo_funcion_cuerpo").then(registro),
             )
         }

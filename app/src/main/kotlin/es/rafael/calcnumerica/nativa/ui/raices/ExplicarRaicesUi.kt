@@ -33,6 +33,7 @@ import es.rafael.calcnumerica.core.plot.PlotScene
 import es.rafael.calcnumerica.nativa.R
 import es.rafael.calcnumerica.nativa.ui.aTexto
 import es.rafael.calcnumerica.nativa.ui.nombreRes
+import es.rafael.calcnumerica.nativa.ui.componentes.AltoDelMasLargo
 import es.rafael.calcnumerica.nativa.ui.componentes.TextoConGlosario
 import es.rafael.calcnumerica.nativa.ui.graficos.LinePlot
 
@@ -56,8 +57,11 @@ fun PasoAPasoRaices(metodo: MetodoId, traza: Traza, base: PlotScene?, criterio: 
                 Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = stringResource(R.string.rz_paso_siguiente))
             }
         }
-        val texto = textoPaso(paso) + if (paso.ultimo) " " + (criterio?.let { stringResource(R.string.rz_paso_para, it) } ?: stringResource(R.string.rz_paso_para_sin)) else ""
-        TextoConGlosario(texto, MaterialTheme.typography.bodyLarge, Modifier.fillMaxWidth().testTag("rz_paso_texto"))
+        val para = criterio?.let { stringResource(R.string.rz_paso_para, it) } ?: stringResource(R.string.rz_paso_para_sin)
+        // corrección tras la 30F: el texto ocupa lo del paso más largo, para que la gráfica no se mueva al cambiar de paso
+        val textos = pasos.map { p -> textoPaso(p) + if (p.ultimo) " $para" else "" }
+        val texto = textos[i.coerceIn(0, pasos.lastIndex)]
+        AltoDelMasLargo(textos, MaterialTheme.typography.bodyLarge) { TextoConGlosario(texto, MaterialTheme.typography.bodyLarge, Modifier.fillMaxWidth().testTag("rz_paso_texto")) }
         val escena = ExplicarRaices.dibujoPaso(base ?: PlotScene(emptyList(), EjeSpec("x"), EjeSpec("f(x)")), paso)
         LinePlot(escena, texto, Modifier.testTag("rz_paso_grafica"), alto = 220.dp)
     }

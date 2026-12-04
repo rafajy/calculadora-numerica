@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.algebrapoli
 
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
 import es.rafael.calcnumerica.core.common.Resultado
@@ -84,7 +85,7 @@ fun AlgebraPoliContenido(
     PantallaModulo(
         titulo = stringResource(R.string.mod_algebra_poli), etiquetaPantalla = "pantalla_algebra_poli", prefijo = "ap", textoCalcular = stringResource(R.string.ap_calcular),
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
-        resumen = resumenDe(e.expresion, e.segunda, e.variable), claveResultado = (estado.salida as? SalidaAlgebraPoli.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        resumen = resumenDe(e.expresion, e.segunda.siUsa(op == OperacionAlgebraPoli.MCD), e.variable), claveResultado = (estado.salida as? SalidaAlgebraPoli.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
         ejemplos = EjemploAlgebraPoli.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ap_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {

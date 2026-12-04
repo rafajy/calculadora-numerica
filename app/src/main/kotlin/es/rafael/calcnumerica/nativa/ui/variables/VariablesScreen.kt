@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.variables
 
+import es.rafael.calcnumerica.nativa.ui.componentes.BotonBorrarCampo
 import es.rafael.calcnumerica.nativa.dominio.EstadosVacios
 import es.rafael.calcnumerica.nativa.ui.componentes.DibujoVacio
 import es.rafael.calcnumerica.nativa.ui.componentes.EstadoVacio
@@ -311,6 +312,7 @@ private fun DialogoVariable(original: VariableVista?, onDefinir: (String, (Error
             enabled = original == null,
             singleLine = true,
             keyboardOptions = opciones,
+            trailingIcon = if (nombre.isNotEmpty()) { { BotonBorrarCampo("campo_variable_nombre_borrar") { nombre = ""; mensaje = null } } } else null,
             modifier = Modifier.fillMaxWidth().testTag("campo_variable_nombre"),
         )
         val alEscribir = { v: TextFieldValue -> if (v.text != expresion.text) mensaje = null; expresion = v }
@@ -321,6 +323,7 @@ private fun DialogoVariable(original: VariableVista?, onDefinir: (String, (Error
                 label = { Text(stringResource(R.string.vf_expresion)) },
                 isError = mensaje != null,
                 keyboardOptions = opciones,
+                trailingIcon = if (expresion.text.isNotEmpty()) { { BotonBorrarCampo("campo_variable_expresion_borrar") { alEscribir(androidx.compose.ui.text.input.TextFieldValue("")) } } } else null,
                 modifier = Modifier.fillMaxWidth().testTag("campo_variable_expresion").then(registro),
             )
         }

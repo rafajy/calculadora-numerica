@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.diagnostico
 
+import es.rafael.calcnumerica.nativa.ui.componentes.BotonBorrarCampo
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -65,6 +66,7 @@ fun SeccionExpresion(
                 imeAction = ImeAction.Go,
             ),
             keyboardActions = KeyboardActions(onGo = { onCalcular(campo.text) }),
+            trailingIcon = if (campo.text.isNotEmpty()) { { BotonBorrarCampo("campo_expresion_borrar") { campo = androidx.compose.ui.text.input.TextFieldValue("") } } } else null,
             modifier = Modifier.fillMaxWidth().testTag("campo_expresion"),
         )
         SelectorAngulo(estado.modoAngulo, onModoAngulo)

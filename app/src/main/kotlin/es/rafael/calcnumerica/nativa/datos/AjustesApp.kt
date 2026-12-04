@@ -75,6 +75,11 @@ data class AjustesApp(
     val vibracion: Boolean = true,
     /** Fase 30B (decisión 5): la barra compacta (Inicio · Calculadora · Módulos · Mis datos · ⋮) en lugar de la de 8 botones. */
     val barraCompacta: Boolean = false,
+    /**
+     * Fase 30G (usabilidad, decisión 19): «Lectura fácil»: letra algo mayor (sin pasar del 130 % que se ha probado en 320 dp), más espacio entre
+     * líneas y, en la tarjeta del resultado, solo la cifra, la frase y el veredicto (lo demás, plegado).
+     */
+    val lecturaFacil: Boolean = false,
     /** Fase 30A: la bienvenida ya se vio (no vuelve a salir sola; se puede ver desde Ayuda). «Restablecer» no la toca. */
     val bienvenidaVista: Boolean = false,
 ) {
@@ -113,6 +118,7 @@ data class AjustesApp(
         VIBRACION to if (vibracion) "si" else "no",
         BIENVENIDA to if (bienvenidaVista) "vista" else "pendiente",
         BARRA to if (barraCompacta) "compacta" else "completa",
+        LECTURA_FACIL to if (lecturaFacil) "si" else "no",
     )
 
     companion object {
@@ -143,10 +149,11 @@ data class AjustesApp(
         const val VIBRACION = "vibracion"
         const val BIENVENIDA = "bienvenida"
         const val BARRA = "barra"
+        const val LECTURA_FACIL = "lectura_facil"
 
         /** Las claves de los ajustes de la app (las demás de la tabla, como el proyecto activo, no son de aquí). */
         val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS, CIFRAS, NOTACION, SEPARADOR, TECLADO_ALTERNATIVO, TAMANO_ALTERNATIVAS, TECLADO_MODULOS, MODULOS_OCULTOS, CATALOGO, EXPONENTE, PALETA, EJEMPLO, GRAFICAS, ORDEN_CATALOGO, MODO_CALCULADORA,
-            CIFRAS_RESULTADO, MINIGRAFICA, VISTA_PREVIA, FORMULA_BONITA, VIBRACION, BIENVENIDA, BARRA)
+            CIFRAS_RESULTADO, MINIGRAFICA, VISTA_PREVIA, FORMULA_BONITA, VIBRACION, BIENVENIDA, BARRA, LECTURA_FACIL)
 
         val ESCALAS: List<Float> = listOf(0.85f, 1f, 1.15f, 1.3f)
         val TIEMPOS: List<Int> = listOf(10, 30, 60, 120, 300)
@@ -188,6 +195,7 @@ data class AjustesApp(
                 vibracion = siNo(claves[VIBRACION]) ?: d.vibracion,
                 bienvenidaVista = when (claves[BIENVENIDA]) { "vista" -> true; "pendiente" -> false; else -> d.bienvenidaVista },
                 barraCompacta = when (claves[BARRA]) { "compacta" -> true; "completa" -> false; else -> d.barraCompacta },
+                lecturaFacil = siNo(claves[LECTURA_FACIL]) ?: d.lecturaFacil,
             )
         }
     }

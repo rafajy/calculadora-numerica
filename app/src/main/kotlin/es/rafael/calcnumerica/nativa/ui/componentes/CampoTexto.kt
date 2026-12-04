@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import es.rafael.calcnumerica.nativa.ui.conIndices
 import androidx.compose.foundation.layout.Column
@@ -89,6 +91,8 @@ fun CampoTexto(
             minLines = lineas.coerceAtLeast(1),
             maxLines = if (lineas <= 1) 1 else lineas + 4,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Text, imeAction = if (lineas <= 1) ImeAction.Next else ImeAction.Default),
+            // corrección tras la 30F: ✕ al final del campo borra todo lo escrito de una vez
+            trailingIcon = if (campo.text.isNotEmpty() && habilitado) { { BotonBorrarCampo("${etiquetaTest}_borrar") { alEscribir(androidx.compose.ui.text.input.TextFieldValue("")) } } } else null,
             modifier = Modifier.fillMaxWidth().testTag(etiquetaTest).then(registro),
         )
         }
@@ -153,5 +157,16 @@ object PropuestaError {
         }
         if (comaDecimal.matches(valor)) return valor.trim().replace(',', '.')
         return null
+    }
+}
+
+/**
+ * Corrección tras la 30F (pedida al probar): el ✕ al final de un campo de texto (buscador, fórmula, nombre) que borra todo lo escrito de una vez,
+ * sin pulsar muchas veces la tecla de borrar. 48 dp; TalkBack lo lee «Borrar todo el campo».
+ */
+@Composable
+fun BotonBorrarCampo(etiqueta: String, onBorrar: () -> Unit) {
+    androidx.compose.material3.IconButton(onClick = onBorrar, modifier = Modifier.size(48.dp).testTag(etiqueta)) {
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Close, contentDescription = androidx.compose.ui.res.stringResource(es.rafael.calcnumerica.nativa.R.string.campo_borrar))
     }
 }

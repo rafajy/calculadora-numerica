@@ -31,6 +31,18 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/atajos" />
         </activity>
+        <!-- fase 30G: el widget de la pantalla de inicio (calculadora mínima y favoritos); sin exportar: solo le habla el sistema -->
+        <receiver
+            android:name=".widget.WidgetCalculadora"
+            android:exported="false"
+            android:label="@string/widget_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_calculadora_info" />
+        </receiver>
     </application>
 
 </manifest>

@@ -1,5 +1,15 @@
 package es.rafael.calcnumerica.nativa.ui.ayuda
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,7 +65,7 @@ fun AyudaScreen(onVolver: () -> Unit, onProbar: (String) -> Unit, onAbrir: (Stri
  * [secciones] desplegables (la primera abierta); cada ejemplo con su resultado y «Probar», que lo escribe en la calculadora. Al final, los módulos
  * por nivel: los que se ven con el nivel del proyecto tienen «Abrir».
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun AyudaContenido(
     secciones: List<SeccionAyuda>,
@@ -77,9 +87,31 @@ fun AyudaContenido(
         },
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
-            for (s in secciones) {
-                Cabecera(s.titulo, s.id in abiertas, "ay_seccion_${s.id}") { alternar(s.id) }
-                if (s.id in abiertas) {
+            // fase 30G (usabilidad): la ayuda larga, como referencia con buscador e índice
+            var consulta by rememberSaveable { mutableStateOf("") }
+            CampoTexto(etiqueta = stringResource(R.string.ay_buscar), valor = consulta, etiquetaTest = "ay_buscar", modifier = Modifier.fillMaxWidth()) { consulta = it }
+            val buscando = consulta.isNotBlank()
+            val visibles = remember(secciones, consulta) { Ayuda.filtrar(secciones, consulta) }
+            val ir = remember(secciones) { secciones.associate { it.id to BringIntoViewRequester() } }
+            val ambito = rememberCoroutineScope()
+            if (!buscando) {
+                Text(stringResource(R.string.ay_indice), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().testTag("ay_indice")) {
+                    for (s in secciones) {
+                        AssistChip(
+                            onClick = { abiertas = abiertas + s.id; ambito.launch { withFrameNanos { }; ir.getValue(s.id).bringIntoView() } },
+                            label = { Text(s.titulo, maxLines = 1) }, modifier = Modifier.heightIn(min = 48.dp).testTag("ay_ir_${s.id}"),
+                        )
+                    }
+                }
+            } else if (visibles.isEmpty()) {
+                Text(stringResource(R.string.ay_sin_resultados, consulta.trim()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 12.dp).testTag("ay_sin_resultados"))
+            }
+            for (s in visibles) {
+                // buscando, las secciones que coinciden salen abiertas
+                val abierta = buscando || s.id in abiertas
+                Box(Modifier.bringIntoViewRequester(ir.getValue(s.id))) { Cabecera(s.titulo, abierta, "ay_seccion_${s.id}") { alternar(s.id) } }
+                if (abierta) {
                     Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (p in s.parrafos) Text(p, style = MaterialTheme.typography.bodyMedium)
                         for ((k, e) in s.ejemplos.withIndex()) Ejemplo(e, "ay_ejemplo_${s.id}_$k") { onProbar(e.entrada) }
@@ -87,8 +119,10 @@ fun AyudaContenido(
                 }
                 HorizontalDivider()
             }
-            Cabecera(stringResource(R.string.ay_modulos), MODULOS in abiertas, "ay_seccion_$MODULOS") { alternar(MODULOS) }
-            if (MODULOS in abiertas) Modulos(onAbrir)
+            if (!buscando) {
+                Cabecera(stringResource(R.string.ay_modulos), MODULOS in abiertas, "ay_seccion_$MODULOS") { alternar(MODULOS) }
+                if (MODULOS in abiertas) Modulos(onAbrir)
+            }
         }
     }
 }

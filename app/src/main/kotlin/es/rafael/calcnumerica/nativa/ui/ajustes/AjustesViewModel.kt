@@ -78,6 +78,9 @@ class AjustesViewModel(private val sesion: SesionCalculo) : ViewModel() {
     /** Fase 30B: la barra compacta (Inicio · Calculadora · Módulos · Mis datos · ⋮). */
     fun barraCompacta(si: Boolean) = cambiar { it.copy(barraCompacta = si) }
 
+    /** Fase 30G: «Lectura fácil». */
+    fun lecturaFacil(si: Boolean) = cambiar { it.copy(lecturaFacil = si) }
+
     /** Fase 30A: la vista previa de la calculadora (el valor según se escribe). */
     fun vistaPrevia(si: Boolean) = cambiar { it.copy(vistaPrevia = si) }
     fun formulaBonita(si: Boolean) = cambiar { it.copy(formulaBonita = si) }

@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.edp
 
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
@@ -160,7 +161,7 @@ fun EdpContenido(
     PantallaModulo(
         titulo = stringResource(R.string.pd_titulo), etiquetaPantalla = "pantalla_edp", prefijo = "pd", textoCalcular = stringResource(R.string.cabecera_calcular),
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
-        resumen = resumenDe(e.inicial, e.fPoisson, e.fuente), claveResultado = (estado.salida as? SalidaEdp.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        resumen = resumenDe(e.inicial.siUsa(!es2d), e.fPoisson.siUsa(es2d), e.fuente.siUsa(e.tipo == TipoEdp.CALOR)), claveResultado = (estado.salida as? SalidaEdp.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
         ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "pd_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploEdpNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "pd_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
@@ -302,51 +303,70 @@ private fun Resultados(s: SalidaEdp.Terminada, guardar: AccionGuardar?) {
         is SolucionPoisson -> listOf(R.string.pd_grafica_mapa to GraficosEdp.mapa(valor).first, R.string.pd_grafica_corte to GraficosEdp.corte(valor))
         else -> emptyList()
     }
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_pd", guardar = guardar, resumirMatrices = true, resumirVectores = true, informe = DatosInforme(R.string.mod_edp, entradas, escenasInforme), hayDetalles = true) {
+    // corrección tras la 30E: las gráficas en el carrusel común (o una debajo de otra, según Ajustes), como en los demás módulos
+    val graficas = when (valor) {
+        is SolucionEvolucion -> graficasEvolucion(valor)
+        is SolucionPoisson -> graficasMapa(valor)
+        else -> emptyList()
+    }
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_pd", guardar = guardar, resumirMatrices = true, resumirVectores = true, informe = DatosInforme(R.string.mod_edp, entradas, escenasInforme), graficas = graficas, hayDetalles = true) {
         when (valor) {
-            is SolucionEvolucion -> Evolucion(valor, s.tipo)
-            is SolucionPoisson -> Mapa2d(valor)
+            is SolucionEvolucion -> SeccionResultado(stringResource(R.string.fo_seccion_resumen)) {
+                Text(
+                    stringResource(if (s.tipo == TipoEdp.CALOR) R.string.pd_resumen_calor else R.string.pd_resumen_onda, corto(valor.numeroEstabilidad), valor.pasos, valor.x.size - 1),
+                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("pd_resumen"),
+                )
+            }
+            is SolucionPoisson -> SeccionResultado(stringResource(R.string.fo_seccion_resumen)) {
+                Text(stringResource(R.string.pd_resumen_poisson, valor.x.size - 1, valor.y.size - 1, valor.iteraciones), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("pd_resumen"))
+            }
             else -> Unit
         }
     }
 }
 
-/** La animación del perfil (deslizador y reproducir) y el mapa x–t. */
+/** La animación del perfil (deslizador y reproducir) y el mapa x–t, para el carrusel. */
 @Composable
-private fun Evolucion(s: SolucionEvolucion, tipo: TipoEdp) {
-    SeccionResultado(stringResource(R.string.fo_seccion_resumen)) {
-        Text(
-            stringResource(if (tipo == TipoEdp.CALOR) R.string.pd_resumen_calor else R.string.pd_resumen_onda, corto(s.numeroEstabilidad), s.pasos, s.x.size - 1),
-            style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("pd_resumen"),
-        )
-    }
+private fun graficasEvolucion(s: SolucionEvolucion): List<GraficaResultado> {
     val ventana = remember(s) { GraficosEdp.ventana(s) }
     var k by remember(s) { mutableIntStateOf(s.perfiles.size - 1) }
-    SeccionResultado(stringResource(R.string.pd_grafica_perfil)) {
-        val escena = remember(s, k) { GraficosEdp.perfil(s, k, ventana) }
-        Text(stringResource(R.string.pd_instante, s.tiempos[k].aTexto()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("pd_instante"))
-        LinePlot(escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.pd_grafica_perfil)), Modifier.testTag("pd_grafica_perfil"))
-        // fase 24G: el reproductor común (▶, pausa, paso, velocidad y deslizador)
-        Reproductor(s.perfiles.size, k, { k = it }, "pd", clave = s)
-    }
     val (mapa, rango) = remember(s) { GraficosEdp.espacioTiempo(s) }
-    SeccionResultado(stringResource(R.string.pd_grafica_xt)) {
-        LinePlot(mapa, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.pd_grafica_xt)), Modifier.testTag("pd_grafica_xt"))
-        Text(stringResource(R.string.pd_leyenda, rango.first.aTexto(), rango.second.aTexto()), style = MaterialTheme.typography.bodySmall)
-    }
+    return listOf(
+        GraficaResultado(stringResource(R.string.pd_grafica_perfil), "pd_grafica_perfil") { alto ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val escena = remember(s, k) { GraficosEdp.perfil(s, k, ventana) }
+                Text(stringResource(R.string.pd_instante, s.tiempos[k].aTexto()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("pd_instante"))
+                LinePlot(escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.pd_grafica_perfil)), Modifier.testTag("pd_grafica_perfil"), alto = alto)
+                // fase 24G: el reproductor común (▶, pausa, paso, velocidad y deslizador)
+                Reproductor(s.perfiles.size, k, { k = it }, "pd", clave = s)
+            }
+        },
+        GraficaResultado(stringResource(R.string.pd_grafica_xt), "pd_grafica_xt") { alto ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                LinePlot(mapa, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.pd_grafica_xt)), Modifier.testTag("pd_grafica_xt"), alto = alto)
+                Text(stringResource(R.string.pd_leyenda, rango.first.aTexto(), rango.second.aTexto()), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+    )
 }
 
+/** El mapa de u(x, y) y el corte por el centro, para el carrusel. */
 @Composable
-private fun Mapa2d(s: SolucionPoisson) {
+private fun graficasMapa(s: SolucionPoisson): List<GraficaResultado> {
     val (mapa, rango) = remember(s) { GraficosEdp.mapa(s) }
-    SeccionResultado(stringResource(R.string.pd_grafica_mapa)) {
-        LinePlot(mapa, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.pd_grafica_mapa)), Modifier.testTag("pd_grafica_mapa"))
-        Text(stringResource(R.string.pd_leyenda, rango.first.aTexto(), rango.second.aTexto()), style = MaterialTheme.typography.bodySmall)
-        Text(stringResource(R.string.pd_resumen_poisson, s.x.size - 1, s.y.size - 1, s.iteraciones), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("pd_resumen"))
-    }
     val corte = remember(s) { GraficosEdp.corte(s) }
-    SeccionResultado(stringResource(R.string.pd_grafica_corte)) {
-        Text(stringResource(R.string.pd_corte_en, s.y[s.y.size / 2].aTexto()), style = MaterialTheme.typography.bodySmall)
-        LinePlot(corte, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.pd_grafica_corte)), Modifier.testTag("pd_grafica_corte"))
-    }
+    return listOf(
+        GraficaResultado(stringResource(R.string.pd_grafica_mapa), "pd_grafica_mapa") { alto ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                LinePlot(mapa, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.pd_grafica_mapa)), Modifier.testTag("pd_grafica_mapa"), alto = alto)
+                Text(stringResource(R.string.pd_leyenda, rango.first.aTexto(), rango.second.aTexto()), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        GraficaResultado(stringResource(R.string.pd_grafica_corte), "pd_grafica_corte") { alto ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.pd_corte_en, s.y[s.y.size / 2].aTexto()), style = MaterialTheme.typography.bodySmall)
+                LinePlot(corte, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.pd_grafica_corte)), Modifier.testTag("pd_grafica_corte"), alto = alto)
+            }
+        },
+    )
 }

@@ -1,8 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.graficos3d
 
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
 import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.nativa.ui.conSeparador
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.Formularios
@@ -120,7 +122,7 @@ fun TresDContenido(
     PantallaModulo(
         titulo = stringResource(R.string.td_titulo), etiquetaPantalla = "pantalla_3d", prefijo = "td", textoCalcular = stringResource(R.string.td_dibujar),
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
-        resumen = resumenDe(e.funcion, e.fx, e.fy), claveResultado = (estado.salida as? SalidaTresD.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        resumen = resumenDe(e.funcion.siUsa(e.tipo in setOf(TipoTresD.SUPERFICIE, TipoTresD.REVOLUCION, TipoTresD.IMPLICITA)), e.fx.siUsa(e.tipo in setOf(TipoTresD.PARAMETRICA, TipoTresD.CAMPO)), e.fy.siUsa(e.tipo in setOf(TipoTresD.PARAMETRICA, TipoTresD.CAMPO)), e.fz.siUsa(e.tipo in setOf(TipoTresD.PARAMETRICA, TipoTresD.CAMPO))), claveResultado = (estado.salida as? SalidaTresD.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, etiquetaCalcular = "td_dibujar", textoCabecera = stringResource(R.string.td_dibujar),
         ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "td_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
@@ -197,18 +199,23 @@ fun TresDContenido(
 
             (estado.salida as? SalidaTresD.Terminada)?.let { s ->
                 val valor = (s.resultado as? Resultado.Exito)?.valor
-                if (valor is Superficie3D || valor is Curva3D || valor is Malla3D || valor is Flechas3D) {
-                    Lienzo3D(valor, estado.camara, onGirar, onAcercar, onVistaInicial)
-                    BotonExportarPngBytes({ ExportarPng3D.bytes(valor, estado.camara) }, "grafico_3d.png", "td_exportar_png")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = onVistaInicial, modifier = Modifier.testTag("td_vista_inicial")) { Text(stringResource(R.string.td_vista_inicial), maxLines = 1) }
-                        OutlinedButton(onClick = { onAcercar(1.25) }, modifier = Modifier.testTag("td_acercar")) { Text(stringResource(R.string.td_mas)) }
-                        OutlinedButton(onClick = { onAcercar(0.8) }, modifier = Modifier.testTag("td_alejar")) { Text(stringResource(R.string.td_menos)) }
-                    }
-                    Text(stringResource(R.string.td_gestos), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                // corrección tras la 30E: el dibujo en el carrusel común del resultado, como en los demás módulos (el giro con el dedo sigue siendo suyo)
+                val graficas = if (valor is Superficie3D || valor is Curva3D || valor is Malla3D || valor is Flechas3D) listOf(
+                    GraficaResultado(stringResource(R.string.td_titulo), "td_lienzo") { _ ->
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Lienzo3D(valor, estado.camara, onGirar, onAcercar, onVistaInicial)
+                            BotonExportarPngBytes({ ExportarPng3D.bytes(valor, estado.camara) }, "grafico_3d.png", "td_exportar_png")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = onVistaInicial, modifier = Modifier.testTag("td_vista_inicial")) { Text(stringResource(R.string.td_vista_inicial), maxLines = 1) }
+                                OutlinedButton(onClick = { onAcercar(1.25) }, modifier = Modifier.testTag("td_acercar")) { Text(stringResource(R.string.td_mas)) }
+                                OutlinedButton(onClick = { onAcercar(0.8) }, modifier = Modifier.testTag("td_alejar")) { Text(stringResource(R.string.td_menos)) }
+                            }
+                            Text(stringResource(R.string.td_gestos), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    },
+                ) else emptyList()
                 val escenaPdf = valor?.let { ExportarPng3D.escena(it, estado.camara) }
-                ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_td", guardar = guardar, informe = DatosInforme(R.string.mod_graficos_3d, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(escenaPdf?.let { R.string.td_titulo to it })))
+                ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_td", guardar = guardar, graficas = graficas, informe = DatosInforme(R.string.mod_graficos_3d, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(escenaPdf?.let { R.string.td_titulo to it })))
             }
 
         },

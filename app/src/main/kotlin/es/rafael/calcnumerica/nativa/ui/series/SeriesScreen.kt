@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.series
 
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
@@ -117,7 +118,7 @@ fun SeriesContenido(
     PantallaModulo(
         titulo = stringResource(R.string.sr_titulo), etiquetaPantalla = "pantalla_series", prefijo = "sr", textoCalcular = stringResource(R.string.cabecera_calcular),
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
-        resumen = resumenDe(e.termino, e.funcion, e.punto, stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaSeries.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        resumen = resumenDe(e.termino.siUsa(CampoSeries.TERMINO in usa), e.funcion.siUsa(CampoSeries.FUNCION in usa), e.punto.siUsa(CampoSeries.PUNTO in usa), stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaSeries.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
         ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "sr_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploSeriesNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "sr_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {

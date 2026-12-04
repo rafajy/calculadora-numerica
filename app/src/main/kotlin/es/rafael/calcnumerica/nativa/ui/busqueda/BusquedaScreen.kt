@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.busqueda
 
+import es.rafael.calcnumerica.nativa.ui.componentes.BotonBorrarCampo
 import es.rafael.calcnumerica.nativa.dominio.EstadosVacios
 import es.rafael.calcnumerica.nativa.ui.componentes.DibujoVacio
 import es.rafael.calcnumerica.nativa.ui.componentes.EstadoVacio
@@ -98,7 +99,7 @@ fun BusquedaContenido(
                 placeholder = { Text(stringResource(R.string.bus_pista)) },
                 leadingIcon = { Icon(Iconos.Buscar, contentDescription = null) },
                 trailingIcon = {
-                    if (consulta.isNotEmpty()) TextButton(onClick = { consulta = "" }, modifier = Modifier.testTag("bus_borrar")) { Text(stringResource(R.string.bus_borrar)) }
+                    if (consulta.isNotEmpty()) BotonBorrarCampo("bus_borrar") { consulta = "" }
                 },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).focusRequester(foco).testTag("bus_campo"),

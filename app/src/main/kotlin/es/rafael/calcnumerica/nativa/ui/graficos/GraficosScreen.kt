@@ -186,7 +186,8 @@ fun GraficosContenido(
             val tecladoAbierto = WindowInsets.isImeVisible || es.rafael.calcnumerica.nativa.ui.teclado.LocalTecladoApp.current?.destino != null
             val memoria = remember { BooleanArray(2) } // [0] = ya decidido, [1] = horizontal
             val horizontal = if (tecladoAbierto && memoria[0]) memoria[1] else (maxWidth > maxHeight).also { memoria[0] = true; memoria[1] = it }
-            val altoGrafico = (maxHeight * 0.44f).coerceAtLeast(220.dp).coerceAtMost(maxHeight - 160.dp).coerceAtLeast(0.dp)
+            // el 46 % del alto: en 320×640 el lienzo queda por encima de 120 dp con la lectura y los botones de zoom (con la fuente Inter de la 30A, el 44 % lo dejaba en 118,5)
+            val altoGrafico = (maxHeight * 0.46f).coerceAtLeast(220.dp).coerceAtMost(maxHeight - 160.dp).coerceAtLeast(0.dp)
             val panelGrafico: @Composable (Modifier) -> Unit = { m ->
                 PanelGrafico(estado, onAjustar, onIgualar, onTransformar, onTocar, onTamano, m)
             }

@@ -144,7 +144,6 @@ fun PasoAPasoResultado(exito: Resultado.Exito<*>, sufijo: String) {
     SeccionResultado(stringResource(R.string.res_paso_a_paso, pasos.total), Modifier.testTag("seccion_pasos$sufijo"), abiertaAlEmpezar = false) {
         var i by rememberSaveable(traza) { mutableIntStateOf(0) }
         val k = i.coerceIn(0, pasos.total - 1)
-        val paso = pasos.paso(k)
         val ultimo = k == pasos.total - 1
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             BotonPaso(Icons.Outlined.FirstPage, R.string.res_paso_primero, "paso_primero$sufijo", k > 0) { i = 0 }
@@ -154,13 +153,18 @@ fun PasoAPasoResultado(exito: Resultado.Exito<*>, sufijo: String) {
             BotonPaso(Icons.AutoMirrored.Outlined.LastPage, R.string.res_paso_ultimo, "paso_ultimo$sufijo", !ultimo) { i = pasos.total - 1 }
         }
         val criterio = exito.criterioParada.descripcion.replaceFirstChar { it.lowercase() }.trimEnd('.')
-        val texto = (paso.explicacion ?: "") + if (ultimo) " " + stringResource(R.string.rz_paso_para, criterio) else ""
-        TextoConGlosario(texto.trim(), MaterialTheme.typography.bodyLarge, Modifier.fillMaxWidth().testTag("paso_texto$sufijo"))
-        Text(
-            paso.valores.joinToString("  ·  ") { (c, v) -> "$c = $v" }.conIndices(),
-            style = MaterialTheme.typography.bodySmall.merge(EstiloNumerico), color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth().testTag("paso_valores$sufijo"),
-        )
+        val para = stringResource(R.string.rz_paso_para, criterio)
+        fun textoDe(j: Int): String = ((pasos.paso(j).explicacion ?: "") + if (j == pasos.total - 1) " $para" else "").trim()
+        fun valoresDe(j: Int): String = pasos.paso(j).valores.joinToString("  ·  ") { (c, v) -> "$c = $v" }
+        // corrección tras la 30F: el texto y los valores ocupan lo del paso más largo, para que la gráfica no se mueva al cambiar de paso
+        val todosTextos = remember(pasos, para) { List(pasos.total) { textoDe(it) } }
+        val todosValores = remember(pasos) { List(pasos.total) { valoresDe(it) } }
+        val estiloTexto = MaterialTheme.typography.bodyLarge
+        val estiloValores = MaterialTheme.typography.bodySmall.merge(EstiloNumerico)
+        AltoDelMasLargo(todosTextos, estiloTexto) { TextoConGlosario(todosTextos[k], estiloTexto, Modifier.fillMaxWidth().testTag("paso_texto$sufijo")) }
+        AltoDelMasLargo(todosValores, estiloValores) {
+            Text(todosValores[k].conIndices(), style = estiloValores, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().testTag("paso_valores$sufijo"))
+        }
         val columna = traza.columnas[pasos.columnaProgreso]
         val pie = stringResource(if (pasos.logaritmica) R.string.res_paso_pie_log else R.string.res_paso_pie_lineal, columna)
         LinePlot(pasos.escena(k), pie, Modifier.testTag("paso_grafica$sufijo"), alto = 200.dp)

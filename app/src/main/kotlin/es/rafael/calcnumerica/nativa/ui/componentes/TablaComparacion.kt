@@ -77,7 +77,7 @@ fun <V : ConSalidas> TablaComparacion(comparacion: Comparacion<V>, modifier: Mod
     Text(stringResource(leyenda).conIndices(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("cmp_leyenda"))
     val cabecera = columnas.map { stringResource(it) } + stringResource(R.string.cmp_mensaje)
     val nombres = comparacion.filas.map { stringResource(it.metodo.nombreRes()) }
-    BotonExportarCsv("comparacion.csv", "boton_csv_comparacion") { op, bom ->
+    BotonExportarCsv("comparacion.csv", "boton_csv_comparacion", que = stringResource(R.string.cmp_csv_que)) { op, bom ->
         CsvEscritor.escribirCeldas(
             cabecera,
             comparacion.filas.mapIndexed { i, f ->

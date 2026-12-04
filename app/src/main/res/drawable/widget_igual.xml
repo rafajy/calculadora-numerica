@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fase 30G: el widget de la pantalla de inicio -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_igual" />
+    <corners android:radius="12dp" />
+</shape>

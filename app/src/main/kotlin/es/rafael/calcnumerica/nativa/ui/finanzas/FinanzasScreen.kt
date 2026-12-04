@@ -1,6 +1,9 @@
 package es.rafael.calcnumerica.nativa.ui.finanzas
 
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.CarruselGraficas
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
 import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
@@ -125,7 +128,7 @@ fun FinanzasContenido(
     PantallaModulo(
         titulo = stringResource(R.string.mod_finanzas), etiquetaPantalla = "pantalla_finanzas", prefijo = "fi", textoCalcular = stringResource(R.string.cabecera_calcular),
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
-        resumen = resumenDe(e.capital, e.tipo, e.anos, e.cuota, e.flujos.take(40), e.tasa), claveResultado = estado.salida.takeIf { it !is SalidaFinanzas.Nada && it !is SalidaFinanzas.ErrorEntrada && it !is SalidaFinanzas.Interrumpido },
+        resumen = resumenDe(*e.campos().map { e.valor(it).take(40) }.toTypedArray()), claveResultado = estado.salida.takeIf { it !is SalidaFinanzas.Nada && it !is SalidaFinanzas.ErrorEntrada && it !is SalidaFinanzas.Interrumpido },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
         ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "fi_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploFinanzasNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "fi_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
@@ -256,9 +259,10 @@ private fun OpcionesResultado(s: SalidaFinanzas.Opciones) {
         v.volatilidadImplicita?.let { Linea(stringResource(R.string.fi_linea_opcion_vi, FormatoFinanzas.porcentaje(it)), "fi_opcion_vi") }
         for (a in s.avisos) Text(a, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    SeccionResultado(stringResource(R.string.fi_grafica_convergencia)) {
-        es.rafael.calcnumerica.nativa.ui.graficos.LinePlot(s.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.fi_grafica_convergencia)), Modifier.testTag("fi_grafica_convergencia"))
-    }
+    // corrección tras la 30E: las gráficas con el aspecto del carrusel común, como en los demás módulos
+    CarruselGraficas(listOf(GraficaResultado(stringResource(R.string.fi_grafica_convergencia), "fi_grafica_convergencia") { alto ->
+        es.rafael.calcnumerica.nativa.ui.graficos.LinePlot(s.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.fi_grafica_convergencia)), Modifier.testTag("fi_grafica_convergencia"), alto = alto)
+    }), "_fi")
 }
 
 @Composable
@@ -291,9 +295,9 @@ private fun Prestamo(p: SalidaFinanzas.Prestamo) {
         Linea(stringResource(R.string.fi_linea_pagado, FormatoFinanzas.euros(c.totalCuotas)), "fi_pagado")
         Text(stringResource(R.string.fi_nota_tae), style = MaterialTheme.typography.bodySmall)
     }
-    SeccionResultado(stringResource(R.string.fi_grafica)) {
-        LinePlot(p.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.fi_grafica)), Modifier.testTag("fi_grafica"))
-    }
+    CarruselGraficas(listOf(GraficaResultado(stringResource(R.string.fi_grafica), "fi_grafica") { alto ->
+        LinePlot(p.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.fi_grafica)), Modifier.testTag("fi_grafica"), alto = alto)
+    }), "_fi")
     SeccionResultado(stringResource(R.string.fi_cuadro_n, c.filas.size)) {
         var todas by rememberSaveable { mutableStateOf(false) }
         val visibles = if (todas || c.filas.size <= 120) c.filas else c.filas.take(60) + c.filas.takeLast(12)
@@ -313,7 +317,7 @@ private fun Prestamo(p: SalidaFinanzas.Prestamo) {
         }
         if (c.filas.size > 120) TextButton(onClick = { todas = !todas }, modifier = Modifier.testTag("fi_ver_todas")) { Text(stringResource(if (todas) R.string.fi_ver_menos else R.string.fi_ver_todas)) }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            BotonExportarCsv("cuadro_amortizacion.csv", "fi_csv") { op, bom ->
+            BotonExportarCsv("cuadro_amortizacion.csv", "fi_csv", que = stringResource(R.string.fi_csv_que)) { op, bom ->
                 CsvEscritor.escribir(
                     listOf("periodo", "cuota", "interes", "amortizacion", "pendiente"),
                     c.filas.map { doubleArrayOf(it.periodo.toDouble(), it.cuota.toDouble(), it.interes.toDouble(), it.amortizacion.toDouble(), it.pendiente.toDouble()) }, op, bom,

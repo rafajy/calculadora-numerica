@@ -26,8 +26,11 @@ object EscalaUi {
      */
     const val LETRA_MAXIMA = 1.3f
 
-    /** El tamaño de letra que se aplica de verdad si el del sistema es [sistema]. */
-    fun letra(sistema: Float): Float = min(sistema, LETRA_MAXIMA)
+    /** Fase 30G: lo que «Lectura fácil» aumenta la letra (sin pasar de [LETRA_MAXIMA]). */
+    const val LETRA_LECTURA_FACIL = 1.15f
+
+    /** El tamaño de letra que se aplica de verdad si el del sistema es [sistema] (con [lecturaFacil], un 15 % más, sin pasar de [LETRA_MAXIMA]). */
+    fun letra(sistema: Float, lecturaFacil: Boolean = false): Float = min(if (lecturaFacil) sistema * LETRA_LECTURA_FACIL else sistema, LETRA_MAXIMA)
 
     /** La escala que se aplica de verdad en un espacio de [anchoDp] × [altoDp] (dp sin escalar) si se pide [pedida]. */
     fun efectiva(pedida: Float, anchoDp: Float, altoDp: Float): Float {
@@ -49,14 +52,14 @@ val LocalLetraSistema = compositionLocalOf { 1f to 1f }
  * pantalla dividida…), medido en dp sin escalar.
  */
 @Composable
-fun EscalaInterfaz(pedida: Float, contenido: @Composable () -> Unit) {
+fun EscalaInterfaz(pedida: Float, lecturaFacil: Boolean = false, contenido: @Composable () -> Unit) {
     BoxWithConstraints {
         val base = LocalDensity.current
         val ancho = if (constraints.hasBoundedWidth) maxWidth.value else 0f
         val alto = if (constraints.hasBoundedHeight) maxHeight.value else 0f
         val f = EscalaUi.efectiva(pedida, ancho, alto)
         // siempre la misma estructura: cambiar la escala no debe recrear el contenido (se perdería la navegación)
-        val letra = EscalaUi.letra(base.fontScale)
+        val letra = EscalaUi.letra(base.fontScale, lecturaFacil)
         val densidad = if (f == 1f && letra == base.fontScale) base else Density(base.density * f, letra)
         CompositionLocalProvider(LocalDensity provides densidad, LocalEscalaAplicada provides f, LocalLetraSistema provides (base.fontScale to letra)) { contenido() }
     }

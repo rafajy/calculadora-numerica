@@ -397,7 +397,14 @@ private fun SelectorOperacion(operacion: MetodoId, operaciones: List<MetodoId>, 
 @Composable
 private fun Resultados(s: SalidaMatrices.Terminada, guardar: AccionGuardar?, onUsarComoA: (Valor.Matriz) -> Unit, onUsarComoX: (Valor.Vector) -> Unit) {
     val modulo = if (s.metodo in METODOS_SISTEMAS_PUBLICOS) R.string.mod_sistemas else R.string.mod_matrices
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_mt", guardar = guardar, resumirMatrices = true, informe = DatosInforme(modulo, s.entrada?.paraInforme(textosRecursos()).orEmpty()), hayDetalles = true) {
+    // corrección tras la 30E: el mapa de calor y el patrón de dispersión en el carrusel común, como las gráficas de los demás módulos
+    val stats = (s.resultado as? Resultado.Exito<ConSalidas>)?.valor as? EstadisticasMatriz
+    val graficas = if (stats != null && s.matriz != null) listOf(
+        GraficaResultado(stringResource(s.metodo.nombreRes()), "mt_visualizacion") { _ ->
+            if (s.metodo == MetodoId.MATRICES_MAPA_CALOR) MapaCalor(s.matriz, stats) else PatronDispersion(s.matriz, stats)
+        },
+    ) else emptyList()
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_mt", guardar = guardar, resumirMatrices = true, informe = DatosInforme(modulo, s.entrada?.paraInforme(textosRecursos()).orEmpty()), graficas = graficas, hayDetalles = true) {
         val exito = s.resultado as? Resultado.Exito<ConSalidas> ?: return@ResultadoModulo
         val valor = exito.valor
         if (valor is ComparacionDescomposiciones) TablaDescomposiciones(valor, Modifier.padding(top = 4.dp))
@@ -406,9 +413,6 @@ private fun Resultados(s: SalidaMatrices.Terminada, guardar: AccionGuardar?, onU
         for ((k, salida) in valor.salidas().withIndex()) {
             val v = salida.valor as? Valor.Vector ?: continue
             if (salida.nombre.startsWith("x")) TextButton(onClick = { onUsarComoX(v) }, modifier = Modifier.testTag("mt_usar_como_x_$k")) { Text(stringResource(R.string.mt_usar_como_x) + " (" + salida.nombre + ")") }
-        }
-        if (valor is EstadisticasMatriz && s.matriz != null) {
-            if (s.metodo == MetodoId.MATRICES_MAPA_CALOR) MapaCalor(s.matriz, valor, Modifier.padding(top = 4.dp)) else PatronDispersion(s.matriz, valor, Modifier.padding(top = 4.dp))
         }
         for ((k, salida) in exito.valor.salidas().withIndex()) {
             val m = salida.valor as? Valor.Matriz ?: continue

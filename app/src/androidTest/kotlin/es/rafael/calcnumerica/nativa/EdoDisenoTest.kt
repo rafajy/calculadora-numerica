@@ -104,7 +104,7 @@ class EdoDisenoTest {
                 if (m.pideTolerancia()) etiquetas += listOf("ed_rtol", "ed_atol")
                 if (Integrador.esAdaptativo(m)) etiquetas += "ed_puntos"
                 when {
-                    m.esIntegrador() -> etiquetas += listOf("ed_evento", "ed_evento_terminal", "ed_conservada", "ed_pasos", "ed_deriva_maxima", "ed_grafica_deriva", "ed_eventos", "ed_leyenda", "ed_grafica", "ed_fases_x_1", if (m == MetodoId.EDO_VERLET || m == MetodoId.EDO_YOSHIDA4) "ed_fases_y_1" else "ed_fases_y_2", "ed_fases", "ed_tabla")
+                    m.esIntegrador() -> etiquetas += listOf("ed_evento", "ed_evento_terminal", "ed_conservada", "ed_pasos", "ed_deriva_maxima", "ed_grafica_deriva", "ed_eventos", "ed_grafica", "ed_leyenda", "ed_fases", "ed_fases_x_1", if (m == MetodoId.EDO_VERLET || m == MetodoId.EDO_YOSHIDA4) "ed_fases_y_1" else "ed_fases_y_2", "ed_tabla")
                     m == MetodoId.EDO_REFINAMIENTO -> etiquetas += listOf("ed_base", "ed_niveles", "ed_refinamiento")
                     else -> etiquetas += listOf("ed_esquemas", "ed_esquema_edo_bdf2", "ed_comparativa")
                 }

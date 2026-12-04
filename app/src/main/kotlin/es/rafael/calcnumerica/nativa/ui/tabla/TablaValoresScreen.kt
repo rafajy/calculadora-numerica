@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.tabla
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CarruselGraficas
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -201,12 +202,13 @@ private fun Resultados(s: SalidaTabla.Terminada, guardar: AccionGuardar?, onAbri
             }
         }
         if (tabla != null) {
-            SeccionResultado(stringResource(R.string.tv_grafica)) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    s.escena?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.tv_grafica)), Modifier.testTag("tv_grafica")) }
-                    OutlinedButton(onClick = onAbrirGraficos, modifier = Modifier.testTag("tv_abrir_graficos")) { Text(stringResource(R.string.tv_abrir_graficos)) }
-                }
+            // corrección tras la 30E: la gráfica con el aspecto del carrusel común, como en los demás módulos
+            s.escena?.let { esc ->
+                CarruselGraficas(listOf(GraficaResultado(stringResource(R.string.tv_grafica), "tv_grafica") { alto ->
+                    LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.tv_grafica)), Modifier.testTag("tv_grafica"), alto = alto)
+                }), "_tv")
             }
+            OutlinedButton(onClick = onAbrirGraficos, modifier = Modifier.testTag("tv_abrir_graficos")) { Text(stringResource(R.string.tv_abrir_graficos)) }
         }
     }
 }

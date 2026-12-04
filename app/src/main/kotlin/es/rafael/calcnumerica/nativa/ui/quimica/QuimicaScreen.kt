@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.quimica
 
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
 import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
@@ -141,7 +142,7 @@ fun QuimicaContenido(
     PantallaModulo(
         titulo = stringResource(R.string.mod_estequiometria), etiquetaPantalla = "pantalla_quimica", prefijo = "qu", textoCalcular = stringResource(R.string.cabecera_calcular),
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
-        resumen = resumenDe(e.reaccion, e.formula, e.cantidades), claveResultado = estado.salida.takeIf { it !is SalidaQuimica.Nada && it !is SalidaQuimica.ErrorEntrada && it !is SalidaQuimica.Interrumpido },
+        resumen = e.campos().let { c -> resumenDe(e.reaccion.siUsa(CampoQuimica.REACCION in c), e.formula.siUsa(CampoQuimica.FORMULA in c), e.cantidades.siUsa(CampoQuimica.CANTIDADES in c)) }, claveResultado = estado.salida.takeIf { it !is SalidaQuimica.Nada && it !is SalidaQuimica.ErrorEntrada && it !is SalidaQuimica.Interrumpido },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
         ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "qu_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploQuimicaNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "qu_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {

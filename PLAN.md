@@ -5716,7 +5716,61 @@ Pedida el 2026-12-02 tras el estudio `auditoria/usabilidad/ESTUDIO_USABILIDAD.md
 - **Validación**:
   - JVM: `Fase30FTest` (el dibujo de cada familia; dibujos fieles: el zigzag acaba en la solución, el descenso baja, Euler sale del valor inicial; la columna de progreso y la escala de la gráfica del paso); `:core:test` 2768/0, `:app` 844/0; lint limpio.
   - Dispositivo: `Fase30FUiTest` (paso a paso de BFGS con su texto, sus valores, su gráfica y el último paso; «Cómo funciona» con dibujo y su paso a la ficha; sin dibujo en el determinante; Raíces sin duplicados): 3/0 en API 24 y en API 37.
-  - Tanda completa instrumentada (2026-12-03, `auditoria/evidencias/usabilidad_20261202/instrumentadas_30f.log` e `instrumentadas_30f/`): **API 37, 602/0**, sin regresiones y, esta vez, sin tiempos agotados. **API 24, sin ejecutar**: el ejecutor de pruebas no pudo instalar la app (`INSTALL_FAILED_ALREADY_EXISTS`) porque quedó instalada fuera de él con `installDebug`. Repetida sola en API 24, pasa lo mismo (`instrumentadas_30f_api24.log`). **Falta**: desinstalarla de emulator-5560 y repetir la tanda en API 24.
+  - Tanda completa instrumentada (2026-12-03, `auditoria/evidencias/usabilidad_20261202/instrumentadas_30f.log` e `instrumentadas_30f/`): **API 37, 602/0**, sin regresiones y, esta vez, sin tiempos agotados. **API 24, sin ejecutar**: el ejecutor de pruebas no pudo instalar la app (`INSTALL_FAILED_ALREADY_EXISTS`) porque quedó instalada fuera de él con `installDebug`. Repetida sola en API 24, pasa lo mismo (`instrumentadas_30f_api24.log`). Desinstalada después, la tanda completa de la 30G (2026-12-04) ya corrió en API 24 con las pruebas de la 30F: `Fase30FUiTest` y `Fase30FTest` pasan allí.
+
+
+### Correcciones pedidas al probar la 30E y la 30F en el móvil (`rlg.txt`, 2026-12-04)
+- **La versión instalada en Ajustes** (sección «La app y este móvil», `aj_version`).
+- **«Datos del cálculo»**:
+  - Los datos van separados por **punto y coma**: el « · » se leía como un producto (`resumenDe`).
+  - Cada módulo muestra **solo los datos de la operación elegida** (`siUsa`). En Series, con un límite, salía también el término de la serie de antes, que seguía guardado aunque no se viera. Pasaba igual en 17 módulos: Series, Álgebra de polinomios, Coma flotante, Variable compleja, Cálculo vectorial, Aplicaciones de la integral, Química, EDP, Gráficos 3D, Comparaciones, Enteros, Polinomios, Fourier, Finanzas, Genética, Crecimiento, Laplace e Iteraciones.
+- **«Exportar CSV» dice qué exporta**:
+  - Con varias tablas sale un solo «Exportar CSV ▾», con un menú que nombra cada una (`ExportarCsv`). En Schrödinger 1D con 4 estados salían 7 botones iguales.
+  - Los botones sueltos llevan su nombre: «Exportar CSV: esta tabla», «… cuadro de amortización», «… comparación».
+  - El diálogo también dice qué se exporta.
+- **Iguales en todos los módulos**:
+  - Las **gráficas, en el carrusel común**, o una debajo de otra según Ajustes. Antes iban sueltas en Epidemias, EDO (campo de direcciones, diagrama de fases y deriva), EDP, Finanzas, Aplicaciones de la integral, Tabla de valores, Coma flotante, Grafos, Primitivas, Crecimiento (Leslie), Gráficos 3D y Matrices (mapa de calor y patrón).
+  - Los **ejemplos, arriba al abrir el módulo** aunque empiece con datos (Epidemias, Optimización…), hasta que se toca el formulario o se elige un ejemplo. Con el formulario vacío, como desde la 30A.
+- **Listas largas, compactas** (`comoTextoCompacto`):
+  - Un vector de más de 12 números muestra los primeros y los últimos.
+  - Una matriz de más de 36 números muestra dos filas arriba y dos abajo, cada una con sus tres primeros y tres últimos números, y su tamaño. Era el último fotograma de Autómatas, con miles de números.
+  - La lista entera queda a un toque («Ver la lista completa (N números)»). Lo que se copia, guarda o exporta va siempre entero.
+- **«Paso a paso» con la gráfica fija** (`AltoDelMasLargo`): el texto y los valores de cada paso ocupan el alto del paso más largo, con líneas en blanco si hace falta. Así la gráfica no se mueve al cambiar de paso. Vale en el común y en el de Raíces.
+- **✕ al final de los campos de texto** (`BotonBorrarCampo`): borra todo lo escrito de una vez. Está en los campos de todos los módulos, el buscador del catálogo y la búsqueda (que tenía «Borrar» en texto), la paleta de funciones, los nombres de variables, funciones y proyectos, «Guardar en variable» y la expresión del diagnóstico.
+- **Los nombres de la barra salen en todos los tamaños**: antes, en un móvil de 375 dp, solo con la interfaz al 85 %. La letra se encoge lo justo, hasta 7 sp, para que el nombre quepa en su botón (`NombreBoton`, con `TextAutoSize`).
+- Pruebas: `CorreccionesTras30FTest` (JVM) y `CorreccionesTras30FUiTest` (8 pruebas: versión, Series, CSV de Schrödinger, Epidemias, Autómatas, paso a paso, ✕ y barra). Escritas después del código, no antes: una desviación de la norma.
+
+### [ ] 30G · Ayuda, Ajustes, Lectura fácil y widget (12–16 h)
+**Resultado de la 30G**
+- **«¿Qué hago aquí?»**: es lo primero del ⋮ de la barra, en todas las pantallas (`menu_que_hago`).
+  - Son tres pasos numerados, cada uno con un dibujo sencillo: un icono en un círculo del color del tema, con su número (`QueHagoAqui`, `DialogoQueHagoAqui`).
+  - Hay pasos propios para un módulo (dice para qué sirve, con su tarea; luego los datos, el método y Calcular), la Calculadora, Inicio, el catálogo, Mis datos, la búsqueda, Ajustes y la Ayuda. Las demás pantallas llevan unos generales.
+  - «Ayuda completa» lleva a la ayuda larga.
+- **Ayuda con buscador e índice**:
+  - El buscador encuentra palabras en los títulos, los párrafos y los ejemplos, sin distinguir tildes ni mayúsculas (`Ayuda.filtrar`). Las secciones que coinciden salen abiertas; si no hay ninguna, lo dice.
+  - El índice de temas lleva a cada sección y la abre.
+- **Ajustes por secciones con iconos** (U12): Nivel y módulos · Aspecto · Resultados y números · Ayudas · Teclado · Límites de cálculo · La app y este móvil.
+  - Cada sección va en su tarjeta, con su icono y su título, y hay un índice arriba que lleva a cada una.
+  - El nivel ya no enumera unos 40 módulos: dice cuántos añade el siguiente, y cuáles quedan a un toque («Ver cuáles»).
+  - Se conservan todas las etiquetas de prueba.
+- **«Lectura fácil»** (Ajustes → Aspecto; apagada por omisión):
+  - La letra crece un 15 %, sin pasar del 130 % que se ha probado en 320 dp (`EscalaUi.letra`).
+  - El interlineado crece un 25 %.
+  - En la tarjeta del resultado quedan la cifra, la frase y el veredicto. Lo demás (fichas de datos, explicación, gráficas, paso a paso y detalles) va plegado en «Más datos del resultado». Los avisos y las acciones siguen a la vista.
+- **Widget de la pantalla de inicio** (`WidgetCalculadora`): una calculadora mínima (cifras, coma, + − × ÷, ⌫, C y =) y hasta tres módulos favoritos del proyecto abierto, que abren la app en ese módulo, más «Abrir la app».
+  - Las cuentas las hace el motor de la app (`CalculadoraMinima`, con el AST de `:core/expr`).
+  - Tras «=», una cifra empieza otra cuenta y un operador sigue desde el resultado con toda su precisión.
+  - Dividir entre 0 o una cuenta incompleta dicen «No se puede calcular», nunca NaN.
+  - Hecho con las vistas del sistema (RemoteViews): sin librerías nuevas ni permisos, y el receptor no está exportado.
+  - Se repinta al cambiar los favoritos. Lo escrito sobrevive a reiniciar.
+- **Validación**: JVM `Fase30GTest` (tres pasos por pantalla, buscador de la Ayuda y «Lectura fácil» con su guardado) y `CalculadoraMinimaTest` (cuentas, seguir desde el resultado, borrar, errores sin NaN, límite y favoritos); dispositivo `Fase30GUiTest` (5 pruebas). Validación conjunta (correcciones y 30G, 2026-12-04):
+  - JVM: `:core:test` 2768/0, `:app` 856/0; lint limpio; `assembleMedicion` correcto.
+  - Tanda completa instrumentada en los dos emuladores a la vez (`auditoria/evidencias/usabilidad_20261202/instrumentadas_30g.log` e `instrumentadas_30g/`), 615 pruebas en cada uno: 4 fallos en API 24 y 5 en API 37.
+  - Dos regresiones de pruebas por el diseño nuevo, ya adaptadas: `AjustesAyudaUiTest` (el tema queda ahora bajo el índice de secciones y hay que desplazarse hasta él) y `EdoDisenoTest` (la leyenda y los selectores del diagrama de fases van dentro de su pestaña del carrusel).
+  - Un fallo antiguo, presente en todas las tandas completas desde la 30A, ahora corregido: `GraficosDisenoTest`. En 320×640 el lienzo de Gráficos 2D medía 118,5 dp, por debajo del mínimo de 120. Ahora el panel ocupa el 46 % del alto en lugar del 44 %.
+  - Repetidas `EdoDisenoTest`, `AjustesAyudaUiTest`, `GraficosDisenoTest` y `GraficosUiTest`: 23/0 en cada emulador (`instrumentadas_30g_repeticion2/`).
+  - El resto fueron tiempos agotados con los dos emuladores cargados, en código que esta tanda no toca: `cineticaQuimica` y `FichasEnDispositivoTest` en API 37, y `CalorFisicoUiTest` en API 24. En Calor, el reproductor no llega al final en 30 s; ya falló igual en la 30A y volvió a fallar al repetirlo en API 24 (`instrumentadas_30g_repeticion/`).
+  - Sin confirmar todavía en el móvil.
 
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |

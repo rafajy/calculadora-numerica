@@ -1,6 +1,9 @@
 package es.rafael.calcnumerica.nativa.ui.aplicaciones
 
+import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.CarruselGraficas
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
 import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.Canvas
@@ -130,7 +133,7 @@ fun AplicacionesContenido(
     PantallaModulo(
         titulo = stringResource(R.string.mod_aplicaciones_integral), etiquetaPantalla = "pantalla_aplicaciones", prefijo = "ai", textoCalcular = stringResource(R.string.cabecera_calcular),
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
-        resumen = resumenDe(e.f, e.g, e.xt, e.yt, e.r, "[${e.a}, ${e.b}]"), claveResultado = estado.salida.takeIf { it !is SalidaAplicacion.Nada && it !is SalidaAplicacion.ErrorEntrada && it !is SalidaAplicacion.Interrumpido },
+        resumen = e.campos().let { c -> resumenDe(e.f.siUsa(CampoAplicacion.F in c), e.g.siUsa(CampoAplicacion.G in c), e.xt.siUsa(CampoAplicacion.XT in c), e.yt.siUsa(CampoAplicacion.YT in c), e.r.siUsa(CampoAplicacion.RADIO in c), "[${e.a}, ${e.b}]".siUsa(CampoAplicacion.A in c)) }, claveResultado = estado.salida.takeIf { it !is SalidaAplicacion.Nada && it !is SalidaAplicacion.ErrorEntrada && it !is SalidaAplicacion.Interrumpido },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
         ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "ai_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploAplicacionesNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ai_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {
@@ -219,9 +222,7 @@ private fun Resultado(s: SalidaAplicacion, guardar: AccionGuardar?) {
                 s.error?.let { Linea(stringResource(R.string.ai_error, numero(it)), "ai_error") }
                 if (s.cortes.isNotEmpty()) Linea(stringResource(R.string.ai_cortes, s.cortes.joinToString("; ") { numero(it) }), "ai_cortes")
             }
-            SeccionResultado(stringResource(R.string.ai_grafica)) {
-                LinePlot(s.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ai_grafica)), Modifier.testTag("ai_grafica"))
-            }
+            GraficaAplicacion(s.escena)
             s.solido?.let { solido -> SeccionResultado(stringResource(R.string.ai_solido)) { Solido(solido) } }
         }
         is SalidaAplicacion.Curvatura -> {
@@ -235,9 +236,7 @@ private fun Resultado(s: SalidaAplicacion, guardar: AccionGuardar?) {
                     Text(stringResource(R.string.ai_recta), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ai_recta"))
                 }
             }
-            SeccionResultado(stringResource(R.string.ai_grafica)) {
-                LinePlot(s.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ai_grafica)), Modifier.testTag("ai_grafica"))
-            }
+            GraficaAplicacion(s.escena)
         }
         is SalidaAplicacion.Centroide -> {
             SeccionResultado(stringResource(R.string.ai_resultado)) {
@@ -245,9 +244,7 @@ private fun Resultado(s: SalidaAplicacion, guardar: AccionGuardar?) {
                 Linea(stringResource(R.string.ai_valor, stringResource(R.string.ai_area), completo(s.c.area)), "ai_area")
                 Linea(stringResource(R.string.ai_centro, completo(s.c.x), completo(s.c.y)), "ai_centroide")
             }
-            SeccionResultado(stringResource(R.string.ai_grafica)) {
-                LinePlot(s.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ai_grafica)), Modifier.testTag("ai_grafica"))
-            }
+            GraficaAplicacion(s.escena)
         }
         is SalidaAplicacion.Riemann -> {
             SeccionResultado(stringResource(R.string.ai_resultado)) {
@@ -255,9 +252,7 @@ private fun Resultado(s: SalidaAplicacion, guardar: AccionGuardar?) {
                 Linea(stringResource(R.string.ai_exacta, completo(s.exacta)), "ai_exacta")
                 Linea(stringResource(R.string.ai_diferencia, numero(s.suma - s.exacta)), "ai_diferencia")
             }
-            SeccionResultado(stringResource(R.string.ai_grafica)) {
-                LinePlot(s.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ai_grafica)), Modifier.testTag("ai_grafica"))
-            }
+            GraficaAplicacion(s.escena)
         }
     }
     if (guardar != null && s !is SalidaAplicacion.Interrumpido) BotonGuardar(s, guardar)
@@ -295,4 +290,12 @@ private fun BotonGuardar(s: SalidaAplicacion, guardar: AccionGuardar) {
     var abierto by remember { mutableStateOf(false) }
     OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("ai_guardar")) { Text(stringResource(R.string.guardar_boton)) }
     if (abierto) DialogoGuardarVariable(guardar.nombreSugerido(), { nombre, fin -> guardar.onGuardar(nombre, valor, fin) }, { abierto = false })
+}
+
+/** La gráfica del resultado, con el aspecto del carrusel común (corrección tras la 30E: igual en todos los módulos). */
+@Composable
+private fun GraficaAplicacion(escena: es.rafael.calcnumerica.core.plot.PlotScene) {
+    CarruselGraficas(listOf(GraficaResultado(stringResource(R.string.ai_grafica), "ai_grafica") { alto ->
+        LinePlot(escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ai_grafica)), Modifier.testTag("ai_grafica"), alto = alto)
+    }), "_ai")
 }

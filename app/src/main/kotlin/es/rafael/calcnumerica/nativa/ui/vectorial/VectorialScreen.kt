@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.vectorial
 
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
@@ -93,7 +94,7 @@ fun VectorialContenido(
     PantallaModulo(
         titulo = stringResource(R.string.mod_vectorial), etiquetaPantalla = "pantalla_vectorial", prefijo = "cv", textoCalcular = stringResource(R.string.cv_calcular),
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
-        resumen = resumenDe(e.funcion, e.campo, e.curva, e.superficie, e.punto), claveResultado = (estado.salida as? SalidaVectorial.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        resumen = resumenDe(e.funcion.siUsa(op.usaFuncion), e.campo.siUsa(op.usaCampo), e.curva.siUsa(op.usaCurva), e.superficie.siUsa(op.usaSuperficie), e.punto.siUsa(op.usaPunto)), claveResultado = (estado.salida as? SalidaVectorial.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
         ejemplos = EjemploVectorial.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "cv_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {

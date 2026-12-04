@@ -45,10 +45,10 @@ class AjustesAyudaUiTest {
     fun losAjustesSeCambianSeGuardanYSeRestablecen() {
         menu("menu_ajustes")
         regla.onNodeWithTag("pantalla_ajustes").assertIsDisplayed()
-        regla.onNodeWithTag("aj_tema_oscuro").performClick()
+        regla.onNodeWithTag("aj_tema_oscuro").performScrollTo().performClick()
         regla.onNodeWithTag("aj_tiempo_120").performScrollTo().performClick()
         regla.onNodeWithTag("aj_evaluaciones_100000000").performScrollTo().performClick()
-        regla.waitUntil(5_000) { sesion.ajustes.value.evaluacionesMaximas == 100_000_000L }
+        regla.waitUntil(5_000) { sesion.ajustes.value.evaluacionesMaximas == 100_000_000L && sesion.ajustes.value.tema == Tema.OSCURO }
         assertEquals(Tema.OSCURO, sesion.ajustes.value.tema)
         assertEquals(120_000L, sesion.limites.maxTiempoMs)
         // el nivel del proyecto también se cambia aquí
@@ -64,7 +64,7 @@ class AjustesAyudaUiTest {
     @Test
     fun restablecerVuelveALoDeSiempreSinTocarElTeclado() {
         menu("menu_ajustes")
-        regla.onNodeWithTag("aj_tema_claro").performClick()
+        regla.onNodeWithTag("aj_tema_claro").performScrollTo().performClick()
         regla.onNodeWithTag("aj_tiempo_10").performScrollTo().performClick()
         regla.waitUntil(5_000) { sesion.ajustes.value.tiempoMaximoS == 10 }
         regla.onNodeWithTag("aj_restablecer").performScrollTo().performClick()

@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.enteros
 
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
 import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.horizontalScroll
@@ -106,7 +107,7 @@ fun EnterosContenido(
     PantallaModulo(
         titulo = stringResource(R.string.mod_enteros), etiquetaPantalla = "pantalla_enteros", prefijo = "ne", textoCalcular = stringResource(R.string.cabecera_calcular),
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
-        resumen = resumenDe(e.n, e.a, e.b, e.x, e.terminos, e.numero), claveResultado = estado.salida.takeIf { it !is SalidaEnteros.Nada && it !is SalidaEnteros.ErrorEntrada && it !is SalidaEnteros.Interrumpido },
+        resumen = e.campos().let { c -> resumenDe(*c.map { e.valor(it) }.toTypedArray()) }, claveResultado = estado.salida.takeIf { it !is SalidaEnteros.Nada && it !is SalidaEnteros.ErrorEntrada && it !is SalidaEnteros.Interrumpido },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
         ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "ne_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploEnterosNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ent_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {

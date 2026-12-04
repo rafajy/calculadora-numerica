@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.laplace
 
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
 import es.rafael.calcnumerica.core.common.Resultado
@@ -120,7 +121,7 @@ fun LaplaceContenido(
     PantallaModulo(
         titulo = stringResource(R.string.lp_titulo), etiquetaPantalla = "pantalla_laplace", prefijo = "lp", textoCalcular = stringResource(R.string.cabecera_calcular),
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
-        resumen = resumenDe(e.funcion, e.punto), claveResultado = (estado.salida as? SalidaLaplace.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        resumen = resumenDe(e.funcion, e.punto.siUsa(e.modo == ModoLaplace.PUNTO)), claveResultado = (estado.salida as? SalidaLaplace.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
         ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "lp_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploLaplaceNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "lp_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {

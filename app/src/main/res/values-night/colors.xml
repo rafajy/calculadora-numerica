@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="fondo_ventana">#1C1B1F</color>
+    <color name="widget_fondo">#1E2126</color>
+    <color name="widget_texto">#E3E6EC</color>
+    <color name="widget_texto_suave">#B8BCC6</color>
+    <color name="widget_tecla">#2C3138</color>
+    <color name="widget_operador">#33415A</color>
+    <color name="widget_igual">#A9C7FF</color>
+    <color name="widget_en_igual">#0B2F60</color>
+    <color name="widget_favorito">#2A3A55</color>
 </resources>

@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.bio
 
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
@@ -89,7 +90,7 @@ fun GeneticaContenido(
     PantallaModulo(
         titulo = stringResource(R.string.mod_genetica), etiquetaPantalla = "pantalla_genetica", prefijo = "ge", textoCalcular = stringResource(R.string.ge_calcular),
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
-        resumen = resumenDe(e.nAA, e.nAa, e.naa, e.p0, stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaGen.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        resumen = resumenDe(e.nAA.siUsa(e.operacion == MetodoId.BIO_HARDY_WEINBERG), e.nAa.siUsa(e.operacion == MetodoId.BIO_HARDY_WEINBERG), e.naa.siUsa(e.operacion == MetodoId.BIO_HARDY_WEINBERG), e.p0.siUsa(e.operacion != MetodoId.BIO_HARDY_WEINBERG), stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaGen.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
         ejemplos = EjemploGen.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "ge_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {

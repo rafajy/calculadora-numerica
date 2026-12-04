@@ -24,7 +24,7 @@ val MaterialTheme.coloresApp: ColoresApp
  * del fondo de pantalla en Android 12 o posterior y, antes, es la azul pizarra.
  */
 @Composable
-fun CalculadoraTheme(oscuro: Boolean = isSystemInDarkTheme(), paleta: Paleta = Paleta.AZUL_PIZARRA, content: @Composable () -> Unit) {
+fun CalculadoraTheme(oscuro: Boolean = isSystemInDarkTheme(), paleta: Paleta = Paleta.AZUL_PIZARRA, lecturaFacil: Boolean = false, content: @Composable () -> Unit) {
     val esquema = if (paleta == Paleta.SISTEMA && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val contexto = LocalContext.current
         if (oscuro) dynamicDarkColorScheme(contexto) else dynamicLightColorScheme(contexto)
@@ -32,6 +32,22 @@ fun CalculadoraTheme(oscuro: Boolean = isSystemInDarkTheme(), paleta: Paleta = P
         esquemaDe(paleta, oscuro)
     }
     CompositionLocalProvider(LocalColoresApp provides if (oscuro) ColoresAppOscuro else ColoresAppClaro) {
-        MaterialTheme(colorScheme = esquema, typography = Tipografia, content = content)
+        // fase 30G: con «Lectura fácil», más espacio entre líneas
+        MaterialTheme(colorScheme = esquema, typography = if (lecturaFacil) TipografiaLecturaFacil else Tipografia, content = content)
+    }
+}
+
+/** Fase 30G: el interlineado de «Lectura fácil», un 25 % mayor que el normal. */
+const val INTERLINEADO_LECTURA_FACIL = 1.25f
+
+/** Fase 30G: la tipografía de «Lectura fácil»: la misma con más espacio entre líneas (la letra la agranda [es.rafael.calcnumerica.nativa.ui.EscalaUi]). */
+private val TipografiaLecturaFacil: androidx.compose.material3.Typography by lazy {
+    fun androidx.compose.ui.text.TextStyle.espaciado() = if (lineHeight.isSp) copy(lineHeight = lineHeight * INTERLINEADO_LECTURA_FACIL) else this
+    with(Tipografia) {
+        copy(
+            displayLarge.espaciado(), displayMedium.espaciado(), displaySmall.espaciado(), headlineLarge.espaciado(), headlineMedium.espaciado(), headlineSmall.espaciado(),
+            titleLarge.espaciado(), titleMedium.espaciado(), titleSmall.espaciado(), bodyLarge.espaciado(), bodyMedium.espaciado(), bodySmall.espaciado(),
+            labelLarge.espaciado(), labelMedium.espaciado(), labelSmall.espaciado(),
+        )
     }
 }

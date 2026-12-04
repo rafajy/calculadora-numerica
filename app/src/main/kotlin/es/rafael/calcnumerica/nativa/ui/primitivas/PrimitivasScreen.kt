@@ -145,17 +145,18 @@ private fun Resultados(s: SalidaPrimitiva.Terminada, guardar: AccionGuardar?, on
         if (p.pasos.isNotEmpty()) SeccionResultado(stringResource(R.string.pri_seccion_pasos), abiertaAlEmpezar = false) {
             Column(Modifier.testTag("pr_pasos")) { for (paso in p.pasos.distinct().take(30)) Text(stringResource(R.string.pri_paso, paso), style = MaterialTheme.typography.bodySmall) }
         }
-        s.grafica?.let { g ->
-            SeccionResultado(stringResource(R.string.pri_grafica)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.pri_leyenda_f), color = Color(Graficos2D.color(0)), fontSize = 13.sp)
-                    Text(stringResource(R.string.pri_leyenda_primitiva), color = Color(Graficos2D.color(2)), fontSize = 13.sp)
-                }
-                LinePlot(g, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.pri_grafica)), Modifier.testTag("pr_grafica"))
-            }
-        }
     }
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_pr", guardar = guardar, informe = DatosInforme(R.string.mod_primitivas, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(s.grafica?.let { R.string.pri_grafica to it })), hayDetalles = true) {
+    // corrección tras la 30E: la gráfica en el carrusel común del resultado, como en los demás módulos
+    val graficas = listOfNotNull(s.grafica?.takeIf { p != null }?.let { g ->
+        GraficaResultado(stringResource(R.string.pri_grafica), "pr_grafica") { alto ->
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.pri_leyenda_f), color = Color(Graficos2D.color(0)), fontSize = 13.sp)
+                Text(stringResource(R.string.pri_leyenda_primitiva), color = Color(Graficos2D.color(2)), fontSize = 13.sp)
+            }
+            LinePlot(g, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.pri_grafica)), Modifier.testTag("pr_grafica"), alto = alto)
+        }
+    })
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_pr", guardar = guardar, graficas = graficas, informe = DatosInforme(R.string.mod_primitivas, s.entrada?.paraInforme(textosRecursos()).orEmpty(), listOfNotNull(s.grafica?.let { R.string.pri_grafica to it })), hayDetalles = true) {
         if (dialogo && onGuardarFuncion != null) DialogoGuardarVariable(sugerencia = "F", onGuardar = onGuardarFuncion, onCerrar = { dialogo = false })
     }
 }

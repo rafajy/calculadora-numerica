@@ -1,5 +1,20 @@
 package es.rafael.calcnumerica.nativa.ui.ajustes
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.runtime.remember
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.size
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import es.rafael.calcnumerica.nativa.dominio.FormatoNumeros
 import es.rafael.calcnumerica.nativa.dominio.Notacion
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
@@ -69,7 +84,7 @@ fun AjustesScreen(onVolver: () -> Unit, onComprobarMovil: (() -> Unit)? = null, 
         estado = estado,
         acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato, viewModel::tecladoAlternativo, viewModel::tamanoAlternativas, viewModel::tecladoAppEnModulos, viewModel::moduloActivo, viewModel::catalogoCompacto, viewModel::paleta, viewModel::ejemploCalcula, viewModel::graficasEnCarrusel, viewModel::catalogoPorCampo,
             onCifrasResultado = viewModel::cifrasResultado, onMinigrafica = viewModel::minigrafica, onVistaPrevia = viewModel::vistaPrevia, onFormulaBonita = viewModel::formulaBonita,
-            onVibracion = viewModel::vibracion, onVerBienvenida = viewModel::verBienvenida, onBarraCompacta = viewModel::barraCompacta),
+            onVibracion = viewModel::vibracion, onVerBienvenida = viewModel::verBienvenida, onBarraCompacta = viewModel::barraCompacta, onLecturaFacil = viewModel::lecturaFacil),
         onVolver = onVolver,
         onComprobarMovil = onComprobarMovil,
     )
@@ -106,6 +121,8 @@ class AccionesAjustes(
     val onVibracion: (Boolean) -> Unit = {},
     val onVerBienvenida: () -> Unit = {},
     val onBarraCompacta: (Boolean) -> Unit = {},
+    /** Fase 30G: «Lectura fácil». */
+    val onLecturaFacil: (Boolean) -> Unit = {},
 )
 
 /** Ajustes (SPEC §2): nivel de uso del proyecto, tema, escala de la interfaz, formato de los números y límites de cada cálculo. */
@@ -113,6 +130,7 @@ class AccionesAjustes(
 @Composable
 fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver: () -> Unit, modifier: Modifier = Modifier, onComprobarMovil: (() -> Unit)? = null) {
     val a = estado.ajustes
+    val contexto = androidx.compose.ui.platform.LocalContext.current
     Scaffold(
         modifier = modifier.testTag("pantalla_ajustes"),
         topBar = {
@@ -123,254 +141,254 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
             Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // nivel de uso (del proyecto abierto)
-            Titulo(stringResource(R.string.aj_nivel_de, estado.proyecto.nombre))
-            SelectorNivel(estado.proyecto.nivel, acciones.onNivel, Modifier.fillMaxWidth())
-            val siguientes = Niveles.anade(estado.proyecto.nivel)
-            Nota(
-                stringResource(R.string.aj_nivel_explicacion) + " " +
-                    if (siguientes.isEmpty()) stringResource(R.string.aj_nivel_todo)
-                    else stringResource(R.string.cat_mas_en, stringResource(Nivel.entries[estado.proyecto.nivel.ordinal + 1].nombreRes()), siguientes.map { stringResource(it.nombre) }.joinToString(", ")),
-                "aj_nivel_nota",
-            )
-            HorizontalDivider()
-
-            // módulos (fase 20B): cómo se ve la lista y cuáles salen
-            Titulo(stringResource(R.string.aj_modulos))
-            Text(stringResource(R.string.aj_lista_modulos), style = MaterialTheme.typography.labelLarge)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_lista_modulos")) {
-                for ((i, compacta) in listOf(false, true).withIndex()) {
-                    SegmentedButton(
-                        selected = a.catalogoCompacto == compacta, onClick = { acciones.onCatalogoCompacto(compacta) },
-                        shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}, modifier = Modifier.testTag(if (compacta) "aj_lista_compacta" else "aj_lista_detallada"),
-                    ) { Text(stringResource(if (compacta) R.string.aj_lista_compacta else R.string.aj_lista_detallada), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            // fase 30G (usabilidad, U12): por secciones con icono, con un índice arriba que lleva a cada una
+            val secciones = SeccionAjustes.entries
+            val ir = remember { secciones.associateWith { BringIntoViewRequester() } }
+            IndiceAjustes(secciones) { ir.getValue(it) }
+            Seccion(SeccionAjustes.USO, ir) {
+                // nivel de uso (del proyecto abierto)
+                Titulo(stringResource(R.string.aj_nivel_de, estado.proyecto.nombre))
+                SelectorNivel(estado.proyecto.nivel, acciones.onNivel, Modifier.fillMaxWidth())
+                val siguientes = Niveles.anade(estado.proyecto.nivel)
+                // fase 30G (U12): cuántos módulos añade el nivel siguiente; cuáles, a un toque (antes, un párrafo con unos 40 nombres)
+                Nota(
+                    stringResource(R.string.aj_nivel_explicacion) + " " +
+                        if (siguientes.isEmpty()) stringResource(R.string.aj_nivel_todo)
+                        else pluralStringResource(R.plurals.aj_nivel_anade, siguientes.size, stringResource(Nivel.entries[estado.proyecto.nivel.ordinal + 1].nombreRes()), siguientes.size),
+                    "aj_nivel_nota",
+                )
+                if (siguientes.isNotEmpty()) {
+                    var verCuales by rememberSaveable { mutableStateOf(false) }
+                    androidx.compose.material3.TextButton(onClick = { verCuales = !verCuales }, modifier = Modifier.heightIn(min = 48.dp).testTag("aj_nivel_cuales")) {
+                        Text(stringResource(if (verCuales) R.string.aj_nivel_ocultar else R.string.aj_nivel_ver_cuales))
+                    }
+                    if (verCuales) Nota(siguientes.map { stringResource(it.nombre) }.joinToString(", "), "aj_nivel_lista")
                 }
-            }
-            Text(stringResource(R.string.aj_orden_catalogo), style = MaterialTheme.typography.labelLarge)
-            es.rafael.calcnumerica.nativa.ui.modulos.SelectorOrden(a.catalogoPorCampo, acciones.onCatalogoPorCampo, Modifier.fillMaxWidth())
-            ModulosActivos(a, acciones.onModuloActivo)
-            HorizontalDivider()
-
-            // tema
-            Titulo(stringResource(R.string.aj_tema))
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_tema")) {
-                for ((i, t) in Tema.entries.withIndex()) {
-                    SegmentedButton(
-                        selected = a.tema == t,
-                        onClick = { acciones.onTema(t) },
-                        shape = SegmentedButtonDefaults.itemShape(i, Tema.entries.size),
-                        icon = {},
-                        modifier = Modifier.testTag("aj_tema_${t.name.lowercase()}"),
-                    ) {
-                        Text(stringResource(when (t) { Tema.SISTEMA -> R.string.aj_tema_sistema; Tema.CLARO -> R.string.aj_tema_claro; Tema.OSCURO -> R.string.aj_tema_oscuro }), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // módulos (fase 20B): cómo se ve la lista y cuáles salen
+                Text(stringResource(R.string.aj_lista_modulos), style = MaterialTheme.typography.labelLarge)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_lista_modulos")) {
+                    for ((i, compacta) in listOf(false, true).withIndex()) {
+                        SegmentedButton(
+                            selected = a.catalogoCompacto == compacta, onClick = { acciones.onCatalogoCompacto(compacta) },
+                            shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}, modifier = Modifier.testTag(if (compacta) "aj_lista_compacta" else "aj_lista_detallada"),
+                        ) { Text(stringResource(if (compacta) R.string.aj_lista_compacta else R.string.aj_lista_detallada), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                 }
+                Text(stringResource(R.string.aj_orden_catalogo), style = MaterialTheme.typography.labelLarge)
+                es.rafael.calcnumerica.nativa.ui.modulos.SelectorOrden(a.catalogoPorCampo, acciones.onCatalogoPorCampo, Modifier.fillMaxWidth())
+                ModulosActivos(a, acciones.onModuloActivo)
             }
-            // fase 29A: la paleta de colores
-            Text(stringResource(R.string.aj_paleta), style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("aj_paleta")) {
-                for (p in Paleta.entries) {
-                    FilterChip(
-                        selected = a.paleta == p, onClick = { acciones.onPaleta(p) },
-                        label = { Text(stringResource(p.nombreRes())) }, modifier = Modifier.testTag("aj_paleta_${p.name.lowercase()}"),
-                    )
+            Seccion(SeccionAjustes.ASPECTO, ir) {
+                // fase 30G: «Lectura fácil»
+                FilaInterruptor(stringResource(R.string.aj_lectura_facil), stringResource(R.string.aj_lectura_facil_nota), a.lecturaFacil, "aj_lectura_facil", acciones.onLecturaFacil)
+                Text(stringResource(R.string.aj_tema), style = MaterialTheme.typography.labelLarge)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_tema")) {
+                    for ((i, t) in Tema.entries.withIndex()) {
+                        SegmentedButton(
+                            selected = a.tema == t,
+                            onClick = { acciones.onTema(t) },
+                            shape = SegmentedButtonDefaults.itemShape(i, Tema.entries.size),
+                            icon = {},
+                            modifier = Modifier.testTag("aj_tema_${t.name.lowercase()}"),
+                        ) {
+                            Text(stringResource(when (t) { Tema.SISTEMA -> R.string.aj_tema_sistema; Tema.CLARO -> R.string.aj_tema_claro; Tema.OSCURO -> R.string.aj_tema_oscuro }), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                // fase 29A: la paleta de colores
+                Text(stringResource(R.string.aj_paleta), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("aj_paleta")) {
+                    for (p in Paleta.entries) {
+                        FilterChip(
+                            selected = a.paleta == p, onClick = { acciones.onPaleta(p) },
+                            label = { Text(stringResource(p.nombreRes())) }, modifier = Modifier.testTag("aj_paleta_${p.name.lowercase()}"),
+                        )
+                    }
+                }
+                if (a.paleta == Paleta.SISTEMA && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) Nota(stringResource(R.string.aj_paleta_sistema_no), "aj_paleta_nota")
+                Text(stringResource(R.string.aj_escala), style = MaterialTheme.typography.labelLarge)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_escala")) {
+                    for ((i, e) in AjustesApp.ESCALAS.withIndex()) {
+                        SegmentedButton(
+                            selected = a.escala == e,
+                            onClick = { acciones.onEscala(e) },
+                            shape = SegmentedButtonDefaults.itemShape(i, AjustesApp.ESCALAS.size),
+                            icon = {},
+                            modifier = Modifier.testTag("aj_escala_${(e * 100).roundToInt()}"),
+                        ) { Text(stringResource(R.string.aj_porcentaje, (e * 100).roundToInt()), maxLines = 1) }
+                    }
+                }
+                val aplicada = LocalEscalaAplicada.current
+                if (aplicada < a.escala) Nota(stringResource(R.string.aj_escala_limitada, (aplicada * 100).roundToInt()), "aj_escala_nota")
+                val (letraSistema, letraAplicada) = LocalLetraSistema.current
+                if (letraAplicada < letraSistema) Nota(stringResource(R.string.aj_letra_limitada, (letraSistema * 100).roundToInt(), (letraAplicada * 100).roundToInt()), "aj_letra_nota")
+                FilaInterruptor(stringResource(R.string.aj_barra_compacta), stringResource(R.string.aj_barra_compacta_nota), a.barraCompacta, "aj_barra_compacta", acciones.onBarraCompacta)
+            }
+            Seccion(SeccionAjustes.RESULTADOS, ir) {
+                Text(stringResource(R.string.aj_cifras_resultado), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("aj_cifras_resultado")) {
+                    for (c in es.rafael.calcnumerica.nativa.datos.CifrasResultado.entries) {
+                        androidx.compose.material3.FilterChip(
+                            selected = a.cifrasResultado == c, onClick = { acciones.onCifrasResultado(c) },
+                            label = { Text(stringResource(c.nombreRes()), maxLines = 1) }, modifier = Modifier.heightIn(min = 48.dp).testTag("aj_cifras_${c.name.lowercase()}"),
+                        )
+                    }
+                }
+                Text(stringResource(R.string.aj_graficas), style = MaterialTheme.typography.labelLarge)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_graficas")) {
+                    for ((i, carrusel) in listOf(true, false).withIndex()) {
+                        SegmentedButton(
+                            selected = a.graficasEnCarrusel == carrusel, onClick = { acciones.onGraficasEnCarrusel(carrusel) },
+                            shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}, modifier = Modifier.testTag(if (carrusel) "aj_graficas_carrusel" else "aj_graficas_apiladas"),
+                        ) { Text(stringResource(if (carrusel) R.string.aj_graficas_carrusel else R.string.aj_graficas_apiladas), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    }
+                }
+                Text(stringResource(R.string.aj_numeros), style = MaterialTheme.typography.labelLarge)
+                Nota(stringResource(R.string.aj_numeros_explicacion), "aj_numeros_nota")
+                val f = a.formato
+                Text(stringResource(R.string.aj_cifras), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (c in FormatoNumeros.CIFRAS) {
+                        FilterChip(
+                            selected = f.cifras == c, onClick = { acciones.onFormato(f.copy(cifras = c)) },
+                            label = { Text(if (c == 0) stringResource(R.string.aj_cifras_todas) else c.toString()) }, modifier = Modifier.testTag("aj_cifras_$c"),
+                        )
+                    }
+                }
+                Text(stringResource(R.string.aj_notacion), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (n in Notacion.entries) {
+                        FilterChip(
+                            selected = f.notacion == n, onClick = { acciones.onFormato(f.copy(notacion = n)) },
+                            label = { Text(stringResource(when (n) { Notacion.AUTOMATICA -> R.string.aj_notacion_auto; Notacion.NORMAL -> R.string.aj_notacion_normal; Notacion.CIENTIFICA -> R.string.aj_notacion_cientifica; Notacion.INGENIERIA -> R.string.aj_notacion_ingenieria })) },
+                            modifier = Modifier.testTag("aj_notacion_${n.name.lowercase()}"),
+                        )
+                    }
+                }
+                Text(stringResource(R.string.aj_separador), style = MaterialTheme.typography.labelLarge)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_separador")) {
+                    for ((i, coma) in listOf(true, false).withIndex()) {
+                        SegmentedButton(
+                            selected = f.comaDecimal == coma, onClick = { acciones.onFormato(f.copy(comaDecimal = coma)) },
+                            shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}, modifier = Modifier.testTag(if (coma) "aj_separador_coma" else "aj_separador_punto"),
+                        ) { Text(stringResource(if (coma) R.string.aj_separador_coma else R.string.aj_separador_punto), maxLines = 1) }
+                    }
+                }
+                // fase 29A: el exponente, E o potencia de 10
+                Text(stringResource(R.string.aj_exponente), style = MaterialTheme.typography.labelLarge)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_exponente")) {
+                    for ((i, x) in Exponente.entries.withIndex()) {
+                        SegmentedButton(
+                            selected = f.exponente == x, onClick = { acciones.onFormato(f.copy(exponente = x)) },
+                            shape = SegmentedButtonDefaults.itemShape(i, Exponente.entries.size), icon = {}, modifier = Modifier.testTag("aj_exponente_${x.name.lowercase()}"),
+                        ) { Text(stringResource(if (x == Exponente.E) R.string.aj_exponente_e else R.string.aj_exponente_potencia).conIndices(potencias = false), maxLines = 1) }
+                    }
+                }
+                Text(
+                    stringResource(R.string.aj_numeros_ejemplo, f.formatear(Math.PI), f.formatear(1234567.891), f.formatear(0.000047), f.formatear(1.5e-8)).conIndices(),
+                    style = EstiloNumerico, modifier = Modifier.testTag("aj_numeros_ejemplo"),
+                )
+            }
+            Seccion(SeccionAjustes.AYUDAS, ir) {
+                Text(stringResource(R.string.aj_ejemplos), style = MaterialTheme.typography.labelLarge)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_ejemplo")) {
+                    for ((i, calcula) in listOf(false, true).withIndex()) {
+                        SegmentedButton(
+                            selected = a.ejemploCalcula == calcula, onClick = { acciones.onEjemploCalcula(calcula) },
+                            shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}, modifier = Modifier.testTag(if (calcula) "aj_ejemplo_calcula" else "aj_ejemplo_rellena"),
+                        ) { Text(stringResource(if (calcula) R.string.aj_ejemplo_calcula else R.string.aj_ejemplo_rellena), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    }
+                }
+                FilaInterruptor(stringResource(R.string.aj_minigrafica), stringResource(R.string.aj_minigrafica_nota), a.minigrafica, "aj_minigrafica", acciones.onMinigrafica)
+                FilaInterruptor(stringResource(R.string.aj_vista_previa), stringResource(R.string.aj_vista_previa_nota), a.vistaPrevia, "aj_vista_previa", acciones.onVistaPrevia)
+                FilaInterruptor(stringResource(R.string.aj_formula), stringResource(R.string.aj_formula_nota), a.formulaBonita, "aj_formula", acciones.onFormulaBonita)
+                // fase 30B: el recorrido con globos
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.OutlinedButton(onClick = acciones.onVerBienvenida, modifier = Modifier.heightIn(min = 48.dp).testTag("aj_ver_bienvenida")) { Text(stringResource(R.string.bv_ver)) }
+                    val recorrido = es.rafael.calcnumerica.nativa.ui.recorrido.LocalRecorrido.current
+                    androidx.compose.material3.OutlinedButton(onClick = recorrido::empezar, modifier = Modifier.heightIn(min = 48.dp).testTag("aj_recorrido")) { Text(stringResource(R.string.aj_recorrido)) }
                 }
             }
-            if (a.paleta == Paleta.SISTEMA && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) Nota(stringResource(R.string.aj_paleta_sistema_no), "aj_paleta_nota")
-            HorizontalDivider()
-
-            // fase 29A: qué hace un ejemplo al tocarlo
-            Titulo(stringResource(R.string.aj_ejemplos))
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_ejemplo")) {
-                for ((i, calcula) in listOf(false, true).withIndex()) {
-                    SegmentedButton(
-                        selected = a.ejemploCalcula == calcula, onClick = { acciones.onEjemploCalcula(calcula) },
-                        shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}, modifier = Modifier.testTag(if (calcula) "aj_ejemplo_calcula" else "aj_ejemplo_rellena"),
-                    ) { Text(stringResource(if (calcula) R.string.aj_ejemplo_calcula else R.string.aj_ejemplo_rellena), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            Seccion(SeccionAjustes.TECLADO, ir) {
+                // teclado (fase 18A)
+                Row(
+                    Modifier.fillMaxWidth().toggleable(value = a.tecladoAlternativo, role = Role.Switch, onValueChange = acciones.onTecladoAlternativo).testTag("aj_teclado_alternativo"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.aj_teclado_alternativo), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Switch(checked = a.tecladoAlternativo, onCheckedChange = null)
                 }
-            }
-            HorizontalDivider()
-
-            // fase 29A: las gráficas de un resultado, en carrusel o una debajo de otra
-            Titulo(stringResource(R.string.aj_graficas))
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_graficas")) {
-                for ((i, carrusel) in listOf(true, false).withIndex()) {
-                    SegmentedButton(
-                        selected = a.graficasEnCarrusel == carrusel, onClick = { acciones.onGraficasEnCarrusel(carrusel) },
-                        shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}, modifier = Modifier.testTag(if (carrusel) "aj_graficas_carrusel" else "aj_graficas_apiladas"),
-                    ) { Text(stringResource(if (carrusel) R.string.aj_graficas_carrusel else R.string.aj_graficas_apiladas), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                Nota(stringResource(R.string.aj_teclado_alternativo_nota), "aj_teclado_alternativo_nota")
+                // fase 18B: el tamaño de las alternativas (solo con el teclado alternativo)
+                Text(stringResource(R.string.aj_tamano_alternativas), style = MaterialTheme.typography.labelLarge)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_tamano_alternativas")) {
+                    for ((i, t) in TamanoAlternativas.entries.withIndex()) {
+                        SegmentedButton(
+                            selected = a.tamanoAlternativas == t,
+                            onClick = { acciones.onTamanoAlternativas(t) },
+                            enabled = a.tecladoAlternativo,
+                            shape = SegmentedButtonDefaults.itemShape(i, TamanoAlternativas.entries.size),
+                            icon = {},
+                            modifier = Modifier.testTag("aj_tamano_${t.name.lowercase()}"),
+                        ) {
+                            Text(
+                                stringResource(when (t) { TamanoAlternativas.PEQUENO -> R.string.aj_tamano_pequeno; TamanoAlternativas.MEDIANO -> R.string.aj_tamano_mediano; TamanoAlternativas.GRANDE -> R.string.aj_tamano_grande }),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
-            }
-            HorizontalDivider()
-
-            // fase 30A (usabilidad): las ayudas para entender
-            Titulo(stringResource(R.string.aj_ayudas))
-            Text(stringResource(R.string.aj_cifras_resultado), style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("aj_cifras_resultado")) {
-                for (c in es.rafael.calcnumerica.nativa.datos.CifrasResultado.entries) {
-                    androidx.compose.material3.FilterChip(
-                        selected = a.cifrasResultado == c, onClick = { acciones.onCifrasResultado(c) },
-                        label = { Text(stringResource(c.nombreRes()), maxLines = 1) }, modifier = Modifier.heightIn(min = 48.dp).testTag("aj_cifras_${c.name.lowercase()}"),
-                    )
+                // fase 18B: con qué teclado se escriben los campos de los módulos
+                Text(stringResource(R.string.aj_teclado_modulos), style = MaterialTheme.typography.labelLarge)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_teclado_modulos")) {
+                    for ((i, app) in listOf(true, false).withIndex()) {
+                        SegmentedButton(
+                            selected = a.tecladoAppEnModulos == app, onClick = { acciones.onTecladoAppEnModulos(app) },
+                            shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}, modifier = Modifier.testTag(if (app) "aj_teclado_modulos_app" else "aj_teclado_modulos_android"),
+                        ) { Text(stringResource(if (app) R.string.aj_teclado_modulos_app else R.string.aj_teclado_modulos_android), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    }
                 }
+                Nota(stringResource(R.string.aj_teclado_modulos_nota), "aj_teclado_modulos_nota")
+                FilaInterruptor(stringResource(R.string.aj_vibracion), stringResource(R.string.aj_vibracion_nota), a.vibracion, "aj_vibracion", acciones.onVibracion)
             }
-            FilaInterruptor(stringResource(R.string.aj_minigrafica), stringResource(R.string.aj_minigrafica_nota), a.minigrafica, "aj_minigrafica", acciones.onMinigrafica)
-            FilaInterruptor(stringResource(R.string.aj_vista_previa), stringResource(R.string.aj_vista_previa_nota), a.vistaPrevia, "aj_vista_previa", acciones.onVistaPrevia)
-            FilaInterruptor(stringResource(R.string.aj_formula), stringResource(R.string.aj_formula_nota), a.formulaBonita, "aj_formula", acciones.onFormulaBonita)
-            FilaInterruptor(stringResource(R.string.aj_vibracion), stringResource(R.string.aj_vibracion_nota), a.vibracion, "aj_vibracion", acciones.onVibracion)
-            // fase 30B: la barra de 5 botones y el recorrido con globos
-            FilaInterruptor(stringResource(R.string.aj_barra_compacta), stringResource(R.string.aj_barra_compacta_nota), a.barraCompacta, "aj_barra_compacta", acciones.onBarraCompacta)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.OutlinedButton(onClick = acciones.onVerBienvenida, modifier = Modifier.heightIn(min = 48.dp).testTag("aj_ver_bienvenida")) { Text(stringResource(R.string.bv_ver)) }
-                val recorrido = es.rafael.calcnumerica.nativa.ui.recorrido.LocalRecorrido.current
-                androidx.compose.material3.OutlinedButton(onClick = recorrido::empezar, modifier = Modifier.heightIn(min = 48.dp).testTag("aj_recorrido")) { Text(stringResource(R.string.aj_recorrido)) }
-            }
-            HorizontalDivider()
-
-            // escala de la interfaz
-            Titulo(stringResource(R.string.aj_escala))
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_escala")) {
-                for ((i, e) in AjustesApp.ESCALAS.withIndex()) {
-                    SegmentedButton(
-                        selected = a.escala == e,
-                        onClick = { acciones.onEscala(e) },
-                        shape = SegmentedButtonDefaults.itemShape(i, AjustesApp.ESCALAS.size),
-                        icon = {},
-                        modifier = Modifier.testTag("aj_escala_${(e * 100).roundToInt()}"),
-                    ) { Text(stringResource(R.string.aj_porcentaje, (e * 100).roundToInt()), maxLines = 1) }
+            Seccion(SeccionAjustes.LIMITES, ir) {
+                // límites
+                Nota(stringResource(R.string.aj_limites_explicacion), "aj_limites_nota")
+                Text(stringResource(R.string.aj_tiempo), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (s in AjustesApp.TIEMPOS) {
+                        FilterChip(
+                            selected = a.tiempoMaximoS == s,
+                            onClick = { acciones.onTiempo(s) },
+                            label = { Text(if (s < 60) stringResource(R.string.aj_segundos, s.toString()) else stringResource(R.string.aj_minutos, (s / 60).toString())) },
+                            modifier = Modifier.testTag("aj_tiempo_$s"),
+                        )
+                    }
                 }
-            }
-            val aplicada = LocalEscalaAplicada.current
-            if (aplicada < a.escala) Nota(stringResource(R.string.aj_escala_limitada, (aplicada * 100).roundToInt()), "aj_escala_nota")
-            val (letraSistema, letraAplicada) = LocalLetraSistema.current
-            if (letraAplicada < letraSistema) Nota(stringResource(R.string.aj_letra_limitada, (letraSistema * 100).roundToInt(), (letraAplicada * 100).roundToInt()), "aj_letra_nota")
-            HorizontalDivider()
-
-            // teclado (fase 18A)
-            Titulo(stringResource(R.string.aj_teclado))
-            Row(
-                Modifier.fillMaxWidth().toggleable(value = a.tecladoAlternativo, role = Role.Switch, onValueChange = acciones.onTecladoAlternativo).testTag("aj_teclado_alternativo"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.aj_teclado_alternativo), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Switch(checked = a.tecladoAlternativo, onCheckedChange = null)
-            }
-            Nota(stringResource(R.string.aj_teclado_alternativo_nota), "aj_teclado_alternativo_nota")
-            // fase 18B: el tamaño de las alternativas (solo con el teclado alternativo)
-            Text(stringResource(R.string.aj_tamano_alternativas), style = MaterialTheme.typography.labelLarge)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_tamano_alternativas")) {
-                for ((i, t) in TamanoAlternativas.entries.withIndex()) {
-                    SegmentedButton(
-                        selected = a.tamanoAlternativas == t,
-                        onClick = { acciones.onTamanoAlternativas(t) },
-                        enabled = a.tecladoAlternativo,
-                        shape = SegmentedButtonDefaults.itemShape(i, TamanoAlternativas.entries.size),
-                        icon = {},
-                        modifier = Modifier.testTag("aj_tamano_${t.name.lowercase()}"),
-                    ) {
-                        Text(
-                            stringResource(when (t) { TamanoAlternativas.PEQUENO -> R.string.aj_tamano_pequeno; TamanoAlternativas.MEDIANO -> R.string.aj_tamano_mediano; TamanoAlternativas.GRANDE -> R.string.aj_tamano_grande }),
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                Text(stringResource(R.string.aj_evaluaciones), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (n in AjustesApp.EVALUACIONES) {
+                        FilterChip(
+                            selected = a.evaluacionesMaximas == n,
+                            onClick = { acciones.onEvaluaciones(n) },
+                            label = { Text(textoEvaluaciones(n)) },
+                            modifier = Modifier.testTag("aj_evaluaciones_$n"),
                         )
                     }
                 }
             }
-            // fase 18B: con qué teclado se escriben los campos de los módulos
-            Text(stringResource(R.string.aj_teclado_modulos), style = MaterialTheme.typography.labelLarge)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_teclado_modulos")) {
-                for ((i, app) in listOf(true, false).withIndex()) {
-                    SegmentedButton(
-                        selected = a.tecladoAppEnModulos == app, onClick = { acciones.onTecladoAppEnModulos(app) },
-                        shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}, modifier = Modifier.testTag(if (app) "aj_teclado_modulos_app" else "aj_teclado_modulos_android"),
-                    ) { Text(stringResource(if (app) R.string.aj_teclado_modulos_app else R.string.aj_teclado_modulos_android), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            Seccion(SeccionAjustes.APP, ir) {
+                // corrección tras la 30E: la versión instalada
+                val version = remember { runCatching { leerVersion(contexto) }.getOrNull() }
+                version?.let { (nombre, codigo) -> Text(stringResource(R.string.aj_version, nombre, codigo), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("aj_version")) }
+                // autoverificación (21E)
+                onComprobarMovil?.let { comprobar ->
+                    Nota(stringResource(R.string.aj_comprobar_movil_nota), "aj_comprobar_movil_nota")
+                    OutlinedButton(onClick = comprobar, modifier = Modifier.fillMaxWidth().testTag("aj_comprobar_movil")) { Text(stringResource(R.string.aj_comprobar_movil)) }
                 }
+                OutlinedButton(onClick = acciones.onRestablecer, modifier = Modifier.fillMaxWidth().testTag("aj_restablecer")) { Text(stringResource(R.string.aj_restablecer)) }
+                Nota(stringResource(R.string.aj_restablecer_nota), "aj_restablecer_nota")
             }
-            Nota(stringResource(R.string.aj_teclado_modulos_nota), "aj_teclado_modulos_nota")
-            HorizontalDivider()
-
-            // formato de los números (fase 17A)
-            Titulo(stringResource(R.string.aj_numeros))
-            Nota(stringResource(R.string.aj_numeros_explicacion), "aj_numeros_nota")
-            val f = a.formato
-            Text(stringResource(R.string.aj_cifras), style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (c in FormatoNumeros.CIFRAS) {
-                    FilterChip(
-                        selected = f.cifras == c, onClick = { acciones.onFormato(f.copy(cifras = c)) },
-                        label = { Text(if (c == 0) stringResource(R.string.aj_cifras_todas) else c.toString()) }, modifier = Modifier.testTag("aj_cifras_$c"),
-                    )
-                }
-            }
-            Text(stringResource(R.string.aj_notacion), style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (n in Notacion.entries) {
-                    FilterChip(
-                        selected = f.notacion == n, onClick = { acciones.onFormato(f.copy(notacion = n)) },
-                        label = { Text(stringResource(when (n) { Notacion.AUTOMATICA -> R.string.aj_notacion_auto; Notacion.NORMAL -> R.string.aj_notacion_normal; Notacion.CIENTIFICA -> R.string.aj_notacion_cientifica; Notacion.INGENIERIA -> R.string.aj_notacion_ingenieria })) },
-                        modifier = Modifier.testTag("aj_notacion_${n.name.lowercase()}"),
-                    )
-                }
-            }
-            Text(stringResource(R.string.aj_separador), style = MaterialTheme.typography.labelLarge)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_separador")) {
-                for ((i, coma) in listOf(true, false).withIndex()) {
-                    SegmentedButton(
-                        selected = f.comaDecimal == coma, onClick = { acciones.onFormato(f.copy(comaDecimal = coma)) },
-                        shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}, modifier = Modifier.testTag(if (coma) "aj_separador_coma" else "aj_separador_punto"),
-                    ) { Text(stringResource(if (coma) R.string.aj_separador_coma else R.string.aj_separador_punto), maxLines = 1) }
-                }
-            }
-            // fase 29A: el exponente, E o potencia de 10
-            Text(stringResource(R.string.aj_exponente), style = MaterialTheme.typography.labelLarge)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_exponente")) {
-                for ((i, x) in Exponente.entries.withIndex()) {
-                    SegmentedButton(
-                        selected = f.exponente == x, onClick = { acciones.onFormato(f.copy(exponente = x)) },
-                        shape = SegmentedButtonDefaults.itemShape(i, Exponente.entries.size), icon = {}, modifier = Modifier.testTag("aj_exponente_${x.name.lowercase()}"),
-                    ) { Text(stringResource(if (x == Exponente.E) R.string.aj_exponente_e else R.string.aj_exponente_potencia).conIndices(potencias = false), maxLines = 1) }
-                }
-            }
-            Text(
-                stringResource(R.string.aj_numeros_ejemplo, f.formatear(Math.PI), f.formatear(1234567.891), f.formatear(0.000047), f.formatear(1.5e-8)).conIndices(),
-                style = EstiloNumerico, modifier = Modifier.testTag("aj_numeros_ejemplo"),
-            )
-            HorizontalDivider()
-
-            // límites
-            Titulo(stringResource(R.string.aj_limites))
-            Nota(stringResource(R.string.aj_limites_explicacion), "aj_limites_nota")
-            Text(stringResource(R.string.aj_tiempo), style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (s in AjustesApp.TIEMPOS) {
-                    FilterChip(
-                        selected = a.tiempoMaximoS == s,
-                        onClick = { acciones.onTiempo(s) },
-                        label = { Text(if (s < 60) stringResource(R.string.aj_segundos, s.toString()) else stringResource(R.string.aj_minutos, (s / 60).toString())) },
-                        modifier = Modifier.testTag("aj_tiempo_$s"),
-                    )
-                }
-            }
-            Text(stringResource(R.string.aj_evaluaciones), style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (n in AjustesApp.EVALUACIONES) {
-                    FilterChip(
-                        selected = a.evaluacionesMaximas == n,
-                        onClick = { acciones.onEvaluaciones(n) },
-                        label = { Text(textoEvaluaciones(n)) },
-                        modifier = Modifier.testTag("aj_evaluaciones_$n"),
-                    )
-                }
-            }
-            HorizontalDivider()
-            // autoverificación (21E)
-            onComprobarMovil?.let { comprobar ->
-                Titulo(stringResource(R.string.aj_este_movil))
-                Nota(stringResource(R.string.aj_comprobar_movil_nota), "aj_comprobar_movil_nota")
-                OutlinedButton(onClick = comprobar, modifier = Modifier.fillMaxWidth().testTag("aj_comprobar_movil")) { Text(stringResource(R.string.aj_comprobar_movil)) }
-                HorizontalDivider()
-            }
-            OutlinedButton(onClick = acciones.onRestablecer, modifier = Modifier.fillMaxWidth().testTag("aj_restablecer")) { Text(stringResource(R.string.aj_restablecer)) }
-            Nota(stringResource(R.string.aj_restablecer_nota), "aj_restablecer_nota")
         }
     }
 }
@@ -455,3 +473,49 @@ private fun Paleta.nombreRes(): Int = when (this) {
     Paleta.GRAFITO -> R.string.aj_paleta_grafito
     Paleta.SISTEMA -> R.string.aj_paleta_sistema
 }
+
+/** Fase 30G (usabilidad, U12): las secciones de Ajustes, con su icono (`aj_seccion_<nombre>`; en el índice, `aj_ir_<nombre>`). */
+enum class SeccionAjustes(val titulo: Int, val icono: androidx.compose.ui.graphics.vector.ImageVector) {
+    USO(R.string.aj_sec_uso, androidx.compose.material.icons.Icons.Outlined.School),
+    ASPECTO(R.string.aj_sec_aspecto, androidx.compose.material.icons.Icons.Outlined.Palette),
+    RESULTADOS(R.string.aj_sec_resultados, androidx.compose.material.icons.Icons.Outlined.Insights),
+    AYUDAS(R.string.aj_sec_ayudas, androidx.compose.material.icons.Icons.Outlined.Lightbulb),
+    TECLADO(R.string.aj_sec_teclado, androidx.compose.material.icons.Icons.Outlined.Keyboard),
+    LIMITES(R.string.aj_sec_limites, androidx.compose.material.icons.Icons.Outlined.Timer),
+    APP(R.string.aj_sec_app, androidx.compose.material.icons.Icons.Outlined.Info),
+}
+
+/** Fase 30G: el índice de Ajustes: una ficha por sección que lleva a ella. */
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun IndiceAjustes(secciones: List<SeccionAjustes>, requeridor: (SeccionAjustes) -> BringIntoViewRequester) {
+    val ambito = androidx.compose.runtime.rememberCoroutineScope()
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth().testTag("aj_indice")) {
+        for (sec in secciones) {
+            androidx.compose.material3.AssistChip(
+                onClick = { ambito.launch { requeridor(sec).bringIntoView() } },
+                label = { Text(stringResource(sec.titulo), maxLines = 1) },
+                leadingIcon = { androidx.compose.material3.Icon(sec.icono, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                modifier = Modifier.heightIn(min = 48.dp).testTag("aj_ir_${sec.name.lowercase()}"),
+            )
+        }
+    }
+}
+
+/** Fase 30G: una sección de Ajustes en su tarjeta, con su icono y su título delante. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun Seccion(sec: SeccionAjustes, requeridores: Map<SeccionAjustes, BringIntoViewRequester>, contenido: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    androidx.compose.material3.OutlinedCard(Modifier.fillMaxWidth().bringIntoViewRequester(requeridores.getValue(sec)).testTag("aj_seccion_${sec.name.lowercase()}")) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                androidx.compose.material3.Icon(sec.icono, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text(stringResource(sec.titulo), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
+            }
+            contenido()
+        }
+    }
+}
+
+/** La versión instalada (nombre y código), la de la variante que esté puesta (depuración, medición o publicación). */
+private fun leerVersion(contexto: android.content.Context): Pair<String, Long> = es.rafael.calcnumerica.nativa.plataforma.leerInfoEntorno(contexto).let { it.versionName to it.versionCode }

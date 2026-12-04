@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fase 30G (usabilidad, decisión 20): el widget de la pantalla de inicio: una calculadora mínima y los módulos favoritos. Solo vistas que admite
+     RemoteViews (LinearLayout y TextView): por eso los pesos anidados de la rejilla de teclas. El texto de cada tecla lo pone el código
+     (TeclaMini.texto). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/w_raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_fondo"
+    android:orientation="vertical"
+    android:padding="8dp"
+    tools:ignore="NestedWeights">
+
+    <TextView
+        android:id="@+id/w_expresion"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="start"
+        android:gravity="end"
+        android:maxLines="1"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:textColor="@color/widget_texto_suave"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/w_resultado"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="start"
+        android:gravity="end"
+        android:maxLines="1"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:text="@string/widget_cero"
+        android:textColor="@color/widget_texto"
+        android:textSize="28sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/w_d7"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_tecla"
+                android:gravity="center"
+                android:textColor="@color/widget_texto"
+                android:textSize="18sp" />
+            <TextView
+                android:id="@+id/w_d8"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_tecla"
+                android:gravity="center"
+                android:textColor="@color/widget_texto"
+                android:textSize="18sp" />
+            <TextView
+                android:id="@+id/w_d9"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_tecla"
+                android:gravity="center"
+                android:textColor="@color/widget_texto"
+                android:textSize="18sp" />
+            <TextView
+                android:id="@+id/w_entre"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_operador"
+                android:gravity="center"
+                android:textColor="@color/widget_texto"
+                android:textSize="18sp" android:contentDescription="@string/widget_entre" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/w_d4"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_tecla"
+                android:gravity="center"
+                android:textColor="@color/widget_texto"
+                android:textSize="18sp" />
+            <TextView
+                android:id="@+id/w_d5"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_tecla"
+                android:gravity="center"
+                android:textColor="@color/widget_texto"
+                android:textSize="18sp" />
+            <TextView
+                android:id="@+id/w_d6"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_tecla"
+                android:gravity="center"
+                android:textColor="@color/widget_texto"
+                android:textSize="18sp" />
+            <TextView
+                android:id="@+id/w_por"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_operador"
+                android:gravity="center"
+                android:textColor="@color/widget_texto"
+                android:textSize="18sp" android:contentDescription="@string/widget_por" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/w_d1"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_tecla"
+                android:gravity="center"
+                android:textColor="@color/widget_texto"
+                android:textSize="18sp" />
+            <TextView
+                android:id="@+id/w_d2"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_tecla"
+                android:gravity="center"
+                android:textColor="@color/widget_texto"
+                android:textSize="18sp" />
+            <TextView
+                android:id="@+id/w_d3"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_tecla"
+                android:gravity="center"
+                android:textColor="@color/widget_texto"
+                android:textSize="18sp" />
+            <TextView
+                android:id="@+id/w_menos"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_operador"
+                android:gravity="center"
+                android:textColor="@color/widget_texto"
+                android:textSize="18sp" android:contentDescription="@string/widget_menos" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/w_coma"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_tecla"
+                android:gravity="center"
+                android:textColor="@color/widget_texto"
+                android:textSize="18sp" android:contentDescription="@string/widget_coma" />
+            <TextView
+                android:id="@+id/w_d0"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_tecla"
+                android:gravity="center"
+                android:textColor="@color/widget_texto"
+                android:textSize="18sp" />
+            <TextView
+                android:id="@+id/w_borrar"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_tecla"
+                android:gravity="center"
+                android:textColor="@color/widget_texto"
+                android:textSize="18sp" android:contentDescription="@string/widget_borrar" />
+            <TextView
+                android:id="@+id/w_mas"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_operador"
+                android:gravity="center"
+                android:textColor="@color/widget_texto"
+                android:textSize="18sp" android:contentDescription="@string/widget_mas" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/w_limpiar"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_operador"
+                android:gravity="center"
+                android:textColor="@color/widget_texto"
+                android:textSize="18sp" android:contentDescription="@string/widget_limpiar" />
+            <TextView
+                android:id="@+id/w_igual"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="3"
+                android:layout_margin="2dp"
+                android:background="@drawable/widget_igual"
+                android:gravity="center"
+                android:textColor="@color/widget_en_igual"
+                android:textSize="18sp" android:contentDescription="@string/widget_igual" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/w_favoritos"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/w_fav_0"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:layout_margin="2dp"
+            android:background="@drawable/widget_favorito"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:textColor="@color/widget_texto"
+            android:textSize="13sp"
+            android:visibility="gone" />
+        <TextView
+            android:id="@+id/w_fav_1"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:layout_margin="2dp"
+            android:background="@drawable/widget_favorito"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:textColor="@color/widget_texto"
+            android:textSize="13sp"
+            android:visibility="gone" />
+        <TextView
+            android:id="@+id/w_fav_2"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:layout_margin="2dp"
+            android:background="@drawable/widget_favorito"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:textColor="@color/widget_texto"
+            android:textSize="13sp"
+            android:visibility="gone" />
+        <TextView
+            android:id="@+id/w_abrir"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:layout_margin="2dp"
+            android:background="@drawable/widget_favorito"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/widget_abrir"
+            android:textColor="@color/widget_texto"
+            android:textSize="13sp" />
+    </LinearLayout>
+</LinearLayout>

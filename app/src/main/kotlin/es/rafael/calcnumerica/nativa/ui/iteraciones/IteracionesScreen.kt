@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.iteraciones
 
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
@@ -130,7 +131,7 @@ fun IteracionesContenido(
     PantallaModulo(
         titulo = stringResource(R.string.it_titulo), etiquetaPantalla = "pantalla_iteraciones", prefijo = "it", textoCalcular = stringResource(R.string.cabecera_calcular),
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
-        resumen = resumenDe(e.funcion, e.x0, e.r), claveResultado = (estado.salida as? SalidaIteraciones.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        resumen = e.operacion.campos().let { c -> resumenDe(e.funcion.siUsa(CampoIteracion.FUNCION in c), e.x0.siUsa(CampoIteracion.X0 in c), e.r.siUsa(CampoIteracion.PARAMETRO in c)) }, claveResultado = (estado.salida as? SalidaIteraciones.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null,
         ejemplos = listOf(EjemploUi(stringResource(R.string.pm_ej_actual), "it_ejemplo", stringResource(R.string.pm_ej_actual_qm)) { onEjemplo() }) + EjemploIteracionesNombrado.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "it_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemploDe(ej) } },
         formulario = {

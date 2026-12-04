@@ -139,6 +139,8 @@ fun PantallaModulo(
     val historiales = activo?.historiales?.collectAsState()
     val anteriores = activo?.clave?.let { historiales?.value?.get(it) }.orEmpty()
     val resumenActual by rememberUpdatedState(resumen)
+    // corrección tras la 30E: los datos con los que se abrió el módulo (para saber si aún no se han tocado)
+    val resumenAlAbrir = rememberSaveable { resumen }
     val calcular: () -> Unit = {
         pedido = true
         onCalcular()
@@ -188,8 +190,10 @@ fun PantallaModulo(
             }
             val alternarEjemplos = { ejemplosAbiertos = !ejemplosAbiertos }
             val cerrado = !dosPaneles && plegado && !abrirFormulario && clave != 0
-            // fase 30A: con el formulario vacío y sin resultado, los ejemplos van arriba y destacados (un novato no tiene que buscarlos)
-            val ejemplosArriba = (vacio ?: registro.primeroVacio) && clave == 0 && ejemplos.isNotEmpty() && !calculando
+            // fase 30A: con el formulario vacío y sin resultado, los ejemplos van arriba y destacados (un novato no tiene que buscarlos). Corrección
+            // tras la 30E: también al abrir un módulo que empieza con datos (Epidemias, Optimización…), mientras no se toquen: igual en todos
+            val sinTocar = resumen == resumenAlAbrir && ultimoEjemplo == null
+            val ejemplosArriba = ((vacio ?: registro.primeroVacio) || sinTocar) && clave == 0 && ejemplos.isNotEmpty() && !calculando
             @Composable
             fun ColumnScope.datos() {
                 if (verAyuda && ayuda != null) {
@@ -404,5 +408,17 @@ private fun FormularioPlegado(resumen: String, onAbrir: () -> Unit) {
     }
 }
 
-/** Fase 29C: el resumen del formulario plegado, con las [partes] no vacías separadas por « · » (las primeras: lo que define el problema). */
-fun resumenDe(vararg partes: String?): String = partes.mapNotNull { it?.trim()?.takeIf { p -> p.isNotEmpty() } }.joinToString(" · ")
+/**
+ * Fase 29C: el resumen del formulario plegado («Datos del cálculo»), con las [partes] no vacías (las primeras: lo que define el problema)
+ * separadas por « ; » (corrección tras la 30E: el « · » se confundía con un producto).
+ */
+fun resumenDe(vararg partes: String?): String = partes.mapNotNull { it?.trim()?.takeIf { p -> p.isNotEmpty() } }.joinToString(SEPARADOR_RESUMEN)
+
+/** Lo que separa los datos del resumen: el punto y coma (un punto o un « · » se leerían como un producto). */
+const val SEPARADOR_RESUMEN = "; "
+
+/**
+ * Para [resumenDe]: este valor solo si el método u operación elegidos usan su campo (corrección tras la 30E: en Series, con un límite, el resumen
+ * mezclaba la función del límite con el término de la serie de antes, que seguía guardado aunque no se viera).
+ */
+fun String.siUsa(usa: Boolean): String? = if (usa) this else null

@@ -186,7 +186,7 @@ fun ResultadoCard(
                                 }
                                 // toda tabla de un resultado se puede exportar (SPEC §15)
                                 if (v is Valor.Tabla || v is Valor.Matriz || v is Valor.FuncionTabulada || (v is Valor.Vector && v.tamano > 1)) {
-                                    BotonExportarCsv(nombreArchivoCsv(salida.nombre), "boton_csv${sufijo}_$k") { op, bom -> CsvEscritor.deValor(v, op, bom) }
+                                    BotonExportarCsv(nombreArchivoCsv(salida.nombre), "boton_csv${sufijo}_$k", que = salida.nombre.takeIf { varias }) { op, bom -> CsvEscritor.deValor(v, op, bom) }
                                 }
                             }
                         }

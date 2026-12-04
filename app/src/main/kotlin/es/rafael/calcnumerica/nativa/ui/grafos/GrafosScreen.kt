@@ -169,10 +169,9 @@ private fun Resultados(s: SalidaGrafo.Terminada, guardar: AccionGuardar?) {
         else -> null
     }
     resumen?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("gr_resumen")) }
-    s.dibujo?.let { esc ->
-        SeccionResultado(stringResource(R.string.gr_grafica)) {
-            LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.gr_grafica)), Modifier.testTag("gr_grafica"))
-        }
-    }
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_gr", guardar = guardar, informe = informe)
+    // corrección tras la 30E: el dibujo en el carrusel común del resultado, como en los demás módulos
+    val graficasUi = listOfNotNull(s.dibujo?.let { esc ->
+        GraficaResultado(stringResource(R.string.gr_grafica), "gr_grafica") { alto -> LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.gr_grafica)), Modifier.testTag("gr_grafica"), alto = alto) }
+    })
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_gr", guardar = guardar, informe = informe, graficas = graficasUi)
 }

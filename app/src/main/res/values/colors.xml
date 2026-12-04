@@ -3,4 +3,12 @@
     <color name="fondo_ventana">#FFFBFE</color>
     <!-- fondo del icono: el azul primario del tema claro -->
     <color name="icono_fondo">#1F4E8C</color>
+    <color name="widget_fondo">#F4F6FA</color>
+    <color name="widget_texto">#1A1C20</color>
+    <color name="widget_texto_suave">#44474E</color>
+    <color name="widget_tecla">#E1E6EF</color>
+    <color name="widget_operador">#C9D6EC</color>
+    <color name="widget_igual">#1F4E8C</color>
+    <color name="widget_en_igual">#FFFFFF</color>
+    <color name="widget_favorito">#D7E3F8</color>
 </resources>

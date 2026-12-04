@@ -55,6 +55,21 @@ object Ayuda {
     fun cargar(res: Resources): List<SeccionAyuda> = res.openRawResource(R.raw.ayuda).use { leer(it.readBytes().toString(Charsets.UTF_8)) }
 
     /**
+     * Fase 30G (usabilidad): el buscador de la Ayuda: las secciones de [secciones] en las que sale cada palabra de [consulta] (en el título, en un
+     * párrafo o en un ejemplo), sin distinguir mayúsculas ni tildes. Con la consulta vacía, todas.
+     */
+    fun filtrar(secciones: List<SeccionAyuda>, consulta: String): List<SeccionAyuda> {
+        val palabras = plano(consulta).split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (palabras.isEmpty()) return secciones
+        return secciones.filter { s ->
+            val texto = plano((listOf(s.titulo) + s.parrafos + s.ejemplos.flatMap { listOfNotNull(it.entrada, it.esperado, it.nota) }).joinToString(" "))
+            palabras.all { it in texto }
+        }
+    }
+
+    private fun plano(s: String): String = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").lowercase()
+
+    /**
      * Lo que muestra la calculadora al calcular [e] en un proyecto vacío: el resultado y su exacto (o el mensaje de error). Es lo que comprueba
      * `AyudaTest`, con el mismo intérprete y el mismo formato que la pantalla.
      */

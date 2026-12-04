@@ -152,6 +152,34 @@ fun Valor.comoTextoResumido(maximo: Int = 12): String {
     }
 }
 
+/** Corrección tras la 30E: una matriz de más de estos números se muestra compacta ([comoTextoCompacto]). */
+const val MAX_NUMEROS_MATRIZ_COMPLETA = 36
+
+/** Cuántos números tiene un vector o una matriz (0 si no es ninguno de los dos). */
+fun Valor.cuantosNumeros(): Int = when (this) {
+    is Valor.Vector -> tamano
+    is Valor.VectorComplejo -> tamano
+    is Valor.Matriz -> filas * columnas
+    else -> 0
+}
+
+/**
+ * Corrección tras la 30E (pedida al probar el último fotograma de «proliferación y muerte» en Autómatas, una matriz de miles de números): el texto
+ * compacto de un vector de más de [maximo] elementos (los primeros y los últimos, como [comoTextoResumido]) o de una matriz de más de
+ * [MAX_NUMEROS_MATRIZ_COMPLETA] números (las dos primeras filas y las dos últimas, cada una con sus tres primeros y tres últimos elementos), con su
+ * tamaño; `null` si cabe entera. La lista completa sigue a un toque, y lo que se copia, guarda o exporta va siempre entero.
+ */
+fun Valor.comoTextoCompacto(maximo: Int = 12): String? = when {
+    (this is Valor.Vector || this is Valor.VectorComplejo) && cuantosNumeros() > maximo -> comoTextoResumido(maximo)
+    this is Valor.Matriz && filas * columnas > MAX_NUMEROS_MATRIZ_COMPLETA -> {
+        fun fila(i: Int): String = if (columnas <= 6) (0 until columnas).joinToString(", ", "[", "]") { this[i, it].aTexto() }
+        else "[" + (0 until 3).joinToString(", ") { this[i, it].aTexto() } + ", …, " + (columnas - 3 until columnas).joinToString(", ") { this[i, it].aTexto() } + "]"
+        val filasTexto = if (filas <= 4) (0 until filas).map { fila(it) } else listOf(fila(0), fila(1), "…", fila(filas - 2), fila(filas - 1))
+        filasTexto.joinToString(", ", "[", "]") + " ($filas×$columnas: ${filas * columnas} números)"
+    }
+    else -> null
+}
+
 /**
  * Auditoría 2026-11-29 (BUG-007): un entero exacto de 15 cifras o más (`nCr(60,30)`) escrito con todas sus cifras, en vez de la notación E de
  * Double.toString. Solo con la etiqueta exacta (sin ella se inventarían cifras) y con el formato por omisión (con cifras elegidas manda el ajuste).

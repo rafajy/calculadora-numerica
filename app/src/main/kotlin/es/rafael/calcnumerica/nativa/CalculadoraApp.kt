@@ -31,6 +31,14 @@ class CalculadoraApp : Application() {
     override fun onCreate() {
         super.onCreate()
         sesion = nuevaSesion()
+        vigilarFavoritosDelWidget()
+    }
+
+    /** Fase 30G: el widget de la pantalla de inicio lleva los favoritos del proyecto abierto: se repinta cada vez que cambian. */
+    private fun vigilarFavoritosDelWidget() {
+        ambito.launch {
+            sesion.favoritos.collect { es.rafael.calcnumerica.nativa.widget.WidgetCalculadora.actualizarTodos(this@CalculadoraApp) }
+        }
     }
 
     private fun nuevaSesion(): SesionCalculo = SesionCalculo(almacen = AlmacenRoom(base), esperaCarga = true, copias = CopiaRecuperacion(File(filesDir, "recuperacion"))).also { s -> ambito.launch { s.cargar() } }

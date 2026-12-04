@@ -1,6 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.bio
 
+import es.rafael.calcnumerica.nativa.ui.componentes.CarruselGraficas
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
+import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
@@ -141,7 +143,7 @@ fun CrecimientoContenido(
     PantallaModulo(
         titulo = stringResource(R.string.mod_crecimiento), etiquetaPantalla = "pantalla_crecimiento", prefijo = "cr", textoCalcular = stringResource(R.string.cr_calcular),
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
-        resumen = resumenDe(e.n0, e.r, e.k, e.datos.take(40), stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaCrec.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        resumen = resumenDe(e.n0.siUsa(!ajuste && !leslie), e.r.siUsa(!ajuste && !leslie), e.k.siUsa(!ajuste && !leslie), e.datos.take(40).siUsa(ajuste), stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaCrec.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
         ejemplos = EjemploCrec.entries.map { ej -> EjemploUi(stringResource(ej.nombre), "cr_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
@@ -348,7 +350,10 @@ private fun ResultadosLeslie(m: ModeloLeslie, p: PresentacionCrec?) {
         Text(stringResource(R.string.cr_leslie_elasticidades_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     p?.let { pr ->
-        SeccionResultado(stringResource(R.string.cr_grafica_proporciones)) { LinePlot(pr.curvas, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cr_grafica_proporciones)), Modifier.testTag("cr_grafica_proporciones")) }
-        pr.segunda?.let { esc -> SeccionResultado(stringResource(R.string.cr_grafica_distancia)) { LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cr_grafica_distancia)), Modifier.testTag("cr_grafica_distancia")) } }
+        // corrección tras la 30E: las gráficas en el carrusel común, como en los demás módulos
+        CarruselGraficas(listOfNotNull(
+            GraficaResultado(stringResource(R.string.cr_grafica_proporciones), "cr_grafica_proporciones") { alto -> LinePlot(pr.curvas, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cr_grafica_proporciones)), Modifier.testTag("cr_grafica_proporciones"), alto = alto) },
+            pr.segunda?.let { esc -> GraficaResultado(stringResource(R.string.cr_grafica_distancia), "cr_grafica_distancia") { alto -> LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.cr_grafica_distancia)), Modifier.testTag("cr_grafica_distancia"), alto = alto) } },
+        ), "_cr_leslie")
     }
 }

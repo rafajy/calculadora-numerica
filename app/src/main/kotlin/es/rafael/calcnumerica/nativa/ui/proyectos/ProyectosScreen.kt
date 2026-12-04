@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.proyectos
 
+import es.rafael.calcnumerica.nativa.ui.componentes.BotonBorrarCampo
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import android.content.ContentResolver
 import androidx.compose.foundation.layout.Arrangement
@@ -297,6 +298,7 @@ private fun DialogoNombre(titulo: Int, inicial: String, onAceptar: (String, (Str
                     singleLine = true,
                     isError = mensaje != null,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                    trailingIcon = if (nombre.isNotEmpty()) { { BotonBorrarCampo("campo_proyecto_nombre_borrar") { nombre = ""; mensaje = null } } } else null,
                     modifier = Modifier.fillMaxWidth().testTag("campo_proyecto_nombre"),
                 )
                 mensaje?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp).testTag("texto_error_proyecto")) }

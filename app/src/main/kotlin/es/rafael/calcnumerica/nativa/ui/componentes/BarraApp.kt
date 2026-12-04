@@ -115,9 +115,6 @@ val LocalModoAngulo = compositionLocalOf { ModoAngulo.RADIANES }
 /** La sección en la que se está (para marcarla en la barra). */
 val LocalSeccion = compositionLocalOf { SeccionApp.OTRA }
 
-/** Por debajo de este ancho por botón, la barra muestra solo los iconos (los nombres los dice TalkBack). */
-private val ANCHO_CON_NOMBRE = 48.dp // fase 30A: con Inicio son 8 botones; a 411 dp (un móvil normal) siguen con su nombre
-
 /**
  * La barra fija de la app (fase 16A, pedida por ti), la MISMA en todas las pantallas (fase 20A): Calculadora · Variables · Funciones · Módulos ·
  * Buscar · nivel de uso · ⋮ (recientes, Ajustes, Ayuda y perfiles de teclado). Iconos propios con su nombre debajo si caben (en 320 dp, solo
@@ -133,7 +130,9 @@ fun BarraApp(modifier: Modifier = Modifier, menu: MenuBarra? = null, soloIconos:
     val compacta = LocalAjustesApp.current.barraCompacta
     BoxWithConstraints(modifier.fillMaxWidth().testTag("barra_app")) {
         val botones = if (compacta) BOTONES_COMPACTA else BOTONES_BARRA
-        val conNombres = !soloIconos && maxWidth / botones >= ANCHO_CON_NOMBRE
+        // corrección tras la 30F: el nombre bajo cada icono sale en todos los tamaños (antes, solo si cabía a 10 sp: en un móvil de 375 dp, solo
+        // con la interfaz al 85 %); la letra se encoge lo justo para que quepa ([NombreBoton]); solo sin nombres en la fila del título en horizontal
+        val conNombres = !soloIconos
         val inicioEnBarra = compacta || MedidasBarra.inicioCabe(maxWidth.value, LocalEscalaAplicada.current)
         Row(Modifier.fillMaxWidth().height(if (conNombres) 54.dp else if (soloIconos) 48.dp else 46.dp), verticalAlignment = Alignment.CenterVertically) {
             if (inicioEnBarra) BotonBarra(androidx.compose.material.icons.Icons.Outlined.Home, R.string.barra_inicio, "barra_inicio", seccion == SeccionApp.INICIO, conNombres, onClick = nav.inicio)
@@ -193,9 +192,13 @@ object MedidasBarra {
 @Composable
 private fun RowScope.MenuMas(acciones: MenuBarra, conNombres: Boolean, onInicio: (() -> Unit)? = null, extras: MenuCompacta? = null) {
     var abierto by remember { mutableStateOf(false) }
+    var queHago by remember { mutableStateOf(false) }
     Box(Modifier.weight(1f).fillMaxHeight()) {
         Row(Modifier.fillMaxHeight()) { BotonBarra(Iconos.Menu, R.string.calc_mas_opciones, "boton_perfil", false, conNombres, R.string.barra_mas) { abierto = true } }
+        if (queHago) DialogoQueHagoAqui(onCerrar = { queHago = false }, onAyuda = acciones.onAyuda)
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            // fase 30G: «¿Qué hago aquí?» de la pantalla actual, lo primero del menú en todas las pantallas
+            DropdownMenuItem(text = { Text(stringResource(R.string.qh_titulo)) }, onClick = { abierto = false; queHago = true }, modifier = Modifier.testTag("menu_que_hago"))
             onInicio?.let { ir -> DropdownMenuItem(text = { Text(stringResource(R.string.barra_inicio)) }, onClick = { abierto = false; ir() }, modifier = Modifier.testTag("menu_inicio")) }
             extras?.let { e ->
                 DropdownMenuItem(text = { Text(stringResource(R.string.menu_buscar)) }, onClick = { abierto = false; e.onBuscar() }, modifier = Modifier.testTag("menu_buscar"))
@@ -261,9 +264,7 @@ private fun RowScope.ElementoBarra(
         ) {
             CompositionLocalProvider(LocalContentColor provides color) { dibujo() }
         }
-        if (conNombre) {
-            Text(visible, fontSize = 10.sp, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false, fontWeight = if (seleccionado) FontWeight.Bold else null)
-        }
+        if (conNombre) NombreBoton(visible, color, seleccionado, etiqueta)
     }
 }
 
@@ -371,3 +372,18 @@ fun CabeceraModulo(
 
 /** Fase 29E: el campo del módulo abierto (lo da la navegación según la pantalla); su color va en la cabecera. `null` fuera de un módulo. */
 val LocalCampo = androidx.compose.runtime.staticCompositionLocalOf<es.rafael.calcnumerica.nativa.dominio.Campo?> { null }
+
+/**
+ * Corrección tras la 30F: el nombre bajo un icono de la barra, a 10 sp si cabe y, si no, con la letra encogida lo justo (hasta 7 sp) para que
+ * quepa entero en el ancho del botón, en vez de desaparecer (`barra_nombre_<etiqueta>`).
+ */
+@Composable
+private fun NombreBoton(texto: String, color: androidx.compose.ui.graphics.Color, seleccionado: Boolean, etiqueta: String) {
+    androidx.compose.foundation.text.BasicText(
+        texto,
+        style = MaterialTheme.typography.labelSmall.copy(color = color, fontWeight = if (seleccionado) FontWeight.Bold else null, fontSize = 10.sp, lineHeight = 12.sp),
+        maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 10.sp, stepSize = 0.5.sp),
+        modifier = Modifier.padding(horizontal = 1.dp).testTag("barra_nombre_$etiqueta"),
+    )
+}

@@ -166,7 +166,6 @@
     <string name="aj_porcentaje">%1$d %%</string>
     <string name="aj_letra_limitada">La letra de Android está al %1$d %%; en esta app se limita al %2$d %% para que la barra, los botones y el teclado no se corten.</string>
     <string name="aj_escala_limitada">En esta pantalla se aplica el %1$d %%: con más, el teclado no cabría.</string>
-    <string name="aj_limites">Límites de cada cálculo</string>
     <string name="aj_limites_explicacion">Un cálculo se detiene con un aviso si pasa de este tiempo o de este número de evaluaciones de tus funciones. Siempre puedes cancelarlo antes.</string>
     <string name="aj_tiempo">Tiempo máximo</string>
     <string name="aj_segundos">%1$s s</string>
@@ -398,6 +397,88 @@
     <string name="csv_funcion_ayuda">Interpolación lineal por tramos. Fuera del dominio [primera x, última x] da error. Las x deben ser estrictamente crecientes.</string>
     <string name="csv_exportar_titulo">Exportar CSV</string>
     <string name="csv_exportar_tabla">Exportar CSV</string>
+    <!-- corrección tras la 30E: cada «Exportar CSV» dice qué exporta -->
+    <string name="csv_exportar_de">Exportar CSV: %1$s</string>
+    <string name="csv_esta_tabla">esta tabla</string>
+    <string name="fi_csv_que">cuadro de amortización</string>
+    <string name="cmp_csv_que">comparación</string>
+    <string name="ed_trazar_titulo">Trayectorias por un punto</string>
+    <!-- corrección tras la 30E: las listas largas, compactas (los primeros y los últimos) -->
+    <plurals name="res_lista_completa">
+        <item quantity="one">Ver la lista completa (%1$d número)</item>
+        <item quantity="many">Ver la lista completa (%1$d números)</item>
+        <item quantity="other">Ver la lista completa (%1$d números)</item>
+    </plurals>
+    <string name="res_lista_compacta">Ver menos</string>
+    <!-- corrección tras la 30F: ✕ para borrar un campo entero -->
+    <string name="campo_borrar">Borrar todo el campo</string>
+    <!-- fase 30G: Ajustes por secciones, «Lectura fácil» y la versión -->
+    <string name="aj_sec_uso">Nivel y módulos</string>
+    <string name="aj_sec_aspecto">Aspecto</string>
+    <string name="aj_sec_resultados">Resultados y números</string>
+    <string name="aj_sec_ayudas">Ayudas</string>
+    <string name="aj_sec_teclado">Teclado</string>
+    <string name="aj_sec_limites">Límites de cálculo</string>
+    <string name="aj_sec_app">La app y este móvil</string>
+    <string name="aj_lectura_facil">Lectura fácil</string>
+    <string name="aj_lectura_facil_nota">Letra algo mayor, más espacio entre líneas y, en el resultado, solo la cifra, la frase que la explica y el veredicto; lo demás, plegado en «Más datos del resultado».</string>
+    <string name="aj_version">Versión instalada: %1$s (código %2$d)</string>
+    <string name="res_mas_datos">Más datos del resultado</string>
+    <plurals name="aj_nivel_anade">
+        <item quantity="one">Con el nivel %1$s verás %2$d módulo más.</item>
+        <item quantity="many">Con el nivel %1$s verás %2$d módulos más.</item>
+        <item quantity="other">Con el nivel %1$s verás %2$d módulos más.</item>
+    </plurals>
+    <string name="aj_nivel_ver_cuales">Ver cuáles</string>
+    <string name="aj_nivel_ocultar">Ocultar la lista</string>
+    <!-- fase 30G: «¿Qué hago aquí?» en tres pasos -->
+    <string name="qh_titulo">¿Qué hago aquí?</string>
+    <string name="qh_titulo_en">¿Qué hago aquí? · %1$s</string>
+    <string name="qh_ayuda_completa">Ayuda completa</string>
+    <string name="qh_modulo_1">Para qué sirve: %1$s. Escribe los datos del problema; si no sabes por dónde empezar, abre «Empieza con un ejemplo».</string>
+    <string name="qh_modulo_2">Elige el método. Si dudas, deja el que viene puesto o el automático: suele ser el más seguro.</string>
+    <string name="qh_modulo_3">Pulsa Calcular. Arriba sale la cifra, una frase que dice qué significa y el veredicto: si es fiable y cuánto (error estimado y comprobación).</string>
+    <string name="qh_calc_1">Escribe la cuenta con el teclado. Las pestañas de encima tienen funciones (sin, log…), constantes y más.</string>
+    <string name="qh_calc_2">Pulsa «= Calcular». El resultado sale grande; si es una fórmula, también en notación matemática.</string>
+    <string name="qh_calc_3">Cada cuenta queda en el historial: tócala para reutilizarla, o guarda el resultado en una variable para usarlo por su nombre.</string>
+    <string name="qh_inicio_1">Escribe en el buscador lo que quieres calcular («integral», «sistema de ecuaciones»…): te lleva al módulo y al método.</string>
+    <string name="qh_inicio_2">O toca una de las tareas frecuentes, o «Seguir donde lo dejé» para volver a tu último cálculo.</string>
+    <string name="qh_inicio_3">Marca con ☆ los módulos que más usas: saldrán aquí, en «Favoritos».</string>
+    <string name="qh_catalogo_1">Busca un módulo por lo que hace o recorre la lista por campos (análisis, álgebra, física…).</string>
+    <string name="qh_catalogo_2">Toca un módulo para abrirlo. El nivel de uso (en la barra) decide cuántos se ven.</string>
+    <string name="qh_catalogo_3">Marca con ☆ tus módulos favoritos: salen en Inicio.</string>
+    <string name="qh_datos_1">Aquí están tus variables, funciones y proyectos: lo que guardas para no volver a escribirlo.</string>
+    <string name="qh_datos_2">Crea una nueva con «+» o desde un resultado, con «Guardar».</string>
+    <string name="qh_datos_3">Úsala por su nombre en cualquier cálculo de la app (por ejemplo, f(2) o 3*a).</string>
+    <string name="qh_buscar_1">Escribe lo que buscas: un módulo, un método, una función o una variable tuya.</string>
+    <string name="qh_buscar_2">Los resultados salen según escribes, agrupados por tipo.</string>
+    <string name="qh_buscar_3">Toca uno para abrirlo o usarlo.</string>
+    <string name="qh_ajustes_1">Los ajustes van por secciones: toca una del índice de arriba para ir a ella.</string>
+    <string name="qh_ajustes_2">Cambia lo que quieras: el aspecto, cómo salen los números, las ayudas, el teclado o los límites de cada cálculo.</string>
+    <string name="qh_ajustes_3">Los cambios se guardan solos. «Restablecer» vuelve a los valores de fábrica.</string>
+    <string name="qh_ayuda_1">Busca una palabra o elige un tema del índice de arriba.</string>
+    <string name="qh_ayuda_2">Toca un tema para abrirlo.</string>
+    <string name="qh_ayuda_3">Cada módulo tiene además su ficha del método y «Cómo funciona», al lado de los datos.</string>
+    <string name="qh_otra_1">Lee lo que muestra la pantalla: cada parte tiene su título.</string>
+    <string name="qh_otra_2">Toca un botón o un enlace para hacer lo que dice; «Volver» (arriba a la izquierda) te lleva a la pantalla anterior.</string>
+    <string name="qh_otra_3">Si buscas otra cosa, usa el buscador o abre la ayuda completa.</string>
+    <string name="ay_buscar">Buscar en la ayuda</string>
+    <string name="ay_indice">Temas</string>
+    <!-- fase 30G: el widget de la pantalla de inicio -->
+    <string name="widget_nombre">Calculadora numérica</string>
+    <string name="widget_descripcion">Una calculadora mínima y tus módulos favoritos, en la pantalla de inicio.</string>
+    <string name="widget_cero">0</string>
+    <string name="widget_abrir">Abrir la app</string>
+    <string name="widget_error">No se puede calcular</string>
+    <string name="widget_entre">entre</string>
+    <string name="widget_por">por</string>
+    <string name="widget_menos">menos</string>
+    <string name="widget_mas">más</string>
+    <string name="widget_borrar">Borrar la última</string>
+    <string name="widget_coma">coma decimal</string>
+    <string name="widget_limpiar">Borrar todo</string>
+    <string name="widget_igual">igual a</string>
+    <string name="ay_sin_resultados">Nada en la ayuda con «%1$s». Prueba con otra palabra o busca un módulo con el buscador de la barra.</string>
     <string name="csv_guardado">Tabla guardada.</string>
 
     <!-- Raíces de f(x) = 0 (fase 3A) -->
@@ -574,7 +655,6 @@
     <string name="modo_historial_largo">Historial</string>
     <string name="calc_calcular_grande">Calcular</string>
     <!-- Fase 30A: Ajustes, ayudas para entender -->
-    <string name="aj_ayudas">Ayudas para entender</string>
     <string name="aj_cifras_resultado">Cifras del resultado</string>
     <string name="aj_cres_gris">Dudosas en gris</string>
     <string name="aj_cres_fiables">Solo las fiables</string>
@@ -2309,7 +2389,6 @@
     <string name="barra_mas">Más</string>
     <string name="bus_titulo">Buscar</string>
     <string name="bus_pista">Módulo, método, función o variable</string>
-    <string name="bus_borrar">Borrar</string>
     <string name="bus_explicacion">Escribe lo que buscas: un módulo («integrales»), un método («simpson», «rk4»), una función de la calculadora («raíz», «det») o una de tus variables. Sin importar mayúsculas ni tildes.</string>
     <string name="bus_nada">No hay nada con «%1$s».</string>
     <string name="bus_afinar">Y %1$s resultados más: escribe algo más para afinar.</string>
@@ -2362,7 +2441,6 @@
     <string name="tecla_fin">Cursor al final</string>
     <string name="tecla_espacio">Espacio</string>
     <string name="tecla_espacio_etiqueta">espacio</string>
-    <string name="aj_teclado">Teclado</string>
     <string name="aj_teclado_alternativo">Teclado alternativo (⇧)</string>
     <string name="aj_teclado_alternativo_nota">La tecla ⇧, en lugar de %, da la alternativa de cada tecla: la que se ve en pequeño en su esquina (corchetes, llaves, inversas…). Vale para una pulsación; pulsada otra vez, vuelve al teclado normal. El % pasa a ser la alternativa de !.</string>
     <string name="teclado_app_android">⌨ Android</string>
@@ -3133,7 +3211,6 @@
     <string name="lp_grafica_directa">F(s) y, discontinua, la comprobación</string>
     <string name="lp_tabla">Tabla de valores</string>
     <!-- fase 20B: módulos activables, lista compacta y buscador del catálogo -->
-    <string name="aj_modulos">Módulos</string>
     <string name="aj_lista_modulos">Lista de módulos</string>
     <string name="aj_lista_detallada">Detallada</string>
     <string name="aj_lista_compacta">Compacta</string>
@@ -3311,7 +3388,6 @@
     <string name="av_col_obtenido">Obtenido</string>
     <string name="av_col_referencia">Referencia</string>
     <string name="av_col_ulps">Ulps</string>
-    <string name="aj_este_movil">Este móvil</string>
     <string name="aj_comprobar_movil">Comprobar este móvil</string>
     <string name="aj_comprobar_movil_nota">Repite en este móvil las comprobaciones de las pruebas de la app y los ejemplos de las fichas docentes. Tarda unos segundos y se puede cancelar.</string>
     <string name="tecla_menor">menor que</string>

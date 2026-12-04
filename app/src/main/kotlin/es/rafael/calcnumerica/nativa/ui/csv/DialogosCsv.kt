@@ -40,6 +40,7 @@ import es.rafael.calcnumerica.core.csv.ModoImportacion
 import es.rafael.calcnumerica.core.csv.OpcionesCsv
 import es.rafael.calcnumerica.core.csv.ResultadoCsv
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.ui.conIndices
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
@@ -159,13 +160,13 @@ fun DialogoImportarCsv(
 
 /** Exportar un valor tabular como CSV: separador, decimal, cabecera y BOM configurables (coma española por defecto). */
 @Composable
-fun DialogoExportarCsv(onExportar: (OpcionesCsv, Boolean) -> Unit, onCerrar: () -> Unit) {
+fun DialogoExportarCsv(onExportar: (OpcionesCsv, Boolean) -> Unit, onCerrar: () -> Unit, que: String? = null) {
     var opciones by remember { mutableStateOf(OpcionesCsv(';', ',', true)) }
     var bom by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onCerrar,
         modifier = Modifier.testTag("dialogo_exportar_csv"),
-        title = { Text(stringResource(R.string.csv_exportar_titulo)) },
+        title = { Text((que?.let { stringResource(R.string.csv_exportar_de, it) } ?: stringResource(R.string.csv_exportar_titulo)).conIndices()) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ElegirOpciones(opciones, { opciones = it }, "csvx")

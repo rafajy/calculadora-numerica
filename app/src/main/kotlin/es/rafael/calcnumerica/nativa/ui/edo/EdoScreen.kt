@@ -291,6 +291,12 @@ private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?, estado: 
                 }
             }
         },
+        // corrección tras la 30E: el campo de direcciones, el diagrama de fases y la deriva también en el carrusel común, como en los demás módulos
+        escenaCampo?.let { esc -> GraficaResultado(stringResource(R.string.ed_campo_grafica), "ed_campo") { alto -> GraficaCampo(p, esc, estado, acciones, alto) } },
+        sol?.takeIf { normal && it.nombres.size >= 2 }?.let { so -> GraficaResultado(stringResource(R.string.ed_fases), "ed_fases") { alto -> DiagramaFases(so, alto) } },
+        p.escenaDeriva?.takeIf { normal && p.deriva != null }?.let { esc ->
+            GraficaResultado(stringResource(R.string.ed_deriva), "ed_grafica_deriva") { alto -> LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_deriva)), Modifier.testTag("ed_grafica_deriva"), alto = alto) }
+        },
     )
     ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ed", guardar = guardar, resumirVectores = true, informe = informe, graficas = graficas, hayDetalles = true, acciones = {
             // fase 28G: la primera componente de la solución a Fourier, como señal uniforme
@@ -300,7 +306,7 @@ private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?, estado: 
             }
         }) {
         if (escenaCampo != null) {
-            ResultadosCampo(p, escenaCampo, estado, acciones, onPunto)
+            ResultadosCampo(p, estado, acciones, onPunto)
             return@ResultadoModulo
         }
         p.comparativa?.let {
@@ -326,7 +332,6 @@ private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?, estado: 
                     else stringResource(R.string.ed_deriva_maxima, "%.3e".format(java.util.Locale.ROOT, d.maxima).replace('.', ',')),
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ed_deriva_maxima"),
                 )
-                p.escenaDeriva?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_deriva)), Modifier.testTag("ed_grafica_deriva")) }
                 Text(stringResource(R.string.ed_deriva_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -335,18 +340,17 @@ private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?, estado: 
                 TablaTraza(Traza(t.columnas, List(t.numFilas) { t.fila(it) }), Modifier.testTag("ed_eventos"), primeraEntera = false, maxFilas = 60)
             }
         }
-        if (sol != null && sol.nombres.size >= 2) DiagramaFases(sol)
         SeccionResultado(stringResource(R.string.ed_tabla)) {
             TablaTraza(Traza(p.tabla.columnas, List(p.tabla.numFilas) { p.tabla.fila(it) }), Modifier.testTag("ed_tabla"), primeraEntera = false, maxFilas = 60)
         }
     }
 }
 
-/** El campo de direcciones (fase 19I): la gráfica que se toca para trazar, su leyenda, los equilibrios y el trazado por un punto escrito. */
+/** El campo de direcciones (fase 19I), en el carrusel: la gráfica que se toca para trazar y su leyenda. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ResultadosCampo(p: PresentacionEdo, escena: PlotScene, estado: EstadoEdo, acciones: AccionesCampo?, onPunto: (String) -> Unit) {
-    SeccionResultado(stringResource(R.string.ed_campo_grafica)) {
+private fun GraficaCampo(p: PresentacionEdo, escena: PlotScene, estado: EstadoEdo, acciones: AccionesCampo?, alto: androidx.compose.ui.unit.Dp) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.ed_campo_toque), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("ed_campo_leyenda")) {
             p.pendientes?.isoclinas?.withIndex()?.filter { it.value.xs.isNotEmpty() }?.forEach { (i, c) ->
@@ -358,7 +362,14 @@ private fun ResultadosCampo(p: PresentacionEdo, escena: PlotScene, estado: Estad
             }
             if (estado.trayectorias.isNotEmpty()) Text(stringResource(R.string.ed_leyenda_trayectoria), color = Color(GraficosEdo.COLOR_TRAYECTORIA), fontSize = 13.sp)
         }
-        LinePlot(escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_campo_grafica)), Modifier.testTag("ed_campo"), alto = 300.dp, onTocar = acciones?.trazar)
+        LinePlot(escena, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_campo_grafica)), Modifier.testTag("ed_campo"), alto = maxOf(alto, 300.dp), onTocar = acciones?.trazar)
+    }
+}
+
+/** El campo de direcciones (fase 19I), en los detalles: los trayectos trazados, el trazado por un punto escrito y los equilibrios. */
+@Composable
+private fun ResultadosCampo(p: PresentacionEdo, estado: EstadoEdo, acciones: AccionesCampo?, onPunto: (String) -> Unit) {
+    SeccionResultado(stringResource(R.string.ed_trazar_titulo)) {
         Text(stringResource(R.string.ed_trayectorias, estado.trayectorias.size), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ed_trayectorias"))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CampoTexto(
@@ -398,13 +409,13 @@ internal fun TipoEquilibrio.nombre(): Int = when (this) {
     TipoEquilibrio.NO_HIPERBOLICO -> R.string.ed_eq_no_hiperbolico
 }
 
-/** El diagrama de fases: un estado frente a otro, con los ejes elegibles. */
+/** El diagrama de fases, en el carrusel: un estado frente a otro, con los ejes elegibles. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DiagramaFases(s: SolucionEdo) {
+private fun DiagramaFases(s: SolucionEdo, alto: androidx.compose.ui.unit.Dp) {
     var ejeX by remember(s) { mutableIntStateOf(0) }
     var ejeY by remember(s) { mutableIntStateOf(1) }
-    SeccionResultado(stringResource(R.string.ed_fases)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for ((etiqueta, actual, cambiar) in listOf(Triple(R.string.ed_fases_x, ejeX) { v: Int -> ejeX = v }, Triple(R.string.ed_fases_y, ejeY) { v: Int -> ejeY = v })) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(etiqueta), style = MaterialTheme.typography.labelMedium)
@@ -414,7 +425,7 @@ private fun DiagramaFases(s: SolucionEdo) {
             }
         }
         val escena = remember(s, ejeX, ejeY) { GraficosEdo.fases(s, ejeX, ejeY) }
-        escena?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_fases)), Modifier.testTag("ed_fases")) }
+        escena?.let { LinePlot(it, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_fases)), Modifier.testTag("ed_fases"), alto = alto) }
     }
 }
 
