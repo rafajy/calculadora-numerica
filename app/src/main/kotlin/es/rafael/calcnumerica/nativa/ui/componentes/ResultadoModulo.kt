@@ -387,10 +387,11 @@ private fun Metricas(metricas: List<Metrica>, sufijo: String) {
             for (fila in metricas.chunked(columnas)) {
                 Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(hueco)) {
                     for (m in fila) {
+                        val descripcion = stringResource(R.string.res_metrica_accesible, m.accesible, m.valor)
                         Surface(
                             color = MaterialTheme.colorScheme.surface, shape = formaContenido(10.dp),
                             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.weight(1f).fillMaxHeight().semantics(mergeDescendants = true) { contentDescription = "${m.accesible}: ${m.valor}" }.testTag(m.etiqueta),
+                            modifier = Modifier.weight(1f).fillMaxHeight().semantics(mergeDescendants = true) { contentDescription = descripcion }.testTag(m.etiqueta),
                         ) {
                             Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                 Text(m.nombre, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

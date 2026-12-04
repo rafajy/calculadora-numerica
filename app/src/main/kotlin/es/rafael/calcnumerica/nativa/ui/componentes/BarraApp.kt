@@ -264,7 +264,7 @@ private fun RowScope.MenuMas(acciones: MenuBarra, conNombres: Boolean, onInicio:
                     text = { Text(stringResource(p.nombre), fontWeight = if (p == enUso) FontWeight.Bold else null) },
                     onClick = { abierto = false; acciones.onPerfil(p) },
                     leadingIcon = { Icono(p.icono()) },
-                    trailingIcon = if (p == enUso) ({ Text("✓", fontWeight = FontWeight.Bold) }) else null,
+                    trailingIcon = if (p == enUso) ({ Text(stringResource(R.string.menu_marca_en_uso), fontWeight = FontWeight.Bold) }) else null,
                     modifier = Modifier.semantics { selected = p == enUso }.testTag("perfil_${p.name.lowercase()}"),
                 )
             }

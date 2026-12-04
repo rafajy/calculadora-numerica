@@ -2503,6 +2503,8 @@
     <string name="res_metrica_tolerancias_accesible">Tolerancias absoluta y relativa</string>
     <string name="res_metrica_error_valor">± %1$s</string>
     <string name="res_interpretacion_precision">Interpretación y precisión</string>
+    <string name="res_metrica_accesible">%1$s: %2$s</string>
+    <string name="menu_marca_en_uso">✓</string>
     <string name="res_tiempo_valor">%1$s s</string>
     <string name="res_parcial_titulo">Última aproximación (NO es un resultado)</string>
     <string name="res_aviso">⚠ %1$s</string>
