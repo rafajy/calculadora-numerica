@@ -62,6 +62,13 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }
+        // Las propuestas de interfaz de agentes externos (rama `propuestas-ui`): la misma app que «medicion» con otro identificador y otro
+        // nombre, para instalarla JUNTO a la actual y compararlas en el móvil. Sus datos van aparte; desinstalarla no toca la otra.
+        create("propuestas") {
+            initWith(getByName("medicion"))
+            applicationIdSuffix = ".propuestas"
+            matchingFallbacks += listOf("medicion", "release")
+        }
     }
 
     compileOptions {
