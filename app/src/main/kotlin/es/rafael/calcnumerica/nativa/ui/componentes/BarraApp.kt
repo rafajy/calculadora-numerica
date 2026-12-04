@@ -5,6 +5,9 @@ import androidx.compose.material.icons.outlined.FolderOpen
 import es.rafael.calcnumerica.nativa.ui.LocalAjustesApp
 import es.rafael.calcnumerica.nativa.ui.LocalEscalaAplicada
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Functions
+import androidx.compose.material.icons.outlined.Science
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -228,29 +231,53 @@ private fun RowScope.MenuMas(acciones: MenuBarra, conNombres: Boolean, onInicio:
         Row(Modifier.fillMaxHeight()) { BotonBarra(Iconos.Menu, R.string.calc_mas_opciones, "boton_perfil", false, conNombres, R.string.barra_mas) { abierto = true } }
         if (queHago) DialogoQueHagoAqui(onCerrar = { queHago = false }, onAyuda = acciones.onAyuda)
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            // A-004 (propuestas de A): cada entrada con su icono de 24 dp; destinos, ayuda y ajustes arriba, y los perfiles de teclado aparte, con el
+            // que está en uso marcado (también para TalkBack)
+            @Composable
+            fun Icono(i: ImageVector) = Icon(i, contentDescription = null, modifier = Modifier.size(24.dp))
             // fase 30G: «¿Qué hago aquí?» de la pantalla actual, lo primero del menú en todas las pantallas
-            DropdownMenuItem(text = { Text(stringResource(R.string.qh_titulo)) }, onClick = { abierto = false; queHago = true }, modifier = Modifier.testTag("menu_que_hago"))
-            onInicio?.let { ir -> DropdownMenuItem(text = { Text(stringResource(R.string.barra_inicio)) }, onClick = { abierto = false; ir() }, modifier = Modifier.testTag("menu_inicio")) }
+            DropdownMenuItem(text = { Text(stringResource(R.string.qh_titulo)) }, onClick = { abierto = false; queHago = true }, leadingIcon = { Icono(Iconos.Ayuda) }, modifier = Modifier.testTag("menu_que_hago"))
+            onInicio?.let { ir ->
+                DropdownMenuItem(text = { Text(stringResource(R.string.barra_inicio)) }, onClick = { abierto = false; ir() }, leadingIcon = { Icono(androidx.compose.material.icons.Icons.Outlined.Home) }, modifier = Modifier.testTag("menu_inicio"))
+            }
             extras?.let { e ->
-                DropdownMenuItem(text = { Text(stringResource(R.string.menu_buscar)) }, onClick = { abierto = false; e.onBuscar() }, modifier = Modifier.testTag("menu_buscar"))
+                DropdownMenuItem(text = { Text(stringResource(R.string.menu_buscar)) }, onClick = { abierto = false; e.onBuscar() }, leadingIcon = { Icono(Iconos.Buscar) }, modifier = Modifier.testTag("menu_buscar"))
                 for (n in Nivel.entries) {
                     DropdownMenuItem(
                         text = { Text((if (n == e.nivel) "✓ " else "    ") + stringResource(R.string.menu_nivel, stringResource(n.nombreRes()))) },
                         onClick = { abierto = false; e.onNivel(n) },
-                        modifier = Modifier.testTag("menu_nivel_${n.name.lowercase()}"),
+                        modifier = Modifier.semantics { selected = n == e.nivel }.testTag("menu_nivel_${n.name.lowercase()}"),
                     )
                 }
                 HorizontalDivider()
             }
-            DropdownMenuItem(text = { Text(stringResource(R.string.calc_recientes)) }, onClick = { abierto = false; acciones.onRecientes() }, modifier = Modifier.testTag("menu_recientes"))
-            DropdownMenuItem(text = { Text(stringResource(R.string.cat_ajustes)) }, onClick = { abierto = false; acciones.onAjustes() }, modifier = Modifier.testTag("menu_ajustes"))
-            DropdownMenuItem(text = { Text(stringResource(R.string.cat_ayuda)) }, onClick = { abierto = false; acciones.onAyuda() }, modifier = Modifier.testTag("menu_ayuda"))
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.calc_recientes)) }, onClick = { abierto = false; acciones.onRecientes() },
+                leadingIcon = { Icono(androidx.compose.material.icons.Icons.Outlined.History) }, modifier = Modifier.testTag("menu_recientes"),
+            )
+            DropdownMenuItem(text = { Text(stringResource(R.string.cat_ajustes)) }, onClick = { abierto = false; acciones.onAjustes() }, leadingIcon = { Icono(Iconos.Ajustes) }, modifier = Modifier.testTag("menu_ajustes"))
+            DropdownMenuItem(text = { Text(stringResource(R.string.cat_ayuda)) }, onClick = { abierto = false; acciones.onAyuda() }, leadingIcon = { Icono(Iconos.Info) }, modifier = Modifier.testTag("menu_ayuda"))
             HorizontalDivider()
+            val enUso = PerfilTeclado.entries.firstOrNull { it.name == LocalAjustesApp.current.perfilTeclado } ?: PerfilTeclado.GENERAL
             for (p in PerfilTeclado.entries) {
-                DropdownMenuItem(text = { Text(stringResource(p.nombre)) }, onClick = { abierto = false; acciones.onPerfil(p) }, modifier = Modifier.testTag("perfil_${p.name.lowercase()}"))
+                DropdownMenuItem(
+                    text = { Text(stringResource(p.nombre), fontWeight = if (p == enUso) FontWeight.Bold else null) },
+                    onClick = { abierto = false; acciones.onPerfil(p) },
+                    leadingIcon = { Icono(p.icono()) },
+                    trailingIcon = if (p == enUso) ({ Text("✓", fontWeight = FontWeight.Bold) }) else null,
+                    modifier = Modifier.semantics { selected = p == enUso }.testTag("perfil_${p.name.lowercase()}"),
+                )
             }
         }
     }
+}
+
+/** A-004: el icono de cada perfil de teclado en el menú «Más». */
+private fun PerfilTeclado.icono(): ImageVector = when (this) {
+    PerfilTeclado.GENERAL -> Iconos.Calculadora
+    PerfilTeclado.ALGEBRA -> Iconos.Variables
+    PerfilTeclado.COMPLEJOS -> androidx.compose.material.icons.Icons.Outlined.Functions
+    PerfilTeclado.CIENCIAS -> androidx.compose.material.icons.Icons.Outlined.Science
 }
 
 /** Un botón de la barra: icono y, si cabe, su nombre; el de la sección actual va resaltado. */

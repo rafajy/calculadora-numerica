@@ -1,13 +1,17 @@
 package es.rafael.calcnumerica.nativa
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.unit.dp
 import es.rafael.calcnumerica.nativa.datos.Densidad
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import es.rafael.calcnumerica.nativa.datos.EstiloInterfaz
@@ -33,6 +37,14 @@ class PropuestasAUiTest {
     private val sesion get() = ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion
 
     private fun existe(etiqueta: String) = regla.onAllNodesWithTag(etiqueta, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    /** ¿El texto con la etiqueta [etiqueta] se ve entero (sin «…» ni líneas de menos)? */
+    private fun sinCortar(etiqueta: String): Boolean {
+        val nodo = regla.onNodeWithTag(etiqueta, useUnmergedTree = true).fetchSemanticsNode()
+        val maquetas = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        nodo.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(maquetas)
+        return maquetas.isNotEmpty() && maquetas.none { it.hasVisualOverflow }
+    }
 
     private fun abrirAjustes() {
         regla.onNodeWithTag("boton_perfil").performClick()
@@ -81,5 +93,19 @@ class PropuestasAUiTest {
         regla.waitUntil(5_000) { sesion.ajustes.value.densidad == Densidad.NORMAL }
         regla.onNodeWithTag("boton_volver").performClick()
         assertEquals(14f, margenDeRaices().value, 0.6f)
+    }
+
+    /** A-004: el menú «Más» conserva todas sus entradas (con su icono) y marca el perfil de teclado en uso, también para TalkBack. */
+    @Test
+    fun a004ElMenuMasMarcaElPerfilYConservaSusEntradas() {
+        regla.onNodeWithTag("boton_perfil").performClick()
+        for (e in listOf("menu_que_hago", "menu_recientes", "menu_ajustes", "menu_ayuda")) regla.onNodeWithTag(e).assertIsDisplayed()
+        regla.onNodeWithTag("perfil_general").assertIsDisplayed().assertIsSelected()
+        for (p in listOf("perfil_algebra", "perfil_complejos", "perfil_ciencias")) regla.onNodeWithTag(p).assertIsDisplayed().assertIsNotSelected()
+        regla.onNodeWithTag("perfil_ciencias").performClick()
+        regla.waitUntil(5_000) { sesion.ajustes.value.perfilTeclado == "CIENCIAS" }
+        regla.onNodeWithTag("boton_perfil").performClick()
+        regla.onNodeWithTag("perfil_ciencias").assertIsSelected()
+        regla.onNodeWithTag("perfil_general").assertIsNotSelected()
     }
 }
