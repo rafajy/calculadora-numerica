@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.busqueda
 
+import es.rafael.calcnumerica.nativa.ui.theme.margenContenido
 import es.rafael.calcnumerica.nativa.ui.componentes.BotonBorrarCampo
 import es.rafael.calcnumerica.nativa.dominio.EstadosVacios
 import es.rafael.calcnumerica.nativa.ui.componentes.DibujoVacio
@@ -91,7 +92,7 @@ fun BusquedaContenido(
     val foco = remember { FocusRequester() }
     LaunchedEffect(Unit) { foco.requestFocus() }
     Scaffold(modifier = modifier.testTag("pantalla_busqueda"), topBar = { CabeceraModulo(stringResource(R.string.bus_titulo), onVolver = onVolver) }) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).padding(horizontal = 16.dp)) {
+        Column(Modifier.fillMaxSize().padding(relleno).padding(horizontal = margenContenido(16.dp))) {
             OutlinedTextField(
                 value = consulta,
                 onValueChange = { consulta = it },

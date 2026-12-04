@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.modulos
 
+import es.rafael.calcnumerica.nativa.ui.theme.margenContenido
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextOverflow
@@ -114,7 +115,7 @@ fun CatalogoScreen(
         },
     ) { relleno ->
         // Son ~75 filas: una columna con desplazamiento (no perezosa) mantiene todas accesibles a las pruebas.
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = margenContenido(16.dp), vertical = 8.dp)) {
             // fase 29B, revisada: lo de encima de los módulos en pocas líneas (buscar con Ayuda y Ajustes; niveles y «Campos» en una sola fila;
             // favoritos y recientes en chips), para que la lista empiece pronto
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

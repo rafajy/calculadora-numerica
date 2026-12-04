@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
                     navigationBarStyle = if (oscuro) SystemBarStyle.dark(ESCRIM_OSCURO) else SystemBarStyle.light(ESCRIM_CLARO, ESCRIM_OSCURO),
                 )
             }
-            CalculadoraTheme(oscuro = oscuro, paleta = ajustes.paleta, lecturaFacil = ajustes.lecturaFacil, estilo = ajustes.estilo) {
+            CalculadoraTheme(oscuro = oscuro, paleta = ajustes.paleta, lecturaFacil = ajustes.lecturaFacil, estilo = ajustes.estilo, densidad = ajustes.densidadEfectiva) {
                 EscalaInterfaz(ajustes.escala, ajustes.lecturaFacil) {
                     CompositionLocalProvider(LocalGraficasEnCarrusel provides ajustes.graficasEnCarrusel, LocalAjustesApp provides ajustes) {
                         // las etiquetas de prueba se ven como identificadores: así las pruebas de caja negra (`:flujo`, UiAutomator) encuentran cada

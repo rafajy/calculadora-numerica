@@ -1,6 +1,8 @@
 package es.rafael.calcnumerica.nativa
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import es.rafael.calcnumerica.nativa.datos.Densidad
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -49,5 +51,35 @@ class PropuestasAUiTest {
         regla.onNodeWithTag("aj_estilo_actual").performScrollTo().performClick()
         regla.waitUntil(5_000) { sesion.ajustes.value.estilo == EstiloInterfaz.ACTUAL }
         assertEquals(Paleta.AZUL_PIZARRA, sesion.ajustes.value.paleta)
+    }
+
+    private fun abrirModulo(modulo: String, pantalla: String) {
+        regla.onNodeWithTag("boton_modulos").performClick()
+        regla.onNodeWithTag(modulo).performScrollTo().performClick()
+        regla.onNodeWithTag(pantalla).assertIsDisplayed()
+    }
+
+    /** El margen izquierdo del contenido de Raíces: dónde empieza su fila de ejemplos, que ocupa todo el ancho. */
+    private fun margenDeRaices(): androidx.compose.ui.unit.Dp {
+        abrirModulo("modulo_raices", "pantalla_raices")
+        val m = regla.onNodeWithTag("fila_ejemplos").getUnclippedBoundsInRoot().left
+        regla.onNodeWithTag("boton_volver").performClick()
+        return m
+    }
+
+    /** A-002: «Densidad de la interfaz»: Atlas, Compacta por omisión (margen 10 dp); Normal, 14 dp; y la elección se guarda. */
+    @Test
+    fun a002LaDensidadCambiaLosMargenesYSeGuarda() {
+        val actual = margenDeRaices()
+        assertEquals("Actual conserva su margen", 12f, actual.value, 0.6f)
+        kotlinx.coroutines.runBlocking { sesion.cambiarAjustes { it.copy(estilo = EstiloInterfaz.ATLAS) } }
+        regla.waitUntil(5_000) { sesion.ajustes.value.estilo == EstiloInterfaz.ATLAS }
+        regla.waitForIdle()
+        assertEquals(10f, margenDeRaices().value, 0.6f)
+        abrirAjustes()
+        regla.onNodeWithTag("aj_densidad_normal").performScrollTo().performClick()
+        regla.waitUntil(5_000) { sesion.ajustes.value.densidad == Densidad.NORMAL }
+        regla.onNodeWithTag("boton_volver").performClick()
+        assertEquals(14f, margenDeRaices().value, 0.6f)
     }
 }

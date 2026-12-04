@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.theme
 
+import es.rafael.calcnumerica.nativa.datos.Densidad
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -12,6 +13,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.rafael.calcnumerica.nativa.datos.EstiloInterfaz
 import es.rafael.calcnumerica.nativa.datos.Paleta
@@ -36,6 +38,7 @@ fun CalculadoraTheme(
     paleta: Paleta = Paleta.AZUL_PIZARRA,
     lecturaFacil: Boolean = false,
     estilo: EstiloInterfaz = EstiloInterfaz.ACTUAL,
+    densidad: Densidad = Densidad.NORMAL,
     content: @Composable () -> Unit,
 ) {
     val esquema = if (paleta == Paleta.SISTEMA && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -44,7 +47,7 @@ fun CalculadoraTheme(
     } else {
         esquemaDe(paleta, oscuro)
     }
-    CompositionLocalProvider(LocalColoresApp provides coloresAppDe(paleta, oscuro), LocalEstiloInterfaz provides estilo) {
+    CompositionLocalProvider(LocalColoresApp provides coloresAppDe(paleta, oscuro), LocalEstiloInterfaz provides estilo, LocalEspaciado provides espaciadoDe(estilo, densidad, lecturaFacil)) {
         // fase 30G: con «Lectura fácil», más espacio entre líneas
         MaterialTheme(colorScheme = esquema, typography = if (lecturaFacil) TipografiaLecturaFacil else Tipografia, shapes = formasDe(estilo), content = content)
     }
@@ -90,3 +93,35 @@ fun formasDe(estilo: EstiloInterfaz): Shapes = when (estilo) {
 @ReadOnlyComposable
 fun formaContenido(actual: androidx.compose.ui.unit.Dp): androidx.compose.ui.graphics.Shape =
     RoundedCornerShape(if (LocalEstiloInterfaz.current == EstiloInterfaz.ATLAS) RADIO_ATLAS else actual)
+
+/**
+ * A-002: el espaciado del contenido: [margen] a los lados de la pantalla, [hueco] entre bloques y [relleno] dentro de las tarjetas. `null` = el de
+ * siempre de cada pantalla (estilo Actual con densidad Normal: nada cambia).
+ */
+data class Espaciado(val margen: Dp? = null, val hueco: Dp? = null, val relleno: Dp? = null)
+
+/** A-002 (`tokens_A.yaml`, espaciado): Compacta 10/4/8 dp; Normal de Atlas 14/8/10 dp; con «Lectura fácil» nunca se compacta. */
+fun espaciadoDe(estilo: EstiloInterfaz, densidad: Densidad, lecturaFacil: Boolean): Espaciado = when {
+    densidad == Densidad.COMPACTA && !lecturaFacil -> Espaciado(10.dp, 4.dp, 8.dp)
+    estilo == EstiloInterfaz.ATLAS -> Espaciado(14.dp, 8.dp, 10.dp)
+    else -> Espaciado()
+}
+
+/** A-002: el espaciado en uso (lo pone [CalculadoraTheme]). */
+val LocalEspaciado = staticCompositionLocalOf { Espaciado() }
+
+/** A-002: el margen lateral del contenido; [original], el de esa pantalla en el estilo Actual con densidad Normal. */
+@Composable
+@ReadOnlyComposable
+fun margenContenido(original: Dp): Dp = LocalEspaciado.current.margen ?: original
+
+/** A-002: el hueco entre bloques de contenido; [original], el de siempre. */
+@Composable
+@ReadOnlyComposable
+fun huecoContenido(original: Dp): Dp = LocalEspaciado.current.hueco ?: original
+
+/** A-002: el relleno dentro de una tarjeta; [original], el de siempre. */
+@Composable
+@ReadOnlyComposable
+fun rellenoContenido(original: Dp): Dp = LocalEspaciado.current.relleno ?: original
+

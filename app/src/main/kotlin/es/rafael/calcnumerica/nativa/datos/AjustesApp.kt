@@ -14,6 +14,12 @@ enum class Tema { SISTEMA, CLARO, OSCURO }
 enum class Paleta { AZUL_PIZARRA, VERDE_PETROLEO, TINTA_AMBAR, GRANATE, VIOLETA, GRAFITO, AZUL_MINERAL, SISTEMA }
 
 /**
+ * A-002 (agente A): la densidad de la interfaz: márgenes y separaciones (nunca el tamaño de la letra ni de lo que se toca). Sin elegir, la del
+ * estilo: Compacta en Atlas, Normal en Actual.
+ */
+enum class Densidad { NORMAL, COMPACTA }
+
+/**
  * Propuesta A-001 (agente A): el estilo de la interfaz. «Actual» es el de siempre; «Atlas», más sobrio y denso (esquinas de 6 dp, densidad
  * compacta por omisión, interpretación plegada…), con la paleta «Azul mineral» como pareja natural. Se añade: no sustituye nada.
  */
@@ -103,7 +109,12 @@ data class AjustesApp(
     val bienvenidaVista: Boolean = false,
     /** A-001: el estilo de la interfaz; «Actual» por omisión. */
     val estilo: EstiloInterfaz = EstiloInterfaz.ACTUAL,
+    /** A-002: la densidad elegida, o `null` si no se ha elegido (entonces, la del estilo: [densidadEfectiva]). */
+    val densidad: Densidad? = null,
 ) {
+    /** A-002: la densidad que se aplica: la elegida o, si no, la del estilo (Atlas, Compacta; Actual, Normal). */
+    val densidadEfectiva: Densidad get() = densidad ?: if (estilo == EstiloInterfaz.ATLAS) Densidad.COMPACTA else Densidad.NORMAL
+
     /** Los módulos desactivados. */
     val ocultos: Set<Modulo> get() = Modulo.entries.filter { it.name in modulosOcultos }.toSet()
 
@@ -141,6 +152,7 @@ data class AjustesApp(
         BARRA to if (barraCompacta) "compacta" else "completa",
         LECTURA_FACIL to if (lecturaFacil) "si" else "no",
         ESTILO to estilo.name,
+        DENSIDAD to densidad?.name.orEmpty(),
     )
 
     companion object {
@@ -173,10 +185,11 @@ data class AjustesApp(
         const val BARRA = "barra"
         const val LECTURA_FACIL = "lectura_facil"
         const val ESTILO = "estilo"
+        const val DENSIDAD = "densidad"
 
         /** Las claves de los ajustes de la app (las demás de la tabla, como el proyecto activo, no son de aquí). */
         val CLAVES = listOf(TEMA, ESCALA, TIEMPO, EVALUACIONES_CLAVE, PERFIL, FAVORITAS, CIFRAS, NOTACION, SEPARADOR, TECLADO_ALTERNATIVO, TAMANO_ALTERNATIVAS, TECLADO_MODULOS, MODULOS_OCULTOS, CATALOGO, EXPONENTE, PALETA, EJEMPLO, GRAFICAS, ORDEN_CATALOGO, MODO_CALCULADORA,
-            CIFRAS_RESULTADO, MINIGRAFICA, VISTA_PREVIA, FORMULA_BONITA, VIBRACION, BIENVENIDA, BARRA, LECTURA_FACIL, ESTILO)
+            CIFRAS_RESULTADO, MINIGRAFICA, VISTA_PREVIA, FORMULA_BONITA, VIBRACION, BIENVENIDA, BARRA, LECTURA_FACIL, ESTILO, DENSIDAD)
 
         val ESCALAS: List<Float> = listOf(0.85f, 1f, 1.15f, 1.3f)
         val TIEMPOS: List<Int> = listOf(10, 30, 60, 120, 300)
@@ -220,6 +233,7 @@ data class AjustesApp(
                 barraCompacta = when (claves[BARRA]) { "compacta" -> true; "completa" -> false; else -> d.barraCompacta },
                 lecturaFacil = siNo(claves[LECTURA_FACIL]) ?: d.lecturaFacil,
                 estilo = EstiloInterfaz.entries.firstOrNull { it.name == claves[ESTILO] } ?: d.estilo,
+                densidad = Densidad.entries.firstOrNull { it.name == claves[DENSIDAD] },
             )
         }
     }

@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.ui.theme.rellenoContenido
+import es.rafael.calcnumerica.nativa.ui.theme.huecoContenido
 import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
 import es.rafael.calcnumerica.nativa.ui.cuantosNumeros
 import es.rafael.calcnumerica.nativa.ui.comoTextoCompacto
@@ -201,7 +203,7 @@ fun ResultadoModulo(
             completo = compacto?.let { v.comoTexto() }, cuantos = v.cuantosNumeros(),
         )
     } + losetas
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(huecoContenido(10.dp))) {
         // el índice: solo si hay algo más abajo que la tarjeta
         if (!facil && (graficas.isNotEmpty() || (hayDetalles && detallesConAlgo))) {
             Row(Modifier.fillMaxWidth().testTag("indice_resultado$sufijo"), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -220,7 +222,7 @@ fun ResultadoModulo(
             modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = aparicion.value }.bringIntoViewRequester(traer).testTag("tarjeta_resultado$sufijo"),
             colors = CardDefaults.cardColors(containerColor = if (exito == null) colores.errorContainer else colores.surfaceContainerLow),
         ) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(rellenoContenido(12.dp)), verticalArrangement = Arrangement.spacedBy(huecoContenido(10.dp))) {
                 when (resultado) {
                     is Resultado.Exito -> {
                         salidas.getOrNull(principal)?.let { s ->
@@ -354,7 +356,7 @@ private fun CifraPrincipal(nombre: String?, texto: String, v: Valor, sufijo: Str
 fun Losetas(losetas: List<Loseta>, sufijo: String = "") {
     BoxWithConstraints(Modifier.fillMaxWidth().testTag("losetas$sufijo")) {
         val columnas = if (maxWidth >= 480.dp) 3 else 2
-        val hueco = 8.dp
+        val hueco = huecoContenido(8.dp)
         val ancho = (maxWidth - hueco * (columnas - 1)) / columnas
         FlowRow(horizontalArrangement = Arrangement.spacedBy(hueco), verticalArrangement = Arrangement.spacedBy(hueco)) {
             for (l in losetas) {

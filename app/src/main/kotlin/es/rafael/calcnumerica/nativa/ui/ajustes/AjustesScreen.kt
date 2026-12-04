@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.ajustes
 
+import es.rafael.calcnumerica.nativa.ui.theme.huecoContenido
+import es.rafael.calcnumerica.nativa.ui.theme.margenContenido
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.remember
 import androidx.compose.material.icons.outlined.Info
@@ -84,7 +86,7 @@ fun AjustesScreen(onVolver: () -> Unit, onComprobarMovil: (() -> Unit)? = null, 
         estado = estado,
         acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato, viewModel::tecladoAlternativo, viewModel::tamanoAlternativas, viewModel::tecladoAppEnModulos, viewModel::moduloActivo, viewModel::catalogoCompacto, viewModel::paleta, viewModel::ejemploCalcula, viewModel::graficasEnCarrusel, viewModel::catalogoPorCampo,
             onCifrasResultado = viewModel::cifrasResultado, onMinigrafica = viewModel::minigrafica, onVistaPrevia = viewModel::vistaPrevia, onFormulaBonita = viewModel::formulaBonita,
-            onVibracion = viewModel::vibracion, onVerBienvenida = viewModel::verBienvenida, onBarraCompacta = viewModel::barraCompacta, onLecturaFacil = viewModel::lecturaFacil, onEstilo = viewModel::estilo),
+            onVibracion = viewModel::vibracion, onVerBienvenida = viewModel::verBienvenida, onBarraCompacta = viewModel::barraCompacta, onLecturaFacil = viewModel::lecturaFacil, onEstilo = viewModel::estilo, onDensidad = viewModel::densidad),
         onVolver = onVolver,
         onComprobarMovil = onComprobarMovil,
     )
@@ -125,6 +127,8 @@ class AccionesAjustes(
     val onLecturaFacil: (Boolean) -> Unit = {},
     /** A-001: el estilo de la interfaz. */
     val onEstilo: (es.rafael.calcnumerica.nativa.datos.EstiloInterfaz) -> Unit = {},
+    /** A-002: la densidad de la interfaz. */
+    val onDensidad: (es.rafael.calcnumerica.nativa.datos.Densidad) -> Unit = {},
 )
 
 /** Ajustes (SPEC §2): nivel de uso del proyecto, tema, escala de la interfaz, formato de los números y límites de cada cálculo. */
@@ -140,8 +144,8 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
         },
     ) { relleno ->
         Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = margenContenido(16.dp), vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp)),
         ) {
             // fase 30G (usabilidad, U12): por secciones con icono, con un índice arriba que lleva a cada una
             val secciones = SeccionAjustes.entries
@@ -209,6 +213,18 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
                     }
                 }
                 Nota(stringResource(R.string.aj_estilo_nota), "aj_estilo_nota")
+                // A-002: la densidad (sin elegir, la del estilo)
+                Text(stringResource(R.string.aj_densidad_titulo), style = MaterialTheme.typography.labelLarge)
+                val densidades = es.rafael.calcnumerica.nativa.datos.Densidad.entries
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_densidad")) {
+                    for ((i, d) in densidades.withIndex()) {
+                        SegmentedButton(
+                            selected = a.densidadEfectiva == d, onClick = { acciones.onDensidad(d) }, shape = SegmentedButtonDefaults.itemShape(i, densidades.size), icon = {},
+                            modifier = Modifier.testTag("aj_densidad_${d.name.lowercase()}"),
+                        ) { Text(stringResource(if (d == es.rafael.calcnumerica.nativa.datos.Densidad.COMPACTA) R.string.aj_densidad_compacta else R.string.aj_densidad_normal), maxLines = 1) }
+                    }
+                }
+                Nota(stringResource(R.string.aj_densidad_nota), "aj_densidad_nota")
                 // fase 29A: la paleta de colores
                 Text(stringResource(R.string.aj_paleta), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("aj_paleta")) {

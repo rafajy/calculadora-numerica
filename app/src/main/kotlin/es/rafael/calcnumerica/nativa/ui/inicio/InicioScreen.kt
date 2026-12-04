@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.inicio
 
+import es.rafael.calcnumerica.nativa.ui.theme.huecoContenido
+import es.rafael.calcnumerica.nativa.ui.theme.margenContenido
 import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,8 +83,8 @@ fun InicioScreen(
     val prueba = remember(dia) { Inicio.pruebaDelDia(dia) }
     Scaffold(modifier = Modifier.testTag("pantalla_inicio"), topBar = { CabeceraModulo(stringResource(R.string.ini_titulo), onVolver = null, usaAngulos = false) }) { relleno ->
         Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = margenContenido(16.dp), vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(huecoContenido(16.dp)),
         ) {
             Text(stringResource(R.string.ini_pregunta), style = MaterialTheme.typography.headlineSmall)
             Buscador(onBuscar)

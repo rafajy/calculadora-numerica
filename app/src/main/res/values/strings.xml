@@ -5354,6 +5354,10 @@
     <string name="aj_estilo_actual">Actual</string>
     <string name="aj_estilo_atlas">Atlas</string>
     <string name="aj_estilo_nota">Atlas: esquinas rectas, más compacto y la paleta Azul mineral (si no habías elegido otra). Nada cambia de sitio ni se quita.</string>
+    <string name="aj_densidad_titulo">Densidad de la interfaz</string>
+    <string name="aj_densidad_normal">Normal</string>
+    <string name="aj_densidad_compacta">Compacta</string>
+    <string name="aj_densidad_nota">Cambia los márgenes y las separaciones sin reducir el tamaño de letra ni de los controles. Lectura fácil tiene prioridad.</string>
     <string name="aj_paleta_sistema">Del sistema</string>
     <string name="aj_paleta_sistema_no">Los colores del sistema necesitan Android 12 o posterior: en este móvil se usa el azul pizarra.</string>
     <string name="aj_ejemplos">Al tocar un ejemplo</string>

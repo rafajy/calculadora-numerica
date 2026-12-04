@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.ui.theme.huecoContenido
+import es.rafael.calcnumerica.nativa.ui.theme.margenContenido
 import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
@@ -232,17 +234,17 @@ fun PantallaModulo(
             // una sola estructura para uno y dos paneles: los datos están siempre en el mismo sitio del árbol, así que al cambiar de disposición
             // (girar, abrir el teclado de la app en horizontal) el campo con el foco no se pierde
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(if (dosPaneles) 12.dp else 0.dp)) {
-                Column(Modifier.weight(if (dosPaneles) 0.45f else 1f).fillMaxHeight().verticalScroll(desplazamiento).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(if (dosPaneles) 0.45f else 1f).fillMaxHeight().verticalScroll(desplazamiento).padding(margenContenido(12.dp)), verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) {
                     // editar un campo abre el formulario para siempre (hasta el próximo resultado): así, tras girar, no se pliega lo que se está cambiando
                     // fase 30E: al plegarse o abrirse el formulario, o al entrar los campos de otro método, el cambio de tamaño se anima (breve)
-                    Column(Modifier.fillMaxWidth().animateContentSize(tween(220)).onFocusChanged { if (it.hasFocus) plegado = false }, verticalArrangement = Arrangement.spacedBy(8.dp)) { datos() }
+                    Column(Modifier.fillMaxWidth().animateContentSize(tween(220)).onFocusChanged { if (it.hasFocus) plegado = false }, verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) { datos() }
                     if (!dosPaneles) resultado()
                     // con el formulario plegado, los ejemplos van al final: para probar otro después de leer el resultado
                     if (cerrado && ejemplos.isNotEmpty()) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo, ejemplos.firstOrNull { it.etiqueta == ultimoEjemplo })
                     if (cerrado && anteriores.isNotEmpty()) FilaHistorial(anteriores) { c -> plegado = false; activo?.volverA(c.datos) }
                 }
                 if (dosPaneles) {
-                    Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(desplazamientoResultado).padding(12.dp).testTag("panel_resultado"), verticalArrangement = Arrangement.spacedBy(8.dp)) { resultado() }
+                    Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(desplazamientoResultado).padding(margenContenido(12.dp)).testTag("panel_resultado"), verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) { resultado() }
                 }
             }
         }

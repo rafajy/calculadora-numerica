@@ -4,10 +4,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import es.rafael.calcnumerica.nativa.datos.AjustesApp
+import es.rafael.calcnumerica.nativa.datos.Densidad
 import es.rafael.calcnumerica.nativa.datos.EstiloInterfaz
 import es.rafael.calcnumerica.nativa.datos.Paleta
 import es.rafael.calcnumerica.nativa.datos.conEstilo
 import es.rafael.calcnumerica.nativa.ui.theme.Contraste
+import es.rafael.calcnumerica.nativa.ui.theme.espaciadoDe
 import es.rafael.calcnumerica.nativa.ui.theme.coloresAppDe
 import es.rafael.calcnumerica.nativa.ui.theme.esquemaDe
 import es.rafael.calcnumerica.nativa.ui.theme.formasDe
@@ -88,5 +90,32 @@ class PropuestasATest {
         assertEquals(RoundedCornerShape(6.dp), atlas.large)
         assertEquals(formasDe(EstiloInterfaz.ACTUAL).extraLarge, atlas.extraLarge)
         assertEquals(androidx.compose.material3.Shapes(), formasDe(EstiloInterfaz.ACTUAL))
+    }
+
+    /** A-002: la densidad sigue al estilo mientras no se elija (Atlas, Compacta; Actual, Normal) y, elegida, se guarda y se respeta. */
+    @Test
+    fun `A-002 densidad por omision segun el estilo y elegida`() {
+        assertEquals(null, AjustesApp().densidad)
+        assertEquals(Densidad.NORMAL, AjustesApp().densidadEfectiva)
+        assertEquals(Densidad.COMPACTA, AjustesApp(estilo = EstiloInterfaz.ATLAS).densidadEfectiva)
+        assertEquals(Densidad.NORMAL, AjustesApp(estilo = EstiloInterfaz.ATLAS, densidad = Densidad.NORMAL).densidadEfectiva)
+        assertEquals(Densidad.COMPACTA, AjustesApp(densidad = Densidad.COMPACTA).densidadEfectiva)
+        for (d in listOf(null, Densidad.NORMAL, Densidad.COMPACTA)) assertEquals(d, AjustesApp.desde(AjustesApp(densidad = d).aClaves()).densidad)
+        assertEquals(null, AjustesApp.desde(mapOf(AjustesApp.DENSIDAD to "apretada")).densidad)
+        assertTrue(AjustesApp.DENSIDAD in AjustesApp.CLAVES)
+    }
+
+    /** A-002: márgenes, huecos y rellenos (10/4/8 compacta, 14/8/10 normal de Atlas); Actual normal no cambia nada; Lectura fácil no se compacta. */
+    @Test
+    fun `A-002 espaciado de cada densidad`() {
+        val compacta = espaciadoDe(EstiloInterfaz.ATLAS, Densidad.COMPACTA, lecturaFacil = false)
+        assertEquals(listOf(10.dp, 4.dp, 8.dp), listOf(compacta.margen, compacta.hueco, compacta.relleno))
+        val normal = espaciadoDe(EstiloInterfaz.ATLAS, Densidad.NORMAL, lecturaFacil = false)
+        assertEquals(listOf(14.dp, 8.dp, 10.dp), listOf(normal.margen, normal.hueco, normal.relleno))
+        val actual = espaciadoDe(EstiloInterfaz.ACTUAL, Densidad.NORMAL, lecturaFacil = false)
+        assertEquals(listOf(null, null, null), listOf(actual.margen, actual.hueco, actual.relleno))
+        assertEquals(compacta, espaciadoDe(EstiloInterfaz.ACTUAL, Densidad.COMPACTA, lecturaFacil = false))
+        assertEquals(normal, espaciadoDe(EstiloInterfaz.ATLAS, Densidad.COMPACTA, lecturaFacil = true))
+        assertEquals(actual, espaciadoDe(EstiloInterfaz.ACTUAL, Densidad.COMPACTA, lecturaFacil = true))
     }
 }
