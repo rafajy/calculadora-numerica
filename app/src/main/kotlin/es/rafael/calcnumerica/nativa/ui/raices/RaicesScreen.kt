@@ -168,8 +168,8 @@ fun RaicesContenido(
             if (vistaPrevia != null) MiniGrafica(stringResource(R.string.rz_minigrafica), "rz_minigrafica", e.funcion, e.a, e.b, e.x0, e.metodo, e.buscar) { vistaPrevia(e) }
             TituloParte(ParteFormulario.METODO)
             SelectorMetodo(e.metodo) { onEntrada(e.copy(metodo = it)) }
-            AyudaMetodo(e.metodo, asistente, comoFunciona = false) { onEntrada(e.copy(metodo = it)) }
-            EnlaceComoFunciona(e.metodo) // fase 30A: la idea del método con su dibujo
+            // fase 30A: «Cómo funciona», la idea del método con su dibujo; A-008: en el mismo bloque que las otras ayudas
+            AyudaMetodo(e.metodo, asistente, comoFunciona = false, otra = { EnlaceComoFunciona(e.metodo) }) { onEntrada(e.copy(metodo = it)) }
             if (e.metodo == MetodoId.RAICES_AUTOMATICO) {
                 Text(stringResource(R.string.rz_ayuda_automatico), style = MaterialTheme.typography.bodySmall)
                 // fase 30D (U3): la alternativa se elige, no se adivina

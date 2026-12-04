@@ -81,7 +81,7 @@ private fun textoPaso(p: Paso): String = when (p.tipo) {
 @Composable
 fun EnlaceComoFunciona(metodo: MetodoId) {
     var abierto by remember { mutableStateOf(false) }
-    TextButton(onClick = { abierto = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("rz_como_funciona")) { Text(stringResource(R.string.rz_como_funciona), maxLines = 1) }
+    es.rafael.calcnumerica.nativa.ui.componentes.BotonAyudaMetodo(stringResource(R.string.rz_como_funciona), "rz_como_funciona") { abierto = true } // A-008
     if (!abierto) return
     val familia = FamiliaRaiz.de(metodo)
     AlertDialog(

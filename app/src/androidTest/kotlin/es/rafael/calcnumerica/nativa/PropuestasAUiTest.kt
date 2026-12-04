@@ -1,6 +1,9 @@
 package es.rafael.calcnumerica.nativa
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -8,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import es.rafael.calcnumerica.nativa.datos.Densidad
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -163,5 +167,34 @@ class PropuestasAUiTest {
             assertTrue("la acción de $i no va a la derecha", fila.right - accion.right < 16.dp)
             if (existe("bus_resultado_${i}_detalle")) assertTrue("el detalle de $i se corta", sinCortar("bus_resultado_${i}_detalle"))
         }
+    }
+
+    /** Dónde empieza (dp desde arriba) el campo «a» de Raíces recién abierto. */
+    private fun alturaDeA(): Float {
+        abrirModulo("modulo_raices", "pantalla_raices")
+        val a = regla.enFormulario("rz_a").getUnclippedBoundsInRoot().top.value + 0f
+        regla.onNodeWithTag("boton_volver").performClick()
+        return a
+    }
+
+    /**
+     * A-008: las ayudas del método («Ficha del método», «¿Qué método uso?» y «Cómo funciona») juntas, a la vista y de al menos 48 dp; y en Atlas
+     * (densidad compacta) el formulario de Raíces sube: en g01, «a» quedaba a 841 dp.
+     */
+    @Test
+    fun a008LasAyudasDelMetodoJuntasYElFormularioMasArriba() {
+        abrirModulo("modulo_raices", "pantalla_raices")
+        val bloque = regla.enFormulario("ayuda_metodo").getUnclippedBoundsInRoot()
+        for (e in listOf("enlace_ficha", "asistente_boton", "rz_como_funciona")) {
+            val b = regla.enFormulario(e).assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertTrue("$e mide menos de 48 dp", b.bottom - b.top >= 48.dp)
+            assertTrue("$e no va con las otras ayudas", b.top >= bloque.top - 0.5.dp && b.bottom <= bloque.bottom + 0.5.dp)
+        }
+        regla.onNodeWithTag("boton_volver").performClick()
+        val actual = alturaDeA()
+        kotlinx.coroutines.runBlocking { sesion.cambiarAjustes { it.copy(estilo = EstiloInterfaz.ATLAS) } }
+        regla.waitUntil(5_000) { sesion.ajustes.value.estilo == EstiloInterfaz.ATLAS }
+        val atlas = alturaDeA()
+        assertTrue("«a» no sube en Atlas: $actual → $atlas dp", atlas <= actual - 30f)
     }
 }
