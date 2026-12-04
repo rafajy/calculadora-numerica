@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.busqueda
 
+import androidx.compose.foundation.layout.Box
 import es.rafael.calcnumerica.nativa.ui.theme.margenContenido
 import es.rafael.calcnumerica.nativa.ui.componentes.BotonBorrarCampo
 import es.rafael.calcnumerica.nativa.dominio.EstadosVacios
@@ -161,22 +162,45 @@ private fun nombreTipo(t: TipoHallazgo): Int = when (t) {
     TipoHallazgo.AYUDA -> R.string.bus_tipo_ayuda
 }
 
+/**
+ * Un resultado de la búsqueda: su título, su detalle y la acción («Abrir» o «Insertar»), y toda la fila se toca. A-007 (propuestas de A): título a
+ * 14 sp, detalle a 12 sp entero (sin cortar), al menos 48 dp de alto y la acción alineada a la derecha; en un ancho estrecho (al 130 % en 320 dp),
+ * debajo del texto.
+ */
 @Composable
 private fun Resultado(h: Hallazgo, etiqueta: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp).testTag(etiqueta), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(h.titulo.conIndices(), style = MaterialTheme.typography.bodyLarge)
-            if (h.detalle.isNotBlank()) Text(h.detalle.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-        }
+    val accion: @Composable () -> Unit = {
         Text(
             stringResource(if (h.accion is AccionHallazgo.Insertar) R.string.bus_insertar else R.string.bus_abrir),
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 8.dp),
+            modifier = Modifier.testTag("${etiqueta}_accion"),
         )
     }
-    HorizontalDivider()
+    val textos: @Composable () -> Unit = {
+        Text(h.titulo.conIndices(), style = MaterialTheme.typography.titleSmall)
+        if (h.detalle.isNotBlank()) {
+            Text(h.detalle.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("${etiqueta}_detalle"))
+        }
+    }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick).testTag(etiqueta)) {
+        if (maxWidth < ANCHO_ACCION_DEBAJO) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                textos()
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { accion() }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) { textos() }
+                Box(Modifier.padding(start = 12.dp)) { accion() }
+            }
+        }
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
+
+/** A-007: por debajo de este ancho la acción de un resultado va debajo de su texto. */
+private val ANCHO_ACCION_DEBAJO = 260.dp
 
 @Composable
 private fun Nota(texto: String) =

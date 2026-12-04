@@ -149,4 +149,19 @@ class PropuestasAUiTest {
         regla.waitUntil(5_000) { existe("fav_modulo_raices") }
         assertEquals(false, sesion.ajustes.value.catalogoCompacto)
     }
+
+    /** A-007: los resultados de Buscar, filas de al menos 48 dp, el detalle entero (antes, 2 líneas como mucho) y la acción alineada a la derecha. */
+    @Test
+    fun a007LosResultadosDeBuscarAlineadosYEnteros() {
+        regla.onNodeWithTag("barra_buscar").performClick()
+        regla.onNodeWithTag("bus_campo").performTextInput("raiz")
+        regla.waitUntil(5_000) { existe("bus_resultado_0") }
+        for (i in 0 until 4) {
+            val fila = regla.onNodeWithTag("bus_resultado_$i").performScrollTo().getUnclippedBoundsInRoot()
+            assertTrue("el resultado $i mide menos de 48 dp", fila.bottom - fila.top >= 48.dp)
+            val accion = regla.onNodeWithTag("bus_resultado_${i}_accion", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            assertTrue("la acción de $i no va a la derecha", fila.right - accion.right < 16.dp)
+            if (existe("bus_resultado_${i}_detalle")) assertTrue("el detalle de $i se corta", sinCortar("bus_resultado_${i}_detalle"))
+        }
+    }
 }
