@@ -46,7 +46,11 @@ class Fase26bDisenoTest {
     @get:Rule
     val regla = createComposeRule()
 
-    private val ctx get() = ContextoLimitado(Limites.Predeterminados)
+    /**
+     * Los ejemplos se calculan con los límites de la app salvo el de tiempo, de 120 s: esta prueba mira el diseño, no la rapidez, y en el emulador
+     * cargado (dos a la vez) la cinética estocástica pasaba a veces de los 30 s (tras los lotes 5 y 6). La rapidez la miden sus pruebas propias.
+     */
+    private val ctx get() = ContextoLimitado(Limites.Predeterminados.copy(maxTiempoMs = 120_000L))
 
     /** Pinta el caso [k] de [casos] con [contenido] en los tres tamaños y comprueba que cada etiqueta cabe a lo ancho y empieza dentro del marco. */
     private fun probar(casos: List<List<String>>, contenido: @Composable (Int) -> Unit) {

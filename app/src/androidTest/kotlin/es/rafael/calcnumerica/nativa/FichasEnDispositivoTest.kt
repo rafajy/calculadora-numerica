@@ -28,7 +28,7 @@ class FichasEnDispositivoTest {
         for (f in fichas.values) {
             val ej = f.ejemplo ?: continue
             val r = try {
-                EjecutorEjemplos.ejecutar(f.metodo, ej, Contexto(), ContextoLimitado(Limites.Predeterminados))
+                EjecutorEjemplos.ejecutar(f.metodo, ej, Contexto(), ContextoLimitado(LIMITES))
             } catch (e: Exception) {
                 errores.add("${f.metodo}: ${e.message}"); continue
             }
@@ -42,5 +42,13 @@ class FichasEnDispositivoTest {
             }
         }
         assertTrue(errores.joinToString("\n"), errores.isEmpty())
+    }
+
+    companion object {
+        /**
+         * Los de la app salvo el tiempo, de 120 s por ejemplo: esta prueba mira que ART da los mismos números que la JVM, no la rapidez, y en el
+         * emulador cargado algún ejemplo pasaba a veces de los 30 s (tandas 30D, 30G y la de los lotes 5 y 6).
+         */
+        val LIMITES = Limites.Predeterminados.copy(maxTiempoMs = 120_000L)
     }
 }
