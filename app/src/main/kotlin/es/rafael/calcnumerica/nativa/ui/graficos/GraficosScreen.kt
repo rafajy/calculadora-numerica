@@ -17,10 +17,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import es.rafael.calcnumerica.nativa.ui.componentes.RejillaModos
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -336,16 +336,16 @@ private fun Controles(
     }
     Column(modifier.testTag("grafico_controles"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         es.rafael.calcnumerica.nativa.ui.componentes.TareaDeModulo(es.rafael.calcnumerica.nativa.dominio.Modulo.GRAFICOS)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            // nivel Simple: solo cartesianas (las demás son «Gráficos avanzados», Intermedio)
-            for (m in ModoGrafico.entries.filter { it == ModoGrafico.CARTESIANAS || conNivel(Nivel.INTERMEDIO) }) {
-                FilterChip(
-                    selected = e.modo == m,
-                    onClick = { onEntrada(e.copy(modo = m)) },
-                    label = { Text(stringResource(m.nombre), fontSize = 12.sp) },
-                    modifier = Modifier.testTag("grafico_modo_${m.name}"),
-                )
-            }
+        // nivel Simple: solo cartesianas (las demás son «Gráficos avanzados», Intermedio). Propuestas de A (A-027): los modos en una rejilla de 48 dp
+        val modos = ModoGrafico.entries.filter { it == ModoGrafico.CARTESIANAS || conNivel(Nivel.INTERMEDIO) }
+        RejillaModos(modos.size, "grafico_modos") { k, mod ->
+            val m = modos[k]
+            FilterChip(
+                selected = e.modo == m,
+                onClick = { onEntrada(e.copy(modo = m)) },
+                label = { Text(stringResource(m.nombre), fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+                modifier = mod.testTag("grafico_modo_${m.name}"),
+            )
         }
         when (e.modo) {
             ModoGrafico.CARTESIANAS, ModoGrafico.INECUACIONES, ModoGrafico.DATOS -> {
