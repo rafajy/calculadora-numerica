@@ -48,6 +48,9 @@ import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 /** Ancho de una celda del editor y de la rejilla de resultados. */
 private val ANCHO_CELDA = 64.dp
 
+/** A-018 (propuestas de A): cada celda editable, de 48 dp de alto (antes 40): se pulsa sin fallar. */
+private val ALTO_CELDA = 48.dp
+
 /** Una celda editable: texto numérico o expresión; el borde se pone rojo si es la que no se pudo interpretar. */
 @Composable
 private fun CeldaMatriz(texto: String, ancho: androidx.compose.ui.unit.Dp, error: Boolean, tag: String, onCambio: (String) -> Unit) {
@@ -62,7 +65,7 @@ private fun CeldaMatriz(texto: String, ancho: androidx.compose.ui.unit.Dp, error
         textStyle = EstiloNumerico.copy(fontSize = 14.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Text),
-        modifier = Modifier.width(ancho).height(40.dp).border(BorderStroke(if (error) 2.dp else 1.dp, color), RoundedCornerShape(4.dp)).testTag(tag).then(registro),
+        modifier = Modifier.width(ancho).height(ALTO_CELDA).border(BorderStroke(if (error) 2.dp else 1.dp, color), RoundedCornerShape(4.dp)).testTag(tag).then(registro),
         decorationBox = { campo -> Box(Modifier.padding(horizontal = 4.dp), contentAlignment = Alignment.Center) { campo() } },
     )
     }
@@ -137,12 +140,12 @@ fun EditorMatriz(
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(onClick = onGenerar, modifier = Modifier.testTag("${prefijo}_generar"), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) {
+            OutlinedButton(onClick = onGenerar, modifier = Modifier.heightIn(min = 48.dp).testTag("${prefijo}_generar"), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) {
                 Text(stringResource(R.string.mt_generar), fontSize = 12.sp, maxLines = 1)
             }
             var abierto by remember { mutableStateOf(false) }
             Box {
-                OutlinedButton(onClick = { abierto = true }, modifier = Modifier.testTag("${prefijo}_cargar"), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) {
+                OutlinedButton(onClick = { abierto = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("${prefijo}_cargar"), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) {
                     Text(stringResource(R.string.mt_cargar), fontSize = 12.sp, maxLines = 1)
                 }
                 DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
@@ -154,16 +157,16 @@ fun EditorMatriz(
                     }
                 }
             }
-            OutlinedButton(onClick = onGuardar, modifier = Modifier.testTag("${prefijo}_guardar"), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) {
+            OutlinedButton(onClick = onGuardar, modifier = Modifier.heightIn(min = 48.dp).testTag("${prefijo}_guardar"), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) {
                 Text(stringResource(R.string.mt_guardar_matriz), fontSize = 12.sp, maxLines = 1)
             }
             if (onImportar != null) {
-                OutlinedButton(onClick = onImportar, modifier = Modifier.testTag("${prefijo}_importar"), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) {
+                OutlinedButton(onClick = onImportar, modifier = Modifier.heightIn(min = 48.dp).testTag("${prefijo}_importar"), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) {
                     Text(stringResource(R.string.mt_importar), fontSize = 12.sp, maxLines = 1)
                 }
             }
             if (onExportar != null) {
-                OutlinedButton(onClick = onExportar, modifier = Modifier.testTag("${prefijo}_exportar"), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) {
+                OutlinedButton(onClick = onExportar, modifier = Modifier.heightIn(min = 48.dp).testTag("${prefijo}_exportar"), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) {
                     Text(stringResource(R.string.mt_exportar), fontSize = 12.sp, maxLines = 1)
                 }
             }
@@ -178,7 +181,8 @@ fun MatrizSoloLectura(m: es.rafael.calcnumerica.core.common.Valor.Matriz, prefij
         for (i in 0 until m.filas) {
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 for (j in 0 until m.columnas) {
-                    Box(Modifier.width(ANCHO_CELDA + 12.dp).height(32.dp).border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
+                    // A-014: las cifras alineadas a la derecha en su columna (se comparan órdenes de magnitud)
+                    Box(Modifier.width(ANCHO_CELDA + 12.dp).height(32.dp).border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp), contentAlignment = Alignment.CenterEnd) {
                         Text(m[i, j].conCifras(6), style = EstiloNumerico.copy(fontSize = 12.sp), maxLines = 1, modifier = Modifier.testTag("${prefijo}_${i}_$j"))
                     }
                 }
