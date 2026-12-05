@@ -69,7 +69,8 @@ class ArmazonTodosTest {
             assertTrue("$m: la cifra principal ($v) no va antes que el veredicto ($e)", bv.top < be.top)
         }
         regla.onNodeWithTag("boton_volver").performClick()
-        if (m !in SIN_EJEMPLOS_AUN) assertTrue("$m: tiene $ejemplos ejemplos (como mínimo, ${MINIMO_EJEMPLOS})", ejemplos >= MINIMO_EJEMPLOS)
+        val minimo = if (m in CON_CINCO_EJEMPLOS) 5 else MINIMO_EJEMPLOS
+        assertTrue("$m: tiene $ejemplos ejemplos (como mínimo, $minimo)", ejemplos >= minimo)
     }
 
     private fun recorrer(modulos: List<Modulo>) {
@@ -143,10 +144,10 @@ class ArmazonTodosTest {
         )
 
         /**
-         * Los que aún no tienen línea de ejemplos (hallado al crear esta prueba, 2026-12-05): Coma flotante, Matrices, Sistemas y Álgebra +
-         * (la misma pantalla) y Álgebra dispersa. Pendiente de decidir con el dueño; ningún módulo nuevo puede entrar aquí.
+         * Los que no tenían línea de ejemplos al crear esta prueba (2026-12-05): el dueño pidió al menos cinco en cada uno (Coma flotante, Matrices,
+         * Sistemas y Álgebra +, que comparten pantalla, y Álgebra dispersa).
          */
-        val SIN_EJEMPLOS_AUN = setOf(Modulo.COMA_FLOTANTE, Modulo.MATRICES, Modulo.SISTEMAS, Modulo.ALGEBRA_MAS, Modulo.ALGEBRA_DISPERSA)
+        val CON_CINCO_EJEMPLOS = setOf(Modulo.COMA_FLOTANTE, Modulo.MATRICES, Modulo.SISTEMAS, Modulo.ALGEBRA_MAS, Modulo.ALGEBRA_DISPERSA)
 
         /** Lo que no es un cálculo con formulario: la calculadora, Mis datos, proyectos, cuaderno, catálogos, prácticas, docente y diagnóstico. */
         val SIN_ARMAZON = setOf(
