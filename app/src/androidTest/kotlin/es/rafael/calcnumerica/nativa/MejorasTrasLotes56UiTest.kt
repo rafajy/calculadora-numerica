@@ -14,6 +14,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.nativa.dominio.Recorrido
+import es.rafael.calcnumerica.nativa.ui.conversor.EjemploConversor
 import es.rafael.calcnumerica.nativa.ui.graficos.EjemploGrafico
 import es.rafael.calcnumerica.nativa.ui.graficos.ModoGrafico
 import kotlinx.coroutines.runBlocking
@@ -116,5 +117,20 @@ class MejorasTrasLotes56UiTest {
         val cartesianas = EjemploGrafico.entries.filter { it.modo == ModoGrafico.CARTESIANAS }
         assertTrue(cartesianas.size >= 3)
         for (ej in EjemploGrafico.entries) assertEquals("$ej", ej.modo == ModoGrafico.CARTESIANAS, existe(ej.etiqueta))
+    }
+
+    /** El Conversor con el armazón común: sus ejemplos en la línea de ejemplos, «Convertir» grande y el formulario plegado con el resultado. */
+    @Test
+    fun elConversorTieneElEstiloComunYSusEjemplos() {
+        regla.onNodeWithTag("boton_modulos").performClick()
+        regla.onNodeWithTag("modulo_conversor").performScrollTo().performClick()
+        regla.onNodeWithTag("pantalla_conversor").assertIsDisplayed()
+        regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
+        for (ej in EjemploConversor.entries) assertTrue("falta el ejemplo $ej", existe(ej.etiqueta))
+        regla.onNodeWithTag(EjemploConversor.HERVIR.etiqueta).performScrollTo().performClick()
+        regla.enFormulario("cv_convertir").performScrollTo().performClick()
+        regla.waitUntil(10_000) { existe("formulario_resumen") }
+        regla.onNodeWithTag("formulario_resumen").assertTextContains("100 °C → °F", substring = true)
+        regla.onNodeWithTag("cv_resultado").assertTextContains("= 212 °F", substring = true)
     }
 }

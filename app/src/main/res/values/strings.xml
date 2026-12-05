@@ -1915,6 +1915,19 @@
     <string name="cv_a">A</string>
     <string name="cv_intercambiar">⇄</string>
     <string name="cv_convertir">Convertir</string>
+    <string name="cv_resumen">%1$s %2$s → %3$s</string>
+    <string name="cv_ej_hervir">100 °C en °F</string>
+    <string name="cv_ej_hervir_que">El agua hierve a 100 °C: ¿cuántos grados Fahrenheit son?</string>
+    <string name="cv_ej_autopista">120 km/h en m/s</string>
+    <string name="cv_ej_autopista_que">La velocidad máxima en autopista, en metros por segundo</string>
+    <string name="cv_ej_atmosfera">1 atm en kPa</string>
+    <string name="cv_ej_atmosfera_que">La presión del aire al nivel del mar</string>
+    <string name="cv_ej_dieta">2000 kcal en kJ</string>
+    <string name="cv_ej_dieta_que">Lo que come una persona en un día, en kilojulios</string>
+    <string name="cv_ej_disco">1 TB en GiB</string>
+    <string name="cv_ej_disco_que">Por qué un disco de 1 TB muestra menos de 1000 «gigas»</string>
+    <string name="cv_ej_milla">1 milla en km</string>
+    <string name="cv_ej_milla_que">Una milla terrestre en kilómetros</string>
     <string name="cv_igualdad">%1$s %2$s = %3$s %4$s</string>
     <string name="cv_unidad_item">%1$s — %2$s</string>
     <string name="cv_todas">En todas las unidades</string>
