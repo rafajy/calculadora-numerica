@@ -90,7 +90,9 @@ class GraficosDisenoTest {
                 val donde = "${w}x$h, $modo"
                 val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
                 val dentro = DpRect(marco.left, marco.top, marco.left + w.dp, marco.top + h.dp)
-                // el lienzo, la lectura y los botones de zoom están siempre a la vista y dentro del ancho
+                // el lienzo, la lectura y los botones de zoom se ven juntos (tras el cambio al armazón común, el lienzo es el resultado: se va a él) y
+                // dentro del ancho
+                regla.onNodeWithTag("grafico_lienzo").performScrollTo()
                 for (tag in listOf("grafico_lienzo", "grafico_lectura", "grafico_zoom_mas", "grafico_zoom_menos", "grafico_ajustar", "grafico_igualar")) {
                     val nodo = regla.enFormulario(tag)
                     nodo.assertIsDisplayed()
@@ -104,7 +106,7 @@ class GraficosDisenoTest {
                 for (i in botones.indices) for (j in i + 1 until botones.size) assertTrue("botones $i y $j se pisan en $donde", !cruza(botones[i], botones[j]))
                 assertTrue("el lienzo y la lectura se pisan en $donde", !cruza(lienzo, regla.onNodeWithTag("grafico_lectura").getUnclippedBoundsInRoot()))
                 // los controles (dentro de su zona desplazable): campos, botones y los 3 deslizadores
-                val etiquetas = mutableListOf("grafico_graficar", "grafico_ejemplo", "grafico_modo_${modo.name}")
+                val etiquetas = mutableListOf("grafico_graficar", "seccion_ejemplos", "grafico_modo_${modo.name}")
                 when (modo) {
                     ModoGrafico.CARTESIANAS -> etiquetas += (0 until 6).map { "grafico_curva_$it" }
                     ModoGrafico.PARAMETRICAS -> etiquetas += listOf("grafico_xt", "grafico_yt", "grafico_tmin", "grafico_tmax")
@@ -156,8 +158,8 @@ class GraficosDisenoTest {
                 val b = regla.onNodeWithTag("grafico_rango_max_c").getUnclippedBoundsInRoot()
                 assertTrue("los campos de rango se pisan en $donde", !cruza(a, b))
                 val g = regla.onNodeWithTag("grafico_graficar").getUnclippedBoundsInRoot()
-                val e = regla.onNodeWithTag("grafico_ejemplo").getUnclippedBoundsInRoot()
-                assertTrue("Graficar y Ejemplo se pisan en $donde", !cruza(g, e))
+                val e = regla.onNodeWithTag("seccion_ejemplos").getUnclippedBoundsInRoot()
+                assertTrue("Graficar y los ejemplos se pisan en $donde", !cruza(g, e))
             }
         }
     }

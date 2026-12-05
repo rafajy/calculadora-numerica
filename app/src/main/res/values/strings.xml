@@ -1038,7 +1038,26 @@
     <string name="gr_tapados_convertir">Convertir en deslizadores</string>
     <string name="gr_campo_deslizar">Con deslizador aunque ya sean variables (a, b…)</string>
     <string name="gr_graficar">Graficar</string>
-    <string name="gr_ejemplo">Ejemplo</string>
+    <string name="gr_ej_ondas">sin(x) y a·cos(b·x)</string>
+    <string name="gr_ej_ondas_que">Dos curvas y dos deslizadores: mueve a y b y mira cómo cambia la segunda</string>
+    <string name="gr_ej_cubica">x³ − 3x</string>
+    <string name="gr_ej_cubica_que">Tres raíces y dos extremos: búscalos con el explorador</string>
+    <string name="gr_ej_amortiguada">Oscilación amortiguada</string>
+    <string name="gr_ej_amortiguada_que">e^(−x/4)·sin(3x): una onda que se apaga poco a poco</string>
+    <string name="gr_ej_lissajous">Curva de Lissajous</string>
+    <string name="gr_ej_lissajous_que">Paramétricas: x = cos(3t), y = sin(2t)</string>
+    <string name="gr_ej_rosa">Rosa de ocho pétalos</string>
+    <string name="gr_ej_rosa_que">Polares: r = cos(4t)</string>
+    <string name="gr_ej_circulo">Circunferencia</string>
+    <string name="gr_ej_circulo_que">Implícitas: x² + y² = 4, de radio 2</string>
+    <string name="gr_ej_relieve">Curvas de nivel</string>
+    <string name="gr_ej_relieve_que">Contorno de sin(x)·cos(y) con 8 niveles</string>
+    <string name="gr_ej_region">Región con deslizador</string>
+    <string name="gr_ej_region_que">Inecuaciones: el disco de radio a por encima de y = x; pulsa ▶ en a</string>
+    <string name="gr_ej_cajas">Diagramas de caja</string>
+    <string name="gr_ej_cajas_que">Datos: dos series, una con un valor atípico</string>
+    <string name="gr_ej_dispersion">Dispersión con recta</string>
+    <string name="gr_ej_dispersion_que">Datos: puntos (x, y) y su recta de mínimos cuadrados</string>
     <string name="gr_anadir_curva">Añadir curva</string>
     <string name="gr_quitar_curva">✕</string>
     <string name="gr_ajustar">Ajustar</string>

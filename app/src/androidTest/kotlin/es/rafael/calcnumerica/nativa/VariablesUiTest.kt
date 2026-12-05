@@ -196,9 +196,10 @@ class VariablesUiTest {
         regla.waitUntil(10_000) { existe("funcion_texto_onda") }
         regla.onNodeWithTag("funcion_grafica_onda").performClick()
         regla.onNodeWithTag("pantalla_graficos").assertIsDisplayed()
-        regla.onNodeWithTag("grafico_curva_0").assertTextContains("onda(x, a)", substring = true)
+        // entra con la gráfica a la vista y el formulario plegado en su resumen (armazón común de Gráficos 2D)
         regla.waitUntil(30_000) { existe("grafico_deslizador_a") }
         regla.onNodeWithTag("grafico_lienzo").assertIsDisplayed()
+        regla.onNodeWithTag("formulario_resumen").assertTextContains("onda(x, a)", substring = true)
         regla.onNodeWithTag("boton_volver").performClick()
         regla.onNodeWithTag("pantalla_variables").assertIsDisplayed()
     }

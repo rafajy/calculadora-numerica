@@ -141,6 +141,11 @@ data class EstadoGraficos(
     val exploracion: Exploracion? = null,
     val explorando: Boolean = false,
     val errorExplorador: ErrorGraficos? = null,
+    /**
+     * Un objeto nuevo en cada «Graficar» que dibuja (y `null` sin gráfico): la clave del resultado del armazón común, que pliega el formulario
+     * al llegar uno nuevo. No cambia al mover un deslizador, acercar o explorar.
+     */
+    val dibujo: Any? = null,
 ) {
     /** Los marcadores verificados del explorador (vacío si no hay o fue un fallo). */
     val marcadores: List<Marcador> get() = (exploracion?.resultado as? Resultado.Exito)?.valor?.marcadores ?: emptyList()
@@ -543,18 +548,13 @@ class GraficosViewModel(
 
     private val proporcion: Double get() = anchoPx.toDouble() / altoPx
 
-    fun ejemplo() {
-        val e = _estado.value.entrada
-        val nueva = when (e.modo) {
-            ModoGrafico.CARTESIANAS -> e.copy(curvas = listOf("sin(x)", "a*cos(b*x)"), deslizar = "a, b")
-            ModoGrafico.PARAMETRICAS -> e.copy(xt = "cos(3*t)", yt = "sin(2*t)", tMin = "0", tMax = "2*pi")
-            ModoGrafico.POLARES -> e.copy(curvas = listOf("cos(4*t)"), tMin = "0", tMax = "2*pi")
-            ModoGrafico.IMPLICITAS -> e.copy(curvas = listOf("x^2+y^2=4"))
-            ModoGrafico.CONTORNO -> e.copy(curvas = listOf("sin(x)*cos(y)"), niveles = "8")
-            ModoGrafico.INECUACIONES -> e.copy(curvas = listOf("x^2 + y^2 <= a^2", "y >= x"), deslizar = "a")
-            ModoGrafico.DATOS -> e.copy(curvas = listOf("1, 2, 3, 4, 5, 6, 7, 8, 9, 40", "2, 4, 4, 5, 5, 6, 7, 9"), dispersion = false)
-        }
-        _estado.update { it.copy(entrada = nueva) }
+    /**
+     * Pone el ejemplo [ej] en el formulario (su modo y sus datos) y, con el ajuste «Rellena y calcula», lo dibuja; si no, espera a «Graficar»
+     * (como los demás módulos).
+     */
+    fun ejemplo(ej: EjemploGrafico) {
+        _estado.update { it.copy(entrada = ej.aplicar(it.entrada)) }
+        if (sesion.ajustes.value.ejemploCalcula) graficar()
     }
 
     /** Interpreta el formulario, ajusta la vista a lo dibujado y muestrea. */
@@ -564,14 +564,14 @@ class GraficosViewModel(
         if (p == null) {
             trabajo?.cancel()
             plan = null
-            _estado.update { it.copy(error = fallo!!.error, hayGrafico = false, trabajando = false, primitivas = emptyList(), polilineas = emptyList(), deslizadores = emptyList(), lectura = null, aviso = null, tapados = emptyList()) }
+            _estado.update { it.copy(error = fallo!!.error, hayGrafico = false, dibujo = null, trabajando = false, primitivas = emptyList(), polilineas = emptyList(), deslizadores = emptyList(), lectura = null, aviso = null, tapados = emptyList()) }
             return
         }
         plan = p
         val anteriores = _estado.value.deslizadores.associateBy { it.nombre }
         val deslizadores = p.parametros.map { anteriores[it] ?: Deslizador(it, 1.0) }
         trabajoExplorar?.cancel()
-        _estado.update { it.copy(error = null, deslizadores = deslizadores, lectura = null, hayGrafico = true, exploracion = null, explorando = false, errorExplorador = null, tapados = p.tapados) }
+        _estado.update { it.copy(error = null, deslizadores = deslizadores, lectura = null, hayGrafico = true, dibujo = Any(), exploracion = null, explorando = false, errorExplorador = null, tapados = p.tapados) }
         remuestrear(ajustar = true)
     }
 

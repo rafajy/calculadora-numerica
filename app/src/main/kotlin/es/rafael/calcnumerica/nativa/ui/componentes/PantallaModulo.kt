@@ -123,6 +123,11 @@ fun PantallaModulo(
      * vacío si su primer campo de texto lo está ([RegistroFormulario.primeroVacio]).
      */
     vacio: Boolean? = null,
+    /**
+     * Entrar con el formulario ya plegado si hay resultado ([claveResultado] no nulo): Gráficos 2D, al abrirse con una gráfica pedida desde otro
+     * módulo (lo que se quiere ver es la gráfica). Solo cuenta la primera vez; después manda lo que haga quien usa la pantalla.
+     */
+    plegadoAlEntrar: Boolean = false,
     formulario: @Composable ColumnScope.() -> Unit,
     resultado: @Composable ColumnScope.() -> Unit,
 ) {
@@ -130,7 +135,7 @@ fun PantallaModulo(
     val textoTarea = tarea ?: modulo?.let { stringResource(it.tarea) }
     val metodos = if (tarea == null) modulo?.let { stringResource(it.descripcion) } else null
     var verAyuda by rememberSaveable { mutableStateOf(false) }
-    var plegado by rememberSaveable { mutableStateOf(false) }
+    var plegado by rememberSaveable { mutableStateOf(plegadoAlEntrar) }
     var ejemplosAbiertos by rememberSaveable { mutableStateOf(false) }
     // fase 29D: el último ejemplo elegido, para decir qué muestra
     var ultimoEjemplo by rememberSaveable { mutableStateOf<String?>(null) }

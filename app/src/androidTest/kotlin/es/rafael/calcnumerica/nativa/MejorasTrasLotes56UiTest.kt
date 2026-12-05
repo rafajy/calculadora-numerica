@@ -2,13 +2,21 @@ package es.rafael.calcnumerica.nativa
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.nativa.dominio.Recorrido
+import es.rafael.calcnumerica.nativa.ui.graficos.EjemploGrafico
+import es.rafael.calcnumerica.nativa.ui.graficos.ModoGrafico
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -70,5 +78,43 @@ class MejorasTrasLotes56UiTest {
         regla.runOnIdle { app.recorrido.olvidar("editor_propio", falso) }
         assertFalse("el recorrido terminó", existe("recorrido"))
         assertTrue("pasó por varios pasos", vueltas >= 5)
+    }
+
+    private fun abrirGraficos(nivel: Nivel) {
+        runBlocking { app.sesion.cambiarNivel(nivel) }
+        regla.onNodeWithTag("boton_modulos").performClick()
+        regla.onNodeWithTag("modulo_graficos").performScrollTo().performClick()
+        regla.onNodeWithTag("pantalla_graficos").assertIsDisplayed()
+    }
+
+    /**
+     * Gráficos 2D con el armazón de los demás módulos: los ejemplos en su línea «Ejemplos para probar» (uno o más por modo), «Graficar» grande
+     * y, al dibujar, el formulario plegado en su resumen con el lienzo a la vista.
+     */
+    @Test
+    fun graficos2DTieneElEstiloComunYSusEjemplos() {
+        abrirGraficos(Nivel.AVANZADO)
+        assertTrue("falta la línea de ejemplos", existe("seccion_ejemplos"))
+        assertFalse("ya no hay botón «Ejemplo» propio", existe("grafico_ejemplo"))
+        regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
+        for (ej in EjemploGrafico.entries) assertTrue("falta el ejemplo $ej", existe(ej.etiqueta))
+        regla.onNodeWithTag(EjemploGrafico.ROSA.etiqueta).performScrollTo().performClick()
+        regla.enFormulario("grafico_modo_POLARES").assertIsSelected()
+        regla.enFormulario("grafico_curva_0").assertTextContains("cos(4*t)", substring = true)
+        regla.enFormulario("grafico_graficar").performScrollTo().performClick()
+        regla.waitUntil(30_000) { existe("formulario_resumen") }
+        regla.onNodeWithTag("formulario_resumen").assertTextContains(app.getString(ModoGrafico.POLARES.nombre), substring = true)
+        regla.onNodeWithTag("grafico_lienzo").assertIsDisplayed()
+        regla.onNodeWithTag("grafico_zoom_mas").assertIsDisplayed()
+    }
+
+    /** En el nivel Simple (solo cartesianas) se ofrecen solo los ejemplos de cartesianas, y son al menos tres. */
+    @Test
+    fun enNivelSimpleSoloLosEjemplosDeCartesianas() {
+        abrirGraficos(Nivel.SIMPLE)
+        regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
+        val cartesianas = EjemploGrafico.entries.filter { it.modo == ModoGrafico.CARTESIANAS }
+        assertTrue(cartesianas.size >= 3)
+        for (ej in EjemploGrafico.entries) assertEquals("$ej", ej.modo == ModoGrafico.CARTESIANAS, existe(ej.etiqueta))
     }
 }
