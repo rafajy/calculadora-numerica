@@ -5444,6 +5444,7 @@
     <string name="pm_un_ejemplo">Probar un ejemplo: %1$s</string>
     <string name="pm_datos">Datos del cálculo</string>
     <string name="pm_editar">Cambiar los datos</string>
+    <string name="pm_datos_sin_calcular">Datos del ejemplo (aún sin calcular)</string>
     <!-- fase 29A: Raíces -->
     <string name="rz_ej_cubica">x³ − 2x − 5 (método elegido)</string>
     <string name="rz_ej_kepler">Ecuación de Kepler (Newton)</string>

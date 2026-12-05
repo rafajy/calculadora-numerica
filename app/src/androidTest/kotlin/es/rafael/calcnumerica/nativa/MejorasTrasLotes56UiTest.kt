@@ -119,6 +119,51 @@ class MejorasTrasLotes56UiTest {
         for (ej in EjemploGrafico.entries) assertEquals("$ej", ej.modo == ModoGrafico.CARTESIANAS, existe(ej.etiqueta))
     }
 
+    /**
+     * Tras calcular, al tocar un ejemplo de la línea de abajo (después del resultado), la pantalla vuelve arriba, al resumen con los datos del
+     * ejemplo y «Cambiar los datos». Por omisión el ejemplo solo rellena: el resultado anterior, que ya no es de esos datos, deja de verse y
+     * «Graficar» queda a mano debajo del resumen; al pulsarlo, el resultado nuevo con el resumen arriba.
+     */
+    @Test
+    fun unEjemploTocadoTrasCalcularLlevaArribaAlResumenConCambiarLosDatos() {
+        abrirGraficos(Nivel.AVANZADO)
+        regla.tocarEjemplo(EjemploGrafico.ROSA.etiqueta)
+        regla.enFormulario("grafico_graficar").performScrollTo().performClick()
+        regla.waitUntil(30_000) { existe("formulario_resumen") }
+        // la línea de ejemplos va después del resultado, abajo del todo
+        regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
+        regla.onNodeWithTag(EjemploGrafico.CUBICA.etiqueta).performScrollTo().performClick()
+        regla.waitForIdle()
+        regla.onNodeWithTag("formulario_resumen").assertIsDisplayed().assertTextContains("x^3", substring = true)
+        regla.onNodeWithTag("formulario_editar").assertIsDisplayed()
+        assertFalse("el resultado de la rosa ya no se ve", existe("grafico_lienzo"))
+        regla.onNodeWithTag("grafico_graficar").assertIsDisplayed().performClick()
+        regla.waitUntil(30_000) { existe("grafico_lienzo") }
+        regla.onNodeWithTag("formulario_resumen").assertIsDisplayed().assertTextContains("x^3", substring = true)
+        // «Cambiar los datos» abre el formulario con los del ejemplo
+        regla.onNodeWithTag("formulario_editar").performClick()
+        regla.onNodeWithTag("grafico_curva_0").assertTextContains("x^3", substring = true)
+    }
+
+    /**
+     * Lo mismo con «Rellena y calcula» y un módulo que, al tocar un ejemplo, borra el resultado anterior (el Conversor): arriba queda el resumen del
+     * ejemplo con su resultado ya calculado debajo.
+     */
+    @Test
+    fun conRellenaYCalculaElEjemploDeAbajoQuedaArribaConSuResultado() {
+        runBlocking { app.sesion.cambiarAjustes { it.copy(ejemploCalcula = true) } }
+        regla.onNodeWithTag("boton_modulos").performClick()
+        regla.onNodeWithTag("modulo_conversor").performScrollTo().performClick()
+        regla.tocarEjemplo(EjemploConversor.HERVIR.etiqueta)
+        regla.waitUntil(10_000) { existe("formulario_resumen") }
+        regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
+        regla.onNodeWithTag(EjemploConversor.MILLA.etiqueta).performScrollTo().performClick()
+        regla.waitUntil(10_000) { existe("cv_resultado") && texto("cv_resultado").contains("km") }
+        regla.onNodeWithTag("formulario_resumen").assertIsDisplayed().assertTextContains("1 mi → km", substring = true)
+        regla.onNodeWithTag("formulario_editar").assertIsDisplayed()
+        regla.onNodeWithTag("cv_resultado").assertTextContains("1,609344 km", substring = true)
+    }
+
     /** El Conversor con el armazón común: sus ejemplos en la línea de ejemplos, «Convertir» grande y el formulario plegado con el resultado. */
     @Test
     fun elConversorTieneElEstiloComunYSusEjemplos() {
