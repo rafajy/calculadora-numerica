@@ -77,6 +77,7 @@ class ProyectosUiTest {
     fun unNombreInvalidoOrepetidoDejaElDialogoAbiertoConSuMotivo() {
         irAProyectos()
         crear("   ")
+        regla.waitUntil(5_000) { existe("texto_error_proyecto") }
         regla.onNodeWithTag("texto_error_proyecto").assertTextContains("vacío", substring = true)
         regla.onNodeWithTag("campo_proyecto_nombre").performTextReplacement("Dos")
         regla.onNodeWithTag("boton_proyecto_guardar").performClick()
@@ -84,6 +85,8 @@ class ProyectosUiTest {
         regla.onNodeWithTag("proyecto_renombrar_${idDe("Proyecto 1")}").performClick()
         regla.onNodeWithTag("campo_proyecto_nombre").performTextReplacement("dos")
         regla.onNodeWithTag("boton_proyecto_guardar").performClick()
+        // la comprobación del nombre es asíncrona: se espera al motivo (lote 5: con la rejilla de acciones, API 24 llegaba antes que él)
+        regla.waitUntil(5_000) { existe("texto_error_proyecto") }
         regla.onNodeWithTag("texto_error_proyecto").assertTextContains("ya hay", substring = true)
         regla.onNodeWithTag("campo_proyecto_nombre").performTextReplacement("Uno")
         regla.onNodeWithTag("boton_proyecto_guardar").performClick()
