@@ -123,11 +123,43 @@ class ComaFlotanteViewModelTest {
     fun `el ViewModel corre una demo y guarda en una variable`() = runBlocking {
         val sesion = SesionCalculo()
         val vm = ComaFlotanteViewModel(sesion)
-        vm.demo(DemoComaFlotante.DECIMAL)
+        // las demostraciones son ya los ejemplos del armazón común: por omisión solo rellenan (Ajustes: «Rellena y calcula»)
+        vm.ejemplo(DemoComaFlotante.DECIMAL)
+        assertIs<SalidaComaFlotante.Nada>(vm.estado.value.salida)
+        vm.calcular()
         val s = assertIs<SalidaComaFlotante.Numero>(withTimeout(30_000) { vm.estado.first { !it.enCurso && it.salida != SalidaComaFlotante.Nada }.salida })
         assertEquals(-1L, s.distanciaUlps)
         assertEquals("x", vm.nombreSugerido())
         assertEquals(OperacionComaFlotante.NUMERO, vm.estado.value.entrada.operacion)
+    }
+
+    @Test
+    fun `al menos cinco ejemplos, cada uno con su etiqueta, y todos se calculan`() {
+        assertTrue(DemoComaFlotante.entries.size >= 5)
+        assertEquals(DemoComaFlotante.entries.size, DemoComaFlotante.entries.map { it.etiqueta }.toSet().size)
+        for (d in DemoComaFlotante.entries) {
+            val s = calcular(base.conDemo(d))
+            assertTrue(s is SalidaComaFlotante.Numero || s is SalidaComaFlotante.Formulas || s is SalidaComaFlotante.Suma, "$d: $s")
+        }
+    }
+
+    @Test
+    fun `epsilon - 1 + 2^-53 se redondea a 1 (a 0 ulps) y 1 + 2^-52 es el siguiente double`() {
+        val s = assertIs<SalidaComaFlotante.Numero>(calcular(base.conDemo(DemoComaFlotante.EPSILON)))
+        assertEquals(1.0, s.x.x)
+        assertEquals(0L, s.distanciaUlps)
+        val siguiente = assertIs<SalidaComaFlotante.Numero>(calcular(base.conDemo(DemoComaFlotante.EPSILON).copy(x = "1 + 2^-52")))
+        assertEquals(1L, kotlin.math.abs(assertNotNull(siguiente.distanciaUlps)))
+    }
+
+    @Test
+    fun `Basilea - la suma de 1 entre k al cuadrado hasta un millon, compensada, da pi^2 entre 6 menos la cola`() {
+        val s = assertIs<SalidaComaFlotante.Suma>(calcular(base.conDemo(DemoComaFlotante.BASILEA)))
+        // cola de Euler-Maclaurin: Σ_{k>N} 1/k² = 1/N − 1/(2N²) + 1/(6N³) − …
+        val n = 1e6
+        val esperado = Math.PI * Math.PI / 6 - (1 / n - 1 / (2 * n * n) + 1 / (6 * n * n * n))
+        assertEquals(esperado, s.sumas.neumaier, 1e-15)
+        assertTrue(s.sumas.error(s.sumas.ingenua) > s.sumas.error(s.sumas.neumaier))
     }
 
     @Test

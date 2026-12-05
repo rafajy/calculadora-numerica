@@ -69,7 +69,7 @@ class ComaFlotanteDisenoTest {
         val cancelacion = base.conDemo(DemoComaFlotante.CANCELACION)
         val suma = base.conDemo(DemoComaFlotante.SUMA).copy(n = "1000")
         val minimo = base.copy(x = "0x0000000000000001", y = "")
-        val comunes = listOf("cf_demo_decimal", "cf_demo_cancelacion", "cf_demo_suma", "cf_demo_subnormales", "cf_op_numero", "cf_op_formulas", "cf_op_suma", "cf_ayuda", "cf_calcular")
+        val comunes = listOf("seccion_ejemplos", "cf_op_numero", "cf_op_formulas", "cf_op_suma", "cf_ayuda", "cf_calcular")
         val casos = listOf(
             EstadoComaFlotante(decimal) to comunes + listOf("cf_x", "cf_y"),
             EstadoComaFlotante(cancelacion) to comunes + listOf("cf_f1", "cf_f2", "cf_referencia", "cf_punto", "cf_desde", "cf_hasta", "cf_puntos", "cf_escala_log", "cf_escala_lineal"),

@@ -22,7 +22,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,7 +67,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 fun ComaFlotanteScreen(onVolver: () -> Unit, viewModel: ComaFlotanteViewModel = viewModelConSesion { ComaFlotanteViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.COMA_FLOTANTE, viewModel, viewModel::cambiar)
-    ComaFlotanteContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::demo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver)
+    ComaFlotanteContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver)
 }
 
 internal fun OperacionComaFlotante.nombreRes(): Int = when (this) {
@@ -88,6 +87,18 @@ private fun DemoComaFlotante.nombreRes(): Int = when (this) {
     DemoComaFlotante.CANCELACION -> R.string.cf_demo_cancelacion
     DemoComaFlotante.SUMA -> R.string.cf_demo_suma
     DemoComaFlotante.SUBNORMALES -> R.string.cf_demo_subnormales
+    DemoComaFlotante.EPSILON -> R.string.cf_demo_epsilon
+    DemoComaFlotante.BASILEA -> R.string.cf_demo_basilea
+}
+
+/** Qué muestra cada demostración (la línea bajo «Ejemplos para probar» al elegirla). */
+private fun DemoComaFlotante.queMuestraRes(): Int = when (this) {
+    DemoComaFlotante.DECIMAL -> R.string.cf_demo_decimal_que
+    DemoComaFlotante.CANCELACION -> R.string.cf_demo_cancelacion_que
+    DemoComaFlotante.SUMA -> R.string.cf_demo_suma_que
+    DemoComaFlotante.SUBNORMALES -> R.string.cf_demo_subnormales_que
+    DemoComaFlotante.EPSILON -> R.string.cf_demo_epsilon_que
+    DemoComaFlotante.BASILEA -> R.string.cf_demo_basilea_que
 }
 
 private fun CampoComaFlotante.ayudaRes(): Int? = when (this) {
@@ -126,13 +137,9 @@ fun ComaFlotanteContenido(
         resumen = resumenDe(e.x.siUsa(e.operacion == OperacionComaFlotante.NUMERO), e.y.siUsa(e.operacion == OperacionComaFlotante.NUMERO), e.f1.siUsa(e.operacion == OperacionComaFlotante.FORMULAS), e.f2.siUsa(e.operacion == OperacionComaFlotante.FORMULAS), e.termino.siUsa(e.operacion == OperacionComaFlotante.SUMA)), claveResultado = estado.salida.takeIf { it !is SalidaComaFlotante.Nada && it !is SalidaComaFlotante.ErrorEntrada && it !is SalidaComaFlotante.Interrumpido },
         modifier = modifier, abrirFormulario = error != null,
         
+        // tras los lotes 5 y 6: las demostraciones, en la línea de ejemplos común (antes eran botones dentro del formulario que siempre calculaban)
+        ejemplos = DemoComaFlotante.entries.map { d -> EjemploUi(stringResource(d.nombreRes()), d.etiqueta, stringResource(d.queMuestraRes())) { onDemo(d) } },
         formulario = {
-            Text(stringResource(R.string.cf_demos), style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("cf_demos")) {
-                for (d in DemoComaFlotante.entries) {
-                    OutlinedButton(onClick = { onDemo(d) }, enabled = !estado.enCurso, modifier = Modifier.testTag("cf_demo_${d.name.lowercase()}")) { Text(stringResource(d.nombreRes())) }
-                }
-            }
             TituloParte(ParteFormulario.METODO)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("cf_operaciones")) {
                 for (op in OperacionComaFlotante.entries) {

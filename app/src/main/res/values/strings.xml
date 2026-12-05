@@ -3339,11 +3339,18 @@
     <string name="fn_ulp">La distancia de |x| al siguiente double (ulp(1) = 2⁻⁵² ≈ 2,2·10⁻¹⁶)</string>
     <string name="fn_nextup">El double siguiente a x (el menor mayor que x)</string>
     <string name="fn_nextdown">El double anterior a x (el mayor menor que x)</string>
-    <string name="cf_demos">Demostraciones</string>
     <string name="cf_demo_decimal">0.1 + 0.2</string>
     <string name="cf_demo_cancelacion">Cancelación</string>
     <string name="cf_demo_suma">Suma de un millón de términos</string>
     <string name="cf_demo_subnormales">Subnormales</string>
+    <string name="cf_demo_epsilon">1 + 2⁻⁵³</string>
+    <string name="cf_demo_basilea">Serie de Basilea</string>
+    <string name="cf_demo_decimal_que">que 0,1 + 0,2 no es el double de 0,3: queda a un ulp, porque 0,1 no se escribe exacto en binario</string>
+    <string name="cf_demo_cancelacion_que">dos fórmulas iguales de 1 − cos(x): la directa pierde todas las cifras cerca de 0 y la otra no</string>
+    <string name="cf_demo_suma_que">el error de sumar 0,1 un millón de veces, frente a la suma compensada (Kahan y Neumaier)</string>
+    <string name="cf_demo_subnormales_que">un número por debajo del menor normal (2⁻¹⁰²²): subnormal, con menos cifras</string>
+    <string name="cf_demo_epsilon_que">que 1 + 2⁻⁵³ se redondea a 1: media épsilon de la máquina no cabe; prueba 1 + 2⁻⁵²</string>
+    <string name="cf_demo_basilea_que">la suma de 1/k² hasta un millón, que se acerca a π²/6, sumada de tres maneras</string>
     <string name="cf_op_numero">Número</string>
     <string name="cf_op_formulas">Fórmulas</string>
     <string name="cf_op_suma">Suma</string>

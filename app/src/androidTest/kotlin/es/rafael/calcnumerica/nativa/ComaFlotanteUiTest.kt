@@ -37,8 +37,10 @@ class ComaFlotanteUiTest {
         regla.onNodeWithTag("pantalla_coma_flotante").assertIsDisplayed()
     }
 
+    /** Una demostración, que ahora es un ejemplo de la línea común: lo rellena y se calcula. */
     private fun demo(nombre: String, espera: String) {
-        regla.onNodeWithTag("cf_demo_$nombre").performScrollTo().performClick()
+        regla.tocarEjemplo("cf_demo_$nombre")
+        regla.enFormulario("cf_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe(espera) }
     }
 
