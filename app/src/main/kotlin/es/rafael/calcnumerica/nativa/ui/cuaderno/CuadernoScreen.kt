@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import es.rafael.calcnumerica.nativa.ui.componentes.RejillaAcciones
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -131,14 +132,23 @@ fun CuadernoContenido(estado: EstadoCuaderno, acciones: AccionesCuaderno, guarda
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     estado.aviso?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("cu_aviso")) }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Button(onClick = { acciones.anadir(TipoCelda.EXPRESION, null) }, modifier = Modifier.testTag("cu_anadir_expresion")) { Text(stringResource(R.string.cu_anadir_expresion), maxLines = 1) }
-                        OutlinedButton(onClick = { acciones.anadir(TipoCelda.NOTA, null) }, modifier = Modifier.testTag("cu_anadir_nota")) { Text(stringResource(R.string.cu_anadir_nota), maxLines = 1) }
-                        OutlinedButton(onClick = { acciones.anadir(TipoCelda.GRAFICA, null) }, modifier = Modifier.testTag("cu_anadir_grafica")) { Text(stringResource(R.string.cu_anadir_grafica), maxLines = 1) }
-                        OutlinedButton(onClick = { acciones.anadir(TipoCelda.METODO, null) }, modifier = Modifier.testTag("cu_anadir_metodo")) { Text(stringResource(R.string.cu_anadir_metodo), maxLines = 1) }
-                        OutlinedButton(onClick = acciones.recalcularTodo, enabled = !estado.enCurso, modifier = Modifier.testTag("cu_recalcular_todo")) { Text(stringResource(R.string.cu_recalcular_todo), maxLines = 1) }
+                    // propuestas de A (A-029): los cuatro «+» en dos columnas; «Recalcular todo» y «Exportar a PDF» aparte, debajo. Todos de 48 dp y con su texto
+                    // entero
+                    val tipos = listOf(
+                        Triple(TipoCelda.EXPRESION, R.string.cu_anadir_expresion, "cu_anadir_expresion"), Triple(TipoCelda.NOTA, R.string.cu_anadir_nota, "cu_anadir_nota"),
+                        Triple(TipoCelda.GRAFICA, R.string.cu_anadir_grafica, "cu_anadir_grafica"), Triple(TipoCelda.METODO, R.string.cu_anadir_metodo, "cu_anadir_metodo"),
+                    )
+                    Column(Modifier.testTag("cu_acciones"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        RejillaAcciones(tipos.size) { k, mod ->
+                            val (tipo, texto, etiqueta) = tipos[k]
+                            if (k == 0) Button(onClick = { acciones.anadir(tipo, null) }, modifier = mod.testTag(etiqueta)) { Text(stringResource(texto), textAlign = TextAlign.Center) }
+                            else OutlinedButton(onClick = { acciones.anadir(tipo, null) }, modifier = mod.testTag(etiqueta)) { Text(stringResource(texto), textAlign = TextAlign.Center) }
+                        }
                         val recursos = LocalResources.current
-                        BotonInformePdf("cu_pdf", R.string.cu_exportar_pdf) { InformeCuaderno.modelo(estado.celdas, TextosInforme.deRecursos(recursos), fechaInforme()) }
+                        RejillaAcciones(2) { k, mod ->
+                            if (k == 0) OutlinedButton(onClick = acciones.recalcularTodo, enabled = !estado.enCurso, modifier = mod.testTag("cu_recalcular_todo")) { Text(stringResource(R.string.cu_recalcular_todo), textAlign = TextAlign.Center) }
+                            else BotonInformePdf("cu_pdf", etiqueta = R.string.cu_exportar_pdf, modifier = mod) { InformeCuaderno.modelo(estado.celdas, TextosInforme.deRecursos(recursos), fechaInforme()) }
+                        }
                     }
                 }
             }
