@@ -381,6 +381,12 @@ class MatricesViewModel(
 
     fun cambiar(entrada: EntradaMatrices) = _estado.update { it.copy(entrada = normalizar(resolverPendientes(entrada)), mensaje = null) }
 
+    /** Pone un ejemplo de la línea de ejemplos; lo calcula también si así se pide en Ajustes («Rellena y calcula»), como en los demás módulos. */
+    fun ejemplo(ej: EjemploMatrices) {
+        _estado.update { it.copy(entrada = ej.entrada(), mensaje = null) }
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
+
     /** Fase 29B: el método elegido en la búsqueda para la pantalla de [modulo] (Matrices, Álgebra + o Sistemas), una sola vez. */
     fun recibirMetodo(modulo: es.rafael.calcnumerica.nativa.dominio.Modulo, operaciones: List<MetodoId>) {
         val m = sesion.tomarMetodo(modulo) ?: return

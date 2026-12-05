@@ -113,14 +113,12 @@ fun MatricesScreen(
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.MATRICES, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
     // fase 29B: el método elegido en la búsqueda, si es de esta pantalla
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        val modulo = when (etiqueta) {
-            "pantalla_algebra_mas" -> es.rafael.calcnumerica.nativa.dominio.Modulo.ALGEBRA_MAS
-            "pantalla_sistemas" -> es.rafael.calcnumerica.nativa.dominio.Modulo.SISTEMAS
-            else -> es.rafael.calcnumerica.nativa.dominio.Modulo.MATRICES
-        }
-        viewModel.recibirMetodo(modulo, operaciones)
+    val modulo = when (etiqueta) {
+        "pantalla_algebra_mas" -> es.rafael.calcnumerica.nativa.dominio.Modulo.ALGEBRA_MAS
+        "pantalla_sistemas" -> es.rafael.calcnumerica.nativa.dominio.Modulo.SISTEMAS
+        else -> es.rafael.calcnumerica.nativa.dominio.Modulo.MATRICES
     }
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo(modulo, operaciones) }
     var generando by remember { mutableStateOf<Destino?>(null) }
     var guardando by remember { mutableStateOf<Destino?>(null) }
     var aviso by remember { mutableStateOf<String?>(null) }
@@ -180,6 +178,8 @@ fun MatricesScreen(
         titulo = titulo,
         etiqueta = etiqueta,
         onNoLineales = onNoLineales,
+        ejemplos = EjemploMatrices.de(modulo),
+        onEjemplo = viewModel::ejemplo,
     )
     generando?.let { d ->
         DialogoGenerador(d, onGenerar = { p -> viewModel.generar(d, p).also { error -> if (error == null) { generando = null; aviso = null } } }, onCerrar = { generando = null })
@@ -241,8 +241,12 @@ fun MatricesContenido(
     onNoLineales: (() -> Unit)? = null,
     onImportar: (Destino) -> Unit = {},
     onExportar: (Destino) -> Unit = {},
+    /** Los ejemplos de esta pantalla ([EjemploMatrices.de] su módulo); se ofrecen los de las operaciones del nivel elegido. */
+    ejemplos: List<EjemploMatrices> = emptyList(),
+    onEjemplo: (EjemploMatrices) -> Unit = {},
 ) {
     val e = estado.entrada
+    val delNivel = operaciones.delNivel()
     val usa = e.operacion.parametros
     val error = (estado.salida as? SalidaMatrices.ErrorEntrada)?.error
     PantallaModulo(
@@ -250,7 +254,7 @@ fun MatricesContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe("A: ${e.a.filas}×${e.a.columnas}", stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaMatrices.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        
+        ejemplos = ejemplos.filter { it.operacion in delNivel }.map { ej -> EjemploUi(stringResource(ej.nombre), ej.etiqueta, stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             if (onNoLineales != null) OutlinedButton(onClick = onNoLineales, modifier = Modifier.fillMaxWidth().testTag("ss_ir_no_lineales")) { Text(stringResource(R.string.ss_no_lineales)) }
             TituloParte(ParteFormulario.PROBLEMA)

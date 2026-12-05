@@ -1173,6 +1173,55 @@
     <string name="metodo_sistemas_leontief">Leontief (input-output)</string>
     <string name="ss_ayuda_leontief">A es la matriz de coeficientes técnicos (aᵢⱼ: lo que el sector i aporta por cada unidad que produce el sector j; ninguno negativo) y b la demanda final d. Se resuelve (I − A)·x = d después de comprobar que la economía es productiva: ρ(A) &lt; 1 (condición de Hawkins–Simon). Da la producción x, la inversa de Leontief y los multiplicadores de cada sector.</string>
     <string name="ss_ejemplo_leontief">Ejemplo de Leontief (tres sectores)</string>
+    <!-- Ejemplos de Matrices, Sistemas y Álgebra + (tras la prueba de uniformidad: al menos cinco en cada módulo) -->
+    <string name="mt_ej_determinante">Determinante 3×3</string>
+    <string name="mt_ej_determinante_que">el determinante de una matriz 3×3 por LU: −306</string>
+    <string name="mt_ej_inversa">Inversa 2×2</string>
+    <string name="mt_ej_inversa_que">la inversa de [[4, 7], [2, 6]]: (1/10)·[[6, −7], [−2, 4]]</string>
+    <string name="mt_ej_producto">Producto 2×3 por 3×2</string>
+    <string name="mt_ej_producto_que">el producto de dos matrices de tamaños distintos: da una 2×2</string>
+    <string name="mt_ej_fibonacci">Fibonacci con potencias</string>
+    <string name="mt_ej_fibonacci_que">[[1, 1], [1, 0]] elevada a 10 contiene los números de Fibonacci 89, 55 y 34</string>
+    <string name="mt_ej_autovalores">Valores propios</string>
+    <string name="mt_ej_autovalores_que">los valores propios de la tridiagonal (−1, 2, −1): 2 − √2, 2 y 2 + √2</string>
+    <string name="mt_ej_cholesky">Cholesky</string>
+    <string name="mt_ej_cholesky_que">A = L·Lᵀ de una matriz simétrica definida positiva, con L de números enteros</string>
+    <string name="mt_ej_hilbert">Hilbert mal condicionada</string>
+    <string name="mt_ej_hilbert_que">el número de condición de la matriz de Hilbert 4×4: unos 28 000 (se pierden cuatro cifras)</string>
+    <string name="ss_ej_tres_incognitas">Tres incógnitas</string>
+    <string name="ss_ej_tres_incognitas_que">un sistema 3×3 por Gauss con pivoteo (LU): solución (2, 3, −1)</string>
+    <string name="ss_ej_recta">Recta de ajuste</string>
+    <string name="ss_ej_recta_que">cuatro puntos, dos incógnitas: la recta de mínimos cuadrados por QR, y = 3,5 + 1,4·x</string>
+    <string name="ss_ej_circuito">Corrientes de un circuito</string>
+    <string name="ss_ej_circuito_que">las leyes de Kirchhoff de un circuito con tres corrientes: (3, 2, 1) amperios</string>
+    <string name="ss_ej_parabola">Parábola por tres puntos</string>
+    <string name="ss_ej_parabola_que">la parábola y = a + b·x + c·x² que pasa por (1, 2), (2, 3) y (3, 6): y = 3 − 2x + x²</string>
+    <string name="ss_ej_recomendar">¿Qué método uso?</string>
+    <string name="ss_ej_recomendar_que">el recomendador mira la matriz (simétrica, dominante, dispersa…) y aconseja un método</string>
+    <string name="ss_ej_jacobi">Jacobi 4×4</string>
+    <string name="ss_ej_jacobi_que">un sistema de diagonal dominante por Jacobi: converge a (1, 2, −1, 1)</string>
+    <string name="ss_ej_gauss_seidel">Gauss-Seidel</string>
+    <string name="ss_ej_gauss_seidel_que">la tridiagonal (−1, 4, −1) por Gauss-Seidel: converge a (1, 2, 3)</string>
+    <string name="ss_ej_gradiente">Gradiente conjugado</string>
+    <string name="ss_ej_gradiente_que">un sistema simétrico definido positivo: el gradiente conjugado llega en dos pasos a (1/11, 7/11)</string>
+    <string name="ss_ej_mal_condicionado">Casi singular</string>
+    <string name="ss_ej_mal_condicionado_que">dos ecuaciones casi iguales: un cambio de una millonésima en los datos mueve mucho la solución</string>
+    <string name="ss_ej_leontief_corto">Leontief</string>
+    <string name="ss_ej_leontief_que">la producción de tres sectores que cubre la demanda final (modelo de Leontief)</string>
+    <string name="aa_ej_espacios">Rango 2</string>
+    <string name="aa_ej_espacios_que">los cuatro espacios fundamentales de [[1, 2, 3], [4, 5, 6], [7, 8, 9]], de rango 2</string>
+    <string name="aa_ej_proyeccion">Proyección</string>
+    <string name="aa_ej_proyeccion_que">la proyección de (6, 0, 0) sobre el plano de las columnas: (5, 2, −1)</string>
+    <string name="aa_ej_minima_norma">Norma mínima</string>
+    <string name="aa_ej_minima_norma_que">de las infinitas soluciones de x + 2y + 3z = 14, la más corta: (1, 2, 3)</string>
+    <string name="aa_ej_perturbacion">Perturbación de Hilbert</string>
+    <string name="aa_ej_perturbacion_que">cuánto cambia la solución (1, 1, 1) de un sistema de Hilbert al tocar los datos</string>
+    <string name="aa_ej_comparar">Comparar descomposiciones</string>
+    <string name="aa_ej_comparar_que">LU, QR, Cholesky y SVD de una misma matriz simétrica definida positiva, una al lado de otra</string>
+    <string name="aa_ej_mapa_calor">Cuadrado mágico</string>
+    <string name="aa_ej_mapa_calor_que">el mapa de calor del cuadrado mágico 4×4 de Durero (todas sus filas y columnas suman 34)</string>
+    <string name="aa_ej_patron">Matriz flecha</string>
+    <string name="aa_ej_patron_que">el patrón de una matriz flecha: la diagonal, la primera fila y la primera columna</string>
     <string name="ss_titulo">Sistemas de ecuaciones</string>
     <string name="ss_ayuda">Resuelve A·x = b: A es la matriz de coeficientes y b el vector de términos independientes. Los métodos directos (LU, QR) dan x en un número fijo de pasos; los iterativos (Jacobi, Gauss-Seidel, SOR, gradiente conjugado) se aproximan hasta que el error hacia atrás baja de la tolerancia.</string>
     <string name="mt_x0">Aproximación inicial x₀ (una columna con las columnas de A; 0 si no se sabe)</string>
