@@ -5788,10 +5788,20 @@ Fichas en `respuestas/A/entrega/`; estado de cada una en `paquete_agente_interfa
   - Mis datos con botones de 48 dp (A-019).
   - A-015 y A-016 ya se cumplían.
 - **Validación**:
-  - JVM: `:core:test` 2768/0, `:app` 869/0; lint limpio.
+  - JVM: `:core:test` 2768/0, `:app` 869/0. Lint se dio por limpio, pero aquella vez falló al lanzarse junto con la compilación de la APK: quedaban dos textos sin uso del cambio de `rft.txt`, quitados en `c0eb289`.
   - Tanda completa instrumentada en los dos emuladores (`auditoria/evidencias/propuestas_20261205/`), 644 pruebas en cada uno: 2 fallos en API 24 (`cineticaQuimica`, `CalorFisicoUiTest`) y 1 en API 37 (`cineticaQuimica`). Son los tiempos agotados ya conocidos de la 30A y la 30G.
   - Instalada en el móvil el 2026-12-05 para probarla.
-- Pendiente: lote 4 (A-020 a A-026, desaconsejado) y lotes 5 y 6.
+- **Lotes 5 y 6**:
+  - Modos de Gráficos 2D y 3D en rejilla de botones iguales y cámara 3D en una fila a lo ancho (A-027); botones del paso a paso de Raíces de 48 dp (A-028).
+  - Acciones del Cuaderno (A-029), de Proyectos (A-030) y de Programas (A-031) en rejilla de 48 dp (`RejillaAcciones`); el código de Programas en monoespaciada.
+  - Docente, Laboratorios y Prácticas con controles de 48 dp (A-032).
+  - El globo del recorrido mide como mucho el sitio libre de su lado y su texto se desplaza: nunca tapa lo que señala (A-034).
+  - El widget toma los colores de Atlas cuando ese es el estilo (A-035).
+- **Validación de los lotes 5 y 6**:
+  - JVM: `:core:test` 2768/0, `:app` 871/0; lint limpio (lanzado aparte de la APK).
+  - Tanda completa instrumentada (`auditoria/evidencias/propuestas_20261205/lotes5_6/`), 653 pruebas en cada emulador: 2 fallos en API 24 (`cineticaQuimica`, `CalorFisicoUiTest`) y 2 en API 37 (`cineticaQuimica`, `FichasEnDispositivoTest`). Son tiempos agotados del motor ya vistos antes (`FichasEnDispositivoTest` falló igual en las tandas 30D y 30G); los lotes no tocan `:core` ni las fichas.
+  - Una prueba de Proyectos fallaba a veces en API 24 porque comprobaba el error antes de que apareciera: ahora espera (3 de 3 en los dos emuladores).
+- Pendiente: lote 4 (A-020 a A-026, desaconsejado).
 
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
