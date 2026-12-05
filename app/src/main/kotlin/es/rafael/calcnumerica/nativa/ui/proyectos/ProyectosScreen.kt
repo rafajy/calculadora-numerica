@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import es.rafael.calcnumerica.nativa.ui.componentes.RejillaAcciones
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -165,8 +168,9 @@ fun ProyectosContenido(
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { dialogo = DialogoProyecto.Nuevo }, modifier = Modifier.weight(1f).testTag("boton_nuevo_proyecto")) { Text(stringResource(R.string.proy_nuevo), maxLines = 1) }
-                OutlinedButton(onClick = onElegirArchivo, modifier = Modifier.weight(1f).testTag("boton_importar_json")) { Text(stringResource(R.string.proy_importar), maxLines = 1) }
+                // propuestas de A (A-030): crear e importar arriba, de 48 dp y con el texto entero
+                Button(onClick = { dialogo = DialogoProyecto.Nuevo }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("boton_nuevo_proyecto")) { Text(stringResource(R.string.proy_nuevo), textAlign = TextAlign.Center) }
+                OutlinedButton(onClick = onElegirArchivo, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("boton_importar_json")) { Text(stringResource(R.string.proy_importar), textAlign = TextAlign.Center) }
             }
             aviso?.let { AvisoVista(it, onAvisoMostrado) }
             for (p in proyectos) TarjetaProyecto(p, p.id == activo.id, proyectos.size > 1, onAbrir, { dialogo = DialogoProyecto.Renombrar(p) }, onDuplicar, onExportar, { dialogo = DialogoProyecto.Borrar(p) })
@@ -237,14 +241,19 @@ private fun TarjetaProyecto(
                 modifier = Modifier.testTag("proyecto_nombre_${p.id}"),
             )
             Text(stringResource(if (p.modoAngulo == ModoAngulo.GRADOS) R.string.angulo_grados else R.string.angulo_radianes), style = MaterialTheme.typography.bodySmall)
-            Row(Modifier.fillMaxWidth()) {
-                if (!abierto) TextButton(onClick = { onAbrir(p.id) }, modifier = Modifier.testTag("proyecto_abrir_${p.id}")) { Text(stringResource(R.string.proy_abrir), fontSize = 12.sp) }
-                TextButton(onClick = onRenombrar, modifier = Modifier.testTag("proyecto_renombrar_${p.id}")) { Text(stringResource(R.string.proy_renombrar), fontSize = 12.sp) }
-                TextButton(onClick = { onDuplicar(p.id) }, modifier = Modifier.testTag("proyecto_duplicar_${p.id}")) { Text(stringResource(R.string.proy_duplicar), fontSize = 12.sp) }
+            // propuestas de A (A-030): las acciones del proyecto en una rejilla de dos columnas de 48 dp; Borrar sigue desactivado si es el único
+            val acciones = buildList<Triple<Int, String, () -> Unit>> {
+                if (!abierto) add(Triple(R.string.proy_abrir, "proyecto_abrir_${p.id}") { onAbrir(p.id) })
+                add(Triple(R.string.proy_renombrar, "proyecto_renombrar_${p.id}", onRenombrar))
+                add(Triple(R.string.proy_duplicar, "proyecto_duplicar_${p.id}") { onDuplicar(p.id) })
+                add(Triple(R.string.proy_exportar, "proyecto_exportar_${p.id}") { onExportar(p.id) })
+                add(Triple(R.string.proy_borrar, "proyecto_borrar_${p.id}", onBorrar))
             }
-            Row(Modifier.fillMaxWidth()) {
-                TextButton(onClick = { onExportar(p.id) }, modifier = Modifier.testTag("proyecto_exportar_${p.id}")) { Text(stringResource(R.string.proy_exportar), fontSize = 12.sp) }
-                TextButton(onClick = onBorrar, enabled = puedeBorrar, modifier = Modifier.testTag("proyecto_borrar_${p.id}")) { Text(stringResource(R.string.proy_borrar), fontSize = 12.sp) }
+            RejillaAcciones(acciones.size, Modifier.padding(top = 8.dp).testTag("proyecto_acciones_${p.id}")) { k, mod ->
+                val (texto, etiqueta, accion) = acciones[k]
+                OutlinedButton(onClick = accion, enabled = etiqueta != "proyecto_borrar_${p.id}" || puedeBorrar, modifier = mod.testTag(etiqueta)) {
+                    Text(stringResource(texto), textAlign = TextAlign.Center)
+                }
             }
         }
     }
