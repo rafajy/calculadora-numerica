@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.ui.semantics.liveRegion
 import es.rafael.calcnumerica.nativa.ui.theme.huecoContenido
 import es.rafael.calcnumerica.nativa.ui.theme.margenContenido
 import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
@@ -222,8 +223,13 @@ fun PantallaModulo(
                     }
                 }
                 if (calculando) {
+                    // A-017 (propuestas de A): «Calculando…» en palabras (TalkBack lo anuncia), el progreso sin porcentaje inventado y Cancelar de 48 dp
+                    Text(
+                        stringResource(R.string.cabecera_calculando), style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }.testTag("${prefijo}_calculando"),
+                    )
                     LinearProgressIndicator(Modifier.fillMaxWidth().testTag("${prefijo}_progreso"))
-                    OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("${prefijo}_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
+                    OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("${prefijo}_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
                 }
                 if (!cerrado) {
                     debajoDeCalcular()
