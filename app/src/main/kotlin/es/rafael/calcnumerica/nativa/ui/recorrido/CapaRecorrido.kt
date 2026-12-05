@@ -3,6 +3,8 @@ package es.rafael.calcnumerica.nativa.ui.recorrido
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -134,9 +136,12 @@ fun CapaRecorrido(estado: EstadoRecorrido) {
             val margen = 16.dp.roundToPx()
             val separacion = 14.dp.roundToPx()
             val ancho = minOf(limites.maxWidth - 2 * margen, 380.dp.roundToPx())
-            val globo = medibles.first().measure(limites.copy(minWidth = ancho, maxWidth = ancho, minHeight = 0))
+            val lado = Recorrido.lado(hueco?.top, hueco?.bottom, limites.maxHeight.toFloat())
+            // propuestas de A (A-034): el globo cabe en su lado sin tapar el objetivo (con un mínimo para sus botones); si no, su texto se desplaza
+            val disponible = Recorrido.altoDisponible(lado, hueco?.top, hueco?.bottom, limites.maxHeight.toFloat(), margen.toFloat(), separacion.toFloat()).toInt()
+            val alto = disponible.coerceAtLeast(160.dp.roundToPx()).coerceAtMost(limites.maxHeight)
+            val globo = medibles.first().measure(limites.copy(minWidth = ancho, maxWidth = ancho, minHeight = 0, maxHeight = alto))
             layout(limites.maxWidth, limites.maxHeight) {
-                val lado = Recorrido.lado(hueco?.top, hueco?.bottom, limites.maxHeight.toFloat())
                 val x = hueco?.let { (it.center.x - ancho / 2f).toInt().coerceIn(margen, limites.maxWidth - margen - ancho) } ?: ((limites.maxWidth - ancho) / 2)
                 val y = when (lado) {
                     Recorrido.Lado.ABAJO -> hueco!!.bottom.toInt() + separacion
@@ -153,9 +158,12 @@ fun CapaRecorrido(estado: EstadoRecorrido) {
 private fun Globo(paso: Recorrido.Paso, k: Int, n: Int, ultimo: Boolean, onSiguiente: () -> Unit, onSalir: () -> Unit) {
     Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp, shadowElevation = 8.dp, modifier = Modifier.testTag("recorrido_globo")) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.rec_paso, k + 1, n), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag("recorrido_paso"))
-            Text(stringResource(paso.titulo), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite }.testTag("recorrido_titulo"))
-            Text(stringResource(paso.texto), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("recorrido_texto"))
+            // A-034: con poco sitio (320 dp, letra al 130 %), el texto se desplaza y «Salir» y «Siguiente» quedan siempre a la vista
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.rec_paso, k + 1, n), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag("recorrido_paso"))
+                Text(stringResource(paso.titulo), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite }.testTag("recorrido_titulo"))
+                Text(stringResource(paso.texto), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("recorrido_texto"))
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 if (!ultimo) TextButton(onClick = onSalir, modifier = Modifier.heightIn(min = 48.dp).testTag("recorrido_saltar")) { Text(stringResource(R.string.rec_saltar)) } else Box(Modifier)
                 Button(onClick = onSiguiente, modifier = Modifier.heightIn(min = 48.dp).testTag("recorrido_siguiente")) {

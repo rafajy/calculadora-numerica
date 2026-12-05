@@ -36,4 +36,14 @@ object Recorrido {
         altoPantalla - abajo >= arriba -> Lado.ABAJO
         else -> Lado.ARRIBA
     }
+
+    /**
+     * Propuestas de A (A-034): el alto que puede ocupar el globo en su [lado] sin tapar el objetivo (de [arriba] a [abajo]), dejando [margen] con
+     * el borde de la pantalla y [separacion] con el objetivo. Si el globo es más alto, su texto se desplaza dentro y los botones siguen a la vista.
+     */
+    fun altoDisponible(lado: Lado, arriba: Float?, abajo: Float?, altoPantalla: Float, margen: Float, separacion: Float): Float = when (lado) {
+        Lado.ABAJO -> altoPantalla - margen - (abajo ?: 0f) - separacion
+        Lado.ARRIBA -> (arriba ?: altoPantalla) - separacion - margen
+        Lado.CENTRO -> altoPantalla - 2 * margen
+    }.coerceAtLeast(0f)
 }
