@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -220,7 +221,7 @@ private fun SelectorModo(modo: ModoLab, onElegir: (ModoLab) -> Unit) {
     var abierto by remember { mutableStateOf(false) }
     Column {
         Text(stringResource(R.string.lab_modo), style = MaterialTheme.typography.labelMedium)
-        OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("lab_modo")) { Text(stringResource(modo.nombre) + "  ▾", maxLines = 1) }
+        OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("lab_modo")) { Text(stringResource(modo.nombre) + "  ▾", maxLines = 1) }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
             for (m in ModoLab.entries) {
                 DropdownMenuItem(text = { Text(stringResource(m.nombre)) }, onClick = { abierto = false; onElegir(m) }, modifier = Modifier.testTag("lab_modo_${m.name.lowercase()}"))
@@ -234,7 +235,7 @@ private fun SelectorMetodoRegiones(metodo: MetodoId, onElegir: (MetodoId) -> Uni
     var abierto by remember { mutableStateOf(false) }
     Column {
         Text(stringResource(R.string.rz_metodo), style = MaterialTheme.typography.labelMedium)
-        OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("lab_metodo")) { Text(stringResource(metodo.nombreRes()) + "  ▾", maxLines = 1) }
+        OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("lab_metodo")) { Text(stringResource(metodo.nombreRes()) + "  ▾", maxLines = 1) }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
             for (m in METODOS_REGIONES) {
                 DropdownMenuItem(text = { Text(stringResource(m.nombreRes())) }, onClick = { abierto = false; onElegir(m) }, modifier = Modifier.testTag("lab_metodo_${m.name.lowercase()}"))

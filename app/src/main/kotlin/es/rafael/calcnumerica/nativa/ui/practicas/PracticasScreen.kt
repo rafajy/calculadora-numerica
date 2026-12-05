@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -111,7 +112,7 @@ fun PracticasContenido(estado: EstadoPracticas, acciones: AccionesPracticas, onV
                     stringResource(R.string.pr_semilla), c.semilla, "pr_semilla", Modifier.weight(1f),
                     mensajeError = if (estado.problema == ProblemaConfig.SEMILLA) stringResource(R.string.pr_error_semilla) else null,
                 ) { acciones.cambiar(c.copy(semilla = it)) }
-                OutlinedButton(onClick = acciones.nuevaSemilla, modifier = Modifier.testTag("pr_nueva_semilla")) { Text(stringResource(R.string.pr_nueva_semilla), maxLines = 1) }
+                OutlinedButton(onClick = acciones.nuevaSemilla, modifier = Modifier.heightIn(min = 48.dp).testTag("pr_nueva_semilla")) { Text(stringResource(R.string.pr_nueva_semilla), maxLines = 1) }
             }
             Text(stringResource(R.string.pr_dificultad), style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -143,8 +144,8 @@ fun PracticasContenido(estado: EstadoPracticas, acciones: AccionesPracticas, onV
             Text(stringResource(R.string.pr_clave, p.semilla, stringResource(p.dificultad.etiqueta())), style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 BotonInformePdf("pr_pdf") { InformePractica.modelo(p, false, TextosInforme.deRecursos(recursos), fechaInforme()) }
-                BotonInformePdf("pr_pdf_soluciones", R.string.pr_pdf_con_soluciones) { InformePractica.modelo(p, true, TextosInforme.deRecursos(recursos), fechaInforme()) }
-                TextButton(onClick = acciones.reiniciar, modifier = Modifier.testTag("pr_reiniciar")) { Text(stringResource(R.string.pr_reiniciar), maxLines = 1) }
+                BotonInformePdf("pr_pdf_soluciones", etiqueta = R.string.pr_pdf_con_soluciones) { InformePractica.modelo(p, true, TextosInforme.deRecursos(recursos), fechaInforme()) }
+                TextButton(onClick = acciones.reiniciar, modifier = Modifier.heightIn(min = 48.dp).testTag("pr_reiniciar")) { Text(stringResource(R.string.pr_reiniciar), maxLines = 1) }
             }
             for ((i, e) in p.ejercicios.withIndex()) TarjetaEjercicio(i, e, estado, acciones)
         }
@@ -162,7 +163,7 @@ private fun TarjetaEjercicio(i: Int, e: Ejercicio, estado: EstadoPracticas, acci
                 Text(pregunta.texto.conIndices(), fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CampoTexto(stringResource(R.string.pr_respuesta), r.texto, "pr_resp_${i}_$q", Modifier.weight(1f)) { acciones.escribir(i, q, it) }
-                    OutlinedButton(onClick = { acciones.comprobar(i, q) }, modifier = Modifier.testTag("pr_comprobar_${i}_$q")) { Text(stringResource(R.string.pr_comprobar), maxLines = 1) }
+                    OutlinedButton(onClick = { acciones.comprobar(i, q) }, modifier = Modifier.heightIn(min = 48.dp).testTag("pr_comprobar_${i}_$q")) { Text(stringResource(R.string.pr_comprobar), maxLines = 1) }
                 }
                 when {
                     r.problema != null -> Text(r.problema, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("pr_fb_${i}_$q"))
@@ -175,7 +176,7 @@ private fun TarjetaEjercicio(i: Int, e: Ejercicio, estado: EstadoPracticas, acci
                         style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("pr_solucion_${i}_$q"),
                     )
                 } else {
-                    TextButton(onClick = { acciones.verSolucion(i, q) }, modifier = Modifier.testTag("pr_ver_solucion_${i}_$q")) { Text(stringResource(R.string.pr_ver_solucion), fontSize = 12.sp) }
+                    TextButton(onClick = { acciones.verSolucion(i, q) }, modifier = Modifier.heightIn(min = 48.dp).testTag("pr_ver_solucion_${i}_$q")) { Text(stringResource(R.string.pr_ver_solucion), fontSize = 12.sp) }
                 }
             }
             val vistas = estado.pistas[i] ?: 0
@@ -183,7 +184,7 @@ private fun TarjetaEjercicio(i: Int, e: Ejercicio, estado: EstadoPracticas, acci
                 for (h in e.pistas.take(vistas)) Text(stringResource(R.string.pr_pista_item, h).conIndices(), style = MaterialTheme.typography.bodySmall)
             }
             if (vistas < e.pistas.size) {
-                TextButton(onClick = { acciones.pista(i) }, modifier = Modifier.testTag("pr_pista_$i")) { Text(stringResource(R.string.pr_pista, vistas + 1, e.pistas.size)) }
+                TextButton(onClick = { acciones.pista(i) }, modifier = Modifier.heightIn(min = 48.dp).testTag("pr_pista_$i")) { Text(stringResource(R.string.pr_pista, vistas + 1, e.pistas.size)) }
             }
         }
     }

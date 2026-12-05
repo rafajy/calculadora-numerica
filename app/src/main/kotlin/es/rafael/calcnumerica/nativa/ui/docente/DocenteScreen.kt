@@ -4,6 +4,7 @@ import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -182,10 +183,11 @@ private fun ListaFichas(estado: EstadoDocente, onBuscar: (String) -> Unit, onAbr
                 }
                 if (abierta) {
                     items(ids, key = { it.name }) { id ->
-                        Text(
-                            stringResource(id.nombreRes()).conIndices(),
-                            Modifier.fillMaxWidth().clickable { onAbrir(id) }.padding(vertical = 10.dp, horizontal = 16.dp).testTag("doc_ficha_${id.name.lowercase()}"),
-                        )
+                        // propuestas de A (A-032): cada ficha, una fila de al menos 48 dp que crece con el nombre
+                        Box(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { onAbrir(id) }.padding(vertical = 10.dp, horizontal = 16.dp).testTag("doc_ficha_${id.name.lowercase()}"),
+                            contentAlignment = Alignment.CenterStart,
+                        ) { Text(stringResource(id.nombreRes()).conIndices()) }
                         HorizontalDivider()
                     }
                 }
@@ -256,12 +258,12 @@ private fun PasoAPasoPanel(pasos: PasoAPaso, indice: Int, onPaso: (Int) -> Unit)
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-        OutlinedButton(onClick = { onPaso(0) }, enabled = p.numero > 1, modifier = Modifier.weight(1f).testTag("doc_paso_primero")) { Text(stringResource(R.string.doc_primero), maxLines = 1) }
-        OutlinedButton(onClick = { onPaso(p.numero - 2) }, enabled = p.numero > 1, modifier = Modifier.weight(1f).testTag("doc_paso_anterior")) { Text(stringResource(R.string.doc_anterior), maxLines = 1) }
-        OutlinedButton(onClick = { onPaso(p.numero) }, enabled = p.numero < pasos.total, modifier = Modifier.weight(1f).testTag("doc_paso_siguiente")) { Text(stringResource(R.string.doc_siguiente), maxLines = 1) }
-        OutlinedButton(onClick = { onPaso(pasos.total - 1) }, enabled = p.numero < pasos.total, modifier = Modifier.weight(1f).testTag("doc_paso_ultimo")) { Text(stringResource(R.string.doc_ultimo), maxLines = 1) }
+        OutlinedButton(onClick = { onPaso(0) }, enabled = p.numero > 1, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("doc_paso_primero")) { Text(stringResource(R.string.doc_primero), maxLines = 1) }
+        OutlinedButton(onClick = { onPaso(p.numero - 2) }, enabled = p.numero > 1, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("doc_paso_anterior")) { Text(stringResource(R.string.doc_anterior), maxLines = 1) }
+        OutlinedButton(onClick = { onPaso(p.numero) }, enabled = p.numero < pasos.total, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("doc_paso_siguiente")) { Text(stringResource(R.string.doc_siguiente), maxLines = 1) }
+        OutlinedButton(onClick = { onPaso(pasos.total - 1) }, enabled = p.numero < pasos.total, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("doc_paso_ultimo")) { Text(stringResource(R.string.doc_ultimo), maxLines = 1) }
     }
     var tabla by remember(pasos) { mutableStateOf(false) }
-    TextButton(onClick = { tabla = !tabla }, modifier = Modifier.testTag("doc_ver_tabla")) { Text(stringResource(if (tabla) R.string.doc_ocultar_tabla else R.string.doc_ver_tabla)) }
+    TextButton(onClick = { tabla = !tabla }, modifier = Modifier.heightIn(min = 48.dp).testTag("doc_ver_tabla")) { Text(stringResource(if (tabla) R.string.doc_ocultar_tabla else R.string.doc_ver_tabla)) }
     if (tabla) TablaTraza(pasos.traza, primeraEntera = false, exportar = "pasos.csv")
 }
