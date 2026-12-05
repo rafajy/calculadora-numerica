@@ -41,7 +41,9 @@ import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
-import es.rafael.calcnumerica.nativa.ui.componentes.DialogoGuardarVariable
+import es.rafael.calcnumerica.nativa.ui.componentes.AccionesResultado
+import es.rafael.calcnumerica.nativa.informes.ResumenResultado
+import es.rafael.calcnumerica.nativa.informes.TablaResumen
 import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
@@ -177,18 +179,76 @@ private fun Resultado(s: SalidaEnteros, guardar: AccionGuardar?) {
         is SalidaEnteros.FraccionContinua -> Fraccion(s)
         is SalidaEnteros.EnBases -> EnBases(s)
     }
-    if (guardar != null && s !is SalidaEnteros.Interrumpido) BotonGuardar(s, guardar)
+    // rft 3: las mismas acciones que los demás módulos (Guardar, Copiar, Informe PDF y CSV)
+    if (s !is SalidaEnteros.Interrumpido) {
+        val valor = InterpreteEnteros.comoValor(s)
+        resumenDe(s)?.let { AccionesResultado(it, "_ne", guardar, valor) }
+        if (guardar != null && valor == null) Text(stringResource(R.string.ne_no_cabe), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ne_no_cabe"))
+    }
 }
 
+/** rft 3: el resultado de Enteros como datos, para Copiar, el informe PDF y el CSV (las filas de Euclides y los convergentes, como tablas). */
 @Composable
-private fun BotonGuardar(s: SalidaEnteros, guardar: AccionGuardar) {
-    val valor = InterpreteEnteros.comoValor(s)
-    var abierto by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { abierto = true }, enabled = valor != null, modifier = Modifier.fillMaxWidth().testTag("ne_guardar")) { Text(stringResource(R.string.guardar_boton)) }
-    if (valor == null) Text(stringResource(R.string.ne_no_cabe), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ne_no_cabe"))
-    if (abierto && valor != null) {
-        DialogoGuardarVariable(guardar.nombreSugerido(), { nombre, fin -> guardar.onGuardar(nombre, valor, fin) }, { abierto = false })
+private fun resumenDe(s: SalidaEnteros): ResumenResultado? {
+    val titulo = stringResource(R.string.mod_enteros)
+    return when (s) {
+        is SalidaEnteros.Factores -> {
+            val pasos = s.factorizacion.pasos.mapIndexed { k, p -> listOf<Any?>(k + 1, textoPaso(p)) }
+            ResumenResultado(
+                titulo, lineas = listOf(stringResource(R.string.ne_resultado_factores) to "${s.n} = ${producto(s.factorizacion)}"),
+                tablas = listOf(TablaResumen(stringResource(R.string.ne_pasos), listOf("k", stringResource(R.string.ne_pasos)), pasos)),
+            )
+        }
+        is SalidaEnteros.Euclides -> ResumenResultado(
+            titulo,
+            lineas = listOf(
+                stringResource(R.string.ne_resultado_euclides) to stringResource(R.string.ne_mcd, s.a.toString(), s.b.toString(), s.mcd.toString()),
+                stringResource(R.string.ne_bezout_titulo) to stringResource(R.string.ne_bezout, s.a.toString(), s.s.toString(), s.b.toString(), s.t.toString(), s.mcd.toString()),
+            ),
+            tablas = listOf(
+                TablaResumen(
+                    stringResource(R.string.ne_filas), listOf("k", stringResource(R.string.ne_col_dividendo), stringResource(R.string.ne_col_cociente), stringResource(R.string.ne_col_divisor), stringResource(R.string.ne_col_resto), "s", "t"),
+                    s.filas.map { f -> listOf<Any?>(f.k, f.dividendo.toString(), f.cociente.toString(), f.divisor.toString(), f.resto.toString(), f.s.toString(), f.t.toString()) },
+                ),
+            ),
+        )
+        is SalidaEnteros.FraccionContinua -> ResumenResultado(
+            titulo, lineas = listOf(stringResource(R.string.ne_resultado_fraccion) to fraccionContinua(s)),
+            tablas = listOf(
+                TablaResumen(
+                    stringResource(R.string.ne_convergentes), listOf("k", stringResource(R.string.ne_col_termino), "p", "q", stringResource(R.string.ne_col_valor)),
+                    s.convergentes.map { c -> listOf<Any?>(c.k, c.termino.toString(), c.p.toString(), c.q.toString(), es.rafael.calcnumerica.core.numtheory.Fraccion.de(c.p, c.q).aDouble()) },
+                ),
+            ),
+        )
+        is SalidaEnteros.EnBases -> ResumenResultado(
+            titulo, lineas = listOf(stringResource(R.string.ne_resultado_bases) to stringResource(R.string.ne_en_base, s.aBase, s.texto)) + s.otras.map { (b, t) -> stringResource(R.string.ne_base_titulo, b) to t },
+        )
+        else -> null
     }
+}
+
+/** El producto de factores primos: «2^3 · 3^2 · 5» (los probables con «*», los que no se factorizaron entre paréntesis). */
+private fun producto(f: Factorizacion): String = buildList {
+    if (f.signo < 0) add("−1")
+    for (x in f.factores) add(x.primo.toString() + potencia(x.exponente) + if (x.probable) "*" else "")
+    for (x in f.sinFactorizar) add("($x)")
+}.joinToString(" · ")
+
+/** La fracción continua [a0; a1, a2, …] («…» si no es completa). */
+private fun fraccionContinua(s: SalidaEnteros.FraccionContinua): String {
+    val terminos = s.convergentes.map { it.termino }
+    return if (terminos.size <= 1) "[${terminos.firstOrNull() ?: 0}]" else "[${terminos[0]}; ${terminos.drop(1).joinToString(", ")}${if (s.completa) "" else ", …"}]"
+}
+
+/** Un paso de la factorización, en palabras. */
+@Composable
+private fun textoPaso(p: es.rafael.calcnumerica.core.numtheory.PasoFactor): String = when (p.metodo) {
+    MetodoFactor.DIVISION -> stringResource(R.string.ne_paso_division, p.numero.toString(), p.factor.toString(), p.cofactor.toString())
+    MetodoFactor.RHO -> stringResource(R.string.ne_paso_rho, p.numero.toString(), p.factor.toString(), p.cofactor.toString(), p.iteraciones)
+    MetodoFactor.PRIMO -> stringResource(R.string.ne_paso_primo, p.numero.toString())
+    MetodoFactor.PROBABLE_PRIMO -> stringResource(R.string.ne_paso_probable, p.numero.toString())
+    MetodoFactor.SIN_FACTORIZAR -> stringResource(R.string.ne_paso_sin_factorizar, p.numero.toString(), p.iteraciones)
 }
 
 private fun potencia(e: Int): String = if (e == 1) "" else "^$e"
@@ -196,11 +256,7 @@ private fun potencia(e: Int): String = if (e == 1) "" else "^$e"
 @Composable
 private fun Factores(s: SalidaEnteros.Factores) {
     val f: Factorizacion = s.factorizacion
-    val producto = buildList {
-        if (f.signo < 0) add("−1")
-        for (x in f.factores) add(x.primo.toString() + potencia(x.exponente) + if (x.probable) "*" else "")
-        for (x in f.sinFactorizar) add("($x)")
-    }.joinToString(" · ")
+    val producto = producto(f)
     SeccionResultado(stringResource(R.string.ne_resultado_factores)) {
         LineaNumero("${s.n} = $producto", "ne_factores")
         Text(
@@ -218,13 +274,7 @@ private fun Factores(s: SalidaEnteros.Factores) {
     SeccionResultado(stringResource(R.string.ne_pasos), abiertaAlEmpezar = f.pasos.size <= 30) {
         Column(Modifier.testTag("ne_pasos")) {
             for ((k, p) in f.pasos.take(200).withIndex()) {
-                val texto = when (p.metodo) {
-                    MetodoFactor.DIVISION -> stringResource(R.string.ne_paso_division, p.numero.toString(), p.factor.toString(), p.cofactor.toString())
-                    MetodoFactor.RHO -> stringResource(R.string.ne_paso_rho, p.numero.toString(), p.factor.toString(), p.cofactor.toString(), p.iteraciones)
-                    MetodoFactor.PRIMO -> stringResource(R.string.ne_paso_primo, p.numero.toString())
-                    MetodoFactor.PROBABLE_PRIMO -> stringResource(R.string.ne_paso_probable, p.numero.toString())
-                    MetodoFactor.SIN_FACTORIZAR -> stringResource(R.string.ne_paso_sin_factorizar, p.numero.toString(), p.iteraciones)
-                }
+                val texto = textoPaso(p)
                 LineaNumero("${k + 1}. $texto", "ne_paso_$k")
             }
             if (f.pasos.size > 200) Text(stringResource(R.string.ne_mas_pasos, f.pasos.size - 200), style = MaterialTheme.typography.bodySmall)
@@ -250,8 +300,7 @@ private fun Euclides(s: SalidaEnteros.Euclides) {
 
 @Composable
 private fun Fraccion(s: SalidaEnteros.FraccionContinua) {
-    val terminos = s.convergentes.map { it.termino }
-    val cf = if (terminos.size <= 1) "[${terminos.firstOrNull() ?: 0}]" else "[${terminos[0]}; ${terminos.drop(1).joinToString(", ")}${if (s.completa) "" else ", …"}]"
+    val cf = fraccionContinua(s)
     SeccionResultado(stringResource(R.string.ne_resultado_fraccion)) {
         LineaNumero(cf, "ne_fraccion")
         if (s.desdeDouble) Text(stringResource(R.string.ne_nota_double, s.x.toString()), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ne_nota_double"))

@@ -53,7 +53,11 @@ object CopiaResultado {
  * crezca (una fila más la sacaba del marco en 320×640 y movía el desplazamiento automático de Comparaciones).
  */
 @Composable
-fun BotonCopiar(valor: ConSalidas, sufijo: String) {
+fun BotonCopiar(valor: ConSalidas, sufijo: String) = BotonCopiarTexto({ CopiaResultado.latex(valor) }, { CopiaResultado.markdown(valor) }, sufijo)
+
+/** «Copiar ▾» con los textos ya armados ([latex] y [markdown], al pulsar): lo usan también los módulos que dibujan su resultado a mano (rft 3). */
+@Composable
+fun BotonCopiarTexto(latex: () -> String, markdown: () -> String, sufijo: String) {
     val contexto = LocalContext.current
     var copiado by remember { mutableStateOf<Int?>(null) }
     var abierto by remember { mutableStateOf(false) }
@@ -67,8 +71,8 @@ fun BotonCopiar(valor: ConSalidas, sufijo: String) {
         Box {
             BotonAccion(stringResource(R.string.res_copiar), androidx.compose.material.icons.Icons.Outlined.ContentCopy, "boton_copiar$sufijo") { abierto = true } // fase 30E
             DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.res_copiar_latex)) }, onClick = { copiar(CopiaResultado.latex(valor), R.string.res_copiado_latex) }, modifier = Modifier.testTag("boton_latex$sufijo"))
-                DropdownMenuItem(text = { Text(stringResource(R.string.res_copiar_markdown)) }, onClick = { copiar(CopiaResultado.markdown(valor), R.string.res_copiado_markdown) }, modifier = Modifier.testTag("boton_markdown$sufijo"))
+                DropdownMenuItem(text = { Text(stringResource(R.string.res_copiar_latex)) }, onClick = { copiar(latex(), R.string.res_copiado_latex) }, modifier = Modifier.testTag("boton_latex$sufijo"))
+                DropdownMenuItem(text = { Text(stringResource(R.string.res_copiar_markdown)) }, onClick = { copiar(markdown(), R.string.res_copiado_markdown) }, modifier = Modifier.testTag("boton_markdown$sufijo"))
             }
         }
         copiado?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("copiado$sufijo")) }

@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.nativa.ui.graficos
 
+import androidx.compose.material.icons.outlined.TableChart
+import androidx.compose.material.icons.outlined.Image
+import es.rafael.calcnumerica.nativa.informes.ResumenResultado
+import es.rafael.calcnumerica.nativa.ui.componentes.BotonAccion
+import es.rafael.calcnumerica.nativa.ui.componentes.AccionesResultado
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -127,14 +132,32 @@ fun ExploradorPanel(estado: EstadoGraficos, onEntrada: (EntradaGraficos) -> Unit
     }
 }
 
-/** Los botones de exportar el gráfico a PNG y sus puntos a CSV. */
+/**
+ * Exportar el gráfico. rft 3 (2026-12-05): la franja de acciones común de todos los módulos: Copiar (las expresiones), Informe PDF (el gráfico en
+ * vectorial), Imagen PNG y Datos CSV (sus puntos). Sin gráfico, PNG y CSV se ven desactivados.
+ */
 @Composable
-fun ExportarFila(habilitado: Boolean, acciones: AccionesGraficos, modifier: Modifier = Modifier) {
+fun ExportarFila(estado: EstadoGraficos, acciones: AccionesGraficos, modifier: Modifier = Modifier) {
     Column(modifier.testTag("grafico_exportar"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.gr_exportar_titulo), style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = acciones.onExportarPng, enabled = habilitado, modifier = Modifier.weight(1f).testTag("grafico_exportar_png")) { Text(stringResource(R.string.gr_exportar_png), maxLines = 1, fontSize = 13.sp) }
-            OutlinedButton(onClick = acciones.onExportarCsv, enabled = habilitado, modifier = Modifier.weight(1f).testTag("grafico_exportar_csv")) { Text(stringResource(R.string.gr_exportar_csv), maxLines = 1, fontSize = 13.sp) }
+        val habilitado = estado.hayGrafico
+        val propias: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+            BotonAccion(stringResource(R.string.gr_exportar_png), androidx.compose.material.icons.Icons.Outlined.Image, "grafico_exportar_png", enabled = habilitado, onClick = acciones.onExportarPng)
+            BotonAccion(stringResource(R.string.gr_exportar_csv), androidx.compose.material.icons.Icons.Outlined.TableChart, "grafico_exportar_csv", enabled = habilitado, onClick = acciones.onExportarCsv)
+        }
+        if (habilitado) {
+            val e = estado.entrada
+            val lineas = buildList {
+                for ((k, c) in e.curvas.withIndex()) if (c.isNotBlank()) add("f${k + 1}" to c)
+                if (e.xt.isNotBlank()) add("x(t)" to e.xt)
+                if (e.yt.isNotBlank()) add("y(t)" to e.yt)
+            }
+            val titulo = stringResource(R.string.gr_titulo)
+            AccionesResultado(ResumenResultado(titulo, lineas = lineas, graficas = listOf(titulo to estado.escena())), "_graf", acciones = propias)
+        } else {
+            androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = es.rafael.calcnumerica.nativa.ui.theme.formaContenido(10.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(4.dp)) { propias() }
+            }
         }
         acciones.mensajeExportar?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("grafico_exportar_mensaje")) }
     }

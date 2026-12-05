@@ -66,7 +66,7 @@ class ComaFlotanteUiTest {
         regla.onNodeWithTag("cabecera_calcular").performClick()
         regla.waitUntil(30_000) { existe("cf_x_decimal") }
         assertEquals("0.1000000000000000055511151231257827021181583404541015625", texto("cf_x_decimal"))
-        regla.enFormulario("cf_guardar").performScrollTo().performClick()
+        regla.enFormulario("boton_guardar_cf").performScrollTo().performClick()
         regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("decima")
         regla.onNodeWithTag("boton_guardar_confirmar").performClick()
         val sesion = ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion

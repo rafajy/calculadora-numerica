@@ -357,7 +357,7 @@ private fun RejillaModulos(modulos: List<Modulo>, onAbrir: (String) -> Unit, esF
                             }
                         }
                     }
-                    repeat(columnas - fila.size) { Spacer(Modifier.weight(1f)) }
+                    // rft 2 (2026-12-05): sin hueco de relleno; la última, si va sola en su fila, la ocupa entera
                 }
             }
         }

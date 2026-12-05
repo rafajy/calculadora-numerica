@@ -169,10 +169,7 @@ class NivelesDisenoTest {
             val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
             val primero = regla.onNodeWithTag(if (c) "campo_numeros" else "modulo_calculadora").getUnclippedBoundsInRoot()
             val partes = listOf("cat_buscar", "selector_nivel", "fav_modulo_integrales", "cat_recientes").joinToString { t -> "$t=" + regla.onNodeWithTag(t).getUnclippedBoundsInRoot().let { "${it.top - marco.top}..${it.bottom - marco.top}" } }
-            // la cabecera propia del catálogo (buscador, nivel, favoritos y recientes) no pasa de la mitad de lo que queda bajo la barra de la app; la
-            // barra se descuenta porque, desde A-003, en 360×780 va en dos filas (54 dp más)
-            val barra = regla.onNodeWithTag("barra_app").getUnclippedBoundsInRoot().bottom
-            assertTrue("la lista empieza muy abajo (por campo: $c): ${primero.top - marco.top}; barra hasta ${barra - marco.top}; $partes", primero.top - barra <= (marco.top + 780.dp - barra) / 2)
+            assertTrue("la lista empieza muy abajo (por campo: $c): ${primero.top - marco.top}; $partes", primero.top - marco.top <= 780.dp / 2)
         }
     }
 

@@ -136,32 +136,10 @@ fun BarraApp(modifier: Modifier = Modifier, menu: MenuBarra? = null, soloIconos:
         // corrección tras la 30F: el nombre bajo cada icono sale en todos los tamaños (antes, solo si cabía a 10 sp: en un móvil de 375 dp, solo
         // con la interfaz al 85 %); la letra se encoge lo justo para que quepa ([NombreBoton]); solo sin nombres en la fila del título en horizontal
         val conNombres = !soloIconos
-        val escala = LocalEscalaAplicada.current
-        // A-003 (propuestas de A): si los 8 botones no caben en una fila con 48 dp de verdad, van en dos filas de cuatro, en el mismo orden y sin
-        // sacar ninguno de la barra. Solo sin alto para dos filas (menos de [MedidasBarra.ALTO_MINIMO_DOS_FILAS]: pantalla dividida, móviles de 640 dp,
-        // o la calculadora que entonces se desplaza) sigue como antes: una fila e Inicio, si no cabe, en el ⋮
-        val unaFila = compacta || soloIconos || maxWidth.value * escala / BOTONES_BARRA >= MedidasBarra.ANCHO_BOTON_UNA_FILA_DP
-        val dosFilas = !unaFila && maxHeight != androidx.compose.ui.unit.Dp.Infinity && maxHeight >= MedidasBarra.ALTO_MINIMO_DOS_FILAS
-        val inicioEnBarra = compacta || dosFilas || MedidasBarra.inicioCabe(maxWidth.value, escala)
+        // A-003 descartada (rft.txt, 2026-12-05): la barra va siempre en una fila, como antes; los elementos fijos ocupan poco
+        val inicioEnBarra = compacta || MedidasBarra.inicioCabe(maxWidth.value, LocalEscalaAplicada.current)
         val altoFila = if (conNombres) 54.dp else if (soloIconos) 48.dp else 46.dp
         val nivel = LocalNivel.current
-        if (dosFilas) {
-            Column(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth().height(altoFila), verticalAlignment = Alignment.CenterVertically) {
-                    BotonBarra(androidx.compose.material.icons.Icons.Outlined.Home, R.string.barra_inicio, "barra_inicio", seccion == SeccionApp.INICIO, conNombres, onClick = nav.inicio)
-                    BotonBarra(Iconos.Calculadora, R.string.barra_calculadora, "barra_calculadora", seccion == SeccionApp.CALCULADORA, conNombres, corto = R.string.barra_calculadora_corto, onClick = nav.calculadora)
-                    BotonBarra(Iconos.Variables, R.string.barra_variables, "barra_variables", seccion == SeccionApp.VARIABLES, conNombres, onClick = nav.variables)
-                    BotonBarra(Iconos.Funciones, R.string.barra_funciones, "barra_funciones", seccion == SeccionApp.FUNCIONES, conNombres, corto = R.string.barra_funciones_corto, onClick = nav.funciones)
-                }
-                Row(Modifier.fillMaxWidth().height(altoFila), verticalAlignment = Alignment.CenterVertically) {
-                    BotonBarra(Iconos.Modulos, R.string.barra_modulos, "boton_modulos", seccion == SeccionApp.MODULOS, conNombres, onClick = nav.modulos)
-                    BotonBarra(Iconos.Buscar, R.string.barra_buscar, "barra_buscar", seccion == SeccionApp.BUSCAR, conNombres, onClick = nav.buscar)
-                    BotonNivel(nivel, conNombres, nav.nivel, nav.ajustes)
-                    MenuMas(acciones, conNombres)
-                }
-            }
-            return@BoxWithConstraints
-        }
         Row(Modifier.fillMaxWidth().height(altoFila), verticalAlignment = Alignment.CenterVertically) {
             if (inicioEnBarra) BotonBarra(androidx.compose.material.icons.Icons.Outlined.Home, R.string.barra_inicio, "barra_inicio", seccion == SeccionApp.INICIO, conNombres, onClick = nav.inicio)
             BotonBarra(Iconos.Calculadora, R.string.barra_calculadora, "barra_calculadora", seccion == SeccionApp.CALCULADORA, conNombres, corto = R.string.barra_calculadora_corto, onClick = nav.calculadora)
@@ -204,15 +182,6 @@ object MedidasBarra {
      * los otros siete sigan siendo fáciles de pulsar.
      */
     const val ANCHO_MINIMO_BOTON_DP = 44f
-
-    /** A-003: con menos de esto por botón (dp de verdad), la barra de 8 botones va en dos filas de cuatro (si hay alto: [ALTO_MINIMO_DOS_FILAS]). */
-    const val ANCHO_BOTON_UNA_FILA_DP = 48f
-
-    /**
-     * A-003: por debajo de este alto disponible la barra sigue en una fila (pantalla dividida, móviles de 640 dp): la segunda fila quitaría 54 dp
-     * a las teclas de la calculadora, al lienzo de Gráficos y a la lista de módulos, que en 320×640 ya van justos. En 360×780 y 375×812, dos filas.
-     */
-    val ALTO_MINIMO_DOS_FILAS = 700.dp
 
     /**
      * ¿Cabe Inicio en una barra de [anchoDp] dp (escalados) con la escala de la interfaz [escala]? Con la escala, cada dp ocupa [escala] dp de la

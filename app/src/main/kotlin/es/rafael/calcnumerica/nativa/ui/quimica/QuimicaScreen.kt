@@ -50,7 +50,9 @@ import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
-import es.rafael.calcnumerica.nativa.ui.componentes.DialogoGuardarVariable
+import es.rafael.calcnumerica.nativa.ui.componentes.AccionesResultado
+import es.rafael.calcnumerica.nativa.informes.ResumenResultado
+import es.rafael.calcnumerica.nativa.informes.TablaResumen
 import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
@@ -237,13 +239,34 @@ private fun Resultado(s: SalidaQuimica, guardar: AccionGuardar?) {
             }
         }
     }
-    if (guardar != null && s !is SalidaQuimica.Interrumpido) BotonGuardar(s, guardar)
+    // rft 3: las mismas acciones que los demás módulos (Guardar, Copiar, Informe PDF y CSV)
+    if (s !is SalidaQuimica.Interrumpido) resumenDe(s)?.let { AccionesResultado(it, "_qu", guardar, InterpreteQuimica.comoValor(s)) }
 }
 
+/** rft 3: el resultado de Estequiometría como datos, para Copiar, el informe PDF y el CSV (la composición y la tabla de cantidades). */
 @Composable
-private fun BotonGuardar(s: SalidaQuimica, guardar: AccionGuardar) {
-    val valor = InterpreteQuimica.comoValor(s) ?: return
-    var abierto by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("qu_guardar")) { Text(stringResource(R.string.guardar_boton)) }
-    if (abierto) DialogoGuardarVariable(guardar.nombreSugerido(), { nombre, fin -> guardar.onGuardar(nombre, valor, fin) }, { abierto = false })
+private fun resumenDe(s: SalidaQuimica): ResumenResultado? {
+    val res = stringResource(R.string.qu_resultado)
+    val (lineas, tablas) = when (s) {
+        is SalidaQuimica.Ajuste -> (listOf(res to s.r.texto()) + s.balance.map { (el, izq, der) ->
+            stringResource(R.string.qu_balance) to stringResource(R.string.qu_linea_balance, if (el == "carga") stringResource(R.string.qu_carga) else el, izq, der)
+        }) to emptyList()
+        is SalidaQuimica.Masa -> listOf(res to s.f.texto, stringResource(R.string.qu_masa_molar, cifras(s.f.masaMolar)).let { it.substringBefore(": ") to it.substringAfter(": ") }) to listOf(
+            TablaResumen(
+                s.f.texto, listOf(R.string.qu_col_elemento, R.string.qu_col_atomos, R.string.qu_col_aporta, R.string.qu_col_porcentaje).map { stringResource(it) },
+                s.composicion.map { c -> listOf<Any?>(c.elemento, c.atomos, c.masa, c.porcentaje) },
+            ),
+        )
+        is SalidaQuimica.Cantidades -> listOf(
+            res to s.r.texto(), stringResource(R.string.qu_limitante) to s.e.filas[s.e.limitante].especie.texto, res to stringResource(R.string.qu_avance, cifras(s.e.avance), cifras(100 * s.e.rendimiento)),
+        ) to listOf(
+            TablaResumen(
+                s.r.texto(),
+                listOf(R.string.qu_col_especie, R.string.qu_col_coeficiente, R.string.qu_col_masa, R.string.qu_col_inicio, R.string.qu_col_cambio, R.string.qu_col_final, R.string.qu_col_gramos).map { stringResource(it) },
+                s.e.filas.map { f -> listOf<Any?>(f.especie.texto, f.coeficiente, f.masaMolar, f.molesIniciales, (if (f.esReactivo) -1 else 1) * f.molesReaccion, f.molesFinales, f.gramosFinales) },
+            ),
+        )
+        else -> return null
+    }
+    return ResumenResultado(stringResource(R.string.mod_estequiometria), lineas = lineas, tablas = tablas)
 }

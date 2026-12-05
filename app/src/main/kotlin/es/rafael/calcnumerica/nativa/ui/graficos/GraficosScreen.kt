@@ -438,7 +438,7 @@ private fun Controles(
             for (d in estado.deslizadores) FilaDeslizador(d, onParametro, onRango)
         }
         if (estado.hayGrafico) ExploradorPanel(estado, onEntrada, acciones)
-        ExportarFila(estado.hayGrafico, acciones)
+        ExportarFila(estado, acciones)
     }
 }
 

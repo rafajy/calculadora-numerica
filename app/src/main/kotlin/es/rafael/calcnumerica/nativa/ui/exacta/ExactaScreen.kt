@@ -52,7 +52,10 @@ import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.BotonInformePdf
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
-import es.rafael.calcnumerica.nativa.ui.componentes.DialogoGuardarVariable
+import es.rafael.calcnumerica.nativa.ui.componentes.AccionesResultado
+import es.rafael.calcnumerica.nativa.informes.ResumenResultado
+import es.rafael.calcnumerica.nativa.informes.TablaResumen
+import es.rafael.calcnumerica.nativa.informes.paresDeFrases
 import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
@@ -224,16 +227,28 @@ private fun Resultado(estado: EstadoExacta, onPaso: (Int) -> Unit, guardar: Acci
                     else -> Unit
                 }
             }
-            InterpreteExacta.reduccion(s)?.let { r -> if (r.pasos.isNotEmpty()) Pasos(r, estado.paso, onPaso, lineas) }
+            InterpreteExacta.reduccion(s)?.let { r -> if (r.pasos.isNotEmpty()) Pasos(r, estado.paso, onPaso) }
         }
     }
-    if (guardar != null) BotonGuardar(s, guardar)
+    // rft 3: las mismas acciones que los demás módulos (Guardar, Copiar, Informe PDF y CSV); con pasos, el informe lleva cada matriz
+    val recursos = LocalResources.current
+    val res = stringResource(R.string.ex_resultado)
+    val lineas = if (s is SalidaExacta.GramSchmidt) listOf(
+        stringResource(R.string.ex_perdida_clasico, "%.3e".format(java.util.Locale.ROOT, s.clasico.perdida)),
+        stringResource(R.string.ex_perdida_modificado, "%.3e".format(java.util.Locale.ROOT, s.modificado.perdida)),
+    ) else resumen(s)
+    val matriz = when (s) { is SalidaExacta.Escalonada -> s.r.escalonada; is SalidaExacta.Inversa -> s.inversa; else -> null }
+    val tablas = listOfNotNull(matriz?.let { m -> TablaResumen(res, (1..m.columnas).map { "c$it" }, (0 until m.filas).map { i -> m.fila(i).map(InterpreteExacta::numero) }) })
+    val r = InterpreteExacta.reduccion(s)?.takeIf { it.pasos.isNotEmpty() }
+    AccionesResultado(
+        ResumenResultado(stringResource(R.string.mod_algebra_exacta), lineas = paresDeFrases(lineas, res), tablas = tablas), "_ex", guardar, InterpreteExacta.comoValor(s),
+        informe = r?.let { red -> { InformeExacta.modelo(red, lineas, TextosInforme.deRecursos(recursos), fechaInforme()) } },
+    )
 }
 
 /** Los pasos navegables: |◀ ◀ ▶ ▶|, la operación y la matriz que deja. */
 @Composable
-private fun Pasos(r: Reduccion, paso: Int, onPaso: (Int) -> Unit, resumen: List<String>) {
-    val recursos = LocalResources.current
+private fun Pasos(r: Reduccion, paso: Int, onPaso: (Int) -> Unit) {
     SeccionResultado(stringResource(R.string.ex_pasos_n, r.pasos.size)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             TextButton({ onPaso(0) }, enabled = paso > 0, modifier = Modifier.testTag("ex_primero")) { Text(stringResource(R.string.ex_primero)) }
@@ -244,14 +259,6 @@ private fun Pasos(r: Reduccion, paso: Int, onPaso: (Int) -> Unit, resumen: List<
         }
         Linea(if (paso == 0) stringResource(R.string.ex_paso_inicial) else InterpreteExacta.texto(r.pasos[paso - 1].operacion), "ex_operacion")
         Matriz(if (paso == 0) r.original else r.pasos[paso - 1].matriz, "ex_matriz_paso")
-        BotonInformePdf("ex_pdf") { InformeExacta.modelo(r, resumen, TextosInforme.deRecursos(recursos), fechaInforme()) }
+        // rft 3: el informe con los pasos, en la franja de acciones común (Informe PDF)
     }
-}
-
-@Composable
-private fun BotonGuardar(s: SalidaExacta, guardar: AccionGuardar) {
-    val valor = InterpreteExacta.comoValor(s) ?: return
-    var abierto by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("ex_guardar")) { Text(stringResource(R.string.guardar_boton)) }
-    if (abierto) DialogoGuardarVariable(guardar.nombreSugerido(), { nombre, fin -> guardar.onGuardar(nombre, valor, fin) }, { abierto = false })
 }

@@ -56,7 +56,9 @@ import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
-import es.rafael.calcnumerica.nativa.ui.componentes.DialogoGuardarVariable
+import es.rafael.calcnumerica.nativa.ui.componentes.AccionesResultado
+import es.rafael.calcnumerica.nativa.informes.ResumenResultado
+import es.rafael.calcnumerica.nativa.informes.paresDeFrases
 import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
@@ -255,7 +257,40 @@ private fun Resultado(s: SalidaAplicacion, guardar: AccionGuardar?) {
             GraficaAplicacion(s.escena)
         }
     }
-    if (guardar != null && s !is SalidaAplicacion.Interrumpido) BotonGuardar(s, guardar)
+    // rft 3: las mismas acciones que los demás módulos (Guardar, Copiar, Informe PDF y CSV)
+    if (s !is SalidaAplicacion.Interrumpido) resumenDe(s)?.let { AccionesResultado(it, "_ai", guardar, InterpreteAplicaciones.comoValor(s)) }
+}
+
+/** rft 3: el resultado de Aplicaciones de la integral como datos, para Copiar y el informe PDF (con su gráfica). */
+@Composable
+private fun resumenDe(s: SalidaAplicacion): ResumenResultado? {
+    val (frases, escena) = when (s) {
+        is SalidaAplicacion.Valor -> {
+            val nombre = stringResource(when (s.operacion) { OperacionIntegral.VOLUMEN -> R.string.ai_volumen; OperacionIntegral.LONGITUD -> R.string.ai_longitud; else -> R.string.ai_area })
+            listOfNotNull(
+                s.planteamiento, stringResource(R.string.ai_valor, nombre, completo(s.valor)),
+                s.error?.let { stringResource(R.string.ai_error, numero(it)) },
+                if (s.cortes.isNotEmpty()) stringResource(R.string.ai_cortes, s.cortes.joinToString("; ") { numero(it) }) else null,
+            ) to s.escena
+        }
+        is SalidaAplicacion.Curvatura -> listOfNotNull(
+            stringResource(R.string.ai_punto, numero(s.c.x), numero(s.c.y)), stringResource(R.string.ai_kappa, completo(s.c.kappa)),
+            if (s.c.radio.isFinite()) stringResource(R.string.ai_radio, completo(s.c.radio)) else stringResource(R.string.ai_recta),
+            if (s.c.radio.isFinite()) stringResource(R.string.ai_centro, numero(s.c.centroX), numero(s.c.centroY)) else null,
+        ) to s.escena
+        is SalidaAplicacion.Centroide -> listOf(
+            s.planteamiento, stringResource(R.string.ai_valor, stringResource(R.string.ai_area), completo(s.c.area)), stringResource(R.string.ai_centro, completo(s.c.x), completo(s.c.y)),
+        ) to s.escena
+        is SalidaAplicacion.Riemann -> listOf(
+            stringResource(R.string.ai_suma, stringResource(s.tipo.nombreRes()), s.n, completo(s.suma)), stringResource(R.string.ai_exacta, completo(s.exacta)),
+            stringResource(R.string.ai_diferencia, numero(s.suma - s.exacta)),
+        ) to s.escena
+        else -> return null
+    }
+    return ResumenResultado(
+        stringResource(R.string.mod_aplicaciones_integral), lineas = paresDeFrases(frases, stringResource(R.string.ai_resultado)),
+        graficas = listOf(stringResource(R.string.ai_grafica) to escena),
+    )
 }
 
 /** El sólido: arrastrar gira, pellizcar acerca y un doble toque vuelve a la vista inicial (como en Gráficos 3D). */
@@ -282,14 +317,6 @@ private fun Solido(solido: SolidoRevolucion) {
             drawIntoCanvas { RenderizadorTresD.dibujar(it.nativeCanvas, f, null, size.width, size.height, density, temaGrafico, formato) }
         }
     }
-}
-
-@Composable
-private fun BotonGuardar(s: SalidaAplicacion, guardar: AccionGuardar) {
-    val valor = InterpreteAplicaciones.comoValor(s) ?: return
-    var abierto by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("ai_guardar")) { Text(stringResource(R.string.guardar_boton)) }
-    if (abierto) DialogoGuardarVariable(guardar.nombreSugerido(), { nombre, fin -> guardar.onGuardar(nombre, valor, fin) }, { abierto = false })
 }
 
 /** La gráfica del resultado, con el aspecto del carrusel común (corrección tras la 30E: igual en todos los módulos). */

@@ -413,6 +413,7 @@
     <!-- corrección tras la 30F: ✕ para borrar un campo entero -->
     <string name="campo_borrar">Borrar todo el campo</string>
     <!-- fase 30G: Ajustes por secciones, «Lectura fácil» y la versión -->
+    <string name="aj_ir_a_seccion">Ir a una sección</string>
     <string name="aj_sec_uso">Nivel y módulos</string>
     <string name="aj_sec_aspecto">Aspecto</string>
     <string name="aj_sec_resultados">Resultados y números</string>
@@ -3283,6 +3284,13 @@
     <string name="ne_resultado_euclides">Máximo común divisor</string>
     <string name="ne_mcd">mcd(%1$s, %2$s) = %3$s</string>
     <string name="ne_bezout">%1$s·(%2$s) + %3$s·(%4$s) = %5$s</string>
+    <string name="ne_bezout_titulo">Identidad de Bézout</string>
+    <string name="ne_col_dividendo">dividendo</string>
+    <string name="ne_col_cociente">cociente</string>
+    <string name="ne_col_divisor">divisor</string>
+    <string name="ne_col_resto">resto</string>
+    <string name="ne_col_termino">término</string>
+    <string name="ne_col_valor">valor</string>
     <string name="ne_filas">Fila a fila</string>
     <string name="ne_cabecera_filas">k.  dividendo = cociente·divisor + resto   (coeficientes del divisor)</string>
     <string name="ne_resultado_fraccion">Fracción continua</string>
@@ -3292,6 +3300,7 @@
     <string name="ne_cabecera_convergentes">k.  término   p/q   ≈ valor</string>
     <string name="ne_resultado_bases">Conversión</string>
     <string name="ne_en_base">En base %1$d: %2$s</string>
+    <string name="ne_base_titulo">Base %1$d</string>
     <string name="ne_base_n">Base %1$d: %2$s</string>
     <string name="ne_cifras">%1$s (cifras: %2$d)</string>
     <string name="ne_no_cabe">No se puede guardar: algún número pasa de 2⁵³ y las variables de la calculadora lo redondearían.</string>
@@ -3350,6 +3359,9 @@
     <string name="cf_valor_ref">referencia = %1$s</string>
     <string name="cf_kappa">κ de la referencia = %1$s: el error inevitable por redondear x es ≈ κ·u = %2$s. Un error mucho mayor es culpa de la fórmula, no del problema.</string>
     <string name="cf_kappa_no">κ no se puede calcular aquí (la referencia vale 0 o no se puede derivar).</string>
+    <string name="cf_col_referencia">referencia</string>
+    <string name="cf_col_error1">error relativo f1</string>
+    <string name="cf_col_error2">error relativo f2</string>
     <string name="cf_grafica">Error relativo frente a x</string>
     <string name="cf_leyenda_grafica">f1 continua, f2 discontinua; la línea gris es u = 2⁻⁵³. Un error 0 se dibuja en 10⁻¹⁷.</string>
     <string name="cf_resultado_suma">Suma de los términos (n = %1$d)</string>

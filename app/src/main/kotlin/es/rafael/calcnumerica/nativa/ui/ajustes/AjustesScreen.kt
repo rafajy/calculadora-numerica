@@ -4,6 +4,9 @@ import es.rafael.calcnumerica.nativa.ui.theme.huecoContenido
 import es.rafael.calcnumerica.nativa.ui.theme.margenContenido
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Box
+import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Keyboard
@@ -516,19 +519,32 @@ enum class SeccionAjustes(val titulo: Int, val icono: androidx.compose.ui.graphi
     APP(R.string.aj_sec_app, androidx.compose.material.icons.Icons.Outlined.Info),
 }
 
-/** Fase 30G: el índice de Ajustes: una ficha por sección que lleva a ella. */
-@OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+/**
+ * El índice de Ajustes (fase 30G): un solo desplegable «Ir a una sección» (`aj_indice`) con las secciones y su icono (`aj_ir_<nombre>`). Antes era
+ * una ficha por sección, que ocupaba tres filas de pantalla (rft.txt, 2026-12-05).
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun IndiceAjustes(secciones: List<SeccionAjustes>, requeridor: (SeccionAjustes) -> BringIntoViewRequester) {
     val ambito = androidx.compose.runtime.rememberCoroutineScope()
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth().testTag("aj_indice")) {
-        for (sec in secciones) {
-            androidx.compose.material3.AssistChip(
-                onClick = { ambito.launch { requeridor(sec).bringIntoView() } },
-                label = { Text(stringResource(sec.titulo), maxLines = 1) },
-                leadingIcon = { androidx.compose.material3.Icon(sec.icono, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                modifier = Modifier.heightIn(min = 48.dp).testTag("aj_ir_${sec.name.lowercase()}"),
-            )
+    var abierto by remember { mutableStateOf(false) }
+    Box {
+        androidx.compose.material3.OutlinedButton(
+            onClick = { abierto = true }, shape = formaContenido(12.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("aj_indice"),
+        ) {
+            Text(stringResource(R.string.aj_ir_a_seccion), modifier = Modifier.weight(1f))
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.ArrowDropDown, contentDescription = null)
+        }
+        androidx.compose.material3.DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            for (sec in secciones) {
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(stringResource(sec.titulo)) },
+                    leadingIcon = { androidx.compose.material3.Icon(sec.icono, contentDescription = null, modifier = Modifier.size(24.dp)) },
+                    onClick = { abierto = false; ambito.launch { requeridor(sec).bringIntoView() } },
+                    modifier = Modifier.testTag("aj_ir_${sec.name.lowercase()}"),
+                )
+            }
         }
     }
 }

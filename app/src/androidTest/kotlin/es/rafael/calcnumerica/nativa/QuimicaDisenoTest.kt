@@ -72,9 +72,9 @@ class QuimicaDisenoTest {
             EstadoQuimica(cant) to comunes + listOf("qu_reaccion", "qu_cantidades", "qu_rendimiento"),
             EstadoQuimica(masa) to comunes + listOf("qu_formula"),
             EstadoQuimica(EntradaQuimica(reaccion = ""), SalidaQuimica.ErrorEntrada(CampoQuimica.REACCION, Motivo.Falta)) to listOf("qu_error_entrada"),
-            EstadoQuimica(largo, salida(largo)) to listOf("qu_ecuacion", "qu_balance", "qu_guardar"),
-            EstadoQuimica(masa, salida(masa)) to listOf("qu_masa", "qu_composicion", "qu_guardar"),
-            EstadoQuimica(cant, salida(cant)) to listOf("qu_ecuacion", "qu_limitante", "qu_avance", "qu_tabla", "qu_guardar"),
+            EstadoQuimica(largo, salida(largo)) to listOf("qu_ecuacion", "qu_balance", "boton_guardar_qu"),
+            EstadoQuimica(masa, salida(masa)) to listOf("qu_masa", "qu_composicion", "boton_guardar_qu"),
+            EstadoQuimica(cant, salida(cant)) to listOf("qu_ecuacion", "qu_limitante", "qu_avance", "qu_tabla", "boton_guardar_qu"),
             EstadoQuimica(cant, enCurso = true) to listOf("qu_progreso", "qu_cancelar"),
         )
         for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {

@@ -51,7 +51,9 @@ import es.rafael.calcnumerica.nativa.ui.aTexto
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
-import es.rafael.calcnumerica.nativa.ui.componentes.DialogoGuardarVariable
+import es.rafael.calcnumerica.nativa.ui.componentes.AccionesResultado
+import es.rafael.calcnumerica.nativa.informes.ResumenResultado
+import es.rafael.calcnumerica.nativa.informes.TablaResumen
 import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
@@ -191,11 +193,70 @@ private fun Resultado(s: SalidaComaFlotante, guardar: AccionGuardar?) {
         is SalidaComaFlotante.Formulas -> Formulas(s)
         is SalidaComaFlotante.Suma -> Suma(s)
     }
-    val valor = InterpreteComaFlotante.comoValor(s)
-    if (guardar != null && valor != null) {
-        var abierto by remember { mutableStateOf(false) }
-        OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("cf_guardar")) { Text(stringResource(R.string.guardar_boton)) }
-        if (abierto) DialogoGuardarVariable(guardar.nombreSugerido(), { nombre, fin -> guardar.onGuardar(nombre, valor, fin) }, { abierto = false })
+    // rft 3: las mismas acciones que los demás módulos (Guardar, Copiar, Informe PDF y CSV)
+    if (s !is SalidaComaFlotante.Interrumpido) resumenDe(s)?.let { AccionesResultado(it, "_cf", guardar, InterpreteComaFlotante.comoValor(s)) }
+}
+
+/** rft 3: el resultado de Coma flotante como datos (para Copiar, el informe PDF y el CSV del barrido de las dos fórmulas). */
+@Composable
+private fun resumenDe(s: SalidaComaFlotante): ResumenResultado? {
+    val titulo = stringResource(R.string.mod_coma_flotante)
+    @Composable
+    fun anatomia(a: AnatomiaDouble, nombre: String): List<Pair<String, String>> = buildList {
+        add(nombre to a.x.toString())
+        add(nombre to a.binario)
+        add(nombre to a.hexadecimal)
+        add(nombre to claseTexto(a))
+        a.decimalExacto?.let { add(nombre to it) }
+        if (a.x.isFinite()) add(nombre to stringResource(R.string.cf_ulp, ComaFlotante.ulp(a.x).toString()))
+    }
+    return when (s) {
+        is SalidaComaFlotante.Numero -> {
+            val lineas = anatomia(s.x, stringResource(R.string.cf_resultado_x)).toMutableList()
+            s.y?.let { y ->
+                lineas += anatomia(y, stringResource(R.string.cf_resultado_y))
+                val d = s.distanciaUlps
+                lineas += stringResource(R.string.cf_resultado_y) to when {
+                    d == null -> stringResource(R.string.cf_distancia_no)
+                    d == 0L -> stringResource(R.string.cf_iguales)
+                    else -> stringResource(R.string.cf_distancia, kotlin.math.abs(d))
+                }
+            }
+            ResumenResultado(titulo, lineas = lineas)
+        }
+        is SalidaComaFlotante.Formulas -> {
+            val p = s.enPunto
+            val punto = stringResource(R.string.cf_resultado_punto, p.x.toString())
+            ResumenResultado(
+                titulo,
+                lineas = listOf(
+                    punto to stringResource(R.string.cf_valor_f1, p.f1.toString(), p.error1.conCifras(3)),
+                    punto to stringResource(R.string.cf_valor_f2, p.f2.toString(), p.error2.conCifras(3)),
+                    punto to stringResource(R.string.cf_valor_ref, p.referencia.toString()),
+                    punto to (s.kappa?.let { stringResource(R.string.cf_kappa, it.conCifras(3), (it * ComaFlotante.U).conCifras(2)) } ?: stringResource(R.string.cf_kappa_no)),
+                ),
+                tablas = if (s.barrido.isEmpty()) emptyList() else listOf(
+                    TablaResumen(stringResource(R.string.cf_grafica), listOf("x", "f1", "f2", stringResource(R.string.cf_col_referencia), stringResource(R.string.cf_col_error1), stringResource(R.string.cf_col_error2)),
+                        s.barrido.map { f -> listOf<Any?>(f.x, f.f1, f.f2, f.referencia, f.error1, f.error2) }),
+                ),
+                graficas = listOfNotNull(s.grafica?.let { stringResource(R.string.cf_grafica) to it }),
+            )
+        }
+        is SalidaComaFlotante.Suma -> {
+            val v = s.sumas
+            val nombre = stringResource(R.string.cf_resultado_suma, v.n)
+            ResumenResultado(
+                titulo,
+                lineas = listOf(
+                    nombre to stringResource(R.string.cf_suma_ingenua, v.ingenua.toString(), v.error(v.ingenua).conCifras(3)),
+                    nombre to stringResource(R.string.cf_suma_kahan, v.kahan.toString(), v.error(v.kahan).conCifras(3)),
+                    nombre to stringResource(R.string.cf_suma_neumaier, v.neumaier.toString(), v.error(v.neumaier).conCifras(3)),
+                    nombre to stringResource(R.string.cf_suma_exacta, v.exactaRedondeada.aTexto()),
+                    stringResource(R.string.cf_suma_exacta_decimal) to v.exacta.stripTrailingZeros().toPlainString(),
+                ),
+            )
+        }
+        else -> null
     }
 }
 

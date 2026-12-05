@@ -72,6 +72,8 @@ class Fase30GUiTest {
         kotlinx.coroutines.runBlocking { app.sesion.cambiarNivel(es.rafael.calcnumerica.core.common.Nivel.SIMPLE) }
         menu("menu_ajustes")
         for (s in listOf("uso", "aspecto", "resultados", "ayudas", "teclado", "limites", "app")) assertTrue("falta la sección $s", existe("aj_seccion_$s"))
+        // rft 4: las secciones, en un desplegable
+        regla.onNodeWithTag("aj_indice").performClick()
         regla.onNodeWithTag("aj_ir_app").performClick()
         regla.waitForIdle()
         regla.onNodeWithTag("aj_version").assertIsDisplayed()

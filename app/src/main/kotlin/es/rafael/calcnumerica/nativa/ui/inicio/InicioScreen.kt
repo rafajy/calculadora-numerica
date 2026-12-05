@@ -179,7 +179,7 @@ private fun Tareas(tareas: List<Inicio.Tarea>, onAbrir: (String) -> Unit, onCata
                             }
                         }
                     }
-                    repeat(columnas - fila.size) { Spacer(Modifier.weight(1f)) }
+                    // rft 2 (2026-12-05): sin hueco de relleno; la última, si va sola en su fila, la ocupa entera
                 }
             }
         }

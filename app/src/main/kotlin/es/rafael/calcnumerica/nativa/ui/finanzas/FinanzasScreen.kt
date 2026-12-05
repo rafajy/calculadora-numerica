@@ -55,7 +55,9 @@ import es.rafael.calcnumerica.nativa.ui.componentes.BotonExportarCsv
 import es.rafael.calcnumerica.nativa.ui.componentes.BotonInformePdf
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
-import es.rafael.calcnumerica.nativa.ui.componentes.DialogoGuardarVariable
+import es.rafael.calcnumerica.nativa.ui.componentes.AccionesResultado
+import es.rafael.calcnumerica.nativa.informes.ResumenResultado
+import es.rafael.calcnumerica.nativa.informes.TablaResumen
 import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
@@ -242,7 +244,76 @@ private fun Resultado(s: SalidaFinanzas, guardar: AccionGuardar?) {
             Linea(stringResource(R.string.fi_linea_convexidad, FormatoFinanzas.numero(s.convexidad)), "fi_convexidad")
         }
     }
-    if (guardar != null && s !is SalidaFinanzas.Interrumpido) BotonGuardar(s, guardar)
+    // rft 3: las mismas acciones que los demás módulos (Guardar, Copiar, Informe PDF y CSV); el préstamo, con su informe y su cuadro
+    if (s !is SalidaFinanzas.Interrumpido) resumenDe(s)?.let { r ->
+        val recursos = LocalResources.current
+        val informe: (() -> es.rafael.calcnumerica.nativa.informes.ModeloInforme)? =
+            (s as? SalidaFinanzas.Prestamo)?.let { pr -> { InformeFinanzas.modelo(pr, TextosInforme.deRecursos(recursos), fechaInforme()) } }
+        AccionesResultado(r, "_fi", guardar, InterpreteFinanzas.comoValor(s), informe)
+    }
+}
+
+/** rft 3: el resultado de Finanzas como datos, para Copiar, el informe PDF y el CSV (el cuadro de amortización). */
+@Composable
+private fun resumenDe(s: SalidaFinanzas): ResumenResultado? {
+    val titulo = stringResource(R.string.mod_finanzas)
+    val res = stringResource(R.string.fi_resultado)
+    fun n(x: Double, p: Int = 6) = "%.${p}g".format(java.util.Locale.ROOT, x).replace('.', ',')
+    val lineas: List<String> = when (s) {
+        is SalidaFinanzas.Prestamo -> listOfNotNull(
+            stringResource(R.string.fi_linea_cuota, FormatoFinanzas.euros(s.cuadro.filas.first().cuota)),
+            if (s.cuadro.sistema == SistemaAmortizacion.FRANCES) stringResource(R.string.fi_linea_cuota_exacta, FormatoFinanzas.importe(s.cuotaExacta)) else null,
+            stringResource(R.string.fi_linea_ultima, FormatoFinanzas.euros(s.cuadro.filas.last().cuota)),
+            stringResource(R.string.fi_linea_tin, FormatoFinanzas.porcentaje(s.tin)),
+            stringResource(R.string.fi_linea_tae, FormatoFinanzas.porcentaje(s.tae)),
+            stringResource(R.string.fi_linea_intereses, FormatoFinanzas.euros(s.cuadro.totalIntereses)),
+            stringResource(R.string.fi_linea_pagado, FormatoFinanzas.euros(s.cuadro.totalCuotas)),
+        )
+        is SalidaFinanzas.Tipos -> listOf(
+            stringResource(R.string.fi_linea_tin, FormatoFinanzas.porcentaje(s.tin)), stringResource(R.string.fi_linea_tae, FormatoFinanzas.porcentaje(s.tae)),
+            stringResource(R.string.fi_linea_periodo, FormatoFinanzas.porcentaje(s.i), s.periodos), stringResource(R.string.fi_linea_continuo, FormatoFinanzas.porcentaje(s.continuo)),
+        )
+        is SalidaFinanzas.Capital -> listOf(
+            stringResource(R.string.fi_linea_simple, FormatoFinanzas.euros(s.simple)), stringResource(R.string.fi_linea_compuesta, FormatoFinanzas.euros(s.compuesta)),
+            stringResource(R.string.fi_linea_continua, FormatoFinanzas.euros(s.continua)),
+        )
+        is SalidaFinanzas.Renta -> listOf(stringResource(R.string.fi_linea_actual, FormatoFinanzas.euros(s.actual)), stringResource(R.string.fi_linea_final, FormatoFinanzas.euros(s.final)))
+        is SalidaFinanzas.VanTir -> listOf(stringResource(R.string.fi_linea_van, FormatoFinanzas.porcentaje(s.tasa), FormatoFinanzas.euros(s.van))) +
+            s.tir.tirs.mapIndexed { k, r -> stringResource(R.string.fi_linea_tir, k + 1, FormatoFinanzas.porcentaje(r), FormatoFinanzas.importe(s.tir.vanEnTir[k])) }
+        is SalidaFinanzas.Opciones -> {
+            val v = s.v
+            listOfNotNull(
+                stringResource(R.string.fi_linea_opcion_precio, n(v.precio, 8)), stringResource(R.string.fi_linea_opcion_bs, n(v.blackScholes, 10)),
+                stringResource(R.string.fi_linea_opcion_arbol, v.pasos, n(v.arbol, 10)),
+                v.monteCarlo?.let { mc -> stringResource(R.string.fi_linea_opcion_mc, n(mc, 8), n(1.959963984540054 * (v.errorMonteCarlo ?: 0.0), 3)) },
+                stringResource(R.string.fi_linea_opcion_griegas, n(v.griegas.delta, 5), n(v.griegas.gamma, 5), n(v.griegas.vega, 5), n(v.griegas.theta, 5), n(v.griegas.rho, 5)),
+                v.volatilidadImplicita?.let { stringResource(R.string.fi_linea_opcion_vi, FormatoFinanzas.porcentaje(it)) },
+            )
+        }
+        is SalidaFinanzas.Bono -> listOf(
+            stringResource(R.string.fi_linea_precio, FormatoFinanzas.euros(s.precio)), stringResource(R.string.fi_linea_rendimiento, FormatoFinanzas.porcentaje(s.rendimiento)),
+            stringResource(R.string.fi_linea_macaulay, FormatoFinanzas.numero(s.macaulay)), stringResource(R.string.fi_linea_modificada, FormatoFinanzas.numero(s.modificada)),
+            stringResource(R.string.fi_linea_convexidad, FormatoFinanzas.numero(s.convexidad)),
+        )
+        else -> return null
+    }
+    // cada línea ya dice «nombre: valor»; se separan para Copiar y el informe
+    val pares = lineas.map { l -> if (": " in l) l.substringBefore(": ") to l.substringAfter(": ") else res to l }
+    val tablas = (s as? SalidaFinanzas.Prestamo)?.let { pr ->
+        listOf(
+            TablaResumen(
+                stringResource(R.string.fi_cuadro_n, pr.cuadro.filas.size),
+                listOf(R.string.fi_col_periodo, R.string.fi_col_cuota, R.string.fi_col_interes, R.string.fi_col_amortizacion, R.string.fi_col_pendiente).map { stringResource(it) },
+                pr.cuadro.filas.map { f -> listOf<Any?>(f.periodo, f.cuota.toDouble(), f.interes.toDouble(), f.amortizacion.toDouble(), f.pendiente.toDouble()) },
+                columnasCsv = listOf("periodo", "cuota", "interes", "amortizacion", "pendiente"),
+            ),
+        )
+    }.orEmpty()
+    val graficas = listOfNotNull(
+        (s as? SalidaFinanzas.Prestamo)?.let { stringResource(R.string.fi_grafica) to it.escena },
+        (s as? SalidaFinanzas.Opciones)?.let { stringResource(R.string.fi_grafica_convergencia) to it.escena },
+    )
+    return ResumenResultado(titulo, lineas = pares, tablas = tablas, graficas = graficas)
 }
 
 /** Fase 26P: el precio por los tres métodos, las griegas, la volatilidad implícita, los avisos y la convergencia del árbol. */
@@ -284,7 +355,6 @@ private fun VanTir(s: SalidaFinanzas.VanTir) {
 @Composable
 private fun Prestamo(p: SalidaFinanzas.Prestamo) {
     val c = p.cuadro
-    val recursos = LocalResources.current
     SeccionResultado(stringResource(R.string.fi_resultado)) {
         Linea(stringResource(R.string.fi_linea_cuota, FormatoFinanzas.euros(c.filas.first().cuota)), "fi_cuota")
         if (c.sistema == SistemaAmortizacion.FRANCES) Linea(stringResource(R.string.fi_linea_cuota_exacta, FormatoFinanzas.importe(p.cuotaExacta)), "fi_cuota_exacta")
@@ -316,15 +386,7 @@ private fun Prestamo(p: SalidaFinanzas.Prestamo) {
             }
         }
         if (c.filas.size > 120) TextButton(onClick = { todas = !todas }, modifier = Modifier.testTag("fi_ver_todas")) { Text(stringResource(if (todas) R.string.fi_ver_menos else R.string.fi_ver_todas)) }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            BotonExportarCsv("cuadro_amortizacion.csv", "fi_csv", que = stringResource(R.string.fi_csv_que)) { op, bom ->
-                CsvEscritor.escribir(
-                    listOf("periodo", "cuota", "interes", "amortizacion", "pendiente"),
-                    c.filas.map { doubleArrayOf(it.periodo.toDouble(), it.cuota.toDouble(), it.interes.toDouble(), it.amortizacion.toDouble(), it.pendiente.toDouble()) }, op, bom,
-                )
-            }
-            BotonInformePdf("fi_pdf") { InformeFinanzas.modelo(p, TextosInforme.deRecursos(recursos), fechaInforme()) }
-        }
+        // rft 3: CSV e informe, en la franja de acciones común, tras el resultado
     }
 }
 
@@ -334,12 +396,4 @@ private fun Celda(texto: String, ancho: Int, negrita: Boolean) {
         texto, style = EstiloNumerico.copy(fontSize = 11.sp, fontWeight = if (negrita) FontWeight.Bold else FontWeight.Normal), maxLines = 1,
         modifier = Modifier.width(ancho.dp).padding(horizontal = 4.dp, vertical = 2.dp),
     )
-}
-
-@Composable
-private fun BotonGuardar(s: SalidaFinanzas, guardar: AccionGuardar) {
-    val valor = InterpreteFinanzas.comoValor(s) ?: return
-    var abierto by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("fi_guardar")) { Text(stringResource(R.string.guardar_boton)) }
-    if (abierto) DialogoGuardarVariable(guardar.nombreSugerido(), { nombre, fin -> guardar.onGuardar(nombre, valor, fin) }, { abierto = false })
 }

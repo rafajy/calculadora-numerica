@@ -399,7 +399,7 @@ private fun Metricas(metricas: List<Metrica>, sufijo: String) {
                             }
                         }
                     }
-                    repeat(columnas - fila.size) { Box(Modifier.weight(1f)) }
+                    // rft 2: sin hueco de relleno; una métrica sola en su fila la ocupa entera
                 }
             }
         }
@@ -468,31 +468,52 @@ private fun CifraPrincipal(nombre: String?, texto: String, v: Valor, sufijo: Str
     }
 }
 
-/** Las losetas en una rejilla de 2 columnas (3 a partir de 480 dp de ancho); las anchas ocupan la fila entera. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Las losetas en una rejilla de 2 columnas (3 a partir de 480 dp de ancho); las anchas ocupan la fila entera. Las de cada fila se reparten el
+ * ancho, así que una loseta sola en su fila (la última de un número impar) también la ocupa entera, nunca a media anchura (rft.txt, 2026-12-05).
+ */
 @Composable
 fun Losetas(losetas: List<Loseta>, sufijo: String = "") {
     BoxWithConstraints(Modifier.fillMaxWidth().testTag("losetas$sufijo")) {
         val columnas = if (maxWidth >= 480.dp) 3 else 2
         val hueco = huecoContenido(8.dp)
-        val ancho = (maxWidth - hueco * (columnas - 1)) / columnas
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(hueco), verticalArrangement = Arrangement.spacedBy(hueco)) {
-            for (l in losetas) {
-                var entera by rememberSaveable(l.etiqueta, l.completo) { mutableStateOf(false) }
-                // la loseta entera es un nodo (nombre, valor y nota juntos): TalkBack la lee de una vez y su etiqueta de prueba la abarca
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = formaContenido(10.dp),
-                    modifier = (if (l.ancha) Modifier.fillMaxWidth() else Modifier.width(ancho)).semantics(mergeDescendants = true) {}.then(if (l.etiqueta != null) Modifier.testTag(l.etiqueta) else Modifier),
-                ) {
-                    Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(l.nombre.conIndices(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        val valor = if (entera && l.completo != null) l.completo else l.valor
-                        Text((valor + (l.unidad?.let { " $it" } ?: "")).conIndices(), style = MaterialTheme.typography.titleMedium.merge(EstiloCifra)) // fase 30A: Inter con cifras tabulares
-                        if (l.completo != null) BotonListaCompleta(entera, l.cuantos, "${l.etiqueta ?: "loseta"}_completa") { entera = !entera }
-                        l.nota?.let { Text(it.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    }
+        Column(verticalArrangement = Arrangement.spacedBy(hueco)) {
+            for (fila in filasDeLosetas(losetas, columnas)) {
+                Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(hueco)) {
+                    for (l in fila) LosetaUi(l, Modifier.weight(1f).fillMaxHeight())
                 }
             }
+        }
+    }
+}
+
+/** Las filas de la rejilla de losetas: hasta [columnas] por fila, en orden; una loseta ancha va sola en la suya. */
+internal fun filasDeLosetas(losetas: List<Loseta>, columnas: Int): List<List<Loseta>> {
+    val filas = mutableListOf<List<Loseta>>()
+    var actual = mutableListOf<Loseta>()
+    for (l in losetas) {
+        if (l.ancha || actual.size == columnas) { if (actual.isNotEmpty()) filas += actual; actual = mutableListOf() }
+        if (l.ancha) filas += listOf(l) else actual += l
+    }
+    if (actual.isNotEmpty()) filas += actual
+    return filas
+}
+
+/** Una loseta: nombre, valor (con «Ver la lista completa» si es larga) y nota, en un solo nodo para TalkBack. */
+@Composable
+private fun LosetaUi(l: Loseta, modifier: Modifier) {
+    var entera by rememberSaveable(l.etiqueta, l.completo) { mutableStateOf(false) }
+    // la loseta entera es un nodo (nombre, valor y nota juntos): TalkBack la lee de una vez y su etiqueta de prueba la abarca
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = formaContenido(10.dp),
+        modifier = modifier.semantics(mergeDescendants = true) {}.then(if (l.etiqueta != null) Modifier.testTag(l.etiqueta) else Modifier),
+    ) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(l.nombre.conIndices(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val valor = if (entera && l.completo != null) l.completo else l.valor
+            Text((valor + (l.unidad?.let { " $it" } ?: "")).conIndices(), style = MaterialTheme.typography.titleMedium.merge(EstiloCifra)) // fase 30A: Inter con cifras tabulares
+            if (l.completo != null) BotonListaCompleta(entera, l.cuantos, "${l.etiqueta ?: "loseta"}_completa") { entera = !entera }
+            l.nota?.let { Text(it.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }
@@ -589,7 +610,7 @@ private fun AvisosResultado(resultado: Resultado<ConSalidas>, sufijo: String) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BarraAcciones(resultado: Resultado<ConSalidas>, duracionMs: Long?, sufijo: String, guardar: AccionGuardar?, informe: DatosInforme?, acciones: @Composable RowScope.() -> Unit) {
+internal fun BarraAcciones(resultado: Resultado<ConSalidas>, duracionMs: Long?, sufijo: String, guardar: AccionGuardar?, informe: DatosInforme?, acciones: @Composable RowScope.() -> Unit) {
     var guardando by remember { mutableStateOf<Valor?>(null) }
     val salidas = (resultado as? Resultado.Exito)?.valor?.salidas().orEmpty()
     val guardables = salidas.withIndex().filter { it.value.valor !is Valor.FuncionDefinida }
