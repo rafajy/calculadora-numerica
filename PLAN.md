@@ -5772,6 +5772,27 @@ Pedida el 2026-12-02 tras el estudio `auditoria/usabilidad/ESTUDIO_USABILIDAD.md
   - El resto fueron tiempos agotados con los dos emuladores cargados, en código que esta tanda no toca: `cineticaQuimica` y `FichasEnDispositivoTest` en API 37, y `CalorFisicoUiTest` en API 24. En Calor, el reproductor no llega al final en 30 s; ya falló igual en la 30A y volvió a fallar al repetirlo en API 24 (`instrumentadas_30g_repeticion/`).
   - Sin confirmar todavía en el móvil.
 
+### Propuestas de interfaz del agente A (rama `propuestas-ui`, 2026-12-05)
+Fichas en `respuestas/A/entrega/`; estado de cada una en `paquete_agente_interfaz/respuestas/ESTADO.md`. Todo es reversible: la etiqueta `ui-antes-propuestas` marca la versión anterior y la variante `propuestas` se instala junto a la actual.
+- **Lotes 1 y 2 y A-033**: estilo Atlas y paleta Azul mineral como opción (A-001), densidad (A-002), menú «Más» con iconos (A-004), Inicio, catálogo y Buscar (A-005 a A-007), formularios en bloques (A-008), resultado con cifra y veredicto, métricas, interpretación y acciones (A-009 a A-012) y la ayuda de la Calculadora (A-033).
+- **Petición del dueño tras probarlos** (`rft.txt`):
+  - La barra superior vuelve a ir en una fila; la barra en dos filas (A-003) se descarta.
+  - Ningún dato queda a media anchura sin otro al lado: losetas, métricas, tareas de Inicio y catálogo.
+  - Guardar, Copiar, Informe PDF y Exportar CSV, en la misma franja y orden en todos los módulos (`AccionesResultado`, `ResumenResultado`). Se añadieron a Enteros, Coma flotante, Finanzas, Aplicaciones de la integral, Álgebra exacta, Estequiometría y Gráficos.
+  - Ajustes, con un desplegable «Ir a una sección» en lugar de un botón por sección.
+- **Lote 3**:
+  - Tablas con divisor por fila y cifras a la derecha (A-013).
+  - Valores largos y matrices a lo ancho y en monoespaciada (A-014).
+  - «Calculando…» anunciado y Cancelar de 48 dp (A-017).
+  - Editor de matrices de 48 dp (A-018).
+  - Mis datos con botones de 48 dp (A-019).
+  - A-015 y A-016 ya se cumplían.
+- **Validación**:
+  - JVM: `:core:test` 2768/0, `:app` 869/0; lint limpio.
+  - Tanda completa instrumentada en los dos emuladores (`auditoria/evidencias/propuestas_20261205/`), 644 pruebas en cada uno: 2 fallos en API 24 (`cineticaQuimica`, `CalorFisicoUiTest`) y 1 en API 37 (`cineticaQuimica`). Son los tiempos agotados ya conocidos de la 30A y la 30G.
+  - Instalada en el móvil el 2026-12-05 para probarla.
+- Pendiente: lote 4 (A-020 a A-026, desaconsejado) y lotes 5 y 6.
+
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
 |---|---|---|
