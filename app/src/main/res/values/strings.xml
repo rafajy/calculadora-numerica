@@ -1257,6 +1257,21 @@
     <string name="metodo_sparse_comparar">Comparar métodos</string>
     <string name="metodo_sparse_comparar_prec">Comparar precondicionadores</string>
     <string name="dp_titulo">Álgebra dispersa</string>
+    <!-- Ejemplos de Álgebra dispersa (tras la prueba de uniformidad: al menos cinco) -->
+    <string name="dp_ej_poisson_2d">Poisson 2D con IC(0)</string>
+    <string name="dp_ej_poisson_2d_que">2500 incógnitas por gradiente conjugado con Cholesky incompleto; la solución exacta es x = 1</string>
+    <string name="dp_ej_conveccion">Convección-difusión</string>
+    <string name="dp_ej_conveccion_que">una matriz no simétrica (el viento arrastra el calor): GMRES con ILU(0)</string>
+    <string name="dp_ej_indefinida">Simétrica indefinida</string>
+    <string name="dp_ej_indefinida_que">valores propios de los dos signos: el gradiente conjugado no vale y MINRES sí</string>
+    <string name="dp_ej_coo">3×3 escrita a mano</string>
+    <string name="dp_ej_coo_que">una matriz dada por sus entradas (fila, columna, valor), por BiCGSTAB: x = (1, 2, 3)</string>
+    <string name="dp_ej_comparar">Comparar métodos</string>
+    <string name="dp_ej_comparar_que">PCG, MINRES, GMRES y BiCGSTAB con la misma matriz: iteraciones y tiempo de cada uno</string>
+    <string name="dp_ej_precondicionadores">Comparar precondicionadores</string>
+    <string name="dp_ej_precondicionadores_que">el gradiente conjugado sin precondicionador, con Jacobi y con Cholesky incompleto</string>
+    <string name="dp_ej_autovalores">Valores propios (Lanczos)</string>
+    <string name="dp_ej_autovalores_que">los cuatro menores valores propios de la tridiagonal (−1, 2, −1) de orden 100</string>
     <string name="dp_ayuda">Sistemas A·x = b con matrices dispersas (casi todo ceros), guardadas en formato CSR: la memoria crece con los elementos no nulos, no con n². Se resuelven con métodos iterativos de Krylov y se comprueba siempre el residuo verdadero b − A·x.</string>
     <string name="dp_entrada">Matriz A</string>
     <string name="dp_entrada_generador">Ejemplo</string>
