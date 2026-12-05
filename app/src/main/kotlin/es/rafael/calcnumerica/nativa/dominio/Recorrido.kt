@@ -27,6 +27,18 @@ object Recorrido {
     /** Los pasos cuyos objetivos están entre los [disponibles] (los elementos a la vista), en su orden, y siempre el cierre. */
     fun pasos(disponibles: Set<String>): List<Paso> = Paso.entries.filter { it.objetivo == null || it.objetivo in disponibles }
 
+    /**
+     * El paso que se enseña: [guardado] si su elemento está entre los [disponibles]; si no, el primero posterior que lo esté (como mucho, el
+     * cierre). El recorrido guarda el paso, no su posición en [pasos]: esa lista cambia cuando un elemento aparece o desaparece.
+     */
+    fun visible(guardado: Paso, disponibles: Set<String>): Paso = pasos(disponibles).first { it.ordinal >= guardado.ordinal }
+
+    /**
+     * El paso que sigue al [visto] entre los [disponibles], o `null` tras el cierre. Siempre es posterior: un toque en «Siguiente» nunca repite
+     * el paso, aunque entre dos toques aparezcan elementos (hallado en el móvil tras los lotes 5 y 6).
+     */
+    fun siguiente(visto: Paso, disponibles: Set<String>): Paso? = pasos(disponibles).firstOrNull { it.ordinal > visto.ordinal }
+
     /** Dónde va el globo respecto a su objetivo. */
     enum class Lado { ARRIBA, ABAJO, CENTRO }
 

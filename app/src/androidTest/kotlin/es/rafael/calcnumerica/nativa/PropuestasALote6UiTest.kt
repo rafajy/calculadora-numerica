@@ -43,8 +43,7 @@ class PropuestasALote6UiTest {
         while (existe("recorrido") && vueltas++ < 20) {
             regla.waitForIdle()
             val estado = app.recorrido
-            val pasos = Recorrido.pasos(estado.objetivos.keys)
-            val paso = pasos[estado.paso.coerceAtMost(pasos.lastIndex)]
+            val paso = Recorrido.visible(estado.paso, estado.objetivos.keys)
             val objetivo = paso.objetivo?.let { estado.objetivos[it] }
             val globo = regla.onNodeWithTag("recorrido_globo").fetchSemanticsNode().boundsInRoot
             if (objetivo != null) {
