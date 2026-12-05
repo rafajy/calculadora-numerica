@@ -492,12 +492,19 @@ internal fun filasDeLosetas(losetas: List<Loseta>, columnas: Int): List<List<Los
     val filas = mutableListOf<List<Loseta>>()
     var actual = mutableListOf<Loseta>()
     for (l in losetas) {
-        if (l.ancha || actual.size == columnas) { if (actual.isNotEmpty()) filas += actual; actual = mutableListOf() }
-        if (l.ancha) filas += listOf(l) else actual += l
+        val ancha = l.esAncha()
+        if (ancha || actual.size == columnas) { if (actual.isNotEmpty()) filas += actual; actual = mutableListOf() }
+        if (ancha) filas += listOf(l) else actual += l
     }
     if (actual.isNotEmpty()) filas += actual
     return filas
 }
+
+/** A-014: con más caracteres que esto (o varias líneas, como una matriz), el valor no cabe en media fila y la loseta va a lo ancho. */
+internal const val CARACTERES_LOSETA_ESTRECHA = 22
+
+/** ¿Va la loseta sola en su fila? Si se pidió ([Loseta.ancha]) o si su valor es largo o tiene varias líneas (A-014: valores largos a lo ancho). */
+internal fun Loseta.esAncha(): Boolean = ancha || '\n' in valor || (valor.length + (unidad?.length ?: 0)) > CARACTERES_LOSETA_ESTRECHA
 
 /** Una loseta: nombre, valor (con «Ver la lista completa» si es larga) y nota, en un solo nodo para TalkBack. */
 @Composable
@@ -511,7 +518,9 @@ private fun LosetaUi(l: Loseta, modifier: Modifier) {
         Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(l.nombre.conIndices(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val valor = if (entera && l.completo != null) l.completo else l.valor
-            Text((valor + (l.unidad?.let { " $it" } ?: "")).conIndices(), style = MaterialTheme.typography.titleMedium.merge(EstiloCifra)) // fase 30A: Inter con cifras tabulares
+            // fase 30A: Inter con cifras tabulares; A-014: una matriz (varias líneas), en monoespaciada para que sus columnas queden alineadas
+            val estilo = if ('\n' in valor) MaterialTheme.typography.bodyMedium.merge(EstiloNumerico) else MaterialTheme.typography.titleMedium.merge(EstiloCifra)
+            Text((valor + (l.unidad?.let { " $it" } ?: "")).conIndices(), style = estilo)
             if (l.completo != null) BotonListaCompleta(entera, l.cuantos, "${l.etiqueta ?: "loseta"}_completa") { entera = !entera }
             l.nota?.let { Text(it.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
