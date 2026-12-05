@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.quimica
 
+import es.rafael.calcnumerica.nativa.ui.componentes.divisorDeFila
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.core.common.Resultado
@@ -214,7 +215,7 @@ private fun Resultado(s: SalidaQuimica, guardar: AccionGuardar?) {
                 Row(Modifier.background(MaterialTheme.colorScheme.surfaceVariant)) {
                     for ((t, a) in listOf(R.string.qu_col_elemento to 72, R.string.qu_col_atomos to 64, R.string.qu_col_aporta to 96, R.string.qu_col_porcentaje to 80)) Celda(AnnotatedString(stringResource(t)), a, true)
                 }
-                for (c in s.composicion) Row {
+                for (c in s.composicion) Row(Modifier.divisorDeFila()) {
                     Celda(AnnotatedString(c.elemento), 72); Celda(AnnotatedString(c.atomos.toString()), 64); Celda(AnnotatedString(cifras(c.masa)), 96); Celda(AnnotatedString(cifras(c.porcentaje)), 80)
                 }
             }
@@ -227,7 +228,7 @@ private fun Resultado(s: SalidaQuimica, guardar: AccionGuardar?) {
             Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("qu_tabla")) {
                 val cabeceras = listOf(R.string.qu_col_especie to 96, R.string.qu_col_coeficiente to 44, R.string.qu_col_masa to 80, R.string.qu_col_inicio to 88, R.string.qu_col_cambio to 88, R.string.qu_col_final to 88, R.string.qu_col_gramos to 96)
                 Row(Modifier.background(MaterialTheme.colorScheme.surfaceVariant)) { for ((t, a) in cabeceras) Celda(AnnotatedString(stringResource(t)), a, true) }
-                for ((k, f) in s.e.filas.withIndex()) Row(Modifier.testTag("qu_fila_$k")) {
+                for ((k, f) in s.e.filas.withIndex()) Row(Modifier.divisorDeFila().testTag("qu_fila_$k")) {
                     Celda(quimica(f.especie.texto), 96, k == s.e.limitante)
                     Celda(AnnotatedString(f.coeficiente.toString()), 44)
                     Celda(AnnotatedString(cifras(f.masaMolar)), 80)

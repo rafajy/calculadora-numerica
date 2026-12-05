@@ -49,7 +49,7 @@ fun <V : ConSalidas> TablaComparacion(comparacion: Comparacion<V>, modifier: Mod
         for ((i, fila) in comparacion.filas.withIndex()) {
             val color = Color(GraficosRaiz.COLORES_RAICES[i % GraficosRaiz.COLORES_RAICES.size])
             Column(Modifier.testTag("cmp_fila_${fila.metodo.name.lowercase()}")) {
-                Row {
+                Row(Modifier.divisorDeFila()) {
                     val marcas = (if (fila === masRapido) " ★" else "") + (if (fila === comparacion.referencia) " ◆" else "")
                     Celda("■ " + stringResource(fila.metodo.nombreRes()) + marcas, ANCHO_METODO, negrita = fila === masRapido, color = color)
                     if (fila.exito) {

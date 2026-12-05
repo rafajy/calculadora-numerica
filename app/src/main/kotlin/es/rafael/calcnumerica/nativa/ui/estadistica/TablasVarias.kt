@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.estadistica
 
+import es.rafael.calcnumerica.nativa.ui.componentes.divisorDeFila
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
@@ -119,7 +120,7 @@ private fun TablaEtiquetada(columnas: List<String>, filas: List<Pair<String, Lis
             columnas.forEachIndexed { i, c -> Celda(c, if (i == 0) ANCHO_NOMBRE else ANCHO_CELDA, true) }
         }
         for ((nombre, valores) in filas) {
-            Row {
+            Row(Modifier.divisorDeFila()) {
                 Celda(nombre, ANCHO_NOMBRE, true)
                 for (v in valores) Celda(v, ANCHO_CELDA, false)
             }

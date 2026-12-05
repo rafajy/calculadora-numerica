@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.finanzas
 
+import es.rafael.calcnumerica.nativa.ui.componentes.divisorDeFila
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CarruselGraficas
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
@@ -379,7 +380,7 @@ private fun Prestamo(p: SalidaFinanzas.Prestamo) {
             }
             for ((k, f) in visibles.withIndex()) {
                 if (k == 60 && !todas && c.filas.size > 120) Row { Celda(stringResource(R.string.fi_omitidas), 44, false) }
-                Row(Modifier.testTag("fi_fila_${f.periodo}")) {
+                Row(Modifier.divisorDeFila().testTag("fi_fila_${f.periodo}")) {
                     Celda(f.periodo.toString(), 44, false)
                     for (v in listOf(f.cuota, f.interes, f.amortizacion, f.pendiente)) Celda(FormatoFinanzas.importe(v), 104, false)
                 }

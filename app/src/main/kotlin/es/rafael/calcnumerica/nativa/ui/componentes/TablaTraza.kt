@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.ui.draw.drawBehind
 import es.rafael.calcnumerica.nativa.ui.conIndices
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -55,7 +56,7 @@ fun TablaTraza(traza: Traza, modifier: Modifier = Modifier, maxFilas: Int = 200,
             for (c in traza.columnas) Celda(c, ANCHO, negrita = true)
         }
         for (fila in mostrar) {
-            Row {
+            Row(Modifier.divisorDeFila()) {
                 if (fila == null) {
                     Celda("…", ANCHO * traza.columnas.size, negrita = false)
                 } else {
@@ -70,13 +71,25 @@ fun TablaTraza(traza: Traza, modifier: Modifier = Modifier, maxFilas: Int = 200,
 
 private val ANCHO = 112.dp
 
+/**
+ * A-013 (propuestas de A): una línea fina bajo cada fila de una tabla de datos, para seguir la fila con la vista. Se dibuja detrás de la fila
+ * (sirve dentro de un desplazamiento horizontal, donde un divisor a todo lo ancho no sabría su ancho).
+ */
+@Composable
+fun Modifier.divisorDeFila(): Modifier {
+    val color = MaterialTheme.colorScheme.outlineVariant
+    return this.drawBehind { drawLine(color, androidx.compose.ui.geometry.Offset(0f, size.height - 0.5f), androidx.compose.ui.geometry.Offset(size.width, size.height - 0.5f), 1f) }
+}
+
 @Composable
 private fun Celda(texto: String, ancho: androidx.compose.ui.unit.Dp, negrita: Boolean) {
     Text(
         texto.conIndices(),
         style = EstiloNumerico.copy(fontSize = 11.sp, fontWeight = if (negrita) FontWeight.Bold else FontWeight.Normal),
         maxLines = 1,
-        modifier = Modifier.width(ancho).padding(horizontal = 4.dp, vertical = 2.dp),
+        // A-013: las cifras alineadas a la derecha, para comparar órdenes de magnitud de una fila a otra
+        textAlign = androidx.compose.ui.text.style.TextAlign.End,
+        modifier = Modifier.width(ancho).padding(horizontal = 6.dp, vertical = 4.dp),
     )
 }
 
