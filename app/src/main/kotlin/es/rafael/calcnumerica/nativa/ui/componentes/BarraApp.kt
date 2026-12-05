@@ -138,8 +138,8 @@ fun BarraApp(modifier: Modifier = Modifier, menu: MenuBarra? = null, soloIconos:
         val conNombres = !soloIconos
         val escala = LocalEscalaAplicada.current
         // A-003 (propuestas de A): si los 8 botones no caben en una fila con 48 dp de verdad, van en dos filas de cuatro, en el mismo orden y sin
-        // sacar ninguno de la barra. Solo sin alto para dos filas (ventana de menos de 600 dp: pantalla dividida, o la calculadora que entonces se
-        // desplaza) sigue como antes: una fila e Inicio, si no cabe, en el ⋮
+        // sacar ninguno de la barra. Solo sin alto para dos filas (menos de [MedidasBarra.ALTO_MINIMO_DOS_FILAS]: pantalla dividida, móviles de 640 dp,
+        // o la calculadora que entonces se desplaza) sigue como antes: una fila e Inicio, si no cabe, en el ⋮
         val unaFila = compacta || soloIconos || maxWidth.value * escala / BOTONES_BARRA >= MedidasBarra.ANCHO_BOTON_UNA_FILA_DP
         val dosFilas = !unaFila && maxHeight != androidx.compose.ui.unit.Dp.Infinity && maxHeight >= MedidasBarra.ALTO_MINIMO_DOS_FILAS
         val inicioEnBarra = compacta || dosFilas || MedidasBarra.inicioCabe(maxWidth.value, escala)
@@ -208,8 +208,11 @@ object MedidasBarra {
     /** A-003: con menos de esto por botón (dp de verdad), la barra de 8 botones va en dos filas de cuatro (si hay alto: [ALTO_MINIMO_DOS_FILAS]). */
     const val ANCHO_BOTON_UNA_FILA_DP = 48f
 
-    /** A-003: por debajo de este alto disponible no hay sitio para dos filas (pantalla dividida): la barra sigue en una. */
-    val ALTO_MINIMO_DOS_FILAS = 600.dp
+    /**
+     * A-003: por debajo de este alto disponible la barra sigue en una fila (pantalla dividida, móviles de 640 dp): la segunda fila quitaría 54 dp
+     * a las teclas de la calculadora, al lienzo de Gráficos y a la lista de módulos, que en 320×640 ya van justos. En 360×780 y 375×812, dos filas.
+     */
+    val ALTO_MINIMO_DOS_FILAS = 700.dp
 
     /**
      * ¿Cabe Inicio en una barra de [anchoDp] dp (escalados) con la escala de la interfaz [escala]? Con la escala, cada dp ocupa [escala] dp de la

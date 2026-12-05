@@ -72,8 +72,8 @@ class BarraDisenoTest {
             regla.waitForIdle()
             val marco = regla.onNodeWithTag("marco").getUnclippedBoundsInRoot()
             // A-003 (propuestas de A): los 8 botones en una fila si caben con 48 dp; si no, en dos filas de cuatro (nada sale de la barra). Solo
-            // sin alto para dos filas (menos de 600 dp disponibles: pantalla dividida, o la calculadora cuando se desplaza) sigue en una fila, con
-            // Inicio en el ⋮ si no cabe, como antes
+            // sin alto para dos filas (menos de MedidasBarra.ALTO_MINIMO_DOS_FILAS: pantalla dividida, móviles de 640 dp, o la calculadora cuando se
+            // desplaza) sigue en una fila, con Inicio en el ⋮ si no cabe, como antes
             val barraApp = regla.onNodeWithTag("barra_app").getUnclippedBoundsInRoot()
             val unaFila = (barraApp.right - barraApp.left) / 8 >= 48.dp
             val hayInicio = regla.onAllNodesWithTag("barra_inicio").fetchSemanticsNodes().isNotEmpty()
@@ -82,7 +82,7 @@ class BarraDisenoTest {
             if ((w to h) in dosFilasEn) assertTrue("en ${w}x$h la barra va en dos filas", dosFilas)
             if (w == 411) assertTrue("en 411 dp la barra va en una fila", unaFila && hayInicio)
             if (!unaFila && !dosFilas) {
-                assertTrue("una fila sin sitio en ${w}x$h y sin falta de alto", h < 600 || regla.onAllNodesWithTag("calculadora_desplazable").fetchSemanticsNodes().isNotEmpty())
+                assertTrue("una fila sin sitio en ${w}x$h y sin falta de alto", h.dp < es.rafael.calcnumerica.nativa.ui.componentes.MedidasBarra.ALTO_MINIMO_DOS_FILAS || regla.onAllNodesWithTag("calculadora_desplazable").fetchSemanticsNodes().isNotEmpty())
                 assertEquals("Inicio en la barra en ${w}x$h", (barraApp.right - barraApp.left) / 8 >= 44.dp, hayInicio)
             }
             val rects = (if (hayInicio) etiquetas + "barra_inicio" else etiquetas).map { tag ->
@@ -111,7 +111,8 @@ class BarraDisenoTest {
     fun enUnModulo() {
         montar { Scaffold(topBar = { CabeceraModulo("Raíces de ecuaciones", onVolver = {}) }) { relleno -> Box(Modifier.padding(relleno)) } }
         // fase 20A: la misma barra que la calculadora, con su ⋮; «Volver» va en la fila del título
-        comprobar(barra + "boton_perfil", dosFilasEn = setOf(320 to 640, 360 to 780, 375 to 812))
+        // en 320×640 sigue en una fila: la segunda quitaría sitio al contenido (MedidasBarra.ALTO_MINIMO_DOS_FILAS)
+        comprobar(barra + "boton_perfil", dosFilasEn = setOf(360 to 780, 375 to 812))
         comprobarFila(listOf("boton_volver", "titulo_pantalla"))
         regla.onNodeWithTag("boton_volver").assertIsDisplayed()
         regla.onNodeWithTag("titulo_pantalla").assertIsDisplayed()
