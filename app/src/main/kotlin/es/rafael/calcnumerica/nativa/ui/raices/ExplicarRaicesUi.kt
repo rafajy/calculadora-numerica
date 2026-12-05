@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -47,13 +48,14 @@ fun PasoAPasoRaices(metodo: MetodoId, traza: Traza, base: PlotScene?, criterio: 
     if (pasos.isEmpty()) return
     var i by rememberSaveable(traza) { mutableIntStateOf(0) }
     val paso = pasos[i.coerceIn(0, pasos.lastIndex)]
+    // propuestas de A (A-028): ◀ y ▶ de 48 dp, como en el paso a paso común; el paso solo cambia a mano
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("rz_paso_a_paso")) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalIconButton(onClick = { if (i > 0) i-- }, enabled = i > 0, modifier = Modifier.testTag("rz_paso_anterior")) {
+            FilledTonalIconButton(onClick = { if (i > 0) i-- }, enabled = i > 0, modifier = Modifier.size(48.dp).testTag("rz_paso_anterior")) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.rz_paso_anterior))
             }
             Text(stringResource(R.string.rz_paso_de, i + 1, pasos.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).testTag("rz_paso_numero"))
-            FilledTonalIconButton(onClick = { if (i < pasos.lastIndex) i++ }, enabled = i < pasos.lastIndex, modifier = Modifier.testTag("rz_paso_siguiente")) {
+            FilledTonalIconButton(onClick = { if (i < pasos.lastIndex) i++ }, enabled = i < pasos.lastIndex, modifier = Modifier.size(48.dp).testTag("rz_paso_siguiente")) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = stringResource(R.string.rz_paso_siguiente))
             }
         }
