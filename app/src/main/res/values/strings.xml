@@ -319,7 +319,6 @@
     <string name="guardar_nombre">Nombre</string>
     <string name="guardar_confirmar">Guardar</string>
     <string name="guardar_boton">Guardar en variable</string>
-    <string name="guardar_boton_nombre">Guardar «%1$s» en variable</string>
     <string name="recientes_titulo">Últimos resultados (%1$d)</string>
     <string name="recientes_vacio">Todavía no hay resultados.</string>
     <string name="calc_recientes">Resultados recientes</string>
@@ -400,7 +399,6 @@
     <!-- corrección tras la 30E: cada «Exportar CSV» dice qué exporta -->
     <string name="csv_exportar_de">Exportar CSV: %1$s</string>
     <string name="csv_esta_tabla">esta tabla</string>
-    <string name="fi_csv_que">cuadro de amortización</string>
     <string name="cmp_csv_que">comparación</string>
     <string name="ed_trazar_titulo">Trayectorias por un punto</string>
     <!-- corrección tras la 30E: las listas largas, compactas (los primeros y los últimos) -->
