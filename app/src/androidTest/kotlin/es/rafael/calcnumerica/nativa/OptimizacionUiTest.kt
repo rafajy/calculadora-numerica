@@ -106,6 +106,7 @@ class OptimizacionUiTest {
         assertTrue("x = (½, ½): ${textoDe("texto_valor_ot")}", Regex("""\[(0,5|0,4999\d*|0,5000\d*), (0,5|0,4999\d*|0,5000\d*)]""").containsMatchIn(textoDe("texto_valor_ot")))
         regla.enFormulario("ot_kkt").performScrollTo().assertTextContains("Cumple KKT", substring = true)
         regla.elegirEjemplo("ot_ej_caja")
+        regla.abrirFormulario() // tras calcular, el ejemplo deja el formulario plegado con sus datos en el resumen
         assertTrue("L-BFGS-B pide cotas pero no restricciones generales", existe("ot_inferiores") && !existe("ot_restricciones"))
         minimizar()
         regla.enFormulario("ot_kkt").performScrollTo().assertTextContains("Cumple KKT", substring = true)
@@ -138,6 +139,7 @@ class OptimizacionUiTest {
         assertTrue("cuatro mínimos: ${textoDe("texto_valor_ot")}", regla.onAllNodesWithTag("ot_minimos", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         regla.enFormulario("ot_grafica").performScrollTo().assertIsDisplayed()
         regla.elegirEjemplo("ot_ej_pareto")
+        regla.abrirFormulario()
         assertTrue("Pareto pide la segunda función y los puntos", existe("ot_funcion2") && existe("ot_puntos"))
         minimizar()
         regla.enFormulario("ot_grafica").performScrollTo().assertIsDisplayed()
@@ -156,6 +158,7 @@ class OptimizacionUiTest {
         regla.waitUntil(30_000) { existe("ot_clasificacion") }
         regla.enFormulario("ot_clasificacion").performScrollTo().assertTextContains("Mínimo local candidato", substring = true)
         regla.elegirEjemplo("ot_ej_sensibilidad")
+        regla.abrirFormulario()
         assertTrue("la sensibilidad pide el parámetro y su intervalo", existe("ot_parametro") && existe("ot_p0") && existe("ot_p1"))
         minimizar()
         regla.enFormulario("ot_grafica").performScrollTo().assertIsDisplayed()
