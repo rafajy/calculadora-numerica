@@ -1,0 +1,337 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 5,
+    "identityHash": "16b9a4a71b3d8717c1816fb461e23e6e",
+    "entities": [
+      {
+        "tableName": "variables",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`proyectoId` INTEGER NOT NULL, `nombre` TEXT NOT NULL, `tipo` TEXT NOT NULL, `fuente` TEXT, `valorJson` TEXT, `orden` INTEGER NOT NULL, PRIMARY KEY(`proyectoId`, `nombre`))",
+        "fields": [
+          {
+            "fieldPath": "proyectoId",
+            "columnName": "proyectoId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nombre",
+            "columnName": "nombre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fuente",
+            "columnName": "fuente",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "valorJson",
+            "columnName": "valorJson",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "orden",
+            "columnName": "orden",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "proyectoId",
+            "nombre"
+          ]
+        }
+      },
+      {
+        "tableName": "funciones",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`proyectoId` INTEGER NOT NULL, `nombre` TEXT NOT NULL, `parametros` TEXT NOT NULL, `cuerpo` TEXT NOT NULL, `orden` INTEGER NOT NULL, PRIMARY KEY(`proyectoId`, `nombre`))",
+        "fields": [
+          {
+            "fieldPath": "proyectoId",
+            "columnName": "proyectoId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nombre",
+            "columnName": "nombre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "parametros",
+            "columnName": "parametros",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cuerpo",
+            "columnName": "cuerpo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "orden",
+            "columnName": "orden",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "proyectoId",
+            "nombre"
+          ]
+        }
+      },
+      {
+        "tableName": "recientes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`proyectoId` INTEGER NOT NULL, `id` INTEGER NOT NULL, `valorJson` TEXT NOT NULL, `expresion` TEXT, `fijado` INTEGER NOT NULL, `orden` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`proyectoId`, `id`))",
+        "fields": [
+          {
+            "fieldPath": "proyectoId",
+            "columnName": "proyectoId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "valorJson",
+            "columnName": "valorJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "expresion",
+            "columnName": "expresion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fijado",
+            "columnName": "fijado",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "orden",
+            "columnName": "orden",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "proyectoId",
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "proyectos",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nombre` TEXT NOT NULL, `modoAngulo` TEXT NOT NULL, `creado` INTEGER NOT NULL, `modificado` INTEGER NOT NULL, `nivel` TEXT NOT NULL DEFAULT 'AVANZADO')",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nombre",
+            "columnName": "nombre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modoAngulo",
+            "columnName": "modoAngulo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "creado",
+            "columnName": "creado",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modificado",
+            "columnName": "modificado",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nivel",
+            "columnName": "nivel",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'AVANZADO'"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "ajustes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`clave` TEXT NOT NULL, `valor` TEXT NOT NULL, PRIMARY KEY(`clave`))",
+        "fields": [
+          {
+            "fieldPath": "clave",
+            "columnName": "clave",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "valor",
+            "columnName": "valor",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "clave"
+          ]
+        }
+      },
+      {
+        "tableName": "cuaderno",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`proyectoId` INTEGER NOT NULL, `orden` INTEGER NOT NULL, `tipo` TEXT NOT NULL, `texto` TEXT NOT NULL, PRIMARY KEY(`proyectoId`, `orden`))",
+        "fields": [
+          {
+            "fieldPath": "proyectoId",
+            "columnName": "proyectoId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "orden",
+            "columnName": "orden",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "texto",
+            "columnName": "texto",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "proyectoId",
+            "orden"
+          ]
+        }
+      },
+      {
+        "tableName": "practicas",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`proyectoId` INTEGER NOT NULL, `clave` TEXT NOT NULL, `ejercicio` INTEGER NOT NULL, `pregunta` INTEGER NOT NULL, `respuesta` TEXT NOT NULL, `correcta` INTEGER NOT NULL, `intentos` INTEGER NOT NULL, `pistas` INTEGER NOT NULL, `solucionVista` INTEGER NOT NULL, `momento` INTEGER NOT NULL, PRIMARY KEY(`proyectoId`, `clave`, `ejercicio`, `pregunta`))",
+        "fields": [
+          {
+            "fieldPath": "proyectoId",
+            "columnName": "proyectoId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "clave",
+            "columnName": "clave",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ejercicio",
+            "columnName": "ejercicio",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pregunta",
+            "columnName": "pregunta",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "respuesta",
+            "columnName": "respuesta",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "correcta",
+            "columnName": "correcta",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "intentos",
+            "columnName": "intentos",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pistas",
+            "columnName": "pistas",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "solucionVista",
+            "columnName": "solucionVista",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "momento",
+            "columnName": "momento",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "proyectoId",
+            "clave",
+            "ejercicio",
+            "pregunta"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '16b9a4a71b3d8717c1816fb461e23e6e')"
+    ]
+  }
+}

@@ -5822,6 +5822,15 @@ Fichas en `respuestas/A/entrega/`; estado de cada una en `paquete_agente_interfa
   - Al calcular solos, `ResultadoEnCajasTest` halló texto suelto en 12 módulos (Grafos, Qué número, Optimización, Osciladores, Circuitos, Schrödinger en el tiempo, EDO, Calor, Crecimiento, Ecología, Epidemias, Tejido): el resumen va ahora dentro de la tarjeta. La leyenda de Epidemias decía «5 %%».
   - Validación: `:core:test` 2769/0, `:app` 895/0, lint limpio; `RellenaYCalculaTodosTest` y las pruebas de los 16 módulos tocados, 41/0 y 8/0 en API 24; `ResultadoEnCajasTest`, 4/4 en API 37 (`auditoria/evidencias/propuestas_20261205/rellena/`).
 
+## Versión de ordenador (rama `escritorio`, desde el 2026-12-06)
+Pedida por el usuario («empieza por ordenador»), con permiso para Compose Multiplatform y Kotlin Multiplatform.
+- **Diseño**: el módulo `:escritorio` (Compose for Desktop, JVM) compila EL MISMO código de `app/src/main/kotlin`, sin copiarlo; la app de Android no cambia.
+  - Los archivos solo de Android se excluyen y `:escritorio` trae su versión con la misma API: la ventana (`Main.kt`), la aplicación, la base de datos (Room multiplataforma con SQLite incluido), los archivos (diálogo del sistema), los renderizadores 2D y 3D (traducidos a Skia, misma geometría) y el PDF.
+  - Lo poco de Android que usan las pantallas lo da una capa de compatibilidad pequeña: `R` se genera de `res/` (mismos `strings.xml`, `raw` y fuentes, procesados como `aapt`), `stringResource`, `Resources`, `Context`, `Uri`, el portapapeles, `BackHandler` (tecla Escape) y los argumentos de navegación.
+  - Datos en `~/.calculadora-numerica`.
+- **Hecho (paso 1)**: compila; `CapturasTest` recorre bienvenida, calculadora, Matrices → Determinante (comprueba «det(A)» y «Qué significa») y Raíces con su gráfica; `createDistributable` empaqueta el programa con su propio Java.
+- **Pendiente**: el PDF (Skia de escritorio no trae escritor de PDF), recorrer todos los módulos en ordenador, icono y atajos de teclado, reducir el tamaño del paquete e instaladores (.deb/.rpm aquí; .msi/.exe y .dmg necesitan Windows y macOS, o una integración continua).
+
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
 |---|---|---|
