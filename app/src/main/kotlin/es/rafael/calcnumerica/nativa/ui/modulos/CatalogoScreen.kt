@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.modulos
 
+import es.rafael.calcnumerica.nativa.ui.theme.rellenoContenido
+import es.rafael.calcnumerica.nativa.ui.theme.margenContenido
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextOverflow
@@ -114,7 +116,7 @@ fun CatalogoScreen(
         },
     ) { relleno ->
         // Son ~75 filas: una columna con desplazamiento (no perezosa) mantiene todas accesibles a las pruebas.
-        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = margenContenido(16.dp), vertical = 8.dp)) {
             // fase 29B, revisada: lo de encima de los módulos en pocas líneas (buscar con Ayuda y Ajustes; niveles y «Campos» en una sola fila;
             // favoritos y recientes en chips), para que la lista empiece pronto
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -284,29 +286,31 @@ private fun Lista(
 
 /**
  * Un módulo en la lista detallada (fase 30C, decisión 14): una tarjeta con su icono en el color de su campo, su nombre, su tarea en palabras llanas y,
- * más pequeños, sus métodos; y su estrella de favorito (`<prefijo>favorito_…`). Toda la tarjeta, salvo la estrella, abre el módulo.
+ * más pequeños, sus métodos; y su estrella de favorito (`<prefijo>favorito_…`). Toda la tarjeta, salvo la estrella, abre el módulo. A-006 (propuestas
+ * de A): más baja (nombre a 14 sp, tarea a 12 sp y métodos a 11 sp, enteros; el relleno, el de la densidad) y la estrella de 48 dp.
  */
 @Composable
 private fun FilaModulo(modulo: Modulo, proyectoActivo: String?, onAbrir: (String) -> Unit, favorito: Boolean, onFavorito: (Modulo) -> Unit, prefijo: String) {
     val nombre = stringResource(modulo.nombre)
-    OutlinedCard(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+    OutlinedCard(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 Modifier
                     .weight(1f)
                     .clickable { onAbrir(modulo.ruta) }
-                    .padding(start = 10.dp, top = 10.dp, bottom = 10.dp)
+                    .heightIn(min = 48.dp)
+                    .padding(start = rellenoContenido(10.dp), top = rellenoContenido(8.dp), bottom = rellenoContenido(8.dp))
                     .testTag("${prefijo}modulo_${modulo.name.lowercase()}"),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconoModulo(modulo, 40.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                IconoModulo(modulo, 36.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(nombre, style = MaterialTheme.typography.titleSmall)
-                    Text(stringResource(modulo.tarea), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(modulo.tarea), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("${prefijo}tarea_modulo_${modulo.name.lowercase()}"))
                     Text(
                         if (modulo == Modulo.PROYECTOS && proyectoActivo != null) stringResource(R.string.cat_proyecto_abierto, proyectoActivo) else stringResource(modulo.descripcion),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -320,7 +324,7 @@ private fun FilaModulo(modulo: Modulo, proyectoActivo: String?, onAbrir: (String
 @Composable
 private fun Estrella(modulo: Modulo, favorito: Boolean, onFavorito: (Modulo) -> Unit, prefijo: String) {
     val descripcion = stringResource(if (favorito) R.string.cat_quitar_favorito else R.string.cat_marcar_favorito, stringResource(modulo.nombre))
-    IconButton(onClick = { onFavorito(modulo) }, modifier = Modifier.size(44.dp).semantics { contentDescription = descripcion }.testTag("${prefijo}favorito_${modulo.name.lowercase()}")) {
+    IconButton(onClick = { onFavorito(modulo) }, modifier = Modifier.size(48.dp).semantics { contentDescription = descripcion }.testTag("${prefijo}favorito_${modulo.name.lowercase()}")) {
         Icon(
             if (favorito) Iconos.EstrellaLlena else Iconos.Estrella, contentDescription = null, modifier = Modifier.size(22.dp),
             tint = if (favorito) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -353,7 +357,7 @@ private fun RejillaModulos(modulos: List<Modulo>, onAbrir: (String) -> Unit, esF
                             }
                         }
                     }
-                    repeat(columnas - fila.size) { Spacer(Modifier.weight(1f)) }
+                    // rft 2 (2026-12-05): sin hueco de relleno; la última, si va sola en su fila, la ocupa entera
                 }
             }
         }

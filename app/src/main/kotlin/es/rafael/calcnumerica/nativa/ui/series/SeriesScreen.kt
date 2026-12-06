@@ -58,7 +58,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 fun SeriesScreen(onVolver: () -> Unit, viewModel: SeriesViewModel = viewModelConSesion { SeriesViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.SERIES, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
-    SeriesContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
+    SeriesContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemploActual, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
 }
 
 internal fun OperacionSeries.nombreRes(): Int = when (this) {

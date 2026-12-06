@@ -121,7 +121,10 @@ class EdoExactaViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
 
     fun cambiar(entrada: EntradaEdoExacta) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploEdoExacta) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploEdoExacta) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("y")
 

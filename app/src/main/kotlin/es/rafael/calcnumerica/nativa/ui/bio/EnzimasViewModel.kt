@@ -170,7 +170,10 @@ class EnzimasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vi
 
     fun cambiar(entrada: EntradaEnzimas) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploEnz) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploEnz) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(base: String = "enz"): String = sesion.nombreLibre(base)
 

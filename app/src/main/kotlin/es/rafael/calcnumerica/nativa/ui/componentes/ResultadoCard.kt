@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
 import androidx.compose.foundation.layout.heightIn
 import es.rafael.calcnumerica.nativa.ui.conCifras
 import androidx.compose.ui.text.style.TextAlign
@@ -178,17 +179,7 @@ fun ResultadoCard(
                                 Text(stringResource(R.string.diag_referencia, referencia.aTexto()), style = EstiloNumerico)
                                 Text(stringResource(R.string.diag_diferencia, (v.valor - referencia).aTexto()), style = EstiloNumerico)
                             }
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                if (guardar != null && v !is Valor.FuncionDefinida) {
-                                    TextButton(onClick = { guardando = v }, modifier = Modifier.heightIn(min = 48.dp).testTag("boton_guardar${sufijo}_$k")) {
-                                        Text((if (varias) stringResource(R.string.guardar_boton_nombre, salida.nombre) else stringResource(R.string.guardar_boton)).conIndices())
-                                    }
-                                }
-                                // toda tabla de un resultado se puede exportar (SPEC §15)
-                                if (v is Valor.Tabla || v is Valor.Matriz || v is Valor.FuncionTabulada || (v is Valor.Vector && v.tamano > 1)) {
-                                    BotonExportarCsv(nombreArchivoCsv(salida.nombre), "boton_csv${sufijo}_$k", que = salida.nombre.takeIf { varias }) { op, bom -> CsvEscritor.deValor(v, op, bom) }
-                                }
-                            }
+                            // rft 3: Guardar y CSV, en la franja de acciones común, al final de la tarjeta
                         }
                     }
                     HorizontalDivider()
@@ -221,7 +212,7 @@ fun ResultadoCard(
                 is Resultado.Fallo -> {
                     Text(resultado.error.mensaje.delMotor().conIndices(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("texto_error$sufijo"))
                     resultado.mejorParcial?.let { parcial ->
-                        Surface(color = colores.surface, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth().testTag("parcial$sufijo")) {
+                        Surface(color = colores.surface, shape = formaContenido(8.dp), modifier = Modifier.fillMaxWidth().testTag("parcial$sufijo")) {
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(stringResource(R.string.res_parcial_titulo), style = MaterialTheme.typography.labelMedium, color = colores.error)
                                 Text((if (resumirVectores) parcial.comoTextoResumido() else parcial.comoTexto()).conIndices(), style = EstiloNumerico)
@@ -236,19 +227,13 @@ fun ResultadoCard(
             }
             // los avisos, destacados (cada uno en su recuadro)
             for ((k, aviso) in resultado.avisos.withIndex()) {
-                Surface(color = colores.tertiaryContainer, contentColor = colores.onTertiaryContainer, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth().testTag("aviso${sufijo}_$k")) {
+                Surface(color = colores.tertiaryContainer, contentColor = colores.onTertiaryContainer, shape = formaContenido(8.dp), modifier = Modifier.fillMaxWidth().testTag("aviso${sufijo}_$k")) {
                     Text(stringResource(R.string.res_aviso, aviso.mensaje.delMotor()).conIndices(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(10.dp))
                 }
             }
-            // todo resultado, de cualquier módulo, se puede guardar como informe (SPEC §15)
-            val recursos = LocalResources.current
-            androidx.compose.foundation.layout.Row {
-                BotonInformePdf("boton_pdf$sufijo") {
-                    ConstructorInforme.construir(resultado, duracionMs, informe, TextosInforme.deRecursos(recursos), fechaInforme())
-                }
-                // fase 25I: copiar el resultado como LaTeX o Markdown (en la misma fila: la tarjeta no crece)
-                if (resultado is Resultado.Exito) BotonCopiar(resultado.valor, sufijo)
-            }
+            // rft 3 (2026-12-05): las mismas acciones, en el mismo orden y con el mismo aspecto que en todos los módulos: Guardar, Copiar, Informe PDF
+            // (todo resultado se puede guardar como informe, SPEC §15) y Exportar CSV (toda tabla, SPEC §15)
+            BarraAcciones(resultado, duracionMs, sufijo, guardar, informe) {}
         }
     }
     val valorAGuardar = guardando

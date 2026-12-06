@@ -209,7 +209,10 @@ class ComplejaViewModel(private val sesion: SesionCalculo = SesionCalculo()) : V
         sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.COMPLEJA)?.let { m -> OperacionCompleja.entries.firstOrNull { it.metodo == m }?.let { op -> cambiar(_estado.value.entrada.copy(operacion = op)) } }
     }
 
-    fun ejemplo(ej: EjemploCompleja) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploCompleja) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("cz")
 

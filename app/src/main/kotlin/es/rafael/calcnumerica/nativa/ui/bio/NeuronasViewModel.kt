@@ -139,7 +139,10 @@ class NeuronasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : V
 
     fun cambiar(entrada: EntradaNeuronas) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploNeu) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploNeu) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(base: String = "neurona"): String = sesion.nombreLibre(base)
 

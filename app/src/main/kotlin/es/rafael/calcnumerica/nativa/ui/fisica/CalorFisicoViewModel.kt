@@ -173,7 +173,10 @@ class CalorFisicoViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
 
     fun cambiar(entrada: EntradaCalor) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploCalor) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploCalor) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     /** Rellena k, ρ y c con los de un material de [CalorFisico.MATERIALES]. */
     fun material(nombre: String) {

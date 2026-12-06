@@ -3,6 +3,8 @@ package es.rafael.calcnumerica.nativa.ui.recorrido
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,7 +21,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,24 +60,32 @@ class EstadoRecorrido {
     private val apuntes = mutableStateMapOf<String, Apunte>()
     var activo by mutableStateOf(false)
         private set
-    var paso by mutableIntStateOf(0)
+    /** El paso guardado (no su posición en la lista, que cambia cuando un elemento aparece o desaparece): ver [Recorrido.visible]. */
+    var paso by mutableStateOf(Recorrido.Paso.entries.first())
         private set
 
     /** Los elementos a la vista ahora mismo, por etiqueta. */
     val objetivos: Map<String, Rect> get() = apuntes.mapValues { it.value.rect }
 
+    /** Abre el recorrido en su primer paso. */
     fun empezar() {
-        paso = 0
+        paso = Recorrido.Paso.entries.first()
         activo = true
     }
 
-    fun siguiente() {
-        paso++
+    /**
+     * Pasa al paso posterior al [visto] (el que enseñaba el globo al tocar «Siguiente»), o cierra el recorrido tras el último. Dos toques
+     * seguidos sobre el mismo globo avanzan uno: los dos parten del mismo [visto].
+     */
+    fun siguiente(visto: Recorrido.Paso = Recorrido.visible(paso, objetivos.keys)) {
+        val nuevo = Recorrido.siguiente(visto, objetivos.keys)
+        if (nuevo == null) terminar() else if (nuevo.ordinal > paso.ordinal) paso = nuevo
     }
 
+    /** Cierra el recorrido. */
     fun terminar() {
         activo = false
-        paso = 0
+        paso = Recorrido.Paso.entries.first()
     }
 
     internal fun apuntar(clave: String, dueno: Any, rect: Rect) {
@@ -111,8 +120,8 @@ fun Modifier.objetivoRecorrido(clave: String): Modifier = if (clave !in CLAVES) 
 fun CapaRecorrido(estado: EstadoRecorrido) {
     if (!estado.activo) return
     val pasos = Recorrido.pasos(estado.objetivos.keys)
-    val k = estado.paso.coerceAtMost(pasos.lastIndex)
-    val paso = pasos[k]
+    val paso = Recorrido.visible(estado.paso, estado.objetivos.keys)
+    val k = pasos.indexOf(paso)
     BackHandler(onBack = estado::terminar)
     var origen by remember { mutableStateOf(Offset.Zero) }
     val hueco = paso.objetivo?.let { estado.objetivos[it] }?.translate(-origen)
@@ -130,13 +139,16 @@ fun CapaRecorrido(estado: EstadoRecorrido) {
                 drawRoundRect(anillo, h.topLeft, h.size, CornerRadius(14.dp.toPx()), style = Stroke(3.dp.toPx()))
             }
         }
-        Layout(content = { Globo(paso, k, pasos.size, ultimo = k == pasos.lastIndex, onSiguiente = { if (k == pasos.lastIndex) estado.terminar() else estado.siguiente() }, onSalir = estado::terminar) }) { medibles, limites ->
+        Layout(content = { Globo(paso, k, pasos.size, ultimo = k == pasos.lastIndex, onSiguiente = { estado.siguiente(paso) }, onSalir = estado::terminar) }) { medibles, limites ->
             val margen = 16.dp.roundToPx()
             val separacion = 14.dp.roundToPx()
             val ancho = minOf(limites.maxWidth - 2 * margen, 380.dp.roundToPx())
-            val globo = medibles.first().measure(limites.copy(minWidth = ancho, maxWidth = ancho, minHeight = 0))
+            val lado = Recorrido.lado(hueco?.top, hueco?.bottom, limites.maxHeight.toFloat())
+            // propuestas de A (A-034): el globo cabe en su lado sin tapar el objetivo (con un mínimo para sus botones); si no, su texto se desplaza
+            val disponible = Recorrido.altoDisponible(lado, hueco?.top, hueco?.bottom, limites.maxHeight.toFloat(), margen.toFloat(), separacion.toFloat()).toInt()
+            val alto = disponible.coerceAtLeast(160.dp.roundToPx()).coerceAtMost(limites.maxHeight)
+            val globo = medibles.first().measure(limites.copy(minWidth = ancho, maxWidth = ancho, minHeight = 0, maxHeight = alto))
             layout(limites.maxWidth, limites.maxHeight) {
-                val lado = Recorrido.lado(hueco?.top, hueco?.bottom, limites.maxHeight.toFloat())
                 val x = hueco?.let { (it.center.x - ancho / 2f).toInt().coerceIn(margen, limites.maxWidth - margen - ancho) } ?: ((limites.maxWidth - ancho) / 2)
                 val y = when (lado) {
                     Recorrido.Lado.ABAJO -> hueco!!.bottom.toInt() + separacion
@@ -153,9 +165,12 @@ fun CapaRecorrido(estado: EstadoRecorrido) {
 private fun Globo(paso: Recorrido.Paso, k: Int, n: Int, ultimo: Boolean, onSiguiente: () -> Unit, onSalir: () -> Unit) {
     Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp, shadowElevation = 8.dp, modifier = Modifier.testTag("recorrido_globo")) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.rec_paso, k + 1, n), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag("recorrido_paso"))
-            Text(stringResource(paso.titulo), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite }.testTag("recorrido_titulo"))
-            Text(stringResource(paso.texto), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("recorrido_texto"))
+            // A-034: con poco sitio (320 dp, letra al 130 %), el texto se desplaza y «Salir» y «Siguiente» quedan siempre a la vista
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.rec_paso, k + 1, n), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag("recorrido_paso"))
+                Text(stringResource(paso.titulo), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite }.testTag("recorrido_titulo"))
+                Text(stringResource(paso.texto), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("recorrido_texto"))
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 if (!ultimo) TextButton(onClick = onSalir, modifier = Modifier.heightIn(min = 48.dp).testTag("recorrido_saltar")) { Text(stringResource(R.string.rec_saltar)) } else Box(Modifier)
                 Button(onClick = onSiguiente, modifier = Modifier.heightIn(min = 48.dp).testTag("recorrido_siguiente")) {

@@ -54,6 +54,8 @@ fun CampoTexto(
     lineas: Int = 1,
     /** Fase 18C: el campo admite derivadas (y′): el teclado de la app ofrece la tecla ′. */
     prima: Boolean = false,
+    /** Propuestas de A (A-031): el texto en letra monoespaciada (el código de Programas, para que se vean las sangrías). */
+    monoespaciada: Boolean = false,
     alCambiar: (String) -> Unit,
 ) {
     val (campo, alEscribir) = rememberCampoSincrono(valor, alCambiar)
@@ -88,6 +90,7 @@ fun CampoTexto(
             enabled = habilitado,
             isError = mensajeError != null,
             singleLine = lineas <= 1,
+            textStyle = if (monoespaciada) androidx.compose.material3.LocalTextStyle.current.merge(es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico) else androidx.compose.material3.LocalTextStyle.current,
             minLines = lineas.coerceAtLeast(1),
             maxLines = if (lineas <= 1) 1 else lineas + 4,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Text, imeAction = if (lineas <= 1) ImeAction.Next else ImeAction.Default),

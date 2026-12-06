@@ -76,7 +76,7 @@ fun AproximacionScreen(onVolver: () -> Unit, viewModel: AproximacionViewModel = 
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.APROXIMACION, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
     AproximacionContenido(
-        estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, onVolver,
+        estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemploActual, onVolver,
         acciones = AccionesAprox(AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), viewModel::nombreFuncion, viewModel::guardarComoFuncion),
         onEjemploDe = { viewModel.ejemplo(it) },
     )

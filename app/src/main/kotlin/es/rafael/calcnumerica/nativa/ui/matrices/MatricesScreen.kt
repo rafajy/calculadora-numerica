@@ -3,6 +3,7 @@ package es.rafael.calcnumerica.nativa.ui.matrices
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
 import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
@@ -61,6 +62,7 @@ import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.linalg.ComparacionDescomposiciones
 import es.rafael.calcnumerica.core.linalg.ComparacionSistemas
+import es.rafael.calcnumerica.core.linalg.Determinante
 import es.rafael.calcnumerica.core.linalg.EstadisticasMatriz
 import es.rafael.calcnumerica.core.linalg.Recomendacion
 import es.rafael.calcnumerica.core.linalg.TipoNorma
@@ -113,14 +115,12 @@ fun MatricesScreen(
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.MATRICES, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
     // fase 29B: el método elegido en la búsqueda, si es de esta pantalla
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        val modulo = when (etiqueta) {
-            "pantalla_algebra_mas" -> es.rafael.calcnumerica.nativa.dominio.Modulo.ALGEBRA_MAS
-            "pantalla_sistemas" -> es.rafael.calcnumerica.nativa.dominio.Modulo.SISTEMAS
-            else -> es.rafael.calcnumerica.nativa.dominio.Modulo.MATRICES
-        }
-        viewModel.recibirMetodo(modulo, operaciones)
+    val modulo = when (etiqueta) {
+        "pantalla_algebra_mas" -> es.rafael.calcnumerica.nativa.dominio.Modulo.ALGEBRA_MAS
+        "pantalla_sistemas" -> es.rafael.calcnumerica.nativa.dominio.Modulo.SISTEMAS
+        else -> es.rafael.calcnumerica.nativa.dominio.Modulo.MATRICES
     }
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo(modulo, operaciones) }
     var generando by remember { mutableStateOf<Destino?>(null) }
     var guardando by remember { mutableStateOf<Destino?>(null) }
     var aviso by remember { mutableStateOf<String?>(null) }
@@ -180,6 +180,8 @@ fun MatricesScreen(
         titulo = titulo,
         etiqueta = etiqueta,
         onNoLineales = onNoLineales,
+        ejemplos = EjemploMatrices.de(modulo),
+        onEjemplo = viewModel::ejemplo,
     )
     generando?.let { d ->
         DialogoGenerador(d, onGenerar = { p -> viewModel.generar(d, p).also { error -> if (error == null) { generando = null; aviso = null } } }, onCerrar = { generando = null })
@@ -241,8 +243,12 @@ fun MatricesContenido(
     onNoLineales: (() -> Unit)? = null,
     onImportar: (Destino) -> Unit = {},
     onExportar: (Destino) -> Unit = {},
+    /** Los ejemplos de esta pantalla ([EjemploMatrices.de] su módulo); se ofrecen los de las operaciones del nivel elegido. */
+    ejemplos: List<EjemploMatrices> = emptyList(),
+    onEjemplo: (EjemploMatrices) -> Unit = {},
 ) {
     val e = estado.entrada
+    val delNivel = operaciones.delNivel()
     val usa = e.operacion.parametros
     val error = (estado.salida as? SalidaMatrices.ErrorEntrada)?.error
     PantallaModulo(
@@ -250,7 +256,7 @@ fun MatricesContenido(
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
         resumen = resumenDe("A: ${e.a.filas}×${e.a.columnas}", stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaMatrices.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        
+        ejemplos = ejemplos.filter { it.operacion in delNivel }.map { ej -> EjemploUi(stringResource(ej.nombre), ej.etiqueta, stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             if (onNoLineales != null) OutlinedButton(onClick = onNoLineales, modifier = Modifier.fillMaxWidth().testTag("ss_ir_no_lineales")) { Text(stringResource(R.string.ss_no_lineales)) }
             TituloParte(ParteFormulario.PROBLEMA)
@@ -404,21 +410,29 @@ private fun Resultados(s: SalidaMatrices.Terminada, guardar: AccionGuardar?, onU
             if (s.metodo == MetodoId.MATRICES_MAPA_CALOR) MapaCalor(s.matriz, stats) else PatronDispersion(s.matriz, stats)
         },
     ) else emptyList()
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_mt", guardar = guardar, resumirMatrices = true, informe = DatosInforme(modulo, s.entrada?.paraInforme(textosRecursos()).orEmpty()), graficas = graficas, hayDetalles = true) {
+    // «Qué significa» el determinante (invertible, casi singular o singular): los métodos directos no tienen frase de precisión
+    val det = (s.resultado as? Resultado.Exito<ConSalidas>)?.valor as? Determinante
+    val sentido = if (det != null && s.matriz != null) stringResource(SentidoDeterminante.de(det.valor, s.matriz).frase) else null
+    ResultadoModulo(
+        s.resultado, s.duracionMs, sufijo = "_mt", guardar = guardar, resumirMatrices = true, informe = DatosInforme(modulo, s.entrada?.paraInforme(textosRecursos()).orEmpty()),
+        interpretacion = sentido, graficas = graficas, hayDetalles = true,
+    ) {
         val exito = s.resultado as? Resultado.Exito<ConSalidas> ?: return@ResultadoModulo
         val valor = exito.valor
-        if (valor is ComparacionDescomposiciones) TablaDescomposiciones(valor, Modifier.padding(top = 4.dp))
-        if (valor is ComparacionSistemas) TablaSistemas(valor, Modifier.padding(top = 4.dp))
-        if (valor is Recomendacion) PanelRecomendacion(valor, Modifier.padding(top = 4.dp))
+        // tras probar los ejemplos: cada tabla, panel y matriz del resultado en su recuadro con título (antes, sueltos tras «Paso a paso»)
+        if (valor is ComparacionDescomposiciones) SeccionResultado(stringResource(R.string.mt_seccion_descomposiciones)) { TablaDescomposiciones(valor) }
+        if (valor is ComparacionSistemas) SeccionResultado(stringResource(R.string.mt_seccion_comparacion)) { TablaSistemas(valor) }
+        if (valor is Recomendacion) SeccionResultado(stringResource(R.string.mt_seccion_recomendacion)) { PanelRecomendacion(valor) }
         for ((k, salida) in valor.salidas().withIndex()) {
             val v = salida.valor as? Valor.Vector ?: continue
             if (salida.nombre.startsWith("x")) TextButton(onClick = { onUsarComoX(v) }, modifier = Modifier.testTag("mt_usar_como_x_$k")) { Text(stringResource(R.string.mt_usar_como_x) + " (" + salida.nombre + ")") }
         }
         for ((k, salida) in exito.valor.salidas().withIndex()) {
             val m = salida.valor as? Valor.Matriz ?: continue
-            Text(stringResource(R.string.mt_resultado_matriz, salida.nombre, m.filas, m.columnas), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
-            MatrizSoloLectura(m, "mt_res_$k")
-            TextButton(onClick = { onUsarComoA(m) }, modifier = Modifier.testTag("mt_usar_como_a_$k")) { Text(stringResource(R.string.mt_usar_como_a)) }
+            SeccionResultado(stringResource(R.string.mt_resultado_matriz, salida.nombre, m.filas, m.columnas)) {
+                MatrizSoloLectura(m, "mt_res_$k")
+                TextButton(onClick = { onUsarComoA(m) }, modifier = Modifier.testTag("mt_usar_como_a_$k")) { Text(stringResource(R.string.mt_usar_como_a)) }
+            }
         }
     }
 }

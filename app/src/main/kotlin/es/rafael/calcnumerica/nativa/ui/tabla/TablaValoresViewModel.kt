@@ -150,6 +150,12 @@ class TablaValoresViewModel(private val sesion: SesionCalculo = SesionCalculo())
         if (f.size <= 1 || i !in f.indices) s else s.copy(entrada = s.entrada.copy(funciones = f.filterIndexed { k, _ -> k != i }))
     }
 
+    /** «Ejemplo del método actual» tocado en la tarjeta: lo rellena y, con Ajustes → «Rellena y calcula», calcula. */
+    fun ejemploActual() {
+        ejemplo()
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
+
     /** x² y ln(x) de −1 a 2 con paso 0,25: ln no está definida de −1 a 0 (sale «—» con el motivo). */
     fun ejemplo() = cambiar(EntradaTabla(funciones = listOf("x^2", "ln(x)"), desde = "-1", hasta = "2", modo = ModoPaso.PASO, paso = "0.25", puntos = "13"))
 

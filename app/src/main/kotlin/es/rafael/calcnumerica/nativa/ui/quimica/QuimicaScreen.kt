@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.quimica
 
+import es.rafael.calcnumerica.nativa.ui.componentes.divisorDeFila
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.core.common.Resultado
@@ -50,7 +51,9 @@ import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
-import es.rafael.calcnumerica.nativa.ui.componentes.DialogoGuardarVariable
+import es.rafael.calcnumerica.nativa.ui.componentes.AccionesResultado
+import es.rafael.calcnumerica.nativa.informes.ResumenResultado
+import es.rafael.calcnumerica.nativa.informes.TablaResumen
 import es.rafael.calcnumerica.nativa.ui.componentes.ParteFormulario
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.TituloParte
@@ -65,7 +68,7 @@ import java.util.Locale
 fun QuimicaScreen(onVolver: () -> Unit, viewModel: QuimicaViewModel = viewModelConSesion { QuimicaViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.ESTEQUIOMETRIA, viewModel, viewModel::cambiar)
-    QuimicaContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
+    QuimicaContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemploActual, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
 }
 
 private fun OperacionQuimica.nombreRes(): Int = when (this) {
@@ -194,7 +197,7 @@ private fun Celda(texto: AnnotatedString, ancho: Int, negrita: Boolean = false) 
 private fun Resultado(s: SalidaQuimica, guardar: AccionGuardar?) {
     when (s) {
         SalidaQuimica.Nada, is SalidaQuimica.ErrorEntrada -> return
-        is SalidaQuimica.Interrumpido -> Text(s.mensaje, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("qu_interrumpido"))
+        is SalidaQuimica.Interrumpido -> SeccionResultado(stringResource(R.string.res_no_termino)) { Text(s.mensaje, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("qu_interrumpido")) }
         is SalidaQuimica.Ajuste -> SeccionResultado(stringResource(R.string.qu_resultado)) {
             SelectionContainer { Text(quimica(s.r.texto()), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("qu_ecuacion")) }
             Text(stringResource(R.string.qu_balance), style = MaterialTheme.typography.labelLarge)
@@ -212,7 +215,7 @@ private fun Resultado(s: SalidaQuimica, guardar: AccionGuardar?) {
                 Row(Modifier.background(MaterialTheme.colorScheme.surfaceVariant)) {
                     for ((t, a) in listOf(R.string.qu_col_elemento to 72, R.string.qu_col_atomos to 64, R.string.qu_col_aporta to 96, R.string.qu_col_porcentaje to 80)) Celda(AnnotatedString(stringResource(t)), a, true)
                 }
-                for (c in s.composicion) Row {
+                for (c in s.composicion) Row(Modifier.divisorDeFila()) {
                     Celda(AnnotatedString(c.elemento), 72); Celda(AnnotatedString(c.atomos.toString()), 64); Celda(AnnotatedString(cifras(c.masa)), 96); Celda(AnnotatedString(cifras(c.porcentaje)), 80)
                 }
             }
@@ -225,7 +228,7 @@ private fun Resultado(s: SalidaQuimica, guardar: AccionGuardar?) {
             Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("qu_tabla")) {
                 val cabeceras = listOf(R.string.qu_col_especie to 96, R.string.qu_col_coeficiente to 44, R.string.qu_col_masa to 80, R.string.qu_col_inicio to 88, R.string.qu_col_cambio to 88, R.string.qu_col_final to 88, R.string.qu_col_gramos to 96)
                 Row(Modifier.background(MaterialTheme.colorScheme.surfaceVariant)) { for ((t, a) in cabeceras) Celda(AnnotatedString(stringResource(t)), a, true) }
-                for ((k, f) in s.e.filas.withIndex()) Row(Modifier.testTag("qu_fila_$k")) {
+                for ((k, f) in s.e.filas.withIndex()) Row(Modifier.divisorDeFila().testTag("qu_fila_$k")) {
                     Celda(quimica(f.especie.texto), 96, k == s.e.limitante)
                     Celda(AnnotatedString(f.coeficiente.toString()), 44)
                     Celda(AnnotatedString(cifras(f.masaMolar)), 80)
@@ -237,13 +240,34 @@ private fun Resultado(s: SalidaQuimica, guardar: AccionGuardar?) {
             }
         }
     }
-    if (guardar != null && s !is SalidaQuimica.Interrumpido) BotonGuardar(s, guardar)
+    // rft 3: las mismas acciones que los demás módulos (Guardar, Copiar, Informe PDF y CSV)
+    if (s !is SalidaQuimica.Interrumpido) resumenDe(s)?.let { AccionesResultado(it, "_qu", guardar, InterpreteQuimica.comoValor(s)) }
 }
 
+/** rft 3: el resultado de Estequiometría como datos, para Copiar, el informe PDF y el CSV (la composición y la tabla de cantidades). */
 @Composable
-private fun BotonGuardar(s: SalidaQuimica, guardar: AccionGuardar) {
-    val valor = InterpreteQuimica.comoValor(s) ?: return
-    var abierto by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { abierto = true }, modifier = Modifier.fillMaxWidth().testTag("qu_guardar")) { Text(stringResource(R.string.guardar_boton)) }
-    if (abierto) DialogoGuardarVariable(guardar.nombreSugerido(), { nombre, fin -> guardar.onGuardar(nombre, valor, fin) }, { abierto = false })
+private fun resumenDe(s: SalidaQuimica): ResumenResultado? {
+    val res = stringResource(R.string.qu_resultado)
+    val (lineas, tablas) = when (s) {
+        is SalidaQuimica.Ajuste -> (listOf(res to s.r.texto()) + s.balance.map { (el, izq, der) ->
+            stringResource(R.string.qu_balance) to stringResource(R.string.qu_linea_balance, if (el == "carga") stringResource(R.string.qu_carga) else el, izq, der)
+        }) to emptyList()
+        is SalidaQuimica.Masa -> listOf(res to s.f.texto, stringResource(R.string.qu_masa_molar, cifras(s.f.masaMolar)).let { it.substringBefore(": ") to it.substringAfter(": ") }) to listOf(
+            TablaResumen(
+                s.f.texto, listOf(R.string.qu_col_elemento, R.string.qu_col_atomos, R.string.qu_col_aporta, R.string.qu_col_porcentaje).map { stringResource(it) },
+                s.composicion.map { c -> listOf<Any?>(c.elemento, c.atomos, c.masa, c.porcentaje) },
+            ),
+        )
+        is SalidaQuimica.Cantidades -> listOf(
+            res to s.r.texto(), stringResource(R.string.qu_limitante) to s.e.filas[s.e.limitante].especie.texto, res to stringResource(R.string.qu_avance, cifras(s.e.avance), cifras(100 * s.e.rendimiento)),
+        ) to listOf(
+            TablaResumen(
+                s.r.texto(),
+                listOf(R.string.qu_col_especie, R.string.qu_col_coeficiente, R.string.qu_col_masa, R.string.qu_col_inicio, R.string.qu_col_cambio, R.string.qu_col_final, R.string.qu_col_gramos).map { stringResource(it) },
+                s.e.filas.map { f -> listOf<Any?>(f.especie.texto, f.coeficiente, f.masaMolar, f.molesIniciales, (if (f.esReactivo) -1 else 1) * f.molesReaccion, f.molesFinales, f.gramosFinales) },
+            ),
+        )
+        else -> return null
+    }
+    return ResumenResultado(stringResource(R.string.mod_estequiometria), lineas = lineas, tablas = tablas)
 }

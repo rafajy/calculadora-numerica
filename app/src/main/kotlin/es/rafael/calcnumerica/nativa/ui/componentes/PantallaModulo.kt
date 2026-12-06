@@ -1,5 +1,9 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.ui.semantics.liveRegion
+import es.rafael.calcnumerica.nativa.ui.theme.huecoContenido
+import es.rafael.calcnumerica.nativa.ui.theme.margenContenido
+import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.rememberUpdatedState
@@ -50,6 +54,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -79,7 +85,9 @@ private val ANCHO_DOS_PANELES = 600.dp
  * - el [formulario] y el botón Calcular (`<prefijo>_calcular`, grande y con el triángulo de «ejecutar»), con el progreso y Cancelar
  *   (`<prefijo>_progreso`, `<prefijo>_cancelar`);
  * - los [ejemplos] debajo de Calcular, plegados en una línea que se despliega al tocarla (nunca una fila que haya que deslizar, ni al principio de
- *   la pantalla); al tocar uno, el formulario se abre (para ver lo que ha rellenado) y los ejemplos se vuelven a plegar;
+ *   la pantalla); al tocar uno, los ejemplos se vuelven a plegar y la pantalla sube arriba, a lo que ha rellenado: el formulario abierto o, si
+ *   estaba plegado tras calcular, su resumen con los datos del ejemplo y «Cambiar los datos» (pedido tras los lotes 5 y 6); mientras ese ejemplo
+ *   no se calcule, el resultado anterior (de otros datos) no se ve y Calcular va debajo del resumen;
  * - el [resultado] (con el formulario plegado, los ejemplos van después de él: para probar otro al acabar de leerlo).
  *
  * Al llegar un resultado NUEVO pedido aquí ([claveResultado] cambia tras pulsar Calcular, o tras un ejemplo que calcula) el formulario se pliega en una línea con el [resumen] de los datos (`formulario_resumen`),
@@ -119,6 +127,11 @@ fun PantallaModulo(
      * vacío si su primer campo de texto lo está ([RegistroFormulario.primeroVacio]).
      */
     vacio: Boolean? = null,
+    /**
+     * Entrar con el formulario ya plegado si hay resultado ([claveResultado] no nulo): Gráficos 2D, al abrirse con una gráfica pedida desde otro
+     * módulo (lo que se quiere ver es la gráfica). Solo cuenta la primera vez; después manda lo que haga quien usa la pantalla.
+     */
+    plegadoAlEntrar: Boolean = false,
     formulario: @Composable ColumnScope.() -> Unit,
     resultado: @Composable ColumnScope.() -> Unit,
 ) {
@@ -126,7 +139,10 @@ fun PantallaModulo(
     val textoTarea = tarea ?: modulo?.let { stringResource(it.tarea) }
     val metodos = if (tarea == null) modulo?.let { stringResource(it.descripcion) } else null
     var verAyuda by rememberSaveable { mutableStateOf(false) }
-    var plegado by rememberSaveable { mutableStateOf(false) }
+    var plegado by rememberSaveable { mutableStateOf(plegadoAlEntrar) }
+    // tras los lotes 5 y 6: un ejemplo tocado con el formulario plegado lo deja plegado (con sus datos en el resumen) hasta que se calcule
+    var ejemploSinCalcular by rememberSaveable { mutableStateOf(false) }
+    val ambito = rememberCoroutineScope()
     var ejemplosAbiertos by rememberSaveable { mutableStateOf(false) }
     // fase 29D: el último ejemplo elegido, para decir qué muestra
     var ultimoEjemplo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -143,15 +159,23 @@ fun PantallaModulo(
     val resumenAlAbrir = rememberSaveable { resumen }
     val calcular: () -> Unit = {
         pedido = true
+        // calculado: el ejemplo ya no está «sin calcular». Si el cálculo falla (un fallo no cambia la clave: solo los éxitos pliegan), su error
+        // tiene que verse; antes la zona del resultado seguía oculta y no se enseñaba nada
+        ejemploSinCalcular = false
         onCalcular()
     }
     val desplazamiento = rememberScrollState()
     val desplazamientoResultado = rememberScrollState()
     // fase 30D: los campos del formulario se anotan aquí (los que el método no usa, para plegarlos; el primero, para saber si está vacío)
     val registro = remember { RegistroFormulario() }
+    // lo mismo cuando calcula el propio ejemplo («Rellena y calcula»)
+    LaunchedEffect(calculando) {
+        if (calculando) ejemploSinCalcular = false
+    }
     LaunchedEffect(clave) {
         if (clave != ultimaClave) {
             ultimaClave = clave
+            if (clave != 0) ejemploSinCalcular = false
             if (clave != 0 && pedido) {
                 plegado = true
                 pedido = false
@@ -181,24 +205,40 @@ fun PantallaModulo(
             val dosPaneles = maxWidth >= ANCHO_DOS_PANELES
             // con dos paneles el formulario se ve siempre abierto, pero [plegado] no cambia: al volver a un panel (girar otra vez el móvil) la pantalla
             // queda como estaba. Solo lo abre editarlo (un campo con el foco: también si al abrir el teclado de la app se pasa a un panel) o un ejemplo
-            val tocarEjemplo: (EjemploUi) -> Unit = { ej ->
+            val cerrado = !dosPaneles && plegado && !abrirFormulario && (clave != 0 || ejemploSinCalcular)
+            // el formulario plegado con los datos de un ejemplo que aún no se ha calculado: el resultado que hay es de otros datos
+            val sinCalcular = cerrado && ejemploSinCalcular
+            val abrir = {
                 plegado = false
+                ejemploSinCalcular = false
+            }
+            val tocarEjemplo: (EjemploUi) -> Unit = { ej ->
+                // plegado tras calcular, sigue plegado: el resumen enseña los datos del ejemplo, con «Cambiar los datos»
+                if (cerrado) ejemploSinCalcular = true else abrir()
                 ejemplosAbiertos = false
                 ultimoEjemplo = ej.etiqueta
                 pedido = true // por si calcula al tocarlo (Ajustes: «Rellena y calcula»)
                 ej.alTocar()
+                // arriba del todo, a lo que el ejemplo ha rellenado (tocado abajo, tras el resultado, no se veía), cuando ya se ha recompuesto
+                ambito.launch {
+                    withFrameNanos { }
+                    withFrameNanos { }
+                    desplazamiento.animateScrollTo(0)
+                }
             }
             val alternarEjemplos = { ejemplosAbiertos = !ejemplosAbiertos }
-            val cerrado = !dosPaneles && plegado && !abrirFormulario && clave != 0
             // fase 30A: con el formulario vacío y sin resultado, los ejemplos van arriba y destacados (un novato no tiene que buscarlos). Corrección
             // tras la 30E: también al abrir un módulo que empieza con datos (Epidemias, Optimización…), mientras no se toquen: igual en todos
             val sinTocar = resumen == resumenAlAbrir && ultimoEjemplo == null
-            val ejemplosArriba = ((vacio ?: registro.primeroVacio) || sinTocar) && clave == 0 && ejemplos.isNotEmpty() && !calculando
+            val ejemplosArriba = ((vacio ?: registro.primeroVacio) || sinTocar) && clave == 0 && !cerrado && ejemplos.isNotEmpty() && !calculando
             @Composable
             fun ColumnScope.datos() {
                 if (verAyuda && ayuda != null) {
-                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        TextoConGlosario(ayuda, MaterialTheme.typography.bodyMedium, Modifier.padding(10.dp).testTag("ayuda_pantalla"))
+                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, shape = formaContenido(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(R.string.pm_ayuda_titulo), style = MaterialTheme.typography.titleSmall, modifier = Modifier.tituloDeCaja())
+                            TextoConGlosario(ayuda, MaterialTheme.typography.bodyMedium, Modifier.testTag("ayuda_pantalla"))
+                        }
                     }
                 }
                 // fase 30C: la tarea en palabras llanas y, debajo, los métodos (la del módulo de esta pantalla si no se da otra)
@@ -206,42 +246,45 @@ fun PantallaModulo(
                 if (ejemplosArriba) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo, ejemplos.firstOrNull { it.etiqueta == ultimoEjemplo }, destacada = true)
                 if (cerrado) {
                     // plegado: solo el resumen («Calcular» sigue en la cabecera); así el resultado entero cabe sin desplazarse
-                    FormularioPlegado(resumen) { plegado = false }
+                    FormularioPlegado(resumen, sinCalcular, abrir)
+                    // con un ejemplo aún sin calcular, Calcular a mano, debajo de sus datos
+                    if (sinCalcular && !calculando) BotonCalcular(textoCalcular, etiquetaCalcular, calcular)
                 } else {
                     CompositionLocalProvider(LocalRegistroFormulario provides registro) { formulario() }
                     // fase 30D: los datos que el método no usa, todos juntos y plegados (como en Raíces)
                     OtrosDatosDelRegistro(registro)
-                    // grande, del color principal y con el triángulo de «ejecutar»: que no haya duda de dónde se calcula
-                    Button(onClick = calcular, enabled = !calculando, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(etiquetaCalcular)) {
-                        Icon(Iconos.Ejecutar, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(textoCalcular, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                    }
+                    BotonCalcular(textoCalcular, etiquetaCalcular, calcular, enabled = !calculando)
                 }
                 if (calculando) {
+                    // A-017 (propuestas de A): «Calculando…» en palabras (TalkBack lo anuncia), el progreso sin porcentaje inventado y Cancelar de 48 dp
+                    Text(
+                        stringResource(R.string.cabecera_calculando), style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }.testTag("${prefijo}_calculando"),
+                    )
                     LinearProgressIndicator(Modifier.fillMaxWidth().testTag("${prefijo}_progreso"))
-                    OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().testTag("${prefijo}_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
+                    OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("${prefijo}_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
                 }
-                if (!cerrado) {
-                    debajoDeCalcular()
-                    if (ejemplos.isNotEmpty() && !ejemplosArriba) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo, ejemplos.firstOrNull { it.etiqueta == ultimoEjemplo })
-                    if (anteriores.isNotEmpty()) FilaHistorial(anteriores) { c -> plegado = false; activo?.volverA(c.datos) }
-                }
+                if (!cerrado) debajoDeCalcular()
             }
             // una sola estructura para uno y dos paneles: los datos están siempre en el mismo sitio del árbol, así que al cambiar de disposición
             // (girar, abrir el teclado de la app en horizontal) el campo con el foco no se pierde
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(if (dosPaneles) 12.dp else 0.dp)) {
-                Column(Modifier.weight(if (dosPaneles) 0.45f else 1f).fillMaxHeight().verticalScroll(desplazamiento).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(if (dosPaneles) 0.45f else 1f).fillMaxHeight().verticalScroll(desplazamiento).padding(margenContenido(12.dp)).testTag("contenido_modulo"), verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) {
                     // editar un campo abre el formulario para siempre (hasta el próximo resultado): así, tras girar, no se pliega lo que se está cambiando
                     // fase 30E: al plegarse o abrirse el formulario, o al entrar los campos de otro método, el cambio de tamaño se anima (breve)
-                    Column(Modifier.fillMaxWidth().animateContentSize(tween(220)).onFocusChanged { if (it.hasFocus) plegado = false }, verticalArrangement = Arrangement.spacedBy(8.dp)) { datos() }
-                    if (!dosPaneles) resultado()
-                    // con el formulario plegado, los ejemplos van al final: para probar otro después de leer el resultado
-                    if (cerrado && ejemplos.isNotEmpty()) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo, ejemplos.firstOrNull { it.etiqueta == ultimoEjemplo })
-                    if (cerrado && anteriores.isNotEmpty()) FilaHistorial(anteriores) { c -> plegado = false; activo?.volverA(c.datos) }
+                    Column(Modifier.fillMaxWidth().animateContentSize(tween(220)).onFocusChanged { if (it.hasFocus) abrir() }, verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) { datos() }
+                    // la zona del resultado, con su etiqueta (`ResultadoEnCajasTest` exige que todo su texto vaya en una caja)
+                    if (!dosPaneles && !sinCalcular) Column(Modifier.fillMaxWidth().testTag("zona_resultado"), verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) { resultado() }
+                    // los ejemplos y los últimos cálculos, siempre al final, debajo del resultado: también con el formulario abierto para cambiar los
+                    // datos (antes subían bajo Calcular, entre el formulario y el resultado anterior). Solo con el formulario vacío y sin resultado
+                    // van arriba, destacados ([ejemplosArriba])
+                    if (ejemplos.isNotEmpty() && !ejemplosArriba) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo, ejemplos.firstOrNull { it.etiqueta == ultimoEjemplo })
+                    if (anteriores.isNotEmpty()) FilaHistorial(anteriores) { c -> abrir(); activo?.volverA(c.datos) }
                 }
                 if (dosPaneles) {
-                    Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(desplazamientoResultado).padding(12.dp).testTag("panel_resultado"), verticalArrangement = Arrangement.spacedBy(8.dp)) { resultado() }
+                    Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(desplazamientoResultado).padding(margenContenido(12.dp)).testTag("panel_resultado"), verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) {
+                        Column(Modifier.fillMaxWidth().testTag("zona_resultado"), verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) { resultado() }
+                    }
                 }
             }
         }
@@ -280,7 +323,7 @@ fun FilaEjemplos(ejemplos: List<EjemploUi>, abiertos: Boolean, onAlternar: () ->
                 Spacer(Modifier.width(8.dp))
                 // el «Ejemplo» de siempre (un solo ejemplo sin nombre propio): «Probar con un ejemplo»
                 val texto = if (unico.nombre == stringResource(R.string.rz_ejemplo)) stringResource(R.string.pm_probar_ejemplo) else stringResource(R.string.pm_un_ejemplo, unico.nombre)
-                Text(texto.conIndices(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(texto.conIndices(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).tituloDeCaja())
             }
             QueMuestra()
             return@OutlinedCard
@@ -291,7 +334,7 @@ fun FilaEjemplos(ejemplos: List<EjemploUi>, abiertos: Boolean, onAlternar: () ->
                 .padding(horizontal = 12.dp, vertical = 10.dp).testTag("seccion_ejemplos"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.pm_ejemplos_n, ejemplos.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.pm_ejemplos_n, ejemplos.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).tituloDeCaja())
             Text(stringResource(if (abiertos) R.string.ay_cerrar else R.string.ay_abrir), style = MaterialTheme.typography.titleMedium)
         }
         if (!abiertos) QueMuestra()
@@ -317,7 +360,7 @@ private const val DESTACADOS = 3
 @Composable
 private fun EjemplosDestacados(ejemplos: List<EjemploUi>, abiertos: Boolean, onAlternar: () -> Unit, alTocar: (EjemploUi) -> Unit) {
     val colores = MaterialTheme.colorScheme
-    Surface(color = colores.secondaryContainer, contentColor = colores.onSecondaryContainer, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().testTag("fila_ejemplos")) {
+    Surface(color = colores.secondaryContainer, contentColor = colores.onSecondaryContainer, shape = formaContenido(16.dp), modifier = Modifier.fillMaxWidth().testTag("fila_ejemplos")) {
         Column(Modifier.padding(vertical = 4.dp)) {
             val estado = stringResource(if (abiertos) R.string.seccion_abierta else R.string.seccion_cerrada)
             Row(
@@ -327,7 +370,7 @@ private fun EjemplosDestacados(ejemplos: List<EjemploUi>, abiertos: Boolean, onA
             ) {
                 Icon(Icons.Outlined.Lightbulb, contentDescription = null, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.pm_empieza_ejemplo_n, ejemplos.size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).testTag("ejemplos_arriba"))
+                Text(stringResource(R.string.pm_empieza_ejemplo_n, ejemplos.size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).tituloDeCaja().testTag("ejemplos_arriba"))
                 Text(stringResource(if (abiertos) R.string.ay_cerrar else R.string.ay_abrir), style = MaterialTheme.typography.titleMedium)
             }
             if (abiertos) {
@@ -371,7 +414,7 @@ private fun FilaHistorial(anteriores: List<es.rafael.calcnumerica.nativa.sesion.
                 .padding(horizontal = 12.dp, vertical = 10.dp).testTag("historial_calculos"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.pm_historial, anteriores.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.pm_historial, anteriores.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).tituloDeCaja())
             Text(stringResource(if (abierta) R.string.ay_cerrar else R.string.ay_abrir), style = MaterialTheme.typography.titleMedium)
         }
         if (abierta) {
@@ -385,19 +428,29 @@ private fun FilaHistorial(anteriores: List<es.rafael.calcnumerica.nativa.sesion.
     }
 }
 
+/** El botón grande de calcular (`etiqueta`): del color principal y con el triángulo de «ejecutar», que no haya duda de dónde se calcula. */
+@Composable
+private fun BotonCalcular(texto: String, etiqueta: String, onCalcular: () -> Unit, enabled: Boolean = true) {
+    Button(onClick = onCalcular, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(etiqueta)) {
+        Icon(Iconos.Ejecutar, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(texto, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+    }
+}
+
 /**
- * El formulario plegado: los datos con los que se calculó y un botón bien visible, «Cambiar los datos» (`formulario_editar`), que lo vuelve a abrir
- * (tocar el recuadro entero también lo abre).
+ * El formulario plegado: los datos con los que se calculó (o, [sinCalcular], los de un ejemplo recién tocado) y un botón bien visible, «Cambiar los
+ * datos» (`formulario_editar`), que lo vuelve a abrir (tocar el recuadro entero también lo abre).
  */
 @Composable
-private fun FormularioPlegado(resumen: String, onAbrir: () -> Unit) {
+private fun FormularioPlegado(resumen: String, sinCalcular: Boolean, onAbrir: () -> Unit) {
     Surface(
-        onClick = onAbrir, color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(12.dp),
+        onClick = onAbrir, color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = formaContenido(12.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("formulario_resumen"),
     ) {
         Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.pm_datos), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(if (sinCalcular) R.string.pm_datos_sin_calcular else R.string.pm_datos), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.tituloDeCaja())
             Text(resumen.conIndices(), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             FilledTonalButton(onClick = onAbrir, modifier = Modifier.padding(top = 4.dp).heightIn(min = 48.dp).testTag("formulario_editar")) {
                 Icon(Iconos.Editar, contentDescription = null, modifier = Modifier.size(18.dp))

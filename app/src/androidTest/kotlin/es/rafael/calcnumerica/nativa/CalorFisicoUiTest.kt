@@ -43,7 +43,8 @@ class CalorFisicoUiTest {
         assertTrue(alFinal())
         regla.enFormulario("ca_reproducir").performScrollTo().performClick()
         regla.waitUntil(5_000) { !alFinal() }
-        regla.waitUntil(30_000) { alFinal() }
+        // (60 ms por fotograma; en el emulador API 24 cargado, cada fotograma tarda más y la reproducción entera pasaba a veces de 30 s)
+        regla.waitUntil(120_000) { alFinal() }
         regla.onNodeWithTag("seccion_ejemplos").performScrollTo().performClick()
         regla.enFormulario("ca_ej_aislada").performScrollTo().performClick()
         regla.enFormulario("ca_calcular").performScrollTo().performClick()

@@ -319,7 +319,6 @@
     <string name="guardar_nombre">Nombre</string>
     <string name="guardar_confirmar">Guardar</string>
     <string name="guardar_boton">Guardar en variable</string>
-    <string name="guardar_boton_nombre">Guardar «%1$s» en variable</string>
     <string name="recientes_titulo">Últimos resultados (%1$d)</string>
     <string name="recientes_vacio">Todavía no hay resultados.</string>
     <string name="calc_recientes">Resultados recientes</string>
@@ -400,7 +399,6 @@
     <!-- corrección tras la 30E: cada «Exportar CSV» dice qué exporta -->
     <string name="csv_exportar_de">Exportar CSV: %1$s</string>
     <string name="csv_esta_tabla">esta tabla</string>
-    <string name="fi_csv_que">cuadro de amortización</string>
     <string name="cmp_csv_que">comparación</string>
     <string name="ed_trazar_titulo">Trayectorias por un punto</string>
     <!-- corrección tras la 30E: las listas largas, compactas (los primeros y los últimos) -->
@@ -413,6 +411,7 @@
     <!-- corrección tras la 30F: ✕ para borrar un campo entero -->
     <string name="campo_borrar">Borrar todo el campo</string>
     <!-- fase 30G: Ajustes por secciones, «Lectura fácil» y la versión -->
+    <string name="aj_ir_a_seccion">Ir a una sección</string>
     <string name="aj_sec_uso">Nivel y módulos</string>
     <string name="aj_sec_aspecto">Aspecto</string>
     <string name="aj_sec_resultados">Resultados y números</string>
@@ -439,8 +438,8 @@
     <string name="qh_modulo_2">Elige el método. Si dudas, deja el que viene puesto o el automático: suele ser el más seguro.</string>
     <string name="qh_modulo_3">Pulsa Calcular. Arriba sale la cifra, una frase que dice qué significa y el veredicto: si es fiable y cuánto (error estimado y comprobación).</string>
     <string name="qh_calc_1">Escribe la cuenta con el teclado. Las pestañas de encima tienen funciones (sin, log…), constantes y más.</string>
-    <string name="qh_calc_2">Pulsa «= Calcular». El resultado sale grande; si es una fórmula, también en notación matemática.</string>
-    <string name="qh_calc_3">Cada cuenta queda en el historial: tócala para reutilizarla, o guarda el resultado en una variable para usarlo por su nombre.</string>
+    <string name="qh_calc_2">Pulsa «Calcular». El resultado sale grande; si es una fórmula, también en notación matemática.</string>
+    <string name="qh_calc_3">Activa «Historial» para ver las cuentas de la sesión. Toca un resultado para reutilizarlo o guárdalo en una variable.</string>
     <string name="qh_inicio_1">Escribe en el buscador lo que quieres calcular («integral», «sistema de ecuaciones»…): te lleva al módulo y al método.</string>
     <string name="qh_inicio_2">O toca una de las tareas frecuentes, o «Seguir donde lo dejé» para volver a tu último cálculo.</string>
     <string name="qh_inicio_3">Marca con ☆ los módulos que más usas: saldrán aquí, en «Favoritos».</string>
@@ -1039,7 +1038,26 @@
     <string name="gr_tapados_convertir">Convertir en deslizadores</string>
     <string name="gr_campo_deslizar">Con deslizador aunque ya sean variables (a, b…)</string>
     <string name="gr_graficar">Graficar</string>
-    <string name="gr_ejemplo">Ejemplo</string>
+    <string name="gr_ej_ondas">sin(x) y a·cos(b·x)</string>
+    <string name="gr_ej_ondas_que">Dos curvas y dos deslizadores: mueve a y b y mira cómo cambia la segunda</string>
+    <string name="gr_ej_cubica">x³ − 3x</string>
+    <string name="gr_ej_cubica_que">Tres raíces y dos extremos: búscalos con el explorador</string>
+    <string name="gr_ej_amortiguada">Oscilación amortiguada</string>
+    <string name="gr_ej_amortiguada_que">e^(−x/4)·sin(3x): una onda que se apaga poco a poco</string>
+    <string name="gr_ej_lissajous">Curva de Lissajous</string>
+    <string name="gr_ej_lissajous_que">Paramétricas: x = cos(3t), y = sin(2t)</string>
+    <string name="gr_ej_rosa">Rosa de ocho pétalos</string>
+    <string name="gr_ej_rosa_que">Polares: r = cos(4t)</string>
+    <string name="gr_ej_circulo">Circunferencia</string>
+    <string name="gr_ej_circulo_que">Implícitas: x² + y² = 4, de radio 2</string>
+    <string name="gr_ej_relieve">Curvas de nivel</string>
+    <string name="gr_ej_relieve_que">Contorno de sin(x)·cos(y) con 8 niveles</string>
+    <string name="gr_ej_region">Región con deslizador</string>
+    <string name="gr_ej_region_que">Inecuaciones: el disco de radio a por encima de y = x; pulsa ▶ en a</string>
+    <string name="gr_ej_cajas">Diagramas de caja</string>
+    <string name="gr_ej_cajas_que">Datos: dos series, una con un valor atípico</string>
+    <string name="gr_ej_dispersion">Dispersión con recta</string>
+    <string name="gr_ej_dispersion_que">Datos: puntos (x, y) y su recta de mínimos cuadrados</string>
     <string name="gr_anadir_curva">Añadir curva</string>
     <string name="gr_quitar_curva">✕</string>
     <string name="gr_ajustar">Ajustar</string>
@@ -1050,6 +1068,7 @@
     <string name="gr_lectura_curva">Curva %3$d:  x = %1$s    y = %2$s</string>
     <string name="gr_lectura_punto">Punto:  x = %1$s    y = %2$s</string>
     <string name="gr_descripcion">Gráfico 2D</string>
+    <string name="gr_seccion_grafica">Gráfica</string>
     <string name="gr_parametros">Parámetros</string>
     <string name="gr_parametro_valor">%1$s = %2$s</string>
     <string name="gr_rango_min">mín</string>
@@ -1155,6 +1174,55 @@
     <string name="metodo_sistemas_leontief">Leontief (input-output)</string>
     <string name="ss_ayuda_leontief">A es la matriz de coeficientes técnicos (aᵢⱼ: lo que el sector i aporta por cada unidad que produce el sector j; ninguno negativo) y b la demanda final d. Se resuelve (I − A)·x = d después de comprobar que la economía es productiva: ρ(A) &lt; 1 (condición de Hawkins–Simon). Da la producción x, la inversa de Leontief y los multiplicadores de cada sector.</string>
     <string name="ss_ejemplo_leontief">Ejemplo de Leontief (tres sectores)</string>
+    <!-- Ejemplos de Matrices, Sistemas y Álgebra + (tras la prueba de uniformidad: al menos cinco en cada módulo) -->
+    <string name="mt_ej_determinante">Determinante 3×3</string>
+    <string name="mt_ej_determinante_que">el determinante de una matriz 3×3 por LU: −306</string>
+    <string name="mt_ej_inversa">Inversa 2×2</string>
+    <string name="mt_ej_inversa_que">la inversa de [[4, 7], [2, 6]]: (1/10)·[[6, −7], [−2, 4]]</string>
+    <string name="mt_ej_producto">Producto 2×3 por 3×2</string>
+    <string name="mt_ej_producto_que">el producto de dos matrices de tamaños distintos: da una 2×2</string>
+    <string name="mt_ej_fibonacci">Fibonacci con potencias</string>
+    <string name="mt_ej_fibonacci_que">[[1, 1], [1, 0]] elevada a 10 contiene los números de Fibonacci 89, 55 y 34</string>
+    <string name="mt_ej_autovalores">Valores propios</string>
+    <string name="mt_ej_autovalores_que">los valores propios de la tridiagonal (−1, 2, −1): 2 − √2, 2 y 2 + √2</string>
+    <string name="mt_ej_cholesky">Cholesky</string>
+    <string name="mt_ej_cholesky_que">A = L·Lᵀ de una matriz simétrica definida positiva, con L de números enteros</string>
+    <string name="mt_ej_hilbert">Hilbert mal condicionada</string>
+    <string name="mt_ej_hilbert_que">el número de condición de la matriz de Hilbert 4×4: unos 28 000 (se pierden cuatro cifras)</string>
+    <string name="ss_ej_tres_incognitas">Tres incógnitas</string>
+    <string name="ss_ej_tres_incognitas_que">un sistema 3×3 por Gauss con pivoteo (LU): solución (2, 3, −1)</string>
+    <string name="ss_ej_recta">Recta de ajuste</string>
+    <string name="ss_ej_recta_que">cuatro puntos, dos incógnitas: la recta de mínimos cuadrados por QR, y = 3,5 + 1,4·x</string>
+    <string name="ss_ej_circuito">Corrientes de un circuito</string>
+    <string name="ss_ej_circuito_que">las leyes de Kirchhoff de un circuito con tres corrientes: (3, 2, 1) amperios</string>
+    <string name="ss_ej_parabola">Parábola por tres puntos</string>
+    <string name="ss_ej_parabola_que">la parábola y = a + b·x + c·x² que pasa por (1, 2), (2, 3) y (3, 6): y = 3 − 2x + x²</string>
+    <string name="ss_ej_recomendar">¿Qué método uso?</string>
+    <string name="ss_ej_recomendar_que">el recomendador mira la matriz (simétrica, dominante, dispersa…) y aconseja un método</string>
+    <string name="ss_ej_jacobi">Jacobi 4×4</string>
+    <string name="ss_ej_jacobi_que">un sistema de diagonal dominante por Jacobi: converge a (1, 2, −1, 1)</string>
+    <string name="ss_ej_gauss_seidel">Gauss-Seidel</string>
+    <string name="ss_ej_gauss_seidel_que">la tridiagonal (−1, 4, −1) por Gauss-Seidel: converge a (1, 2, 3)</string>
+    <string name="ss_ej_gradiente">Gradiente conjugado</string>
+    <string name="ss_ej_gradiente_que">un sistema simétrico definido positivo: el gradiente conjugado llega en dos pasos a (1/11, 7/11)</string>
+    <string name="ss_ej_mal_condicionado">Casi singular</string>
+    <string name="ss_ej_mal_condicionado_que">dos ecuaciones casi iguales: un cambio de una millonésima en los datos mueve mucho la solución</string>
+    <string name="ss_ej_leontief_corto">Leontief</string>
+    <string name="ss_ej_leontief_que">la producción de tres sectores que cubre la demanda final (modelo de Leontief)</string>
+    <string name="aa_ej_espacios">Rango 2</string>
+    <string name="aa_ej_espacios_que">los cuatro espacios fundamentales de [[1, 2, 3], [4, 5, 6], [7, 8, 9]], de rango 2</string>
+    <string name="aa_ej_proyeccion">Proyección</string>
+    <string name="aa_ej_proyeccion_que">la proyección de (6, 0, 0) sobre el plano de las columnas: (5, 2, −1)</string>
+    <string name="aa_ej_minima_norma">Norma mínima</string>
+    <string name="aa_ej_minima_norma_que">de las infinitas soluciones de x + 2y + 3z = 14, la más corta: (1, 2, 3)</string>
+    <string name="aa_ej_perturbacion">Perturbación de Hilbert</string>
+    <string name="aa_ej_perturbacion_que">cuánto cambia la solución (1, 1, 1) de un sistema de Hilbert al tocar los datos</string>
+    <string name="aa_ej_comparar">Comparar descomposiciones</string>
+    <string name="aa_ej_comparar_que">LU, QR, Cholesky y SVD de una misma matriz simétrica definida positiva, una al lado de otra</string>
+    <string name="aa_ej_mapa_calor">Cuadrado mágico</string>
+    <string name="aa_ej_mapa_calor_que">el mapa de calor del cuadrado mágico 4×4 de Durero (todas sus filas y columnas suman 34)</string>
+    <string name="aa_ej_patron">Matriz flecha</string>
+    <string name="aa_ej_patron_que">el patrón de una matriz flecha: la diagonal, la primera fila y la primera columna</string>
     <string name="ss_titulo">Sistemas de ecuaciones</string>
     <string name="ss_ayuda">Resuelve A·x = b: A es la matriz de coeficientes y b el vector de términos independientes. Los métodos directos (LU, QR) dan x en un número fijo de pasos; los iterativos (Jacobi, Gauss-Seidel, SOR, gradiente conjugado) se aproximan hasta que el error hacia atrás baja de la tolerancia.</string>
     <string name="mt_x0">Aproximación inicial x₀ (una columna con las columnas de A; 0 si no se sabe)</string>
@@ -1190,6 +1258,21 @@
     <string name="metodo_sparse_comparar">Comparar métodos</string>
     <string name="metodo_sparse_comparar_prec">Comparar precondicionadores</string>
     <string name="dp_titulo">Álgebra dispersa</string>
+    <!-- Ejemplos de Álgebra dispersa (tras la prueba de uniformidad: al menos cinco) -->
+    <string name="dp_ej_poisson_2d">Poisson 2D con IC(0)</string>
+    <string name="dp_ej_poisson_2d_que">2500 incógnitas por gradiente conjugado con Cholesky incompleto; la solución exacta es x = 1</string>
+    <string name="dp_ej_conveccion">Convección-difusión</string>
+    <string name="dp_ej_conveccion_que">una matriz no simétrica (el viento arrastra el calor): GMRES con ILU(0)</string>
+    <string name="dp_ej_indefinida">Simétrica indefinida</string>
+    <string name="dp_ej_indefinida_que">valores propios de los dos signos: el gradiente conjugado no vale y MINRES sí</string>
+    <string name="dp_ej_coo">3×3 escrita a mano</string>
+    <string name="dp_ej_coo_que">una matriz dada por sus entradas (fila, columna, valor), por BiCGSTAB: x = (1, 2, 3)</string>
+    <string name="dp_ej_comparar">Comparar métodos</string>
+    <string name="dp_ej_comparar_que">PCG, MINRES, GMRES y BiCGSTAB con la misma matriz: iteraciones y tiempo de cada uno</string>
+    <string name="dp_ej_precondicionadores">Comparar precondicionadores</string>
+    <string name="dp_ej_precondicionadores_que">el gradiente conjugado sin precondicionador, con Jacobi y con Cholesky incompleto</string>
+    <string name="dp_ej_autovalores">Valores propios (Lanczos)</string>
+    <string name="dp_ej_autovalores_que">los cuatro menores valores propios de la tridiagonal (−1, 2, −1) de orden 100</string>
     <string name="dp_ayuda">Sistemas A·x = b con matrices dispersas (casi todo ceros), guardadas en formato CSR: la memoria crece con los elementos no nulos, no con n². Se resuelven con métodos iterativos de Krylov y se comprueba siempre el residuo verdadero b − A·x.</string>
     <string name="dp_entrada">Matriz A</string>
     <string name="dp_entrada_generador">Ejemplo</string>
@@ -1250,6 +1333,8 @@
     <string name="dp_error_campo">%1$s: %2$s</string>
     <string name="dp_error_linea">Línea %1$d de la lista COO: %2$s</string>
     <string name="dp_info">A: %1$d×%2$d · no nulos: %3$d (densidad %4$s %%) · celdas de memoria: %5$d (una matriz densa del mismo tamaño necesitaría %6$s)</string>
+    <string name="dp_seccion_matriz">La matriz: tamaño, memoria y error</string>
+    <string name="dp_seccion_comparacion">Comparación de métodos</string>
     <string name="dp_error_conocido">Error frente a la solución conocida x = (1, …, 1): %1$s</string>
     <string name="dp_tabla_fila">Combinación</string>
     <string name="dp_tabla_residuo">Residuo</string>
@@ -1471,7 +1556,13 @@
     <string name="mt_norma_inf">Norma ∞ (mayor suma por filas)</string>
     <string name="mt_norma_fro">Norma de Frobenius</string>
     <string name="mt_calcular">Calcular</string>
+    <string name="mt_seccion_descomposiciones">Comparación de descomposiciones</string>
+    <string name="mt_seccion_comparacion">Comparación de métodos</string>
+    <string name="mt_seccion_recomendacion">Recomendación del método</string>
     <string name="mt_resultado_matriz">%1$s (%2$d×%3$d)</string>
+    <string name="mt_det_invertible">det(A) ≠ 0: A es invertible (tiene inversa) y el sistema A·x = b tiene una única solución para cada b.</string>
+    <string name="mt_det_casi_singular">det(A) es diminuto frente al tamaño de las filas de A (menos de 10⁻¹⁰ de la cota de Hadamard): A es casi singular; resolver sistemas con ella amplifica mucho los errores de redondeo.</string>
+    <string name="mt_det_singular">det(A) = 0: A es singular (sus filas son dependientes); no tiene inversa y A·x = b no tiene una solución única.</string>
     <string name="mt_usar_como_a">Usar como A</string>
     <string name="mt_error_celda">Celda (%1$d, %2$d) de %3$s: %4$s</string>
     <string name="mt_gen_titulo">Generar una matriz</string>
@@ -1897,6 +1988,19 @@
     <string name="cv_a">A</string>
     <string name="cv_intercambiar">⇄</string>
     <string name="cv_convertir">Convertir</string>
+    <string name="cv_resumen">%1$s %2$s → %3$s</string>
+    <string name="cv_ej_hervir">100 °C en °F</string>
+    <string name="cv_ej_hervir_que">El agua hierve a 100 °C: ¿cuántos grados Fahrenheit son?</string>
+    <string name="cv_ej_autopista">120 km/h en m/s</string>
+    <string name="cv_ej_autopista_que">La velocidad máxima en autopista, en metros por segundo</string>
+    <string name="cv_ej_atmosfera">1 atm en kPa</string>
+    <string name="cv_ej_atmosfera_que">La presión del aire al nivel del mar</string>
+    <string name="cv_ej_dieta">2000 kcal en kJ</string>
+    <string name="cv_ej_dieta_que">Lo que come una persona en un día, en kilojulios</string>
+    <string name="cv_ej_disco">1 TB en GiB</string>
+    <string name="cv_ej_disco_que">Por qué un disco de 1 TB muestra menos de 1000 «gigas»</string>
+    <string name="cv_ej_milla">1 milla en km</string>
+    <string name="cv_ej_milla_que">Una milla terrestre en kilómetros</string>
     <string name="cv_igualdad">%1$s %2$s = %3$s %4$s</string>
     <string name="cv_unidad_item">%1$s — %2$s</string>
     <string name="cv_todas">En todas las unidades</string>
@@ -2495,8 +2599,31 @@
     <string name="res_iteraciones_valor">%1$s · %2$s</string>
     <string name="res_dato_criterio">Criterio de parada</string>
     <string name="res_dato_tiempo">Tiempo</string>
+    <string name="res_metrica_iteraciones">Iteraciones</string>
+    <string name="res_metrica_tolerancia">Tolerancia</string>
+    <string name="res_metrica_tol_abs">Tolerancia absoluta</string>
+    <string name="res_metrica_tol_rel">Tolerancia relativa</string>
+    <string name="res_metrica_tolerancias">Tolerancias abs. / rel.</string>
+    <string name="res_metrica_tolerancias_accesible">Tolerancias absoluta y relativa</string>
+    <string name="res_metrica_error_valor">± %1$s</string>
+    <string name="res_interpretacion_precision">Interpretación y precisión</string>
+    <string name="res_metrica_accesible">%1$s: %2$s</string>
+    <string name="menu_marca_en_uso">✓</string>
     <string name="res_tiempo_valor">%1$s s</string>
     <string name="res_parcial_titulo">Última aproximación (NO es un resultado)</string>
+    <string name="res_aviso_titulo">Aviso</string>
+    <string name="res_no_termino">El cálculo no terminó</string>
+    <string name="res_titulo_resultado">Resultado</string>
+    <string name="res_titulo_fallo">No se pudo calcular</string>
+    <string name="res_valor_principal">Valor</string>
+    <string name="res_frase_titulo">Qué significa</string>
+    <string name="res_veredicto_titulo">Fiabilidad</string>
+    <string name="res_acciones_titulo">Guardar y exportar</string>
+    <plurals name="res_avisos_titulo">
+        <item quantity="one">Aviso</item>
+        <item quantity="many">%1$d avisos</item>
+        <item quantity="other">%1$d avisos</item>
+    </plurals>
     <string name="res_aviso">⚠ %1$s</string>
     <string name="seccion_abierta">abierta; toca para plegarla</string>
     <string name="seccion_cerrada">plegada; toca para abrirla</string>
@@ -2592,6 +2719,7 @@
     <string name="st_ayuda_t_una">¿La media puede ser μ₀? t = (x̄ − μ₀)/(s/√n), con el valor p bilateral y el de cada cola.</string>
     <string name="st_ayuda_t_dos">¿Las dos medias son iguales? t de Welch, sin suponer varianzas iguales.</string>
     <string name="st_ayuda_chi2">¿Las frecuencias se ajustan al reparto esperado? χ² de Pearson con k − 1 grados de libertad.</string>
+    <string name="st_seccion_conclusion">Conclusión con el criterio del 5 %</string>
     <string name="st_conclusion_rechaza">p = %1$s &lt; 0,05: con el criterio habitual del 5 %%, los datos contradicen la hipótesis.</string>
     <string name="st_conclusion_no_rechaza">p = %1$s ≥ 0,05: con el criterio habitual del 5 %%, los datos no contradicen la hipótesis (lo que no la demuestra).</string>
     <string name="st_grafica_histograma">Histograma</string>
@@ -3273,6 +3401,13 @@
     <string name="ne_resultado_euclides">Máximo común divisor</string>
     <string name="ne_mcd">mcd(%1$s, %2$s) = %3$s</string>
     <string name="ne_bezout">%1$s·(%2$s) + %3$s·(%4$s) = %5$s</string>
+    <string name="ne_bezout_titulo">Identidad de Bézout</string>
+    <string name="ne_col_dividendo">dividendo</string>
+    <string name="ne_col_cociente">cociente</string>
+    <string name="ne_col_divisor">divisor</string>
+    <string name="ne_col_resto">resto</string>
+    <string name="ne_col_termino">término</string>
+    <string name="ne_col_valor">valor</string>
     <string name="ne_filas">Fila a fila</string>
     <string name="ne_cabecera_filas">k.  dividendo = cociente·divisor + resto   (coeficientes del divisor)</string>
     <string name="ne_resultado_fraccion">Fracción continua</string>
@@ -3282,19 +3417,28 @@
     <string name="ne_cabecera_convergentes">k.  término   p/q   ≈ valor</string>
     <string name="ne_resultado_bases">Conversión</string>
     <string name="ne_en_base">En base %1$d: %2$s</string>
+    <string name="ne_base_titulo">Base %1$d</string>
     <string name="ne_base_n">Base %1$d: %2$s</string>
     <string name="ne_cifras">%1$s (cifras: %2$d)</string>
+    <string name="ne_seccion_no_cabe">No se puede guardar como variable</string>
     <string name="ne_no_cabe">No se puede guardar: algún número pasa de 2⁵³ y las variables de la calculadora lo redondearían.</string>
     <!-- fase 21D: laboratorio de coma flotante -->
     <string name="grupo_coma_flotante">Coma flotante</string>
     <string name="fn_ulp">La distancia de |x| al siguiente double (ulp(1) = 2⁻⁵² ≈ 2,2·10⁻¹⁶)</string>
     <string name="fn_nextup">El double siguiente a x (el menor mayor que x)</string>
     <string name="fn_nextdown">El double anterior a x (el mayor menor que x)</string>
-    <string name="cf_demos">Demostraciones</string>
     <string name="cf_demo_decimal">0.1 + 0.2</string>
     <string name="cf_demo_cancelacion">Cancelación</string>
     <string name="cf_demo_suma">Suma de un millón de términos</string>
     <string name="cf_demo_subnormales">Subnormales</string>
+    <string name="cf_demo_epsilon">1 + 2⁻⁵³</string>
+    <string name="cf_demo_basilea">Serie de Basilea</string>
+    <string name="cf_demo_decimal_que">que 0,1 + 0,2 no es el double de 0,3: queda a un ulp, porque 0,1 no se escribe exacto en binario</string>
+    <string name="cf_demo_cancelacion_que">dos fórmulas iguales de 1 − cos(x): la directa pierde todas las cifras cerca de 0 y la otra no</string>
+    <string name="cf_demo_suma_que">el error de sumar 0,1 un millón de veces, frente a la suma compensada (Kahan y Neumaier)</string>
+    <string name="cf_demo_subnormales_que">un número por debajo del menor normal (2⁻¹⁰²²): subnormal, con menos cifras</string>
+    <string name="cf_demo_epsilon_que">que 1 + 2⁻⁵³ se redondea a 1: media épsilon de la máquina no cabe; prueba 1 + 2⁻⁵²</string>
+    <string name="cf_demo_basilea_que">la suma de 1/k² hasta un millón, que se acerca a π²/6, sumada de tres maneras</string>
     <string name="cf_op_numero">Número</string>
     <string name="cf_op_formulas">Fórmulas</string>
     <string name="cf_op_suma">Suma</string>
@@ -3331,6 +3475,7 @@
     <string name="cf_decimal_exacto">Valor decimal exacto (cifras: %1$d)</string>
     <string name="cf_ulp">ulp = %1$s</string>
     <string name="cf_vecinos">Anterior: %1$s · siguiente: %2$s</string>
+    <string name="cf_seccion_distancia">Distancia entre los dos números</string>
     <string name="cf_iguales">Son el mismo double.</string>
     <string name="cf_distancia">Doubles de distancia (ulps): %1$d</string>
     <string name="cf_distancia_no">No se puede medir la distancia (algún número no es finito).</string>
@@ -3340,6 +3485,9 @@
     <string name="cf_valor_ref">referencia = %1$s</string>
     <string name="cf_kappa">κ de la referencia = %1$s: el error inevitable por redondear x es ≈ κ·u = %2$s. Un error mucho mayor es culpa de la fórmula, no del problema.</string>
     <string name="cf_kappa_no">κ no se puede calcular aquí (la referencia vale 0 o no se puede derivar).</string>
+    <string name="cf_col_referencia">referencia</string>
+    <string name="cf_col_error1">error relativo f1</string>
+    <string name="cf_col_error2">error relativo f2</string>
     <string name="cf_grafica">Error relativo frente a x</string>
     <string name="cf_leyenda_grafica">f1 continua, f2 discontinua; la línea gris es u = 2⁻⁵³. Un error 0 se dibuja en 10⁻¹⁷.</string>
     <string name="cf_resultado_suma">Suma de los términos (n = %1$d)</string>
@@ -4615,7 +4763,7 @@
     <string name="ep_ecuaciones">Ecuaciones del modelo</string>
     <string name="ep_extinguidas">Realizaciones con I = 0 al final: %1$s %%</string>
     <string name="ep_sin_brote">Sin brote grande: %1$s %%; en los brotes, tamaño final medio %2$s %%</string>
-    <string name="ep_bandas">La línea gruesa es la media; la banda, del 5 %% al 95 %% de las realizaciones; las finas, las cinco primeras.</string>
+    <string name="ep_bandas" formatted="false">La línea gruesa es la media; la banda, del 5 % al 95 % de las realizaciones; las finas, las cinco primeras.</string>
     <string name="ep_grafica_principal">Compartimentos</string>
     <string name="ep_grafica_incidencia">Incidencia (nuevas infecciones por unidad de tiempo)</string>
     <string name="ep_grafica_rt">Número reproductivo efectivo Rₜ</string>
@@ -5349,6 +5497,15 @@
     <string name="aj_paleta_granate">Granate</string>
     <string name="aj_paleta_violeta">Violeta</string>
     <string name="aj_paleta_grafito">Grafito</string>
+    <string name="aj_paleta_azul_mineral">Azul mineral</string>
+    <string name="aj_estilo">Estilo</string>
+    <string name="aj_estilo_actual">Actual</string>
+    <string name="aj_estilo_atlas">Atlas</string>
+    <string name="aj_estilo_nota">Atlas: esquinas rectas, más compacto y la paleta Azul mineral (si no habías elegido otra). Nada cambia de sitio ni se quita.</string>
+    <string name="aj_densidad_titulo">Densidad de la interfaz</string>
+    <string name="aj_densidad_normal">Normal</string>
+    <string name="aj_densidad_compacta">Compacta</string>
+    <string name="aj_densidad_nota">Cambia los márgenes y las separaciones sin reducir el tamaño de letra ni de los controles. Lectura fácil tiene prioridad.</string>
     <string name="aj_paleta_sistema">Del sistema</string>
     <string name="aj_paleta_sistema_no">Los colores del sistema necesitan Android 12 o posterior: en este móvil se usa el azul pizarra.</string>
     <string name="aj_ejemplos">Al tocar un ejemplo</string>
@@ -5382,7 +5539,9 @@
     <string name="pm_probar_ejemplo">Probar con un ejemplo</string>
     <string name="pm_un_ejemplo">Probar un ejemplo: %1$s</string>
     <string name="pm_datos">Datos del cálculo</string>
+    <string name="pm_ayuda_titulo">Ayuda</string>
     <string name="pm_editar">Cambiar los datos</string>
+    <string name="pm_datos_sin_calcular">Datos del ejemplo (aún sin calcular)</string>
     <!-- fase 29A: Raíces -->
     <string name="rz_ej_cubica">x³ − 2x − 5 (método elegido)</string>
     <string name="rz_ej_kepler">Ecuación de Kepler (Newton)</string>

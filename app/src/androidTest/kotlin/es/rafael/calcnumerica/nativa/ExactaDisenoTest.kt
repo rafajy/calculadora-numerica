@@ -67,15 +67,15 @@ class ExactaDisenoTest {
             }
         }
         val comunes = OperacionExacta.entries.map { "ex_op_${it.name.lowercase()}" } + listOf("ex_ayuda", "ex_a", "ex_calcular", "ex_ejemplo", "ex_guardadas")
-        val pasos = listOf("ex_primero", "ex_anterior", "ex_paso_actual", "ex_siguiente", "ex_ultimo", "ex_operacion", "ex_matriz_paso", "ex_pdf")
+        val pasos = listOf("ex_primero", "ex_anterior", "ex_paso_actual", "ex_siguiente", "ex_ultimo", "ex_operacion", "ex_matriz_paso", "boton_pdf_ex")
         val casos = listOf(
             EstadoExacta(ejemplo(OperacionExacta.SISTEMA)) to comunes + listOf("ex_b", "ex_con_pasos"),
             EstadoExacta(EntradaExacta(a = ""), SalidaExacta.ErrorEntrada(CampoExacta.A, Motivo.Falta)) to listOf("ex_error_entrada"),
-            estado(ejemplo(OperacionExacta.ESCALONADA)) to listOf("ex_resumen_0", "ex_escalonada", "ex_guardar") + pasos,
+            estado(ejemplo(OperacionExacta.ESCALONADA)) to listOf("ex_resumen_0", "ex_escalonada", "boton_guardar_ex") + pasos,
             estado(ejemplo(OperacionExacta.ESPACIOS)) to listOf("ex_resumen_0", "ex_resumen_1", "ex_resumen_2") + pasos,
-            estado(ejemplo(OperacionExacta.INVERSA)) to listOf("ex_resumen_0", "ex_inversa", "ex_guardar") + pasos,
+            estado(ejemplo(OperacionExacta.INVERSA)) to listOf("ex_resumen_0", "ex_inversa", "boton_guardar_ex") + pasos,
             estado(EntradaExacta(operacion = OperacionExacta.SISTEMA, a = "1, 1, 1\n2, 2, 2", b = "3; 6")) to listOf("ex_resumen_0", "ex_resumen_1", "ex_resumen_2") + pasos,
-            estado(ejemplo(OperacionExacta.GRAM_SCHMIDT)) to listOf("ex_clasico", "ex_modificado", "ex_guardar"),
+            estado(ejemplo(OperacionExacta.GRAM_SCHMIDT)) to listOf("ex_clasico", "ex_modificado", "boton_guardar_ex"),
             EstadoExacta(ejemplo(OperacionExacta.ESCALONADA), enCurso = true) to listOf("ex_progreso", "ex_cancelar"),
         )
         for ((w, h) in listOf(320 to 640, 360 to 780, 640 to 360)) {

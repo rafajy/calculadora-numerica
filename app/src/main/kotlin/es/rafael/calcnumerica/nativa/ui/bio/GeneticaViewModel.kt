@@ -173,7 +173,10 @@ class GeneticaViewModel(private val sesion: SesionCalculo = SesionCalculo()) : V
 
     fun cambiar(entrada: EntradaGenetica) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploGen) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploGen) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(base: String = "gen"): String = sesion.nombreLibre(base)
 

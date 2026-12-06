@@ -62,7 +62,7 @@ fun SimplificacionScreen(onVolver: () -> Unit, viewModel: SimplificacionViewMode
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.SIMPLIFICACION, viewModel, viewModel::cambiar)
     SimplificacionContenido(
-        estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo,
+        estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemploActual,
         AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), viewModel::guardarComoFuncion, onVolver,
         onEjemploDe = { viewModel.ejemplo(it) },
     )

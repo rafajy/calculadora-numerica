@@ -76,7 +76,7 @@ fun ComparacionesScreen(onVolver: () -> Unit, viewModel: ComparacionesViewModel 
         estado = estado,
         onEntrada = viewModel::cambiar,
         onElegir = { h, a -> viewModel.elegir(h, a) },
-        onEjemplo = viewModel::ejemplo,
+        onEjemplo = viewModel::ejemploActual,
         onCalcular = viewModel::calcular,
         onCancelar = viewModel::cancelar,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
@@ -218,9 +218,10 @@ private fun Resultados(s: SalidaCmp.Terminada, guardar: AccionGuardar?) {    val
     }
     ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_cp", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
         when (val v = (s.resultado as? Resultado.Exito)?.valor) {
-            is ComparacionRaices -> TablaComparacion(v.comparacion, ordenes = v.ordenes)
-            is ComparacionMetodos -> TablaComparacion(v.comparacion, leyenda = R.string.cp_leyenda_error)
-            is ComparativaEdo -> TablaComparacion(v.comparacion, leyenda = R.string.cp_leyenda_edo)
+            // tras probar los ejemplos: la tabla en su recuadro con título, como en Raíces y EDO (antes, suelta)
+            is ComparacionRaices -> SeccionResultado(stringResource(R.string.cmp_titulo)) { TablaComparacion(v.comparacion, ordenes = v.ordenes) }
+            is ComparacionMetodos -> SeccionResultado(stringResource(R.string.cmp_titulo)) { TablaComparacion(v.comparacion, leyenda = R.string.cp_leyenda_error) }
+            is ComparativaEdo -> SeccionResultado(stringResource(R.string.cmp_titulo)) { TablaComparacion(v.comparacion, leyenda = R.string.cp_leyenda_edo) }
             is Sensibilidad -> {
                 SeccionResultado(stringResource(R.string.cp_tabla_sensibilidad)) {
                     TablaTraza(v.traza(), primeraEntera = false, exportar = "sensibilidad.csv")

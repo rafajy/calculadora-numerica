@@ -35,8 +35,16 @@ import kotlin.math.floor
 /** Lo que hace el laboratorio de coma flotante (fase 21D). */
 enum class OperacionComaFlotante { NUMERO, FORMULAS, SUMA }
 
-/** Las cuatro demostraciones del plan. */
-enum class DemoComaFlotante { DECIMAL, CANCELACION, SUMA, SUBNORMALES }
+/**
+ * Las demostraciones del plan, que son los ejemplos del módulo en la línea «Ejemplos para probar» del armazón común (pedido tras los lotes 5 y 6:
+ * al menos cinco; se añadieron [EPSILON] y [BASILEA]).
+ */
+enum class DemoComaFlotante {
+    DECIMAL, CANCELACION, SUMA, SUBNORMALES, EPSILON, BASILEA;
+
+    /** La etiqueta de prueba del ejemplo (`cf_demo_<nombre>`). */
+    val etiqueta: String get() = "cf_demo_${name.lowercase()}"
+}
 
 enum class CampoComaFlotante(@StringRes val nombre: Int) {
     X(R.string.cf_campo_x), Y(R.string.cf_campo_y), F1(R.string.cf_campo_f1), F2(R.string.cf_campo_f2), REFERENCIA(R.string.cf_campo_referencia),
@@ -84,6 +92,10 @@ data class EntradaComaFlotante(
         )
         DemoComaFlotante.SUMA -> copy(operacion = OperacionComaFlotante.SUMA, termino = "0.1", n = "1000000")
         DemoComaFlotante.SUBNORMALES -> copy(operacion = OperacionComaFlotante.NUMERO, x = "2^-1022/3", y = "2^-1022")
+        // la mitad de la épsilon de la máquina (2⁻⁵²) no cambia 1: se redondea al par más cercano (IEEE 754, §4.3.1)
+        DemoComaFlotante.EPSILON -> copy(operacion = OperacionComaFlotante.NUMERO, x = "1 + 2^-53", y = "1")
+        // Σ 1/k² → π²/6 (Euler); sumada de mayor a menor, la ingenua pierde las cifras de los términos pequeños (Higham, §4.2)
+        DemoComaFlotante.BASILEA -> copy(operacion = OperacionComaFlotante.SUMA, termino = "1/k^2", n = "1000000")
     }
 }
 
@@ -194,10 +206,10 @@ class ComaFlotanteViewModel(private val sesion: SesionCalculo = SesionCalculo())
 
     fun cambiar(entrada: EntradaComaFlotante) = _estado.update { it.copy(entrada = entrada) }
 
-    /** Pone una demostración y la calcula. */
-    fun demo(d: DemoComaFlotante) {
+    /** Pone una demostración (un ejemplo); la calcula también si así se pide en Ajustes («Rellena y calcula»), como en los demás módulos. */
+    fun ejemplo(d: DemoComaFlotante) {
         cambiar(_estado.value.entrada.conDemo(d))
-        calcular()
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
     }
 
     fun nombreSugerido(): String = sesion.nombreLibre(

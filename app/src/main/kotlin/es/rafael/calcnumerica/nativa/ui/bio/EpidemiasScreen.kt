@@ -7,6 +7,7 @@ import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
 import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -213,24 +214,34 @@ private fun Resultados(s: SalidaEpi.Terminada, guardar: AccionGuardar?) {
         is Sensibilidad -> listOfNotNull(grafica(R.string.ep_grafica_barrido, "ep_grafica_barrido", p?.principal))
         else -> emptyList()
     }
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ep", guardar = guardar, informe = informe, graficas = graficasUi, hayDetalles = true) {
+    // R₀, el pico y el tamaño final (o, en la versión estocástica, cuántas se extinguen), dentro de la tarjeta del resultado
+    val frase: (@Composable ColumnScope.() -> Unit)? = when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+        is SimulacionEpidemia -> {
+            {
+                    v.r0?.let { Text(stringResource(R.string.ep_r0, stringResource(formulaR0(s.entrada?.tipo?.modelo)), it.cifras()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_r0")) }
+                    Text(
+                        v.pico?.let { stringResource(R.string.ep_pico, it.valor.cifras(), it.t.cifras()) } ?: stringResource(R.string.ep_sin_pico),
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_pico"),
+                    )
+                    Text(
+                        v.tamanoFinalTeorico?.let { stringResource(R.string.ep_tamano_teorico, pc(v.tamanoFinal), pc(it)) } ?: stringResource(R.string.ep_tamano, pc(v.tamanoFinal)),
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_tamano"),
+                    )
+            }
+        }
+        is EpidemiaEstocastica -> {
+            {
+                    Text(stringResource(R.string.ep_extinguidas, pc(v.fraccionExtinguida)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_extinguidas"))
+                    if (v.conBrotes) Text(stringResource(R.string.ep_sin_brote, pc(v.fraccionSinBrote), pc(v.tamanoFinalMedioBrotes)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_sin_brote"))
+                    Text(stringResource(R.string.ep_bandas), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        else -> null
+    }
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ep", guardar = guardar, informe = informe, graficas = graficasUi, hayDetalles = true, explicacion = frase) {
         when (val v = (s.resultado as? Resultado.Exito)?.valor) {
             is SimulacionEpidemia -> {
-                v.r0?.let { Text(stringResource(R.string.ep_r0, stringResource(formulaR0(s.entrada?.tipo?.modelo)), it.cifras()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_r0")) }
-                Text(
-                    v.pico?.let { stringResource(R.string.ep_pico, it.valor.cifras(), it.t.cifras()) } ?: stringResource(R.string.ep_sin_pico),
-                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_pico"),
-                )
-                Text(
-                    v.tamanoFinalTeorico?.let { stringResource(R.string.ep_tamano_teorico, pc(v.tamanoFinal), pc(it)) } ?: stringResource(R.string.ep_tamano, pc(v.tamanoFinal)),
-                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_tamano"),
-                )
                 SeccionResultado(stringResource(R.string.ep_ecuaciones)) { for (l in v.ecuaciones) Text(l, style = MaterialTheme.typography.bodySmall) }
-            }
-            is EpidemiaEstocastica -> {
-                Text(stringResource(R.string.ep_extinguidas, pc(v.fraccionExtinguida)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_extinguidas"))
-                if (v.conBrotes) Text(stringResource(R.string.ep_sin_brote, pc(v.fraccionSinBrote), pc(v.tamanoFinalMedioBrotes)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ep_sin_brote"))
-                Text(stringResource(R.string.ep_bandas), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             is Sensibilidad -> {
                 SeccionResultado(stringResource(R.string.ep_tabla_barrido)) { TablaTraza(v.traza(), Modifier.testTag("ep_tabla_barrido"), primeraEntera = false, exportar = "barrido.csv") }

@@ -12,6 +12,7 @@ import androidx.core.content.edit
 import es.rafael.calcnumerica.nativa.CalculadoraApp
 import es.rafael.calcnumerica.nativa.MainActivity
 import es.rafael.calcnumerica.nativa.R
+import es.rafael.calcnumerica.nativa.datos.EstiloInterfaz
 import es.rafael.calcnumerica.nativa.dominio.Modulo
 import es.rafael.calcnumerica.nativa.plataforma.Atajos
 
@@ -108,10 +109,28 @@ class WidgetCalculadora : AppWidgetProvider() {
                     v.setOnClickPendingIntent(hueco, PendingIntent.getActivity(context, 1000 + m.ordinal, Atajos.intent(context, m), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 }
             }
+            pintarFondos(v, FondosWidget.de(estiloDeLaApp(context)))
             val abrir = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             v.setOnClickPendingIntent(R.id.w_abrir, PendingIntent.getActivity(context, 999, abrir, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             return v
         }
+
+        /** A-035: los fondos del estilo elegido en cada vista (el diseño XML no cambia; solo el color de sus fondos). */
+        private fun pintarFondos(v: RemoteViews, f: FondosWidget) {
+            v.setInt(R.id.w_raiz, "setBackgroundResource", f.fondo)
+            for (t in TeclaMini.entries) {
+                val fondo = when (t) {
+                    TeclaMini.MAS, TeclaMini.MENOS, TeclaMini.POR, TeclaMini.ENTRE, TeclaMini.LIMPIAR -> f.operador
+                    TeclaMini.IGUAL -> f.igual
+                    else -> f.tecla
+                }
+                v.setInt(vistaDe(t), "setBackgroundResource", fondo)
+            }
+            for (id in listOf(R.id.w_fav_0, R.id.w_fav_1, R.id.w_fav_2, R.id.w_abrir)) v.setInt(id, "setBackgroundResource", f.favorito)
+        }
+
+        private fun estiloDeLaApp(context: Context): EstiloInterfaz =
+            runCatching { (context.applicationContext as CalculadoraApp).sesion.ajustes.value.estilo }.getOrDefault(EstiloInterfaz.ACTUAL)
 
         private fun favoritosDeLaApp(context: Context): List<Modulo> =
             runCatching { (context.applicationContext as CalculadoraApp).sesion.favoritos.value }.getOrDefault(emptyList())

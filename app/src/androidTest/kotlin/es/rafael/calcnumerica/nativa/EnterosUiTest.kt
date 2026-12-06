@@ -49,7 +49,7 @@ class EnterosUiTest {
         calcular("ne_factores")
         assertEquals("147573952589676412927 = 193707721 · 761838257287", texto("ne_factores"))
         assertTrue(existe("ne_paso_0"))
-        regla.enFormulario("ne_guardar").performScrollTo().performClick()
+        regla.enFormulario("boton_guardar_ne").performScrollTo().performClick()
         regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("F67")
         regla.onNodeWithTag("boton_guardar_confirmar").performClick()
         val sesion = ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion

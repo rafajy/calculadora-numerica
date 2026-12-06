@@ -1,5 +1,12 @@
 package es.rafael.calcnumerica.nativa.ui.variables
 
+import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
 import es.rafael.calcnumerica.nativa.ui.componentes.BotonBorrarCampo
 import es.rafael.calcnumerica.nativa.dominio.EstadosVacios
 import es.rafael.calcnumerica.nativa.ui.componentes.DibujoVacio
@@ -188,8 +195,13 @@ fun VariablesFuncionesContenido(
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (pestana == 0) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { dialogo = Dialogo.Variable(null) }, modifier = Modifier.weight(1f).testTag("boton_nueva_variable")) { Text(stringResource(R.string.vf_nueva_variable), maxLines = 1) }
-                        OutlinedButton(onClick = onImportarCsv, modifier = Modifier.weight(1f).testTag("boton_importar_csv")) { Text(stringResource(R.string.csv_importar), maxLines = 1) }
+                        // A-019 (propuestas de A): crear es la acción principal; las dos, de 48 dp, con su icono y el texto entero (a 130 % parte en dos líneas)
+                        Button(onClick = { dialogo = Dialogo.Variable(null) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("boton_nueva_variable")) {
+                            Icon(androidx.compose.material.icons.Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.vf_nueva_variable))
+                        }
+                        OutlinedButton(onClick = onImportarCsv, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("boton_importar_csv")) {
+                            Icon(androidx.compose.material.icons.Icons.Outlined.FileUpload, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.csv_importar))
+                        }
                     }
                     errorArchivo?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("error_archivo")) }
                     // fase 30B: vacía, con su dibujo y un ejemplo que se crea con un toque
@@ -210,7 +222,9 @@ fun VariablesFuncionesContenido(
                         )
                     }
                 } else {
-                    Button(onClick = { dialogo = Dialogo.Funcion(null) }, modifier = Modifier.fillMaxWidth().testTag("boton_nueva_funcion")) { Text(stringResource(R.string.vf_nueva_funcion)) }
+                    Button(onClick = { dialogo = Dialogo.Funcion(null) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("boton_nueva_funcion")) {
+                        Icon(androidx.compose.material.icons.Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.vf_nueva_funcion))
+                    }
                     if (definiciones.funciones.isEmpty()) {
                         EstadoVacio(
                             DibujoVacio.FUNCIONES, stringResource(R.string.vacio_funciones_titulo), stringResource(R.string.vacio_funciones_texto), "sin_funciones",

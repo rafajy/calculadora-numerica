@@ -268,6 +268,12 @@ class DerivadasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
         sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.DERIVADAS)?.let { m -> cambiar(_estado.value.entrada.copy(metodo = m)) }
     }
 
+    /** «Ejemplo del método actual» tocado en la tarjeta: lo rellena y, con Ajustes → «Rellena y calcula», calcula. */
+    fun ejemploActual() {
+        ejemplo()
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
+
     /** Un ejemplo del método elegido; el de los datos define antes la variable [DATOS_EJEMPLO] (21 puntos de sin x con un ruido fijo). */
     fun ejemplo() {
         val e = _estado.value.entrada

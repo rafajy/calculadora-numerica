@@ -124,7 +124,7 @@ fun InterpolacionScreen(onVolver: () -> Unit, viewModel: InterpolacionViewModel 
         onEntrada = viewModel::cambiar,
         onCalcular = viewModel::calcular,
         onCancelar = viewModel::cancelar,
-        onEjemplo = viewModel::ejemplo,
+        onEjemplo = viewModel::ejemploActual,
         guardar = AccionGuardar({ viewModel.nombreSugerido("interp") }, viewModel::guardarComoVariable),
         acciones = AccionesInterp(
             onImportarCsv = abrirCsv,

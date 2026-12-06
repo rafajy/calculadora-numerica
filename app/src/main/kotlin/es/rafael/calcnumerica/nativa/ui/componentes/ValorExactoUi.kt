@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -109,7 +110,7 @@ private fun Comparacion(c: ComparacionExacta.Comparada, varias: Boolean, clave: 
         } else {
             // el real supera claramente al estimado: lo que interesa enseñar, destacado como un aviso
             val texto = if (cociente != null) stringResource(R.string.exacto_optimista, c.cociente!!.conCifras(2)) else stringResource(R.string.exacto_optimista_cero)
-            Surface(color = colores.tertiaryContainer, contentColor = colores.onTertiaryContainer, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Surface(color = colores.tertiaryContainer, contentColor = colores.onTertiaryContainer, shape = formaContenido(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.res_aviso, texto), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(10.dp).testTag("aviso_exacto$clave"))
             }
         }

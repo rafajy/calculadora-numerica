@@ -109,7 +109,7 @@ fun IntegralesScreen(onVolver: () -> Unit, viewModel: IntegralesViewModel = view
         onEntrada = viewModel::cambiar,
         onCalcular = viewModel::calcular,
         onCancelar = viewModel::cancelar,
-        onEjemplo = viewModel::ejemplo,
+        onEjemplo = viewModel::ejemploActual,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onVolver = onVolver,
         onExportarCsv = { exportando = true },
@@ -315,7 +315,8 @@ private fun textoDelError(e: SalidaInteg.ErrorEntrada): String {
 @Composable
 private fun Resultados(s: SalidaInteg.Terminada, guardar: AccionGuardar?, onExportarCsv: (() -> Unit)?) {
     val informe = DatosInforme(R.string.mod_integrales, s.entrada?.paraInforme(textosRecursos()).orEmpty(), s.graficos.map { it.titulo to it.escena })
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ig", guardar = guardar, informe = informe, graficas = s.graficos.map { g -> GraficaResultado(stringResource(g.titulo), g.etiqueta) { alto -> LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta), alto = alto) } }, hayDetalles = true, acciones = {
+    // A-012: en Integrales la gráfica (la función y su partición) es lo principal tras la cifra: antes que las acciones
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ig", graficaPrincipal = true, guardar = guardar, informe = informe, graficas = s.graficos.map { g -> GraficaResultado(stringResource(g.titulo), g.etiqueta) { alto -> LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta), alto = alto) } }, hayDetalles = true, acciones = {
             // fase 28G: el integrando a Gráficos o a Raíces, con [a, b] si los dos son finitos
             s.entrada?.takeIf { it.funcion.isNotBlank() }?.let { en ->
                 val finito = ParametroId.INTERVALO in en.metodo.parametros && InterpreteInteg.limiteInfinito(en.a) == null && InterpreteInteg.limiteInfinito(en.b) == null

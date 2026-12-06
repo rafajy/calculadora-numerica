@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import es.rafael.calcnumerica.nativa.ui.graficos.EjemploGrafico
 import es.rafael.calcnumerica.nativa.ui.graficos.ModoGrafico
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -45,11 +46,11 @@ class GraficosUiTest {
     }
 
     private fun modo(m: ModoGrafico) {
-        regla.onNodeWithTag("grafico_modo_${m.name}").performScrollTo().performClick()
+        regla.enFormulario("grafico_modo_${m.name}").performScrollTo().performClick()
     }
 
     private fun graficar() {
-        regla.onNodeWithTag("grafico_graficar").performScrollTo().performClick()
+        regla.enFormulario("grafico_graficar").performScrollTo().performClick()
     }
 
     /** Espera a que el muestreo en segundo plano termine (la barra de progreso desaparece). */
@@ -73,16 +74,16 @@ class GraficosUiTest {
         abrir()
         for (m in ModoGrafico.entries) {
             modo(m)
-            regla.tocarEjemplo("grafico_ejemplo")
+            regla.tocarEjemplo(EjemploGrafico.entries.first { it.modo == m }.etiqueta)
             graficar()
             esperar()
             assertTrue("sin error en $m", !existe("gr_error_grafico_curva_0") && !existe("gr_error_grafico_xt"))
             regla.onNodeWithTag("grafico_lienzo").assertIsDisplayed()
             if (PUEDE_CAPTURAR) {
                 // la curva, la rejilla y los textos: bastantes colores; y el resto de la pantalla NO queda tapado por el fondo del gráfico (error de la 3A)
-                assertTrue("el gráfico de $m parece vacío", regla.onNodeWithTag("grafico_lienzo").coloresVisibles() > 8)
-                regla.onNodeWithTag("grafico_graficar").performScrollTo()
-                assertTrue("el botón Graficar quedó tapado en $m", regla.onNodeWithTag("grafico_graficar").coloresVisibles() > 2)
+                assertTrue("el gráfico de $m parece vacío", regla.onNodeWithTag("grafico_lienzo").performScrollTo().coloresVisibles() > 8)
+                regla.enFormulario("grafico_graficar").performScrollTo()
+                assertTrue("el botón Graficar quedó tapado en $m", regla.enFormulario("grafico_graficar").coloresVisibles() > 2)
             }
         }
     }
@@ -90,7 +91,7 @@ class GraficosUiTest {
     @Test
     fun elPellizcoAcercaYElArrastreMueveLaVista() {
         abrir()
-        regla.onNodeWithTag("grafico_curva_0").performTextReplacement("sin(x)")
+        regla.enFormulario("grafico_curva_0").performTextReplacement("sin(x)")
         graficar()
         esperar()
         val v0 = vista()
@@ -119,7 +120,7 @@ class GraficosUiTest {
     @Test
     fun losBotonesDeZoomAcercanYAlejan() {
         abrir()
-        regla.onNodeWithTag("grafico_curva_0").performTextReplacement("x^2")
+        regla.enFormulario("grafico_curva_0").performTextReplacement("x^2")
         graficar()
         esperar()
         val v0 = vista()
@@ -140,7 +141,7 @@ class GraficosUiTest {
     @Test
     fun tocarLaGraficaMuestraLasCoordenadasDelPuntoMasCercanoDeLaCurva() {
         abrir()
-        regla.onNodeWithTag("grafico_curva_0").performTextReplacement("x")
+        regla.enFormulario("grafico_curva_0").performTextReplacement("x")
         graficar()
         esperar()
         // y = x pasa por el centro de la zona de dibujo
@@ -156,7 +157,7 @@ class GraficosUiTest {
     fun losParametrosLibresTienenDeslizadorYMoverloCambiaElValor() {
         abrir()
         modo(ModoGrafico.CARTESIANAS)
-        regla.tocarEjemplo("grafico_ejemplo") // sin(x) y a*cos(b*x)
+        regla.tocarEjemplo(EjemploGrafico.ONDAS.etiqueta) // sin(x) y a*cos(b*x)
         graficar()
         esperar()
         regla.onNodeWithTag("grafico_deslizador_a").performScrollTo().assertIsDisplayed()
@@ -175,10 +176,10 @@ class GraficosUiTest {
         abrir()
         graficar()
         regla.enFormulario("gr_error_grafico_curva_0").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("grafico_curva_0").performTextReplacement("sin(x")
+        regla.enFormulario("grafico_curva_0").performTextReplacement("sin(x")
         graficar()
         regla.enFormulario("gr_error_grafico_curva_0").performScrollTo().assertIsDisplayed()
-        regla.onNodeWithTag("grafico_curva_0").performTextReplacement("sin(x)")
+        regla.enFormulario("grafico_curva_0").performTextReplacement("sin(x)")
         graficar()
         esperar()
         assertTrue(!existe("gr_error_grafico_curva_0"))
@@ -187,14 +188,14 @@ class GraficosUiTest {
     @Test
     fun sePuedenAnadirYQuitarCurvasHastaSeis() {
         abrir()
-        for (k in 1..5) regla.onNodeWithTag("grafico_anadir_curva").performScrollTo().performClick()
+        for (k in 1..5) regla.enFormulario("grafico_anadir_curva").performScrollTo().performClick()
         regla.onAllNodesWithTag("grafico_anadir_curva").assertCountEquals(0)
-        for ((i, f) in listOf("sin(x)", "cos(x)", "x/3", "x^2/9-1", "abs(x)/3", "-x/2").withIndex()) regla.onNodeWithTag("grafico_curva_$i").performScrollTo().performTextReplacement(f)
+        for ((i, f) in listOf("sin(x)", "cos(x)", "x/3", "x^2/9-1", "abs(x)/3", "-x/2").withIndex()) regla.enFormulario("grafico_curva_$i").performScrollTo().performTextReplacement(f)
         graficar()
         esperar()
         regla.onNodeWithTag("grafico_lienzo").assertIsDisplayed()
-        regla.onNodeWithTag("grafico_quitar_5").performScrollTo().performClick()
-        regla.onNodeWithTag("grafico_anadir_curva").assertExists()
+        regla.enFormulario("grafico_quitar_5").performScrollTo().performClick()
+        regla.enFormulario("grafico_anadir_curva").assertExists()
     }
 
     @Test
@@ -207,7 +208,7 @@ class GraficosUiTest {
     @Test
     fun elExploradorMarcaLosExtremosDeSinXConSuResiduoYElResultadoCompleto() {
         abrir()
-        regla.onNodeWithTag("grafico_curva_0").performTextReplacement("sin(x)")
+        regla.enFormulario("grafico_curva_0").performTextReplacement("sin(x)")
         graficar()
         esperar()
         regla.onNodeWithTag("grafico_exp_desde").performScrollTo().performTextReplacement("0")
@@ -220,7 +221,7 @@ class GraficosUiTest {
         regla.onNodeWithTag("tarjeta_resultado_gr").performScrollTo().assertIsDisplayed()
         // los marcadores se ven en el gráfico (puntos rojo y azul) y la pantalla no queda tapada
         if (PUEDE_CAPTURAR) {
-            assertTrue(regla.onNodeWithTag("grafico_lienzo").coloresVisibles() > 8)
+            assertTrue(regla.onNodeWithTag("grafico_lienzo").performScrollTo().coloresVisibles() > 8)
             regla.onNodeWithTag("grafico_exp_extremos").performScrollTo()
             assertTrue(regla.onNodeWithTag("grafico_exp_extremos").coloresVisibles() > 2)
         }
@@ -229,9 +230,9 @@ class GraficosUiTest {
     @Test
     fun elExploradorHallaLasRaicesYLasInterseccionesDeDosCurvas() {
         abrir()
-        regla.onNodeWithTag("grafico_anadir_curva").performScrollTo().performClick()
-        regla.onNodeWithTag("grafico_curva_0").performTextReplacement("x^2")
-        regla.onNodeWithTag("grafico_curva_1").performTextReplacement("x+2")
+        regla.enFormulario("grafico_anadir_curva").performScrollTo().performClick()
+        regla.enFormulario("grafico_curva_0").performTextReplacement("x^2")
+        regla.enFormulario("grafico_curva_1").performTextReplacement("x+2")
         graficar()
         esperar()
         regla.onNodeWithTag("grafico_exp_desde").performScrollTo().performTextReplacement("-3")
@@ -257,7 +258,7 @@ class GraficosUiTest {
         abrir()
         regla.onNodeWithTag("grafico_exportar_csv").performScrollTo().assertIsNotEnabled()
         regla.onNodeWithTag("grafico_exportar_png").assertIsNotEnabled()
-        regla.onNodeWithTag("grafico_curva_0").performTextReplacement("x^2")
+        regla.enFormulario("grafico_curva_0").performTextReplacement("x^2")
         graficar()
         esperar()
         regla.onNodeWithTag("grafico_exportar_csv").performScrollTo().assertIsEnabled().performClick()
@@ -268,7 +269,7 @@ class GraficosUiTest {
     fun elExploradorAvisaSiElGraficoNoEsCartesiano() {
         abrir()
         modo(ModoGrafico.IMPLICITAS)
-        regla.tocarEjemplo("grafico_ejemplo")
+        regla.tocarEjemplo(EjemploGrafico.CIRCULO.etiqueta)
         graficar()
         esperar()
         regla.onNodeWithTag("grafico_exp_solo_cartesianas").performScrollTo().assertIsDisplayed()
@@ -278,9 +279,9 @@ class GraficosUiTest {
     @Test
     fun elIntervaloDeDibujoFijaLaVentana() {
         abrir()
-        regla.onNodeWithTag("grafico_curva_0").performTextReplacement("sin(x)")
-        regla.onNodeWithTag("grafico_xdesde").performScrollTo().performTextReplacement("0")
-        regla.onNodeWithTag("grafico_xhasta").performScrollTo().performTextReplacement("3")
+        regla.enFormulario("grafico_curva_0").performTextReplacement("sin(x)")
+        regla.enFormulario("grafico_xdesde").performScrollTo().performTextReplacement("0")
+        regla.enFormulario("grafico_xhasta").performScrollTo().performTextReplacement("3")
         graficar()
         esperar()
         val v = vista()
@@ -294,7 +295,7 @@ class GraficosUiTest {
         assertEquals(0.0, w[0], 1e-6)
         assertEquals(3.0, w[1], 1e-6)
         // un intervalo al revés se señala en su campo
-        regla.onNodeWithTag("grafico_xhasta").performScrollTo().performTextReplacement("-1")
+        regla.enFormulario("grafico_xhasta").performScrollTo().performTextReplacement("-1")
         graficar()
         regla.enFormulario("gr_error_grafico_xhasta", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
     }
@@ -304,7 +305,7 @@ class GraficosUiTest {
         // fase 27H: el ejemplo de inecuaciones (disco de radio a e y ≥ x) con ▶ en el deslizador de a, y el de datos (cajas)
         abrir()
         modo(ModoGrafico.INECUACIONES)
-        regla.tocarEjemplo("grafico_ejemplo")
+        regla.tocarEjemplo(EjemploGrafico.REGION.etiqueta)
         graficar()
         esperar()
         regla.onNodeWithTag("grafico_lienzo").assertIsDisplayed()
@@ -313,10 +314,10 @@ class GraficosUiTest {
         regla.onNodeWithTag("grafico_animar_a").performScrollTo().performClick()
         regla.waitUntil(20_000) { texto("grafico_param_valor_a") != antes }
         modo(ModoGrafico.DATOS)
-        regla.tocarEjemplo("grafico_ejemplo")
+        regla.tocarEjemplo(EjemploGrafico.CAJAS.etiqueta)
         graficar()
         esperar()
         regla.onNodeWithTag("grafico_lienzo").assertIsDisplayed()
-        regla.onNodeWithTag("grafico_dispersion").performScrollTo().assertIsDisplayed()
+        regla.enFormulario("grafico_dispersion").performScrollTo().assertIsDisplayed()
     }
 }

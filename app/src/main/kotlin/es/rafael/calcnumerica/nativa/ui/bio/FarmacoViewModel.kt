@@ -193,7 +193,10 @@ class FarmacoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vi
 
     fun cambiar(entrada: EntradaFarmaco) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploPK) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploPK) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(base: String = "pk"): String = sesion.nombreLibre(base)
 

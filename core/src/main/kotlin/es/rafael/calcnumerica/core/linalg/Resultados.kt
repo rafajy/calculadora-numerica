@@ -12,7 +12,7 @@ class ResultadoOperacion(val valor: Valor, val nombre: String = "Resultado") : C
 
 /** El determinante: [exacto] si salió de aritmética entera (Bareiss), sin redondeo salvo el de convertir a `double`. */
 class Determinante(val valor: Double, val exacto: Boolean) : ConSalidas {
-    override fun salidas(): List<Salida> = listOf(Salida("det", Valor.Escalar(valor)))
+    override fun salidas(): List<Salida> = listOf(Salida("det(A)", Valor.Escalar(valor)))
     override fun toString() = "Determinante($valor${if (exacto) ", exacto" else ""})"
 }
 

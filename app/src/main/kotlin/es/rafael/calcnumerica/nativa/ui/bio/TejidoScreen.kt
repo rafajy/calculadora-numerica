@@ -7,6 +7,7 @@ import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
 import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -238,19 +239,16 @@ private fun Resultados(s: SalidaTej.Terminada, guardar: AccionGuardar?) {
         }
         }
     }
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_te", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
-        if (p != null) {
-            val ev = p.evolucion
-            val automata = s.metodo == MetodoId.REJILLA_AUTOMATA
-
-            if (tejido != null) {
-                val ultimo = tejido.area.size - 1
-                Text(
-                    stringResource(R.string.te_resumen, tejido.area[0], tejido.area[ultimo], tejido.nacimientos[ultimo], tejido.muertes[ultimo], tejido.compacidad[ultimo].cifras(), tejido.grupos.size),
-                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("te_resumen"),
-                )
-                tejido.mezcla?.let { Text(stringResource(R.string.te_mezcla, it.first().cifras(), it.last().cifras()), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("te_mezcla")) }
-            }
-        }
-    }
+    // el resumen de células y el índice de mezcla, dentro de la tarjeta del resultado (no sueltos bajo las gráficas)
+    ResultadoModulo(
+        s.resultado, s.duracionMs, sufijo = "_te", guardar = guardar, informe = informe, graficas = graficasAntes,
+        explicacion = if (p != null && tejido != null) ({
+            val ultimo = tejido.area.size - 1
+            Text(
+                stringResource(R.string.te_resumen, tejido.area[0], tejido.area[ultimo], tejido.nacimientos[ultimo], tejido.muertes[ultimo], tejido.compacidad[ultimo].cifras(), tejido.grupos.size),
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("te_resumen"),
+            )
+            tejido.mezcla?.let { Text(stringResource(R.string.te_mezcla, it.first().cifras(), it.last().cifras()), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("te_mezcla")) }
+        }) else null,
+    )
 }

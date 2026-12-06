@@ -1,7 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.graficos
 
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.conSeparador
-import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
 import es.rafael.calcnumerica.core.common.Nivel
@@ -13,26 +13,23 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ColumnScope
+import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
+import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import es.rafael.calcnumerica.nativa.ui.componentes.RejillaModos
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -154,13 +151,18 @@ fun GraficosScreen(onVolver: () -> Unit, viewModel: GraficosViewModel = viewMode
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+/**
+ * La pantalla de Gráficos 2D con el armazón común de los módulos ([PantallaModulo]; hallado en el móvil tras los lotes 5 y 6: era la única con
+ * cabecera y botones propios y un solo ejemplo). El formulario (modos, expresiones e intervalo) con «Graficar» y los ejemplos ([EjemploGrafico])
+ * debajo; el lienzo, los deslizadores, el explorador y la exportación son el resultado: al dibujar, el formulario se pliega en su resumen y el
+ * lienzo queda arriba. Al llegar con una gráfica pedida desde otro módulo, entra ya plegado.
+ */
 @Composable
 fun GraficosContenido(
     estado: EstadoGraficos,
     onEntrada: (EntradaGraficos) -> Unit,
     onGraficar: () -> Unit,
-    onEjemplo: () -> Unit,
+    onEjemplo: (EjemploGrafico) -> Unit,
     onAjustar: () -> Unit,
     onIgualar: () -> Unit,
     onTransformar: (fx: Double, fy: Double, factor: Double, dx: Double, dy: Double) -> Unit,
@@ -172,40 +174,34 @@ fun GraficosContenido(
     modifier: Modifier = Modifier,
     acciones: AccionesGraficos = AccionesGraficos(),
 ) {
-    Scaffold(
-        modifier = modifier.testTag("pantalla_graficos"),
-        topBar = {
-            CabeceraModulo(stringResource(R.string.gr_titulo), onVolver = onVolver, onCalcular = onGraficar, textoCalcular = stringResource(R.string.gr_graficar))
-        },
-    ) { relleno ->
-        BoxWithConstraints(Modifier.fillMaxSize().padding(relleno)) {
-            // Con el teclado del sistema abierto el alto disponible baja de golpe: si eso cambiara el diseño (vertical → dos paneles), el campo en el que
-            // se escribe se volvería a crear, perdería el foco y el teclado se cerraría al instante (hallado en el móvil). Mientras está abierto, el diseño
-            // es el que había; solo lo deciden el giro del móvil o el tamaño de la ventana.
-            // (también el de la app, fase 18B: con un campo con el foco)
-            val tecladoAbierto = WindowInsets.isImeVisible || es.rafael.calcnumerica.nativa.ui.teclado.LocalTecladoApp.current?.destino != null
-            val memoria = remember { BooleanArray(2) } // [0] = ya decidido, [1] = horizontal
-            val horizontal = if (tecladoAbierto && memoria[0]) memoria[1] else (maxWidth > maxHeight).also { memoria[0] = true; memoria[1] = it }
-            // el 46 % del alto: en 320×640 el lienzo queda por encima de 120 dp con la lectura y los botones de zoom (con la fuente Inter de la 30A, el 44 % lo dejaba en 118,5)
-            val altoGrafico = (maxHeight * 0.46f).coerceAtLeast(220.dp).coerceAtMost(maxHeight - 160.dp).coerceAtLeast(0.dp)
-            val panelGrafico: @Composable (Modifier) -> Unit = { m ->
-                PanelGrafico(estado, onAjustar, onIgualar, onTransformar, onTocar, onTamano, m)
-            }
-            val controles: @Composable (Modifier) -> Unit = { m ->
-                Controles(estado, onEntrada, onGraficar, onEjemplo, onParametro, onRango, acciones, m)
-            }
-            if (horizontal) {
-                Row(Modifier.fillMaxSize()) {
-                    panelGrafico(Modifier.weight(1f).fillMaxSize().padding(8.dp))
-                    controles(Modifier.weight(1f).fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp))
+    val e = estado.entrada
+    val intermedio = conNivel(Nivel.INTERMEDIO)
+    val ejemplos = EjemploGrafico.entries.filter { it.modo == ModoGrafico.CARTESIANAS || intermedio }
+    val modo = stringResource(e.modo.nombre)
+    val resumen = when (e.modo) {
+        ModoGrafico.PARAMETRICAS -> resumenDe(modo, e.xt, e.yt)
+        ModoGrafico.CONTORNO -> resumenDe(modo, e.curvas.firstOrNull())
+        else -> resumenDe(modo, *e.curvas.toTypedArray())
+    }
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        // el lienzo, del 62 % del alto que deja la cabecera (entre 240 y 560 dp): con el formulario plegado cabe entero con sus botones de zoom
+        val altoGrafico = ((maxHeight - 64.dp) * 0.62f).coerceIn(240.dp, 560.dp)
+        PantallaModulo(
+            titulo = stringResource(R.string.gr_titulo), etiquetaPantalla = "pantalla_graficos", prefijo = "grafico", textoCalcular = stringResource(R.string.gr_graficar),
+            onVolver = onVolver, onCalcular = onGraficar, calculando = false, onCancelar = {},
+            resumen = resumen, claveResultado = estado.dibujo, abrirFormulario = estado.error != null,
+            etiquetaCalcular = "grafico_graficar", textoCabecera = stringResource(R.string.gr_graficar),
+            ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), ej.etiqueta, stringResource(ej.queMuestra)) { onEjemplo(ej) } },
+            plegadoAlEntrar = remember { estado.dibujo != null },
+            formulario = { FormularioGrafico(estado, onEntrada) },
+            resultado = {
+                // tras probar los ejemplos: la gráfica (con su lectura y el zoom), en su recuadro con título (antes, la lectura suelta)
+                SeccionResultado(stringResource(R.string.gr_seccion_grafica), Modifier.testTag("seccion_grafica")) {
+                    PanelGrafico(estado, onAjustar, onIgualar, onTransformar, onTocar, onTamano, Modifier.fillMaxWidth().height(altoGrafico))
                 }
-            } else {
-                Column(Modifier.fillMaxSize()) {
-                    panelGrafico(Modifier.fillMaxWidth().height(altoGrafico).padding(8.dp))
-                    controles(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(8.dp))
-                }
-            }
-        }
+                ResultadoGrafico(estado, onEntrada, onGraficar, onParametro, onRango, acciones)
+            },
+        )
     }
 }
 
@@ -307,17 +303,9 @@ internal fun Double.aTexto4(): String {
 }
 
 @OptIn(ExperimentalLayoutApi::class)
+/** El formulario de Gráficos 2D: los modos (en rejilla, A-027), las expresiones del modo, el intervalo de dibujo y los deslizadores forzados. */
 @Composable
-private fun Controles(
-    estado: EstadoGraficos,
-    onEntrada: (EntradaGraficos) -> Unit,
-    onGraficar: () -> Unit,
-    onEjemplo: () -> Unit,
-    onParametro: (String, Double) -> Unit,
-    onRango: (String, Double, Double) -> Unit,
-    acciones: AccionesGraficos,
-    modifier: Modifier,
-) {
+private fun ColumnScope.FormularioGrafico(estado: EstadoGraficos, onEntrada: (EntradaGraficos) -> Unit) {
     val e = estado.entrada
     val error = estado.error
     @Composable
@@ -334,18 +322,17 @@ private fun Controles(
             mensajeError = error?.takeIf { it.campo == culpable && it.indice == indice }?.let { motivo(it.motivo) }, etiquetaError = "gr_error_$tag", alCambiar = alCambiar,
         )
     }
-    Column(modifier.testTag("grafico_controles"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        es.rafael.calcnumerica.nativa.ui.componentes.TareaDeModulo(es.rafael.calcnumerica.nativa.dominio.Modulo.GRAFICOS)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            // nivel Simple: solo cartesianas (las demás son «Gráficos avanzados», Intermedio)
-            for (m in ModoGrafico.entries.filter { it == ModoGrafico.CARTESIANAS || conNivel(Nivel.INTERMEDIO) }) {
-                FilterChip(
-                    selected = e.modo == m,
-                    onClick = { onEntrada(e.copy(modo = m)) },
-                    label = { Text(stringResource(m.nombre), fontSize = 12.sp) },
-                    modifier = Modifier.testTag("grafico_modo_${m.name}"),
-                )
-            }
+    run { // (un bloque: los campos van en la columna del armazón)
+        // nivel Simple: solo cartesianas (las demás son «Gráficos avanzados», Intermedio). Propuestas de A (A-027): los modos en una rejilla de 48 dp
+        val modos = ModoGrafico.entries.filter { it == ModoGrafico.CARTESIANAS || conNivel(Nivel.INTERMEDIO) }
+        RejillaModos(modos.size, "grafico_modos") { k, mod ->
+            val m = modos[k]
+            FilterChip(
+                selected = e.modo == m,
+                onClick = { onEntrada(e.copy(modo = m)) },
+                label = { Text(stringResource(m.nombre), fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+                modifier = mod.testTag("grafico_modo_${m.name}"),
+            )
         }
         when (e.modo) {
             ModoGrafico.CARTESIANAS, ModoGrafico.INECUACIONES, ModoGrafico.DATOS -> {
@@ -410,18 +397,34 @@ private fun Controles(
             }
         }
         campo(stringResource(R.string.gr_campo_deslizar), e.deslizar, "grafico_deslizar", CampoGrafico.PARAMETROS) { onEntrada(e.copy(deslizar = it)) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(onClick = onGraficar, modifier = Modifier.weight(1f).testTag("grafico_graficar")) { Text(stringResource(R.string.gr_graficar)) }
-            OutlinedButton(onClick = onEjemplo, modifier = Modifier.weight(1f).testTag("grafico_ejemplo")) { Text(stringResource(R.string.gr_ejemplo)) }
-        }
+    }
+}
+
+/**
+ * Lo que acompaña al lienzo en el resultado de Gráficos 2D: el progreso del muestreo, los avisos, las variables que tapan un parámetro, los
+ * deslizadores, el explorador (con una gráfica) y la exportación.
+ */
+@Composable
+private fun ResultadoGrafico(
+    estado: EstadoGraficos,
+    onEntrada: (EntradaGraficos) -> Unit,
+    onGraficar: () -> Unit,
+    onParametro: (String, Double) -> Unit,
+    onRango: (String, Double, Double) -> Unit,
+    acciones: AccionesGraficos,
+) {
+    val e = estado.entrada
+    Column(Modifier.fillMaxWidth().testTag("grafico_controles"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // el espacio de la barra está siempre reservado: que aparezca y desaparezca no mueve los controles
         Box(Modifier.fillMaxWidth().height(4.dp)) { if (estado.trabajando) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("grafico_progreso")) }
         val aviso = estado.aviso?.let { stringResource(it) } ?: estado.avisoTexto
-        if (aviso != null) Text(aviso, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("grafico_aviso"))
+        if (aviso != null) SeccionResultado(stringResource(R.string.res_aviso_titulo)) {
+            Text(aviso, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("grafico_aviso"))
+        }
         // auditoría 2026-11-29, CAMBIO-01: variables del proyecto que tapan un parámetro de la curva, con un botón que las convierte en deslizadores
         if (estado.tapados.isNotEmpty()) {
             val lista = estado.tapados.joinToString(", ") { "«$it»" }
-            Column(Modifier.fillMaxWidth().testTag("grafico_tapados")) {
+            SeccionResultado(stringResource(R.string.res_aviso_titulo), Modifier.testTag("grafico_tapados")) {
                 Text(pluralStringResource(R.plurals.gr_tapados, estado.tapados.size, estado.tapados.size, lista), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 TextButton(
                     onClick = {
@@ -433,12 +436,11 @@ private fun Controles(
                 ) { Text(stringResource(R.string.gr_tapados_convertir)) }
             }
         }
-        if (estado.deslizadores.isNotEmpty()) {
-            Text(stringResource(R.string.gr_parametros), style = MaterialTheme.typography.titleSmall)
+        if (estado.deslizadores.isNotEmpty()) SeccionResultado(stringResource(R.string.gr_parametros), Modifier.testTag("seccion_parametros")) {
             for (d in estado.deslizadores) FilaDeslizador(d, onParametro, onRango)
         }
         if (estado.hayGrafico) ExploradorPanel(estado, onEntrada, acciones)
-        ExportarFila(estado.hayGrafico, acciones)
+        ExportarFila(estado, acciones)
     }
 }
 

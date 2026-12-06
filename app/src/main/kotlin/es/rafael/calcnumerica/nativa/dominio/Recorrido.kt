@@ -27,6 +27,18 @@ object Recorrido {
     /** Los pasos cuyos objetivos están entre los [disponibles] (los elementos a la vista), en su orden, y siempre el cierre. */
     fun pasos(disponibles: Set<String>): List<Paso> = Paso.entries.filter { it.objetivo == null || it.objetivo in disponibles }
 
+    /**
+     * El paso que se enseña: [guardado] si su elemento está entre los [disponibles]; si no, el primero posterior que lo esté (como mucho, el
+     * cierre). El recorrido guarda el paso, no su posición en [pasos]: esa lista cambia cuando un elemento aparece o desaparece.
+     */
+    fun visible(guardado: Paso, disponibles: Set<String>): Paso = pasos(disponibles).first { it.ordinal >= guardado.ordinal }
+
+    /**
+     * El paso que sigue al [visto] entre los [disponibles], o `null` tras el cierre. Siempre es posterior: un toque en «Siguiente» nunca repite
+     * el paso, aunque entre dos toques aparezcan elementos (hallado en el móvil tras los lotes 5 y 6).
+     */
+    fun siguiente(visto: Paso, disponibles: Set<String>): Paso? = pasos(disponibles).firstOrNull { it.ordinal > visto.ordinal }
+
     /** Dónde va el globo respecto a su objetivo. */
     enum class Lado { ARRIBA, ABAJO, CENTRO }
 
@@ -36,4 +48,14 @@ object Recorrido {
         altoPantalla - abajo >= arriba -> Lado.ABAJO
         else -> Lado.ARRIBA
     }
+
+    /**
+     * Propuestas de A (A-034): el alto que puede ocupar el globo en su [lado] sin tapar el objetivo (de [arriba] a [abajo]), dejando [margen] con
+     * el borde de la pantalla y [separacion] con el objetivo. Si el globo es más alto, su texto se desplaza dentro y los botones siguen a la vista.
+     */
+    fun altoDisponible(lado: Lado, arriba: Float?, abajo: Float?, altoPantalla: Float, margen: Float, separacion: Float): Float = when (lado) {
+        Lado.ABAJO -> altoPantalla - margen - (abajo ?: 0f) - separacion
+        Lado.ARRIBA -> (arriba ?: altoPantalla) - separacion - margen
+        Lado.CENTRO -> altoPantalla - 2 * margen
+    }.coerceAtLeast(0f)
 }

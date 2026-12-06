@@ -4,6 +4,8 @@ import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,7 +36,7 @@ import kotlinx.coroutines.withContext
  * sistema pide dónde guardarlo y el PDF se escribe en segundo plano, página a página, sin permisos de almacenamiento ni de red.
  */
 @Composable
-fun BotonInformePdf(etiquetaTest: String, @androidx.annotation.StringRes etiqueta: Int = R.string.inf_boton, generar: () -> ModeloInforme) {
+fun BotonInformePdf(etiquetaTest: String, modifier: Modifier = Modifier, @androidx.annotation.StringRes etiqueta: Int = R.string.inf_boton, generar: () -> ModeloInforme) {
     val resolver = LocalContext.current.contentResolver
     val recursos = LocalResources.current
     val ambito = rememberCoroutineScope()
@@ -63,9 +65,10 @@ fun BotonInformePdf(etiquetaTest: String, @androidx.annotation.StringRes etiquet
             }
         }
     }
-    Column {
+    // lote 5 (A-029): en una rejilla, el botón ocupa el ancho de su celda; suelto, el de su texto
+    Column(modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max)) {
         // fase 30E: con su icono, como las demás acciones
-        BotonAccion(stringResource(etiqueta), androidx.compose.material.icons.Icons.Outlined.PictureAsPdf, etiquetaTest, enabled = !trabajando) {
+        BotonAccion(stringResource(etiqueta), androidx.compose.material.icons.Icons.Outlined.PictureAsPdf, etiquetaTest, enabled = !trabajando, modifier = Modifier.fillMaxWidth()) {
             mensaje = null
             val modelo = generar()
             pendiente = modelo

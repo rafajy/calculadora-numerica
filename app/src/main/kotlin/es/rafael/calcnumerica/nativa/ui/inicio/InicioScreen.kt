@@ -1,5 +1,9 @@
 package es.rafael.calcnumerica.nativa.ui.inicio
 
+import es.rafael.calcnumerica.nativa.ui.theme.rellenoContenido
+import es.rafael.calcnumerica.nativa.ui.theme.huecoContenido
+import es.rafael.calcnumerica.nativa.ui.theme.margenContenido
+import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -48,7 +52,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.nativa.R
@@ -80,8 +83,8 @@ fun InicioScreen(
     val prueba = remember(dia) { Inicio.pruebaDelDia(dia) }
     Scaffold(modifier = Modifier.testTag("pantalla_inicio"), topBar = { CabeceraModulo(stringResource(R.string.ini_titulo), onVolver = null, usaAngulos = false) }) { relleno ->
         Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = margenContenido(16.dp), vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(huecoContenido(16.dp)),
         ) {
             Text(stringResource(R.string.ini_pregunta), style = MaterialTheme.typography.headlineSmall)
             Buscador(onBuscar)
@@ -111,11 +114,15 @@ fun InicioScreen(
 @Composable
 private fun Seccion(titulo: String) = Text(titulo, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
 
-/** Un buscador «de mentira»: al tocarlo se abre la búsqueda de siempre (módulos, métodos, funciones y variables). */
+/**
+ * Un buscador «de mentira»: al tocarlo se abre la búsqueda de siempre (módulos, métodos, funciones y variables). A-005 (propuestas de A): destacado
+ * con el contorno del color principal, justo bajo la pregunta.
+ */
 @Composable
 private fun Buscador(onBuscar: () -> Unit) {
     Surface(
-        onClick = onBuscar, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        onClick = onBuscar, shape = formaContenido(28.dp), color = MaterialTheme.colorScheme.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("ini_buscar"),
     ) {
         Row(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -138,28 +145,41 @@ private fun icono(t: Inicio.Tarea): ImageVector = when (t) {
     Inicio.Tarea.TODO -> Icons.Outlined.Apps
 }
 
-/** Las tareas en tarjetas de dos columnas (tres desde 600 dp), filas de igual alto: icono, la tarea y sus métodos. */
+/**
+ * Las tareas en tarjetas de dos columnas de igual ancho (tres desde 600 dp), filas de igual alto: icono, la tarea y sus métodos. A-005 (propuestas
+ * de A): con contorno sobre la superficie, el alto que pida su texto (entero, sin «…») y una sola columna si en dos no queda sitio para leerlo
+ * (320 dp con la interfaz al 130 %).
+ */
 @Composable
 private fun Tareas(tareas: List<Inicio.Tarea>, onAbrir: (String) -> Unit, onCatalogo: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columnas = if (maxWidth >= 600.dp) 3 else 2
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val hueco = huecoContenido(10.dp)
+        val columnas = when {
+            maxWidth >= 600.dp -> 3
+            (maxWidth - hueco) / 2 >= ANCHO_MINIMO_TAREA -> 2
+            else -> 1
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(hueco)) {
             for (fila in tareas.chunked(columnas)) {
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(hueco)) {
                     for (t in fila) {
                         Surface(
                             onClick = { t.modulo?.let { onAbrir(it.ruta) } ?: onCatalogo() },
-                            shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 112.dp).testTag("ini_tarea_${t.name.lowercase()}"),
+                            shape = formaContenido(16.dp), color = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).testTag("ini_tarea_${t.name.lowercase()}"),
                         ) {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(icono(t), contentDescription = null, modifier = Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+                            Column(Modifier.padding(rellenoContenido(12.dp)), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Icon(icono(t), contentDescription = null, modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
                                 Text(stringResource(t.titulo), style = MaterialTheme.typography.titleSmall)
-                                Text(stringResource(t.metodos).conIndices(), style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    stringResource(t.metodos).conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.testTag("ini_tarea_${t.name.lowercase()}_metodos"),
+                                )
                             }
                         }
                     }
-                    repeat(columnas - fila.size) { Spacer(Modifier.weight(1f)) }
+                    // rft 2 (2026-12-05): sin hueco de relleno; la última, si va sola en su fila, la ocupa entera
                 }
             }
         }
@@ -183,7 +203,7 @@ data class TusDatos(val variables: Int, val funciones: Int, val proyecto: String
 @Composable
 private fun TarjetaTusDatos(d: TusDatos, onAbrir: () -> Unit) {
     Surface(
-        onClick = onAbrir, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        onClick = onAbrir, shape = formaContenido(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("ini_mis_datos"),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -201,7 +221,7 @@ private fun TarjetaTusDatos(d: TusDatos, onAbrir: () -> Unit) {
 @Composable
 private fun PruebaEsto(p: Inicio.Prueba, onProbar: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        shape = formaContenido(16.dp), color = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         modifier = Modifier.fillMaxWidth().testTag("ini_prueba"),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -219,4 +239,7 @@ private fun PruebaEsto(p: Inicio.Prueba, onProbar: () -> Unit) {
         }
     }
 }
+
+/** A-005: el ancho mínimo de una tarjeta de tarea para ir en dos columnas (si no, una). */
+private val ANCHO_MINIMO_TAREA = 136.dp
 

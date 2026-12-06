@@ -224,7 +224,10 @@ class GrafosViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vie
 
     fun cambiar(entrada: EntradaGrafo) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploGrafo) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploGrafo) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("g")
 

@@ -136,7 +136,10 @@ class AlgebraPoliViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
         sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.ALGEBRA_POLI)?.let { m -> OperacionAlgebraPoli.entries.firstOrNull { it.metodo == m }?.let { op -> cambiar(_estado.value.entrada.copy(operacion = op)) } }
     }
 
-    fun ejemplo(ej: EjemploAlgebraPoli) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploAlgebraPoli) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("p")
 

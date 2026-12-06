@@ -5772,6 +5772,56 @@ Pedida el 2026-12-02 tras el estudio `auditoria/usabilidad/ESTUDIO_USABILIDAD.md
   - El resto fueron tiempos agotados con los dos emuladores cargados, en código que esta tanda no toca: `cineticaQuimica` y `FichasEnDispositivoTest` en API 37, y `CalorFisicoUiTest` en API 24. En Calor, el reproductor no llega al final en 30 s; ya falló igual en la 30A y volvió a fallar al repetirlo en API 24 (`instrumentadas_30g_repeticion/`).
   - Sin confirmar todavía en el móvil.
 
+### Propuestas de interfaz del agente A (rama `propuestas-ui`, 2026-12-05)
+Fichas en `respuestas/A/entrega/`; estado de cada una en `paquete_agente_interfaz/respuestas/ESTADO.md`. Todo es reversible: la etiqueta `ui-antes-propuestas` marca la versión anterior y la variante `propuestas` se instala junto a la actual.
+- **Lotes 1 y 2 y A-033**: estilo Atlas y paleta Azul mineral como opción (A-001), densidad (A-002), menú «Más» con iconos (A-004), Inicio, catálogo y Buscar (A-005 a A-007), formularios en bloques (A-008), resultado con cifra y veredicto, métricas, interpretación y acciones (A-009 a A-012) y la ayuda de la Calculadora (A-033).
+- **Petición del dueño tras probarlos** (`rft.txt`):
+  - La barra superior vuelve a ir en una fila; la barra en dos filas (A-003) se descarta.
+  - Ningún dato queda a media anchura sin otro al lado: losetas, métricas, tareas de Inicio y catálogo.
+  - Guardar, Copiar, Informe PDF y Exportar CSV, en la misma franja y orden en todos los módulos (`AccionesResultado`, `ResumenResultado`). Se añadieron a Enteros, Coma flotante, Finanzas, Aplicaciones de la integral, Álgebra exacta, Estequiometría y Gráficos.
+  - Ajustes, con un desplegable «Ir a una sección» en lugar de un botón por sección.
+- **Lote 3**:
+  - Tablas con divisor por fila y cifras a la derecha (A-013).
+  - Valores largos y matrices a lo ancho y en monoespaciada (A-014).
+  - «Calculando…» anunciado y Cancelar de 48 dp (A-017).
+  - Editor de matrices de 48 dp (A-018).
+  - Mis datos con botones de 48 dp (A-019).
+  - A-015 y A-016 ya se cumplían.
+- **Validación**:
+  - JVM: `:core:test` 2768/0, `:app` 869/0. Lint se dio por limpio, pero aquella vez falló al lanzarse junto con la compilación de la APK: quedaban dos textos sin uso del cambio de `rft.txt`, quitados en `c0eb289`.
+  - Tanda completa instrumentada en los dos emuladores (`auditoria/evidencias/propuestas_20261205/`), 644 pruebas en cada uno: 2 fallos en API 24 (`cineticaQuimica`, `CalorFisicoUiTest`) y 1 en API 37 (`cineticaQuimica`). Son los tiempos agotados ya conocidos de la 30A y la 30G.
+  - Instalada en el móvil el 2026-12-05 para probarla.
+- **Lotes 5 y 6**:
+  - Modos de Gráficos 2D y 3D en rejilla de botones iguales y cámara 3D en una fila a lo ancho (A-027); botones del paso a paso de Raíces de 48 dp (A-028).
+  - Acciones del Cuaderno (A-029), de Proyectos (A-030) y de Programas (A-031) en rejilla de 48 dp (`RejillaAcciones`); el código de Programas en monoespaciada.
+  - Docente, Laboratorios y Prácticas con controles de 48 dp (A-032).
+  - El globo del recorrido mide como mucho el sitio libre de su lado y su texto se desplaza: nunca tapa lo que señala (A-034).
+  - El widget toma los colores de Atlas cuando ese es el estilo (A-035).
+- **Validación de los lotes 5 y 6**:
+  - JVM: `:core:test` 2768/0, `:app` 871/0; lint limpio (lanzado aparte de la APK).
+  - Tanda completa instrumentada (`auditoria/evidencias/propuestas_20261205/lotes5_6/`), 653 pruebas en cada emulador: 2 fallos en API 24 (`cineticaQuimica`, `CalorFisicoUiTest`) y 2 en API 37 (`cineticaQuimica`, `FichasEnDispositivoTest`). Son tiempos agotados del motor ya vistos antes (`FichasEnDispositivoTest` falló igual en las tandas 30D y 30G); los lotes no tocan `:core` ni las fichas.
+  - Una prueba de Proyectos fallaba a veces en API 24 porque comprobaba el error antes de que apareciera: ahora espera (3 de 3 en los dos emuladores).
+- **Lote 4** (A-020 a A-026, Calculadora sin desplazamiento): descartado por el usuario el 2026-12-05.
+- **Tras probar los lotes 5 y 6** (2026-12-05 y 06, aceptado todo lo propuesto):
+  - Gráficos 2D y el Conversor, en el armazón común con su línea de ejemplos.
+  - El recorrido guarda el paso por identidad: «Siguiente» nunca repite.
+  - Prueba de uniformidad en `ArmazonTodosTest`: todo módulo de cálculo comprobado, con ≥3 ejemplos.
+  - Pruebas lentas con su propio límite de tiempo.
+  - Ejemplos en los módulos que no tenían: Coma flotante (6), Matrices (7), Sistemas (10), Álgebra + (7) y Álgebra dispersa (7), con valores de referencia en `EjemplosMatricesTest` y `EjemplosDispersosTest`.
+  - Un ejemplo tocado tras calcular sube arriba, al resumen con «Cambiar los datos» (y, si solo rellena, con Calcular debajo).
+  - Nada del resultado suelto: todo en una caja con título. `ResultadoEnCajasTest` calcula cada ejemplo de cada módulo y halló 309 textos sueltos en 11 módulos, ahora en recuadros (`SeccionResultado`).
+  - Todo recuadro dice qué tiene dentro con un título (encabezado para TalkBack, `Modifier.tituloDeCaja()`): la tarjeta («Resultado» / «No se pudo calcular»), la cifra principal con su nombre, «Qué significa», «Fiabilidad», «Avisos» (todos en un recuadro) y «Guardar y exportar». Lo vigila `ResultadoEnCajasTest`.
+  - Los ejemplos y los últimos cálculos, siempre debajo del resultado, también tras «Cambiar los datos».
+  - Corregido: un ejemplo tocado tras calcular cuyo cálculo falla no enseñaba su error (la zona del resultado seguía oculta).
+- **Validación** (2026-12-06):
+  - JVM: `:core:test` 2768/0, `:app` 890/0; lint limpio.
+  - Tanda instrumentada completa en los dos emuladores a la vez (`auditoria/evidencias/propuestas_20261205/completa_api*.txt`): 664 pruebas en cada uno, con los mismos 8 fallos en ambos. Cinco eran el error oculto tras un ejemplo (Contorno, No lineales, Optimización ×1, Primitivas), ya corregido. Tres pruebas de Optimización y una de Laplace esperaban el diseño anterior (campos sin abrir el formulario plegado; un recuadro por aviso) y se han adaptado. Repetidas esas seis clases con la prueba nueva: 26/0 en API 24 y en API 37.
+- **Tras probar en el móvil** (2026-12-06):
+  - Determinante: la salida se llama «det(A)» y la tarjeta dice qué significa (invertible, casi singular frente a la cota de Hadamard, o singular).
+  - «Rellena y calcula» en todos los módulos: antes solo en 27. Ahora también en otros 42, en el «Ejemplo del método actual» de 20 módulos y en los potenciales de Schrödinger. Lo vigila `RellenaYCalculaTodosTest`.
+  - Al calcular solos, `ResultadoEnCajasTest` halló texto suelto en 12 módulos (Grafos, Qué número, Optimización, Osciladores, Circuitos, Schrödinger en el tiempo, EDO, Calor, Crecimiento, Ecología, Epidemias, Tejido): el resumen va ahora dentro de la tarjeta. La leyenda de Epidemias decía «5 %%».
+  - Validación: `:core:test` 2769/0, `:app` 895/0, lint limpio; `RellenaYCalculaTodosTest` y las pruebas de los 16 módulos tocados, 41/0 y 8/0 en API 24; `ResultadoEnCajasTest`, 4/4 en API 37 (`auditoria/evidencias/propuestas_20261205/rellena/`).
+
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
 |---|---|---|

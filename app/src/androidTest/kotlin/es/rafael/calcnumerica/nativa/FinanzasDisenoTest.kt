@@ -77,10 +77,10 @@ class FinanzasDisenoTest {
             formulario(OperacionFinanzas.BONO, listOf("fi_dar_precio")),
             formulario(OperacionFinanzas.OPCIONES, listOf("fi_call", "fi_put", "fi_europea", "fi_americana")),
             base.copy(operacion = OperacionFinanzas.OPCIONES, pasos = "200", simulaciones = "20000").let { o -> EstadoFinanzas(o, salida(o)) } to
-                listOf("fi_opcion_precio", "fi_opcion_bs", "fi_opcion_arbol", "fi_opcion_mc", "fi_opcion_griegas", "fi_grafica_convergencia", "fi_guardar"),
+                listOf("fi_opcion_precio", "fi_opcion_bs", "fi_opcion_arbol", "fi_opcion_mc", "fi_opcion_griegas", "fi_grafica_convergencia", "boton_guardar_fi"),
             EstadoFinanzas(base.copy(capital = ""), SalidaFinanzas.ErrorEntrada(CampoFinanzas.CAPITAL, Motivo.Falta)) to listOf("fi_error_entrada"),
-            EstadoFinanzas(grande, salida(grande)) to listOf("fi_cuota", "fi_cuota_exacta", "fi_ultima", "fi_pagado", "fi_grafica", "fi_tabla", "fi_ver_todas", "fi_csv", "fi_pdf", "fi_guardar"),
-            EstadoFinanzas(base.copy(operacion = OperacionFinanzas.VAN_TIR), salida(base.copy(operacion = OperacionFinanzas.VAN_TIR))) to listOf("fi_van", "fi_descartes", "fi_tir_0", "fi_tir_1", "fi_varias_tir", "fi_guardar"),
+            EstadoFinanzas(grande, salida(grande)) to listOf("fi_cuota", "fi_cuota_exacta", "fi_ultima", "fi_pagado", "fi_grafica", "fi_tabla", "fi_ver_todas", "boton_csv_fi_0", "boton_pdf_fi", "boton_guardar_fi"),
+            EstadoFinanzas(base.copy(operacion = OperacionFinanzas.VAN_TIR), salida(base.copy(operacion = OperacionFinanzas.VAN_TIR))) to listOf("fi_van", "fi_descartes", "fi_tir_0", "fi_tir_1", "fi_varias_tir", "boton_guardar_fi"),
             EstadoFinanzas(base.copy(operacion = OperacionFinanzas.VAN_TIR, flujos = "100; 5"), salida(base.copy(operacion = OperacionFinanzas.VAN_TIR, flujos = "100; 5"))) to listOf("fi_sin_tir"),
             EstadoFinanzas(base.copy(operacion = OperacionFinanzas.BONO), salida(base.copy(operacion = OperacionFinanzas.BONO))) to listOf("fi_precio_resultado", "fi_macaulay", "fi_convexidad"),
             EstadoFinanzas(base, enCurso = true) to listOf("fi_progreso", "fi_cancelar"),

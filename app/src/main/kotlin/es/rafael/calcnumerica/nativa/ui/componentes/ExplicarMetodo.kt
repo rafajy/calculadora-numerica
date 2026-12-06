@@ -65,7 +65,7 @@ private fun rememberFicha(metodo: MetodoId): Ficha? {
 @Composable
 fun BotonComoFunciona(metodo: MetodoId) {
     var abierto by remember { mutableStateOf(false) }
-    TextButton(onClick = { abierto = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("como_funciona")) { Text(stringResource(R.string.cf_boton), maxLines = 1) }
+    BotonAyudaMetodo(stringResource(R.string.cf_boton), "como_funciona") { abierto = true } // A-008
     if (!abierto) return
     val navegacion = LocalNavegacion.current
     val ficha = rememberFicha(metodo)

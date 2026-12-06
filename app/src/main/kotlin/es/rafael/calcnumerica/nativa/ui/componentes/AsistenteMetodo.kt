@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -68,10 +69,22 @@ class ProblemaAsistente(
 @Composable
 fun EnlaceFicha(metodo: MetodoId, modifier: Modifier = Modifier, comoFunciona: Boolean = true) {
     val navegacion = LocalNavegacion.current
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        TextButton(onClick = { navegacion.ficha(metodo) }, modifier = Modifier.testTag("enlace_ficha")) { Text(stringResource(R.string.as_ficha_metodo), maxLines = 1) }
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        BotonAyudaMetodo(stringResource(R.string.as_ficha_metodo), "enlace_ficha") { navegacion.ficha(metodo) }
         if (comoFunciona) BotonComoFunciona(metodo)
     }
+}
+
+/**
+ * A-008 (propuestas de A): un botón de ayuda del método («Ficha del método», «¿Qué método uso?», «Cómo funciona»), con contorno y 48 dp de alto,
+ * para que se vean como lo que son (se pulsan) y vayan juntos en un mismo bloque.
+ */
+@Composable
+fun BotonAyudaMetodo(texto: String, etiqueta: String, onClick: () -> Unit) {
+    androidx.compose.material3.OutlinedButton(
+        onClick = onClick, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
+        modifier = Modifier.heightIn(min = 48.dp).testTag(etiqueta),
+    ) { Text(texto, maxLines = 1) }
 }
 
 /**
@@ -80,12 +93,21 @@ fun EnlaceFicha(metodo: MetodoId, modifier: Modifier = Modifier, comoFunciona: B
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AyudaMetodo(metodo: MetodoId, problema: (() -> ProblemaAsistente)?, modifier: Modifier = Modifier, comoFunciona: Boolean = true, onUsar: (MetodoId) -> Unit) {
-    FlowRow(modifier.testTag("ayuda_metodo"), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+fun AyudaMetodo(
+    metodo: MetodoId,
+    problema: (() -> ProblemaAsistente)?,
+    modifier: Modifier = Modifier,
+    comoFunciona: Boolean = true,
+    /** A-008: otra ayuda del módulo que va en el mismo bloque (el «Cómo funciona» propio de Raíces). */
+    otra: (@Composable () -> Unit)? = null,
+    onUsar: (MetodoId) -> Unit,
+) {
+    FlowRow(modifier.fillMaxWidth().testTag("ayuda_metodo"), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val navegacion = LocalNavegacion.current
-        TextButton(onClick = { navegacion.ficha(metodo) }, modifier = Modifier.testTag("enlace_ficha")) { Text(stringResource(R.string.as_ficha_metodo), maxLines = 1) }
-        if (comoFunciona) BotonComoFunciona(metodo)
+        BotonAyudaMetodo(stringResource(R.string.as_ficha_metodo), "enlace_ficha") { navegacion.ficha(metodo) }
         if (problema != null) BotonAsistente(problema, onUsar)
+        if (comoFunciona) BotonComoFunciona(metodo)
+        otra?.invoke()
     }
 }
 
@@ -93,7 +115,7 @@ fun AyudaMetodo(metodo: MetodoId, problema: (() -> ProblemaAsistente)?, modifier
 @Composable
 fun BotonAsistente(problema: () -> ProblemaAsistente, onUsar: (MetodoId) -> Unit, modifier: Modifier = Modifier) {
     var abierto by remember { mutableStateOf<ProblemaAsistente?>(null) }
-    TextButton(onClick = { abierto = problema() }, modifier = modifier.testTag("asistente_boton")) { Text(stringResource(R.string.as_boton), maxLines = 1) }
+    Box(modifier) { BotonAyudaMetodo(stringResource(R.string.as_boton), "asistente_boton") { abierto = problema() } }
     abierto?.let { p -> DialogoAsistente(p, onUsar = { m -> abierto = null; onUsar(m) }, onCerrar = { abierto = null }) }
 }
 

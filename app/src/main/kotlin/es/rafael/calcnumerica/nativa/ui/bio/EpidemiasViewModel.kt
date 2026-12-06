@@ -216,7 +216,10 @@ class EpidemiasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
 
     fun cambiar(entrada: EntradaEpidemia) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploEpi) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploEpi) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     /** Cambia de modelo con sus parámetros, cantidades y tiempo de ejemplo (y μ si hay nacimientos). */
     fun modelo(t: TipoModeloEpi) {

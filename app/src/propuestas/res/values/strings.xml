@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nombres de la variante «propuestas», que se instala junto a la versión actual (ver app/build.gradle.kts). -->
+<resources>
+    <string name="app_nombre">Calculadora (propuestas)</string>
+    <string name="widget_nombre">Calculadora (propuestas)</string>
+</resources>

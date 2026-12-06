@@ -1,7 +1,12 @@
 package es.rafael.calcnumerica.nativa.ui.ajustes
 
+import es.rafael.calcnumerica.nativa.ui.theme.huecoContenido
+import es.rafael.calcnumerica.nativa.ui.theme.margenContenido
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Box
+import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Keyboard
@@ -84,7 +89,7 @@ fun AjustesScreen(onVolver: () -> Unit, onComprobarMovil: (() -> Unit)? = null, 
         estado = estado,
         acciones = AccionesAjustes(viewModel::nivel, viewModel::tema, viewModel::escala, viewModel::tiempo, viewModel::evaluaciones, viewModel::restablecer, viewModel::formato, viewModel::tecladoAlternativo, viewModel::tamanoAlternativas, viewModel::tecladoAppEnModulos, viewModel::moduloActivo, viewModel::catalogoCompacto, viewModel::paleta, viewModel::ejemploCalcula, viewModel::graficasEnCarrusel, viewModel::catalogoPorCampo,
             onCifrasResultado = viewModel::cifrasResultado, onMinigrafica = viewModel::minigrafica, onVistaPrevia = viewModel::vistaPrevia, onFormulaBonita = viewModel::formulaBonita,
-            onVibracion = viewModel::vibracion, onVerBienvenida = viewModel::verBienvenida, onBarraCompacta = viewModel::barraCompacta, onLecturaFacil = viewModel::lecturaFacil),
+            onVibracion = viewModel::vibracion, onVerBienvenida = viewModel::verBienvenida, onBarraCompacta = viewModel::barraCompacta, onLecturaFacil = viewModel::lecturaFacil, onEstilo = viewModel::estilo, onDensidad = viewModel::densidad),
         onVolver = onVolver,
         onComprobarMovil = onComprobarMovil,
     )
@@ -123,6 +128,10 @@ class AccionesAjustes(
     val onBarraCompacta: (Boolean) -> Unit = {},
     /** Fase 30G: «Lectura fácil». */
     val onLecturaFacil: (Boolean) -> Unit = {},
+    /** A-001: el estilo de la interfaz. */
+    val onEstilo: (es.rafael.calcnumerica.nativa.datos.EstiloInterfaz) -> Unit = {},
+    /** A-002: la densidad de la interfaz. */
+    val onDensidad: (es.rafael.calcnumerica.nativa.datos.Densidad) -> Unit = {},
 )
 
 /** Ajustes (SPEC §2): nivel de uso del proyecto, tema, escala de la interfaz, formato de los números y límites de cada cálculo. */
@@ -138,8 +147,8 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
         },
     ) { relleno ->
         Column(
-            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(horizontal = margenContenido(16.dp), vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp)),
         ) {
             // fase 30G (usabilidad, U12): por secciones con icono, con un índice arriba que lleva a cada una
             val secciones = SeccionAjustes.entries
@@ -195,6 +204,30 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
                         }
                     }
                 }
+                // A-001 (agente A): el estilo, Actual o Atlas
+                Text(stringResource(R.string.aj_estilo), style = MaterialTheme.typography.labelLarge)
+                val estilos = es.rafael.calcnumerica.nativa.datos.EstiloInterfaz.entries
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_estilo")) {
+                    for ((i, e) in estilos.withIndex()) {
+                        SegmentedButton(
+                            selected = a.estilo == e, onClick = { acciones.onEstilo(e) }, shape = SegmentedButtonDefaults.itemShape(i, estilos.size), icon = {},
+                            modifier = Modifier.testTag("aj_estilo_${e.name.lowercase()}"),
+                        ) { Text(stringResource(if (e == es.rafael.calcnumerica.nativa.datos.EstiloInterfaz.ATLAS) R.string.aj_estilo_atlas else R.string.aj_estilo_actual), maxLines = 1) }
+                    }
+                }
+                Nota(stringResource(R.string.aj_estilo_nota), "aj_estilo_nota")
+                // A-002: la densidad (sin elegir, la del estilo)
+                Text(stringResource(R.string.aj_densidad_titulo), style = MaterialTheme.typography.labelLarge)
+                val densidades = es.rafael.calcnumerica.nativa.datos.Densidad.entries
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("aj_densidad")) {
+                    for ((i, d) in densidades.withIndex()) {
+                        SegmentedButton(
+                            selected = a.densidadEfectiva == d, onClick = { acciones.onDensidad(d) }, shape = SegmentedButtonDefaults.itemShape(i, densidades.size), icon = {},
+                            modifier = Modifier.testTag("aj_densidad_${d.name.lowercase()}"),
+                        ) { Text(stringResource(if (d == es.rafael.calcnumerica.nativa.datos.Densidad.COMPACTA) R.string.aj_densidad_compacta else R.string.aj_densidad_normal), maxLines = 1) }
+                    }
+                }
+                Nota(stringResource(R.string.aj_densidad_nota), "aj_densidad_nota")
                 // fase 29A: la paleta de colores
                 Text(stringResource(R.string.aj_paleta), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("aj_paleta")) {
@@ -471,6 +504,7 @@ private fun Paleta.nombreRes(): Int = when (this) {
     Paleta.GRANATE -> R.string.aj_paleta_granate
     Paleta.VIOLETA -> R.string.aj_paleta_violeta
     Paleta.GRAFITO -> R.string.aj_paleta_grafito
+    Paleta.AZUL_MINERAL -> R.string.aj_paleta_azul_mineral
     Paleta.SISTEMA -> R.string.aj_paleta_sistema
 }
 
@@ -485,19 +519,32 @@ enum class SeccionAjustes(val titulo: Int, val icono: androidx.compose.ui.graphi
     APP(R.string.aj_sec_app, androidx.compose.material.icons.Icons.Outlined.Info),
 }
 
-/** Fase 30G: el índice de Ajustes: una ficha por sección que lleva a ella. */
-@OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+/**
+ * El índice de Ajustes (fase 30G): un solo desplegable «Ir a una sección» (`aj_indice`) con las secciones y su icono (`aj_ir_<nombre>`). Antes era
+ * una ficha por sección, que ocupaba tres filas de pantalla (rft.txt, 2026-12-05).
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun IndiceAjustes(secciones: List<SeccionAjustes>, requeridor: (SeccionAjustes) -> BringIntoViewRequester) {
     val ambito = androidx.compose.runtime.rememberCoroutineScope()
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth().testTag("aj_indice")) {
-        for (sec in secciones) {
-            androidx.compose.material3.AssistChip(
-                onClick = { ambito.launch { requeridor(sec).bringIntoView() } },
-                label = { Text(stringResource(sec.titulo), maxLines = 1) },
-                leadingIcon = { androidx.compose.material3.Icon(sec.icono, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                modifier = Modifier.heightIn(min = 48.dp).testTag("aj_ir_${sec.name.lowercase()}"),
-            )
+    var abierto by remember { mutableStateOf(false) }
+    Box {
+        androidx.compose.material3.OutlinedButton(
+            onClick = { abierto = true }, shape = formaContenido(12.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("aj_indice"),
+        ) {
+            Text(stringResource(R.string.aj_ir_a_seccion), modifier = Modifier.weight(1f))
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.ArrowDropDown, contentDescription = null)
+        }
+        androidx.compose.material3.DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            for (sec in secciones) {
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(stringResource(sec.titulo)) },
+                    leadingIcon = { androidx.compose.material3.Icon(sec.icono, contentDescription = null, modifier = Modifier.size(24.dp)) },
+                    onClick = { abierto = false; ambito.launch { requeridor(sec).bringIntoView() } },
+                    modifier = Modifier.testTag("aj_ir_${sec.name.lowercase()}"),
+                )
+            }
         }
     }
 }

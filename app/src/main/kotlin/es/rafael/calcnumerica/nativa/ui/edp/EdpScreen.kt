@@ -65,7 +65,7 @@ fun EdpScreen(onVolver: () -> Unit, viewModel: EdpViewModel = viewModelConSesion
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.EDP, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
     EdpContenido(
-        estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, onVolver,
+        estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemploActual, onVolver,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onEjemploDe = { viewModel.ejemplo(it) },
     )

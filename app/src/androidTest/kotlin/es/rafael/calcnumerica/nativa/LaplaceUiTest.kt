@@ -2,7 +2,6 @@ package es.rafael.calcnumerica.nativa
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -78,7 +77,7 @@ class LaplaceUiTest {
         regla.enFormulario("lp_hasta").performScrollTo().performTextReplacement("3")
         regla.enFormulario("lp_puntos").performScrollTo().performTextReplacement("12")
         calcular()
-        regla.onNode(hasText("salto", substring = true) and hasAnyAncestor(hasTestTag("aviso_lp_0")), useUnmergedTree = true).assertExists()
+        regla.onNode(hasText("salto", substring = true) and hasTestTag("aviso_lp_0"), useUnmergedTree = true).assertExists()
         regla.enFormulario("lp_grafica").performScrollTo().assertIsDisplayed()
         // la directa con su ejemplo
         regla.enFormulario("lp_op_directa").performScrollTo().performClick()

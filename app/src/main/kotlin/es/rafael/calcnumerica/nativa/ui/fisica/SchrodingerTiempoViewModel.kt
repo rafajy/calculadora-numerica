@@ -140,7 +140,10 @@ class SchrodingerTiempoViewModel(private val sesion: SesionCalculo = SesionCalcu
 
     fun cambiar(entrada: EntradaSchrodingerTiempo) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploSchT) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploSchT) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(base: String = "psi"): String = sesion.nombreLibre(base)
 

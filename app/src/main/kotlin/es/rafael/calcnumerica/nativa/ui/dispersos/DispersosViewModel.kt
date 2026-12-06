@@ -271,6 +271,12 @@ class DispersosViewModel(private val sesion: SesionCalculo = SesionCalculo(), op
 
     fun cambiar(entrada: EntradaDispersa) = _estado.update { it.copy(entrada = entrada) }
 
+    /** Pone un ejemplo de la línea de ejemplos; lo calcula también si así se pide en Ajustes («Rellena y calcula»), como en los demás módulos. */
+    fun ejemplo(ej: EjemploDisperso) {
+        cambiar(ej.entrada())
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
+
     /** Fase 29B: el método elegido en la búsqueda (una sola vez, al abrir el módulo). */
     fun recibirMetodo() {
         sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.ALGEBRA_DISPERSA)?.let { m -> cambiar(_estado.value.entrada.copy(operacion = m)) }

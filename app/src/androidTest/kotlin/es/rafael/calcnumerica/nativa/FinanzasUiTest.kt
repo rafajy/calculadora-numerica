@@ -46,7 +46,7 @@ class FinanzasUiTest {
         assertTrue(texto("fi_cuota"), "421,60 €" in texto("fi_cuota"))
         assertTrue(texto("fi_tae"), "3,041596 %" in texto("fi_tae"))
         assertTrue(existe("fi_grafica"))
-        regla.enFormulario("fi_guardar").performScrollTo().performClick()
+        regla.enFormulario("boton_guardar_fi").performScrollTo().performClick()
         regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("hipoteca")
         regla.onNodeWithTag("boton_guardar_confirmar").performClick()
         val sesion = ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion

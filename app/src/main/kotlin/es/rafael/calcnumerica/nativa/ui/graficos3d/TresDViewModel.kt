@@ -209,6 +209,7 @@ class TresDViewModel(private val sesion: SesionCalculo = SesionCalculo()) : View
             TipoTresD.IMPLICITA -> e.copy(tipo = ej.tipo, funcion = ej.f, xMin = ej.a, xMax = ej.b, yMin = ej.a, yMax = ej.b, zMin = ej.a, zMax = ej.b, malla = "32")
             TipoTresD.CAMPO -> e.copy(tipo = ej.tipo, fx = ej.fx, fy = ej.fy, fz = ej.fz, xMin = ej.a, xMax = ej.b, yMin = ej.a, yMax = ej.b, zMin = ej.a, zMax = ej.b, malla = "5")
         })
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
     }
 
     /** Gira la vista: [dAzimut] y [dElevacion] en radianes. */

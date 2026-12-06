@@ -99,6 +99,12 @@ class ConversorViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
     /** Otra magnitud: de la unidad base a la segunda de la lista. */
     fun magnitud(m: Magnitud) = _estado.update { it.copy(entrada = it.entrada.copy(magnitud = m, de = m.base.id, a = m.unidades[1].id), salida = SalidaConversor.Nada) }
 
+    /** Pone el ejemplo [ej] en el formulario y, con el ajuste «Rellena y calcula», convierte; si no, espera a «Convertir». */
+    fun ejemplo(ej: EjemploConversor) {
+        _estado.update { it.copy(entrada = ej.entrada(), salida = SalidaConversor.Nada) }
+        if (sesion.ajustes.value.ejemploCalcula) convertir()
+    }
+
     fun intercambiar() = _estado.update { it.copy(entrada = it.entrada.copy(de = it.entrada.a, a = it.entrada.de)) }
 
     fun nombreSugerido(): String = sesion.nombreLibre("conv")

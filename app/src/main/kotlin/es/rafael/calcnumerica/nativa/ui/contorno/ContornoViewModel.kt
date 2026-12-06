@@ -202,6 +202,7 @@ class ContornoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : V
             g = ej.g, p = ej.p, q = ej.q, r = ej.r, a = ej.a, b = ej.b, izquierda = ej.izquierda, derecha = ej.derecha, evaluar = ej.evaluar,
             estimacion = ej.estimacion, metodo = ej.metodo ?: e.metodo,
         ))
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
     }
 
     fun nombreSugerido(): String = sesion.nombreLibre("contorno")

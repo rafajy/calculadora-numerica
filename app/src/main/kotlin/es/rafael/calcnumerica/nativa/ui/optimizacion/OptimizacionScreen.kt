@@ -25,6 +25,7 @@ import es.rafael.calcnumerica.nativa.informes.DatosInforme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -242,28 +243,20 @@ private fun Resultados(s: SalidaOptimizacion.Terminada, guardar: AccionGuardar?)
             GraficaResultado(stringResource(tituloGrafica), "ot_grafica") { alto -> LinePlot(escena, stringResource(tituloGrafica), Modifier.fillMaxWidth().testTag("ot_grafica"), alto = alto) }
         },
     )
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ot", guardar = guardar, informe = informe, graficas = graficas, hayDetalles = true) {
+    val valor = (s.resultado as? Resultado.Exito<ConSalidas>)?.valor
+    // los veredictos (diagnóstico, KKT, relajación), dentro de la tarjeta del resultado; las tablas, en los detalles
+    val veredicto: (@Composable ColumnScope.() -> Unit)? = when {
+        (valor as? ResultadoOptimizacion)?.clasificacion != null || valor is ResultadoRestringido || valor is ResultadoEntero || valor is ResultadoClasificacion -> {
+            { Veredicto(valor) }
+        }
+        else -> null
+    }
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ot", guardar = guardar, informe = informe, graficas = graficas, hayDetalles = true, explicacion = veredicto) {
         val exito = s.resultado as? Resultado.Exito<ConSalidas> ?: return@ResultadoModulo
-        (exito.valor as? ResultadoOptimizacion)?.clasificacion?.let { tipo ->
-            val nombre = when (tipo) {
-                TipoPunto.MINIMO_LOCAL -> R.string.ot_clase_minimo
-                TipoPunto.MAXIMO_LOCAL -> R.string.ot_clase_maximo
-                TipoPunto.SILLA -> R.string.ot_clase_silla
-                TipoPunto.INDETERMINADO -> R.string.ot_clase_indeterminado
-            }
-            Text(stringResource(R.string.ot_clase_titulo, stringResource(nombre)), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_clasificacion"))
-        }
         (exito.valor as? ComparacionOptimizacion)?.let { TablaOptimizacion(it, Modifier.padding(top = 4.dp)) }
-        (exito.valor as? ResultadoRestringido)?.let { r ->
-            Text(
-                if (r.kkt.cumple) stringResource(R.string.ot_kkt_cumple) else stringResource(R.string.ot_kkt_no_cumple, r.kkt.motivo ?: ""),
-                style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_kkt"),
-            )
-        }
         (exito.valor as? ComparacionRestringida)?.let { TablaRestringida(it, Modifier.padding(top = 4.dp)) }
         (exito.valor as? ResultadoLineal)?.let { ResultadosLineales(it) }
         (exito.valor as? ResultadoEntero)?.let { v ->
-            Text(stringResource(R.string.ot_lp_nodos, v.relajacion.conCifras(8), v.nodos), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_lp_nodos"))
             if (v.actividad.isNotEmpty()) {
                 SeccionResultado(stringResource(R.string.ot_lp_restricciones)) {
                     Column(Modifier.testTag("ot_lp_restricciones")) {
@@ -274,11 +267,6 @@ private fun Resultados(s: SalidaOptimizacion.Terminada, guardar: AccionGuardar?)
                 }
             }
         }
-        (exito.valor as? ResultadoClasificacion)?.let { c ->
-            val tipo = c.tipo
-            val texto = if (tipo == null) stringResource(R.string.ot_no_estacionario) else stringResource(R.string.ot_clase_titulo, stringResource(nombreTipo(tipo)))
-            Text(texto, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_clasificacion"))
-        }
         (exito.valor as? ResultadoMultinicio)?.let { m ->
             SeccionResultado(stringResource(R.string.ot_minimos_titulo)) {
                 Column(Modifier.testTag("ot_minimos")) {
@@ -288,6 +276,34 @@ private fun Resultados(s: SalidaOptimizacion.Terminada, guardar: AccionGuardar?)
                 }
             }
         }
+    }
+}
+
+/** El veredicto del resultado [valor] (qué tipo de punto es, si cumple KKT, la relajación lineal), que va dentro de la tarjeta del resultado. */
+@Composable
+private fun Veredicto(valor: Any?) {
+    (valor as? ResultadoOptimizacion)?.clasificacion?.let { tipo ->
+        val nombre = when (tipo) {
+            TipoPunto.MINIMO_LOCAL -> R.string.ot_clase_minimo
+            TipoPunto.MAXIMO_LOCAL -> R.string.ot_clase_maximo
+            TipoPunto.SILLA -> R.string.ot_clase_silla
+            TipoPunto.INDETERMINADO -> R.string.ot_clase_indeterminado
+        }
+        Text(stringResource(R.string.ot_clase_titulo, stringResource(nombre)), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_clasificacion"))
+    }
+    (valor as? ResultadoRestringido)?.let { r ->
+        Text(
+            if (r.kkt.cumple) stringResource(R.string.ot_kkt_cumple) else stringResource(R.string.ot_kkt_no_cumple, r.kkt.motivo ?: ""),
+            style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_kkt"),
+        )
+    }
+    (valor as? ResultadoEntero)?.let { v ->
+        Text(stringResource(R.string.ot_lp_nodos, v.relajacion.conCifras(8), v.nodos), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_lp_nodos"))
+    }
+    (valor as? ResultadoClasificacion)?.let { c ->
+        val tipo = c.tipo
+        val texto = if (tipo == null) stringResource(R.string.ot_no_estacionario) else stringResource(R.string.ot_clase_titulo, stringResource(nombreTipo(tipo)))
+        Text(texto, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp).testTag("ot_clasificacion"))
     }
 }
 

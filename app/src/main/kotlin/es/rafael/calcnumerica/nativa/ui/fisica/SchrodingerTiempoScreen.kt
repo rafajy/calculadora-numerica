@@ -168,11 +168,14 @@ private fun Resultados(s: SalidaSchT.Terminada, guardar: AccionGuardar?) {
                 }) 
         }
     }
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_st", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
-        if (v != null) {
-            Text(stringResource(R.string.sq_res_transmitida, fmt(v.transmitida, 6), fmt(v.umbralTransmision, 4)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_res_transmitida"))
-            Text(stringResource(R.string.sq_res_observables, fmt(v.norma.last(), 12), fmt(v.posicion.last(), 6), fmt(v.momento.last(), 6)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("st_res_observables"))
-
-        }
-    }
+    // la probabilidad transmitida y los observables al final, dentro de la tarjeta del resultado (no sueltos bajo las gráficas)
+    ResultadoModulo(
+        s.resultado, s.duracionMs, sufijo = "_st", guardar = guardar, informe = informe, graficas = graficasAntes,
+        explicacion = v?.let { r ->
+            {
+                Text(stringResource(R.string.sq_res_transmitida, fmt(r.transmitida, 6), fmt(r.umbralTransmision, 4)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_res_transmitida"))
+                Text(stringResource(R.string.sq_res_observables, fmt(r.norma.last(), 12), fmt(r.posicion.last(), 6), fmt(r.momento.last(), 6)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("st_res_observables"))
+            }
+        },
+    )
 }

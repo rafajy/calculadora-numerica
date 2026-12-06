@@ -46,7 +46,7 @@ fun SeccionResultado(titulo: String, modifier: Modifier = Modifier, abiertaAlEmp
                 .testTag("seccion_${titulo.take(24)}"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(titulo.conIndices(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(titulo.conIndices(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).tituloDeCaja())
             Text(stringResource(if (abierta) R.string.ay_cerrar else R.string.ay_abrir), style = MaterialTheme.typography.titleMedium)
         }
         if (abierta) {

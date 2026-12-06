@@ -7,6 +7,7 @@ import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
 import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -230,7 +231,22 @@ private fun Resultados(s: SalidaOsc.Terminada, guardar: AccionGuardar?) {
                         else -> Unit
         }
     }
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_os", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
+    // el integrador usado y los picos de resonancia, dentro de la tarjeta del resultado (no sueltos bajo las gráficas)
+    val frase: (@Composable ColumnScope.() -> Unit)? = when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+        is RespuestaOsciladores -> {
+            { Text(stringResource(if (v.integrador == MetodoId.EDO_VERLET) R.string.os_con_verlet else R.string.os_con_rk45), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("os_integrador")) }
+        }
+        is RespuestaFrecuencia -> {
+            {
+                Text(
+                    if (v.picos.isEmpty()) stringResource(R.string.os_sin_picos) else stringResource(R.string.os_picos, v.picos.take(12).joinToString("; ") { fmt(it, 5) }),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("os_picos"),
+                )
+            }
+        }
+        else -> null
+    }
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_os", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true, explicacion = frase) {
         when (val v = (s.resultado as? Resultado.Exito)?.valor) {
             is ModosNormales -> {
                 SeccionResultado(stringResource(R.string.os_frecuencias)) {
@@ -238,15 +254,6 @@ private fun Resultados(s: SalidaOsc.Terminada, guardar: AccionGuardar?) {
                     TablaTraza(Traza(cols, List(v.omegas.tamano) { j -> doubleArrayOf(j + 1.0, v.omegas[j], v.frecuencias[j], v.periodos[j], 100 * v.masaEfectiva[j]) }), Modifier.testTag("os_tabla_modos"), exportar = "modos.csv")
                     Text(stringResource(R.string.os_ortogonalidad, fmt(v.ortogonalidad, 2)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("os_ortogonalidad"))
                 }
-            }
-            is RespuestaOsciladores -> {
-                Text(stringResource(if (v.integrador == MetodoId.EDO_VERLET) R.string.os_con_verlet else R.string.os_con_rk45), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("os_integrador"))
-            }
-            is RespuestaFrecuencia -> {
-                Text(
-                    if (v.picos.isEmpty()) stringResource(R.string.os_sin_picos) else stringResource(R.string.os_picos, v.picos.take(12).joinToString("; ") { fmt(it, 5) }),
-                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("os_picos"),
-                )
             }
             else -> Unit
         }

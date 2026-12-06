@@ -159,7 +159,10 @@ class ProgramasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
 
     fun cambiar(entrada: EntradaProgramas) = _estado.update { it.copy(entrada = entrada, guardado = null) }
 
-    fun ejemplo(ej: EjemploProgramas) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploProgramas) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("p")
 

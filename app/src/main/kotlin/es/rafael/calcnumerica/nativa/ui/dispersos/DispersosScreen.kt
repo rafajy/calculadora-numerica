@@ -3,6 +3,7 @@ package es.rafael.calcnumerica.nativa.ui.dispersos
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
 import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
@@ -110,6 +111,7 @@ fun DispersosScreen(onVolver: () -> Unit, viewModel: DispersosViewModel = viewMo
     }
     DispersosContenido(
         estado = estado, onEntrada = viewModel::cambiar, onCalcular = viewModel::calcular, onCancelar = viewModel::cancelar, onVolver = onVolver,
+        onEjemplo = viewModel::ejemplo,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onElegirArchivo = abrir,
         onExportarMtx = {
@@ -166,8 +168,19 @@ fun DispersosContenido(
     onElegirArchivo: () -> Unit = {},
     onExportarMtx: () -> Unit = {},
     avisoArchivo: String? = null,
+    onEjemplo: (EjemploDisperso) -> Unit = {},
 ) {
     val e = estado.entrada
+    val delNivel = METODOS_DISPERSOS_PUBLICOS.delNivel()
+    // tras los lotes 5 y 6: el resumen dice de dónde sale la matriz (antes era siempre «n = …», el campo de la tridiagonal, aunque no se usara)
+    val matriz = when (e.tipoEntrada) {
+        TipoEntradaDispersa.GENERADOR -> stringResource(
+            when (e.generador) { TipoGeneradorDisperso.POISSON_1D -> R.string.dp_gen_poisson1d; TipoGeneradorDisperso.POISSON_2D -> R.string.dp_gen_poisson2d; TipoGeneradorDisperso.CONV_DIFUSION -> R.string.dp_gen_conv },
+        ) + (if (e.generador == TipoGeneradorDisperso.POISSON_2D) ", m = " else ", n = ") + e.tamano
+        TipoEntradaDispersa.TRIDIAGONAL -> stringResource(R.string.dp_entrada_tridiagonal) + ", n = " + e.n
+        TipoEntradaDispersa.COO -> stringResource(R.string.dp_entrada_coo)
+        TipoEntradaDispersa.ARCHIVO -> e.nombreArchivo.ifBlank { stringResource(R.string.dp_entrada_archivo) }
+    }
     val error = (estado.salida as? SalidaDispersa.ErrorEntrada)?.error
     val op = e.operacion
     val comparaPrec = op == MetodoId.SPARSE_COMPARAR_PREC
@@ -175,9 +188,9 @@ fun DispersosContenido(
     PantallaModulo(
         titulo = stringResource(R.string.dp_titulo), etiquetaPantalla = "pantalla_dispersos", prefijo = "dp", textoCalcular = stringResource(R.string.dp_calcular),
         onVolver = onVolver, onCalcular = onCalcular, calculando = estado.enCurso, onCancelar = onCancelar,
-        resumen = resumenDe("n = ${e.n}", stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaDispersa.Terminada)?.takeIf { it.resultado is Resultado.Exito },
+        resumen = resumenDe(matriz, stringResource(e.operacion.nombreRes())), claveResultado = (estado.salida as? SalidaDispersa.Terminada)?.takeIf { it.resultado is Resultado.Exito },
         modifier = modifier, abrirFormulario = error != null, usaAngulos = false,
-        
+        ejemplos = EjemploDisperso.entries.filter { it.entrada().operacion in delNivel }.map { ej -> EjemploUi(stringResource(ej.nombre), ej.etiqueta, stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
             Text(stringResource(R.string.dp_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("dp_ayuda"))
             TituloParte(ParteFormulario.PROBLEMA)
@@ -303,17 +316,20 @@ private fun Selector(titulo: String, actual: MetodoId, opciones: List<MetodoId>,
 @Composable
 private fun Resultados(s: SalidaDispersa.Terminada, guardar: AccionGuardar?) {
     ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_dp", guardar = guardar, resumirVectores = true, informe = DatosInforme(R.string.mod_algebra_dispersa, s.entrada?.paraInforme(textosRecursos()).orEmpty()), hayDetalles = true) {
-        s.info?.let { i ->
-            val densidad = i.nnz.toDouble() / (i.filas.toDouble() * i.columnas)
-            Text(
-                stringResource(R.string.dp_info, i.filas, i.columnas, i.nnz, "%.3g".format(Locale.ROOT, densidad * 100).conSeparador(), i.celdas, "%.3g".format(Locale.ROOT, i.filas.toDouble() * i.columnas).conSeparador()),
-                style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("dp_info"),
-            )
+        // tras probar los ejemplos: el tamaño, la memoria y el error conocido, en su recuadro con título (antes, texto suelto tras «Paso a paso»)
+        if (s.info != null || s.errorConocido != null) SeccionResultado(stringResource(R.string.dp_seccion_matriz), Modifier.testTag("seccion_matriz_dp")) {
+            s.info?.let { i ->
+                val densidad = i.nnz.toDouble() / (i.filas.toDouble() * i.columnas)
+                Text(
+                    stringResource(R.string.dp_info, i.filas, i.columnas, i.nnz, "%.3g".format(Locale.ROOT, densidad * 100).conSeparador(), i.celdas, "%.3g".format(Locale.ROOT, i.filas.toDouble() * i.columnas).conSeparador()),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("dp_info"),
+                )
+            }
+            s.errorConocido?.let { Text(stringResource(R.string.dp_error_conocido, cientifico(it)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("dp_error_conocido")) }
         }
-        s.errorConocido?.let { Text(stringResource(R.string.dp_error_conocido, cientifico(it)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("dp_error_conocido")) }
         val exito = s.resultado as? Resultado.Exito<ConSalidas>
         val comparacion = exito?.valor as? ComparacionDispersos
-        if (comparacion != null) TablaDispersos(comparacion, Modifier.padding(top = 4.dp))
+        if (comparacion != null) SeccionResultado(stringResource(R.string.dp_seccion_comparacion), Modifier.testTag("seccion_comparacion_dp")) { TablaDispersos(comparacion) }
     }
 }
 

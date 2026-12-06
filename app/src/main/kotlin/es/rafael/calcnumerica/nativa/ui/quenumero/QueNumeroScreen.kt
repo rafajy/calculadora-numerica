@@ -119,9 +119,7 @@ private fun Resultados(s: SalidaQueNumero.Terminada, guardar: AccionGuardar?) {
     val informe = DatosInforme(R.string.mod_que_numero, s.entrada?.paraInforme(textosRecursos()).orEmpty(), emptyList())
     val v = (s.resultado as? Resultado.Exito)?.valor as? ReconocimientoNumero
     if (v != null) {
-        if (v.candidatos.isEmpty()) {
-            Text(stringResource(R.string.qn_ninguna), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("qn_ninguna"))
-        } else Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("qn_candidatos")) {
+        if (v.candidatos.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("qn_candidatos")) {
             for ((i, c) in v.candidatos.withIndex()) OutlinedCard(Modifier.fillMaxWidth().testTag("qn_candidato_$i")) {
                 Column(Modifier.padding(10.dp)) {
                     Text(c.texto, style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("qn_texto_$i"))
@@ -131,5 +129,10 @@ private fun Resultados(s: SalidaQueNumero.Terminada, guardar: AccionGuardar?) {
             }
         }
     }
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_qn", guardar = guardar, informe = informe)
+    // «Ninguna forma sencilla», dentro de la tarjeta del resultado (no suelta encima)
+    val ninguna = v != null && v.candidatos.isEmpty()
+    ResultadoModulo(
+        s.resultado, s.duracionMs, sufijo = "_qn", guardar = guardar, informe = informe,
+        explicacion = if (ninguna) ({ Text(stringResource(R.string.qn_ninguna), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("qn_ninguna")) }) else null,
+    )
 }

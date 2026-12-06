@@ -5,6 +5,9 @@ import androidx.compose.material.icons.outlined.FolderOpen
 import es.rafael.calcnumerica.nativa.ui.LocalAjustesApp
 import es.rafael.calcnumerica.nativa.ui.LocalEscalaAplicada
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Functions
+import androidx.compose.material.icons.outlined.Science
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -133,8 +136,11 @@ fun BarraApp(modifier: Modifier = Modifier, menu: MenuBarra? = null, soloIconos:
         // corrección tras la 30F: el nombre bajo cada icono sale en todos los tamaños (antes, solo si cabía a 10 sp: en un móvil de 375 dp, solo
         // con la interfaz al 85 %); la letra se encoge lo justo para que quepa ([NombreBoton]); solo sin nombres en la fila del título en horizontal
         val conNombres = !soloIconos
+        // A-003 descartada (rft.txt, 2026-12-05): la barra va siempre en una fila, como antes; los elementos fijos ocupan poco
         val inicioEnBarra = compacta || MedidasBarra.inicioCabe(maxWidth.value, LocalEscalaAplicada.current)
-        Row(Modifier.fillMaxWidth().height(if (conNombres) 54.dp else if (soloIconos) 48.dp else 46.dp), verticalAlignment = Alignment.CenterVertically) {
+        val altoFila = if (conNombres) 54.dp else if (soloIconos) 48.dp else 46.dp
+        val nivel = LocalNivel.current
+        Row(Modifier.fillMaxWidth().height(altoFila), verticalAlignment = Alignment.CenterVertically) {
             if (inicioEnBarra) BotonBarra(androidx.compose.material.icons.Icons.Outlined.Home, R.string.barra_inicio, "barra_inicio", seccion == SeccionApp.INICIO, conNombres, onClick = nav.inicio)
             BotonBarra(Iconos.Calculadora, R.string.barra_calculadora, "barra_calculadora", seccion == SeccionApp.CALCULADORA, conNombres, corto = R.string.barra_calculadora_corto, onClick = nav.calculadora)
             if (compacta) {
@@ -143,13 +149,13 @@ fun BarraApp(modifier: Modifier = Modifier, menu: MenuBarra? = null, soloIconos:
                     androidx.compose.material.icons.Icons.Outlined.FolderOpen, R.string.barra_mis_datos, "barra_mis_datos",
                     seccion in setOf(SeccionApp.MIS_DATOS, SeccionApp.VARIABLES, SeccionApp.FUNCIONES, SeccionApp.PROYECTOS), conNombres, corto = R.string.barra_mis_datos_corto, onClick = nav.misDatos,
                 )
-                MenuMas(acciones, conNombres, extras = MenuCompacta(nav.buscar, LocalNivel.current, nav.nivel))
+                MenuMas(acciones, conNombres, extras = MenuCompacta(nav.buscar, nivel, nav.nivel))
             } else {
                 BotonBarra(Iconos.Variables, R.string.barra_variables, "barra_variables", seccion == SeccionApp.VARIABLES, conNombres, onClick = nav.variables)
                 BotonBarra(Iconos.Funciones, R.string.barra_funciones, "barra_funciones", seccion == SeccionApp.FUNCIONES, conNombres, corto = R.string.barra_funciones_corto, onClick = nav.funciones)
                 BotonBarra(Iconos.Modulos, R.string.barra_modulos, "boton_modulos", seccion == SeccionApp.MODULOS, conNombres, onClick = nav.modulos)
                 BotonBarra(Iconos.Buscar, R.string.barra_buscar, "barra_buscar", seccion == SeccionApp.BUSCAR, conNombres, onClick = nav.buscar)
-                BotonNivel(LocalNivel.current, conNombres, nav.nivel, nav.ajustes)
+                BotonNivel(nivel, conNombres, nav.nivel, nav.ajustes)
                 MenuMas(acciones, conNombres, onInicio = if (inicioEnBarra) null else nav.inicio)
             }
         }
@@ -197,29 +203,53 @@ private fun RowScope.MenuMas(acciones: MenuBarra, conNombres: Boolean, onInicio:
         Row(Modifier.fillMaxHeight()) { BotonBarra(Iconos.Menu, R.string.calc_mas_opciones, "boton_perfil", false, conNombres, R.string.barra_mas) { abierto = true } }
         if (queHago) DialogoQueHagoAqui(onCerrar = { queHago = false }, onAyuda = acciones.onAyuda)
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            // A-004 (propuestas de A): cada entrada con su icono de 24 dp; destinos, ayuda y ajustes arriba, y los perfiles de teclado aparte, con el
+            // que está en uso marcado (también para TalkBack)
+            @Composable
+            fun Icono(i: ImageVector) = Icon(i, contentDescription = null, modifier = Modifier.size(24.dp))
             // fase 30G: «¿Qué hago aquí?» de la pantalla actual, lo primero del menú en todas las pantallas
-            DropdownMenuItem(text = { Text(stringResource(R.string.qh_titulo)) }, onClick = { abierto = false; queHago = true }, modifier = Modifier.testTag("menu_que_hago"))
-            onInicio?.let { ir -> DropdownMenuItem(text = { Text(stringResource(R.string.barra_inicio)) }, onClick = { abierto = false; ir() }, modifier = Modifier.testTag("menu_inicio")) }
+            DropdownMenuItem(text = { Text(stringResource(R.string.qh_titulo)) }, onClick = { abierto = false; queHago = true }, leadingIcon = { Icono(Iconos.Ayuda) }, modifier = Modifier.testTag("menu_que_hago"))
+            onInicio?.let { ir ->
+                DropdownMenuItem(text = { Text(stringResource(R.string.barra_inicio)) }, onClick = { abierto = false; ir() }, leadingIcon = { Icono(androidx.compose.material.icons.Icons.Outlined.Home) }, modifier = Modifier.testTag("menu_inicio"))
+            }
             extras?.let { e ->
-                DropdownMenuItem(text = { Text(stringResource(R.string.menu_buscar)) }, onClick = { abierto = false; e.onBuscar() }, modifier = Modifier.testTag("menu_buscar"))
+                DropdownMenuItem(text = { Text(stringResource(R.string.menu_buscar)) }, onClick = { abierto = false; e.onBuscar() }, leadingIcon = { Icono(Iconos.Buscar) }, modifier = Modifier.testTag("menu_buscar"))
                 for (n in Nivel.entries) {
                     DropdownMenuItem(
                         text = { Text((if (n == e.nivel) "✓ " else "    ") + stringResource(R.string.menu_nivel, stringResource(n.nombreRes()))) },
                         onClick = { abierto = false; e.onNivel(n) },
-                        modifier = Modifier.testTag("menu_nivel_${n.name.lowercase()}"),
+                        modifier = Modifier.semantics { selected = n == e.nivel }.testTag("menu_nivel_${n.name.lowercase()}"),
                     )
                 }
                 HorizontalDivider()
             }
-            DropdownMenuItem(text = { Text(stringResource(R.string.calc_recientes)) }, onClick = { abierto = false; acciones.onRecientes() }, modifier = Modifier.testTag("menu_recientes"))
-            DropdownMenuItem(text = { Text(stringResource(R.string.cat_ajustes)) }, onClick = { abierto = false; acciones.onAjustes() }, modifier = Modifier.testTag("menu_ajustes"))
-            DropdownMenuItem(text = { Text(stringResource(R.string.cat_ayuda)) }, onClick = { abierto = false; acciones.onAyuda() }, modifier = Modifier.testTag("menu_ayuda"))
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.calc_recientes)) }, onClick = { abierto = false; acciones.onRecientes() },
+                leadingIcon = { Icono(androidx.compose.material.icons.Icons.Outlined.History) }, modifier = Modifier.testTag("menu_recientes"),
+            )
+            DropdownMenuItem(text = { Text(stringResource(R.string.cat_ajustes)) }, onClick = { abierto = false; acciones.onAjustes() }, leadingIcon = { Icono(Iconos.Ajustes) }, modifier = Modifier.testTag("menu_ajustes"))
+            DropdownMenuItem(text = { Text(stringResource(R.string.cat_ayuda)) }, onClick = { abierto = false; acciones.onAyuda() }, leadingIcon = { Icono(Iconos.Info) }, modifier = Modifier.testTag("menu_ayuda"))
             HorizontalDivider()
+            val enUso = PerfilTeclado.entries.firstOrNull { it.name == LocalAjustesApp.current.perfilTeclado } ?: PerfilTeclado.GENERAL
             for (p in PerfilTeclado.entries) {
-                DropdownMenuItem(text = { Text(stringResource(p.nombre)) }, onClick = { abierto = false; acciones.onPerfil(p) }, modifier = Modifier.testTag("perfil_${p.name.lowercase()}"))
+                DropdownMenuItem(
+                    text = { Text(stringResource(p.nombre), fontWeight = if (p == enUso) FontWeight.Bold else null) },
+                    onClick = { abierto = false; acciones.onPerfil(p) },
+                    leadingIcon = { Icono(p.icono()) },
+                    trailingIcon = if (p == enUso) ({ Text(stringResource(R.string.menu_marca_en_uso), fontWeight = FontWeight.Bold) }) else null,
+                    modifier = Modifier.semantics { selected = p == enUso }.testTag("perfil_${p.name.lowercase()}"),
+                )
             }
         }
     }
+}
+
+/** A-004: el icono de cada perfil de teclado en el menú «Más». */
+private fun PerfilTeclado.icono(): ImageVector = when (this) {
+    PerfilTeclado.GENERAL -> Iconos.Calculadora
+    PerfilTeclado.ALGEBRA -> Iconos.Variables
+    PerfilTeclado.COMPLEJOS -> androidx.compose.material.icons.Icons.Outlined.Functions
+    PerfilTeclado.CIENCIAS -> androidx.compose.material.icons.Icons.Outlined.Science
 }
 
 /** Un botón de la barra: icono y, si cabe, su nombre; el de la sección actual va resaltado. */

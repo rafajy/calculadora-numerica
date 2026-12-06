@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,11 +41,17 @@ enum class ParteFormulario(val titulo: Int, val etiqueta: String) {
     METODO(R.string.form_metodo, "parte_metodo"),
 }
 
-/** El título de una parte del formulario: «Problema» o «Método» (las opciones van en [OpcionesPlegables]). */
+/**
+ * El título de una parte del formulario: «Problema» o «Método» (las opciones van en [OpcionesPlegables]). A-008 (propuestas de A): a 17 sp, para
+ * que cada bloque del formulario se vea de un vistazo.
+ */
 @Composable
 fun TituloParte(parte: ParteFormulario, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(top = 4.dp).testTag(parte.etiqueta)) {
-        Text(stringResource(parte.titulo), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
+        Text(
+            stringResource(parte.titulo), style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, lineHeight = 22.sp), color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.semantics { heading() },
+        )
         HorizontalDivider(Modifier.padding(top = 2.dp), color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
@@ -69,7 +76,7 @@ fun OpcionesPlegables(resumen: String, modifier: Modifier = Modifier, abrir: Boo
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.form_opciones), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.form_opciones), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.tituloDeCaja())
                 if (!abiertas && resumen.isNotBlank()) {
                     // fase 30C: cada tolerancia con su sentido delante («Precisión alta: tolerancia relativa 1e-10»)
                     val niveles = NivelPrecision.entries.associateWith { stringResource(it.texto) }

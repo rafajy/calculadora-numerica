@@ -124,7 +124,10 @@ class EcIntegralViewModel(private val sesion: SesionCalculo = SesionCalculo()) :
         sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.EC_INTEGRAL)?.let { m -> OperacionEcIntegral.entries.firstOrNull { it.metodo == m }?.let { op -> cambiar(_estado.value.entrada.copy(operacion = op)) } }
     }
 
-    fun ejemplo(ej: EjemploEcIntegral) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploEcIntegral) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("u")
 

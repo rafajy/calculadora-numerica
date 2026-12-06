@@ -168,10 +168,13 @@ private fun Resultados(s: SalidaGrafo.Terminada, guardar: AccionGuardar?) {
         is AbsorcionMarkov -> stringResource(R.string.gr_absorcion, v.absorbentes.joinToString(", ") { "${it + 1}" })
         else -> null
     }
-    resumen?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("gr_resumen")) }
     // corrección tras la 30E: el dibujo en el carrusel común del resultado, como en los demás módulos
     val graficasUi = listOfNotNull(s.dibujo?.let { esc ->
         GraficaResultado(stringResource(R.string.gr_grafica), "gr_grafica") { alto -> LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.gr_grafica)), Modifier.testTag("gr_grafica"), alto = alto) }
     })
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_gr", guardar = guardar, informe = informe, graficas = graficasUi)
+    // el resumen (camino, árbol, flujo…) dentro de la tarjeta del resultado, no suelto encima de ella
+    ResultadoModulo(
+        s.resultado, s.duracionMs, sufijo = "_gr", guardar = guardar, informe = informe, graficas = graficasUi,
+        explicacion = resumen?.let { r -> { Text(r, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("gr_resumen")) } },
+    )
 }

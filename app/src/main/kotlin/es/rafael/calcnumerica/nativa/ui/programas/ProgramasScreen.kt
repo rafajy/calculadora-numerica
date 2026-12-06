@@ -8,10 +8,10 @@ import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import es.rafael.calcnumerica.nativa.ui.componentes.RejillaAcciones
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -111,21 +113,22 @@ fun ProgramasContenido(
                     val firma = (Programas.analizar(f) as? es.rafael.calcnumerica.core.expr.Analizado.Ok)?.valor?.firma ?: continue
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().testTag("pg_guardado_$k")) {
                         Text(firma, style = EstiloNumerico, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { acciones.abrir(f) }, modifier = Modifier.testTag("pg_abrir_$k")) { Text(stringResource(R.string.pg_abrir), maxLines = 1) }
-                        TextButton(onClick = { acciones.eliminar(f) }, modifier = Modifier.testTag("pg_eliminar_$k")) { Text(stringResource(R.string.pg_eliminar), maxLines = 1) }
+                        TextButton(onClick = { acciones.abrir(f) }, modifier = Modifier.heightIn(min = 48.dp).testTag("pg_abrir_$k")) { Text(stringResource(R.string.pg_abrir), maxLines = 1) }
+                        TextButton(onClick = { acciones.eliminar(f) }, modifier = Modifier.heightIn(min = 48.dp).testTag("pg_eliminar_$k")) { Text(stringResource(R.string.pg_eliminar), maxLines = 1) }
                     }
                 }
             }
             TituloParte(ParteFormulario.METODO)
             EnlaceFicha(MetodoId.PROGRAMA)
             CampoTexto(
-                etiqueta = stringResource(R.string.pg_fuente), valor = e.fuente, etiquetaTest = "pg_fuente", modifier = Modifier.fillMaxWidth(), lineas = 12,
+                etiqueta = stringResource(R.string.pg_fuente), valor = e.fuente, etiquetaTest = "pg_fuente", modifier = Modifier.fillMaxWidth(), lineas = 12, monoespaciada = true,
                 mensajeError = error?.takeIf { it.campo == CampoProgramas.FUENTE }?.let { textoDelError(it) }, etiquetaError = "pg_error_entrada",
                 ayuda = stringResource(R.string.pg_fuente_ayuda), alCambiar = { acciones.cambiar(e.copy(fuente = it)) },
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = acciones.guardar, modifier = Modifier.testTag("pg_guardar")) { Text(stringResource(R.string.pg_guardar), maxLines = 1) }
-                OutlinedButton(onClick = acciones.nuevo, modifier = Modifier.testTag("pg_nuevo")) { Text(stringResource(R.string.pg_nuevo), maxLines = 1) }
+            // propuestas de A (A-031): el código en monoespaciada (las sangrías se ven) y, debajo, Guardar y Nuevo en una fila a lo ancho de 48 dp
+            RejillaAcciones(2, Modifier.testTag("pg_acciones_fuente")) { k, mod ->
+                if (k == 0) OutlinedButton(onClick = acciones.guardar, modifier = mod.testTag("pg_guardar")) { Text(stringResource(R.string.pg_guardar), textAlign = TextAlign.Center) }
+                else OutlinedButton(onClick = acciones.nuevo, modifier = mod.testTag("pg_nuevo")) { Text(stringResource(R.string.pg_nuevo), textAlign = TextAlign.Center) }
             }
             estado.guardado?.let { Text(stringResource(R.string.pg_guardado_ok, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag("pg_guardado_ok")) }
             CampoTexto(
@@ -133,7 +136,7 @@ fun ProgramasContenido(
                 mensajeError = error?.takeIf { it.campo == CampoProgramas.ARGUMENTOS }?.let { textoDelError(it) }, etiquetaError = "pg_error_entrada",
                 alCambiar = { acciones.cambiar(e.copy(argumentos = it)) },
             )
-            FilterChip(selected = e.pasoAPaso, onClick = { acciones.cambiar(e.copy(pasoAPaso = !e.pasoAPaso)) }, label = { Text(stringResource(R.string.pg_paso_a_paso), fontSize = 12.sp) }, modifier = Modifier.testTag("pg_paso_a_paso"))
+            FilterChip(selected = e.pasoAPaso, onClick = { acciones.cambiar(e.copy(pasoAPaso = !e.pasoAPaso)) }, label = { Text(stringResource(R.string.pg_paso_a_paso), fontSize = 12.sp) }, modifier = Modifier.heightIn(min = 48.dp).testTag("pg_paso_a_paso"))
         },
         resultado = {
             (estado.salida as? SalidaProgramas.Terminada)?.let { Resultados(it, guardar) }

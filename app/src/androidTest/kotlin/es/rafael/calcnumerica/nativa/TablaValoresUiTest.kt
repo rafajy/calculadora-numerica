@@ -66,8 +66,8 @@ class TablaValoresUiTest {
         // «Abrir en Gráficos» lleva las dos funciones; Atrás vuelve a la tabla
         regla.enFormulario("tv_abrir_graficos").performScrollTo().performClick()
         regla.waitUntil(5_000) { existe("pantalla_graficos") }
-        regla.onNodeWithTag("grafico_curva_0").assertTextContains("x^2", substring = true)
-        regla.onNodeWithTag("grafico_curva_1").assertTextContains("ln(x)", substring = true)
+        regla.enFormulario("grafico_curva_0").assertTextContains("x^2", substring = true)
+        regla.enFormulario("grafico_curva_1").assertTextContains("ln(x)", substring = true)
         Espresso.pressBack()
         regla.waitForIdle()
         regla.onNodeWithTag("pantalla_tabla_valores").assertIsDisplayed()

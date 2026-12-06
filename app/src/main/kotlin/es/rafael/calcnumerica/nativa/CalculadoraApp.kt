@@ -10,6 +10,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import java.io.File
 
@@ -34,10 +36,14 @@ class CalculadoraApp : Application() {
         vigilarFavoritosDelWidget()
     }
 
-    /** Fase 30G: el widget de la pantalla de inicio lleva los favoritos del proyecto abierto: se repinta cada vez que cambian. */
+    /** Fase 30G: el widget de la pantalla de inicio lleva los favoritos del proyecto abierto (y el estilo): se repinta cada vez que cambian. */
     private fun vigilarFavoritosDelWidget() {
         ambito.launch {
             sesion.favoritos.collect { es.rafael.calcnumerica.nativa.widget.WidgetCalculadora.actualizarTodos(this@CalculadoraApp) }
+        }
+        // propuestas de A (A-035): y cuando cambia el estilo (Actual o Atlas), que da los colores de sus fondos
+        ambito.launch {
+            sesion.ajustes.map { it.estilo }.distinctUntilChanged().collect { es.rafael.calcnumerica.nativa.widget.WidgetCalculadora.actualizarTodos(this@CalculadoraApp) }
         }
     }
 

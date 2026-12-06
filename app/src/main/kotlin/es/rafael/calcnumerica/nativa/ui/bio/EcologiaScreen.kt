@@ -7,6 +7,7 @@ import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
 import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -229,23 +230,31 @@ private fun Resultados(s: SalidaEco.Terminada, guardar: AccionGuardar?) {
                         else -> Unit
         }
     }
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ec", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
+    // el periodo, la deriva del invariante y el estado final, dentro de la tarjeta del resultado (no sueltos bajo las ecuaciones)
+    val frase: (@Composable ColumnScope.() -> Unit)? = when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+        is SimulacionEcologica -> {
+            {
+                    val periodo = v.periodo
+                    Text(
+                        when {
+                            periodo == null -> stringResource(R.string.ec_sin_periodo)
+                            v.periodica -> stringResource(R.string.ec_periodica, periodo.cifras())
+                            else -> stringResource(R.string.ec_oscila, periodo.cifras())
+                        },
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ec_periodo"),
+                    )
+                    v.derivaInvariante?.let { Text(stringResource(R.string.ec_invariante, it.cifras()), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ec_invariante")) }
+                    Text(stringResource(R.string.ec_final, v.nombres.indices.joinToString(", ") { "${v.nombres[it]} = ${v.final[it].cifras()}" }), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ec_final"))
+            }
+        }
+        else -> null
+    }
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ec", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true, explicacion = frase) {
         when (val v = (s.resultado as? Resultado.Exito)?.valor) {
             is SimulacionEcologica -> {
                 SeccionResultado(stringResource(R.string.ec_ecuaciones_resultado)) {
                     for (l in v.ecuaciones) Text(l, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ec_ecuacion"))
                 }
-                val periodo = v.periodo
-                Text(
-                    when {
-                        periodo == null -> stringResource(R.string.ec_sin_periodo)
-                        v.periodica -> stringResource(R.string.ec_periodica, periodo.cifras())
-                        else -> stringResource(R.string.ec_oscila, periodo.cifras())
-                    },
-                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ec_periodo"),
-                )
-                v.derivaInvariante?.let { Text(stringResource(R.string.ec_invariante, it.cifras()), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ec_invariante")) }
-                Text(stringResource(R.string.ec_final, v.nombres.indices.joinToString(", ") { "${v.nombres[it]} = ${v.final[it].cifras()}" }), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ec_final"))
             }
             is Sensibilidad -> {
                 SeccionResultado(stringResource(R.string.ec_tabla_barrido)) { TablaTraza(v.traza(), Modifier.testTag("ec_tabla_barrido"), primeraEntera = false, exportar = "barrido.csv") }

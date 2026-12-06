@@ -213,7 +213,10 @@ class RetardosViewModel(private val sesion: SesionCalculo = SesionCalculo()) : V
         sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.RETARDOS)?.let { m -> OperacionRetardo.entries.firstOrNull { it.metodo == m }?.let { op -> cambiar(_estado.value.entrada.copy(operacion = op)) } }
     }
 
-    fun ejemplo(ej: EjemploRetardo) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploRetardo) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("sol")
 

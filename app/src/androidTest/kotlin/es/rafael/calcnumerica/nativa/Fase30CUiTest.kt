@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa
 
+import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -81,6 +82,7 @@ class Fase30CUiTest {
             .assertTextContains("Precisión: ±", substring = true).assertTextContains("tolerancia relativa", substring = true)
         // el veredicto dice cómo se comprobó en palabras llanas, con el nombre técnico entre paréntesis
         regla.onNodeWithTag("veredicto_resumen_ig", useUnmergedTree = true).assertTextContains("comprobado", substring = true)
-            .assertTextContains("error estimado ±", substring = true)
+        // A-010: el error estimado, en la rejilla de métricas que sigue al veredicto (con su nombre también para TalkBack)
+        regla.onNodeWithTag("metrica_error_ig").assertTextContains("± ", substring = true).assertContentDescriptionContains("Error estimado: ±", substring = true)
     }
 }

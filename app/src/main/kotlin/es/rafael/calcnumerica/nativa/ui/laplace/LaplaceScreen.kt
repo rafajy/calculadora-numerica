@@ -58,7 +58,7 @@ fun LaplaceScreen(onVolver: () -> Unit, viewModel: LaplaceViewModel = viewModelC
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.LAPLACE, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
     androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.recibirMetodo() } // fase 29B: el método elegido en la búsqueda
-    LaplaceContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
+    LaplaceContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemploActual, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
 }
 
 internal fun OperacionLaplace.nombreRes(): Int = when (this) {

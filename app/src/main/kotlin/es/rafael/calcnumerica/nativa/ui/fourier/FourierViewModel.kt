@@ -327,6 +327,12 @@ class FourierViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vi
         return true
     }
 
+    /** «Ejemplo del método actual» tocado en la tarjeta: lo rellena y, con Ajustes → «Rellena y calcula», calcula. */
+    fun ejemploActual() {
+        ejemplo()
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
+
     fun ejemplo() {
         val e = _estado.value.entrada
         cambiar(

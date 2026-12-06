@@ -37,8 +37,10 @@ class ComaFlotanteUiTest {
         regla.onNodeWithTag("pantalla_coma_flotante").assertIsDisplayed()
     }
 
+    /** Una demostración, que ahora es un ejemplo de la línea común: lo rellena y se calcula. */
     private fun demo(nombre: String, espera: String) {
-        regla.onNodeWithTag("cf_demo_$nombre").performScrollTo().performClick()
+        regla.tocarEjemplo("cf_demo_$nombre")
+        regla.enFormulario("cf_calcular").performScrollTo().performClick()
         regla.waitUntil(60_000) { existe(espera) }
     }
 
@@ -66,7 +68,7 @@ class ComaFlotanteUiTest {
         regla.onNodeWithTag("cabecera_calcular").performClick()
         regla.waitUntil(30_000) { existe("cf_x_decimal") }
         assertEquals("0.1000000000000000055511151231257827021181583404541015625", texto("cf_x_decimal"))
-        regla.enFormulario("cf_guardar").performScrollTo().performClick()
+        regla.enFormulario("boton_guardar_cf").performScrollTo().performClick()
         regla.onNodeWithTag("campo_nombre_variable").performTextReplacement("decima")
         regla.onNodeWithTag("boton_guardar_confirmar").performClick()
         val sesion = ApplicationProvider.getApplicationContext<CalculadoraApp>().sesion

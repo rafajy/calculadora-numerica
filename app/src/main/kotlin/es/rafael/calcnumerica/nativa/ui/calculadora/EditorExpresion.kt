@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.calculadora
 
+import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
 import es.rafael.calcnumerica.nativa.ui.recorrido.objetivoRecorrido
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -69,7 +70,7 @@ fun EditorExpresion(
     onCalcular: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val forma = RoundedCornerShape(8.dp)
+    val forma = formaContenido(8.dp)
     val estilo = EstiloNumerico.copy(fontSize = 20.sp, color = MaterialTheme.colorScheme.onSurface)
     val descripcion = stringResource(R.string.editor_descripcion)
     val marco = modifier

@@ -162,7 +162,10 @@ class TuberiasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : V
 
     fun cambiar(entrada: EntradaTuberias) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploTub) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploTub) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(base: String = "tub"): String = sesion.nombreLibre(base)
 

@@ -175,7 +175,10 @@ class CircuitosViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
 
     fun cambiar(entrada: EntradaCircuitos) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploCirc) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploCirc) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("circ")
 

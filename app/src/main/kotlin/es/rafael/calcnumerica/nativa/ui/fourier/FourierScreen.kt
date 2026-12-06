@@ -93,7 +93,7 @@ fun FourierScreen(onVolver: () -> Unit, viewModel: FourierViewModel = viewModelC
         }
     }
     FourierContenido(
-        estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, onVolver,
+        estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemploActual, onVolver,
         guardar = AccionGuardar({ viewModel.nombreSugerido() }, viewModel::guardarComoVariable),
         onImportarCsv = abrirCsv, errorArchivo = errorArchivo,
         onEjemploDe = { viewModel.ejemplo(it) },
@@ -296,14 +296,19 @@ private fun Resultados(s: SalidaFourier.Terminada, guardar: AccionGuardar?) {
                     TablaTraza(Traza(listOf("f", "amplitud", "fase"), s.picos.map { doubleArrayOf(it.f, it.amplitud, it.fase) }), Modifier.testTag("fo_tabla_picos"), primeraEntera = false, exportar = null)
                 }
             }
-            is es.rafael.calcnumerica.core.signal.FiltroDigital -> Text(
-                stringResource(if (v.estable) R.string.fo_filtro_estable else R.string.fo_filtro_inestable, v.b.size, v.a.size - 1),
-                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("fo_resumen_filtro"),
-            )
-            is es.rafael.calcnumerica.core.signal.TransformadaOndiculas -> Text(
-                stringResource(R.string.fo_resumen_ondiculas, (v.sigma ?: 0.0).aTexto(), (v.umbral ?: 0.0).aTexto()),
-                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("fo_resumen_ondiculas"),
-            )
+            // tras probar los ejemplos: en su recuadro «Resumen», como el espectro (antes, sueltos)
+            is es.rafael.calcnumerica.core.signal.FiltroDigital -> SeccionResultado(stringResource(R.string.fo_seccion_resumen)) {
+                Text(
+                    stringResource(if (v.estable) R.string.fo_filtro_estable else R.string.fo_filtro_inestable, v.b.size, v.a.size - 1),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("fo_resumen_filtro"),
+                )
+            }
+            is es.rafael.calcnumerica.core.signal.TransformadaOndiculas -> SeccionResultado(stringResource(R.string.fo_seccion_resumen)) {
+                Text(
+                    stringResource(R.string.fo_resumen_ondiculas, (v.sigma ?: 0.0).aTexto(), (v.umbral ?: 0.0).aTexto()),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("fo_resumen_ondiculas"),
+                )
+            }
             is SenalFiltrada -> SeccionResultado(stringResource(R.string.fo_seccion_resumen)) {
                 Text(stringResource(R.string.fo_energia, (100 * v.energiaRetenida).aTexto()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("fo_energia"))
             }

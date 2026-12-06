@@ -69,16 +69,16 @@ class ComaFlotanteDisenoTest {
         val cancelacion = base.conDemo(DemoComaFlotante.CANCELACION)
         val suma = base.conDemo(DemoComaFlotante.SUMA).copy(n = "1000")
         val minimo = base.copy(x = "0x0000000000000001", y = "")
-        val comunes = listOf("cf_demo_decimal", "cf_demo_cancelacion", "cf_demo_suma", "cf_demo_subnormales", "cf_op_numero", "cf_op_formulas", "cf_op_suma", "cf_ayuda", "cf_calcular")
+        val comunes = listOf("seccion_ejemplos", "cf_op_numero", "cf_op_formulas", "cf_op_suma", "cf_ayuda", "cf_calcular")
         val casos = listOf(
             EstadoComaFlotante(decimal) to comunes + listOf("cf_x", "cf_y"),
             EstadoComaFlotante(cancelacion) to comunes + listOf("cf_f1", "cf_f2", "cf_referencia", "cf_punto", "cf_desde", "cf_hasta", "cf_puntos", "cf_escala_log", "cf_escala_lineal"),
             EstadoComaFlotante(suma) to comunes + listOf("cf_termino", "cf_n"),
             EstadoComaFlotante(decimal.copy(x = "0x3FB9"), SalidaComaFlotante.ErrorEntrada(CampoComaFlotante.X, Motivo.Texto("tras 0x van 16 cifras hexadecimales (los 64 bits)"))) to listOf("cf_error_entrada"),
-            EstadoComaFlotante(decimal, salida(decimal)) to listOf("cf_x_bits", "cf_x_clase", "cf_x_exponente", "cf_distancia", "cf_guardar"),
-            EstadoComaFlotante(minimo, salida(minimo)) to listOf("cf_x_bits", "cf_x_clase", "cf_guardar"),
-            EstadoComaFlotante(cancelacion, salida(cancelacion)) to listOf("cf_en_punto", "cf_kappa", "cf_grafica", "cf_guardar"),
-            EstadoComaFlotante(suma, salida(suma)) to listOf("cf_sumas", "cf_guardar"),
+            EstadoComaFlotante(decimal, salida(decimal)) to listOf("cf_x_bits", "cf_x_clase", "cf_x_exponente", "cf_distancia", "boton_guardar_cf"),
+            EstadoComaFlotante(minimo, salida(minimo)) to listOf("cf_x_bits", "cf_x_clase", "boton_guardar_cf"),
+            EstadoComaFlotante(cancelacion, salida(cancelacion)) to listOf("cf_en_punto", "cf_kappa", "cf_grafica", "boton_guardar_cf"),
+            EstadoComaFlotante(suma, salida(suma)) to listOf("cf_sumas", "boton_guardar_cf"),
             EstadoComaFlotante(decimal, SalidaComaFlotante.Interrumpido("Cálculo cancelado")) to listOf("cf_interrumpido"),
             EstadoComaFlotante(suma, enCurso = true) to listOf("cf_progreso", "cf_cancelar"),
         )

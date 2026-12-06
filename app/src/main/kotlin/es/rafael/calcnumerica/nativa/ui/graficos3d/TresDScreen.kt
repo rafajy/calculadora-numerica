@@ -19,14 +19,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.FlowRow
 import es.rafael.calcnumerica.core.plot.Malla3D
 import es.rafael.calcnumerica.core.plot.Flechas3D
 import es.rafael.calcnumerica.nativa.ui.componentes.BotonExportarPngBytes
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -126,11 +125,14 @@ fun TresDContenido(
         modifier = modifier, abrirFormulario = error != null, etiquetaCalcular = "td_dibujar", textoCabecera = stringResource(R.string.td_dibujar),
         ejemplos = ejemplos.map { ej -> EjemploUi(stringResource(ej.nombre), "td_ej_${ej.name.lowercase()}", stringResource(ej.queMuestra)) { onEjemplo(ej) } },
         formulario = {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (t in TipoTresD.entries) FilterChip(
+            // propuestas de A (A-027): los seis modos en una rejilla de 48 dp
+            val tipos = TipoTresD.entries
+            es.rafael.calcnumerica.nativa.ui.componentes.RejillaModos(tipos.size, "td_tipos") { k, mod ->
+                val t = tipos[k]
+                FilterChip(
                     selected = e.tipo == t, onClick = { onEntrada(e.copy(tipo = t)) },
-                    label = { Text(stringResource(nombreTipo(t)), fontSize = 12.sp) },
-                    modifier = Modifier.testTag("td_tipo_${t.name.lowercase()}"),
+                    label = { Text(stringResource(nombreTipo(t)), fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+                    modifier = mod.testTag("td_tipo_${t.name.lowercase()}"),
                 )
             }
             @Composable
@@ -205,10 +207,11 @@ fun TresDContenido(
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Lienzo3D(valor, estado.camara, onGirar, onAcercar, onVistaInicial)
                             BotonExportarPngBytes({ ExportarPng3D.bytes(valor, estado.camara) }, "grafico_3d.png", "td_exportar_png")
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = onVistaInicial, modifier = Modifier.testTag("td_vista_inicial")) { Text(stringResource(R.string.td_vista_inicial), maxLines = 1) }
-                                OutlinedButton(onClick = { onAcercar(1.25) }, modifier = Modifier.testTag("td_acercar")) { Text(stringResource(R.string.td_mas)) }
-                                OutlinedButton(onClick = { onAcercar(0.8) }, modifier = Modifier.testTag("td_alejar")) { Text(stringResource(R.string.td_menos)) }
+                            // propuestas de A (A-027): la cámara en una fila a lo ancho, de 48 dp
+                            Row(Modifier.fillMaxWidth().testTag("td_camara"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = onVistaInicial, modifier = Modifier.weight(2f).heightIn(min = 48.dp).testTag("td_vista_inicial")) { Text(stringResource(R.string.td_vista_inicial), maxLines = 1) }
+                                OutlinedButton(onClick = { onAcercar(1.25) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("td_acercar")) { Text(stringResource(R.string.td_mas)) }
+                                OutlinedButton(onClick = { onAcercar(0.8) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("td_alejar")) { Text(stringResource(R.string.td_menos)) }
                             }
                             Text(stringResource(R.string.td_gestos), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

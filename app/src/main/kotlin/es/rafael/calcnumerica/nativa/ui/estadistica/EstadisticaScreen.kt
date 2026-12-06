@@ -100,7 +100,7 @@ fun EstadisticaScreen(onVolver: () -> Unit, viewModel: EstadisticaViewModel = vi
         onDistribucion = viewModel::distribucion,
         onCalcular = viewModel::calcular,
         onCancelar = viewModel::cancelar,
-        onEjemplo = viewModel::ejemplo,
+        onEjemplo = viewModel::ejemploActual,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onVolver = onVolver,
         onEjemploDe = { viewModel.ejemplo(it) },
@@ -338,21 +338,26 @@ private fun Resultados(s: SalidaEstad.Terminada, guardar: AccionGuardar?) {
     }.orEmpty()
     ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_st", guardar = guardar, informe = DatosInforme(R.string.mod_estadistica, entradas, s.graficos.map { it.titulo to it.escena }), graficas = s.graficos.map { g -> GraficaResultado(stringResource(g.titulo), g.etiqueta) { alto -> LinePlot(g.escena, stringResource(R.string.rz_grafica_descripcion, stringResource(g.titulo)), Modifier.testTag(g.etiqueta), alto = alto) } }, hayDetalles = true) {
         // la lectura de un contraste al 5 %, en palabras (sin ocultar que es una convención)
+        // tras probar los ejemplos: la lectura, en su recuadro con título (antes, suelta)
         ((s.resultado as? Resultado.Exito<*>)?.valor as? Contraste)?.let { c ->
-            Text(
-                stringResource(if (c.p < 0.05) R.string.st_conclusion_rechaza else R.string.st_conclusion_no_rechaza, c.p.aTexto()),
-                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_conclusion"),
-            )
+            SeccionResultado(stringResource(R.string.st_seccion_conclusion)) {
+                Text(
+                    stringResource(if (c.p < 0.05) R.string.st_conclusion_rechaza else R.string.st_conclusion_no_rechaza, c.p.aTexto()),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_conclusion"),
+                )
+            }
         }
         ((s.resultado as? Resultado.Exito<*>)?.valor as? ContrasteRangos)?.let { c ->
-            Text(
-                stringResource(if (c.exacta) R.string.st_p_exacta_linea else R.string.st_p_aproximada_linea),
-                style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("st_tipo_p"),
-            )
-            Text(
-                stringResource(if (c.p < 0.05) R.string.st_conclusion_rechaza else R.string.st_conclusion_no_rechaza, c.p.aTexto()),
-                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_conclusion"),
-            )
+            SeccionResultado(stringResource(R.string.st_seccion_conclusion)) {
+                Text(
+                    stringResource(if (c.exacta) R.string.st_p_exacta_linea else R.string.st_p_aproximada_linea),
+                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("st_tipo_p"),
+                )
+                Text(
+                    stringResource(if (c.p < 0.05) R.string.st_conclusion_rechaza else R.string.st_conclusion_no_rechaza, c.p.aTexto()),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_conclusion"),
+                )
+            }
         }
         TablasVarias((s.resultado as? Resultado.Exito<*>)?.valor)
     }

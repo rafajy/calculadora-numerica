@@ -61,7 +61,7 @@ fun TablaValoresScreen(onVolver: () -> Unit, onGrafica: () -> Unit = {}, viewMod
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.TABLA_VALORES, viewModel, viewModel::cambiar)
     TablaValoresContenido(
-        estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, viewModel::anadirFuncion, viewModel::quitarFuncion,
+        estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemploActual, viewModel::anadirFuncion, viewModel::quitarFuncion,
         AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onAbrirGraficos = {
             viewModel.abrirEnGraficos()

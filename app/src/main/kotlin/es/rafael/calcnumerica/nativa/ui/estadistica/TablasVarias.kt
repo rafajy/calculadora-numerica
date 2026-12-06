@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.estadistica
 
+import es.rafael.calcnumerica.nativa.ui.componentes.divisorDeFila
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
@@ -46,17 +47,20 @@ internal fun TablasVarias(valor: Any?) {
                     "st_tabla_coeficientes",
                 )
             }
-            Text(
-                stringResource(R.string.st_resumen_regresion, valor.r2.aTexto(), valor.r2Ajustado.aTexto(), valor.sigma?.aTexto() ?: "—", valor.glModelo, valor.glResiduo),
-                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_resumen_regresion"),
-            )
-            val pF = valor.pF
-            val f = valor.f
-            if (pF != null && f != null) {
+            // tras probar los ejemplos: el ajuste y su lectura, en su recuadro con título (antes, sueltos)
+            SeccionResultado(stringResource(R.string.st_seccion_conclusion)) {
                 Text(
-                    stringResource(if (pF < 0.05) R.string.st_conclusion_regresion_si else R.string.st_conclusion_regresion_no, f.aTexto(), pF.aTexto()),
-                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_conclusion"),
+                    stringResource(R.string.st_resumen_regresion, valor.r2.aTexto(), valor.r2Ajustado.aTexto(), valor.sigma?.aTexto() ?: "—", valor.glModelo, valor.glResiduo),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_resumen_regresion"),
                 )
+                val pF = valor.pF
+                val f = valor.f
+                if (pF != null && f != null) {
+                    Text(
+                        stringResource(if (pF < 0.05) R.string.st_conclusion_regresion_si else R.string.st_conclusion_regresion_no, f.aTexto(), pF.aTexto()),
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_conclusion"),
+                    )
+                }
             }
         }
         is Correlaciones -> {
@@ -95,14 +99,16 @@ internal fun TablasVarias(valor: Any?) {
                     "st_tabla_grupos",
                 )
             }
-            Text(
-                stringResource(R.string.st_resumen_anova, valor.r2.aTexto(), valor.sigma.aTexto()),
-                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_resumen_anova"),
-            )
-            Text(
-                stringResource(if (valor.p < 0.05) R.string.st_conclusion_anova_si else R.string.st_conclusion_anova_no, valor.p.aTexto()),
-                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_conclusion"),
-            )
+            SeccionResultado(stringResource(R.string.st_seccion_conclusion)) {
+                Text(
+                    stringResource(R.string.st_resumen_anova, valor.r2.aTexto(), valor.sigma.aTexto()),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_resumen_anova"),
+                )
+                Text(
+                    stringResource(if (valor.p < 0.05) R.string.st_conclusion_anova_si else R.string.st_conclusion_anova_no, valor.p.aTexto()),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("st_conclusion"),
+                )
+            }
         }
         else -> Unit
     }
@@ -119,7 +125,7 @@ private fun TablaEtiquetada(columnas: List<String>, filas: List<Pair<String, Lis
             columnas.forEachIndexed { i, c -> Celda(c, if (i == 0) ANCHO_NOMBRE else ANCHO_CELDA, true) }
         }
         for ((nombre, valores) in filas) {
-            Row {
+            Row(Modifier.divisorDeFila()) {
                 Celda(nombre, ANCHO_NOMBRE, true)
                 for (v in valores) Celda(v, ANCHO_CELDA, false)
             }

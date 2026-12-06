@@ -11,4 +11,10 @@
     <color name="widget_igual">#1F4E8C</color>
     <color name="widget_en_igual">#FFFFFF</color>
     <color name="widget_favorito">#D7E3F8</color>
+    <!-- propuestas de A (A-035): el widget con los colores de Atlas (Azul mineral), solo con el estilo Atlas -->
+    <color name="widget_atlas_fondo">#F1F5F7</color>
+    <color name="widget_atlas_tecla">#E5EDF1</color>
+    <color name="widget_atlas_operador">#CFE0E8</color>
+    <color name="widget_atlas_igual">#205B73</color>
+    <color name="widget_atlas_favorito">#E0EDF2</color>
 </resources>
