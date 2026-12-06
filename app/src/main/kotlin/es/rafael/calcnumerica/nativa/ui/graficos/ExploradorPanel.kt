@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.graficos
 
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material.icons.outlined.Image
 import es.rafael.calcnumerica.nativa.informes.ResumenResultado
@@ -65,11 +66,11 @@ fun ExploradorPanel(estado: EstadoGraficos, onEntrada: (EntradaGraficos) -> Unit
         Motivo.NoEsEntero -> stringResource(R.string.rz_no_entero)
         is Motivo.Texto -> m.mensaje
     }
-    Column(modifier.testTag("grafico_explorador"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.gr_exp_titulo), style = MaterialTheme.typography.titleSmall)
+    // tras probar los ejemplos: el explorador, en su recuadro con título (antes, su título y sus campos sueltos bajo la gráfica)
+    SeccionResultado(stringResource(R.string.gr_exp_titulo), modifier.testTag("grafico_explorador")) {
         if (e.modo != ModoGrafico.CARTESIANAS) {
             Text(stringResource(R.string.gr_exp_solo_cartesianas), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("grafico_exp_solo_cartesianas"))
-            return@Column
+            return@SeccionResultado
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CampoTexto(
@@ -138,8 +139,7 @@ fun ExploradorPanel(estado: EstadoGraficos, onEntrada: (EntradaGraficos) -> Unit
  */
 @Composable
 fun ExportarFila(estado: EstadoGraficos, acciones: AccionesGraficos, modifier: Modifier = Modifier) {
-    Column(modifier.testTag("grafico_exportar"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.gr_exportar_titulo), style = MaterialTheme.typography.titleSmall)
+    SeccionResultado(stringResource(R.string.gr_exportar_titulo), modifier.testTag("grafico_exportar")) {
         val habilitado = estado.hayGrafico
         val propias: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
             BotonAccion(stringResource(R.string.gr_exportar_png), androidx.compose.material.icons.Icons.Outlined.Image, "grafico_exportar_png", enabled = habilitado, onClick = acciones.onExportarPng)

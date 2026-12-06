@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.graficos
 
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.conSeparador
 import es.rafael.calcnumerica.nativa.ui.Formularios
 import es.rafael.calcnumerica.nativa.ui.RecordarFormulario
@@ -194,7 +195,10 @@ fun GraficosContenido(
             plegadoAlEntrar = remember { estado.dibujo != null },
             formulario = { FormularioGrafico(estado, onEntrada) },
             resultado = {
-                PanelGrafico(estado, onAjustar, onIgualar, onTransformar, onTocar, onTamano, Modifier.fillMaxWidth().height(altoGrafico))
+                // tras probar los ejemplos: la gráfica (con su lectura y el zoom), en su recuadro con título (antes, la lectura suelta)
+                SeccionResultado(stringResource(R.string.gr_seccion_grafica), Modifier.testTag("seccion_grafica")) {
+                    PanelGrafico(estado, onAjustar, onIgualar, onTransformar, onTocar, onTamano, Modifier.fillMaxWidth().height(altoGrafico))
+                }
                 ResultadoGrafico(estado, onEntrada, onGraficar, onParametro, onRango, acciones)
             },
         )
@@ -414,11 +418,13 @@ private fun ResultadoGrafico(
         // el espacio de la barra está siempre reservado: que aparezca y desaparezca no mueve los controles
         Box(Modifier.fillMaxWidth().height(4.dp)) { if (estado.trabajando) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("grafico_progreso")) }
         val aviso = estado.aviso?.let { stringResource(it) } ?: estado.avisoTexto
-        if (aviso != null) Text(aviso, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("grafico_aviso"))
+        if (aviso != null) SeccionResultado(stringResource(R.string.res_aviso_titulo)) {
+            Text(aviso, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("grafico_aviso"))
+        }
         // auditoría 2026-11-29, CAMBIO-01: variables del proyecto que tapan un parámetro de la curva, con un botón que las convierte en deslizadores
         if (estado.tapados.isNotEmpty()) {
             val lista = estado.tapados.joinToString(", ") { "«$it»" }
-            Column(Modifier.fillMaxWidth().testTag("grafico_tapados")) {
+            SeccionResultado(stringResource(R.string.res_aviso_titulo), Modifier.testTag("grafico_tapados")) {
                 Text(pluralStringResource(R.plurals.gr_tapados, estado.tapados.size, estado.tapados.size, lista), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 TextButton(
                     onClick = {
@@ -430,8 +436,7 @@ private fun ResultadoGrafico(
                 ) { Text(stringResource(R.string.gr_tapados_convertir)) }
             }
         }
-        if (estado.deslizadores.isNotEmpty()) {
-            Text(stringResource(R.string.gr_parametros), style = MaterialTheme.typography.titleSmall)
+        if (estado.deslizadores.isNotEmpty()) SeccionResultado(stringResource(R.string.gr_parametros), Modifier.testTag("seccion_parametros")) {
             for (d in estado.deslizadores) FilaDeslizador(d, onParametro, onRango)
         }
         if (estado.hayGrafico) ExploradorPanel(estado, onEntrada, acciones)

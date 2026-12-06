@@ -173,7 +173,7 @@ private fun cifras(n: BigInteger): String {
 private fun Resultado(s: SalidaEnteros, guardar: AccionGuardar?) {
     when (s) {
         SalidaEnteros.Nada, is SalidaEnteros.ErrorEntrada -> return
-        is SalidaEnteros.Interrumpido -> Text(s.mensaje, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ne_interrumpido"))
+        is SalidaEnteros.Interrumpido -> SeccionResultado(stringResource(R.string.res_no_termino)) { Text(s.mensaje, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ne_interrumpido")) }
         is SalidaEnteros.Factores -> Factores(s)
         is SalidaEnteros.Euclides -> Euclides(s)
         is SalidaEnteros.FraccionContinua -> Fraccion(s)
@@ -183,7 +183,10 @@ private fun Resultado(s: SalidaEnteros, guardar: AccionGuardar?) {
     if (s !is SalidaEnteros.Interrumpido) {
         val valor = InterpreteEnteros.comoValor(s)
         resumenDe(s)?.let { AccionesResultado(it, "_ne", guardar, valor) }
-        if (guardar != null && valor == null) Text(stringResource(R.string.ne_no_cabe), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ne_no_cabe"))
+        // tras probar los ejemplos: el porqué de no poder guardar, en su recuadro con título (antes, una línea suelta)
+        if (guardar != null && valor == null) SeccionResultado(stringResource(R.string.ne_seccion_no_cabe)) {
+            Text(stringResource(R.string.ne_no_cabe), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ne_no_cabe"))
+        }
     }
 }
 

@@ -218,7 +218,7 @@ private fun Linea(texto: String, etiqueta: String) {
 private fun Resultado(s: SalidaFinanzas, guardar: AccionGuardar?) {
     when (s) {
         SalidaFinanzas.Nada, is SalidaFinanzas.ErrorEntrada -> return
-        is SalidaFinanzas.Interrumpido -> Text(s.mensaje, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("fi_interrumpido"))
+        is SalidaFinanzas.Interrumpido -> SeccionResultado(stringResource(R.string.res_no_termino)) { Text(s.mensaje, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("fi_interrumpido")) }
         is SalidaFinanzas.Prestamo -> Prestamo(s)
         is SalidaFinanzas.Tipos -> SeccionResultado(stringResource(R.string.fi_resultado)) {
             Linea(stringResource(R.string.fi_linea_tin, FormatoFinanzas.porcentaje(s.tin)), "fi_tin")

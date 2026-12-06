@@ -3,6 +3,7 @@ package es.rafael.calcnumerica.nativa.ui.dispersos
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
 import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
@@ -315,17 +316,20 @@ private fun Selector(titulo: String, actual: MetodoId, opciones: List<MetodoId>,
 @Composable
 private fun Resultados(s: SalidaDispersa.Terminada, guardar: AccionGuardar?) {
     ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_dp", guardar = guardar, resumirVectores = true, informe = DatosInforme(R.string.mod_algebra_dispersa, s.entrada?.paraInforme(textosRecursos()).orEmpty()), hayDetalles = true) {
-        s.info?.let { i ->
-            val densidad = i.nnz.toDouble() / (i.filas.toDouble() * i.columnas)
-            Text(
-                stringResource(R.string.dp_info, i.filas, i.columnas, i.nnz, "%.3g".format(Locale.ROOT, densidad * 100).conSeparador(), i.celdas, "%.3g".format(Locale.ROOT, i.filas.toDouble() * i.columnas).conSeparador()),
-                style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("dp_info"),
-            )
+        // tras probar los ejemplos: el tamaño, la memoria y el error conocido, en su recuadro con título (antes, texto suelto tras «Paso a paso»)
+        if (s.info != null || s.errorConocido != null) SeccionResultado(stringResource(R.string.dp_seccion_matriz), Modifier.testTag("seccion_matriz_dp")) {
+            s.info?.let { i ->
+                val densidad = i.nnz.toDouble() / (i.filas.toDouble() * i.columnas)
+                Text(
+                    stringResource(R.string.dp_info, i.filas, i.columnas, i.nnz, "%.3g".format(Locale.ROOT, densidad * 100).conSeparador(), i.celdas, "%.3g".format(Locale.ROOT, i.filas.toDouble() * i.columnas).conSeparador()),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("dp_info"),
+                )
+            }
+            s.errorConocido?.let { Text(stringResource(R.string.dp_error_conocido, cientifico(it)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("dp_error_conocido")) }
         }
-        s.errorConocido?.let { Text(stringResource(R.string.dp_error_conocido, cientifico(it)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("dp_error_conocido")) }
         val exito = s.resultado as? Resultado.Exito<ConSalidas>
         val comparacion = exito?.valor as? ComparacionDispersos
-        if (comparacion != null) TablaDispersos(comparacion, Modifier.padding(top = 4.dp))
+        if (comparacion != null) SeccionResultado(stringResource(R.string.dp_seccion_comparacion), Modifier.testTag("seccion_comparacion_dp")) { TablaDispersos(comparacion) }
     }
 }
 

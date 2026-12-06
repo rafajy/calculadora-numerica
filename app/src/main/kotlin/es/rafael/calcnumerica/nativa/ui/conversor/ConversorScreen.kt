@@ -39,6 +39,7 @@ import es.rafael.calcnumerica.nativa.ui.aTexto
 import es.rafael.calcnumerica.nativa.ui.componentes.AccionGuardar
 import es.rafael.calcnumerica.nativa.ui.componentes.CampoTexto
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.raices.Motivo
 import es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico
 import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
@@ -102,19 +103,23 @@ fun ConversorContenido(
         resultado = {
             (estado.salida as? SalidaConversor.Terminada)?.let { s ->
                 val r = s.resultado
-                if (r is Resultado.Exito) {
-                    val valor = (r.valor as? es.rafael.calcnumerica.core.common.Valor.Escalar)?.valor
-                    if (valor != null) {
-                        Text(
-                            stringResource(R.string.cv_igualdad, s.valor.aTexto(), s.de.simbolo, valor.aTexto(), s.a.simbolo),
-                            style = EstiloNumerico.copy(fontSize = 20.sp),
-                            modifier = Modifier.testTag("cv_resultado"),
-                        )
-                    }
-                }
-                ResultadoModulo(r, s.duracionMs, sufijo = "_cv", guardar = guardar, informe = DatosInforme(R.string.mod_conversor, listOf(R.string.inf_valor to "${s.valor.aTexto()} ${s.de.simbolo}", R.string.inf_unidad_destino to s.a.simbolo)))
-                if (s.todas.isNotEmpty()) {
-                    Text(stringResource(R.string.cv_todas), style = MaterialTheme.typography.titleSmall)
+                val valor = ((r as? Resultado.Exito)?.valor as? es.rafael.calcnumerica.core.common.Valor.Escalar)?.valor
+                // tras probar los ejemplos: la igualdad, dentro de la tarjeta del resultado, y la tabla de todas las unidades, en su recuadro con
+                // título (antes, las dos sueltas)
+                ResultadoModulo(
+                    r, s.duracionMs, sufijo = "_cv", guardar = guardar,
+                    informe = DatosInforme(R.string.mod_conversor, listOf(R.string.inf_valor to "${s.valor.aTexto()} ${s.de.simbolo}", R.string.inf_unidad_destino to s.a.simbolo)),
+                    explicacion = if (valor == null) null else {
+                        {
+                            Text(
+                                stringResource(R.string.cv_igualdad, s.valor.aTexto(), s.de.simbolo, valor.aTexto(), s.a.simbolo),
+                                style = EstiloNumerico.copy(fontSize = 20.sp),
+                                modifier = Modifier.testTag("cv_resultado"),
+                            )
+                        }
+                    },
+                )
+                if (s.todas.isNotEmpty()) SeccionResultado(stringResource(R.string.cv_todas), Modifier.testTag("seccion_cv_todas")) {
                     for (f in s.todas) {
                         Row(Modifier.fillMaxWidth().testTag("cv_todas_${f.unidad.id}"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(f.valor?.aTexto() ?: "—", style = EstiloNumerico, modifier = Modifier.weight(1f).testTag("cv_todas_valor_${f.unidad.id}"))

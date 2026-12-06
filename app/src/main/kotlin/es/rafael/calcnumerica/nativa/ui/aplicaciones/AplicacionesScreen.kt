@@ -215,7 +215,7 @@ private fun Linea(texto: String, etiqueta: String) {
 private fun Resultado(s: SalidaAplicacion, guardar: AccionGuardar?) {
     when (s) {
         SalidaAplicacion.Nada, is SalidaAplicacion.ErrorEntrada -> return
-        is SalidaAplicacion.Interrumpido -> Text(s.mensaje, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ai_interrumpido"))
+        is SalidaAplicacion.Interrumpido -> SeccionResultado(stringResource(R.string.res_no_termino)) { Text(s.mensaje, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ai_interrumpido")) }
         is SalidaAplicacion.Valor -> {
             SeccionResultado(stringResource(R.string.ai_resultado)) {
                 Linea(s.planteamiento, "ai_planteamiento")

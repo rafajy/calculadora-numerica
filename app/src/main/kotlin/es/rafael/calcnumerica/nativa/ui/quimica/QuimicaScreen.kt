@@ -197,7 +197,7 @@ private fun Celda(texto: AnnotatedString, ancho: Int, negrita: Boolean = false) 
 private fun Resultado(s: SalidaQuimica, guardar: AccionGuardar?) {
     when (s) {
         SalidaQuimica.Nada, is SalidaQuimica.ErrorEntrada -> return
-        is SalidaQuimica.Interrumpido -> Text(s.mensaje, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("qu_interrumpido"))
+        is SalidaQuimica.Interrumpido -> SeccionResultado(stringResource(R.string.res_no_termino)) { Text(s.mensaje, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("qu_interrumpido")) }
         is SalidaQuimica.Ajuste -> SeccionResultado(stringResource(R.string.qu_resultado)) {
             SelectionContainer { Text(quimica(s.r.texto()), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("qu_ecuacion")) }
             Text(stringResource(R.string.qu_balance), style = MaterialTheme.typography.labelLarge)

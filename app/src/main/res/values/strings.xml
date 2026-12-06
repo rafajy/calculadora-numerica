@@ -1068,6 +1068,7 @@
     <string name="gr_lectura_curva">Curva %3$d:  x = %1$s    y = %2$s</string>
     <string name="gr_lectura_punto">Punto:  x = %1$s    y = %2$s</string>
     <string name="gr_descripcion">Gráfico 2D</string>
+    <string name="gr_seccion_grafica">Gráfica</string>
     <string name="gr_parametros">Parámetros</string>
     <string name="gr_parametro_valor">%1$s = %2$s</string>
     <string name="gr_rango_min">mín</string>
@@ -1332,6 +1333,8 @@
     <string name="dp_error_campo">%1$s: %2$s</string>
     <string name="dp_error_linea">Línea %1$d de la lista COO: %2$s</string>
     <string name="dp_info">A: %1$d×%2$d · no nulos: %3$d (densidad %4$s %%) · celdas de memoria: %5$d (una matriz densa del mismo tamaño necesitaría %6$s)</string>
+    <string name="dp_seccion_matriz">La matriz: tamaño, memoria y error</string>
+    <string name="dp_seccion_comparacion">Comparación de métodos</string>
     <string name="dp_error_conocido">Error frente a la solución conocida x = (1, …, 1): %1$s</string>
     <string name="dp_tabla_fila">Combinación</string>
     <string name="dp_tabla_residuo">Residuo</string>
@@ -1553,6 +1556,9 @@
     <string name="mt_norma_inf">Norma ∞ (mayor suma por filas)</string>
     <string name="mt_norma_fro">Norma de Frobenius</string>
     <string name="mt_calcular">Calcular</string>
+    <string name="mt_seccion_descomposiciones">Comparación de descomposiciones</string>
+    <string name="mt_seccion_comparacion">Comparación de métodos</string>
+    <string name="mt_seccion_recomendacion">Recomendación del método</string>
     <string name="mt_resultado_matriz">%1$s (%2$d×%3$d)</string>
     <string name="mt_usar_como_a">Usar como A</string>
     <string name="mt_error_celda">Celda (%1$d, %2$d) de %3$s: %4$s</string>
@@ -2602,6 +2608,8 @@
     <string name="menu_marca_en_uso">✓</string>
     <string name="res_tiempo_valor">%1$s s</string>
     <string name="res_parcial_titulo">Última aproximación (NO es un resultado)</string>
+    <string name="res_aviso_titulo">Aviso</string>
+    <string name="res_no_termino">El cálculo no terminó</string>
     <string name="res_aviso">⚠ %1$s</string>
     <string name="seccion_abierta">abierta; toca para plegarla</string>
     <string name="seccion_cerrada">plegada; toca para abrirla</string>
@@ -2697,6 +2705,7 @@
     <string name="st_ayuda_t_una">¿La media puede ser μ₀? t = (x̄ − μ₀)/(s/√n), con el valor p bilateral y el de cada cola.</string>
     <string name="st_ayuda_t_dos">¿Las dos medias son iguales? t de Welch, sin suponer varianzas iguales.</string>
     <string name="st_ayuda_chi2">¿Las frecuencias se ajustan al reparto esperado? χ² de Pearson con k − 1 grados de libertad.</string>
+    <string name="st_seccion_conclusion">Conclusión con el criterio del 5 %</string>
     <string name="st_conclusion_rechaza">p = %1$s &lt; 0,05: con el criterio habitual del 5 %%, los datos contradicen la hipótesis.</string>
     <string name="st_conclusion_no_rechaza">p = %1$s ≥ 0,05: con el criterio habitual del 5 %%, los datos no contradicen la hipótesis (lo que no la demuestra).</string>
     <string name="st_grafica_histograma">Histograma</string>
@@ -3397,6 +3406,7 @@
     <string name="ne_base_titulo">Base %1$d</string>
     <string name="ne_base_n">Base %1$d: %2$s</string>
     <string name="ne_cifras">%1$s (cifras: %2$d)</string>
+    <string name="ne_seccion_no_cabe">No se puede guardar como variable</string>
     <string name="ne_no_cabe">No se puede guardar: algún número pasa de 2⁵³ y las variables de la calculadora lo redondearían.</string>
     <!-- fase 21D: laboratorio de coma flotante -->
     <string name="grupo_coma_flotante">Coma flotante</string>
@@ -3451,6 +3461,7 @@
     <string name="cf_decimal_exacto">Valor decimal exacto (cifras: %1$d)</string>
     <string name="cf_ulp">ulp = %1$s</string>
     <string name="cf_vecinos">Anterior: %1$s · siguiente: %2$s</string>
+    <string name="cf_seccion_distancia">Distancia entre los dos números</string>
     <string name="cf_iguales">Son el mismo double.</string>
     <string name="cf_distancia">Doubles de distancia (ulps): %1$d</string>
     <string name="cf_distancia_no">No se puede medir la distancia (algún número no es finito).</string>

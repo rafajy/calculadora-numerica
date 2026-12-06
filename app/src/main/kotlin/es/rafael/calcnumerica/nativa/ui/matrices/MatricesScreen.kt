@@ -3,6 +3,7 @@ package es.rafael.calcnumerica.nativa.ui.matrices
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
+import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
 import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import es.rafael.calcnumerica.nativa.ui.componentes.EnlaceFicha
@@ -411,18 +412,20 @@ private fun Resultados(s: SalidaMatrices.Terminada, guardar: AccionGuardar?, onU
     ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_mt", guardar = guardar, resumirMatrices = true, informe = DatosInforme(modulo, s.entrada?.paraInforme(textosRecursos()).orEmpty()), graficas = graficas, hayDetalles = true) {
         val exito = s.resultado as? Resultado.Exito<ConSalidas> ?: return@ResultadoModulo
         val valor = exito.valor
-        if (valor is ComparacionDescomposiciones) TablaDescomposiciones(valor, Modifier.padding(top = 4.dp))
-        if (valor is ComparacionSistemas) TablaSistemas(valor, Modifier.padding(top = 4.dp))
-        if (valor is Recomendacion) PanelRecomendacion(valor, Modifier.padding(top = 4.dp))
+        // tras probar los ejemplos: cada tabla, panel y matriz del resultado en su recuadro con título (antes, sueltos tras «Paso a paso»)
+        if (valor is ComparacionDescomposiciones) SeccionResultado(stringResource(R.string.mt_seccion_descomposiciones)) { TablaDescomposiciones(valor) }
+        if (valor is ComparacionSistemas) SeccionResultado(stringResource(R.string.mt_seccion_comparacion)) { TablaSistemas(valor) }
+        if (valor is Recomendacion) SeccionResultado(stringResource(R.string.mt_seccion_recomendacion)) { PanelRecomendacion(valor) }
         for ((k, salida) in valor.salidas().withIndex()) {
             val v = salida.valor as? Valor.Vector ?: continue
             if (salida.nombre.startsWith("x")) TextButton(onClick = { onUsarComoX(v) }, modifier = Modifier.testTag("mt_usar_como_x_$k")) { Text(stringResource(R.string.mt_usar_como_x) + " (" + salida.nombre + ")") }
         }
         for ((k, salida) in exito.valor.salidas().withIndex()) {
             val m = salida.valor as? Valor.Matriz ?: continue
-            Text(stringResource(R.string.mt_resultado_matriz, salida.nombre, m.filas, m.columnas), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
-            MatrizSoloLectura(m, "mt_res_$k")
-            TextButton(onClick = { onUsarComoA(m) }, modifier = Modifier.testTag("mt_usar_como_a_$k")) { Text(stringResource(R.string.mt_usar_como_a)) }
+            SeccionResultado(stringResource(R.string.mt_resultado_matriz, salida.nombre, m.filas, m.columnas)) {
+                MatrizSoloLectura(m, "mt_res_$k")
+                TextButton(onClick = { onUsarComoA(m) }, modifier = Modifier.testTag("mt_usar_como_a_$k")) { Text(stringResource(R.string.mt_usar_como_a)) }
+            }
         }
     }
 }

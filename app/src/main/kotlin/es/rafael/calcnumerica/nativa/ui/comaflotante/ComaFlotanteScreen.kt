@@ -195,7 +195,9 @@ private fun Linea(texto: String, etiqueta: String) {
 private fun Resultado(s: SalidaComaFlotante, guardar: AccionGuardar?) {
     when (s) {
         SalidaComaFlotante.Nada, is SalidaComaFlotante.ErrorEntrada -> return
-        is SalidaComaFlotante.Interrumpido -> Text(s.mensaje, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("cf_interrumpido"))
+        is SalidaComaFlotante.Interrumpido -> SeccionResultado(stringResource(R.string.res_no_termino)) {
+            Text(s.mensaje, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("cf_interrumpido"))
+        }
         is SalidaComaFlotante.Numero -> Numero(s)
         is SalidaComaFlotante.Formulas -> Formulas(s)
         is SalidaComaFlotante.Suma -> Suma(s)
@@ -320,14 +322,17 @@ private fun Numero(s: SalidaComaFlotante.Numero) {
     s.y?.let { y ->
         SeccionResultado(stringResource(R.string.cf_resultado_y), abiertaAlEmpezar = false) { Anatomia(y, "cf_y") }
         val d = s.distanciaUlps
-        Text(
-            when {
-                d == null -> stringResource(R.string.cf_distancia_no)
-                d == 0L -> stringResource(R.string.cf_iguales)
-                else -> stringResource(R.string.cf_distancia, kotlin.math.abs(d))
-            },
-            style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("cf_distancia"),
-        )
+        // tras probar los ejemplos: la distancia, en su recuadro con título (antes, una línea suelta)
+        SeccionResultado(stringResource(R.string.cf_seccion_distancia)) {
+            Text(
+                when {
+                    d == null -> stringResource(R.string.cf_distancia_no)
+                    d == 0L -> stringResource(R.string.cf_iguales)
+                    else -> stringResource(R.string.cf_distancia, kotlin.math.abs(d))
+                },
+                style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("cf_distancia"),
+            )
+        }
     }
 }
 
