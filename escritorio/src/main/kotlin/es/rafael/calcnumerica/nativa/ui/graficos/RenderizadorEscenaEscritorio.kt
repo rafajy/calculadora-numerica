@@ -44,10 +44,16 @@ class TemaGrafico(val fondo: Int, val ejes: Int, val rejilla: Int, val texto: In
     }
 }
 
-/** La letra de las gráficas: la sans-serif del sistema (la misma para medir y para dibujar). */
-internal object LetraGrafica {
+/**
+ * La letra de las gráficas: Inter, la de la app (va en los recursos), igual en todos los sistemas y con los signos de las etiquetas (el menos
+ * «−», los subíndices). Si no se pudiera leer, la sans-serif del sistema.
+ */
+object LetraGrafica {
     val tipo: Typeface by lazy {
-        FontMgr.default.matchFamilyStyle("sans-serif", FontStyle.NORMAL) ?: FontMgr.default.legacyMakeTypeface("", FontStyle.NORMAL)!!
+        runCatching {
+            val bytes = LetraGrafica::class.java.getResourceAsStream("/recursos/font/inter_regular.otf")!!.use { it.readBytes() }
+            FontMgr.default.makeFromData(org.jetbrains.skia.Data.makeFromBytes(bytes))
+        }.getOrNull() ?: FontMgr.default.matchFamilyStyle("sans-serif", FontStyle.NORMAL) ?: FontMgr.default.legacyMakeTypeface("", FontStyle.NORMAL)!!
     }
 
     fun de(tamano: Float) = Font(tipo, tamano)

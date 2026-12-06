@@ -17,8 +17,6 @@ import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.ClipMode
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Font
-import org.jetbrains.skia.FontMgr
-import org.jetbrains.skia.FontStyle
 import org.jetbrains.skia.Paint
 import org.jetbrains.skia.PaintMode
 import org.jetbrains.skia.PaintStrokeCap
@@ -34,7 +32,7 @@ import kotlin.math.min
 object RenderizadorTresD {
     private const val SEMIANCHO = 1.95f
 
-    private val letra by lazy { FontMgr.default.matchFamilyStyle("sans-serif", FontStyle.NORMAL) ?: FontMgr.default.legacyMakeTypeface("", FontStyle.NORMAL)!! }
+    private val letra get() = es.rafael.calcnumerica.nativa.ui.graficos.LetraGrafica.tipo
 
     fun dibujar(
         canvas: Canvas, superficie: Fotograma3D?, curva: FotogramaCurva3D?, ancho: Float, alto: Float, densidad: Float, tema: TemaGrafico,
