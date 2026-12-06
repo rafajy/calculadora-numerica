@@ -30,9 +30,14 @@ class VectorialUiTest {
 
     private fun existe(etiqueta: String) = regla.onAllNodesWithTag(etiqueta, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
+    /**
+     * Gauss en la bola (integral triple) tarda en el emulador entre 15 y más de 30 s: con el límite de siempre (30 s) a veces se cortaba
+     * y la prueba fallaba sin que nada estuviera mal. La prueba comprueba la interfaz y el valor, no la rapidez: se le dan 120 s.
+     */
     @Test
     fun elTrabajoEnLaCircunferenciaYGaussEnLaBola() {
         runBlocking { sesion.cambiarNivel(Nivel.INTERMEDIO) }
+        runBlocking { sesion.cambiarAjustes { it.copy(tiempoMaximoS = 120) } }
         regla.onNodeWithTag("boton_modulos").performClick()
         regla.onNodeWithTag("modulo_vectorial").performScrollTo().performClick()
         regla.onNodeWithTag("pantalla_vectorial").assertIsDisplayed()
@@ -51,7 +56,7 @@ class VectorialUiTest {
         regla.enFormulario("cv_ej_gauss").performScrollTo().performClick()
         regla.enFormulario("cv_lim3_b").performScrollTo().assertIsDisplayed()
         regla.enFormulario("cv_calcular").performScrollTo().performClick()
-        regla.waitUntil(60_000) { regla.onAllNodesWithText("Gauss: frontera = 12,5663706", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        regla.waitUntil(150_000) { regla.onAllNodesWithText("Gauss: frontera = 12,5663706", substring = true).fetchSemanticsNodes().isNotEmpty() }
         regla.enFormulario("cv_teorema").performScrollTo().assertIsDisplayed()
         assertTrue(regla.onAllNodesWithText("Gauss: frontera = 12,5663706", substring = true).fetchSemanticsNodes().isNotEmpty())
     }
