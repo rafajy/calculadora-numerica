@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runDesktopComposeUiTest
+import kotlin.time.Duration.Companion.minutes
 import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.nativa.CalculadoraApp
 import es.rafael.calcnumerica.nativa.dominio.Modulo
@@ -86,8 +87,9 @@ class TodosLosModulosTest {
         return if (ok) null else "$m · $e: no llegó el resultado"
     }
 
+    // sola tarda ≈ 40 s; con el resto de la compilación a la vez puede pasar del minuto que da la prueba por omisión
     @Test
-    fun cadaModuloCalculaSuPrimerEjemplo() = runDesktopComposeUiTest(width = 480, height = 900) {
+    fun cadaModuloCalculaSuPrimerEjemplo() = runDesktopComposeUiTest(width = 480, height = 900, testTimeout = 5.minutes) {
         val datos = File("build/datos-todos").apply { deleteRecursively(); mkdirs() }
         System.setProperty("calculadora.datos", datos.absolutePath)
         val app = CalculadoraApp()

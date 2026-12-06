@@ -112,6 +112,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.sqlite.bundled)
+    implementation(libs.apache.pdfbox)
     implementation(libs.androidx.annotation)
     implementation(libs.kotlinx.serialization.json)
     ksp(libs.androidx.room.compiler)
@@ -126,16 +127,67 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "es.rafael.calcnumerica.nativa.escritorio.MainKt"
+        // para dar a la ventana su «clase» de X11 (WM_CLASS = calculadora-numerica, ver Main.kt): así el escritorio de Linux la empareja con
+        // su lanzador del menú (StartupWMClass) y el dock la muestra con su icono, agrupada
+        jvmArgs += listOf("--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED")
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Dmg)
-            packageName = "calculadora-numerica"
+            // el nombre que se ve (menú, carpeta en Windows y macOS), el mismo que en el móvil (app_nombre); en Linux el paquete y la carpeta van sin
+            // tilde ni espacio
+            packageName = "Calculadora Numérica"
             packageVersion = "1.0.0"
-            description = "Calculadora numérica"
-            vendor = "Calculadora numérica"
+            description = "Métodos numéricos, gráficas e informes, sin conexión"
+            vendor = "Calculadora Numérica"
+            linux {
+                packageName = "calculadora-numerica"
+                iconFile.set(project.file("iconos/calculadora-numerica.png"))
+                menuGroup = "Science;Math;"
+                appCategory = "science"
+                shortcut = true
+            }
+            windows {
+                iconFile.set(project.file("iconos/calculadora-numerica.ico"))
+                menuGroup = "Calculadora Numérica"
+                shortcut = true
+                menu = true
+            }
         }
     }
 }
 
 tasks.test {
     useJUnit()
+}
+
+/*
+ * El lanzador del menú de Linux que genera jpackage no trae `StartupWMClass` (con la que el escritorio empareja la ventana con su lanzador y
+ * el dock la agrupa bajo su icono) ni palabras clave para buscarla, y el complemento de Compose no deja cambiar su plantilla. Así que, una
+ * vez hecho el .deb, se le añaden esas líneas con `dpkg-deb` (la misma herramienta con la que jpackage lo construye).
+ */
+val lineasLanzador = listOf(
+    "StartupWMClass=calculadora-numerica",
+    "GenericName=Calculadora científica",
+    "Keywords=calculadora;matemáticas;métodos numéricos;integrales;derivadas;matrices;ecuaciones;gráficas;",
+)
+tasks.matching { it.name == "packageDeb" || it.name == "packageReleaseDeb" }.configureEach {
+    doLast {
+        val carpeta = outputs.files.files.first { it.isDirectory }
+        fun ejecutar(vararg orden: String) {
+            val p = ProcessBuilder(*orden).redirectErrorStream(true).start()
+            val salida = p.inputStream.bufferedReader().readText()
+            check(p.waitFor() == 0) { "${orden.joinToString(" ")}: $salida" }
+        }
+        for (deb in carpeta.walkTopDown().filter { it.extension == "deb" }.toList()) {
+            val tmp = temporaryDir.resolve("deb").apply { deleteRecursively() }
+            ejecutar("dpkg-deb", "-R", deb.path, tmp.path)
+            val lanzadores = tmp.walkTopDown().filter { it.isFile && it.extension == "desktop" }.toList()
+            check(lanzadores.isNotEmpty()) { "el .deb no trae lanzador" }
+            for (l in lanzadores) {
+                val previas = l.readLines().filter { r -> lineasLanzador.none { r.startsWith(it.substringBefore('=') + "=") } }
+                l.writeText((previas.filter { it.isNotBlank() } + lineasLanzador).joinToString("\n") + "\n")
+            }
+            ejecutar("dpkg-deb", "--root-owner-group", "--build", tmp.path, deb.path)
+            tmp.deleteRecursively()
+        }
+    }
 }

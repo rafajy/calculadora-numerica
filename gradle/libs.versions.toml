@@ -24,6 +24,7 @@ jbLifecycle = "2.11.0"
 jbNavigation = "2.10.0"
 jbIcons = "1.7.3"
 sqliteBundled = "2.6.2"
+pdfbox = "3.0.8"
 annotation = "1.11.0"
 
 [libraries]
@@ -61,6 +62,7 @@ jb-lifecycle-runtime-compose = { group = "org.jetbrains.androidx.lifecycle", nam
 jb-navigation-compose = { group = "org.jetbrains.androidx.navigation", name = "navigation-compose", version.ref = "jbNavigation" }
 kotlinx-coroutines-swing = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-swing", version.ref = "coroutines" }
 androidx-sqlite-bundled = { group = "androidx.sqlite", name = "sqlite-bundled", version.ref = "sqliteBundled" }
+apache-pdfbox = { group = "org.apache.pdfbox", name = "pdfbox", version.ref = "pdfbox" }
 androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "annotation" }
 
 [plugins]

@@ -11,6 +11,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.activity.compose.ManejadoresAtras
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -37,16 +39,45 @@ import kotlinx.coroutines.launch
 
 /** La versión de ordenador: una ventana con la misma app que en el móvil. */
 fun main() {
+    claseDeVentanaLinux()
     val app = CalculadoraApp()
+    val icono = iconoVentana()
     application {
         val estado = rememberWindowState(size = DpSize(480.dp, 900.dp))
         // «Atrás» (lo que en Android es el botón o el gesto) es la tecla Escape
         val atras = { e: KeyEvent -> e.type == KeyEventType.KeyDown && e.key == Key.Escape && ManejadoresAtras.atras() }
-        Window(onCloseRequest = ::exitApplication, state = estado, title = Textos.cadena(R.string.app_nombre), onPreviewKeyEvent = atras) {
+        Window(
+            onCloseRequest = ::exitApplication,
+            state = estado,
+            title = Textos.cadena(R.string.app_nombre),
+            icon = icono,
+            onPreviewKeyEvent = atras,
+        ) {
             CompositionLocalProvider(LocalContext provides app) {
                 Contenido(app)
             }
         }
+    }
+}
+
+/** El icono de la ventana (el mismo dibujo que el de la app de Android; lo genera `escritorio/iconos/generar.sh`), o ninguno si falta. */
+private fun iconoVentana(): BitmapPainter? = runCatching {
+    val bytes = CalculadoraApp::class.java.getResourceAsStream("/icono/calculadora-numerica.png")!!.use { it.readBytes() }
+    BitmapPainter(org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap())
+}.getOrNull()
+
+/**
+ * En Linux (X11 o XWayland), la «clase» de las ventanas (WM_CLASS) es por omisión el nombre de la clase principal de Java; el escritorio
+ * empareja una ventana con su lanzador del menú comparándola con `StartupWMClass`, así que se le da el mismo nombre que pone el lanzador
+ * (`calculadora-numerica`, ver `escritorio/build.gradle.kts`). Así el dock agrupa la ventana con su icono. Hay que hacerlo antes de abrir
+ * ninguna ventana; en Windows y macOS ese campo no existe y no se hace nada.
+ */
+private fun claseDeVentanaLinux() {
+    runCatching {
+        val toolkit = java.awt.Toolkit.getDefaultToolkit()
+        val campo = toolkit.javaClass.getDeclaredField("awtAppClassName")
+        campo.isAccessible = true
+        campo.set(null, "calculadora-numerica")
     }
 }
 

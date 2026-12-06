@@ -5829,7 +5829,9 @@ Pedida por el usuario («empieza por ordenador»), con permiso para Compose Mult
   - Lo poco de Android que usan las pantallas lo da una capa de compatibilidad pequeña: `R` se genera de `res/` (mismos `strings.xml`, `raw` y fuentes, procesados como `aapt`), `stringResource`, `Resources`, `Context`, `Uri`, el portapapeles, `BackHandler` (tecla Escape) y los argumentos de navegación.
   - Datos en `~/.calculadora-numerica`.
 - **Hecho (paso 1)**: compila; `CapturasTest` recorre bienvenida, calculadora, Matrices → Determinante (comprueba «det(A)» y «Qué significa») y Raíces con su gráfica; `createDistributable` empaqueta el programa con su propio Java.
-- **Pendiente**: el PDF (Skia de escritorio no trae escritor de PDF), recorrer todos los módulos en ordenador, icono y atajos de teclado, reducir el tamaño del paquete e instaladores (.deb/.rpm aquí; .msi/.exe y .dmg necesitan Windows y macOS, o una integración continua).
+- **Hecho (paso 2)**: `TodosLosModulosTest` calcula el primer ejemplo de los 71 módulos; las gráficas usan Inter.
+- **Hecho (paso 3, 2026-12-07)**: el informe PDF con **Apache PDFBox** (permiso del usuario): el mismo `MaquetadorPdf` que Android, letras DejaVu incrustadas (cubren λ, ∫, √, ≈…; un carácter sin letra sale «?»), gráficas como imagen a 288 ppp (Skia de escritorio no escribe PDF); 7 pruebas. Nombre «Calculadora Numérica» e icono (el dibujo del lanzador de Android, `escritorio/iconos/generar.sh`) en la ventana, el menú de Linux, el `.deb` y el `.ico` de Windows; la ventana se llama `calculadora-numerica` (WM_CLASS) y el lanzador lleva `StartupWMClass`, que se añade al `.deb` tras construirlo. `./gradlew :escritorio:packageDeb` → `escritorio/build/compose/binaries/main/deb/`.
+- **Pendiente**: atajos de teclado (Intro = Calcular) y recordar el tamaño de la ventana, reducir el tamaño del paquete (jlink), icono de macOS (.icns) e instaladores de Windows y macOS (necesitan esos sistemas o una integración continua).
 
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
