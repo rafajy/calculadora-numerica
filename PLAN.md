@@ -5801,7 +5801,18 @@ Fichas en `respuestas/A/entrega/`; estado de cada una en `paquete_agente_interfa
   - JVM: `:core:test` 2768/0, `:app` 871/0; lint limpio (lanzado aparte de la APK).
   - Tanda completa instrumentada (`auditoria/evidencias/propuestas_20261205/lotes5_6/`), 653 pruebas en cada emulador: 2 fallos en API 24 (`cineticaQuimica`, `CalorFisicoUiTest`) y 2 en API 37 (`cineticaQuimica`, `FichasEnDispositivoTest`). Son tiempos agotados del motor ya vistos antes (`FichasEnDispositivoTest` falló igual en las tandas 30D y 30G); los lotes no tocan `:core` ni las fichas.
   - Una prueba de Proyectos fallaba a veces en API 24 porque comprobaba el error antes de que apareciera: ahora espera (3 de 3 en los dos emuladores).
-- Pendiente: lote 4 (A-020 a A-026, desaconsejado).
+- **Lote 4** (A-020 a A-026, Calculadora sin desplazamiento): descartado por el usuario el 2026-12-05.
+- **Tras probar los lotes 5 y 6** (2026-12-05 y 06, aceptado todo lo propuesto):
+  - Gráficos 2D y el Conversor, en el armazón común con su línea de ejemplos.
+  - El recorrido guarda el paso por identidad: «Siguiente» nunca repite.
+  - Prueba de uniformidad en `ArmazonTodosTest`: todo módulo de cálculo comprobado, con ≥3 ejemplos.
+  - Pruebas lentas con su propio límite de tiempo.
+  - Ejemplos en los módulos que no tenían: Coma flotante (6), Matrices (7), Sistemas (10), Álgebra + (7) y Álgebra dispersa (7), con valores de referencia en `EjemplosMatricesTest` y `EjemplosDispersosTest`.
+  - Un ejemplo tocado tras calcular sube arriba, al resumen con «Cambiar los datos» (y, si solo rellena, con Calcular debajo).
+  - Nada del resultado suelto: todo en una caja con título. `ResultadoEnCajasTest` calcula cada ejemplo de cada módulo y halló 309 textos sueltos en 11 módulos, ahora en recuadros (`SeccionResultado`).
+- **Validación** (2026-12-06):
+  - JVM: `:core:test` 2768/0, `:app` 890/0; lint limpio.
+  - Las 108 pruebas de interfaz de los módulos tocados pasan en los dos emuladores.
 
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
