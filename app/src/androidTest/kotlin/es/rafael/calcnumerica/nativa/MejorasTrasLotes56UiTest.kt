@@ -164,6 +164,30 @@ class MejorasTrasLotes56UiTest {
         regla.onNodeWithTag("cv_resultado").assertTextContains("1,609344 km", substring = true)
     }
 
+    /** Contorno con el ejemplo Robin calculado (formulario plegado) y, después, el ejemplo «Neumann incompatible» tocado en la línea de abajo. */
+    private fun robinYLuegoIncompatible() {
+        regla.onNodeWithTag("boton_modulos").performClick()
+        regla.onNodeWithTag("modulo_contorno").performScrollTo().performClick()
+        regla.tocarEjemplo("ct_ej_robin")
+        regla.enFormulario("ct_calcular").performScrollTo().performClick()
+        regla.waitUntil(60_000) { existe("formulario_resumen") && existe("texto_valor_ct") }
+        regla.tocarEjemplo("ct_ej_incompatible")
+        regla.waitForIdle()
+    }
+
+    /**
+     * Hallado en la batería completa (2026-12-06): con un resultado a la vista, un ejemplo tocado abajo cuyo cálculo FALLA no enseñaba nunca el
+     * error. Un fallo no cambia la clave del resultado (solo los éxitos pliegan), así que el «ejemplo aún sin calcular» seguía puesto y la zona del
+     * resultado, oculta. Al calcular, el error se ve.
+     */
+    @Test
+    fun unEjemploTocadoTrasCalcularQueFallaEnsenaSuError() {
+        robinYLuegoIncompatible()
+        regla.enFormulario("ct_calcular").performScrollTo().performClick()
+        regla.waitUntil(60_000) { existe("texto_error_ct") }
+        regla.onNodeWithTag("texto_error_ct", useUnmergedTree = true).performScrollTo().assertIsDisplayed().assertTextContains("incompatible", substring = true)
+    }
+
     /** El Conversor con el armazón común: sus ejemplos en la línea de ejemplos, «Convertir» grande y el formulario plegado con el resultado. */
     @Test
     fun elConversorTieneElEstiloComunYSusEjemplos() {
