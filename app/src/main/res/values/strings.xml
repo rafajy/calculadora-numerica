@@ -4763,7 +4763,7 @@
     <string name="ep_ecuaciones">Ecuaciones del modelo</string>
     <string name="ep_extinguidas">Realizaciones con I = 0 al final: %1$s %%</string>
     <string name="ep_sin_brote">Sin brote grande: %1$s %%; en los brotes, tamaño final medio %2$s %%</string>
-    <string name="ep_bandas">La línea gruesa es la media; la banda, del 5 %% al 95 %% de las realizaciones; las finas, las cinco primeras.</string>
+    <string name="ep_bandas" formatted="false">La línea gruesa es la media; la banda, del 5 % al 95 % de las realizaciones; las finas, las cinco primeras.</string>
     <string name="ep_grafica_principal">Compartimentos</string>
     <string name="ep_grafica_incidencia">Incidencia (nuevas infecciones por unidad de tiempo)</string>
     <string name="ep_grafica_rt">Número reproductivo efectivo Rₜ</string>

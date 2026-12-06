@@ -8,6 +8,7 @@ import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -204,7 +205,51 @@ private fun Resultados(s: SalidaCirc.Terminada, guardar: AccionGuardar?) {
             else -> Unit
         }
     }
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ci", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
+    // las cifras de resumen (frecuencia, impedancia, potencias, pico, cortes, Q, balance de energía), dentro de la tarjeta del resultado; las
+    // tablas de nodos y elementos, en los detalles
+    val frase: (@Composable ColumnScope.() -> Unit)? = when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+        is SolucionAlterna -> {
+            {
+                    Text(stringResource(R.string.ci_frecuencia_usada, fmt(v.frecuencia)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ci_frecuencia_usada"))
+                    v.impedanciaEntrada?.let { z ->
+                        Text(
+                            stringResource(R.string.ci_impedancia, v.fuenteEntrada.orEmpty(), fmt(z.re), fmt(z.im), fmt(hypot(z.re, z.im)), fmt(grados(z.re, z.im), 5)),
+                            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ci_impedancia"),
+                        )
+                    }
+                    Text(
+                        stringResource(R.string.ci_potencias, fmt(v.potenciaActiva), fmt(v.potenciaReactiva), v.factorPotencia?.let { fmt(it, 5) } ?: "—"),
+                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ci_potencias"),
+                    )
+            }
+        }
+        is DiagramaBode -> {
+            {
+                    Text(stringResource(R.string.ci_bode_de, v.salida, v.entrada), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        v.pico?.let { stringResource(R.string.ci_pico, fmt(it.frecuencia, 7), fmt(it.db, 4)) } ?: stringResource(R.string.ci_sin_pico),
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ci_pico"),
+                    )
+                    Text(
+                        if (v.cortes.isEmpty()) stringResource(R.string.ci_sin_cortes) else stringResource(R.string.ci_cortes, v.cortes.joinToString("; ") { fmt(it, 6) }),
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ci_cortes"),
+                    )
+                    v.q?.let { Text(stringResource(R.string.ci_q, fmt(it, 5)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ci_q")) }
+            }
+        }
+        is SolucionTransitoria -> {
+            {
+                    val k = v.t.size - 1
+                    Text(
+                        stringResource(R.string.ci_energia_texto, fmt(v.energiaFuentes[k]), fmt(v.energiaDisipada[k]), fmt(v.energiaAlmacenada[k]), fmt(v.residuoBalance, 2)),
+                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ci_energia_texto"),
+                    )
+                    Text(stringResource(R.string.ci_resumen_transitorio, v.pasos, fmt(v.paso, 4)), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        else -> null
+    }
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ci", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true, explicacion = frase) {
         when (val v = (s.resultado as? Resultado.Exito)?.valor) {
             is SolucionContinua -> {
                 SeccionResultado(stringResource(R.string.ci_nodos)) {
@@ -222,17 +267,6 @@ private fun Resultados(s: SalidaCirc.Terminada, guardar: AccionGuardar?) {
                 }
             }
             is SolucionAlterna -> {
-                Text(stringResource(R.string.ci_frecuencia_usada, fmt(v.frecuencia)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ci_frecuencia_usada"))
-                v.impedanciaEntrada?.let { z ->
-                    Text(
-                        stringResource(R.string.ci_impedancia, v.fuenteEntrada.orEmpty(), fmt(z.re), fmt(z.im), fmt(hypot(z.re, z.im)), fmt(grados(z.re, z.im), 5)),
-                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ci_impedancia"),
-                    )
-                }
-                Text(
-                    stringResource(R.string.ci_potencias, fmt(v.potenciaActiva), fmt(v.potenciaReactiva), v.factorPotencia?.let { fmt(it, 5) } ?: "—"),
-                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ci_potencias"),
-                )
                 SeccionResultado(stringResource(R.string.ci_nodos)) {
                     TablaNombres(
                         listOf(stringResource(R.string.ci_col_nodo), stringResource(R.string.ci_col_modulo), stringResource(R.string.ci_col_fase)),
@@ -253,27 +287,11 @@ private fun Resultados(s: SalidaCirc.Terminada, guardar: AccionGuardar?) {
                 }
             }
             is DiagramaBode -> {
-                Text(stringResource(R.string.ci_bode_de, v.salida, v.entrada), style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    v.pico?.let { stringResource(R.string.ci_pico, fmt(it.frecuencia, 7), fmt(it.db, 4)) } ?: stringResource(R.string.ci_sin_pico),
-                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ci_pico"),
-                )
-                Text(
-                    if (v.cortes.isEmpty()) stringResource(R.string.ci_sin_cortes) else stringResource(R.string.ci_cortes, v.cortes.joinToString("; ") { fmt(it, 6) }),
-                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ci_cortes"),
-                )
-                v.q?.let { Text(stringResource(R.string.ci_q, fmt(it, 5)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ci_q")) }
                 p?.escenas?.forEach { (titulo, esc) ->
 
                 }
             }
             is SolucionTransitoria -> {
-                val k = v.t.size - 1
-                Text(
-                    stringResource(R.string.ci_energia_texto, fmt(v.energiaFuentes[k]), fmt(v.energiaDisipada[k]), fmt(v.energiaAlmacenada[k]), fmt(v.residuoBalance, 2)),
-                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ci_energia_texto"),
-                )
-                Text(stringResource(R.string.ci_resumen_transitorio, v.pasos, fmt(v.paso, 4)), style = MaterialTheme.typography.bodySmall)
                 p?.escenas?.forEach { (titulo, esc) ->
 
                 }

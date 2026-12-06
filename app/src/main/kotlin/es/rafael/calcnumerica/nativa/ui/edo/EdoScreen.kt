@@ -43,6 +43,7 @@ import kotlin.math.abs
 import es.rafael.calcnumerica.nativa.ui.componentes.TablaComparacion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -298,7 +299,14 @@ private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?, estado: 
             GraficaResultado(stringResource(R.string.ed_deriva), "ed_grafica_deriva") { alto -> LinePlot(esc, stringResource(R.string.rz_grafica_descripcion, stringResource(R.string.ed_deriva)), Modifier.testTag("ed_grafica_deriva"), alto = alto) }
         },
     )
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ed", guardar = guardar, resumirVectores = true, informe = informe, graficas = graficas, hayDetalles = true, acciones = {
+    // los pasos dados (aceptados y rechazados), dentro de la tarjeta del resultado (no sueltos sobre las tablas)
+    val pasos: (@Composable ColumnScope.() -> Unit)? = if (escenaCampo == null && p.comparativa == null && s.metodo != MetodoId.EDO_REFINAMIENTO) ({
+        Text(
+            if (Integrador.esAdaptativo(s.metodo)) stringResource(R.string.ed_pasos_adaptativo, p.pasos, p.rechazados) else pluralStringResource(R.plurals.ed_pasos_fijo, p.pasos.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), p.pasos),
+            style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ed_pasos"),
+        )
+    }) else null
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ed", guardar = guardar, resumirVectores = true, informe = informe, graficas = graficas, hayDetalles = true, explicacion = pasos, acciones = {
             // fase 28G: la primera componente de la solución a Fourier, como señal uniforme
             p.solucion?.let { sol ->
                 val senal = remember(sol) { senalDeSolucion(sol) }
@@ -321,10 +329,6 @@ private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?, estado: 
             }
             return@ResultadoModulo
         }
-        Text(
-            if (Integrador.esAdaptativo(s.metodo)) stringResource(R.string.ed_pasos_adaptativo, p.pasos, p.rechazados) else pluralStringResource(R.plurals.ed_pasos_fijo, p.pasos.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), p.pasos),
-            style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ed_pasos"),
-        )
         p.deriva?.let { d ->
             SeccionResultado(stringResource(R.string.ed_deriva)) {
                 Text(

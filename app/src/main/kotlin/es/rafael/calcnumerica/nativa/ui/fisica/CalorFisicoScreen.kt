@@ -7,6 +7,7 @@ import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
 import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -251,8 +252,10 @@ private fun Resultados(s: SalidaCalor.Terminada, guardar: AccionGuardar?) {
                 })
         }
     }
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_ca", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
-        if (v != null && p != null) {
+    // α y r, el balance de energía y la temperatura media final, dentro de la tarjeta del resultado (no sueltos bajo las gráficas)
+    ResultadoModulo(
+        s.resultado, s.duracionMs, sufijo = "_ca", guardar = guardar, informe = informe, graficas = graficasAntes,
+        explicacion = if (v != null && p != null) ({
             val u = stringResource(if (v.kelvin) R.string.ca_unidad_k else R.string.ca_unidad_c)
             Text(stringResource(R.string.ca_resumen, fmt(v.alfa, 4), fmt(v.numeroR, 4), v.pasos), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ca_resumen"))
             val k = v.tiempos.size - 1
@@ -261,7 +264,6 @@ private fun Resultados(s: SalidaCalor.Terminada, guardar: AccionGuardar?) {
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ca_balance"),
             )
             Text(stringResource(R.string.ca_media_final, fmt(v.medias[k]), u), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ca_media_final"))
-
-        }
-    }
+        }) else null,
+    )
 }

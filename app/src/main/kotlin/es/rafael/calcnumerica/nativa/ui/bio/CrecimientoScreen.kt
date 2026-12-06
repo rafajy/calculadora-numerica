@@ -10,6 +10,7 @@ import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -274,7 +275,17 @@ private fun Resultados(s: SalidaCrec.Terminada, guardar: AccionGuardar?) {
         }
         }
     }
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_cr", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true) {
+    // el modelo que mejor explica los datos y λ₁ de Leslie, dentro de la tarjeta del resultado (no sueltos sobre las tablas)
+    val frase: (@Composable ColumnScope.() -> Unit)? = when (val v = (s.resultado as? Resultado.Exito)?.valor) {
+        is ComparacionCrecimiento -> {
+            { Text(stringResource(R.string.cr_mejor, stringResource(nombreModelo(v.mejor))), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("cr_mejor")) }
+        }
+        is ModeloLeslie -> {
+            { FraseLeslie(v) }
+        }
+        else -> null
+    }
+    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_cr", guardar = guardar, informe = informe, graficas = graficasAntes, hayDetalles = true, explicacion = frase) {
         when (val v = (s.resultado as? Resultado.Exito)?.valor) {
             is SimulacionCrecimiento -> {
                 SeccionResultado(stringResource(R.string.cr_derivados)) {
@@ -288,7 +299,6 @@ private fun Resultados(s: SalidaCrec.Terminada, guardar: AccionGuardar?) {
                 }
             }
             is ComparacionCrecimiento -> {
-                Text(stringResource(R.string.cr_mejor, stringResource(nombreModelo(v.mejor))), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("cr_mejor"))
                 SeccionResultado(stringResource(R.string.cr_parametros, fmt(v.nivel * 100, 3))) {
                     val validos = v.ajustes
                     TablaTexto(
@@ -320,9 +330,9 @@ private fun Resultados(s: SalidaCrec.Terminada, guardar: AccionGuardar?) {
     }
 }
 
-/** Los resultados de Leslie (26B): λ₁ con su lectura, la tabla por clases (w, v), las elasticidades y las dos gráficas. */
+/** Leslie (26B): λ₁ con su lectura (crece, decrece o estable) y el ritmo r = ln λ₁, que van dentro de la tarjeta del resultado. */
 @Composable
-private fun ResultadosLeslie(m: ModeloLeslie, p: PresentacionCrec?) {
+private fun FraseLeslie(m: ModeloLeslie) {
     val lectura = when {
         abs(m.lambda - 1) <= 1e-9 -> stringResource(R.string.cr_leslie_estable)
         m.lambda > 1 -> stringResource(R.string.cr_leslie_crece, fmt((m.lambda - 1) * 100, 4))
@@ -333,6 +343,11 @@ private fun ResultadosLeslie(m: ModeloLeslie, p: PresentacionCrec?) {
         stringResource(R.string.cr_leslie_ritmo, fmt(m.tasaIntrinseca, 6), if (m.amortiguamiento.isInfinite()) "∞" else fmt(m.amortiguamiento, 5)),
         style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("cr_leslie_ritmo"),
     )
+}
+
+/** Las tablas de Leslie (distribución estable, valor reproductivo, elasticidades) y sus gráficas, en los detalles del resultado. */
+@Composable
+private fun ResultadosLeslie(m: ModeloLeslie, p: PresentacionCrec?) {
     val n = m.estable.size
     SeccionResultado(stringResource(R.string.cr_leslie_clases)) {
         TablaTexto(
