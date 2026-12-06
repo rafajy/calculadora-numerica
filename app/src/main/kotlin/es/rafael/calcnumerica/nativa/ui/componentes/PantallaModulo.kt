@@ -267,13 +267,16 @@ fun PantallaModulo(
                     // editar un campo abre el formulario para siempre (hasta el próximo resultado): así, tras girar, no se pliega lo que se está cambiando
                     // fase 30E: al plegarse o abrirse el formulario, o al entrar los campos de otro método, el cambio de tamaño se anima (breve)
                     Column(Modifier.fillMaxWidth().animateContentSize(tween(220)).onFocusChanged { if (it.hasFocus) abrir() }, verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) { datos() }
-                    if (!dosPaneles && !sinCalcular) resultado()
+                    // la zona del resultado, con su etiqueta (`ResultadoEnCajasTest` exige que todo su texto vaya en una caja)
+                    if (!dosPaneles && !sinCalcular) Column(Modifier.fillMaxWidth().testTag("zona_resultado"), verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) { resultado() }
                     // con el formulario plegado, los ejemplos van al final: para probar otro después de leer el resultado
                     if (cerrado && ejemplos.isNotEmpty()) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo, ejemplos.firstOrNull { it.etiqueta == ultimoEjemplo })
                     if (cerrado && anteriores.isNotEmpty()) FilaHistorial(anteriores) { c -> abrir(); activo?.volverA(c.datos) }
                 }
                 if (dosPaneles) {
-                    Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(desplazamientoResultado).padding(margenContenido(12.dp)).testTag("panel_resultado"), verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) { resultado() }
+                    Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(desplazamientoResultado).padding(margenContenido(12.dp)).testTag("panel_resultado"), verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) {
+                        Column(Modifier.fillMaxWidth().testTag("zona_resultado"), verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) { resultado() }
+                    }
                 }
             }
         }
