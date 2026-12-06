@@ -1560,6 +1560,9 @@
     <string name="mt_seccion_comparacion">Comparación de métodos</string>
     <string name="mt_seccion_recomendacion">Recomendación del método</string>
     <string name="mt_resultado_matriz">%1$s (%2$d×%3$d)</string>
+    <string name="mt_det_invertible">det(A) ≠ 0: A es invertible (tiene inversa) y el sistema A·x = b tiene una única solución para cada b.</string>
+    <string name="mt_det_casi_singular">det(A) es diminuto frente al tamaño de las filas de A (menos de 10⁻¹⁰ de la cota de Hadamard): A es casi singular; resolver sistemas con ella amplifica mucho los errores de redondeo.</string>
+    <string name="mt_det_singular">det(A) = 0: A es singular (sus filas son dependientes); no tiene inversa y A·x = b no tiene una solución única.</string>
     <string name="mt_usar_como_a">Usar como A</string>
     <string name="mt_error_celda">Celda (%1$d, %2$d) de %3$s: %4$s</string>
     <string name="mt_gen_titulo">Generar una matriz</string>

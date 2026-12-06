@@ -62,6 +62,7 @@ import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.linalg.ComparacionDescomposiciones
 import es.rafael.calcnumerica.core.linalg.ComparacionSistemas
+import es.rafael.calcnumerica.core.linalg.Determinante
 import es.rafael.calcnumerica.core.linalg.EstadisticasMatriz
 import es.rafael.calcnumerica.core.linalg.Recomendacion
 import es.rafael.calcnumerica.core.linalg.TipoNorma
@@ -409,7 +410,13 @@ private fun Resultados(s: SalidaMatrices.Terminada, guardar: AccionGuardar?, onU
             if (s.metodo == MetodoId.MATRICES_MAPA_CALOR) MapaCalor(s.matriz, stats) else PatronDispersion(s.matriz, stats)
         },
     ) else emptyList()
-    ResultadoModulo(s.resultado, s.duracionMs, sufijo = "_mt", guardar = guardar, resumirMatrices = true, informe = DatosInforme(modulo, s.entrada?.paraInforme(textosRecursos()).orEmpty()), graficas = graficas, hayDetalles = true) {
+    // «Qué significa» el determinante (invertible, casi singular o singular): los métodos directos no tienen frase de precisión
+    val det = (s.resultado as? Resultado.Exito<ConSalidas>)?.valor as? Determinante
+    val sentido = if (det != null && s.matriz != null) stringResource(SentidoDeterminante.de(det.valor, s.matriz).frase) else null
+    ResultadoModulo(
+        s.resultado, s.duracionMs, sufijo = "_mt", guardar = guardar, resumirMatrices = true, informe = DatosInforme(modulo, s.entrada?.paraInforme(textosRecursos()).orEmpty()),
+        interpretacion = sentido, graficas = graficas, hayDetalles = true,
+    ) {
         val exito = s.resultado as? Resultado.Exito<ConSalidas> ?: return@ResultadoModulo
         val valor = exito.valor
         // tras probar los ejemplos: cada tabla, panel y matriz del resultado en su recuadro con título (antes, sueltos tras «Paso a paso»)
