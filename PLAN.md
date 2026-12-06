@@ -5810,9 +5810,13 @@ Fichas en `respuestas/A/entrega/`; estado de cada una en `paquete_agente_interfa
   - Ejemplos en los módulos que no tenían: Coma flotante (6), Matrices (7), Sistemas (10), Álgebra + (7) y Álgebra dispersa (7), con valores de referencia en `EjemplosMatricesTest` y `EjemplosDispersosTest`.
   - Un ejemplo tocado tras calcular sube arriba, al resumen con «Cambiar los datos» (y, si solo rellena, con Calcular debajo).
   - Nada del resultado suelto: todo en una caja con título. `ResultadoEnCajasTest` calcula cada ejemplo de cada módulo y halló 309 textos sueltos en 11 módulos, ahora en recuadros (`SeccionResultado`).
+  - Todo recuadro dice qué tiene dentro con un título (encabezado para TalkBack, `Modifier.tituloDeCaja()`): la tarjeta («Resultado» / «No se pudo calcular»), la cifra principal con su nombre, «Qué significa», «Fiabilidad», «Avisos» (todos en un recuadro) y «Guardar y exportar». Lo vigila `ResultadoEnCajasTest`.
+  - Los ejemplos y los últimos cálculos, siempre debajo del resultado, también tras «Cambiar los datos».
+  - Corregido: un ejemplo tocado tras calcular cuyo cálculo falla no enseñaba su error (la zona del resultado seguía oculta).
 - **Validación** (2026-12-06):
   - JVM: `:core:test` 2768/0, `:app` 890/0; lint limpio.
-  - Las 108 pruebas de interfaz de los módulos tocados pasan en los dos emuladores.
+  - Tanda instrumentada completa en los dos emuladores a la vez (`auditoria/evidencias/propuestas_20261205/completa_api*.txt`): 664 pruebas en cada uno, con los mismos 8 fallos en ambos. Cinco eran el error oculto tras un ejemplo (Contorno, No lineales, Optimización ×1, Primitivas), ya corregido. Tres pruebas de Optimización y una de Laplace esperaban el diseño anterior (campos sin abrir el formulario plegado; un recuadro por aviso) y se han adaptado. Repetidas esas seis clases con la prueba nueva: 26/0 en API 24 y en API 37.
+  - Pendiente, fuera de esta tanda: «Rellena y calcula» solo lo respetan 27 módulos; Contorno, No lineales, Optimización, Primitivas y otros solo rellenan.
 
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
