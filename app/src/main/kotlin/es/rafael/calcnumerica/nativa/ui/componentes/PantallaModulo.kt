@@ -159,12 +159,19 @@ fun PantallaModulo(
     val resumenAlAbrir = rememberSaveable { resumen }
     val calcular: () -> Unit = {
         pedido = true
+        // calculado: el ejemplo ya no está «sin calcular». Si el cálculo falla (un fallo no cambia la clave: solo los éxitos pliegan), su error
+        // tiene que verse; antes la zona del resultado seguía oculta y no se enseñaba nada
+        ejemploSinCalcular = false
         onCalcular()
     }
     val desplazamiento = rememberScrollState()
     val desplazamientoResultado = rememberScrollState()
     // fase 30D: los campos del formulario se anotan aquí (los que el método no usa, para plegarlos; el primero, para saber si está vacío)
     val registro = remember { RegistroFormulario() }
+    // lo mismo cuando calcula el propio ejemplo («Rellena y calcula»)
+    LaunchedEffect(calculando) {
+        if (calculando) ejemploSinCalcular = false
+    }
     LaunchedEffect(clave) {
         if (clave != ultimaClave) {
             ultimaClave = clave
