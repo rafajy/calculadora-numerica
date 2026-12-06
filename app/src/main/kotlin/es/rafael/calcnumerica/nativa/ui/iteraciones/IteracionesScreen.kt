@@ -60,7 +60,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 fun IteracionesScreen(onVolver: () -> Unit, viewModel: IteracionesViewModel = viewModelConSesion { IteracionesViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.ITERACIONES, viewModel, viewModel::cambiar) // vuelve tras un cierre de la app en segundo plano
-    IteracionesContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
+    IteracionesContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemploActual, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
 }
 
 internal fun OperacionIteracion.nombreRes(): Int = when (this) {

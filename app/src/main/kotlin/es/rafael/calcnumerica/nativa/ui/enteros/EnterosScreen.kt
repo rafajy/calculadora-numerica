@@ -58,7 +58,7 @@ import es.rafael.calcnumerica.nativa.ui.aTexto
 fun EnterosScreen(onVolver: () -> Unit, viewModel: EnterosViewModel = viewModelConSesion { EnterosViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.ENTEROS, viewModel, viewModel::cambiar)
-    EnterosContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
+    EnterosContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemploActual, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
 }
 
 internal fun OperacionEnteros.nombreRes(): Int = when (this) {

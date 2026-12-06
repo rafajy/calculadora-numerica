@@ -354,6 +354,7 @@ class EdoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewMo
         )
         e.ventana?.let { (a, b, c, d) -> nueva = nueva.copy(xDesde = a, xHasta = b, yDesde = c, yHasta = d) }
         cambiar(nueva)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
     }
 
     /** El problema del último campo de direcciones calculado (para trazar trayectorias sobre él). */

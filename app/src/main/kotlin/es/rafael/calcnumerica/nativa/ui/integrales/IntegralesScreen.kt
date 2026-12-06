@@ -109,7 +109,7 @@ fun IntegralesScreen(onVolver: () -> Unit, viewModel: IntegralesViewModel = view
         onEntrada = viewModel::cambiar,
         onCalcular = viewModel::calcular,
         onCancelar = viewModel::cancelar,
-        onEjemplo = viewModel::ejemplo,
+        onEjemplo = viewModel::ejemploActual,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
         onVolver = onVolver,
         onExportarCsv = { exportando = true },

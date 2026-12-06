@@ -203,7 +203,10 @@ class TejidoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vie
 
     fun cambiar(entrada: EntradaTejido) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploTej) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploTej) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("tejido")
 

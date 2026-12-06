@@ -132,7 +132,10 @@ class CombinatoriaViewModel(private val sesion: SesionCalculo = SesionCalculo())
 
     fun cambiar(entrada: EntradaCombinatoria) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploCombinatoria) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploCombinatoria) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("x")
 

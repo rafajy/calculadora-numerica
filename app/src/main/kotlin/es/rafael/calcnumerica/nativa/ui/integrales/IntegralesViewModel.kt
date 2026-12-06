@@ -377,6 +377,12 @@ class IntegralesViewModel(private val sesion: SesionCalculo = SesionCalculo()) :
         return true
     }
 
+    /** «Ejemplo del método actual» tocado en la tarjeta: lo rellena y, con Ajustes → «Rellena y calcula», calcula. */
+    fun ejemploActual() {
+        ejemplo()
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
+
     /** Un ejemplo del método elegido (con n adecuado a la regla): la gaussiana, una singularidad, la recta real, una oscilación, un valor principal o la acumulada de cos. */
     fun ejemplo() {
         val e = _estado.value.entrada

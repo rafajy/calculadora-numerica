@@ -181,6 +181,7 @@ class MultiplesViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
     fun ejemplo(ej: EjemploMultiple) {
         val limites = ej.limites + List(3 - ej.limites.size) { "" to "" }
         cambiar(_estado.value.entrada.copy(dimension = ej.dimension, coordenadas = ej.coordenadas, integrando = ej.integrando, limites = limites))
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
     }
 
     fun nombreSugerido(): String = sesion.nombreLibre("I")

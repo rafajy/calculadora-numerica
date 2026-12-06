@@ -213,7 +213,10 @@ class CineticaViewModel(private val sesion: SesionCalculo = SesionCalculo()) : V
 
     fun cambiar(entrada: EntradaCinetica) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploCin) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploCin) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(base: String = "cin"): String = sesion.nombreLibre(base)
 

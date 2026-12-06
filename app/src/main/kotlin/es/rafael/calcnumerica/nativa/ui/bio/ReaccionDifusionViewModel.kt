@@ -177,7 +177,10 @@ class ReaccionDifusionViewModel(private val sesion: SesionCalculo = SesionCalcul
 
     fun cambiar(entrada: EntradaRD) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploRD) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploRD) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(base: String = "rd"): String = sesion.nombreLibre(base)
 

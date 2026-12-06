@@ -315,7 +315,10 @@ class VectorialViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
         sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.VECTORIAL)?.let { m -> OperacionVectorial.entries.firstOrNull { it.metodo == m }?.let { op -> cambiar(_estado.value.entrada.copy(operacion = op)) } }
     }
 
-    fun ejemplo(ej: EjemploVectorial) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploVectorial) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     /** Cambia de operación; en Green y Gauss pone unas coordenadas que valgan para su dimensión. */
     fun operacion(op: OperacionVectorial) {

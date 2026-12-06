@@ -229,6 +229,12 @@ class LaboratorioViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
 
     fun cambiar(entrada: EntradaLab) = _estado.update { it.copy(entrada = entrada) }
 
+    /** «Ejemplo del método actual» tocado en la tarjeta: lo rellena y, con Ajustes → «Rellena y calcula», calcula. */
+    fun ejemploActual() {
+        ejemplo()
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
+
     /** Un ejemplo para el modo elegido: la cúbica de Burden y Faires, x³ − x con Newton (tres raíces) y x² − a (la raíz cuadrada). */
     fun ejemplo() {
         val e = _estado.value.entrada

@@ -309,7 +309,10 @@ class ElementosFinitosViewModel(private val sesion: SesionCalculo = SesionCalcul
 
     fun cambiar(entrada: EntradaEF) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploEF) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploEF) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("ef")
 

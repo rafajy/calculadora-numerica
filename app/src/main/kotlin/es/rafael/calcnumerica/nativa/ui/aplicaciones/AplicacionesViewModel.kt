@@ -342,6 +342,12 @@ class AplicacionesViewModel(private val sesion: SesionCalculo = SesionCalculo())
 
     fun cambiar(entrada: EntradaAplicacion) = _estado.update { it.copy(entrada = entrada) }
 
+    /** «Ejemplo del método actual» tocado en la tarjeta: lo rellena y, con Ajustes → «Rellena y calcula», calcula. */
+    fun ejemploActual() {
+        ejemplo()
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
+
     fun ejemplo() = cambiar(_estado.value.entrada.ejemplo())
 
     /** Fase 29D: un ejemplo con nombre: elige su operación, carga su ejemplo de siempre y lo ajusta; con «Rellena y calcula», calcula. */

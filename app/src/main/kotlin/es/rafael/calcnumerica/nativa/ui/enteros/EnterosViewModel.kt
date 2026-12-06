@@ -242,6 +242,12 @@ class EnterosViewModel(private val sesion: SesionCalculo = SesionCalculo()) : Vi
 
     fun cambiar(entrada: EntradaEnteros) = _estado.update { it.copy(entrada = entrada) }
 
+    /** «Ejemplo del método actual» tocado en la tarjeta: lo rellena y, con Ajustes → «Rellena y calcula», calcula. */
+    fun ejemploActual() {
+        ejemplo()
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
+
     /** Rellena la operación con su ejemplo del plan: 2⁶⁷ − 1 (Cole), Euclides de 240 y 46, π y 255 en binario. */
     fun ejemplo() {
         val e = _estado.value.entrada

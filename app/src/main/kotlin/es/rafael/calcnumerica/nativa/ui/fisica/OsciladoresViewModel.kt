@@ -226,7 +226,10 @@ class OsciladoresViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
 
     fun cambiar(entrada: EntradaOsciladores) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploOsc) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploOsc) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("osc")
 

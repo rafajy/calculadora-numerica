@@ -234,7 +234,10 @@ class CaosViewModel(private val sesion: SesionCalculo = SesionCalculo()) : ViewM
         sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.CAOS)?.let { m -> OperacionCaos.entries.firstOrNull { it.metodo == m }?.let { op -> cambiar(_estado.value.entrada.copy(operacion = op)) } }
     }
 
-    fun ejemplo(ej: EjemploCaos) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploCaos) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("caos")
 

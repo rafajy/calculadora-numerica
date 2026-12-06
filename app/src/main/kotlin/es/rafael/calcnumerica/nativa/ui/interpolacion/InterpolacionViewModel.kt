@@ -456,6 +456,12 @@ class InterpolacionViewModel(private val sesion: SesionCalculo = SesionCalculo()
         sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.INTERPOLACION)?.let { m -> cambiar(_estado.value.entrada.copy(metodo = m)) }
     }
 
+    /** «Ejemplo del método actual» tocado en la tarjeta: lo rellena y, con Ajustes → «Rellena y calcula», calcula. */
+    fun ejemploActual() {
+        ejemplo()
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
+
     /** Un ejemplo del método elegido (los datos escritos a mano). */
     fun ejemplo() {
         val e = _estado.value.entrada

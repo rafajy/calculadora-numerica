@@ -71,7 +71,7 @@ fun ExactaScreen(onVolver: () -> Unit, viewModel: ExactaViewModel = viewModelCon
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.ALGEBRA_EXACTA, viewModel, viewModel::cambiar)
     ExactaContenido(
-        estado, viewModel.matricesGuardadas, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, viewModel::irAPaso,
+        estado, viewModel.matricesGuardadas, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemploActual, viewModel::irAPaso,
         AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver,
         onEjemploDe = { viewModel.ejemplo(it) },
     )

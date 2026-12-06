@@ -93,7 +93,7 @@ fun FourierScreen(onVolver: () -> Unit, viewModel: FourierViewModel = viewModelC
         }
     }
     FourierContenido(
-        estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, onVolver,
+        estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemploActual, onVolver,
         guardar = AccionGuardar({ viewModel.nombreSugerido() }, viewModel::guardarComoVariable),
         onImportarCsv = abrirCsv, errorArchivo = errorArchivo,
         onEjemploDe = { viewModel.ejemplo(it) },

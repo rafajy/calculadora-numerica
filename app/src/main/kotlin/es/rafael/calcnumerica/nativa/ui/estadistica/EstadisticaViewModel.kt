@@ -391,6 +391,12 @@ class EstadisticaViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
         },
     )
 
+    /** «Ejemplo del método actual» tocado en la tarjeta: lo rellena y, con Ajustes → «Rellena y calcula», calcula. */
+    fun ejemploActual() {
+        ejemplo()
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
+
     fun ejemplo() {
         val e = _estado.value.entrada
         val muestra = "2.5, 3.1, 4.7, 1.8, 3.3, 5.2, 2.9, 4.1, 3.8, 6.0, 2.2, 3.6"

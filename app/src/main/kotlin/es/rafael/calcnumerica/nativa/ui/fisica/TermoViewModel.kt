@@ -185,7 +185,10 @@ class TermoViewModel(private val sesion: SesionCalculo = SesionCalculo()) : View
 
     fun cambiar(entrada: EntradaTermo) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploTm) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploTm) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(base: String = "termo"): String = sesion.nombreLibre(base)
 

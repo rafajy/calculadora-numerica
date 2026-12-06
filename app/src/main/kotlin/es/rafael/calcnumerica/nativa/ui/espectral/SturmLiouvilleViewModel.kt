@@ -156,7 +156,10 @@ class SturmLiouvilleViewModel(private val sesion: SesionCalculo = SesionCalculo(
 
     fun cambiar(entrada: EntradaSturmLiouville) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploSturmLiouville) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploSturmLiouville) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("sl")
 

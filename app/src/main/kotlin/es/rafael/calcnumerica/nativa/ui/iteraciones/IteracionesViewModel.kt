@@ -272,6 +272,12 @@ class IteracionesViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
 
     fun cambiar(entrada: EntradaIteraciones) = _estado.update { it.copy(entrada = entrada) }
 
+    /** «Ejemplo del método actual» tocado en la tarjeta: lo rellena y, con Ajustes → «Rellena y calcula», calcula. */
+    fun ejemploActual() {
+        ejemplo()
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
+
     /** La logística r·x·(1 − x): la órbita con r = 3,2 (ciclo 2) o el diagrama de r = 2,5 a 4. */
     fun ejemplo() {
         val e = _estado.value.entrada

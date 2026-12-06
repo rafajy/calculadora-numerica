@@ -487,7 +487,10 @@ class OptimizacionViewModel(private val sesion: SesionCalculo = SesionCalculo(),
         sesion.tomarMetodo(es.rafael.calcnumerica.nativa.dominio.Modulo.OPTIMIZACION)?.let { m -> cambiar(_estado.value.entrada.copy(operacion = m)) }
     }
 
-    fun cargarEjemplo(e: EjemploOptimizacion) = _estado.update { it.copy(entrada = e.entrada, salida = SalidaOptimizacion.Nada) }
+    fun cargarEjemplo(e: EjemploOptimizacion) {
+        _estado.update { it.copy(entrada = e.entrada, salida = SalidaOptimizacion.Nada) }
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun cancelar() = ejecutor.cancelar()
 

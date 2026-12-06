@@ -68,7 +68,7 @@ import java.util.Locale
 fun QuimicaScreen(onVolver: () -> Unit, viewModel: QuimicaViewModel = viewModelConSesion { QuimicaViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.ESTEQUIOMETRIA, viewModel, viewModel::cambiar)
-    QuimicaContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
+    QuimicaContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemploActual, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
 }
 
 private fun OperacionQuimica.nombreRes(): Int = when (this) {

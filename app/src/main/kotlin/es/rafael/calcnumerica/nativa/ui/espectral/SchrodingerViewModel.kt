@@ -120,8 +120,14 @@ class SchrodingerViewModel(private val sesion: SesionCalculo = SesionCalculo()) 
 
     fun cambiar(entrada: EntradaSchrodinger) = _estado.update { it.copy(entrada = entrada) }
 
-    /** Un potencial de la biblioteca: rellena V, el dominio, las paredes y las unidades (conserva lo de dibujar |ψ|²). */
-    fun potencial(p: PotencialSchrodinger) = cambiar(p.entrada.copy(densidad = _estado.value.entrada.densidad))
+    /**
+     * Un potencial de la biblioteca: rellena V, el dominio, las paredes y las unidades (conserva lo de dibujar |ψ|²); con Ajustes → «Rellena y
+     * calcula», calcula.
+     */
+    fun potencial(p: PotencialSchrodinger) {
+        cambiar(p.entrada.copy(densidad = _estado.value.entrada.densidad))
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
 
     fun nombreSugerido(): String = sesion.nombreLibre("psi")
 

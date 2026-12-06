@@ -120,6 +120,12 @@ class SimplificacionViewModel(private val sesion: SesionCalculo = SesionCalculo(
 
     fun cambiar(entrada: EntradaSimplificacion) = _estado.update { it.copy(entrada = entrada) }
 
+    /** «Ejemplo del método actual» tocado en la tarjeta: lo rellena y, con Ajustes → «Rellena y calcula», calcula. */
+    fun ejemploActual() {
+        ejemplo()
+        if (sesion.ajustes.value.ejemploCalcula) calcular()
+    }
+
     /** Cada pulsación, el siguiente ejemplo. */
     fun ejemplo() {
         val ej = EJEMPLOS[ejemplo % EJEMPLOS.size]

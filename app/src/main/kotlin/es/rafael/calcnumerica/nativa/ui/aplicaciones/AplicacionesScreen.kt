@@ -78,7 +78,7 @@ import kotlin.math.roundToInt
 fun AplicacionesScreen(onVolver: () -> Unit, viewModel: AplicacionesViewModel = viewModelConSesion { AplicacionesViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.APLICACIONES_INTEGRAL, viewModel, viewModel::cambiar)
-    AplicacionesContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, viewModel::cambiarN, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
+    AplicacionesContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemploActual, viewModel::cambiarN, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
 }
 
 private fun OperacionIntegral.nombreRes(): Int = when (this) {

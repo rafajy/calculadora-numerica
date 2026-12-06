@@ -73,7 +73,7 @@ import es.rafael.calcnumerica.nativa.ui.viewModelConSesion
 fun FinanzasScreen(onVolver: () -> Unit, viewModel: FinanzasViewModel = viewModelConSesion { FinanzasViewModel(it) }) {
     val estado by viewModel.estado.collectAsState()
     RecordarFormulario(estado.entrada, Formularios.FINANZAS, viewModel, viewModel::cambiar)
-    FinanzasContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemplo, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
+    FinanzasContenido(estado, viewModel::cambiar, viewModel::calcular, viewModel::cancelar, viewModel::ejemploActual, AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable), onVolver, onEjemploDe = { viewModel.ejemplo(it) })
 }
 
 private fun OperacionFinanzas.nombreRes(): Int = when (this) {

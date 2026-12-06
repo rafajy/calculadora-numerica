@@ -190,7 +190,10 @@ class EcologiaViewModel(private val sesion: SesionCalculo = SesionCalculo()) : V
 
     fun cambiar(entrada: EntradaEcologia) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploEco) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploEco) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     /** Cambia de modelo con sus parámetros, poblaciones y tiempo de ejemplo. */
     fun modelo(t: TipoModeloEco) {

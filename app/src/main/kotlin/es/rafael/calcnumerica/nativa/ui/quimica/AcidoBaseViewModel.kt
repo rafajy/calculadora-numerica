@@ -147,7 +147,10 @@ class AcidoBaseViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
 
     fun cambiar(entrada: EntradaAcidoBase) = _estado.update { it.copy(entrada = entrada) }
 
-    fun ejemplo(ej: EjemploAB) = cambiar(ej.entrada)
+    fun ejemplo(ej: EjemploAB) {
+        cambiar(ej.entrada)
+        if (sesion.ajustes.value.ejemploCalcula) calcular() // Ajustes → «Rellena y calcula»
+    }
 
     fun nombreSugerido(base: String = "ph"): String = sesion.nombreLibre(base)
 

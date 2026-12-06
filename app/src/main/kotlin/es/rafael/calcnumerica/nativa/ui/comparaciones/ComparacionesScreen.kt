@@ -76,7 +76,7 @@ fun ComparacionesScreen(onVolver: () -> Unit, viewModel: ComparacionesViewModel 
         estado = estado,
         onEntrada = viewModel::cambiar,
         onElegir = { h, a -> viewModel.elegir(h, a) },
-        onEjemplo = viewModel::ejemplo,
+        onEjemplo = viewModel::ejemploActual,
         onCalcular = viewModel::calcular,
         onCancelar = viewModel::cancelar,
         guardar = AccionGuardar(viewModel::nombreSugerido, viewModel::guardarComoVariable),
