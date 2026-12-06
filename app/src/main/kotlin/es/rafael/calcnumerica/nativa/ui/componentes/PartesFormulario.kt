@@ -76,7 +76,7 @@ fun OpcionesPlegables(resumen: String, modifier: Modifier = Modifier, abrir: Boo
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.form_opciones), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.form_opciones), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.tituloDeCaja())
                 if (!abiertas && resumen.isNotBlank()) {
                     // fase 30C: cada tolerancia con su sentido delante («Precisión alta: tolerancia relativa 1e-10»)
                     val niveles = NivelPrecision.entries.associateWith { stringResource(it.texto) }

@@ -2610,6 +2610,17 @@
     <string name="res_parcial_titulo">Última aproximación (NO es un resultado)</string>
     <string name="res_aviso_titulo">Aviso</string>
     <string name="res_no_termino">El cálculo no terminó</string>
+    <string name="res_titulo_resultado">Resultado</string>
+    <string name="res_titulo_fallo">No se pudo calcular</string>
+    <string name="res_valor_principal">Valor</string>
+    <string name="res_frase_titulo">Qué significa</string>
+    <string name="res_veredicto_titulo">Fiabilidad</string>
+    <string name="res_acciones_titulo">Guardar y exportar</string>
+    <plurals name="res_avisos_titulo">
+        <item quantity="one">Aviso</item>
+        <item quantity="many">%1$d avisos</item>
+        <item quantity="other">%1$d avisos</item>
+    </plurals>
     <string name="res_aviso">⚠ %1$s</string>
     <string name="seccion_abierta">abierta; toca para plegarla</string>
     <string name="seccion_cerrada">plegada; toca para abrirla</string>
@@ -5525,6 +5536,7 @@
     <string name="pm_probar_ejemplo">Probar con un ejemplo</string>
     <string name="pm_un_ejemplo">Probar un ejemplo: %1$s</string>
     <string name="pm_datos">Datos del cálculo</string>
+    <string name="pm_ayuda_titulo">Ayuda</string>
     <string name="pm_editar">Cambiar los datos</string>
     <string name="pm_datos_sin_calcular">Datos del ejemplo (aún sin calcular)</string>
     <!-- fase 29A: Raíces -->

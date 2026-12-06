@@ -230,7 +230,10 @@ fun ResultadoModulo(
         // precisión (error estimado, tolerancia y cifras fiables), para que se diga en todos con su valor
         frase?.let {
             Surface(color = colores.primaryContainer, contentColor = colores.onPrimaryContainer, shape = formaContenido(10.dp), modifier = Modifier.fillMaxWidth()) {
-                TextoConGlosario(it, MaterialTheme.typography.bodyLarge, Modifier.padding(horizontal = 12.dp, vertical = 10.dp).testTag(etiquetaInterpretacion ?: "interpretacion$sufijo"))
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(R.string.res_frase_titulo), style = MaterialTheme.typography.labelLarge, modifier = Modifier.tituloDeCaja())
+                    TextoConGlosario(it, MaterialTheme.typography.bodyLarge, Modifier.testTag(etiquetaInterpretacion ?: "interpretacion$sufijo"))
+                }
             }
         }
     }
@@ -243,12 +246,17 @@ fun ResultadoModulo(
             colors = CardDefaults.cardColors(containerColor = if (exito == null) colores.errorContainer else colores.surfaceContainerLow),
         ) {
             Column(Modifier.padding(rellenoContenido(12.dp)), verticalArrangement = Arrangement.spacedBy(huecoContenido(10.dp))) {
+                // todo recuadro dice qué tiene dentro (2026-12-06, tras ver la tarjeta de Determinante sin título)
+                Text(
+                    stringResource(if (exito != null) R.string.res_titulo_resultado else R.string.res_titulo_fallo), style = MaterialTheme.typography.titleSmall,
+                    color = if (exito != null) colores.onSurfaceVariant else colores.onErrorContainer, modifier = Modifier.tituloDeCaja().testTag("titulo_resultado$sufijo"),
+                )
                 when (resultado) {
                     is Resultado.Exito -> {
                         salidas.getOrNull(principal)?.let { s ->
                             val compacto = if (resumirMatrices && s.valor is Valor.Matriz) null else s.valor.comoTextoCompacto()
                             CifraPrincipal(
-                                s.nombre.takeIf { salidas.size > 1 },
+                                s.nombre,
                                 if (resumirMatrices && s.valor is Valor.Matriz) stringResource(R.string.res_matriz_resumen, (s.valor as Valor.Matriz).filas, (s.valor as Valor.Matriz).columnas) else compacto ?: textoDe(s.valor),
                                 s.valor, sufijo, resultado.errorEstimado?.absoluto, listaCompleta = compacto?.let { s.valor.comoTexto() },
                             )
@@ -268,7 +276,7 @@ fun ResultadoModulo(
                         resultado.mejorParcial?.let { parcial ->
                             Surface(color = colores.surface, shape = formaContenido(8.dp), modifier = Modifier.fillMaxWidth().testTag("parcial$sufijo")) {
                                 Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(stringResource(R.string.res_parcial_titulo), style = MaterialTheme.typography.labelMedium, color = colores.error)
+                                    Text(stringResource(R.string.res_parcial_titulo), style = MaterialTheme.typography.labelMedium, color = colores.error, modifier = Modifier.tituloDeCaja())
                                     Text((if (resumirVectores) parcial.comoTextoResumido() else parcial.comoTexto()).conIndices(), style = EstiloNumerico)
                                 }
                             }
@@ -394,7 +402,7 @@ private fun Metricas(metricas: List<Metrica>, sufijo: String) {
                             modifier = Modifier.weight(1f).fillMaxHeight().semantics(mergeDescendants = true) { contentDescription = descripcion }.testTag(m.etiqueta),
                         ) {
                             Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text(m.nombre, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(m.nombre, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.tituloDeCaja())
                                 Text(m.valor.conIndices(), style = MaterialTheme.typography.titleMedium.merge(EstiloCifra))
                             }
                         }
@@ -433,7 +441,8 @@ private fun CifraPrincipal(nombre: String?, texto: String, v: Valor, sufijo: Str
     var verTodas by rememberSaveable { mutableStateOf(false) }
     Surface(color = colores.primaryContainer, contentColor = colores.onPrimaryContainer, shape = formaContenido(12.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            nombre?.let { Text(it.conIndices(), style = MaterialTheme.typography.labelLarge) }
+            // el título del recuadro: el nombre de la salida (antes solo con varias salidas)
+            Text((nombre?.takeIf { it.isNotBlank() } ?: stringResource(R.string.res_valor_principal)).conIndices(), style = MaterialTheme.typography.labelLarge, modifier = Modifier.tituloDeCaja())
             val estilo = if (numero) MaterialTheme.typography.headlineMedium.merge(EstiloCifra) else MaterialTheme.typography.bodyMedium.merge(EstiloNumerico)
             if (partes == null && listaCompleta != null) {
                 // corrección tras la 30E: una lista larga, compacta; la completa, a un toque
@@ -516,7 +525,7 @@ private fun LosetaUi(l: Loseta, modifier: Modifier) {
         modifier = modifier.semantics(mergeDescendants = true) {}.then(if (l.etiqueta != null) Modifier.testTag(l.etiqueta) else Modifier),
     ) {
         Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(l.nombre.conIndices(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(l.nombre.conIndices(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.tituloDeCaja())
             val valor = if (entera && l.completo != null) l.completo else l.valor
             // fase 30A: Inter con cifras tabulares; A-014: una matriz (varias líneas), en monoespaciada para que sus columnas queden alineadas
             val estilo = if ('\n' in valor) MaterialTheme.typography.bodyMedium.merge(EstiloNumerico) else MaterialTheme.typography.titleMedium.merge(EstiloCifra)
@@ -561,6 +570,7 @@ private fun BandaVeredicto(resultado: Resultado<ConSalidas>, duracionMs: Long?, 
             Modifier.pointerInput(abierta) { detectTapGestures { onAbrir(!abierta) } }.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            Text(stringResource(R.string.res_veredicto_titulo), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp).tituloDeCaja())
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(estado.textoVeredicto()), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag("estado_resultado$sufijo"))
                 TextButton(onClick = { onAbrir(!abierta) }, modifier = Modifier.heightIn(min = 48.dp).testTag("veredicto$sufijo")) {
@@ -602,13 +612,17 @@ private fun CalidadResultado(resultado: Resultado<ConSalidas>, duracionMs: Long?
     if (resultado is Resultado.Exito) CompararConExacto(resultado, sufijo)
 }
 
-/** Los avisos, cada uno en su recuadro ámbar. */
+/** Los avisos, en un recuadro ámbar con su título («Avisos»): desde 2026-12-06 todos en uno (antes, un recuadro sin título por aviso). */
 @Composable
 private fun AvisosResultado(resultado: Resultado<ConSalidas>, sufijo: String) {
+    if (resultado.avisos.isEmpty()) return
     val app = MaterialTheme.coloresApp
-    for ((k, aviso) in resultado.avisos.withIndex()) {
-        Surface(color = app.contenedorAviso, contentColor = app.enContenedorAviso, shape = formaContenido(8.dp), modifier = Modifier.fillMaxWidth().testTag("aviso${sufijo}_$k")) {
-            Text(stringResource(R.string.res_aviso, aviso.mensaje.delMotor()).conIndices(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(10.dp))
+    Surface(color = app.contenedorAviso, contentColor = app.enContenedorAviso, shape = formaContenido(8.dp), modifier = Modifier.fillMaxWidth().testTag("avisos$sufijo")) {
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(pluralStringResource(R.plurals.res_avisos_titulo, resultado.avisos.size, resultado.avisos.size), style = MaterialTheme.typography.labelLarge, modifier = Modifier.tituloDeCaja())
+            for ((k, aviso) in resultado.avisos.withIndex()) {
+                Text(stringResource(R.string.res_aviso, aviso.mensaje.delMotor()).conIndices(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth().testTag("aviso${sufijo}_$k"))
+            }
         }
     }
 }
@@ -625,6 +639,8 @@ internal fun BarraAcciones(resultado: Resultado<ConSalidas>, duracionMs: Long?, 
     val guardables = salidas.withIndex().filter { it.value.valor !is Valor.FuncionDefinida }
     val recursos = LocalResources.current
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = formaContenido(10.dp), modifier = Modifier.fillMaxWidth().testTag("acciones_resultado$sufijo")) {
+        Column {
+        Text(stringResource(R.string.res_acciones_titulo), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp, top = 8.dp).tituloDeCaja())
         FlowRow(Modifier.padding(horizontal = 4.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(0.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (guardar != null && guardables.size == 1) {
                 val (k, s) = guardables[0]
@@ -653,6 +669,7 @@ internal fun BarraAcciones(resultado: Resultado<ConSalidas>, duracionMs: Long?, 
             BotonInformePdf("boton_pdf$sufijo") { ConstructorInforme.construir(resultado, duracionMs, informe, TextosInforme.deRecursos(recursos), fechaInforme()) }
             acciones()
             ExportarCsv(tablas, "boton_csv$sufijo")
+        }
         }
     }
     val valor = guardando

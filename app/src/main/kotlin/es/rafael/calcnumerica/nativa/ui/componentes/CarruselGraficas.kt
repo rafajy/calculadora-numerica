@@ -74,7 +74,7 @@ fun CarruselGraficas(graficas: List<GraficaResultado>, sufijo: String = "", clav
         Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (graficas.size == 1) {
-                    Text(graficas[0].titulo.conIndices(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = 4.dp))
+                    Text(graficas[0].titulo.conIndices(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = 4.dp).tituloDeCaja())
                 } else {
                     // las pestañas se parten en líneas si no caben (sin desplazamiento propio dentro de la columna de la pantalla)
                     FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -94,11 +94,12 @@ fun CarruselGraficas(graficas: List<GraficaResultado>, sufijo: String = "", clav
                     Icon(if (ampliada) Iconos.Reducir else Iconos.Ampliar, contentDescription = null, modifier = Modifier.size(20.dp))
                 }
             }
-            // fase 30E: el título completo de la gráfica elegida, con su leyenda, si la pestaña no lo dice todo
-            graficas.getOrNull(pagina)?.takeIf { graficas.size > 1 && TituloGrafica.recortado(it.titulo) }?.let { g ->
+            // fase 30E: el título completo de la gráfica elegida, con su leyenda; desde 2026-12-06, siempre (es el título del recuadro: todo
+            // recuadro dice qué tiene dentro)
+            graficas.getOrNull(pagina)?.takeIf { graficas.size > 1 }?.let { g ->
                 Text(
-                    g.titulo.conIndices(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp, bottom = 4.dp).testTag("titulo_grafica$sufijo"),
+                    g.titulo.conIndices(), style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp, bottom = 4.dp).tituloDeCaja().testTag("titulo_grafica$sufijo"),
                 )
             }
             // deslizar a la izquierda o a la derecha cambia de gráfica (un control de dentro, como el deslizador de una animación, se queda el gesto)

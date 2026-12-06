@@ -228,7 +228,10 @@ fun PantallaModulo(
             fun ColumnScope.datos() {
                 if (verAyuda && ayuda != null) {
                     Surface(color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, shape = formaContenido(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        TextoConGlosario(ayuda, MaterialTheme.typography.bodyMedium, Modifier.padding(10.dp).testTag("ayuda_pantalla"))
+                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(R.string.pm_ayuda_titulo), style = MaterialTheme.typography.titleSmall, modifier = Modifier.tituloDeCaja())
+                            TextoConGlosario(ayuda, MaterialTheme.typography.bodyMedium, Modifier.testTag("ayuda_pantalla"))
+                        }
                     }
                 }
                 // fase 30C: la tarea en palabras llanas y, debajo, los métodos (la del módulo de esta pantalla si no se da otra)
@@ -254,24 +257,22 @@ fun PantallaModulo(
                     LinearProgressIndicator(Modifier.fillMaxWidth().testTag("${prefijo}_progreso"))
                     OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("${prefijo}_cancelar")) { Text(stringResource(R.string.rz_cancelar)) }
                 }
-                if (!cerrado) {
-                    debajoDeCalcular()
-                    if (ejemplos.isNotEmpty() && !ejemplosArriba) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo, ejemplos.firstOrNull { it.etiqueta == ultimoEjemplo })
-                    if (anteriores.isNotEmpty()) FilaHistorial(anteriores) { c -> abrir(); activo?.volverA(c.datos) }
-                }
+                if (!cerrado) debajoDeCalcular()
             }
             // una sola estructura para uno y dos paneles: los datos están siempre en el mismo sitio del árbol, así que al cambiar de disposición
             // (girar, abrir el teclado de la app en horizontal) el campo con el foco no se pierde
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(if (dosPaneles) 12.dp else 0.dp)) {
-                Column(Modifier.weight(if (dosPaneles) 0.45f else 1f).fillMaxHeight().verticalScroll(desplazamiento).padding(margenContenido(12.dp)), verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) {
+                Column(Modifier.weight(if (dosPaneles) 0.45f else 1f).fillMaxHeight().verticalScroll(desplazamiento).padding(margenContenido(12.dp)).testTag("contenido_modulo"), verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) {
                     // editar un campo abre el formulario para siempre (hasta el próximo resultado): así, tras girar, no se pliega lo que se está cambiando
                     // fase 30E: al plegarse o abrirse el formulario, o al entrar los campos de otro método, el cambio de tamaño se anima (breve)
                     Column(Modifier.fillMaxWidth().animateContentSize(tween(220)).onFocusChanged { if (it.hasFocus) abrir() }, verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) { datos() }
                     // la zona del resultado, con su etiqueta (`ResultadoEnCajasTest` exige que todo su texto vaya en una caja)
                     if (!dosPaneles && !sinCalcular) Column(Modifier.fillMaxWidth().testTag("zona_resultado"), verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) { resultado() }
-                    // con el formulario plegado, los ejemplos van al final: para probar otro después de leer el resultado
-                    if (cerrado && ejemplos.isNotEmpty()) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo, ejemplos.firstOrNull { it.etiqueta == ultimoEjemplo })
-                    if (cerrado && anteriores.isNotEmpty()) FilaHistorial(anteriores) { c -> abrir(); activo?.volverA(c.datos) }
+                    // los ejemplos y los últimos cálculos, siempre al final, debajo del resultado: también con el formulario abierto para cambiar los
+                    // datos (antes subían bajo Calcular, entre el formulario y el resultado anterior). Solo con el formulario vacío y sin resultado
+                    // van arriba, destacados ([ejemplosArriba])
+                    if (ejemplos.isNotEmpty() && !ejemplosArriba) FilaEjemplos(ejemplos, ejemplosAbiertos, alternarEjemplos, tocarEjemplo, ejemplos.firstOrNull { it.etiqueta == ultimoEjemplo })
+                    if (anteriores.isNotEmpty()) FilaHistorial(anteriores) { c -> abrir(); activo?.volverA(c.datos) }
                 }
                 if (dosPaneles) {
                     Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(desplazamientoResultado).padding(margenContenido(12.dp)).testTag("panel_resultado"), verticalArrangement = Arrangement.spacedBy(huecoContenido(8.dp))) {
@@ -315,7 +316,7 @@ fun FilaEjemplos(ejemplos: List<EjemploUi>, abiertos: Boolean, onAlternar: () ->
                 Spacer(Modifier.width(8.dp))
                 // el «Ejemplo» de siempre (un solo ejemplo sin nombre propio): «Probar con un ejemplo»
                 val texto = if (unico.nombre == stringResource(R.string.rz_ejemplo)) stringResource(R.string.pm_probar_ejemplo) else stringResource(R.string.pm_un_ejemplo, unico.nombre)
-                Text(texto.conIndices(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(texto.conIndices(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).tituloDeCaja())
             }
             QueMuestra()
             return@OutlinedCard
@@ -326,7 +327,7 @@ fun FilaEjemplos(ejemplos: List<EjemploUi>, abiertos: Boolean, onAlternar: () ->
                 .padding(horizontal = 12.dp, vertical = 10.dp).testTag("seccion_ejemplos"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.pm_ejemplos_n, ejemplos.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.pm_ejemplos_n, ejemplos.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).tituloDeCaja())
             Text(stringResource(if (abiertos) R.string.ay_cerrar else R.string.ay_abrir), style = MaterialTheme.typography.titleMedium)
         }
         if (!abiertos) QueMuestra()
@@ -362,7 +363,7 @@ private fun EjemplosDestacados(ejemplos: List<EjemploUi>, abiertos: Boolean, onA
             ) {
                 Icon(Icons.Outlined.Lightbulb, contentDescription = null, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.pm_empieza_ejemplo_n, ejemplos.size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).testTag("ejemplos_arriba"))
+                Text(stringResource(R.string.pm_empieza_ejemplo_n, ejemplos.size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).tituloDeCaja().testTag("ejemplos_arriba"))
                 Text(stringResource(if (abiertos) R.string.ay_cerrar else R.string.ay_abrir), style = MaterialTheme.typography.titleMedium)
             }
             if (abiertos) {
@@ -406,7 +407,7 @@ private fun FilaHistorial(anteriores: List<es.rafael.calcnumerica.nativa.sesion.
                 .padding(horizontal = 12.dp, vertical = 10.dp).testTag("historial_calculos"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.pm_historial, anteriores.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.pm_historial, anteriores.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).tituloDeCaja())
             Text(stringResource(if (abierta) R.string.ay_cerrar else R.string.ay_abrir), style = MaterialTheme.typography.titleMedium)
         }
         if (abierta) {
@@ -442,7 +443,7 @@ private fun FormularioPlegado(resumen: String, sinCalcular: Boolean, onAbrir: ()
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("formulario_resumen"),
     ) {
         Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(if (sinCalcular) R.string.pm_datos_sin_calcular else R.string.pm_datos), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(if (sinCalcular) R.string.pm_datos_sin_calcular else R.string.pm_datos), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.tituloDeCaja())
             Text(resumen.conIndices(), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             FilledTonalButton(onClick = onAbrir, modifier = Modifier.padding(top = 4.dp).heightIn(min = 48.dp).testTag("formulario_editar")) {
                 Icon(Iconos.Editar, contentDescription = null, modifier = Modifier.size(18.dp))

@@ -1,6 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.RowScope
@@ -46,6 +48,9 @@ fun AccionesResultado(
     var guardando by remember { mutableStateOf(false) }
     val recursos = LocalResources.current
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = formaContenido(10.dp), modifier = Modifier.fillMaxWidth().testTag("acciones_resultado$sufijo")) {
+        Column {
+        // como en [BarraAcciones]: todo recuadro dice qué tiene dentro
+        Text(stringResource(R.string.res_acciones_titulo), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp, top = 8.dp).tituloDeCaja())
         FlowRow(Modifier.padding(horizontal = 4.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(0.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (guardar != null) {
                 BotonAccion(stringResource(R.string.res_accion_guardar), androidx.compose.material.icons.Icons.Outlined.Save, "boton_guardar$sufijo", enabled = valor != null) { guardando = true }
@@ -55,6 +60,7 @@ fun AccionesResultado(
             acciones()
             val tablas = resumen.tablas.mapIndexed { k, t -> TablaCsv(t.titulo, nombreArchivoCsv(t.titulo), "boton_csv${sufijo}_$k") { op, bom -> t.csv(op, bom) } }
             ExportarCsv(tablas, "boton_csv$sufijo")
+        }
         }
     }
     if (guardando && guardar != null && valor != null) {
