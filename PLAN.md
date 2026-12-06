@@ -5816,7 +5816,11 @@ Fichas en `respuestas/A/entrega/`; estado de cada una en `paquete_agente_interfa
 - **Validación** (2026-12-06):
   - JVM: `:core:test` 2768/0, `:app` 890/0; lint limpio.
   - Tanda instrumentada completa en los dos emuladores a la vez (`auditoria/evidencias/propuestas_20261205/completa_api*.txt`): 664 pruebas en cada uno, con los mismos 8 fallos en ambos. Cinco eran el error oculto tras un ejemplo (Contorno, No lineales, Optimización ×1, Primitivas), ya corregido. Tres pruebas de Optimización y una de Laplace esperaban el diseño anterior (campos sin abrir el formulario plegado; un recuadro por aviso) y se han adaptado. Repetidas esas seis clases con la prueba nueva: 26/0 en API 24 y en API 37.
-  - Pendiente, fuera de esta tanda: «Rellena y calcula» solo lo respetan 27 módulos; Contorno, No lineales, Optimización, Primitivas y otros solo rellenan.
+- **Tras probar en el móvil** (2026-12-06):
+  - Determinante: la salida se llama «det(A)» y la tarjeta dice qué significa (invertible, casi singular frente a la cota de Hadamard, o singular).
+  - «Rellena y calcula» en todos los módulos: antes solo en 27. Ahora también en otros 42, en el «Ejemplo del método actual» de 20 módulos y en los potenciales de Schrödinger. Lo vigila `RellenaYCalculaTodosTest`.
+  - Al calcular solos, `ResultadoEnCajasTest` halló texto suelto en 12 módulos (Grafos, Qué número, Optimización, Osciladores, Circuitos, Schrödinger en el tiempo, EDO, Calor, Crecimiento, Ecología, Epidemias, Tejido): el resumen va ahora dentro de la tarjeta. La leyenda de Epidemias decía «5 %%».
+  - Validación: `:core:test` 2769/0, `:app` 895/0, lint limpio; `RellenaYCalculaTodosTest` y las pruebas de los 16 módulos tocados, 41/0 y 8/0 en API 24; `ResultadoEnCajasTest`, 4/4 en API 37 (`auditoria/evidencias/propuestas_20261205/rellena/`).
 
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
