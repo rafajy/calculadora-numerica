@@ -5856,6 +5856,15 @@ Lo que la web necesita y Android no: `BigInteger`/`BigDecimal`/`MathContext` (43
 - **1623 pruebas del motor pasan en la web** (Node.js); 2 se saltan (`@SoloJvm`): contener un desbordamiento de pila y el rendimiento de factorizar 1000 bits. No se ejecutan en la web: las parametrizadas de JUnit (18 archivos) y las que usan hilos de Java (4).
 - Descubierto: (1) en la web un desbordamiento de la pila no es una excepción de Kotlin (aborta la llamada): la interfaz web debe evitar o contener las recursiones profundas; (2) los enteros grandes son varias veces más lentos (el motor corta con su límite de tiempo); (3) en la JVM `Math.sin`… son intrínsecas y pueden diferir de fdlibm en el último bit: los métodos que eligen entre alternativas por una puntuación pueden elegir otra (se comprueba que el error real quede dentro del declarado).
 
+**Hecho W3 + W4 + W5 (2026-12-07)**: la app entera en el navegador.
+- `:web` compila EL MISMO código de la interfaz (como `:escritorio`) sobre `:core-web`, con su capa de compatibilidad (`android.*`, `java.io/text/util`, `DecimalFormat` de Java comprobado frente a Java). Textos, ayuda y fichas generados como código (con los de la web: «este navegador», «el sistema»); letras servidas con la página (Inter; DejaVu para la monoespaciada y los símbolos).
+- Datos en el navegador (`AlmacenWeb`, localStorage, mismo formato que Room); copias de recuperación también. Archivos: guardar = descargar; abrir = el selector del navegador.
+- PDF sin bibliotecas (`DocumentoPdf` + `FuenteTrueType` en `:core-web`: letras incrustadas como subconjuntos, ToUnicode, gráficas en JPEG) con el mismo `MaquetadorPdf`; probado con PDFBox (solo de pruebas) y poppler.
+- App instalable y sin conexión (manifiesto, iconos, service worker): probado en Chrome recargando sin red.
+- **Autoprueba** (`index.html?autoprueba`, o `?autoprueba=RAICES,EDO`): en la app de verdad, almacén, PDF y los 71 módulos. Chrome: 71 de 71 en 53 s. Las pruebas de interfaz con Karma se quitaron (enlazar la versión de pruebas tarda más de 10 min y se colgaban).
+- Publicar: `./gradlew :web:publicable` → `web/build/publicar/` (25 MB; ≈ 8,6 MB comprimidos en la primera visita) para cualquier alojamiento estático (GitHub Pages…); probar en local: `web/servir.sh` (http://localhost:8080).
+- Límites conocidos: en el navegador todo corre en un hilo, así que un cálculo largo deja la página quieta hasta que acaba (el motor lo corta con su límite de tiempo; Cancelar no responde mientras); un desbordamiento de pila no se puede contener; en Firefox los enteros grandes van bastante más lentos que en Chrome. Siguiente mejora posible: el motor en un Web Worker.
+
 Total: 24–36 h. Riesgos: Compose para web es la parte menos madura (escritura con tildes y ñ, rendimiento con pantallas grandes, tamaño de la descarga inicial); bignum puede redondear distinto que `java.math` en algún caso (lo dirán las pruebas del motor en web).
 
 ## Riesgos técnicos

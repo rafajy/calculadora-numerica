@@ -1,5 +1,7 @@
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import javax.xml.parsers.DocumentBuilderFactory
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 /*
  * La versión web de la calculadora (WebAssembly, Compose Multiplatform), con el permiso del 2026-12-07.
@@ -168,8 +170,6 @@ kotlin {
         outputModuleName = "calculadora"
         browser {
             commonWebpackConfig { outputFileName = "calculadora.js" }
-            // las pruebas de interfaz, en Chrome sin ventana (CHROME_BIN); las letras las sirve karma.config.d/fuentes.js
-            testTask { useKarma { useChromeHeadlessNoSandbox() } }
         }
         binaries.executable()
     }
@@ -195,11 +195,21 @@ kotlin {
                 implementation(libs.androidx.annotation)
             }
         }
-        wasmJsTest.dependencies {
-            implementation(libs.kotlin.test)
-            implementation(libs.kotlinx.coroutines.test)
-            @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
-            implementation(compose.uiTest)
-        }
     }
+}
+
+/*
+ * La web lista para publicar en cualquier alojamiento estático (GitHub Pages, un servidor propio…): `./gradlew :web:publicable` deja en
+ * `web/build/publicar/` la página, el WebAssembly, las letras y los iconos, sin los mapas de depuración. El almacén del service worker se
+ * llama con la fecha de la compilación: al publicar una versión nueva, la anterior se borra del navegador.
+ */
+val publicable by tasks.registering(Sync::class) {
+    description = "La versión web lista para publicar (web/build/publicar)"
+    group = "distribution"
+    from(tasks.named("wasmJsBrowserDistribution"))
+    exclude("**/*.map")
+    into(layout.buildDirectory.dir("publicar"))
+    val version = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmm"))
+    inputs.property("version", version)
+    filesMatching("sw.js") { filter { it.replace("'calculadora-v1'", "'calculadora-$version'") } }
 }

@@ -32,6 +32,11 @@ private fun jsBusqueda(): String = js("location.search")
 object Autoprueba {
     val pedida: Boolean by lazy { runCatching { "autoprueba" in jsBusqueda() }.getOrDefault(false) }
 
+    /** «?autoprueba=RAICES,EDO»: solo esos módulos (para buscar un fallo). */
+    private val soloEstos: Set<String> by lazy {
+        runCatching { Regex("autoprueba=([A-Z_0-9,]+)").find(jsBusqueda())?.groupValues?.get(1)?.split(',')?.toSet() }.getOrNull().orEmpty()
+    }
+
     private val modulos = listOf(
         Modulo.COMA_FLOTANTE, Modulo.QUE_NUMERO, Modulo.ENTEROS, Modulo.COMBINATORIA, Modulo.GRAFOS, Modulo.POLINOMIOS, Modulo.ALGEBRA_POLI,
         Modulo.SIMPLIFICACION, Modulo.MATRICES, Modulo.SISTEMAS, Modulo.ALGEBRA_EXACTA, Modulo.ALGEBRA_MAS, Modulo.ALGEBRA_DISPERSA,
@@ -121,7 +126,7 @@ object Autoprueba {
         delay(500)
         val fallos = ArrayList<String>()
         val inicioTotal = TimeSource.Monotonic.markNow()
-        for (m in modulos) {
+        for (m in modulos.filter { soloEstos.isEmpty() || it.name in soloEstos }) {
             val inicio = TimeSource.Monotonic.markNow()
             val motivo = runCatching {
                 nav.navigate(m.ruta)
@@ -131,7 +136,9 @@ object Autoprueba {
                 val antes = p.resultado()
                 val ejemplo = p.primerEjemplo ?: return@runCatching "sin ejemplos"
                 ejemplo()
-                if (!esperar(120_000) { val q = atajos.pantalla; q != null && q.resultado() != 0 && q.resultado() != antes && !q.calculando() }) "no llegó el resultado" else null
+                val ok = esperar(120_000) { val q = atajos.pantalla; q != null && q.resultado() != 0 && q.resultado() != antes && !q.calculando() }
+                val q = atajos.pantalla
+                if (ok) null else "no llegó el resultado (calculando: ${q?.calculando()}, resultado: ${q?.resultado()} antes ${antes})"
             }.getOrElse { "${it::class.simpleName}: ${it.message}" }
             println("AUTOPRUEBA $m ${motivo ?: "ok"} (${inicio.elapsedNow().inWholeMilliseconds} ms)")
             if (motivo != null) fallos += "$m: $motivo"
@@ -139,6 +146,7 @@ object Autoprueba {
             esperar(5_000) { atajos.pantalla == null }
             delay(150)
         }
-        println("AUTOPRUEBA FIN ${modulos.size - fallos.size} de ${modulos.size} en ${inicioTotal.elapsedNow().inWholeSeconds} s" + (if (fallos.isEmpty()) "" else "; fallan: " + fallos.joinToString(" | ")))
+        val n = modulos.count { soloEstos.isEmpty() || it.name in soloEstos }
+        println("AUTOPRUEBA FIN ${n - fallos.size} de $n en ${inicioTotal.elapsedNow().inWholeSeconds} s" + (if (fallos.isEmpty()) "" else "; fallan: " + fallos.joinToString(" | ")))
     }
 }
