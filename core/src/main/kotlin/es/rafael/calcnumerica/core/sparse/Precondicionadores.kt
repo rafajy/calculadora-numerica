@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.sparse
 
+import java.lang.System
 import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ErrorNumerico

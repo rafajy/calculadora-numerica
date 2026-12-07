@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.opt
 
+import java.lang.System
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.CriterioParada
 import es.rafael.calcnumerica.core.common.ErrorNumerico

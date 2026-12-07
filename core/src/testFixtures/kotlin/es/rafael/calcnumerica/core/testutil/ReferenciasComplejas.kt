@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.testutil
 
+import java.lang.Math
+
 /** Una fila de complejas.csv: f(re + im·i) = reEsperado + imEsperado·i (las entradas pueden llevar cero con signo). */
 class FilaCompleja(val funcion: String, val re: Double, val im: Double, val reEsperado: Double, val imEsperado: Double) {
     override fun toString() = "$funcion(${re}${if (im.isSign()) "-" else "+"}${Math.abs(im)}i)"

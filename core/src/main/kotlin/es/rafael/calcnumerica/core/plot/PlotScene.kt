@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import java.lang.Math
 import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.max

@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.common
 
+import java.lang.Math
+
 /** Máximo común divisor. A nivel de archivo (no en el companion): `Exacto.CERO` se construye al inicializar el companion. */
 private fun mcd(a: Long, b: Long): Long {
     var x = Math.abs(a)

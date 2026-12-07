@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.expr
 
+import java.lang.System
+import kotlin.jvm.Synchronized
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Rng
 import es.rafael.calcnumerica.core.common.Valor

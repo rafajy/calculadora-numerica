@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.plataforma.sincronizado
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.ErrorNumerico
@@ -28,7 +29,7 @@ class FuncionCompleja internal constructor(
         val locales = HashMap<String, Valor>()
         for (k in variables.indices) locales[variables[k]] = Valor.Complejo(re[k], im[k])
         return try {
-            val v = synchronized(contexto) { Evaluador(contexto, ctx, Ajustes(modoAngulo, exactos = false)).evaluarConLocales(nodo, locales) }
+            val v = sincronizado(contexto) { Evaluador(contexto, ctx, Ajustes(modoAngulo, exactos = false)).evaluarConLocales(nodo, locales) }
             when (v) {
                 is Valor.Escalar -> doubleArrayOf(v.valor, 0.0).takeIf { v.valor.isFinite() }
                 is Valor.Complejo -> doubleArrayOf(v.re, v.im).takeIf { v.re.isFinite() && v.im.isFinite() }
@@ -54,7 +55,7 @@ object CompiladorComplejo {
         val f = FuncionCompleja(variables, nodo, contexto, modoAngulo)
         val prueba = DoubleArray(variables.size) { 1.0 }
         try {
-            synchronized(contexto) {
+            sincronizado(contexto) {
                 Evaluador(contexto, ContextoLimitado(Limites.Predeterminados), Ajustes(modoAngulo, exactos = false))
                     .evaluarConLocales(nodo, variables.associateWith { Valor.Complejo(prueba[variables.indexOf(it)], 0.0) })
             }

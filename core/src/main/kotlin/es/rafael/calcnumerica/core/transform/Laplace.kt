@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.transform
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.AcumuladorNeumaier
 import es.rafael.calcnumerica.core.common.Aviso

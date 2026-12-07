@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.linalg
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.AcumuladorNeumaier
 import kotlin.math.abs
 import kotlin.math.atan2

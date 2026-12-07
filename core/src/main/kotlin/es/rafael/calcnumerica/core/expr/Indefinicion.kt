@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.plataforma.sincronizado
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Limites
@@ -18,7 +19,7 @@ object Indefinicion {
             is Parseo.Ok -> (p.sentencias.singleOrNull() as? SentenciaExpresion)?.nodo ?: return "no es una sola expresión"
         }
         return try {
-            val v = synchronized(contexto) {
+            val v = sincronizado(contexto) {
                 Evaluador(contexto, ContextoLimitado(Limites.Predeterminados), Ajustes(modoAngulo, exactos = false)).evaluarConLocales(nodo, mapOf(variable to Valor.Escalar(x)))
             }
             when (v) {

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.physics.BordeFresnel
 import es.rafael.calcnumerica.core.physics.Difraccion

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import es.rafael.calcnumerica.core.plataforma.sincronizado
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.expr.Analizado
 import es.rafael.calcnumerica.core.expr.CompiladorReal
@@ -64,7 +65,7 @@ object ParametrosLibres {
      */
     fun tapados(fuentes: List<String>, fijas: List<String>, contexto: Contexto, forzados: List<String> = emptyList()): List<String> {
         val candidatos = fuentes.flatMap { f -> IDENTIFICADOR.findAll(f).map { it.value } }.distinct()
-            .filter { it !in fijas && it !in forzados && synchronized(contexto) { contexto.variable(it) != null } }
+            .filter { it !in fijas && it !in forzados && sincronizado(contexto) { contexto.variable(it) != null } }
             .filter { n -> fuentes.any { ReferenciasExpresion.usa(it, n) == true } }
         return enOrdenDeAparicion(candidatos, fuentes).take(MAXIMO)
     }

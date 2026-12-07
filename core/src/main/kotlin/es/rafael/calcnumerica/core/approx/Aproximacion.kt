@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.approx
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -99,7 +100,7 @@ object Taylor {
         for (j in -12..6) {
             ctx.punto()
             val r = escala * 2.0.pow(j / 2.0)
-            val nPuntos = Integer.highestOneBit(max(4 * (n + 1), 64)) * 2
+            val nPuntos = java.lang.Integer.highestOneBit(max(4 * (n + 1), 64)) * 2
             val a = cauchy(f, c, r, n, nPuntos, ctx) ?: continue
             val b = cauchy(f, c, r, n, nPuntos * 2, ctx) ?: continue
             if (a.second > 0 && b.first.indices.any { abs(a.first[it] - b.first[it]) > 1e3 * EPS * a.second / r.pow(it) + 1e-6 * abs(b.first[it]) } && r < escala * 1e-2) {

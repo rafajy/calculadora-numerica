@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.expr
 
+import java.lang.Math
+import es.rafael.calcnumerica.core.plataforma.sincronizado
 import es.rafael.calcnumerica.core.units.ConstantesFisicas
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.ErrorNumerico
@@ -95,7 +97,7 @@ object CompiladorReal {
 
     /** Compila la función de usuario [nombre] (`f(x,y)=…`): sus parámetros son las variables. */
     fun compilarFuncion(nombre: String, contexto: Contexto, modoAngulo: ModoAngulo = contexto.modoAngulo): Analizado<FuncionReal> {
-        val f = synchronized(contexto) { contexto.funcion(nombre) }
+        val f = sincronizado(contexto) { contexto.funcion(nombre) }
             ?: return Analizado.Error(ErrorNumerico.NombreNoDefinido(0, nombre, null))
         return sinFallar { Compilador(contexto, modoAngulo).let { c -> FuncionReal(f.parametros, c.raiz(f.cuerpo, f.parametros), c.indicadoresRaiz()) } }
     }
@@ -197,7 +199,7 @@ private class Compilador(private val contexto: Contexto, private val modo: ModoA
         }
     }
 
-    fun raiz(n: Nodo, variables: List<String>): NodoReal = synchronized(contexto) {
+    fun raiz(n: Nodo, variables: List<String>): NodoReal = sincronizado(contexto) {
         compilar(n, variables.withIndex().associate { it.value to it.index })
     }
 

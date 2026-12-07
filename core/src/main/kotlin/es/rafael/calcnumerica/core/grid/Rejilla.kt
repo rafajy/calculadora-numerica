@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.grid
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ContextoLimitado

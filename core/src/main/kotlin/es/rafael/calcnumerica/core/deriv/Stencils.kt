@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.deriv
 
+import kotlin.jvm.Synchronized
 import java.math.BigDecimal
 import java.math.MathContext
 

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.interp
 
+import java.lang.Math
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln

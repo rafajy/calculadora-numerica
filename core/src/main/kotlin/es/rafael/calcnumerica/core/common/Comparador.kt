@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.common
 
+import java.lang.System
+
 /** Un método que participa en una comparación: su [id] y el trabajo que lo ejecuta con los mismos datos que los demás. */
 class Candidato<V : ConSalidas>(val id: MetodoId, val trabajo: Trabajo<V>)
 

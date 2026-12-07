@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.common
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.deriv.Derivacion
 import es.rafael.calcnumerica.core.deriv.ParametrosDerivada
 import es.rafael.calcnumerica.core.roots.FuncionEscalar
@@ -89,7 +90,7 @@ object ComaFlotante {
     /** El double con esos bits (`0x3FB999999999999A` o sin el `0x`), o `null` si el texto no son 16 cifras hexadecimales. */
     fun deHex(texto: String): Double? {
         val t = texto.trim().removePrefix("0x").removePrefix("0X").replace("_", "").replace(" ", "")
-        if (t.length != 16 || t.any { Character.digit(it, 16) < 0 }) return null
+        if (t.length != 16 || t.any { java.lang.Character.digit(it, 16) < 0 }) return null
         return java.lang.Double.longBitsToDouble(java.math.BigInteger(t, 16).toLong()) // parseUnsignedLong es de API 26
     }
 

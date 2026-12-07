@@ -33,9 +33,9 @@ object Bases {
         for (k in i until texto.length) {
             val c = texto[k]
             if (c == ' ' || c == '_') continue
-            val d = Character.digit(c, base)
+            val d = java.lang.Character.digit(c, base)
             if (d < 0) {
-                val motivo = if (Character.digit(c, MAX) >= 0) "«$c» no es una cifra en base $base (las cifras van de 0 a ${Character.forDigit(base - 1, base)})"
+                val motivo = if (java.lang.Character.digit(c, MAX) >= 0) "«$c» no es una cifra en base $base (las cifras van de 0 a ${java.lang.Character.forDigit(base - 1, base)})"
                 else "«$c» no es una cifra"
                 return LecturaBase.Error(k, motivo)
             }

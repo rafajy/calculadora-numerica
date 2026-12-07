@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.testutil
 
+import java.lang.Math
 import kotlin.math.abs
 import kotlin.math.max
 

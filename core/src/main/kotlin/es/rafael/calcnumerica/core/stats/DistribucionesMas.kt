@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.stats
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.interp.DistribucionT
 import kotlin.math.abs
 import kotlin.math.ceil

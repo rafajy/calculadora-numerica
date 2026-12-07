@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.special
 
+import java.lang.Math
+
 /**
  * Aritmética mínima en doble-doble (un valor = alto + bajo) para las fases de Fresnel y de Airy, que con argumentos grandes necesitan x² o
  * (2/3)·x^(3/2) con más cifras de las que da un double. Producto exacto de Dekker con la partición de Veltkamp (Dekker, *Numer. Math.* 18, 1971):

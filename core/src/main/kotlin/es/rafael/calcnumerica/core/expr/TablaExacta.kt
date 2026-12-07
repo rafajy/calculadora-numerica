@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.expr
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.Exacto
 import java.math.BigDecimal
 import java.math.MathContext

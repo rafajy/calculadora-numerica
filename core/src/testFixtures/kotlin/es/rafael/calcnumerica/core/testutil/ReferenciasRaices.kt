@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.testutil
 
+import java.lang.Math
+
 /** Un problema de la batería de Alefeld–Potra–Shi (raices_aps.csv, de tools/referencia/raices.py). */
 class ProblemaAps(val problema: String, val parametros: List<String>, val a: Double, val b: Double, val raiz: Double) {
     val nombre: String get() = problema + if (parametros.isEmpty()) "" else "(${parametros.joinToString(",")})"

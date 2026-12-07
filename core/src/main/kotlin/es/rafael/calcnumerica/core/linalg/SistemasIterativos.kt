@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.linalg
 
+import java.lang.System
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion

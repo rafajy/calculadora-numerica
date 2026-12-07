@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.common
 
+import java.lang.System
+
 /** Fuente de tiempo inyectable (las pruebas usan un reloj falso). */
 fun interface Reloj {
     /** Instante monótono en nanosegundos; solo sirve para restar. */

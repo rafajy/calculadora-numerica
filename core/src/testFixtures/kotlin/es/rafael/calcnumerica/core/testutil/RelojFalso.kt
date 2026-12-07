@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.testutil
 
+import kotlin.concurrent.Volatile
 import es.rafael.calcnumerica.core.common.Reloj
 
 /**

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.csv
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.Traza
 import es.rafael.calcnumerica.core.common.Valor
 

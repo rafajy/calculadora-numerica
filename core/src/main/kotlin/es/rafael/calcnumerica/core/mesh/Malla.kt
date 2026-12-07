@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.mesh
 
+import java.lang.System
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.Salida
 import es.rafael.calcnumerica.core.common.Valor

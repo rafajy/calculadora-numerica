@@ -28,7 +28,7 @@ internal object Lexer {
         val n = texto.length
         while (i < n) {
             val c = texto[i]
-            if (Character.isWhitespace(c)) {
+            if (java.lang.Character.isWhitespace(c)) {
                 espacio = true
                 i++
                 continue

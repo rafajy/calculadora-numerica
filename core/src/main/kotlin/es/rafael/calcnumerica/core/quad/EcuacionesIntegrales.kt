@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.quad
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Comprobacion
 import es.rafael.calcnumerica.core.common.ConSalidas

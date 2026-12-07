@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.common
 
+import java.lang.StrictMath
+
 /**
  * Generador pseudoaleatorio con SEMILLA, propio de la aplicación: **SplitMix64** (Steele, Lea y Flood, «Fast splittable pseudorandom number
  * generators», OOPSLA 2014). No depende de `java.util.Random` ni de la plataforma, así que la misma semilla da exactamente la misma secuencia en

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.notebook
 
+import kotlin.concurrent.Volatile
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.ErrorNumerico

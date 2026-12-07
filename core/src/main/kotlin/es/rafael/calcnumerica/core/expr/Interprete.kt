@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.plataforma.sincronizado
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.ContextoCalculo
@@ -30,17 +31,17 @@ class Interprete(val contexto: Contexto = Contexto()) {
      * consume un número `e1, e2…`.
      */
     fun ejecutar(texto: String, ctx: ContextoCalculo = ContextoLimitado(Limites.Predeterminados), enSesion: Boolean = true): Resultado<Valor> =
-        synchronized(contexto) { ejecutarProtegido(Trabajo { c -> ejecutarTexto(texto, c, enSesion) }, ctx) }
+        sincronizado(contexto) { ejecutarProtegido(Trabajo { c -> ejecutarTexto(texto, c, enSesion) }, ctx) }
 
     /**
      * Evalúa UNA expresión sin efectos: no toca `Ans`, `e1, e2…` ni las definiciones. Es lo que usan los formularios de los módulos que admiten un
      * vector o una variable de la sesión (fase 17B: los coeficientes de un polinomio).
      */
-    fun evaluar(texto: String, ctx: ContextoCalculo = ContextoLimitado(Limites.Predeterminados)): Resultado<Valor> = synchronized(contexto) {
+    fun evaluar(texto: String, ctx: ContextoCalculo = ContextoLimitado(Limites.Predeterminados)): Resultado<Valor> = sincronizado(contexto) {
         val nodo = when (val parseo = Parser.parsear(texto)) {
-            is Parseo.Error -> return@synchronized Resultado.fallo(parseo.error)
+            is Parseo.Error -> return@sincronizado Resultado.fallo(parseo.error)
             is Parseo.Ok -> (parseo.sentencias.singleOrNull() as? SentenciaExpresion)?.nodo
-                ?: return@synchronized Resultado.fallo(ErrorNumerico.ExpresionInvalida(0, "se esperaba una sola expresión, sin asignaciones ni definiciones"))
+                ?: return@sincronizado Resultado.fallo(ErrorNumerico.ExpresionInvalida(0, "se esperaba una sola expresión, sin asignaciones ni definiciones"))
         }
         ejecutarProtegido(
             Trabajo { c ->
@@ -58,13 +59,13 @@ class Interprete(val contexto: Contexto = Contexto()) {
      * Fase 19G: la comprobación de Monte Carlo de la ÚLTIMA sentencia de [texto] (su expresión, o la de la derecha si es una asignación), sin efectos:
      * es `mc(…)` sobre ella, lo que hace el botón «Comprobar con Monte Carlo» de la calculadora. Las sentencias anteriores ya se ejecutaron al calcular.
      */
-    fun monteCarlo(texto: String, ctx: ContextoCalculo = ContextoLimitado(Limites.Predeterminados)): Resultado<Valor> = synchronized(contexto) {
+    fun monteCarlo(texto: String, ctx: ContextoCalculo = ContextoLimitado(Limites.Predeterminados)): Resultado<Valor> = sincronizado(contexto) {
         val nodo = when (val parseo = Parser.parsear(texto)) {
-            is Parseo.Error -> return@synchronized Resultado.fallo(parseo.error)
+            is Parseo.Error -> return@sincronizado Resultado.fallo(parseo.error)
             is Parseo.Ok -> when (val s = parseo.sentencias.last()) {
                 is SentenciaExpresion -> s.nodo
                 is SentenciaAsignacion -> s.nodo
-                is SentenciaFuncion -> return@synchronized Resultado.fallo(ErrorNumerico.ExpresionInvalida(s.pos, "Monte Carlo comprueba un cálculo, no la definición de una función"))
+                is SentenciaFuncion -> return@sincronizado Resultado.fallo(ErrorNumerico.ExpresionInvalida(s.pos, "Monte Carlo comprueba un cálculo, no la definición de una función"))
             }
         }
         val llamada = if (nodo is Llamada && nodo.nombre in FuncionesIncertidumbre.NOMBRES) nodo else Llamada(nodo.pos, "mc", listOf(nodo))
@@ -85,14 +86,14 @@ class Interprete(val contexto: Contexto = Contexto()) {
      * es lo que usa el gestor de variables y funciones. Devuelve el error (con su posición) o `null` si fue bien.
      */
     fun definir(texto: String, ctx: ContextoCalculo = ContextoLimitado(Limites.Predeterminados)): ErrorNumerico? =
-        synchronized(contexto) {
+        sincronizado(contexto) {
             val sentencias = when (val parseo = Parser.parsear(texto)) {
-                is Parseo.Error -> return@synchronized parseo.error
+                is Parseo.Error -> return@sincronizado parseo.error
                 is Parseo.Ok -> parseo.sentencias
             }
             for (s in sentencias) {
                 if (s is SentenciaExpresion) {
-                    return@synchronized ErrorNumerico.ExpresionInvalida(s.pos, "solo se admiten definiciones: nombre = expresión, o f(x) = expresión")
+                    return@sincronizado ErrorNumerico.ExpresionInvalida(s.pos, "solo se admiten definiciones: nombre = expresión, o f(x) = expresión")
                 }
             }
             val resultado = ejecutarProtegido(
@@ -120,7 +121,7 @@ class Interprete(val contexto: Contexto = Contexto()) {
      * evaluar; las variables vivas se evalúan al usarlas). Devuelve los nombres que no se pudieron restaurar
      * (texto corrupto), que se omiten.
      */
-    fun restaurar(definiciones: List<DefinicionGuardada>): List<String> = synchronized(contexto) {
+    fun restaurar(definiciones: List<DefinicionGuardada>): List<String> = sincronizado(contexto) {
         val omitidas = ArrayList<String>()
         for (d in definiciones) {
             val ok = when (d) {
@@ -166,11 +167,11 @@ class Interprete(val contexto: Contexto = Contexto()) {
     fun esLogica(texto: String): Boolean {
         val s = (Parser.parsear(texto) as? Parseo.Ok)?.sentencias?.lastOrNull() ?: return false
         val n = (s as? SentenciaExpresion)?.nodo ?: (s as? SentenciaAsignacion)?.nodo ?: return false
-        return n is Comparacion || n is Logico || n is Negacion || (n is Llamada && (n.nombre == "ind" || n.nombre == "isclose") && synchronized(contexto) { contexto.funcion(n.nombre) } == null)
+        return n is Comparacion || n is Logico || n is Negacion || (n is Llamada && (n.nombre == "ind" || n.nombre == "isclose") && sincronizado(contexto) { contexto.funcion(n.nombre) } == null)
     }
 
     /** Valor actual de una variable o función por su nombre, sin tocar el historial; `null` si no existe o falla. */
-    fun valorDe(nombre: String): Valor? = synchronized(contexto) {
+    fun valorDe(nombre: String): Valor? = sincronizado(contexto) {
         try {
             Evaluador(contexto, ContextoLimitado(Limites.Predeterminados)).evaluar(Identificador(0, nombre))
         } catch (e: ErrorEvaluacion) {
