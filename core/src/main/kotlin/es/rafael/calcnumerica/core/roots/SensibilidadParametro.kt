@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.roots
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.ConSalidas
@@ -137,5 +138,5 @@ object SensibilidadParametro {
         )
     }
 
-    private fun formato(x: Double) = "%.6g".format(java.util.Locale.ROOT, x)
+    private fun formato(x: Double) = "%.6g".formatearRaiz(x)
 }

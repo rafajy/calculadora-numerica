@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.linalg
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -250,7 +251,7 @@ object LU {
         if (!inv.datos.all { it.isFinite() }) return Resultado.fallo(ErrorNumerico.MatrizSingular("la inversa no es finita: la matriz es singular o casi"))
         val cond = Normas.norma1(densa) * Normas.norma1(inv)
         val avisos = ArrayList<Aviso>()
-        if (cond > 1e12) avisos.add(Aviso(CodigoAviso.MATRIZ_MAL_CONDICIONADA, "κ₁(A) ≈ ${"%.3g".format(java.util.Locale.ROOT, cond)}: la matriz está mal condicionada y la inversa pierde ≈ ${Math.log10(cond).toInt()} cifras."))
+        if (cond > 1e12) avisos.add(Aviso(CodigoAviso.MATRIZ_MAL_CONDICIONADA, "κ₁(A) ≈ ${"%.3g".formatearRaiz(cond)}: la matriz está mal condicionada y la inversa pierde ≈ ${Math.log10(cond).toInt()} cifras."))
         // comprobación: ‖A·A⁻¹ − I‖∞
         val prod = MatrizDensa.producto(densa, inv)
         for (i in 0 until n) prod[i, i] -= 1.0

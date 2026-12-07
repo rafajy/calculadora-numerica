@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.physics
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -349,5 +350,5 @@ object CalorFisico {
         return Integrada(t, tiempos, perfiles, medias, energia, calor, qIzq, qDer, contenido)
     }
 
-    private fun redondeo(v: Double): String = if (abs(v) >= 0.01 && abs(v) < 1e5) "%.3g".format(java.util.Locale.ROOT, v) else "%.3e".format(java.util.Locale.ROOT, v)
+    private fun redondeo(v: Double): String = if (abs(v) >= 0.01 && abs(v) < 1e5) "%.3g".formatearRaiz(v) else "%.3e".formatearRaiz(v)
 }

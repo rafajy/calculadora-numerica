@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.quad
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.ContextoCalculo
@@ -90,14 +91,14 @@ object OscilatoriaInfinita {
         val segundo = ondas.subList(m / 4, m / 2).map { abs(it) }.average()
         if (!(ultimo <= 0.8 * segundo) && ultimo > 1e-14 * max(1.0, abs(suma))) {
             return Resultado.fallo(
-                ErrorNumerico.NoConverge(m, MAX_ONDAS, "las medias ondas no decrecen (|Iₖ| ≈ ${"%.3g".format(java.util.Locale.ROOT, ultimo)} al final): f(x) no tiende a 0 y la integral no converge"),
+                ErrorNumerico.NoConverge(m, MAX_ONDAS, "las medias ondas no decrecen (|Iₖ| ≈ ${"%.3g".formatearRaiz(ultimo)} al final): f(x) no tiende a 0 y la integral no converge"),
             )
         }
         if (seguidas < 2) {
             return Resultado.fallo(ErrorNumerico.NoConverge(m, MAX_ONDAS, "la extrapolación de Wynn no se estabilizó en $MAX_ONDAS medias ondas (f decrece demasiado despacio)"))
         }
         val error = cambio + errorOndas
-        val avisos = listOf(Aviso(CodigoAviso.GENERAL, "$m medias ondas de longitud π/|ω| = ${"%.6g".format(java.util.Locale.ROOT, semiperiodo)}, extrapoladas con el ε de Wynn."))
+        val avisos = listOf(Aviso(CodigoAviso.GENERAL, "$m medias ondas de longitud π/|ω| = ${"%.6g".formatearRaiz(semiperiodo)}, extrapoladas con el ε de Wynn."))
         return Resultado.exito(
             Integral(signo * estimacion),
             CriterioParada.ToleranciaCombinada(p.tolAbs, p.tolRel),

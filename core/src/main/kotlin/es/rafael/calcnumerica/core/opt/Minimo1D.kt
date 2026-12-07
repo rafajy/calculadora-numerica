@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.opt
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -94,7 +95,7 @@ internal object CierreMinimo {
         }
         val ruido = 8.0 * 2.220446049250313E-16 * max(abs(fx), 1e-300)
         val superada = peor <= ruido
-        val comprobacion = Comprobacion("f(x ± δ) no es menor que f en el mínimo (δ = ${"%.3g".format(java.util.Locale.ROOT, delta)})", superada, max(peor, 0.0))
+        val comprobacion = Comprobacion("f(x ± δ) no es menor que f en el mínimo (δ = ${"%.3g".formatearRaiz(delta)})", superada, max(peor, 0.0))
         return Resultado.exito(
             Minimo(x, fx),
             CriterioParada.ToleranciaCombinada(p.tolAbs, p.tolRel),

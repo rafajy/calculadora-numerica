@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.bio
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -192,10 +193,10 @@ object Genetica {
         val eq = equilibrios(w, mu, nu)
         val avisos = ArrayList<Aviso>()
         val ultimo = abs(p[generaciones] - p[generaciones - 1])
-        if (ultimo > 1e-9 && eq.isNotEmpty()) avisos.add(Aviso(CodigoAviso.GENERAL, "La frecuencia aún cambia al final (Δp = ${"%.2e".format(java.util.Locale.ROOT, ultimo)} por generación): no ha llegado al equilibrio."))
+        if (ultimo > 1e-9 && eq.isNotEmpty()) avisos.add(Aviso(CodigoAviso.GENERAL, "La frecuencia aún cambia al final (Δp = ${"%.2e".formatearRaiz(ultimo)} por generación): no ha llegado al equilibrio."))
         // comprobación: el equilibrio estable más cercano al final es un punto fijo de la recursión
         val cerca = eq.filter { it.estable }.minByOrNull { abs(it.p - p.last()) }
-        val comp = cerca?.let { e -> abs(paso(e.p, w, mu, nu) - e.p).let { Comprobacion("el equilibrio estable p* = ${"%.6g".format(java.util.Locale.ROOT, e.p)} es un punto fijo de la recursión", it <= 1e-12, it) } }
+        val comp = cerca?.let { e -> abs(paso(e.p, w, mu, nu) - e.p).let { Comprobacion("el equilibrio estable p* = ${"%.6g".formatearRaiz(e.p)} es un punto fijo de la recursión", it <= 1e-12, it) } }
         return Resultado.exito(SeleccionGenetica(p, eq, wm), CriterioParada.MetodoDirecto, MetodoId.BIO_SELECCION, iteraciones = generaciones, avisos = avisos, comprobacion = comp)
     }
 
@@ -292,7 +293,7 @@ object Genetica {
         val neutral = w[0] == w[1] && w[1] == w[2] && !conMutacion
         val comp = if (neutral && sinAbs == 0) {
             val p0r = Math.round(p0 * copias).toDouble() / copias
-            Comprobacion("neutral: la probabilidad de fijación es p₀ = ${"%.4g".format(java.util.Locale.ROOT, p0r)} (Kimura): dentro del IC 99 %", p0r in wilson(fijadas, replicas, 2.5758).let { it.first..it.second }, abs(pf - p0r))
+            Comprobacion("neutral: la probabilidad de fijación es p₀ = ${"%.4g".formatearRaiz(p0r)} (Kimura): dentro del IC 99 %", p0r in wilson(fijadas, replicas, 2.5758).let { it.first..it.second }, abs(pf - p0r))
         } else null
         return Resultado.exito(
             WrightFisher(generaciones, tray, replicas, fijadas, perdidas, pf, ic, if (fijadas > 0) sumaT / fijadas else null, tiempos.toIntArray()),

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.physics.BordeFresnel
 import es.rafael.calcnumerica.core.physics.Difraccion
 import es.rafael.calcnumerica.core.physics.RefraccionSnell
@@ -53,7 +54,7 @@ object GraficosOptica {
         }
         prim.add(Polilinea(xs.toDoubleArray(), ys.toDoubleArray(), Graficos2D.color(0), 2f))
         if (r.reflexionTotalEn != 0) prim.add(Polilinea(doubleArrayOf(0.0, t0), doubleArrayOf(0.0, 1.0), Graficos2D.color(1), 1f, discontinua = true))
-        for ((i, n) in r.indices.withIndex()) prim.add(Texto(-1.6, 0.5 - i, "n = ${"%.4g".format(java.util.Locale.ROOT, n).replace('.', ',')}", GRIS, 11f, Alineacion.IZQUIERDA))
+        for ((i, n) in r.indices.withIndex()) prim.add(Texto(-1.6, 0.5 - i, "n = ${"%.4g".formatearRaiz(n).replace('.', ',')}", GRIS, 11f, Alineacion.IZQUIERDA))
         return PlotScene(prim, EjeSpec("x", min = -2.0, max = 2.5), EjeSpec("", min = -(capas - 1).toDouble() - 0.2, max = 1.1))
     }
 

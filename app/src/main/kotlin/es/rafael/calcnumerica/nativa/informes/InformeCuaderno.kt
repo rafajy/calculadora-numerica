@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.informes
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.notebook.EstadoCelda
 import es.rafael.calcnumerica.core.notebook.TipoCelda
 import es.rafael.calcnumerica.nativa.R
@@ -40,6 +41,6 @@ object InformeCuaderno {
     fun texto(e: EstadoCelda.Metodo, t: TextosInforme): String {
         val v = es.rafael.calcnumerica.core.common.Valor.Escalar(e.valor).comoTextoResumido()
         val base = e.nombre?.let { t.texto(R.string.cu_resultado_nombre, it, v) } ?: t.texto(R.string.cu_resultado, v)
-        return e.errorEstimado?.let { base + t.texto(R.string.cu_error_estimado, "%.2g".format(java.util.Locale.ROOT, it).replace('.', ',')) } ?: base
+        return e.errorEstimado?.let { base + t.texto(R.string.cu_error_estimado, "%.2g".formatearRaiz(it).replace('.', ',')) } ?: base
     }
 }

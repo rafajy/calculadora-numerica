@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.optimizacion
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -100,7 +101,7 @@ fun OptimizacionScreen(onVolver: () -> Unit, viewModel: OptimizacionViewModel = 
     )
 }
 
-private fun cientifico(x: Double?): String = if (x == null) "—" else "%.2e".format(Locale.ROOT, x).conSeparador()
+private fun cientifico(x: Double?): String = if (x == null) "—" else "%.2e".formatearRaiz(x).conSeparador()
 
 @Composable
 private fun textoMotivo(m: Motivo): String = when (m) {

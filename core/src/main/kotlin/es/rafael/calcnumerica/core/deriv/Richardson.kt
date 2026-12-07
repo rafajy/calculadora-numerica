@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.deriv
 
+import es.rafael.calcnumerica.core.formato.formatear
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -103,9 +105,9 @@ object Richardson {
         val superada = (relativa || cero) && esquina == null
         val avisos = ArrayList<Aviso>()
         if (esquina != null) {
-            avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "f parece tener una esquina o un salto en x (derivadas laterales ≈ ${"%.6g".format(java.util.Locale.ROOT, esquina.first)} y ${"%.6g".format(java.util.Locale.ROOT, esquina.second)}): no es derivable ahí."))
+            avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "f parece tener una esquina o un salto en x (derivadas laterales ≈ ${"%.6g".formatearRaiz(esquina.first)} y ${"%.6g".formatearRaiz(esquina.second)}): no es derivable ahí."))
         } else if (!superada) {
-            avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "El tablero de Richardson no converge bien (error estimado ${"%.1e".format(error)} frente a |D| = ${"%.1e".format(abs(mejorValor))}): f puede no ser derivable en x."))
+            avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "El tablero de Richardson no converge bien (error estimado ${"%.1e".formatear(error)} frente a |D| = ${"%.1e".formatear(abs(mejorValor))}): f puede no ser derivable en x."))
         }
         avisos.add(Aviso(CodigoAviso.GENERAL, "Tablero de Richardson de ${n} niveles desde h₀ = $h0; se usó el nivel $mejorNivel (h = ${pasos[mejorNivel]})."))
         val columnas = listOf("k", "h") + List(n) { "T(k,$it)" }

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.linalg
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -89,13 +90,13 @@ internal object SistemasComunes {
         if (kappa != null && kappa > KAPPA_AVISO) {
             Aviso(
                 CodigoAviso.MATRIZ_MAL_CONDICIONADA,
-                "κ₂(A) ≈ ${"%.3g".format(java.util.Locale.ROOT, kappa)}: el sistema está mal condicionado, se pierden ≈ ${log10(kappa).toInt()} cifras decimales y x puede tener solo ≈ ${max(0, 16 - log10(kappa).toInt())} correctas aunque el residuo sea diminuto.",
+                "κ₂(A) ≈ ${"%.3g".formatearRaiz(kappa)}: el sistema está mal condicionado, se pierden ≈ ${log10(kappa).toInt()} cifras decimales y x puede tener solo ≈ ${max(0, 16 - log10(kappa).toInt())} correctas aunque el residuo sea diminuto.",
             )
         } else {
             null
         }
 
-    fun f3(x: Double) = "%.3g".format(java.util.Locale.ROOT, x)
+    fun f3(x: Double) = "%.3g".formatearRaiz(x)
 }
 
 /**

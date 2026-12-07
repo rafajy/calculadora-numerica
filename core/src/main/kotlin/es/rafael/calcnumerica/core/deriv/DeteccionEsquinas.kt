@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.deriv
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.ConSalidas
@@ -109,7 +110,7 @@ object DeteccionEsquinas {
             }
         }
         val avisos = ArrayList<Aviso>()
-        fun g(v: Double?) = if (v == null) "no existe" else "%.8g".format(java.util.Locale.ROOT, v)
+        fun g(v: Double?) = if (v == null) "no existe" else "%.8g".formatearRaiz(v)
         val mensaje = when (tipo) {
             TipoPunto.DERIVABLE -> null
             TipoPunto.ESQUINA -> "f tiene una esquina en x = $x: la derivada por la derecha es ≈ ${g(dd)} y por la izquierda ≈ ${g(di)}; no es derivable ahí."

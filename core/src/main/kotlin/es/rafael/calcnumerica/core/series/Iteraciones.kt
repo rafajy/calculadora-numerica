@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.series
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.ConSalidas
@@ -140,7 +141,7 @@ object Iteraciones {
     private const val TOL_CICLO_DIAGRAMA = 1e-6
 
     /** «1,234567890» con 10 cifras, para los mensajes. */
-    private fun fmt(x: Double): String = if (x == 0.0) "0" else "%.10g".format(java.util.Locale.ROOT, x).let { t ->
+    private fun fmt(x: Double): String = if (x == 0.0) "0" else "%.10g".formatearRaiz(x).let { t ->
         if ('e' in t) t else t.trimEnd('0').trimEnd('.')
     }
 

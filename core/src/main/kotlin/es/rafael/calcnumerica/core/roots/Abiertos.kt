@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.roots
 
+import es.rafael.calcnumerica.core.formato.formatear
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.ContextoCalculo
@@ -97,7 +98,7 @@ internal fun avisarRaizMultiple(c: Corrida, pasos: List<Double>) {
         c.avisos.add(
             Aviso(
                 CodigoAviso.RAIZ_MULTIPLE_SOSPECHADA,
-                "La convergencia es lineal (cociente de pasos ≈ ${"%.2f".format(q)}): la raíz parece MÚLTIPLE (multiplicidad ≈ ${"%.1f".format(m)}). El Newton modificado converge cuadráticamente en ese caso.",
+                "La convergencia es lineal (cociente de pasos ≈ ${"%.2f".formatear(q)}): la raíz parece MÚLTIPLE (multiplicidad ≈ ${"%.1f".formatear(m)}). El Newton modificado converge cuadráticamente en ese caso.",
             ),
         )
     }
@@ -200,7 +201,7 @@ object NewtonModificado {
                 }
             }
             if (razon.isFinite() && razon in 1.5..1000.0 && r is Resultado.Exito<Raiz>) {
-                c.avisos.add(Aviso(CodigoAviso.RAIZ_MULTIPLE_SOSPECHADA, "Multiplicidad estimada de la raíz: ≈ ${"%.1f".format(razon)}."))
+                c.avisos.add(Aviso(CodigoAviso.RAIZ_MULTIPLE_SOSPECHADA, "Multiplicidad estimada de la raíz: ≈ ${"%.1f".formatear(razon)}."))
             }
             r
         }

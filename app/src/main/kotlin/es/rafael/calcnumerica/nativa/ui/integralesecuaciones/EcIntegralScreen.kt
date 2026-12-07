@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.integralesecuaciones
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -145,7 +146,7 @@ private fun Resultados(s: SalidaEcIntegral.Terminada, guardar: AccionGuardar?) {
             (valor as? ValoresNucleo)?.let { v ->
                 SeccionResultado(stringResource(R.string.ei_seccion_valores)) {
                     Column(Modifier.testTag("ei_valores")) {
-                        for ((i, l) in v.caracteristicos.withIndex()) Text(stringResource(R.string.ei_valor_k, i + 1, "%.12g".format(java.util.Locale.ROOT, l).replace('.', ',')), style = MaterialTheme.typography.bodyMedium)
+                        for ((i, l) in v.caracteristicos.withIndex()) Text(stringResource(R.string.ei_valor_k, i + 1, "%.12g".formatearRaiz(l).replace('.', ',')), style = MaterialTheme.typography.bodyMedium)
                         Text(stringResource(if (v.simetrico) R.string.ei_simetrico else R.string.ei_no_simetrico), style = MaterialTheme.typography.bodySmall)
                     }
                 }

@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.quad
 
+import es.rafael.calcnumerica.core.formato.formatear
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.AcumuladorNeumaier
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
@@ -66,7 +68,7 @@ object ValorPrincipal {
                 return Resultado.fallo(
                     ErrorNumerico.NoConverge(
                         t.n.subdivisiones, p.maxSubdivisiones,
-                        "en el tramo ${if (t.codigo == 0) "simétrico alrededor de c" else "[${t.desde}, ${t.hasta}]"} no se llega a la tolerancia (error estimado ${"%.2e".format(t.n.error)}): " +
+                        "en el tramo ${if (t.codigo == 0) "simétrico alrededor de c" else "[${t.desde}, ${t.hasta}]"} no se llega a la tolerancia (error estimado ${"%.2e".formatear(t.n.error)}): " +
                             "si g no es suave en c el valor principal puede no existir",
                     ),
                     Valor.Escalar(limites.signo * valorParcial), t.n.subdivisiones, ctx.evaluaciones - inicio, emptyList(), null,
@@ -140,7 +142,7 @@ object ValorPrincipal {
         val discrepancia = abs(valor - otro)
         val tolerancia = 5.0 * (error + izq.error + der.error) + 8.0 * EPS * max(escala, izq.escala + der.escala + abs(gc))
         val superada = discrepancia <= tolerancia
-        if (!superada) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "$nombre da ${"%.15g".format(java.util.Locale.ROOT, otro)} y difiere en ${"%.2e".format(discrepancia)}: el valor principal no se da por comprobado."))
+        if (!superada) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "$nombre da ${"%.15g".formatearRaiz(otro)} y difiere en ${"%.2e".formatear(discrepancia)}: el valor principal no se da por comprobado."))
         return Comprobacion(nombre, superada, discrepancia)
     }
 }

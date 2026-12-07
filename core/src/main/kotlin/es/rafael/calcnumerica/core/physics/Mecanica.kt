@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.physics
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -322,7 +323,7 @@ object Mecanica {
             }
             ctx.contarEvaluaciones(8)
             if (!pasoGauss(p, y, paso, e) || !pasoGauss(p, z, paso, e)) {
-                return Resultado.fallo(ErrorNumerico.NoConverge(0, 60, "las etapas de Gauss–Legendre no convergen en t = ${"%.4g".format(java.util.Locale.ROOT, k * paso)}: reduzca el paso h"))
+                return Resultado.fallo(ErrorNumerico.NoConverge(0, 60, "las etapas de Gauss–Legendre no convergen en t = ${"%.4g".formatearRaiz(k * paso)}: reduzca el paso h"))
             }
             if (y.any { !it.isFinite() }) return Resultado.fallo(ErrorNumerico.ResultadoNoFinito("la integración se desbordó: reduzca el paso h"))
             if (k % cada == 0L || k == n) guardar(k)
@@ -333,8 +334,8 @@ object Mecanica {
         val deriva = de.toDoubleArray()
         val maxDeriva = deriva.maxOf { abs(it) }
         val avisos = ArrayList<Aviso>()
-        if (lyap != null && lyap > 0.05) avisos.add(Aviso(CodigoAviso.GENERAL, "Movimiento caótico: dos trayectorias que empiezan a ${"%.1e".format(java.util.Locale.ROOT, delta)} se separan como e^(λt) con λ ≈ ${"%.3g".format(java.util.Locale.ROOT, lyap)}; los detalles de la trayectoria a largo plazo no son predecibles, aunque la energía se conserve."))
-        if (maxDeriva > 1e-6) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "La energía varía hasta un ${"%.2e".format(java.util.Locale.ROOT, maxDeriva)} relativo: reduzca el paso h."))
+        if (lyap != null && lyap > 0.05) avisos.add(Aviso(CodigoAviso.GENERAL, "Movimiento caótico: dos trayectorias que empiezan a ${"%.1e".formatearRaiz(delta)} se separan como e^(λt) con λ ≈ ${"%.3g".formatearRaiz(lyap)}; los detalles de la trayectoria a largo plazo no son predecibles, aunque la energía se conserve."))
+        if (maxDeriva > 1e-6) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "La energía varía hasta un ${"%.2e".formatearRaiz(maxDeriva)} relativo: reduzca el paso h."))
         return Resultado.exito(
             DoblePendulo(p, tA, a1.toDoubleArray(), a2.toDoubleArray(), v1.toDoubleArray(), v2.toDoubleArray(), deriva, e0, sepA, delta, lyap, n.toInt()),
             CriterioParada.MetodoDirecto, MetodoId.FIS_DOBLE_PENDULO,

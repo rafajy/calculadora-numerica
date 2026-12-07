@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.datos
 
+import es.rafael.calcnumerica.core.formato.formatear
 import java.io.File
 
 /** Una copia de recuperación en disco: cuándo se hizo y de qué proyecto. */
@@ -29,7 +30,7 @@ class CopiaRecuperacion(
     fun guardar(json: String): File {
         if (!carpeta.isDirectory && !carpeta.mkdirs()) throw java.io.IOException("no se pudo crear la carpeta de copias")
         val ultima = archivos().lastOrNull()?.let { NOMBRE.matchEntire(it.name)?.groupValues?.get(2)?.toLongOrNull() } ?: 0L
-        val nuevo = File(carpeta, "copia_%013d_%06d.json".format(reloj(), ultima + 1))
+        val nuevo = File(carpeta, "copia_%013d_%06d.json".formatear(reloj(), ultima + 1))
         // se escribe en un archivo temporal y se renombra: nunca queda una copia a medias
         val temporal = File(carpeta, nuevo.name + ".tmp")
         temporal.writeText(json, Charsets.UTF_8)

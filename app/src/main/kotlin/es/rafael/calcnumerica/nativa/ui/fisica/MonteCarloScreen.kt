@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.fisica
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -164,7 +165,7 @@ private fun textoDelError(e: SalidaMC.ErrorEntrada): String {
     return stringResource(R.string.rz_error_campo, stringResource(e.campo.nombre), motivo)
 }
 
-private fun fmt(x: Double?, p: Int = 5) = x?.let { "%.${p}g".format(java.util.Locale.ROOT, it).replace('.', ',') } ?: "—"
+private fun fmt(x: Double?, p: Int = 5) = x?.let { "%.${p}g".formatearRaiz(it).replace('.', ',') } ?: "—"
 
 @Composable
 private fun Resultados(s: SalidaMC.Terminada, guardar: AccionGuardar?) {

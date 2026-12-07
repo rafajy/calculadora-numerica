@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.deriv
 
+import es.rafael.calcnumerica.core.formato.formatear
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -63,7 +64,7 @@ object DerivadaDatos {
         val tolerancia = max(3.0 * errorMax, 1e-8 * escalaDatos / rangoX.pow(orden) * 1e2) // el segundo término: ruido de redondeo de los datos
         val superada = vecina == null || discrepancia <= max(tolerancia, 1e-6 * principal.derivada.maxOf { abs(it) })
         if (vecina == null) avisos.add(Aviso(CodigoAviso.GENERAL, "No hay datos para repetir el cálculo con una ventana mayor: no se pudo comprobar."))
-        else if (!superada) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "Con una ventana mayor la derivada cambia hasta ${"%.2e".format(discrepancia)}: los datos no son bien descritos por un polinomio de grado $grado en esa ventana (o el ruido es grande)."))
+        else if (!superada) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "Con una ventana mayor la derivada cambia hasta ${"%.2e".formatear(discrepancia)}: los datos no son bien descritos por un polinomio de grado $grado en esa ventana (o el ruido es grande)."))
         return Resultado.exito(
             tabla,
             CriterioParada.PasosFijos(n.toLong()),

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.graficos3d
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
 import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
@@ -234,7 +235,7 @@ private fun Lienzo3D(valor: Any, camara: Camara, onGirar: (Double, Double) -> Un
     val inicial by rememberUpdatedState(onVistaInicial)
     val formato = remember { { v: Double -> FormulaLegible.corto(v).conSeparador().replace('-', '−') } }
     val descripcion = stringResource(R.string.td_descripcion)
-    val vista = String.format(Locale.ROOT, "azimut %.0f°, elevación %.0f°, zoom %.2f", Math.toDegrees(camara.azimut), Math.toDegrees(camara.elevacion), camara.zoom)
+    val vista = "azimut %.0f°, elevación %.0f°, zoom %.2f".formatearRaiz(Math.toDegrees(camara.azimut), Math.toDegrees(camara.elevacion), camara.zoom)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val lado = min(maxWidth, 420.dp)
         Canvas(

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.bvp
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -155,7 +156,7 @@ object SturmLiouville {
         val peorRel = (0 until k).maxOf { errores[it] / max(abs(l1[it]), 1e-300 + 1e-3 * escala) }
         if (peorRel > 1e-2) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "el error estimado de algún autovalor pasa del 1 %: aumenta N"))
         val ordenMalo = (0 until k).firstOrNull { ordenes[it] != null && abs(ordenes[it]!! - 2.0) > 0.5 }
-        if (ordenMalo != null) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "el orden observado del autovalor ${ordenMalo + 1} es ${"%.2f".format(java.util.Locale.ROOT, ordenes[ordenMalo])} (el teórico es 2): la malla aún no está en el régimen asintótico o los coeficientes no son suaves"))
+        if (ordenMalo != null) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "el orden observado del autovalor ${ordenMalo + 1} es ${"%.2f".formatearRaiz(ordenes[ordenMalo])} (el teórico es 2): la malla aún no está en el régimen asintótico o los coeficientes no son suaves"))
         val sl = AutovaloresSturmLiouville(l1, errores, extrapolados, ordenes, nodos, x, funciones, fino.ortogonalidad, fino.residuos)
         return Resultado.exito(
             sl, CriterioParada.MetodoDirecto, MetodoId.SL_DIFERENCIAS,

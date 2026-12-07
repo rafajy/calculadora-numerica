@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.linalg
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -70,7 +71,7 @@ object SchurReal {
         for (i in 0 until n) traza += densa[i, i]
         val suma = re.sum()
         val trazaOk = abs(suma - traza) <= 1e3 * n * EPS * max(escala, 1.0)
-        if (!trazaOk) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "La suma de los valores propios (${"%.6g".format(java.util.Locale.ROOT, suma)}) se aparta de la traza (${"%.6g".format(java.util.Locale.ROOT, traza)}): el espectro es muy sensible."))
+        if (!trazaOk) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "La suma de los valores propios (${"%.6g".formatearRaiz(suma)}) se aparta de la traza (${"%.6g".formatearRaiz(traza)}): el espectro es muy sensible."))
         val f = FactorizacionSchur(v.aValor(), h.aValor(), Valor.VectorComplejo(re, im), iteraciones)
         return Resultado.exito(
             f, CriterioParada.MetodoDirecto, MetodoId.MATRICES_SCHUR,

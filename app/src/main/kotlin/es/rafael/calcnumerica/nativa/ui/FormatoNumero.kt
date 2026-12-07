@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui
 
+import es.rafael.calcnumerica.core.formato.formatearEs
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Exacto
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.nativa.dominio.FormatoActual
@@ -29,13 +31,13 @@ fun Double.conCifras(n: Int = 6): String {
     if (this == 0.0) return "0"
     if (!isFinite()) return toString().conSeparador()
     val a = abs(this)
-    val texto = if (a >= 1e7 || a < 1e-4) String.format(Locale.ROOT, "%.${n - 1}e", this) else java.math.BigDecimal(this).round(java.math.MathContext(n)).stripTrailingZeros().toPlainString()
+    val texto = if (a >= 1e7 || a < 1e-4) "%.${n - 1}e".formatearRaiz(this) else java.math.BigDecimal(this).round(java.math.MathContext(n)).stripTrailingZeros().toPlainString()
     return texto.conSeparador()
 }
 
 fun Long.agrupado(): String = NumberFormat.getIntegerInstance(ES).format(this)
 
-fun Double.conDecimales(n: Int): String = String.format(ES, "%.${n}f", this)
+fun Double.conDecimales(n: Int): String = "%.${n}f".formatearEs(this)
 
 private fun complejoATexto(re: String, negativo: Boolean, im: String) = "$re ${if (negativo) "−" else "+"} ${im}i"
 

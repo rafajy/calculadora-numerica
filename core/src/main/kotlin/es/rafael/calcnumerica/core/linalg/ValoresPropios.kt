@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.linalg
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -173,7 +174,7 @@ object ValoresPropios {
         val todosReales = (0 until n).all { lambda.im(it) == 0.0 }
         val matriz = if (todosReales) Valor.Matriz(n, n, DoubleArray(n * n) { vectores[it % n].re[it / n] }) else null
         val tol = 1e4 * n * EPS
-        if (peor > tol) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "‖A·v − λ·v‖/‖A‖ llega a ${"%.2e".format(java.util.Locale.ROOT, peor)}: algún valor propio está mal condicionado (matriz muy no normal)."))
+        if (peor > tol) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "‖A·v − λ·v‖/‖A‖ llega a ${"%.2e".formatearRaiz(peor)}: algún valor propio está mal condicionado (matriz muy no normal)."))
         return Resultado.exito(
             ValoresPropiosGeneral(lambda, vectores.map { Valor.VectorComplejo(it.re, it.im) }, todosReales, matriz, schur.iteraciones),
             CriterioParada.MetodoDirecto, MetodoId.MATRICES_EIG_GENERAL,

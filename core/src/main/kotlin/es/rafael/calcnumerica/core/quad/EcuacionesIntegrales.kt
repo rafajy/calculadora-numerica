@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.quad
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Comprobacion
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ContextoCalculo
@@ -287,7 +288,7 @@ object EcuacionesIntegrales {
                     // error de la última malla: con el orden p observado en tres mallas, dif/(2^p − 1) (Richardson); sin orden fiable, dif
                     val p = if (difAnterior.isFinite() && dif > 0 && difAnterior > dif) kotlin.math.ln(difAnterior / dif) / kotlin.math.ln(2.0) else Double.NaN
                     val est = if (dif <= 1e-9) dif else if (p.isFinite() && p >= 0.5) dif / (Math.pow(2.0, minOf(p, 10.0)) - 1) else dif
-                    val texto = "cambio con $n y $n2 nodos" + (if (p.isFinite()) "; orden observado %.1f".format(java.util.Locale.ROOT, p) else "")
+                    val texto = "cambio con $n y $n2 nodos" + (if (p.isFinite()) "; orden observado %.1f".formatearRaiz(p) else "")
                     return Resultado.exito(actual, CriterioParada.MetodoDirecto, MetodoId.INTEGRAL_VALORES_NUCLEO,
                         errorEstimado = ErrorEstimado(null, est, OrigenError.DIFERENCIA_ENTRE_MALLAS), iteraciones = n2,
                         comprobacion = Comprobacion(texto, est <= 1e-3 && (dif <= 1e-9 || p.isFinite()), est))

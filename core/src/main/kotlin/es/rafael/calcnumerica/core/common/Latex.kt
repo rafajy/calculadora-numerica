@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.common
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
+
 /**
  * Fase 25I (PH06): un valor como **LaTeX** (números con coma decimal `{,}` y notación ×10ⁿ, fracciones y múltiplos de π exactos, complejos,
  * vectores y matrices con `pmatrix`, tablas con `tabular`) con los caracteres especiales escapados. Con «todas las cifras» cada número se escribe
@@ -20,7 +22,7 @@ object Latex {
 
     /** Mantisa y exponente decimales: (−)d.ddd y e, de la representación que vuelve al mismo double (o con 10 cifras). */
     internal fun partes(x: Double, todas: Boolean): Pair<String, Int?> {
-        val s = if (todas) x.toString() else "%.10g".format(java.util.Locale.ROOT, x)
+        val s = if (todas) x.toString() else "%.10g".formatearRaiz(x)
         val i = s.indexOfFirst { it == 'E' || it == 'e' }
         var m = if (i >= 0) s.substring(0, i) else s
         val e = if (i >= 0) s.substring(i + 1).toInt() else null

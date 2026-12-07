@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.mesh
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -80,7 +81,7 @@ object Mallador {
         val minimo = malla.anguloMinimo()
         val aviso = when {
             d.lleno -> "se alcanzó el máximo de ${opciones.maxNodos} nodos antes de cumplir la calidad pedida (¿ángulos agudos en el polígono o un área máxima muy pequeña?)"
-            minimo < tmin - 1e-9 -> "el ángulo mínimo es ${"%.1f".format(java.util.Locale.ROOT, minimo)}°, menor que el pedido: el polígono tiene ángulos de entrada agudos"
+            minimo < tmin - 1e-9 -> "el ángulo mínimo es ${"%.1f".formatearRaiz(minimo)}°, menor que el pedido: el polígono tiene ángulos de entrada agudos"
             else -> null
         }
         aviso?.let { avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, it)) }

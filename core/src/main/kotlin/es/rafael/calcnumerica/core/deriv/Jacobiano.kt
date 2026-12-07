@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.deriv
 
+import es.rafael.calcnumerica.core.formato.formatear
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -77,7 +78,7 @@ object Jacobiano {
         val avisos = ArrayList<Aviso>()
         avisos.add(Aviso(CodigoAviso.GENERAL, "Diferencias centradas de precisión 2 con " + (h?.let { "h = $it" } ?: "h = ε^(1/3)·max(|xⱼ|, 1) en cada variable") + "."))
         if (!superada) {
-            avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "El jacobiano no se pudo comprobar con medio paso (error estimado ${"%.1e".format(error)} frente a ‖J‖ = ${"%.1e".format(norma)}): F puede no ser derivable en el punto."))
+            avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "El jacobiano no se pudo comprobar con medio paso (error estimado ${"%.1e".formatear(error)} frente a ‖J‖ = ${"%.1e".formatear(norma)}): F puede no ser derivable en el punto."))
         }
         val matrizResultado = Valor.Matriz(m, n, j1)
         es.rafael.calcnumerica.core.linalg.Condicion.aviso(matrizResultado)?.let { avisos.add(it) }

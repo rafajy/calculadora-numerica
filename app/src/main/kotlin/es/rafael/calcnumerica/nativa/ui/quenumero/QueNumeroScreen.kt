@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.quenumero
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -112,7 +113,7 @@ private fun textoDelError(e: SalidaQueNumero.ErrorEntrada): String {
     return stringResource(R.string.rz_error_campo, stringResource(e.campo.nombre), motivo)
 }
 
-private fun fmt(x: Double, p: Int) = "%.${p}g".format(java.util.Locale.ROOT, x).replace('.', ',')
+private fun fmt(x: Double, p: Int) = "%.${p}g".formatearRaiz(x).replace('.', ',')
 
 @Composable
 private fun Resultados(s: SalidaQueNumero.Terminada, guardar: AccionGuardar?) {

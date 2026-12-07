@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.chem
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -253,7 +254,7 @@ object AcidoBase {
         }
         fuerza /= 2
         val avisos = ArrayList<Aviso>()
-        if (fuerza > 0.1) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "la fuerza iónica (${"%.2g".format(java.util.Locale.ROOT, fuerza)} M) es alta: con concentraciones en lugar de actividades, el pH puede desviarse varias décimas"))
+        if (fuerza > 0.1) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "la fuerza iónica (${"%.2g".formatearRaiz(fuerza)} M) es alta: con concentraciones en lugar de actividades, el pH puede desviarse varias décimas"))
         val (g, _) = balance(comp, ph, kw)
         val escala = max(h + oh, comp.sumOf { it.concentracion * (1 + it.protones) })
         return Resultado.exito(

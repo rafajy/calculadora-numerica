@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -221,6 +222,6 @@ object Explorador {
             )
         }
 
-        private fun formato(x: Double): String = if (x == 0.0) "0" else "%.8g".format(java.util.Locale.ROOT, x)
+        private fun formato(x: Double): String = if (x == 0.0) "0" else "%.8g".formatearRaiz(x)
     }
 }

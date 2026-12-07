@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.stats
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Comprobacion
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ContextoCalculo
@@ -370,5 +371,5 @@ object Multivariante {
         )
     }
 
-    private fun fmt(v: Double) = String.format(Locale.ROOT, "%.6g", v)
+    private fun fmt(v: Double) = "%.6g".formatearRaiz(v)
 }

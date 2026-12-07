@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.stats
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.ConSalidas
@@ -152,7 +153,7 @@ object RegresionMultiple {
             avisos.add(
                 Aviso(
                     CodigoAviso.MATRIZ_MAL_CONDICIONADA,
-                    "Colinealidad: el VIF de «${nombres[vif.indexOfFirst { it == vifMax }]}» es ${"%.3g".format(java.util.Locale.ROOT, vifMax)} (más de ${VIF_ALTO.toInt()}). " +
+                    "Colinealidad: el VIF de «${nombres[vif.indexOfFirst { it == vifMax }]}» es ${"%.3g".formatearRaiz(vifMax)} (más de ${VIF_ALTO.toInt()}). " +
                         "Los coeficientes de las predictoras correlacionadas son inestables y sus errores estándar grandes; la predicción sí es fiable.",
                 ),
             )

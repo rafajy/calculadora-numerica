@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.primitivas
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -139,7 +140,7 @@ private fun Resultados(s: SalidaPrimitiva.Terminada, guardar: AccionGuardar?, on
         SeccionResultado(stringResource(R.string.pri_seccion_primitiva)) {
             Text(stringResource(R.string.pri_enunciado, s.entrada?.funcion.orEmpty(), p.variable), style = MaterialTheme.typography.bodyMedium)
             Text(p.texto + " + C", style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("pr_primitiva"))
-            p.valor?.let { Text(stringResource(R.string.pri_definida, s.entrada?.a.orEmpty(), s.entrada?.b.orEmpty(), "%.15g".format(java.util.Locale.ROOT, it).replace('.', ',')), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("pr_definida")) }
+            p.valor?.let { Text(stringResource(R.string.pri_definida, s.entrada?.a.orEmpty(), s.entrada?.b.orEmpty(), "%.15g".formatearRaiz(it).replace('.', ',')), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("pr_definida")) }
             if (onGuardarFuncion != null) TextButton(onClick = { dialogo = true }, modifier = Modifier.testTag("pr_guardar_funcion")) { Text(stringResource(R.string.pri_guardar_funcion)) }
         }
         if (p.pasos.isNotEmpty()) SeccionResultado(stringResource(R.string.pri_seccion_pasos), abiertaAlEmpezar = false) {

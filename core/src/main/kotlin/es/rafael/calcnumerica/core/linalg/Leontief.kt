@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.linalg
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -64,7 +65,7 @@ object Leontief {
         if (radio >= 1 - 1e-12) {
             return Resultado.fallo(
                 ErrorNumerico.ProblemaIncompatible(
-                    "la economía no es productiva: ρ(A) = ${"%.6g".format(java.util.Locale.ROOT, radio)} ≥ 1 (los sectores consumen al menos lo que producen), así que (I − A)⁻¹ no es ≥ 0 y no hay producción para cualquier demanda",
+                    "la economía no es productiva: ρ(A) = ${"%.6g".formatearRaiz(radio)} ≥ 1 (los sectores consumen al menos lo que producen), así que (I − A)⁻¹ no es ≥ 0 y no hay producción para cualquier demanda",
                 ),
             )
         }
@@ -93,7 +94,7 @@ object Leontief {
         val avisos = ArrayList<Aviso>()
         if (d.any { it < 0 }) avisos.add(Aviso(CodigoAviso.GENERAL, "La demanda final tiene componentes negativas: la producción puede salir negativa en algún sector."))
         if (!hawkinsSimon) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "ρ(A) < 1 pero algún menor de Hawkins–Simon no sale positivo: la economía está al borde de no ser productiva."))
-        if (radio > 0.95) avisos.add(Aviso(CodigoAviso.MATRIZ_MAL_CONDICIONADA, "ρ(A) = ${"%.4g".format(java.util.Locale.ROOT, radio)} está cerca de 1: la producción es muy sensible a la demanda (los multiplicadores son grandes)."))
+        if (radio > 0.95) avisos.add(Aviso(CodigoAviso.MATRIZ_MAL_CONDICIONADA, "ρ(A) = ${"%.4g".formatearRaiz(radio)} está cerca de 1: la producción es muy sensible a la demanda (los multiplicadores son grandes)."))
         return Resultado.exito(
             ModeloLeontief(Valor.Vector(x), inversa.aValor(), Valor.Vector(multiplicadores), radio, menores),
             CriterioParada.MetodoDirecto, MetodoId.SISTEMAS_LEONTIEF,

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.raices
 
+import es.rafael.calcnumerica.core.formato.formatearEs
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -204,12 +205,12 @@ private fun TablaRegiones(r: RegionesAtraccion) {
             for (k in r.raices.indices) {
                 val color = Color(GraficosRaiz.COLORES_RAICES[k % GraficosRaiz.COLORES_RAICES.size])
                 Text(
-                    "■ " + stringResource(R.string.lab_region_fila, r.raices[k].cifras(), "%.1f".format(es, 100.0 * r.fraccion(k)), r.indiceRaiz.count { it == k }),
+                    "■ " + stringResource(R.string.lab_region_fila, r.raices[k].cifras(), "%.1f".formatearEs(100.0 * r.fraccion(k)), r.indiceRaiz.count { it == k }),
                     style = EstiloNumerico, color = color, modifier = Modifier.padding(vertical = 2.dp).testTag("lab_region_$k"),
                 )
             }
             Text(
-                "■ " + stringResource(R.string.lab_region_sin, "%.1f".format(es, 100.0 * r.fraccionSinConvergencia), r.indiceRaiz.count { it < 0 }),
+                "■ " + stringResource(R.string.lab_region_sin, "%.1f".formatearEs(100.0 * r.fraccionSinConvergencia), r.indiceRaiz.count { it < 0 }),
                 style = EstiloNumerico, color = Color(GraficosRaiz.COLOR_SIN_CONVERGENCIA), modifier = Modifier.padding(vertical = 2.dp).testTag("lab_region_sin"),
             )
         }

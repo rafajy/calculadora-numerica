@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.deriv
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -102,7 +103,7 @@ object PasoComplejo {
                 val discrepancia = abs(d - dfd)
                 comprobacion = Comprobacion("Diferencias finitas centradas de precisión 4", discrepancia <= tolerancia, discrepancia)
                 if (discrepancia > tolerancia) {
-                    avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "El paso complejo (${"%.12g".format(java.util.Locale.ROOT, d)}) y las diferencias finitas (${"%.12g".format(java.util.Locale.ROOT, dfd)}) no coinciden: revisa la expresión."))
+                    avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "El paso complejo (${"%.12g".formatearRaiz(d)}) y las diferencias finitas (${"%.12g".formatearRaiz(dfd)}) no coinciden: revisa la expresión."))
                 }
             }
         }

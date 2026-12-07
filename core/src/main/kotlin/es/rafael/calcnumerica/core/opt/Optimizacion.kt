@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.opt
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -150,7 +151,7 @@ internal object Validacion {
     }
 }
 
-internal fun f3(x: Double) = "%.3g".format(java.util.Locale.ROOT, x)
+internal fun f3(x: Double) = "%.3g".formatearRaiz(x)
 
 internal fun normaInf(v: DoubleArray): Double = Normas.normaInf(v)
 

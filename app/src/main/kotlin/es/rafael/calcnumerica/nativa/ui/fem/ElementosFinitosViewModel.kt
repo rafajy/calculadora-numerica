@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.fem
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -92,8 +93,8 @@ enum class EjemploEF(@StringRes val nombre: Int, val entrada: EntradaEF) {
     POISSON(R.string.ef_ej_poisson, EntradaEF()),
     ELE(R.string.ef_ej_ele, EntradaEF(poligono = "0, 0\n2, 0\n2, 1\n1, 1\n1, 2\n0, 2", f = "1", exacta = "", areaMaxima = "0.02", refinamientos = "2")),
     ANILLO(R.string.ef_ej_anillo, EntradaEF(
-        poligono = (0 until 48).joinToString("\n") { "%.10f, %.10f".format(java.util.Locale.ROOT, 2 * Math.cos(2 * Math.PI * it / 48), 2 * Math.sin(2 * Math.PI * it / 48)) },
-        agujeros = (0 until 48).joinToString("\n") { "%.10f, %.10f".format(java.util.Locale.ROOT, Math.cos(2 * Math.PI * it / 48), Math.sin(2 * Math.PI * it / 48)) },
+        poligono = (0 until 48).joinToString("\n") { "%.10f, %.10f".formatearRaiz(2 * Math.cos(2 * Math.PI * it / 48), 2 * Math.sin(2 * Math.PI * it / 48)) },
+        agujeros = (0 until 48).joinToString("\n") { "%.10f, %.10f".formatearRaiz(Math.cos(2 * Math.PI * it / 48), Math.sin(2 * Math.PI * it / 48)) },
         f = "0", dirichlet = "if(x^2 + y^2 > 2.25, 1, 0)", exacta = "ln(sqrt(x^2 + y^2))/ln(2)", areaMaxima = "0.02", refinamientos = "1",
     )),
     NEUMANN(R.string.ef_ej_neumann, EntradaEF(f = "0", dirichlet = "x", ladosNeumann = "1, 3", flujo = "0", exacta = "x", refinamientos = "1")),

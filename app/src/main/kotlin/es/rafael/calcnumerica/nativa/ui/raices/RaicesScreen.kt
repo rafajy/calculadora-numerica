@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.raices
 
+import es.rafael.calcnumerica.core.formato.formatearEs
 import es.rafael.calcnumerica.nativa.ui.componentes.SEPARADOR_RESUMEN
 import es.rafael.calcnumerica.nativa.ui.componentes.aTextoCorto
 import es.rafael.calcnumerica.nativa.ui.componentes.BotonAbrirEn
@@ -316,7 +317,7 @@ private fun tipoOrden(t: TipoConvergencia?): Int = when (t) {
 }
 
 /** El orden p con dos decimales y coma. */
-internal fun Double?.formatoOrden(): String = if (this == null) "?" else "%.2f".format(java.util.Locale.forLanguageTag("es"), this)
+internal fun Double?.formatoOrden(): String = if (this == null) "?" else "%.2f".formatearEs(this)
 
 @Composable
 private fun SelectorMetodo(metodo: MetodoId, onElegir: (MetodoId) -> Unit) {

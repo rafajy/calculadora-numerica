@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.physics
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -126,7 +127,7 @@ object Tuberias {
         if (!(rugosidad >= 0) || rugosidad > 0.1 * diametro) return Resultado.fallo(ErrorNumerico.ParametroInvalido("ε", "la rugosidad debe estar entre 0 y D/10"))
         val v = caudal / (PI * diametro * diametro / 4)
         val re = v * diametro / viscosidad
-        if (re > 1e9) return Resultado.fallo(ErrorNumerico.ParametroInvalido("Q", "Re = ${"%.3g".format(java.util.Locale.ROOT, re)} fuera del diagrama de Moody (≤ 1e9)"))
+        if (re > 1e9) return Resultado.fallo(ErrorNumerico.ParametroInvalido("Q", "Re = ${"%.3g".formatearRaiz(re)} fuera del diagrama de Moody (≤ 1e9)"))
         val rugRel = rugosidad / diametro
         val regimen = when {
             re < RE_LAMINAR -> RegimenFlujo.LAMINAR
@@ -136,7 +137,7 @@ object Tuberias {
         val f = friccionDe(re, rugRel, ctx) ?: return Resultado.fallo(ErrorNumerico.NoConverge(0, 200, "Colebrook no convergió"))
         val hf = f * longitud / diametro * v * v / (2 * g)
         val avisos = ArrayList<Aviso>()
-        if (regimen == RegimenFlujo.TRANSICION) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "Re = ${"%.0f".format(java.util.Locale.ROOT, re)} está en la zona de transición (2300–4000): el flujo puede ser laminar o turbulento; se da el de Colebrook."))
+        if (regimen == RegimenFlujo.TRANSICION) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "Re = ${"%.0f".formatearRaiz(re)} está en la zona de transición (2300–4000): el flujo puede ser laminar o turbulento; se da el de Colebrook."))
         val hl = if (regimen == RegimenFlujo.LAMINAR) null else haaland(re, rugRel)
         // comprobación: residuo de Colebrook en f (o laminar exacto)
         val comp = if (regimen == RegimenFlujo.LAMINAR) {
@@ -244,7 +245,7 @@ object Tuberias {
                 }
                 if (!aceptado) break
             }
-            if (norma > 1e-9 * escalaQ) return Resultado.fallo(ErrorNumerico.NoConverge(itNewton, 200, "Newton no equilibró la red (desequilibrio ${"%.2e".format(java.util.Locale.ROOT, norma)} m³/s)"))
+            if (norma > 1e-9 * escalaQ) return Resultado.fallo(ErrorNumerico.NoConverge(itNewton, 200, "Newton no equilibró la red (desequilibrio ${"%.2e".formatearRaiz(norma)} m³/s)"))
         }
         // ---- método de Cross de equilibrio de alturas
         val hc = inicial()
@@ -315,7 +316,7 @@ object Tuberias {
         val avisos = ArrayList<Aviso>()
         val transicion = tramos.indices.filter { val re = abs(vel[it]) * tramos[it].diametro / nu; re in RE_LAMINAR..RE_TURBULENTO }
         if (transicion.isNotEmpty()) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "Los tramos ${transicion.joinToString { "${it + 1}" }} están en la zona de transición (2300 < Re < 4000): sus pérdidas son inciertas."))
-        if (disc > 1e-6 * max(1.0, fijas.maxOf { abs(it) })) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "Newton y el método de Cross difieren en ${"%.2e".format(java.util.Locale.ROOT, disc)} m."))
+        if (disc > 1e-6 * max(1.0, fijas.maxOf { abs(it) })) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "Newton y el método de Cross difieren en ${"%.2e".formatearRaiz(disc)} m."))
         val ok = continuidad <= 1e-10 * escalaQ && peorMalla <= 1e-8 * escalaH
         return Resultado.exito(
             RedTuberias(nudos, tramos, h, q, vel, perd, continuidad, peorMalla, nMallas, itNewton, itCross, disc),

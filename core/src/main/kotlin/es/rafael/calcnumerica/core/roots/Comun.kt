@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.roots
 
+import es.rafael.calcnumerica.core.formato.formatear
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.Comprobacion
 import es.rafael.calcnumerica.core.common.ConSalidas
@@ -184,7 +185,7 @@ internal object ComprobacionRaiz {
                 "hay un cambio de signo, pero |f| crece al acercarse a x en lugar de anularse: es una discontinuidad (un polo), no una raíz",
             )
         }
-        if (relativo <= RESIDUO_MAXIMO) return Veredicto(comp(true, "residuo relativo ${"%.1e".format(relativo)}"), null)
+        if (relativo <= RESIDUO_MAXIMO) return Veredicto(comp(true, "residuo relativo ${"%.1e".formatear(relativo)}"), null)
         // una pendiente enorme excusa un residuo no pequeño, pero NO si |f| en los extremos del encierro no baja al estrecharlo: eso es un salto
         val encierroSeCierra = extremosEncierro == null || escala <= 0.0 || extremosEncierro <= FRACCION_SALTO * escala
         if (encierroSeCierra && pendiente > 0.0 && absFx <= FACTOR_PENDIENTE * pendiente * (tolX + 4.0 * EPS * abs(x))) {
@@ -192,7 +193,7 @@ internal object ComprobacionRaiz {
         }
         return Veredicto(
             comp(false, "residuo grande"),
-            "el residuo no es pequeño (${"%.1e".format(relativo)} veces el tamaño inicial de |f|)",
+            "el residuo no es pequeño (${"%.1e".formatear(relativo)} veces el tamaño inicial de |f|)",
         )
     }
 }

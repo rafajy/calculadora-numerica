@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.fisica
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -155,7 +156,7 @@ private fun textoDelError(e: SalidaCirc.ErrorEntrada): String {
     return stringResource(R.string.rz_error_campo, stringResource(e.campo.nombre), motivo)
 }
 
-private fun fmt(x: Double, p: Int = 6) = "%.${p}g".format(java.util.Locale.ROOT, x).replace('.', ',')
+private fun fmt(x: Double, p: Int = 6) = "%.${p}g".formatearRaiz(x).replace('.', ',')
 
 private fun etiquetaGrafica(titulo: Int): String = when (titulo) {
     R.string.ci_grafica_magnitud -> "ci_grafica_magnitud"

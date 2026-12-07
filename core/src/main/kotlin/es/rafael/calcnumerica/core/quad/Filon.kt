@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.quad
 
+import es.rafael.calcnumerica.core.formato.formatear
 import es.rafael.calcnumerica.core.common.AcumuladorNeumaier
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
@@ -154,7 +155,7 @@ object Filon {
             val valor = limites.signo * signoOmega * actual.integral
             if (!aceptado) {
                 return Resultado.fallo(
-                    ErrorNumerico.NoConverge(filas.size - 1, p.niveles, "el cambio al duplicar los subintervalos (${"%.2e".format(diferencia)}) no llega a la tolerancia: f no es lo bastante suave (Filon supone f casi una parábola en cada par de subintervalos)"),
+                    ErrorNumerico.NoConverge(filas.size - 1, p.niveles, "el cambio al duplicar los subintervalos (${"%.2e".formatear(diferencia)}) no llega a la tolerancia: f no es lo bastante suave (Filon supone f casi una parábola en cada par de subintervalos)"),
                     Valor.Escalar(valor), filas.size - 1, ctx.evaluaciones - inicio, emptyList(), traza,
                 )
             }
@@ -162,7 +163,7 @@ object Filon {
             val errorEst = diferencia * 16.0 / 15.0 + 4.0 * EPS * actual.escala + redondeoFase
             val avisos = ArrayList<Aviso>()
             if (redondeoFase > 1e-3 * tolerancia(p, actual.integral, actual.escala) + 1e-10 * actual.escala) {
-                avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "ω·|x| llega a ${"%.1e".format(w * max(abs(a), abs(b)))}: el argumento de seno y coseno ya tiene un error de ≈ ${"%.1e".format(EPS * w * max(abs(a), abs(b)))}, que limita la precisión absoluta a ≈ ${"%.1e".format(redondeoFase)}."))
+                avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "ω·|x| llega a ${"%.1e".formatear(w * max(abs(a), abs(b)))}: el argumento de seno y coseno ya tiene un error de ≈ ${"%.1e".formatear(EPS * w * max(abs(a), abs(b)))}, que limita la precisión absoluta a ≈ ${"%.1e".formatear(redondeoFase)}."))
             }
             val producto = w * (b - a)
             val comprobacion = if (producto <= 2000.0) {
@@ -172,7 +173,7 @@ object Filon {
                 avisos.add(
                     Aviso(
                         CodigoAviso.GENERAL,
-                        "ω·(b − a) = ${"%.3g".format(producto)} es demasiado grande para contrastar con otra regla ordinaria (necesitaría ≈ ${"%.2g".format(producto / 1.0)} nodos): " +
+                        "ω·(b − a) = ${"%.3g".formatear(producto)} es demasiado grande para contrastar con otra regla ordinaria (necesitaría ≈ ${"%.2g".formatear(producto / 1.0)} nodos): " +
                             "el error estimado viene de duplicar los subintervalos de Filon.",
                     ),
                 )

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.core.formato.formatearEs
 import es.rafael.calcnumerica.nativa.ui.conIndices
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -59,7 +60,7 @@ fun <V : ConSalidas> TablaComparacion(comparacion: Comparacion<V>, modifier: Mod
                         Celda(fila.errorAbsoluto?.cifras() ?: "—", ANCHO)
                         Celda(fila.residuo?.cifras() ?: "—", ANCHO)
                         Celda(fila.discrepancia?.cifras() ?: "—", ANCHO)
-                        Celda(ordenes[fila.metodo]?.orden?.let { "%.2f".format(Locale.forLanguageTag("es"), it) } ?: "—", ANCHO)
+                        Celda(ordenes[fila.metodo]?.orden?.let { "%.2f".formatearEs(it) } ?: "—", ANCHO)
                     } else {
                         Celda("—", ANCHO)
                         Celda(fila.iteraciones.toString(), ANCHO)

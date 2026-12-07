@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.quad
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -296,7 +297,7 @@ object GaussPeso {
         val discrepancia = abs(valor - otro)
         val superada = discrepancia <= 5 * (error + errOtro) + 1e-9 * max(escala, abs(otro))
         if (!superada) {
-            avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "$nombre da ${"%.15g".format(java.util.Locale.ROOT, otro)} sobre w(x)·f(x): la regla gaussiana no es fiable para este f (aumenta n)."))
+            avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "$nombre da ${"%.15g".formatearRaiz(otro)} sobre w(x)·f(x): la regla gaussiana no es fiable para este f (aumenta n)."))
         }
         return Comprobacion(nombre, superada, discrepancia)
     }

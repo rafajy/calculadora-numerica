@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.matrices
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.conSeparador
 import es.rafael.calcnumerica.nativa.ui.conIndices
 import androidx.compose.foundation.Canvas
@@ -156,7 +157,7 @@ fun TablaDescomposiciones(c: es.rafael.calcnumerica.core.linalg.ComparacionDesco
                         ("■ " + stringResource(fila.metodo.nombreRes()) + if (fila === comparacion.referencia) " ◆" else "").conIndices(),
                         color = color, fontSize = 12.sp, modifier = Modifier.weight(1f),
                     )
-                    Text(if (fila.exito) (fila.residuo ?: 0.0).let { "%.2e".format(java.util.Locale.ROOT, it).conSeparador() } else "—", style = es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico.copy(fontSize = 12.sp), modifier = Modifier.weight(0.8f))
+                    Text(if (fila.exito) (fila.residuo ?: 0.0).let { "%.2e".formatearRaiz(it).conSeparador() } else "—", style = es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico.copy(fontSize = 12.sp), modifier = Modifier.weight(0.8f))
                     Text(fila.tiempoMs.toString(), style = es.rafael.calcnumerica.nativa.ui.theme.EstiloNumerico.copy(fontSize = 12.sp), modifier = Modifier.padding(start = 4.dp))
                 }
                 if (fila.exito) {

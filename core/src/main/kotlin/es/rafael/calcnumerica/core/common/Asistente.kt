@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.common
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.deriv.FuncionMultivariable
 import es.rafael.calcnumerica.core.linalg.ValoresPropios
 import es.rafael.calcnumerica.core.ode.SistemaEdo
@@ -279,8 +280,8 @@ object Asistente {
             listOf(
                 Hallazgo(
                     PreguntaAsistente.EDO_RIGIDA, if (rigida) Respuesta.SI else Respuesta.NO,
-                    "en t₀, el modo que más deprisa decae lo hace con −Re λ = ${"%.3g".format(java.util.Locale.ROOT, decae)}; por el intervalo, " +
-                        "${"%.3g".format(java.util.Locale.ROOT, ritmo)} veces su escala de tiempo" + if (rigida) " (rígida: un explícito necesitaría pasos diminutos)" else "",
+                    "en t₀, el modo que más deprisa decae lo hace con −Re λ = ${"%.3g".formatearRaiz(decae)}; por el intervalo, " +
+                        "${"%.3g".formatearRaiz(ritmo)} veces su escala de tiempo" + if (rigida) " (rígida: un explícito necesitaría pasos diminutos)" else "",
                 ),
             ),
         )

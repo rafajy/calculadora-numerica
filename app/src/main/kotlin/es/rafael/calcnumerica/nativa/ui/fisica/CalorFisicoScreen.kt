@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.fisica
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -194,11 +195,11 @@ private fun textoDelError(e: SalidaCalor.ErrorEntrada): String {
     return stringResource(R.string.rz_error_campo, stringResource(e.campo.nombre), motivo)
 }
 
-private fun fmt(x: Double, p: Int = 6) = "%.${p}g".format(java.util.Locale.ROOT, x).replace('.', ',')
+private fun fmt(x: Double, p: Int = 6) = "%.${p}g".formatearRaiz(x).replace('.', ',')
 
 /** Un número sin ceros de sobra (3600, 12,5, 1,25e-3). */
 private fun corto(x: Double, p: Int = 5): String {
-    val t = "%.${p}g".format(java.util.Locale.ROOT, x)
+    val t = "%.${p}g".formatearRaiz(x)
     val (m, e) = t.split('e', 'E').let { it[0] to it.getOrNull(1) }
     val limpia = if ('.' in m) m.trimEnd('0').trimEnd('.') else m
     return (limpia + (e?.let { "e" + it.trimStart('+').replaceFirst(Regex("^(-?)0+(\\d)"), "$1$2") } ?: "")).replace('.', ',')

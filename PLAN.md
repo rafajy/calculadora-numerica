@@ -5836,6 +5836,21 @@ Pedida por el usuario («empieza por ordenador»), con permiso para Compose Mult
 - **Hecho (paso 6, 2026-12-07)**: en ordenador la app dice «ordenador» donde la del móvil dice «móvil» o «Android» (pedido por el usuario): `escritorio/src/main/resources/recursos-escritorio/strings.xml` sustituye esos textos (mismo nombre; «media móvil», el suavizado, se queda) y `sustituciones-raw.json` cambia las frases de la ayuda al leerla. `TextosOrdenadorTest` impide que un texto nuevo con «móvil» o «Android» se quede sin su versión de ordenador o pida datos que no le llegan; `CapturasTest` revisa Ajustes.
 - **Pendiente**: icono de macOS (.icns) e instaladores de Windows y macOS (necesitan esos sistemas o una integración continua).
 
+## Versión web (rama `web`, desde el 2026-12-07)
+Pedida por el usuario («quiero la web»), con Compose para web (WebAssembly). Decisiones: los números grandes con **kotlin-multiplatform-bignum** (permiso del usuario) **solo en web** (en Android y ordenador sigue `java.math`: mismos resultados y velocidad); un **formateador propio** en lugar de `String.format`, idéntico al de Java (prueba diferencial). Nada para Mac ni iPhone.
+
+Lo que la web necesita y Android no: `BigInteger`/`BigDecimal`/`MathContext` (43 archivos del motor), `String.format` y `"…".format` (≈ 200 usos en 123 archivos), otras piezas solo de Java (`Locale`, `Normalizer`, `PriorityQueue`, `AtomicReference`, `DecimalFormat`, fechas, archivos), la base de datos (Room no funciona en web), el PDF (PDFBox es solo de Java) y la publicación.
+
+| Fase | Qué | Estimación |
+|---|---|---|
+| W1 | Motor portable en JVM, sin cambiar ningún resultado: formateador propio con prueba diferencial frente a `String.format` (≥ 10⁵ valores, casos límite) y sustitución en motor e interfaz; los números grandes detrás de nombres propios (`typealias` a `java.math` en JVM: el código compilado es el mismo); las demás piezas solo de Java del motor | 5–7 h |
+| W2 | `:core` multiplataforma (JVM + web): en web los números grandes con bignum; las utilidades de prueba a un módulo aparte; las 2769 pruebas del motor también en el navegador (Chrome sin ventana) | 4–6 h |
+| W3 | La interfaz en web: módulo `:web` que compila el mismo código de la interfaz, como `:escritorio`, con su capa de compatibilidad; textos generados como código; las gráficas con el mismo renderizador Skia de ordenador | 8–12 h |
+| W4 | Datos, archivos y PDF en web: proyectos, historial y ajustes en el almacenamiento del navegador (misma interfaz que Room), abrir y guardar archivos con el navegador, y el PDF (a decidir: generador propio o imprimir a PDF desde el navegador) | 5–8 h |
+| W5 | Publicación: app web instalable y sin conexión (PWA), carpeta lista para cualquier alojamiento estático, navegadores compatibles (Chrome/Edge 119+, Firefox 120+, Safari 18.2+) | 2–3 h |
+
+Total: 24–36 h. Riesgos: Compose para web es la parte menos madura (escritura con tildes y ñ, rendimiento con pantallas grandes, tamaño de la descarga inicial); bignum puede redondear distinto que `java.math` en algún caso (lo dirán las pruebas del motor en web).
+
 ## Riesgos técnicos
 | # | Riesgo | Mitigación |
 |---|---|---|

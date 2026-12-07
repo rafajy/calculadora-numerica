@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.fem
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.ConSalidas
@@ -86,7 +87,7 @@ object Fem1D {
         val neumannPuro = izquierda is CondicionFem1D.Neumann && derecha is CondicionFem1D.Neumann && cNula
         if (neumannPuro) {
             val suma = rhs.sum()
-            if (abs(suma) > 1e-8 * max(rhs.sumOf { abs(it) }, 1e-300)) return Resultado.fallo(ErrorNumerico.ProblemaIncompatible("con Neumann en los dos extremos y c = 0 hace falta ∫f + k(b)u′(b) − k(a)u′(a) = 0 (compatibilidad) y vale ${"%.4g".format(java.util.Locale.ROOT, suma)}"))
+            if (abs(suma) > 1e-8 * max(rhs.sumOf { abs(it) }, 1e-300)) return Resultado.fallo(ErrorNumerico.ProblemaIncompatible("con Neumann en los dos extremos y c = 0 hace falta ∫f + k(b)u′(b) − k(a)u′(a) = 0 (compatibilidad) y vale ${"%.4g".formatearRaiz(suma)}"))
             avisos.add(Aviso(CodigoAviso.GENERAL, "con Neumann en los dos extremos la solución está definida salvo una constante: se da la de media nula"))
         }
         // Dirichlet por eliminación (también el nodo que se fija en Neumann puro)
