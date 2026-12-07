@@ -271,8 +271,14 @@ private fun BarraTecladoApp(control: ControlTecladoApp, ocultar: () -> Unit, mod
 @Composable
 fun CampoConTecladoApp(valor: TextFieldValue, alEscribir: (TextFieldValue) -> Unit, variasLineas: Boolean, prima: Boolean = false, content: @Composable (Modifier) -> Unit) {
     val control = LocalTecladoApp.current
+    // versión de ordenador: el campo avisa al registro de atajos de teclado (RegistroAtajos) de cuándo tiene el foco y de si es de varias líneas,
+    // para que Intro calcule desde él (o añada una línea). En Android no hay registro y no se añade nada
+    val atajos = es.rafael.calcnumerica.nativa.ui.LocalAtajos.current
+    val campoAtajos = remember { Any() }
+    if (atajos != null) DisposableEffect(atajos, campoAtajos) { onDispose { atajos.desenfocado(campoAtajos) } }
+    val focoAtajos = if (atajos == null) Modifier else Modifier.onFocusChanged { if (it.hasFocus) atajos.enfocado(campoAtajos, variasLineas) else atajos.desenfocado(campoAtajos) }
     if (control == null) {
-        content(Modifier)
+        content(focoAtajos)
         return
     }
     val escribir by rememberUpdatedState(alEscribir)
@@ -316,7 +322,7 @@ fun CampoConTecladoApp(valor: TextFieldValue, alEscribir: (TextFieldValue) -> Un
             awaitCancellation()
         },
     ) {
-        content(Modifier.bringIntoViewRequester(traer).onGloballyPositioned { destino.limites = it.boundsInRoot(); tamano[0] = it.size }.onFocusChanged { if (it.hasFocus) control.enfocado(destino) else control.desenfocado(destino) })
+        content(Modifier.bringIntoViewRequester(traer).onGloballyPositioned { destino.limites = it.boundsInRoot(); tamano[0] = it.size }.onFocusChanged { if (it.hasFocus) control.enfocado(destino) else control.desenfocado(destino) }.then(focoAtajos))
     }
 }
 

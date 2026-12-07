@@ -438,14 +438,12 @@ private fun FilaHistorial(anteriores: List<es.rafael.calcnumerica.nativa.sesion.
 @Composable
 private fun AtajoCalcular(calcular: () -> Unit, calculando: Boolean) {
     val atajos = es.rafael.calcnumerica.nativa.ui.LocalAtajos.current ?: return
-    val teclado = es.rafael.calcnumerica.nativa.ui.teclado.LocalTecladoApp.current
     val calcularActual by rememberUpdatedState(calcular)
     val calculandoActual by rememberUpdatedState(calculando)
-    androidx.compose.runtime.DisposableEffect(atajos, teclado) {
+    androidx.compose.runtime.DisposableEffect(atajos) {
         val accion = es.rafael.calcnumerica.nativa.ui.RegistroAtajos.Accion { tecla ->
             // Intro antes que el foco: solo desde un campo de una línea del formulario (el de varias líneas, o un botón, se quedan su Intro)
-            val enCampo = teclado?.destino != null && !teclado.admiteSaltoDeLinea
-            if (tecla == es.rafael.calcnumerica.nativa.ui.RegistroAtajos.Tecla.INTRO_EN_CAMPO && !enCampo) return@Accion false
+            if (tecla == es.rafael.calcnumerica.nativa.ui.RegistroAtajos.Tecla.INTRO_EN_CAMPO && !atajos.enCampoDeUnaLinea) return@Accion false
             if (!calculandoActual) calcularActual()
             true
         }

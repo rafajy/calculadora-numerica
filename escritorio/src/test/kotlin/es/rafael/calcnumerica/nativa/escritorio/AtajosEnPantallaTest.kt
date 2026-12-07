@@ -53,15 +53,18 @@ class AtajosEnPantallaTest {
         return hecho
     }
 
-    /** Abre EDO (su campo de ecuaciones es de varias líneas) con los datos del primer ejemplo, sin calcular. */
-    private fun ComposeUiTest.abrirEdo(atajos: RegistroAtajos) {
+    /**
+     * Abre EDO (su campo de ecuaciones es de varias líneas) con los datos del primer ejemplo, sin calcular; [tecladoApp]: los campos se escriben
+     * con el teclado de la app (si no, con el físico, lo normal en ordenador).
+     */
+    private fun ComposeUiTest.abrirEdo(atajos: RegistroAtajos, tecladoApp: Boolean = true) {
         val datos = File("build/datos-atajos").apply { deleteRecursively(); mkdirs() }
         System.setProperty("calculadora.datos", datos.absolutePath)
         val app = CalculadoraApp()
         runBlocking {
             app.sesion.esperarCarga()
             app.sesion.cambiarNivel(Nivel.AVANZADO)
-            app.sesion.cambiarAjustes { it.copy(ejemploCalcula = false, bienvenidaVista = true) }
+            app.sesion.cambiarAjustes { it.copy(ejemploCalcula = false, bienvenidaVista = true, tecladoAppEnModulos = tecladoApp) }
         }
         setContent { CompositionLocalProvider(LocalContext provides app) { Contenido(app, atajos) } }
         waitForIdle()
@@ -96,7 +99,7 @@ class AtajosEnPantallaTest {
     @Test
     fun `Intro en un campo de una línea calcula`() = runDesktopComposeUiTest(width = 480, height = 900, testTimeout = 3.minutes) {
         val atajos = RegistroAtajos()
-        abrirEdo(atajos)
+        abrirEdo(atajos, tecladoApp = true)
         enfocar("ed_t1")
         assertTrue(atajo(atajos, RegistroAtajos.Tecla.INTRO_EN_CAMPO))
         assertTrue(llegaResultado(), "Intro en un campo no calculó")
@@ -105,7 +108,26 @@ class AtajosEnPantallaTest {
     @Test
     fun `en un campo de varias líneas Intro no calcula y Ctrl+Intro sí`() = runDesktopComposeUiTest(width = 480, height = 900, testTimeout = 3.minutes) {
         val atajos = RegistroAtajos()
-        abrirEdo(atajos)
+        abrirEdo(atajos, tecladoApp = true)
+        enfocar("ed_ecuaciones")
+        assertFalse(atajo(atajos, RegistroAtajos.Tecla.INTRO_EN_CAMPO), "Intro en un campo de varias líneas es un salto de línea")
+        assertFalse(hay(calculando) || hay("formulario_resumen"))
+        assertTrue(atajo(atajos, RegistroAtajos.Tecla.CTRL_INTRO))
+        assertTrue(llegaResultado(), "Ctrl+Intro no calculó")
+    }
+    @Test
+    fun `Intro en un campo de una línea calcula, sin el teclado de la app`() = runDesktopComposeUiTest(width = 480, height = 900, testTimeout = 3.minutes) {
+        val atajos = RegistroAtajos()
+        abrirEdo(atajos, tecladoApp = false)
+        enfocar("ed_t1")
+        assertTrue(atajo(atajos, RegistroAtajos.Tecla.INTRO_EN_CAMPO))
+        assertTrue(llegaResultado(), "Intro en un campo no calculó")
+    }
+
+    @Test
+    fun `en un campo de varias líneas Intro no calcula y Ctrl+Intro sí, sin el teclado de la app`() = runDesktopComposeUiTest(width = 480, height = 900, testTimeout = 3.minutes) {
+        val atajos = RegistroAtajos()
+        abrirEdo(atajos, tecladoApp = false)
         enfocar("ed_ecuaciones")
         assertFalse(atajo(atajos, RegistroAtajos.Tecla.INTRO_EN_CAMPO), "Intro en un campo de varias líneas es un salto de línea")
         assertFalse(hay(calculando) || hay("formulario_resumen"))

@@ -54,6 +54,7 @@ import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
 import java.io.File
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 /**
  * La versión de ordenador: una ventana con la misma app que en el móvil. Abre con el tamaño y en el sitio en que se cerró ([EstadoVentana]) y
@@ -62,6 +63,11 @@ import kotlinx.coroutines.launch
 fun main() {
     claseDeVentanaLinux()
     val app = CalculadoraApp()
+    // antes de abrir la ventana, para que no se vea el teclado de la app un instante la primera vez
+    runBlocking {
+        app.sesion.esperarCarga()
+        app.aplicarAjustesDeOrdenador()
+    }
     val icono = iconoVentana()
     val archivoVentana = File(app.filesDir, "ventana.properties")
     val inicial = EstadoVentana.leer(archivoVentana, pantallas())

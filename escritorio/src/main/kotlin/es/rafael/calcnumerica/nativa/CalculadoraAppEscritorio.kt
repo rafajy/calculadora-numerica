@@ -24,4 +24,21 @@ class CalculadoraApp : Application() {
 
     /** El recorrido con globos (uno para toda la app). */
     val recorrido = es.rafael.calcnumerica.nativa.ui.recorrido.EstadoRecorrido()
+
+    /**
+     * Los ajustes que en ordenador empiezan distinto que en el móvil, aplicados UNA vez (la primera que se abre la versión de ordenador con estos
+     * datos; lo recuerda el archivo `ajustes-ordenador`): los campos de los módulos se escriben con el teclado físico, sin el teclado de la app
+     * (que sigue en Ajustes para quien lo quiera, y entonces se respeta). Se llama con la sesión ya cargada.
+     */
+    suspend fun aplicarAjustesDeOrdenador() {
+        val hecho = File(filesDir, "ajustes-ordenador")
+        if (hecho.exists()) return
+        sesion.cambiarAjustes { it.copy(tecladoAppEnModulos = false) }
+        runCatching { hecho.writeText("tecladoAppEnModulos=false\n") }
+    }
+
+    /** Cierra la base de datos (al salir, y en las pruebas antes de volver a abrir los mismos datos). */
+    fun cerrar() {
+        base.close()
+    }
 }

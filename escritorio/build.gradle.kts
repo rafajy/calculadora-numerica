@@ -167,20 +167,53 @@ tasks.test {
 }
 
 /*
- * Las pruebas de interfaz contra los jars de la compilación de PUBLICACIÓN, los que ProGuard deja (sin los iconos que no se usan): que lo que
- * va en el .deb funciona igual (los 71 módulos, los atajos, el PDF). Los jars de ProGuard van primero y de las dependencias de las pruebas solo
- * las propias de las pruebas, para que no se cuelen los originales.
+ * Las pruebas de interfaz contra la compilación de PUBLICACIÓN, la que ProGuard reduce: que lo que va en el .deb funciona igual (los 71
+ * módulos, los atajos, el PDF). La biblioteca de pruebas de Compose usa partes de Compose que la app no usa (y que ProGuard quita), así que
+ * [proguardPruebas] repite la MISMA pasada de ProGuard (la configuración que genera el complemento, con reglas-proguard.pro) añadiendo como
+ * entrada las clases de prueba y sus bibliotecas: lo que la app necesita queda igual que en el .deb.
  */
+val herramientaProguard by configurations.creating
+dependencies { herramientaProguard("com.guardsquare:proguard-base:7.8.0") }
+val dirProguardPruebas = layout.buildDirectory.dir("proguard-pruebas")
+val proguardPruebas by tasks.registering(JavaExec::class) {
+    description = "La pasada de ProGuard de publicación, con las pruebas de interfaz como entrada"
+    dependsOn("proguardReleaseJars", "testClasses")
+    val tmpCompose = layout.buildDirectory.dir("compose/tmp")
+    val clasesPrueba = sourceSets.test.get().output.classesDirs
+    val bibliotecasPrueba = configurations["testRuntimeClasspath"] - configurations["runtimeClasspath"]
+    // todo lo que entra en la pasada: la app, sus bibliotecas, las pruebas y las reglas (si no, Gradle la daría por hecha tras cambiar la app)
+    inputs.files(tasks.named("jar"), configurations["runtimeClasspath"], clasesPrueba, bibliotecasPrueba, file("reglas-proguard.pro"))
+    inputs.dir(tmpCompose.map { it.dir("proguardReleaseJars") })
+    outputs.dir(dirProguardPruebas)
+    classpath = herramientaProguard
+    mainClass = "proguard.ProGuard"
+    val config = dirProguardPruebas.map { it.file("config.pro").asFile }
+    args(config.map { "@${it.path}" }.get())
+    doFirst {
+        val salida = dirProguardPruebas.get().dir("salida").asFile.apply { deleteRecursively(); mkdirs() }
+        val generada = tmpCompose.get().dir("proguardReleaseJars").asFile
+        val publicacion = tmpCompose.get().dir("main-release/proguard").asFile.path
+        val texto = StringBuilder()
+        // la de publicación, con la salida en otra carpeta
+        texto.append(generada.resolve("root-config.pro").readText().replace(generada.resolve("jars-config.pro").path, dirProguardPruebas.get().file("jars.pro").asFile.path))
+        dirProguardPruebas.get().file("jars.pro").asFile.writeText(generada.resolve("jars-config.pro").readText().replace(publicacion, salida.path))
+        // y las pruebas: sus clases (en es.rafael…, que ya se conserva entero) y sus bibliotecas, enteras
+        val entradas = StringBuilder()
+        clasesPrueba.files.filter { it.exists() }.forEachIndexed { n, d -> entradas.append("-injars '${d.path}'\n-outjars '${salida.resolve("pruebas-$n").path}'\n") }
+        bibliotecasPrueba.files.forEachIndexed { n, j -> entradas.append("-injars '${j.path}'(!META-INF/versions/**)\n-outjars '${salida.resolve("prueba-$n-${j.name}").path}'\n") }
+        texto.append("\n").append(entradas)
+        texto.append("-keep class androidx.compose.ui.test.** { *; }\n-keep class org.junit.** { *; }\n-keep class junit.** { *; }\n-keep class org.hamcrest.** { *; }\n-keep class kotlin.test.** { *; }\n")
+        config.get().writeText(texto.toString())
+    }
+}
+
 val testPublicacion by tasks.registering(Test::class) {
-    description = "Pruebas de interfaz sobre los jars de publicación (tras ProGuard)"
+    description = "Pruebas de interfaz sobre la compilación de publicación (tras ProGuard)"
     group = "verification"
-    dependsOn("proguardReleaseJars")
+    dependsOn(proguardPruebas)
     useJUnit()
-    val pruebas = sourceSets.test.get().output
-    val proguard = layout.buildDirectory.dir("compose/tmp/main-release/proguard")
-    testClassesDirs = pruebas.classesDirs
-    classpath = pruebas + files(proguard.map { d -> d.asFileTree.matching { include("*.jar") } }) +
-        (configurations["testRuntimeClasspath"] - configurations["runtimeClasspath"])
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = files(dirProguardPruebas.map { d -> d.dir("salida").asFile.listFiles().orEmpty().sortedBy { it.name } }) + sourceSets.test.get().output.resourcesDir.let { files(it) }
     filter {
         includeTestsMatching("*TodosLosModulosTest")
         includeTestsMatching("*AtajosEnPantallaTest")

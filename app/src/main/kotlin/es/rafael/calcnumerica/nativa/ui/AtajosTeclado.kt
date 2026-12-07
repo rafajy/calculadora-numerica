@@ -40,6 +40,26 @@ class RegistroAtajos {
         pila.remove(a)
     }
 
+    private var campo: Any? = null
+    private var campoVariasLineas = false
+
+    /**
+     * Un campo de formulario ([es.rafael.calcnumerica.nativa.ui.teclado.CampoConTecladoApp]) ha recibido el foco ([campo] lo identifica). Lo
+     * anota el campo, se escriba con el teclado de la app o con el físico.
+     */
+    fun enfocado(campo: Any, variasLineas: Boolean) {
+        this.campo = campo
+        campoVariasLineas = variasLineas
+    }
+
+    /** [campo] ha perdido el foco (o ha salido de la pantalla). */
+    fun desenfocado(campo: Any) {
+        if (this.campo === campo) this.campo = null
+    }
+
+    /** El foco está en un campo de una línea del formulario: allí Intro calcula (en uno de varias líneas añade una línea). */
+    val enCampoDeUnaLinea: Boolean get() = campo != null && !campoVariasLineas
+
     /** Pide Calcular con [tecla] a la pantalla de delante y devuelve si lo ha atendido (`false` si no hay ninguna que calcule). */
     fun calcular(tecla: Tecla): Boolean = pila.lastOrNull()?.calcular(tecla) ?: false
 }
