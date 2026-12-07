@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.special
 
+import es.rafael.calcnumerica.core.formato.formatear
+import java.lang.Math
 import es.rafael.calcnumerica.core.testutil.ReferenciasEspeciales28
 import es.rafael.calcnumerica.core.testutil.assertCercano
 import kotlin.math.PI
@@ -28,7 +30,7 @@ class FuncionesEspeciales28Test {
             assertCercano(esperado, real, tolRel = t, tolAbs = t / 5 * escala, mensaje = "$nombre(${args.joinToString()})")
             if (esperado != 0.0 && escala == 0.0) peor = max(peor, abs(real - esperado) / abs(esperado))
         }
-        println("$nombre: ${filas.size} puntos, error relativo máximo ${"%.2e".format(peor)}")
+        println("$nombre: ${filas.size} puntos, error relativo máximo ${"%.2e".formatear(peor)}")
     }
 
     @Test

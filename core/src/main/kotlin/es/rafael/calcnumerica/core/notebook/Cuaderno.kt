@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.notebook
 
+import es.rafael.calcnumerica.core.plataforma.Volatil
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.ErrorNumerico
@@ -100,7 +101,7 @@ class Cuaderno {
     val pendientes: Set<Long> get() = _pendientes.toSet()
 
     /** El estado de cada celda, por su id. */
-    @Volatile
+    @Volatil
     var estados: Map<Long, EstadoCelda> = emptyMap()
         private set
 

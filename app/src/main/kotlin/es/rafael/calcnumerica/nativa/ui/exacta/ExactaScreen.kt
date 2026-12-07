@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.exacta
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.EjemploUi
 import es.rafael.calcnumerica.nativa.ui.componentes.PantallaModulo
@@ -213,8 +214,8 @@ private fun Resultado(estado: EstadoExacta, onPaso: (Int) -> Unit, guardar: Acci
         SalidaExacta.Nada, is SalidaExacta.ErrorEntrada -> return
         is SalidaExacta.Interrumpido -> { Text(s.mensaje, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ex_interrumpido")); return }
         is SalidaExacta.GramSchmidt -> SeccionResultado(stringResource(R.string.ex_resultado)) {
-            Linea(stringResource(R.string.ex_perdida_clasico, "%.3e".format(java.util.Locale.ROOT, s.clasico.perdida)), "ex_clasico")
-            Linea(stringResource(R.string.ex_perdida_modificado, "%.3e".format(java.util.Locale.ROOT, s.modificado.perdida)), "ex_modificado")
+            Linea(stringResource(R.string.ex_perdida_clasico, "%.3e".formatearRaiz(s.clasico.perdida)), "ex_clasico")
+            Linea(stringResource(R.string.ex_perdida_modificado, "%.3e".formatearRaiz(s.modificado.perdida)), "ex_modificado")
             Text(stringResource(R.string.ex_nota_gram_schmidt), style = MaterialTheme.typography.bodySmall)
         }
         else -> {
@@ -234,8 +235,8 @@ private fun Resultado(estado: EstadoExacta, onPaso: (Int) -> Unit, guardar: Acci
     val recursos = LocalResources.current
     val res = stringResource(R.string.ex_resultado)
     val lineas = if (s is SalidaExacta.GramSchmidt) listOf(
-        stringResource(R.string.ex_perdida_clasico, "%.3e".format(java.util.Locale.ROOT, s.clasico.perdida)),
-        stringResource(R.string.ex_perdida_modificado, "%.3e".format(java.util.Locale.ROOT, s.modificado.perdida)),
+        stringResource(R.string.ex_perdida_clasico, "%.3e".formatearRaiz(s.clasico.perdida)),
+        stringResource(R.string.ex_perdida_modificado, "%.3e".formatearRaiz(s.modificado.perdida)),
     ) else resumen(s)
     val matriz = when (s) { is SalidaExacta.Escalonada -> s.r.escalonada; is SalidaExacta.Inversa -> s.inversa; else -> null }
     val tablas = listOfNotNull(matriz?.let { m -> TablaResumen(res, (1..m.columnas).map { "c$it" }, (0 until m.filas).map { i -> m.fila(i).map(InterpreteExacta::numero) }) })

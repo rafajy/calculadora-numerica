@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.bvp
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.Comprobacion
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ContextoLimitado
@@ -66,7 +68,7 @@ object DiferenciasFinitas {
 
     internal const val VALOR_PROPIO = "el problema homogéneo tiene soluciones no nulas (es un valor propio), así que hay infinitas soluciones o ninguna; cambia las condiciones o el intervalo"
 
-    internal class NoDefinida(val t: Double) : RuntimeException(null, null, false, false)
+    internal class NoDefinida(val t: Double) : ExcepcionLigera(null)
 
     internal class Malla(val t: DoubleArray, val y: DoubleArray, val dy: DoubleArray, val d2y: DoubleArray) {
         fun solucion(puntos: DoubleArray): SolucionContorno {

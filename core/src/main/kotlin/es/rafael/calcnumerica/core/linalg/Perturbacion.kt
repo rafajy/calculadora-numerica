@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.linalg
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -89,7 +90,7 @@ object Perturbacion {
             if (!cambio.isFinite()) xp = null
         }
         if (xp == null) {
-            avisos.add(Aviso(CodigoAviso.MATRIZ_MAL_CONDICIONADA, "La matriz perturbada A + δA es singular (κ·ε = ${"%.3g".format(java.util.Locale.ROOT, cond * epsilon)} ≥ 1): ya no tiene solución única."))
+            avisos.add(Aviso(CodigoAviso.MATRIZ_MAL_CONDICIONADA, "La matriz perturbada A + δA es singular (κ·ε = ${"%.3g".formatearRaiz(cond * epsilon)} ≥ 1): ya no tiene solución única."))
             return Resultado.exito(
                 AnalisisPerturbacion(cond, epsilon, null, null, Valor.Vector(x), null),
                 CriterioParada.MetodoDirecto, MetodoId.MATRICES_PERTURBACION, avisos = avisos,
@@ -98,8 +99,8 @@ object Perturbacion {
         }
         val producto = cond * epsilon
         val cota = if (producto < 1.0) 2.0 * producto / (1.0 - producto) else null
-        if (cota == null) avisos.add(Aviso(CodigoAviso.MATRIZ_MAL_CONDICIONADA, "κ·ε = ${"%.3g".format(java.util.Locale.ROOT, producto)} ≥ 1: la cota teórica no se aplica (la perturbación es mayor que la distancia a la singularidad)."))
-        avisos.add(Aviso(CodigoAviso.GENERAL, "κ₂(A) = ${"%.4g".format(java.util.Locale.ROOT, cond)}: con una perturbación relativa ε = ${"%.1e".format(java.util.Locale.ROOT, epsilon)} se pierden ≈ ${"%.1f".format(java.util.Locale.ROOT, log10(cond))} cifras decimales."))
+        if (cota == null) avisos.add(Aviso(CodigoAviso.MATRIZ_MAL_CONDICIONADA, "κ·ε = ${"%.3g".formatearRaiz(producto)} ≥ 1: la cota teórica no se aplica (la perturbación es mayor que la distancia a la singularidad)."))
+        avisos.add(Aviso(CodigoAviso.GENERAL, "κ₂(A) = ${"%.4g".formatearRaiz(cond)}: con una perturbación relativa ε = ${"%.1e".formatearRaiz(epsilon)} se pierden ≈ ${"%.1f".formatearRaiz(log10(cond))} cifras decimales."))
         val superada = cota == null || cambio <= cota * (1.0 + 1e-8)
         return Resultado.exito(
             AnalisisPerturbacion(cond, epsilon, cota, cambio, Valor.Vector(x), Valor.Vector(xp)), CriterioParada.MetodoDirecto, MetodoId.MATRICES_PERTURBACION,

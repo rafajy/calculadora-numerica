@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.dominio
 
+import java.lang.Math
 import androidx.annotation.StringRes
 import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.nativa.R

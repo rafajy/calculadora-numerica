@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.testutil
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.teaching.Dificultad
 import es.rafael.calcnumerica.core.teaching.GeneradorPracticas
 import es.rafael.calcnumerica.core.teaching.Practica
@@ -18,11 +19,11 @@ object HuellaPractica {
             append("## ${p.clave}\n")
             for (e in p.ejercicios) {
                 append("# ${e.tema} ${e.metodo} ${e.titulo}\n${e.enunciado}\n")
-                for (q in e.preguntas) append("? ${q.texto} = ${"%.9g".format(java.util.Locale.ROOT, q.solucion)}\n")
+                for (q in e.preguntas) append("? ${q.texto} = ${"%.9g".formatearRaiz(q.solucion)}\n")
                 for (h in e.pistas) append("· $h\n")
             }
         }
     }
 
-    fun guardada(): String = HuellaPractica::class.java.getResourceAsStream("/practicas/huella_2026.txt")!!.bufferedReader(Charsets.UTF_8).use { it.readText() }
+    fun guardada(): String = textoRecurso("/practicas/huella_2026.txt")!!
 }

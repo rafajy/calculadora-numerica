@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.interp
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -71,7 +73,7 @@ object Suavizado {
     const val MAX_VENTANA = 1001
     const val MAX_GRADO = 10
     private fun porOmision(): ContextoCalculo = ContextoLimitado(Limites.Predeterminados)
-    private fun f(v: Double) = "%.4g".format(Locale.ROOT, v)
+    private fun f(v: Double) = "%.4g".formatearRaiz(v)
     private fun invalido(parametro: String, motivo: String) = Resultado.fallo(ErrorNumerico.ParametroInvalido(parametro, motivo))
 
     private fun validarVentana(n: Int, ventana: Int): Resultado<ResultadoSuavizado>? = when {

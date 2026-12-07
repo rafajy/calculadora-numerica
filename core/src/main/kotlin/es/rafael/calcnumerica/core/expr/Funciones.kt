@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.Exacto
 import es.rafael.calcnumerica.core.common.Resultado

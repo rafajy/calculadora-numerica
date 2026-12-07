@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.dominio
 
+import es.rafael.calcnumerica.core.plataforma.toDoubleOrNull
 import androidx.annotation.StringRes
 import es.rafael.calcnumerica.core.common.CriterioParada
 import es.rafael.calcnumerica.nativa.R

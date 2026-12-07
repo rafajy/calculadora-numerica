@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.expr
 
+import java.lang.Math
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.junit.Test

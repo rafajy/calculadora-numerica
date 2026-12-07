@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import java.lang.System
 import androidx.compose.ui.semantics.liveRegion
 import es.rafael.calcnumerica.nativa.ui.theme.huecoContenido
 import es.rafael.calcnumerica.nativa.ui.theme.margenContenido
@@ -164,6 +165,7 @@ fun PantallaModulo(
         ejemploSinCalcular = false
         onCalcular()
     }
+    AtajoCalcular(calcular, calculando, ejemplos, claveResultado)
     val desplazamiento = rememberScrollState()
     val desplazamientoResultado = rememberScrollState()
     // fase 30D: los campos del formulario se anotan aquí (los que el método no usa, para plegarlos; el primero, para saber si está vacío)
@@ -429,6 +431,40 @@ private fun FilaHistorial(anteriores: List<es.rafael.calcnumerica.nativa.sesion.
 }
 
 /** El botón grande de calcular (`etiqueta`): del color principal y con el triángulo de «ejecutar», que no haya duda de dónde se calcula. */
+/**
+ * Versión de ordenador: Intro o Ctrl+Intro pulsan Calcular en esta pantalla ([es.rafael.calcnumerica.nativa.ui.RegistroAtajos]). Intro no
+ * calcula en un campo de varias líneas (allí añade una línea) ni con un botón con el foco (lo pulsa), y mientras se calcula no se vuelve a
+ * empezar. En Android no hay registro y no hace nada.
+ */
+@Composable
+private fun AtajoCalcular(calcular: () -> Unit, calculando: Boolean, ejemplos: List<EjemploUi>, claveResultado: Any?) {
+    val atajos = es.rafael.calcnumerica.nativa.ui.LocalAtajos.current ?: return
+    val calcularActual by rememberUpdatedState(calcular)
+    val calculandoActual by rememberUpdatedState(calculando)
+    val ejemplosActuales by rememberUpdatedState(ejemplos)
+    val resultadoActual by rememberUpdatedState(claveResultado)
+    // para la autoprueba de la versión web: el primer ejemplo y el resultado de esta pantalla
+    androidx.compose.runtime.DisposableEffect(atajos) {
+        val p = es.rafael.calcnumerica.nativa.ui.RegistroAtajos.Pantalla(
+            primerEjemplo = { ejemplosActuales.firstOrNull()?.alTocar?.invoke() },
+            resultado = { resultadoActual?.let { java.lang.System.identityHashCode(it) } ?: 0 },
+            calculando = { calculandoActual },
+        )
+        atajos.anotarPantalla(p)
+        onDispose { atajos.quitarPantalla(p) }
+    }
+    androidx.compose.runtime.DisposableEffect(atajos) {
+        val accion = es.rafael.calcnumerica.nativa.ui.RegistroAtajos.Accion { tecla ->
+            // Intro antes que el foco: solo desde un campo de una línea del formulario (el de varias líneas, o un botón, se quedan su Intro)
+            if (tecla == es.rafael.calcnumerica.nativa.ui.RegistroAtajos.Tecla.INTRO_EN_CAMPO && !atajos.enCampoDeUnaLinea) return@Accion false
+            if (!calculandoActual) calcularActual()
+            true
+        }
+        atajos.anotar(accion)
+        onDispose { atajos.quitar(accion) }
+    }
+}
+
 @Composable
 private fun BotonCalcular(texto: String, etiqueta: String, onCalcular: () -> Unit, enabled: Boolean = true) {
     Button(onClick = onCalcular, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(etiqueta)) {

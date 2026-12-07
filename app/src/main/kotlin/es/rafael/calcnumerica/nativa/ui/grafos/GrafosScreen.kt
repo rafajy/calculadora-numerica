@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.grafos
 
+import es.rafael.calcnumerica.core.formato.formatear
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -142,7 +144,7 @@ private fun textoDelError(e: SalidaGrafo.ErrorEntrada): String {
     return stringResource(R.string.rz_error_campo, stringResource(e.campo.nombre), motivo)
 }
 
-private fun fmt(x: Double) = if (x.isFinite()) "%.8g".format(java.util.Locale.ROOT, x).replace('.', ',').let { if (',' in it && 'e' !in it) it.trimEnd('0').trimEnd(',') else it } else "∞"
+private fun fmt(x: Double) = if (x.isFinite()) "%.8g".formatearRaiz(x).replace('.', ',').let { if (',' in it && 'e' !in it) it.trimEnd('0').trimEnd(',') else it } else "∞"
 
 @Composable
 private fun Resultados(s: SalidaGrafo.Terminada, guardar: AccionGuardar?) {
@@ -163,7 +165,7 @@ private fun Resultados(s: SalidaGrafo.Terminada, guardar: AccionGuardar?) {
         is ClasificacionMarkov -> {
             val rec = stringResource(R.string.gr_clase_recurrente)
             val tra = stringResource(R.string.gr_clase_transitoria)
-            v.clases.joinToString("\n") { c -> (if (c.recurrente) rec else tra).format(c.estados.joinToString(", ") { "${it + 1}" }, c.periodo) }
+            v.clases.joinToString("\n") { c -> (if (c.recurrente) rec else tra).formatear(c.estados.joinToString(", ") { "${it + 1}" }, c.periodo) }
         }
         is AbsorcionMarkov -> stringResource(R.string.gr_absorcion, v.absorbentes.joinToString(", ") { "${it + 1}" })
         else -> null

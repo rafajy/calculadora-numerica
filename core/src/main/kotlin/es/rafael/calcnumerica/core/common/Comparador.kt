@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.common
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.System
+
 /** Un método que participa en una comparación: su [id] y el trabajo que lo ejecuta con los mismos datos que los demás. */
 class Candidato<V : ConSalidas>(val id: MetodoId, val trabajo: Trabajo<V>)
 
@@ -67,7 +70,7 @@ object Comparador {
             } catch (e: OutOfMemoryError) {
                 Resultado.fallo(ErrorNumerico.MemoriaInsuficiente(e.message ?: "sin memoria"))
             } catch (e: Exception) {
-                Resultado.fallo(ErrorNumerico.ErrorInterno(e.message ?: e::class.java.simpleName, e))
+                Resultado.fallo(ErrorNumerico.ErrorInterno(e.message ?: e::class.simpleName.orEmpty(), e))
             }
             resultados.add(c to (r to (System.nanoTime() - inicio) / 1_000_000L))
         }

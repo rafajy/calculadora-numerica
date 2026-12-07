@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.Limites
 import es.rafael.calcnumerica.core.common.Valor

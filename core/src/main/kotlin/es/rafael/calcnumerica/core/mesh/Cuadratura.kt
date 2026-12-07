@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.mesh
 
+import es.rafael.calcnumerica.core.plataforma.sincronizado
 import kotlin.math.sqrt
 
 /** Una regla en el triángulo: coordenadas baricéntricas (l1, l2, l3) de cada punto y pesos que suman 1 (se multiplican por el área). */
@@ -53,7 +54,7 @@ object Cuadratura {
     private val cache = HashMap<Int, ReglaTriangulo>()
 
     /** La regla de Dunavant de [grado] (1 a 8; uno mayor da la de 8). */
-    fun triangulo(grado: Int): ReglaTriangulo = synchronized(cache) {
+    fun triangulo(grado: Int): ReglaTriangulo = sincronizado(cache) {
         val g = grado.coerceIn(1, 8)
         cache.getOrPut(g) {
             val l1 = ArrayList<Double>(); val l2 = ArrayList<Double>(); val l3 = ArrayList<Double>(); val w = ArrayList<Double>()

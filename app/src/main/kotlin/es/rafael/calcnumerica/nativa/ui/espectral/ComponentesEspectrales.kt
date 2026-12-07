@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.espectral
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -80,9 +81,9 @@ fun TablaAutovalores(filas: List<FilaAutovalor>, simbolo: String, modifier: Modi
         for ((i, f) in filas.withIndex()) Row(Modifier.testTag("esp_fila_${i + 1}")) {
             celda(f.n.toString(), negrita = true, color = if (i < Graficos2D.COLORES.size) Color(Graficos2D.color(i)) else Color.Unspecified, w = 36.dp)
             celda(f.valor.cifras(), w = 150.dp)
-            if (conError) celda(f.error?.let { "%.2e".format(java.util.Locale.ROOT, it).replace('.', ',') } ?: "—")
+            if (conError) celda(f.error?.let { "%.2e".formatearRaiz(it).replace('.', ',') } ?: "—")
             if (conExtrapolado) celda(f.extrapolado?.cifras() ?: "—", w = 150.dp)
-            if (conOrden) celda(f.orden?.let { "%.2f".format(java.util.Locale.ROOT, it).replace('.', ',') } ?: "—", w = 64.dp)
+            if (conOrden) celda(f.orden?.let { "%.2f".formatearRaiz(it).replace('.', ',') } ?: "—", w = 64.dp)
             if (conNodos) celda(f.nodos?.toString() ?: "—", w = 56.dp)
         }
     }

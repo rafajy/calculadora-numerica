@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.stats.Histograma
 import es.rafael.calcnumerica.core.stats.TipoDistribucion
 import kotlin.math.max

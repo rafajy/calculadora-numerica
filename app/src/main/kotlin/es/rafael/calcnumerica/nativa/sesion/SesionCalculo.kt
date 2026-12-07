@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.sesion
 
+import es.rafael.calcnumerica.nativa.plataforma.DespachadorES
 import es.rafael.calcnumerica.nativa.datos.FilaProgreso
 import es.rafael.calcnumerica.nativa.datos.AjustesApp
 import es.rafael.calcnumerica.nativa.dominio.FormatoActual
@@ -607,17 +608,17 @@ class SesionCalculo(
         sincronizar()
         try {
             val json = repositorio.exportar(idActivo)
-            withContext(Dispatchers.IO) { c.guardar(json) }
+            withContext(DespachadorES) { c.guardar(json) }
         } catch (e: java.io.IOException) {
             // sin sitio o sin permisos: se sigue calculando sin copia
         }
     }
 
-    suspend fun listarCopias(): List<InfoCopia> = copias?.let { withContext(Dispatchers.IO) { it.listar() } }.orEmpty()
+    suspend fun listarCopias(): List<InfoCopia> = copias?.let { withContext(DespachadorES) { it.listar() } }.orEmpty()
 
     /** Restaura una copia como proyecto NUEVO y lo abre. */
     suspend fun restaurarCopia(copia: InfoCopia): Proyecto {
-        val texto = withContext(Dispatchers.IO) { copias!!.leer(copia) }
+        val texto = withContext(DespachadorES) { copias!!.leer(copia) }
         return importarComoNuevo(texto, activar = true)
     }
 

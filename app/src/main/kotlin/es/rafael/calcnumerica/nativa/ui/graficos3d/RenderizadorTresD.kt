@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.graficos3d
 
+import java.lang.System
 import android.graphics.Canvas
 import androidx.core.graphics.withClip
 import android.graphics.Paint

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.diagnostico
 
+import java.lang.System
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.rafael.calcnumerica.core.common.BateriaReferencias
@@ -56,7 +57,7 @@ class AutoverificacionViewModel(
                     })
                     EstadoAutoverificacion(informe = informe)
                 } catch (e: RuntimeException) {
-                    EstadoAutoverificacion(error = e.message ?: e.javaClass.simpleName)
+                    EstadoAutoverificacion(error = e.message ?: e::class.simpleName.orEmpty())
                 }
             }
             _estado.value = salida

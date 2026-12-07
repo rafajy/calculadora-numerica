@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.edo
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -332,8 +333,8 @@ private fun Resultados(s: SalidaEdo.Terminada, guardar: AccionGuardar?, estado: 
         p.deriva?.let { d ->
             SeccionResultado(stringResource(R.string.ed_deriva)) {
                 Text(
-                    if (d.relativa != null) stringResource(R.string.ed_deriva_maxima_rel, "%.3e".format(java.util.Locale.ROOT, d.maxima).replace('.', ','), "%.3e".format(java.util.Locale.ROOT, d.relativa).replace('.', ','))
-                    else stringResource(R.string.ed_deriva_maxima, "%.3e".format(java.util.Locale.ROOT, d.maxima).replace('.', ',')),
+                    if (d.relativa != null) stringResource(R.string.ed_deriva_maxima_rel, "%.3e".formatearRaiz(d.maxima).replace('.', ','), "%.3e".formatearRaiz(d.relativa).replace('.', ','))
+                    else stringResource(R.string.ed_deriva_maxima, "%.3e".formatearRaiz(d.maxima).replace('.', ',')),
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ed_deriva_maxima"),
                 )
                 Text(stringResource(R.string.ed_deriva_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

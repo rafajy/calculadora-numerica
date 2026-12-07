@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.sparse
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.System
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -88,7 +91,7 @@ private class Problema(
     fun exito(x: DoubleArray, iteraciones: Int, eta: Double): Resultado<SolucionSistema> {
         val avisos = ArrayList<Aviso>()
         val densidad = a.nnz.toDouble() / (n.toDouble() * n)
-        avisos.add(Aviso(CodigoAviso.GENERAL, "Matriz de $n×$n con ${a.nnz} elementos no nulos (densidad ${"%.3g".format(java.util.Locale.ROOT, densidad * 100)} %), ${a.celdas()} celdas de memoria; precondicionador: ${nombrePrecond(precond.tipo)}."))
+        avisos.add(Aviso(CodigoAviso.GENERAL, "Matriz de $n×$n con ${a.nnz} elementos no nulos (densidad ${"%.3g".formatearRaiz(densidad * 100)} %), ${a.celdas()} celdas de memoria; precondicionador: ${nombrePrecond(precond.tipo)}."))
         return Resultado.exito(
             SolucionSistema(Valor.Vector(x), r2, eta), CriterioParada.ResiduoPequeno(op.tolerancia), metodo,
             residuo = Residuo(r2, norma2(b), "‖b − A·x‖₂ (recalculado, no el de la recurrencia)"),
@@ -109,7 +112,7 @@ private class Problema(
         residuo = Residuo(0.0, 0.0, "‖b − A·x‖₂"), avisos = listOf(Aviso(CodigoAviso.GENERAL, "b = 0: la solución es x = 0, exacta.")),
     )
 
-    fun f3(x: Double) = "%.3g".format(java.util.Locale.ROOT, x)
+    fun f3(x: Double) = "%.3g".formatearRaiz(x)
 }
 
 private fun nombrePrecond(t: TipoPrecondicionador) = when (t) {

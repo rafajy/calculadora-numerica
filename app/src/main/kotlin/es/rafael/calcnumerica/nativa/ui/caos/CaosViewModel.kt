@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.caos
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -143,7 +145,7 @@ internal class PlanCaos(val metodo: MetodoId, val nombres: List<String>, private
 internal object InterpreteCaos {
     class Fallo(val campo: CampoCaos, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoCaos, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoCaos, val motivo: Motivo) : ExcepcionLigera(null)
 
     private fun partes(t: String) = t.split(';').map { it.trim() }
 

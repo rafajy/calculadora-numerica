@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.opt
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -71,7 +73,7 @@ object RamificacionYPoda {
     fun resolver(p: ProblemaLineal, op: OpcionesEnteras = OpcionesEnteras(), ctx: ContextoCalculo = ContextoLimitado(Limites.Predeterminados)): Resultado<ResultadoEntero> =
         ejecutarProtegido(Trabajo { c -> resolverSinProteger(p, op, c) }, ctx)
 
-    private fun f3(v: Double) = "%.6g".format(Locale.ROOT, v)
+    private fun f3(v: Double) = "%.6g".formatearRaiz(v)
 
     private fun resolverSinProteger(p: ProblemaLineal, op: OpcionesEnteras, ctx: ContextoCalculo): Resultado<ResultadoEntero> {
         ProgramacionLineal.validar(p)?.let { return Resultado.fallo(it) }
@@ -123,7 +125,7 @@ object RamificacionYPoda {
         var limite = false
         try {
             while (cola.isNotEmpty()) {
-                val nodo = cola.peek()
+                val nodo = cola.peek()!!
                 if (nodo.cota >= zInc - tolPoda) { cola.clear(); break }
                 cola.poll()
                 val j = fraccionaria(nodo.x)
@@ -181,7 +183,7 @@ object RamificacionYPoda {
         val avisos = buildList {
             add(Aviso(CodigoAviso.GENERAL, "Óptimo entero demostrado tras resolver $nodos problemas lineales (nodos); la relajación lineal daba z = ${f3(relajacion)}."))
             add(Aviso(CodigoAviso.GENERAL, "En un problema entero no hay precios sombra ni rangos de sensibilidad: el óptimo no cambia de forma continua con los datos."))
-            if (!superada) add(Aviso(CodigoAviso.PRECISION_LIMITADA, "Al redondear las variables enteras la solución viola alguna restricción en ${"%.2e".format(Locale.ROOT, violacion)} (relativo)."))
+            if (!superada) add(Aviso(CodigoAviso.PRECISION_LIMITADA, "Al redondear las variables enteras la solución viola alguna restricción en ${"%.2e".formatearRaiz(violacion)} (relativo)."))
         }
         return Resultado.exito(
             ResultadoEntero(p.nombres, inc, z, actividad, terminos, holguras, nodos, relajacion, z, 0.0),
@@ -192,6 +194,6 @@ object RamificacionYPoda {
         )
     }
 
-    private class NoAcotadoInterno : RuntimeException(null, null, false, false)
-    private class LimiteInterno : RuntimeException(null, null, false, false)
+    private class NoAcotadoInterno : ExcepcionLigera(null)
+    private class LimiteInterno : ExcepcionLigera(null)
 }

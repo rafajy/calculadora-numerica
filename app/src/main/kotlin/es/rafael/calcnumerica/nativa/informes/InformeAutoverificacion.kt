@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.informes
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import androidx.annotation.StringRes
 import es.rafael.calcnumerica.core.common.AreaReferencia
 import es.rafael.calcnumerica.core.common.InformeBateria
@@ -39,7 +40,7 @@ object TextosAutoverificacion {
 
     /** (área, correctas, comprobadas), en el orden de [AreaReferencia]. */
     fun porAreas(i: InformeBateria): List<Triple<AreaReferencia, Int, Int>> =
-        i.resultados.groupBy { it.caso.area }.toSortedMap().map { (a, l) -> Triple(a, l.count { it.correcto }, l.size) }
+        i.resultados.groupBy { it.caso.area }.entries.sortedBy { it.key }.map { (a, l) -> Triple(a, l.count { it.correcto }, l.size) }
 
     /** Las líneas de detalle de una discrepancia: lo obtenido o el error, la referencia, la distancia y la tolerancia. */
     fun detalle(r: ResultadoCaso, t: TextosInforme): List<String> = buildList {
@@ -48,7 +49,7 @@ object TextosAutoverificacion {
         r.error?.let { add(t.texto(R.string.av_error, it)) }
         add(t.texto(R.string.av_referencia, numeros(r.caso.esperado)))
         r.ulps?.let { add(t.texto(R.string.av_ulps, it)) }
-        r.errorRelativo?.let { add(t.texto(R.string.av_error_relativo, "%.3g".format(java.util.Locale.ROOT, it))) }
+        r.errorRelativo?.let { add(t.texto(R.string.av_error_relativo, "%.3g".formatearRaiz(it))) }
         add(
             when (val tol = r.caso.tolerancia) {
                 is ToleranciaCaso.Ulps -> t.texto(R.string.av_tolerancia_ulps, tol.n)
@@ -64,7 +65,7 @@ object InformeAutoverificacion {
         val bloques = ArrayList<BloqueInforme>()
         bloques.add(BloqueInforme.Parrafo(movil))
         bloques.add(BloqueInforme.Parrafo(TextosAutoverificacion.resumen(i, t)))
-        bloques.add(BloqueInforme.Parrafo(t.texto(R.string.av_tiempo, "%.1f".format(java.util.Locale.ROOT, i.duracionMs / 1000.0).conSeparador()), EstiloTexto.PEQUENO))
+        bloques.add(BloqueInforme.Parrafo(t.texto(R.string.av_tiempo, "%.1f".formatearRaiz(i.duracionMs / 1000.0).conSeparador()), EstiloTexto.PEQUENO))
         bloques.add(BloqueInforme.Seccion(t.texto(R.string.av_por_areas)))
         bloques.add(BloqueInforme.Datos(TextosAutoverificacion.porAreas(i).map { (a, bien, n) -> t.texto(TextosAutoverificacion.area(a)) to "$bien / $n" }))
         val malos = i.discrepancias

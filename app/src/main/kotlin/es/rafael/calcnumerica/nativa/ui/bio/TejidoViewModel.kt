@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.bio
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -136,7 +138,7 @@ internal class PlanTej(val metodo: MetodoId, val tejido: ParametrosTejido? = nul
 internal object InterpreteTej {
     class Fallo(val campo: CampoTej, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoTej, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoTej, val motivo: Motivo) : ExcepcionLigera(null)
 
     private fun numero(campo: CampoTej, texto: String, contexto: Contexto): Double {
         if (texto.isBlank()) throw FalloCampo(campo, Motivo.Falta)

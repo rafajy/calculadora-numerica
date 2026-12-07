@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.numtheory
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.Math
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.ConSalidas
@@ -77,7 +80,7 @@ object Reconocimiento {
      */
     fun reconocer(x: Double, cifras: Double = CIFRAS_DOUBLE): Resultado<ReconocimientoNumero> {
         if (!x.isFinite()) return Resultado.fallo(ErrorNumerico.ParametroInvalido("x", "debe ser un número finito"))
-        if (!(cifras > 0) || cifras > CIFRAS_DOUBLE + 1e-9) return Resultado.fallo(ErrorNumerico.ParametroInvalido("cifras", "entre 0 y ${"%.2f".format(java.util.Locale.ROOT, CIFRAS_DOUBLE)}"))
+        if (!(cifras > 0) || cifras > CIFRAS_DOUBLE + 1e-9) return Resultado.fallo(ErrorNumerico.ParametroInvalido("cifras", "entre 0 y ${"%.2f".formatearRaiz(CIFRAS_DOUBLE)}"))
         if (x == 0.0) {
             val c = Candidato("0", 0.0, 0.0, cifras, 0.0)
             return Resultado.exito(ReconocimientoNumero(x, cifras, listOf(c)), CriterioParada.PasosFijos(1L), MetodoId.RECONOCER_CONSTANTE, avisos = listOf(conjetura(c)))
@@ -123,15 +126,15 @@ object Reconocimiento {
             .sortedWith(compareByDescending<Candidato> { it.margen }.thenBy { it.complejidad })
             .take(MAX_CANDIDATOS)
         val avisos = if (aceptados.isEmpty()) {
-            listOf(Aviso(CodigoAviso.GENERAL, "ninguna forma sencilla: ninguna de las formas probadas explica al menos ${"%.1f".format(java.util.Locale.ROOT, margen).replace('.', ',')} cifras más de las que cuesta escribirla"))
+            listOf(Aviso(CodigoAviso.GENERAL, "ninguna forma sencilla: ninguna de las formas probadas explica al menos ${"%.1f".formatearRaiz(margen).replace('.', ',')} cifras más de las que cuesta escribirla"))
         } else listOf(conjetura(aceptados.first()))
         return Resultado.exito(ReconocimientoNumero(x, cifras, aceptados), CriterioParada.PasosFijos(probadas), MetodoId.RECONOCER_CONSTANTE, avisos = avisos)
     }
 
     private fun conjetura(c: Candidato) = Aviso(
         CodigoAviso.GENERAL,
-        "conjetura: «${c.texto}» coincide en ${"%.1f".format(java.util.Locale.ROOT, c.cifras).replace('.', ',')} cifras con una forma de complejidad " +
-            "${"%.1f".format(java.util.Locale.ROOT, c.complejidad).replace('.', ',')}; es muy probable, pero no es una demostración",
+        "conjetura: «${c.texto}» coincide en ${"%.1f".formatearRaiz(c.cifras).replace('.', ',')} cifras con una forma de complejidad " +
+            "${"%.1f".formatearRaiz(c.complejidad).replace('.', ',')}; es muy probable, pero no es una demostración",
     )
 
     /** Las cifras de los enteros de una fracción (log₁₀ |p| + log₁₀ q, con 1 → 0). */

@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.special
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.Math
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos

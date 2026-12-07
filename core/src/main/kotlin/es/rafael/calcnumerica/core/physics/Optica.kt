@@ -1,5 +1,9 @@
 package es.rafael.calcnumerica.core.physics
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.toDoubleOrNull
+import java.lang.Math
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -278,8 +282,8 @@ object Optica {
             if (imagen != null && imagen < 0) rayos.add(RayoOptico(doubleArrayOf(zz, zz + imagen), doubleArrayOf(y, y + imagen * u), true))
         }
         val avisos = ArrayList<Aviso>()
-        if (afocal) avisos.add(Aviso(CodigoAviso.GENERAL, "sistema afocal (C = 0): no tiene focal; el aumento angular es D = ${"%.6g".format(java.util.Locale.ROOT, d)}"))
-        if (imagen != null && imagen < 0) avisos.add(Aviso(CodigoAviso.GENERAL, "la imagen es virtual: está ${"%.6g".format(java.util.Locale.ROOT, -imagen)} antes del último elemento"))
+        if (afocal) avisos.add(Aviso(CodigoAviso.GENERAL, "sistema afocal (C = 0): no tiene focal; el aumento angular es D = ${"%.6g".formatearRaiz(d)}"))
+        if (imagen != null && imagen < 0) avisos.add(Aviso(CodigoAviso.GENERAL, "la imagen es virtual: está ${"%.6g".formatearRaiz(-imagen)} antes del último elemento"))
         if (imagen == null) avisos.add(Aviso(CodigoAviso.GENERAL, "el objeto está en el foco anterior: la imagen se forma en el infinito"))
         // comprobación: det M = 1 (entra y sale en aire, ángulos reducidos)
         val det = a * d - b * c

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.numtheory
 
+import java.lang.Math
 import java.math.BigInteger
 import kotlin.math.abs
 

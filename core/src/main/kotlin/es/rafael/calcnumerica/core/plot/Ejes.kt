@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -86,14 +87,14 @@ object Ejes {
         val magnitud = abs(v)
         if (magnitud >= 1e6 || magnitud < 1e-4) return cientifica(v, paso, decimal)
         val decimales = max(0, -floor(log10(paso)).toInt()).coerceAtMost(10)
-        return String.format(java.util.Locale.ROOT, "%.${decimales}f", v).replace('.', decimal)
+        return "%.${decimales}f".formatearRaiz(v).replace('.', decimal)
     }
 
     private fun cientifica(v: Double, paso: Double, decimal: Char): String {
         val e = floor(log10(abs(v))).toInt()
         val mantisa = v / 10.0.pow(e)
         val cifras = max(0, (e - floor(log10(paso)).toInt())).coerceAtMost(6)
-        val m = String.format(java.util.Locale.ROOT, "%.${cifras}f", mantisa).trimEnd('0').trimEnd('.').replace('.', decimal)
+        val m = "%.${cifras}f".formatearRaiz(mantisa).trimEnd('0').trimEnd('.').replace('.', decimal)
         return "${m}e$e"
     }
 

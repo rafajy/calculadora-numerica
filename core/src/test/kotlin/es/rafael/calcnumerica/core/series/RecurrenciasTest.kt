@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.series
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.formato.formatear
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Limites
@@ -43,7 +45,7 @@ class RecurrenciasTest {
             assertTrue(abs(c - r.orbita[n][0]) <= 1e-14 * r.orbita[n][0], "Binet en $n: $c")
         }
         val t = assertNotNull(r.terminos)
-        assertEquals(setOf(1 / sqrt(5.0), -1 / sqrt(5.0)).map { "%.14f".format(it) }.toSet(), t.map { "%.14f".format(it.coefRe[0]) }.toSet())
+        assertEquals(setOf(1 / sqrt(5.0), -1 / sqrt(5.0)).map { "%.14f".formatear(it) }.toSet(), t.map { "%.14f".formatear(it.coefRe[0]) }.toSet())
         assertTrue("1,618033989" in r.formula.single() && "xₙ = " in r.formula.single(), r.formula.single())
     }
 

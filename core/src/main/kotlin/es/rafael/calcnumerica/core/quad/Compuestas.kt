@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.quad
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.ContextoCalculo
@@ -65,7 +66,7 @@ object Compuestas {
                     avisos.add(
                         Aviso(
                             CodigoAviso.GENERAL,
-                            "El orden de convergencia observado (≈ ${"%.2f".format(java.util.Locale.ROOT, observado)}) es menor que el teórico (${regla.orden}): " +
+                            "El orden de convergencia observado (≈ ${"%.2f".formatearRaiz(observado)}) es menor que el teórico (${regla.orden}): " +
                                 "el integrando no es suficientemente suave (una esquina, una singularidad o una derivada muy grande). Aumentar n ayuda poco; prueba un método adaptativo.",
                         ),
                     )

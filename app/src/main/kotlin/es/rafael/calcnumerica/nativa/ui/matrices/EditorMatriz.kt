@@ -208,7 +208,7 @@ fun MatrizGrandeLectura(m: es.rafael.calcnumerica.core.common.Valor.Matriz, pref
     ) {
         items(m.filas) { i ->
             val linea = buildString { for (j in 0 until m.columnas) append(m[i, j].conCifras(6).padStart(ancho)) }
-            Text(linea, style = EstiloNumerico.copy(fontSize = 12.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), maxLines = 1, softWrap = false, modifier = Modifier.testTag("${prefijo}_fila_$i"))
+            Text(linea, style = EstiloNumerico.copy(fontSize = 12.sp, fontFamily = es.rafael.calcnumerica.nativa.plataforma.FamiliaMonoespaciada), maxLines = 1, softWrap = false, modifier = Modifier.testTag("${prefijo}_fila_$i"))
         }
     }
 }

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.common
 
+import es.rafael.calcnumerica.core.plataforma.textoDouble
 import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
@@ -22,7 +23,7 @@ object RedondeoIncertidumbre {
     private val DOS_CIFRAS = MathContext(2, RoundingMode.HALF_UP)
 
     fun redondear(x: Double, u: Double): Redondeo {
-        if (u == 0.0 || !u.isFinite() || !x.isFinite()) return Redondeo(x.toString().removeSuffix(".0").let { if (it == "-0") "0" else it }, if (u == 0.0) "0" else u.toString(), null)
+        if (u == 0.0 || !u.isFinite() || !x.isFinite()) return Redondeo(textoDouble(x).removeSuffix(".0").let { if (it == "-0") "0" else it }, if (u == 0.0) "0" else u.toString(), null)
         val mayor = maxOf(abs(x), abs(u))
         val k = floor(log10(mayor)).toInt()
         val exponente = if (k >= 7 || k < -4) k else null

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.deriv
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import org.junit.Test
 import kotlin.math.abs
 import kotlin.math.exp

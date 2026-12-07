@@ -13,19 +13,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-internal fun Interprete.valor(texto: String): Valor {
-    val r = ejecutar(texto)
-    return assertIs<Resultado.Exito<Valor>>(r, "«$texto» debería evaluarse bien pero dio: $r").valor
-}
-
-internal fun Interprete.escalar(texto: String): Double = assertIs<Valor.Escalar>(valor(texto), "«$texto»").valor
-
-internal fun Interprete.error(texto: String): ErrorNumerico =
-    assertIs<Resultado.Fallo>(ejecutar(texto), "«$texto» debería fallar").error
-
-internal fun vector(vararg x: Double) = Valor.Vector(x)
-internal fun matriz(filas: Int, columnas: Int, vararg x: Double) = Valor.Matriz(filas, columnas, x)
-
 /**
  * Valores de expresiones. El tercer dato es la tolerancia en ulps: 0 = bit a bit.
  * Las referencias de funciones elementales están en funciones.csv (mpmath).

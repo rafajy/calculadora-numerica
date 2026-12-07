@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.common
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.testutil.CasosDeEscala
 import es.rafael.calcnumerica.core.testutil.RelojFalso
 import es.rafael.calcnumerica.core.testutil.assertCercano

@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.dominio
 
+import es.rafael.calcnumerica.core.plataforma.Volatil
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.sincronizado
 import android.content.res.Resources
 import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.MetodoId.*
@@ -366,8 +369,8 @@ object ComoFunciona {
 
 /** Fase 30F: las fichas leídas una vez por proceso (las usan «Cómo funciona» y «Paso a paso» de cualquier módulo). */
 object FichasEnMemoria {
-    @Volatile private var leidas: Map<MetodoId, Ficha>? = null
+    @Volatil private var leidas: Map<MetodoId, Ficha>? = null
 
     /** Las fichas de la app (las lee de los recursos la primera vez; llamarla fuera del hilo principal). */
-    fun de(res: Resources): Map<MetodoId, Ficha> = leidas ?: synchronized(this) { leidas ?: Fichas.cargar(res).also { leidas = it } }
+    fun de(res: Resources): Map<MetodoId, Ficha> = leidas ?: sincronizado(this) { leidas ?: Fichas.cargar(res).also { leidas = it } }
 }

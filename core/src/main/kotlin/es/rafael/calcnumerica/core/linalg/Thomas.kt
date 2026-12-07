@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.linalg
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -58,7 +59,7 @@ object Thomas {
             val a = if (i > 0) inferior[i - 1] else 0.0
             val pivote = diagonal[i] - (if (i > 0) a * cp[i - 1] else 0.0)
             if (abs(pivote) <= umbral || escala == 0.0) {
-                return Resultado.fallo(ErrorNumerico.MatrizSingular("el pivote ${i + 1} del algoritmo de Thomas es ≈ 0 (${"%.3g".format(java.util.Locale.ROOT, pivote)}): sistema singular, o necesita pivoteo (usa LU)"))
+                return Resultado.fallo(ErrorNumerico.MatrizSingular("el pivote ${i + 1} del algoritmo de Thomas es ≈ 0 (${"%.3g".formatearRaiz(pivote)}): sistema singular, o necesita pivoteo (usa LU)"))
             }
             cp[i] = if (i < n - 1) superior[i] / pivote else 0.0
             dp[i] = (d[i] - (if (i > 0) a * dp[i - 1] else 0.0)) / pivote

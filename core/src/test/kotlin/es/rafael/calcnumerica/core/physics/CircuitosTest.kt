@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.physics
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.MetodoId
@@ -315,7 +316,7 @@ class CircuitosTest {
     @Test
     fun `escala de las impedancias - tensiones iguales, corrientes entre s y frecuencias iguales`() {
         CasosDeEscala.paraCadaEscala { s ->
-            fun n(v: Double) = "%.17g".format(java.util.Locale.ROOT, v)
+            fun n(v: Double) = "%.17g".formatearRaiz(v)
             val dc = exito(Circuitos.continua(leer("V1 1 0 10\nR1 1 2 ${n(100 * s)}\nR2 1 3 ${n(200 * s)}\nR3 2 0 ${n(300 * s)}\nR4 3 0 ${n(400 * s)}\nR5 2 3 ${n(500 * s)}"))).valor
             assertEquals(126.0 / 17, dc.tension("2")!!, 1e-12)
             assertEquals((10.0 / 17) / 500 / s, dc.corriente("R5")!!, 1e-12 / s)

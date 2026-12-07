@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.quimica
 
+import es.rafael.calcnumerica.core.formato.formatear
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -115,7 +117,7 @@ private fun textoDelError(e: SalidaAB.ErrorEntrada): String {
     return stringResource(R.string.rz_error_campo, stringResource(e.campo.nombre), motivo)
 }
 
-private fun fmt(x: Double?, p: Int = 5) = x?.let { "%.${p}g".format(java.util.Locale.ROOT, it).replace('.', ',') } ?: "—"
+private fun fmt(x: Double?, p: Int = 5) = x?.let { "%.${p}g".formatearRaiz(it).replace('.', ',') } ?: "—"
 
 @Composable
 private fun Resultados(s: SalidaAB.Terminada, guardar: AccionGuardar?) {
@@ -142,7 +144,7 @@ private fun Resultados(s: SalidaAB.Terminada, guardar: AccionGuardar?) {
                 val plantilla = stringResource(R.string.ab_res_equivalencia)
                 if (v.equivalencias.isEmpty()) Text(stringResource(R.string.ab_res_sin_equivalencia), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ab_res_equivalencias"))
                 else Text(
-                    stringResource(R.string.ab_res_equivalencias, v.equivalencias.joinToString("; ") { plantilla.format(fmt(it.volumen, 6), fmt(it.ph, 4)) }),
+                    stringResource(R.string.ab_res_equivalencias, v.equivalencias.joinToString("; ") { plantilla.formatear(fmt(it.volumen, 6), fmt(it.ph, 4)) }),
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("ab_res_equivalencias"),
                 )
                 Text(stringResource(R.string.ab_res_extremos, fmt(v.ph.first(), 4), fmt(v.ph.last(), 4)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ab_res_extremos"))

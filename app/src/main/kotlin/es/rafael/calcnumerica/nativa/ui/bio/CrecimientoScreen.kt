@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.bio
 
+import es.rafael.calcnumerica.nativa.plataforma.DespachadorES
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.CarruselGraficas
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
@@ -93,7 +95,7 @@ fun CrecimientoScreen(onVolver: () -> Unit, viewModel: CrecimientoViewModel = vi
         if (uri != null) {
             ambito.launch {
                 try {
-                    csvLeido = withContext(Dispatchers.IO) { Documentos.leerTexto(resolver, uri) }
+                    csvLeido = withContext(DespachadorES) { Documentos.leerTexto(resolver, uri) }
                     errorArchivo = null
                 } catch (e: ArchivoNoLegible) {
                     errorArchivo = e.message
@@ -223,7 +225,7 @@ private fun textoDelError(e: SalidaCrec.ErrorEntrada): String {
     return stringResource(R.string.rz_error_campo, stringResource(e.campo.nombre), motivo)
 }
 
-private fun fmt(x: Double?, p: Int = 5) = x?.let { "%.${p}g".format(java.util.Locale.ROOT, it).replace('.', ',') } ?: "—"
+private fun fmt(x: Double?, p: Int = 5) = x?.let { "%.${p}g".formatearRaiz(it).replace('.', ',') } ?: "—"
 
 /** Una tabla de texto con la primera columna de nombres; se desplaza en horizontal. */
 @Composable
@@ -231,7 +233,7 @@ private fun TablaTexto(cabecera: List<String>, filas: List<List<String>>, colore
     Column(Modifier.horizontalScroll(rememberScrollState()).testTag(tag)) {
         Row { cabecera.forEachIndexed { c, t -> Text(t, Modifier.width(if (c == 0) 92.dp else 104.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1) } }
         filas.forEachIndexed { i, f ->
-            Row { f.forEachIndexed { c, t -> Text(t, Modifier.width(if (c == 0) 92.dp else 104.dp), color = if (c == 0) colores[i] else Color.Unspecified, fontFamily = if (c == 0) FontFamily.Default else FontFamily.Monospace, fontSize = 13.sp, maxLines = 1) } }
+            Row { f.forEachIndexed { c, t -> Text(t, Modifier.width(if (c == 0) 92.dp else 104.dp), color = if (c == 0) colores[i] else Color.Unspecified, fontFamily = if (c == 0) FontFamily.Default else es.rafael.calcnumerica.nativa.plataforma.FamiliaMonoespaciada, fontSize = 13.sp, maxLines = 1) } }
         }
     }
 }

@@ -1,5 +1,9 @@
 package es.rafael.calcnumerica.core.physics
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -113,8 +117,8 @@ object CalorFisico {
         val calor: DoubleArray, val qIzq: DoubleArray, val qDer: DoubleArray, val contenido: Double,
     )
 
-    private class NoDefinida(val error: ErrorNumerico) : RuntimeException(null, null, false, false)
-    private class SinConvergencia(val t: Double) : RuntimeException(null, null, false, false)
+    private class NoDefinida(val error: ErrorNumerico) : ExcepcionLigera(null)
+    private class SinConvergencia(val t: Double) : ExcepcionLigera(null)
 
     private fun desplazamiento(kelvin: Boolean) = if (kelvin) 0.0 else -CERO_ABSOLUTO_C
 
@@ -349,5 +353,5 @@ object CalorFisico {
         return Integrada(t, tiempos, perfiles, medias, energia, calor, qIzq, qDer, contenido)
     }
 
-    private fun redondeo(v: Double): String = if (abs(v) >= 0.01 && abs(v) < 1e5) "%.3g".format(java.util.Locale.ROOT, v) else "%.3e".format(java.util.Locale.ROOT, v)
+    private fun redondeo(v: Double): String = if (abs(v) >= 0.01 && abs(v) < 1e5) "%.3g".formatearRaiz(v) else "%.3e".formatearRaiz(v)
 }

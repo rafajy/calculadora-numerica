@@ -173,7 +173,7 @@ object CodecValor {
         return sb.toString()
     }
 
-    private fun hex8(x: Int): String = Integer.toHexString(x).padStart(8, '0')
+    private fun hex8(x: Int): String = java.lang.Integer.toHexString(x).padStart(8, '0')
 
     private fun doubles(o: JsonObject, campo: String): DoubleArray {
         val s = o.getValue(campo).jsonPrimitive.content

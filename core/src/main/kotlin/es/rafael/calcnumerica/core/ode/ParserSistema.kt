@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.ode
 
+import java.lang.System
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.expr.Analizado
 import es.rafael.calcnumerica.core.expr.CompiladorReal

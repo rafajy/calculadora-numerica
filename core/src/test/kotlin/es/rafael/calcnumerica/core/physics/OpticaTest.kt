@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.physics
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.MetodoId

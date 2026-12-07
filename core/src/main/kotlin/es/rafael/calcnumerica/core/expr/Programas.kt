@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.ThreadLocal
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ContextoLimitado
@@ -56,7 +59,7 @@ object Programas {
 
     private class Linea(val numero: Int, val texto: String)
 
-    private class ErrorPrograma(val linea: Int, val detalle: String) : RuntimeException(null, null, false, false)
+    private class ErrorPrograma(val linea: Int, val detalle: String) : ExcepcionLigera(null)
 
     private fun error(linea: Int, detalle: String): Nothing = throw ErrorPrograma(linea, detalle)
 
@@ -170,7 +173,7 @@ object Programas {
 
     // ---------- ejecución ----------
 
-    private class Devuelto(val valor: Valor) : RuntimeException(null, null, false, false)
+    private class Devuelto(val valor: Valor) : ExcepcionLigera(null)
 
     private class Ejecutor(val contexto: Contexto, val ctx: ContextoCalculo, val maxPasos: Long, val traza: ArrayList<PasoPrograma>?, val lineas: List<String>, val profundidad: Int) {
         var pasos = 0L

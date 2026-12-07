@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.symbolic
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -318,7 +320,7 @@ object AlgebraPolinomios {
                 else -> {
                     hayNumericas = true
                     for ((a, b) in raicesNumericas(q).orEmpty()) {
-                        val t = if (b == 0.0) "%.15g".format(java.util.Locale.ROOT, a) else "%.15g %s %.15gi".format(java.util.Locale.ROOT, a, if (b < 0) "−" else "+", abs(b))
+                        val t = if (b == 0.0) "%.15g".formatearRaiz(a) else "%.15g %s %.15gi".formatearRaiz(a, if (b < 0) "−" else "+", abs(b))
                         raices.add(RaizExacta(t.replace('.', ',').replace("-", "−"), a, b, false, m))
                     }
                 }

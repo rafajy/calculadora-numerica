@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.quad
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.InterrupcionCalculo

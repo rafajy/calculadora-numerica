@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.matrices
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.Math
+import java.lang.System
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.rafael.calcnumerica.core.common.ConSalidas
@@ -267,7 +270,7 @@ internal class PlanMatrices(
 internal object InterpreteMatrices {
     class Fallo(val error: ErrorEntradaMatriz)
 
-    private class FalloCelda(val error: ErrorEntradaMatriz) : RuntimeException(null, null, false, false)
+    private class FalloCelda(val error: ErrorEntradaMatriz) : ExcepcionLigera(null)
 
     /** Cada celda es una expresión numérica (`2`, `1/3`, `pi/2`, `a+1`…); una vacía o no numérica señala SU celda. */
     fun matriz(g: GrillaMatriz, destino: Destino, contexto: Contexto): Valor.Matriz {

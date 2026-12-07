@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.csv
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.textoDouble
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.Traza
 import es.rafael.calcnumerica.core.common.Valor
 
@@ -219,7 +222,7 @@ object CsvLector {
 /** Escritor de CSV: números a precisión completa (la representación más corta que recupera el mismo `double`). */
 object CsvEscritor {
     fun numero(x: Double, decimal: Char): String {
-        val t = if (x == Math.rint(x) && Math.abs(x) < 1e15) x.toLong().toString() else x.toString()
+        val t = if (x == Math.rint(x) && Math.abs(x) < 1e15) x.toLong().toString() else textoDouble(x)
         return if (decimal == ',') t.replace('.', ',') else t
     }
 

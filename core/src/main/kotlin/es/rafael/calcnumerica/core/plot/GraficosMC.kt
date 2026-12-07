@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.physics.BarridoIsing
 import es.rafael.calcnumerica.core.physics.Caminatas
 import es.rafael.calcnumerica.core.physics.MonteCarloFisico

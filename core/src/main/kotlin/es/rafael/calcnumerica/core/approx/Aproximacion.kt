@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.approx
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.textoDouble
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -35,7 +38,7 @@ import kotlin.math.sqrt
 private const val EPS = 2.220446049250313e-16
 
 /** Un double a precisión completa para una expresión del lenguaje (`-1.5` entre paréntesis si hace falta). */
-private fun lit(v: Double): String = if (v < 0 || (v == 0.0 && 1 / v < 0)) "(${v})" else v.toString()
+private fun lit(v: Double): String = if (v < 0 || (v == 0.0 && 1 / v < 0)) "(${textoDouble(v)})" else textoDouble(v)
 
 /** El polinomio de Taylor de grado n alrededor de [centro]: Σ aₖ (x − c)ᵏ, con el error estimado de cada coeficiente. */
 class AproxTaylor internal constructor(val centro: Double, val coeficientes: DoubleArray, val errores: DoubleArray, val radio: Double) : ConSalidas {
@@ -99,7 +102,7 @@ object Taylor {
         for (j in -12..6) {
             ctx.punto()
             val r = escala * 2.0.pow(j / 2.0)
-            val nPuntos = Integer.highestOneBit(max(4 * (n + 1), 64)) * 2
+            val nPuntos = java.lang.Integer.highestOneBit(max(4 * (n + 1), 64)) * 2
             val a = cauchy(f, c, r, n, nPuntos, ctx) ?: continue
             val b = cauchy(f, c, r, n, nPuntos * 2, ctx) ?: continue
             if (a.second > 0 && b.first.indices.any { abs(a.first[it] - b.first[it]) > 1e3 * EPS * a.second / r.pow(it) + 1e-6 * abs(b.first[it]) } && r < escala * 1e-2) {

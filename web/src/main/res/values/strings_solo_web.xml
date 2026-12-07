@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Versión web: los textos que solo tiene la web (dónde se guardan los datos en el navegador y las copias en archivo). Van detrás de los de la
+  app en R.string; mismas reglas de escritura que strings.xml.
+-->
+<resources>
+    <string name="web_datos_titulo">Tus datos</string>
+    <string name="web_datos_indexeddb">Se guardan solos en este navegador (IndexedDB, en este equipo). Si borras los datos del navegador, se borran también: guarda una copia en un archivo.</string>
+    <string name="web_datos_localstorage">Se guardan solos en este navegador (localStorage, unos 5 MB como mucho). Si borras los datos del navegador, se borran también: guarda una copia en un archivo.</string>
+    <string name="web_datos_memoria">Este navegador no deja guardar nada (¿ventana privada?): al cerrar la página se pierde todo. Descarga una copia antes de salir.</string>
+    <string name="web_datos_error">No se pudieron guardar los últimos cambios en el navegador (%1$s). Descarga una copia para no perderlos.</string>
+    <string name="web_archivo_explicacion">Además, la calculadora puede guardar todo en un archivo de tu equipo cada vez que cambias algo: así no depende del navegador y puedes llevarlo a otro ordenador.</string>
+    <string name="web_archivo_vincular">Guardar también en un archivo…</string>
+    <string name="web_archivo_abrir">Abrir un archivo de datos…</string>
+    <string name="web_archivo_conectado">Guardando en «%1$s». Último guardado: %2$s.</string>
+    <string name="web_archivo_conectado_aun_no">Guardando en «%1$s».</string>
+    <string name="web_archivo_sin_permiso">El navegador pide permiso otra vez para seguir guardando en «%1$s».</string>
+    <string name="web_archivo_permitir">Seguir guardando en «%1$s»</string>
+    <string name="web_archivo_desvincular">Dejar de guardar en el archivo</string>
+    <string name="web_archivo_fallo">No se pudo escribir en «%1$s» (%2$s).</string>
+    <string name="web_copia_sin_archivo">Este navegador no deja que una página guarde sola en un archivo (solo Chrome, Edge y Opera en ordenador). Descarga una copia de vez en cuando: se recupera con «Cargar una copia».</string>
+    <string name="web_copia_descargar">Descargar una copia de todo</string>
+    <string name="web_copia_cargar">Cargar una copia…</string>
+    <string name="web_copia_ultima">Última copia descargada: %1$s.</string>
+    <string name="web_copia_nunca">Todavía no has descargado ninguna copia.</string>
+    <string name="web_copia_confirmar_titulo">¿Cargar esta copia?</string>
+    <string name="web_copia_confirmar_texto">Copia del %1$s con %2$d proyectos. Sustituye TODO lo de este navegador (proyectos, variables, historial y ajustes): lo de ahora se pierde si no tiene copia. Después la calculadora se vuelve a abrir.</string>
+    <string name="web_copia_confirmar_si">Cargar y volver a abrir</string>
+    <string name="web_copia_no_valida">Ese archivo no es una copia de la calculadora (%1$s).</string>
+    <string name="web_aviso_permiso">Para seguir guardando tus datos en «%1$s», el navegador necesita tu permiso.</string>
+    <string name="web_aviso_permitir">Permitir</string>
+    <string name="web_aviso_ahora_no">Ahora no</string>
+    <string name="web_aviso_error">No se pudieron guardar los últimos cambios (%1$s).</string>
+    <string name="web_aviso_descargar">Descargar copia</string>
+</resources>

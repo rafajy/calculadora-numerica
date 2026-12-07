@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.notebook
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Resultado
@@ -99,7 +100,7 @@ internal object CeldasEspeciales {
     private fun escalar(expr: String, contexto: Contexto, ctx: ContextoCalculo): Double? =
         ((Interprete(contexto).ejecutar(expr, ctx, enSesion = false) as? Resultado.Exito)?.valor as? Valor.Escalar)?.valor?.takeIf { it.isFinite() }
 
-    private class Falla(val error: ErrorNumerico) : RuntimeException(null, null, false, false)
+    private class Falla(val error: ErrorNumerico) : ExcepcionLigera(null)
 
     private fun funcion(expr: String, contexto: Contexto): FuncionEscalar = when (val c = CompiladorReal.compilar(expr, listOf("x"), contexto)) {
         is Analizado.Ok -> FuncionEscalar { x -> c.valor.evaluar(doubleArrayOf(x)) }

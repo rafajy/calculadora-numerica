@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.reactions
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.ExcepcionComprobadaLigera
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.CriterioParada
 import es.rafael.calcnumerica.core.common.ErrorNumerico
@@ -153,7 +155,7 @@ object Reacciones {
     /** El [nombre] aparece en [texto] como identificador completo. */
     internal fun contiene(texto: String, nombre: String): Boolean = Regex("(?<![\\p{L}\\p{N}_])${Regex.escape(nombre)}(?![\\p{L}\\p{N}_(])").containsMatchIn(texto)
 
-    private class ErrorLinea(val linea: Int, val motivo: String) : Exception(null, null, false, false)
+    private class ErrorLinea(val linea: Int, val motivo: String) : ExcepcionComprobadaLigera(null)
 
     private fun lado(texto: String, linea: Int): List<Pair<String, Int>> {
         val t = texto.trim()

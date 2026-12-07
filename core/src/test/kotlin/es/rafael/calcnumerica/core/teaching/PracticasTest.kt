@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.teaching
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.common.Rng
 import es.rafael.calcnumerica.core.expr.Analizado
 import es.rafael.calcnumerica.core.expr.CompiladorReal

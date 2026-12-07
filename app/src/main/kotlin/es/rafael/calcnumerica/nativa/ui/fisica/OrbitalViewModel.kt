@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.fisica
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -94,7 +96,7 @@ internal class PlanOrbital(val problema: ProblemaNCuerpos, val metodo: MetodoId,
 internal object InterpreteOrbital {
     class Fallo(val campo: CampoOrbital, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoOrbital, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoOrbital, val motivo: Motivo) : ExcepcionLigera(null)
 
     fun planear(e: EntradaOrbital, contexto: Contexto): Pair<PlanOrbital?, Fallo?> = try {
         fun numero(campo: CampoOrbital, texto: String): Double {

@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa
 
+import es.rafael.calcnumerica.nativa.plataforma.DespachadorES
+import es.rafael.calcnumerica.core.plataforma.Volatil
 import android.app.Application
 import es.rafael.calcnumerica.core.common.Nivel
 import es.rafael.calcnumerica.nativa.datos.AlmacenRoom
@@ -20,10 +22,10 @@ import java.io.File
  * pantallas la comparten (un solo intérprete) a través de [sesion].
  */
 class CalculadoraApp : Application() {
-    private val ambito = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val ambito = CoroutineScope(SupervisorJob() + DespachadorES)
     private val base: AppDatabase by lazy { AppDatabase.abrir(this) }
 
-    @Volatile
+    @Volatil
     lateinit var sesion: SesionCalculo
         private set
 
@@ -51,7 +53,7 @@ class CalculadoraApp : Application() {
 
     /** Lo usan las pruebas en dispositivo: borra lo guardado y empieza una sesión vacía (como una instalación nueva), con el proyecto en el [nivel] pedido. */
     fun reiniciarSesionParaPruebas(nivel: Nivel = Nivel.SIMPLE) {
-        runBlocking(Dispatchers.IO) {
+        runBlocking(DespachadorES) {
             val almacen = AlmacenRoom(base)
             almacen.borrarTodo()
             for (p in almacen.proyectos()) almacen.guardarNivel(p.id, nivel)

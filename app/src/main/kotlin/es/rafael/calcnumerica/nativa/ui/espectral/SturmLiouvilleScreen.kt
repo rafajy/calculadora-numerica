@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.espectral
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -158,7 +159,7 @@ private fun Resultados(s: SalidaSturmLiouville.Terminada, guardar: AccionGuardar
                     List(r.valores.tamano) { i -> FilaAutovalor(i + 1, r.valores[i], r.errores[i], r.extrapolados[i], r.ordenes[i], r.nodos[i]) },
                     stringResource(R.string.sl_simbolo),
                 )
-                Text(stringResource(R.string.sl_ortogonalidad, "%.1e".format(java.util.Locale.ROOT, r.ortogonalidad).replace('.', ',')), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("sl_ortogonalidad"))
+                Text(stringResource(R.string.sl_ortogonalidad, "%.1e".formatearRaiz(r.ortogonalidad).replace('.', ',')), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("sl_ortogonalidad"))
                 Text(stringResource(R.string.sl_tabla_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

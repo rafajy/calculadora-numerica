@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.common
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.textoDouble
+import java.lang.Math
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.max
@@ -167,7 +170,7 @@ object LaboratorioConvergencia {
     } catch (e: InterrupcionCalculo) {
         throw e
     } catch (e: Exception) {
-        Resultado.fallo(ErrorNumerico.ErrorInterno(e.message ?: e::class.java.simpleName, e))
+        Resultado.fallo(ErrorNumerico.ErrorInterno(e.message ?: e::class.simpleName.orEmpty(), e))
     }
 }
 
@@ -177,7 +180,7 @@ fun primerEscalar(v: ConSalidas): Double? = (v.salidas().firstOrNull()?.valor as
 /** Un número corto para los mensajes (6 cifras, coma decimal). */
 internal object FormatoBreve {
     fun de(x: Double): String {
-        if (x == 0.0 || !x.isFinite()) return x.toString()
+        if (x == 0.0 || !x.isFinite()) return textoDouble(x)
         val r = java.math.BigDecimal(x).round(java.math.MathContext(4)).stripTrailingZeros()
         val s = if (abs(r.scale()) <= 8) r.toPlainString() else r.toString()
         return s.replace('.', ',').replace('-', '−')

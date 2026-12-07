@@ -157,7 +157,7 @@ object Factorizar {
     }
 
     private fun divisores(n: BigInteger): List<BigInteger> {
-        val r = sortedSetOf<BigInteger>()
+        val r = java.util.TreeSet<BigInteger>()
         var d = BigInteger.ONE
         val lim = BigInteger.valueOf(1_000_001L)
         while (d * d <= n && d < lim) {

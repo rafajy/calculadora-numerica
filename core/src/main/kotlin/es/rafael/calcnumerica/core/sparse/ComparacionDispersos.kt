@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.sparse
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.Candidato
 import es.rafael.calcnumerica.core.common.CodigoAviso

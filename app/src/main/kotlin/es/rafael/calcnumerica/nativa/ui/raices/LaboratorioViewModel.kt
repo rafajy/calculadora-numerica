@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.raices
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -135,7 +137,7 @@ internal sealed interface PlanLab {
 internal object InterpreteLab {
     class Fallo(val campo: CampoLab, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoLab, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoLab, val motivo: Motivo) : ExcepcionLigera(null)
 
     fun planear(entrada: EntradaLab, contexto: Contexto): Pair<PlanLab?, Fallo?> {
         try {

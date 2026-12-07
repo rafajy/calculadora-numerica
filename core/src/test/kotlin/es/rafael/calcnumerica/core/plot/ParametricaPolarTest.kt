@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import java.lang.Math
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos

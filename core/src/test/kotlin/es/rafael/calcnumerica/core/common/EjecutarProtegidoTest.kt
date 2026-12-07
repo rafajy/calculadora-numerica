@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.common
 
+import es.rafael.calcnumerica.core.SoloJvm
 import es.rafael.calcnumerica.core.testutil.RelojFalso
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -81,6 +82,8 @@ class EjecutarProtegidoTest {
     }
 
     @Test
+    // en la web un desbordamiento de la pila no llega como excepción de Kotlin: el motor no puede contenerlo
+    @SoloJvm
     fun `un desbordamiento de pila tambien se contiene`() {
         fun recursivo(n: Int): Int = recursivo(n + 1) + 1
         val f = assertIs<Resultado.Fallo>(ejecutarProtegido(Trabajo<Valor.Escalar> { recursivo(0); ok(0.0) }, ctx()))

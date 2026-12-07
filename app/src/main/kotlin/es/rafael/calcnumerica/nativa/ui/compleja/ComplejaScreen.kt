@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.compleja
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
@@ -163,7 +164,7 @@ private fun textoDelError(e: SalidaCompleja.ErrorEntrada): String {
     return stringResource(R.string.rz_error_campo, stringResource(e.campo.nombre), motivo)
 }
 
-private fun fmt(x: Double) = "%.10g".format(java.util.Locale.ROOT, x).replace('.', ',')
+private fun fmt(x: Double) = "%.10g".formatearRaiz(x).replace('.', ',')
 
 @Composable
 private fun Resultados(s: SalidaCompleja.Terminada, guardar: AccionGuardar?) {

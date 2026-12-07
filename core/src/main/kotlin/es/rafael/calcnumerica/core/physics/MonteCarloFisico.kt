@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.physics
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.Math
+import java.lang.StrictMath
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.fourier
 
+import es.rafael.calcnumerica.nativa.plataforma.DespachadorES
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.siUsa
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
@@ -84,7 +85,7 @@ fun FourierScreen(onVolver: () -> Unit, viewModel: FourierViewModel = viewModelC
         if (uri != null) {
             ambito.launch {
                 try {
-                    csvLeido = withContext(Dispatchers.IO) { Documentos.leerTexto(resolver, uri) }
+                    csvLeido = withContext(DespachadorES) { Documentos.leerTexto(resolver, uri) }
                     errorArchivo = null
                 } catch (e: ArchivoNoLegible) {
                     errorArchivo = e.message

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.expr
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.testutil.ReferenciasComplejas
 import es.rafael.calcnumerica.core.testutil.assertEnUlps
 import es.rafael.calcnumerica.core.testutil.componenteCorrecta

@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.poly
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.Math
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -274,7 +277,7 @@ object RaicesPolinomio {
                 Aviso(
                     CodigoAviso.PRECISION_LIMITADA,
                     "Raíces mal condicionadas: un cambio relativo de ε en los coeficientes puede mover la raíz ${texto(raizPeor.first, raizPeor.second)} un factor κ ≈ " +
-                        String.format(Locale.ROOT, "%.1e", peorCondicion) + " veces más (quedan ≈ $cifras cifras fiables). Ocurre cuando hay raíces próximas o muchas raíces de tamaños parecidos (polinomio de Wilkinson).",
+                        "%.1e".formatearRaiz(peorCondicion) + " veces más (quedan ≈ $cifras cifras fiables). Ocurre cuando hay raíces próximas o muchas raíces de tamaños parecidos (polinomio de Wilkinson).",
                 ),
             )
         }
@@ -295,5 +298,5 @@ object RaicesPolinomio {
     }
 
     private fun texto(re: Double, im: Double): String =
-        if (im == 0.0) String.format(Locale.ROOT, "%.6g", re) else String.format(Locale.ROOT, "%.6g %s %.6gi", re, if (im < 0) "−" else "+", abs(im))
+        if (im == 0.0) "%.6g".formatearRaiz(re) else "%.6g %s %.6gi".formatearRaiz(re, if (im < 0) "−" else "+", abs(im))
 }

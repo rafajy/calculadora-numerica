@@ -1,5 +1,9 @@
 package es.rafael.calcnumerica.nativa.ui.derivadas
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.Math
+import java.lang.System
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -142,7 +146,7 @@ internal class PlanDeriv(
 internal object InterpreteDeriv {
     class Fallo(val campo: CampoDeriv, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoDeriv, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoDeriv, val motivo: Motivo) : ExcepcionLigera(null)
 
     /** [valorDe] da el valor actual de una variable de la sesión (los datos de «Derivada de datos» son una variable). */
     fun planear(e: EntradaDeriv, contexto: Contexto, valorDe: (String) -> Valor? = { null }): Pair<PlanDeriv?, Fallo?> {
@@ -290,7 +294,7 @@ class DerivadasViewModel(private val sesion: SesionCalculo = SesionCalculo()) : 
                 val filas = (0..20).joinToString(", ") { k ->
                     val x = k * 0.25
                     val ruido = 0.02 * Math.sin(37.0 * k) // «ruido» determinista: siempre el mismo ejemplo
-                    "[${"%.2f".format(java.util.Locale.ROOT, x)}, ${"%.5f".format(java.util.Locale.ROOT, Math.sin(x) + ruido)}]"
+                    "[${"%.2f".formatearRaiz(x)}, ${"%.5f".formatearRaiz(Math.sin(x) + ruido)}]"
                 }
                 viewModelScope.launch {
                     sesion.definir("$DATOS_EJEMPLO = [$filas]")

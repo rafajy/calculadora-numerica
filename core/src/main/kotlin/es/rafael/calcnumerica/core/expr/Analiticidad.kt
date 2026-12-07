@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.expr
 
+import java.lang.Math
+import es.rafael.calcnumerica.core.plataforma.sincronizado
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Valor
 
@@ -63,18 +65,18 @@ object Analiticidad {
             is Parseo.Ok -> (parseo.sentencias.singleOrNull() as? SentenciaExpresion)?.nodo
                 ?: return Analizado.Error(ErrorNumerico.ExpresionInvalida(0, "se esperaba una sola expresión, sin asignaciones ni definiciones"))
         }
-        return Analizado.Ok(synchronized(contexto) { informe(nodo, variables.toSet(), contexto) })
+        return Analizado.Ok(sincronizado(contexto) { informe(nodo, variables.toSet(), contexto) })
     }
 
     /** Analiza la función de usuario [nombre]. */
     fun analizarFuncion(nombre: String, contexto: Contexto): Analizado<InformeAnaliticidad> {
-        val f = synchronized(contexto) { contexto.funcion(nombre) }
+        val f = sincronizado(contexto) { contexto.funcion(nombre) }
             ?: return Analizado.Error(ErrorNumerico.NombreNoDefinido(0, nombre, null))
-        return Analizado.Ok(synchronized(contexto) { informe(f.cuerpo, f.parametros.toSet(), contexto) })
+        return Analizado.Ok(sincronizado(contexto) { informe(f.cuerpo, f.parametros.toSet(), contexto) })
     }
 
     /** Analiza el árbol [nodo] con las variables [locales] (fase 19L: el cuerpo de `ilaplace`, que se evalúa en s complejos). */
-    internal fun analizarNodo(nodo: Nodo, locales: Set<String>, contexto: Contexto): InformeAnaliticidad = synchronized(contexto) { informe(nodo, locales, contexto) }
+    internal fun analizarNodo(nodo: Nodo, locales: Set<String>, contexto: Contexto): InformeAnaliticidad = sincronizado(contexto) { informe(nodo, locales, contexto) }
 
     private fun informe(raiz: Nodo, locales: Set<String>, contexto: Contexto): InformeAnaliticidad {
         val no = LinkedHashSet<String>()

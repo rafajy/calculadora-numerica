@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.stats
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.toDoubleOrNull
+import es.rafael.calcnumerica.core.recursoDePrueba
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.ErrorNumerico
@@ -30,7 +33,7 @@ class VariasVariablesTest {
         return if (certificado == 0.0) -log10(d) else -log10(d / abs(certificado))
     }
 
-    private fun texto(nombre: String) = checkNotNull(javaClass.getResourceAsStream("/nist/$nombre.dat")).bufferedReader().readText()
+    private fun texto(nombre: String) = checkNotNull(recursoDePrueba("/nist/$nombre.dat"))
 
     /** Las filas numéricas que siguen a la línea «Data:» de un archivo del NIST. */
     private fun datos(t: String): List<DoubleArray> {

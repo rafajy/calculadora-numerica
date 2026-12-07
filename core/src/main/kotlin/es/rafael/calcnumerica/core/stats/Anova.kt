@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.stats
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.textoDouble
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.ConSalidas
@@ -120,6 +123,6 @@ object Anova {
         if (!grupos.all { it.isFinite() }) return Resultado.fallo(ErrorNumerico.ParametroInvalido("grupos", "hay una etiqueta que no es un número finito"))
         val etiquetas = grupos.distinct().sorted()
         val lista = etiquetas.map { e -> valores.indices.filter { grupos[it] == e }.map { valores[it] }.toDoubleArray() }
-        return unFactor(lista, ctx, etiquetas.map { e -> if (e == Math.rint(e) && kotlin.math.abs(e) < 1e15) e.toLong().toString() else e.toString() })
+        return unFactor(lista, ctx, etiquetas.map { e -> if (e == Math.rint(e) && kotlin.math.abs(e) < 1e15) e.toLong().toString() else textoDouble(e) })
     }
 }

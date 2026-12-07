@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Calculadora Numérica</title>
+    <meta name="description" content="Calculadora científica con métodos numéricos, gráficas e informes, en un solo archivo. Funciona sin conexión y sin instalar nada.">
+    <meta name="generator" content="Calculadora Numérica, archivo único generado el {{FECHA}}">
+    <meta name="theme-color" content="#1F4E8C">
+    <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,{{FAVICON}}">
+    <link rel="apple-touch-icon" href="data:image/png;base64,{{ICONO_APPLE}}">
+    <style>
+        html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #F4F7FD; }
+        @media (prefers-color-scheme: dark) { html, body { background: #10131A; } #cargando { color: #C4CBD8; } }
+        #calculadora { width: 100%; height: 100%; }
+        #cargando { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center;
+                    font: 16px system-ui, sans-serif; color: #44546A; }
+        #cargando img { width: 72px; height: 72px; }
+        #problema { display: none; max-width: 34em; text-align: center; padding: 0 16px; line-height: 1.45; }
+    </style>
+</head>
+<body>
+    <!--
+      Calculadora Numérica en un solo archivo: la página lleva dentro, comprimidos, el programa (WebAssembly), las letras y el código que
+      los arranca. Se abre con doble clic, sin servidor y sin Internet. Los datos se guardan en el navegador (IndexedDB) y, si quieres, en
+      un archivo de tu equipo (Ajustes → La app y este navegador → Tus datos). Licencias de las letras y del código de terceros: al final.
+    -->
+    <div id="cargando">
+        <img src="data:image/png;base64,{{ICONO}}" alt="">
+        <div id="estado">Abriendo la calculadora…</div>
+        <div id="problema"></div>
+    </div>
+    <div id="calculadora"></div>
+{{RECURSOS}}
+    <script>
+    (() => {
+        const problema = (texto) => {
+            document.getElementById('estado').style.display = 'none';
+            const p = document.getElementById('problema');
+            p.textContent = texto;
+            p.style.display = 'block';
+        };
+        const viejo = 'Este navegador no puede abrir la calculadora: le falta WebAssembly con recolección de memoria (WasmGC). ' +
+            'Funciona en Chrome, Edge u Opera 119 o posterior, Firefox 120 o posterior y Safari 18.2 o posterior (en ordenador, Android y iPhone). ' +
+            'Actualiza el navegador o abre este archivo con otro.';
+        // WebAssembly GC (el de Kotlin): sin él, decirlo en lugar de quedarse en blanco
+        const tieneGC = (() => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 120, 0])); } catch (e) { return false; } })();
+        if (!tieneGC || typeof DecompressionStream !== 'function' || typeof Response !== 'function') { problema(viejo); return; }
+
+        // los archivos que van dentro de la página: nombre → bytes (se descomprimen al pedirlos, una sola vez)
+        const recursos = new Map();
+        for (const e of document.querySelectorAll('script[data-recurso]')) recursos.set(e.dataset.recurso, { e, tipo: e.dataset.tipo, bytes: null });
+        const deBase64 = (t) => {
+            if (typeof Uint8Array.fromBase64 === 'function') return Uint8Array.fromBase64(t);
+            const b = atob(t);
+            const a = new Uint8Array(b.length);
+            for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+            return a;
+        };
+        const bytes = (r) => r.bytes || (r.bytes = (async () => {
+            const comprimido = deBase64(r.e.textContent.trim());
+            r.e.textContent = '';
+            const flujo = new Blob([comprimido]).stream().pipeThrough(new DecompressionStream('gzip'));
+            return new Uint8Array(await new Response(flujo).arrayBuffer());
+        })());
+        const buscar = (url) => {
+            const u = decodeURIComponent(String(url).replace(/[?#].*$/, ''));
+            for (const [nombre, r] of recursos) if (u === nombre || u.endsWith('/' + nombre)) return r;
+            return null;
+        };
+        // quien pida uno de esos archivos (el cargador de Kotlin, el de Skia, las letras) lo recibe de aquí, como si viniera de un servidor
+        const fetchDelNavegador = window.fetch.bind(window);
+        window.fetch = (entrada, opciones) => {
+            const url = typeof entrada === 'string' ? entrada : (entrada instanceof URL ? entrada.href : entrada.url);
+            const r = buscar(url);
+            if (!r) return fetchDelNavegador(entrada, opciones);
+            return bytes(r).then((b) => new Response(b, { status: 200, headers: { 'Content-Type': r.tipo } }));
+        };
+        // cuando la app ya pinta, el aviso de carga se va
+        new MutationObserver((cambios, obs) => {
+            if (document.querySelector('#calculadora canvas')) { document.getElementById('cargando').remove(); obs.disconnect(); }
+        }).observe(document.getElementById('calculadora'), { childList: true, subtree: true });
+        for (const r of recursos.values()) bytes(r).catch(() => {});
+        bytes(recursos.get('calculadora.js')).then((b) => {
+            const s = document.createElement('script');
+            s.textContent = new TextDecoder().decode(b);
+            document.body.appendChild(s);
+        }).catch((e) => problema('No se pudo abrir la calculadora: el archivo parece dañado o incompleto (' + e + '). Vuelve a descargarlo.'));
+    })();
+    </script>
+    <script type="text/plain" id="licencias">
+{{LICENCIAS}}
+    </script>
+</body>
+</html>

@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.expr
 
+import java.lang.StackOverflowError
+
 /**
  * Fase 30A (usabilidad, decisión 15): una expresión del lenguaje en **notación matemática**, como cajas que la app dibuja encima del campo donde se
  * escribe: fracciones apiladas, potencias, raíces con su barra, valor absoluto, subíndices, griegas, π y · (×10ⁿ en los números con exponente).

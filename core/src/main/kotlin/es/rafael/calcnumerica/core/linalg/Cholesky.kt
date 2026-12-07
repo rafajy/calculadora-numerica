@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.linalg
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -36,7 +37,7 @@ object Cholesky {
             var d = m[j, j]
             for (k in 0 until j) d -= l[j, k] * l[j, k]
             if (!(d > n * EPS * abs(m[j, j]))) {
-                return Resultado.fallo(ErrorNumerico.NoSPD("no es definida positiva: el pivote ${j + 1} de Cholesky es ${"%.3g".format(java.util.Locale.ROOT, d)} (≤ 0 o casi)"))
+                return Resultado.fallo(ErrorNumerico.NoSPD("no es definida positiva: el pivote ${j + 1} de Cholesky es ${"%.3g".formatearRaiz(d)} (≤ 0 o casi)"))
             }
             val ljj = sqrt(d)
             l[j, j] = ljj
@@ -80,7 +81,7 @@ object LDLt {
             var dj = m[j, j]
             for (k in 0 until j) dj -= l[j, k] * l[j, k] * d[k]
             if (abs(dj) <= n * EPS * escala) {
-                return Resultado.fallo(ErrorNumerico.RupturaMetodo("el pivote ${j + 1} de LDLᵀ es ≈ 0 (${"%.3g".format(java.util.Locale.ROOT, dj)}): sin pivoteo el método se rompe (la matriz puede ser singular, o no singular pero necesitar pivoteo)"))
+                return Resultado.fallo(ErrorNumerico.RupturaMetodo("el pivote ${j + 1} de LDLᵀ es ≈ 0 (${"%.3g".formatearRaiz(dj)}): sin pivoteo el método se rompe (la matriz puede ser singular, o no singular pero necesitar pivoteo)"))
             }
             d[j] = dj
             for (i in j + 1 until n) {

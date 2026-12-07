@@ -117,15 +117,15 @@ class AlmacenEnMemoria : AlmacenSesion {
         Proyecto(siguienteId++, nombre, modoAngulo, nivel).also { listaProyectos.add(it) }
 
     override suspend fun renombrarProyecto(id: Long, nombre: String) {
-        listaProyectos.replaceAll { if (it.id == id) it.copy(nombre = nombre) else it }
+        listaProyectos.cambiarCada { if (it.id == id) it.copy(nombre = nombre) else it }
     }
 
     override suspend fun guardarModoAngulo(id: Long, modo: ModoAngulo) {
-        listaProyectos.replaceAll { if (it.id == id) it.copy(modoAngulo = modo) else it }
+        listaProyectos.cambiarCada { if (it.id == id) it.copy(modoAngulo = modo) else it }
     }
 
     override suspend fun guardarNivel(id: Long, nivel: Nivel) {
-        listaProyectos.replaceAll { if (it.id == id) it.copy(nivel = nivel) else it }
+        listaProyectos.cambiarCada { if (it.id == id) it.copy(nivel = nivel) else it }
     }
 
     override suspend fun leerAjustes(): Map<String, String> = ajustes.toMap()
@@ -194,4 +194,9 @@ object PoliticaRecientes {
 
     /** Fijados primero, luego los demás; cada grupo de más nuevo a más antiguo. */
     fun paraMostrar(recientes: List<Reciente>): List<Reciente> = recientes.filter { it.fijado } + recientes.filter { !it.fijado }
+}
+
+/** Cambia cada elemento por [f] de él (lo que hace `replaceAll` de Java, que no existe en la web). */
+private inline fun <T> MutableList<T>.cambiarCada(f: (T) -> T) {
+    for (i in indices) this[i] = f(this[i])
 }

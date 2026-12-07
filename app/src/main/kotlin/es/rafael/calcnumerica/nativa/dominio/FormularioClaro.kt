@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.dominio
 
+import es.rafael.calcnumerica.core.plataforma.toDoubleOrNull
 import es.rafael.calcnumerica.core.expr.Analizado
 import es.rafael.calcnumerica.core.roots.FuncionEscalar
 import es.rafael.calcnumerica.core.expr.CompiladorReal

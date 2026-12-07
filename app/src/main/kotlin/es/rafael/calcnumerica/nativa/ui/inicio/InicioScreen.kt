@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.inicio
 
+import java.lang.System
 import es.rafael.calcnumerica.nativa.ui.theme.rellenoContenido
 import es.rafael.calcnumerica.nativa.ui.theme.huecoContenido
 import es.rafael.calcnumerica.nativa.ui.theme.margenContenido

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import es.rafael.calcnumerica.core.formato.formatear
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Limites
@@ -99,7 +100,7 @@ class Superficies3DTest {
         val a = m.fotograma(cam); val b = m.fotograma(cam)
         assertTrue(a.vertices.contentEquals(b.vertices) && a.colores.contentEquals(b.colores))
         assertEquals(m.numTriangulos * 12, a.vertices.size)
-        val escena = Superficies3D.comoEscena(a, null, { "%.1f".format(it) })
+        val escena = Superficies3D.comoEscena(a, null, { "%.1f".formatear(it) })
         val tri = escena.primitivas.filterIsInstance<Triangulos>().single()
         assertEquals(m.numTriangulos * 2, tri.indices.size / 3) // cada triángulo y su compañero degenerado
         assertTrue(escena.primitivas.any { it is Texto })

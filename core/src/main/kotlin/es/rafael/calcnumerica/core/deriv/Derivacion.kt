@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.deriv
 
+import es.rafael.calcnumerica.core.formato.formatear
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -240,15 +242,15 @@ object Derivacion {
             avisos.add(
                 Aviso(
                     CodigoAviso.PRECISION_LIMITADA,
-                    "f parece tener una esquina o un salto en x: la derivada por la derecha sale ≈ ${"%.6g".format(java.util.Locale.ROOT, esquina.first)} y por la izquierda ≈ " +
-                        "${"%.6g".format(java.util.Locale.ROOT, esquina.second)}. No es derivable ahí (usa «Detección de esquinas»).",
+                    "f parece tener una esquina o un salto en x: la derivada por la derecha sale ≈ ${"%.6g".formatearRaiz(esquina.first)} y por la izquierda ≈ " +
+                        "${"%.6g".formatearRaiz(esquina.second)}. No es derivable ahí (usa «Detección de esquinas»).",
                 ),
             )
         } else if (!superada) {
             avisos.add(
                 Aviso(
                     CodigoAviso.PRECISION_LIMITADA,
-                    "La derivada no se pudo comprobar con otro paso (error estimado ${"%.1e".format(error)} frente a |D| = ${"%.1e".format(abs(valor))}): " +
+                    "La derivada no se pudo comprobar con otro paso (error estimado ${"%.1e".formatear(error)} frente a |D| = ${"%.1e".formatear(abs(valor))}): " +
                         "f puede no ser derivable en x (prueba «Detección de esquinas»), o estar muy afectada por el redondeo.",
                 ),
             )

@@ -346,7 +346,7 @@ fun AppNav(navController: NavHostController = rememberNavController()) {
         // fase 29B: los módulos recientes del catálogo
         es.rafael.calcnumerica.nativa.dominio.CatalogoPersonal.moduloDeRuta(rutaActual)?.let { m -> app.sesion.registrarModulo(m) }
         es.rafael.calcnumerica.nativa.plataforma.Atajos.moduloDe(rutaActual)?.let { m ->
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { es.rafael.calcnumerica.nativa.plataforma.Atajos.actualizarUltimo(app, m) }
+            kotlinx.coroutines.withContext(es.rafael.calcnumerica.nativa.plataforma.DespachadorES) { es.rafael.calcnumerica.nativa.plataforma.Atajos.actualizarUltimo(app, m) }
         }
     }
     // fase 29B: con el catálogo por campo se ve todo (nivel Avanzado) sin cambiar el nivel guardado del proyecto

@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.comaflotante
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.physics
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.ConSalidas
@@ -219,10 +221,10 @@ object NCuerpos {
             }
         }
         val avisos = ArrayList(r.avisos)
-        if (eventos.any { it.tipo == TipoEventoOrbital.COLISION }) avisos.add(Aviso(CodigoAviso.GENERAL, "colisión en t = ${"%.6g".format(java.util.Locale.ROOT, eventos.first { it.tipo == TipoEventoOrbital.COLISION }.t)}: la integración se detiene ahí"))
+        if (eventos.any { it.tipo == TipoEventoOrbital.COLISION }) avisos.add(Aviso(CodigoAviso.GENERAL, "colisión en t = ${"%.6g".formatearRaiz(eventos.first { it.tipo == TipoEventoOrbital.COLISION }.t)}: la integración se detiene ahí"))
         val e0 = e[0]
         val deriva = e.maxOf { abs(it - e0) }
-        if (e0 != 0.0 && deriva > 1e-3 * abs(e0)) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "la energía cambia un ${"%.2g".format(java.util.Locale.ROOT, 100 * deriva / abs(e0))} %: el paso es grande para algún encuentro próximo (reduce h o usa RK45, o añade suavizado)"))
+        if (e0 != 0.0 && deriva > 1e-3 * abs(e0)) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "la energía cambia un ${"%.2g".formatearRaiz(100 * deriva / abs(e0))} %: el paso es grande para algún encuentro próximo (reduce h o usa RK45, o añade suavizado)"))
         return Resultado.exito(
             OrbitasNCuerpos(n, dim, sol.t, pos, vel, e, l, pl, eventos, elementos(p.cuerpos.map { Cuerpo(it.masa, it.posicion, it.velocidad) }, g), metodo),
             r.criterioParada, MetodoId.FIS_N_CUERPOS,

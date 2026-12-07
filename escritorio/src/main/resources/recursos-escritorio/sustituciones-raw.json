@@ -1,0 +1,25 @@
+{
+  "_explicacion": "Versión de ordenador: frases de los archivos de res/raw que hablan del móvil, cambiadas al leerlos. Cada par es [frase exacta del archivo, frase para ordenador]. TextosOrdenadorTest comprueba que cada frase sigue en el archivo de la app y que no queda ninguna mención al móvil.",
+  "ayuda": [
+    [
+      "El teclado del móvil solo aparece si pulsas ⌨.",
+      "El teclado del ordenador solo escribe en ella si pulsas ⌨."
+    ],
+    [
+      "ABC es un teclado completo, como el del móvil:",
+      "ABC es un teclado completo, como el del ordenador:"
+    ],
+    [
+      "«⌨ Android» (para escribir ese campo con el teclado del móvil; «⌨ App» vuelve)",
+      "«⌨ Ordenador» (para escribir ese campo con el teclado del ordenador; «⌨ App» vuelve)"
+    ],
+    [
+      "Los nombres y la búsqueda se escriben con el teclado del móvil. En Ajustes → Teclado se puede elegir el del móvil para todos los campos.",
+      "Los nombres y la búsqueda se escriben con el teclado del ordenador. En ordenador los campos de los módulos se escriben también con él; en Ajustes → Teclado se puede elegir el de la app."
+    ],
+    [
+      "también en otro móvil",
+      "también en otro ordenador"
+    ]
+  ]
+}

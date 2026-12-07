@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.linalg
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.Math
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -158,7 +161,7 @@ object Generalizado {
             for (i in 0 until n) {
                 val s = if (i > 0 && mSub != null) mSub[i - 1] else 0.0
                 d = mDiag[i] - (if (i > 0 && s != 0.0) s * s / d else 0.0)
-                if (!(d > n * EPS * abs(mDiag[i]))) return Resultado.fallo(ErrorNumerico.NoSPD("M no es definida positiva: el pivote ${i + 1} de su factorización es ${"%.3g".format(java.util.Locale.ROOT, d)} (≤ 0 o casi)"))
+                if (!(d > n * EPS * abs(mDiag[i]))) return Resultado.fallo(ErrorNumerico.NoSPD("M no es definida positiva: el pivote ${i + 1} de su factorización es ${"%.3g".formatearRaiz(d)} (≤ 0 o casi)"))
             }
         }
         val t = Tridiagonal(kDiag, kSub, mDiag, mSub)
@@ -279,7 +282,7 @@ object Generalizado {
         val peor = residuos.maxOrNull() ?: 0.0
         val tol = 1000.0 * EPS * max(1, n).toDouble().let { sqrt(it) }
         val av = ArrayList(avisos)
-        if (ort > 1e-8) av.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "los vectores propios no son M-ortogonales del todo: máx|xᵢᵀMxⱼ − δᵢⱼ| = ${"%.1e".format(java.util.Locale.ROOT, ort)}"))
+        if (ort > 1e-8) av.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "los vectores propios no son M-ortogonales del todo: máx|xᵢᵀMxⱼ − δᵢⱼ| = ${"%.1e".formatearRaiz(ort)}"))
         return Resultado.exito(
             AutoparesGeneralizados(Valor.Vector(valores), x.aValor(), residuos, ort, recuento), CriterioParada.MetodoDirecto, metodo,
             iteraciones = iteraciones,

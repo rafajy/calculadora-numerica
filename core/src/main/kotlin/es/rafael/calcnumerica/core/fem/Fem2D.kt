@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.fem
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -101,7 +104,7 @@ class ModosFem internal constructor(val malla: Malla, val valores: DoubleArray, 
  * Convergencia en mallas regulares: ‖u − u_h‖ = O(h²) en L² y O(h) en H¹.
  */
 object Fem2D {
-    private class Evaluacion(val x: Double, val y: Double) : RuntimeException(null, null, false, false)
+    private class Evaluacion(val x: Double, val y: Double) : ExcepcionLigera(null)
 
     private fun ev(f: (Double, Double) -> Double, x: Double, y: Double): Double {
         val v = f(x, y)
@@ -193,7 +196,7 @@ object Fem2D {
             val suma = b.sum()
             val escala = b.sumOf { abs(it) }
             if (abs(suma) > 1e-8 * max(escala, 1e-300)) {
-                return Resultado.fallo(ErrorNumerico.ProblemaIncompatible("con Neumann en toda la frontera y c = 0 hace falta ∫f + ∮h = 0 (compatibilidad) y aquí vale ${"%.4g".format(java.util.Locale.ROOT, suma)}"))
+                return Resultado.fallo(ErrorNumerico.ProblemaIncompatible("con Neumann en toda la frontera y c = 0 hace falta ∫f + ∮h = 0 (compatibilidad) y aquí vale ${"%.4g".formatearRaiz(suma)}"))
             }
             dirichlet[0] = true; valorD[0] = 0.0
             avisos.add(Aviso(CodigoAviso.GENERAL, "con Neumann en toda la frontera la solución está definida salvo una constante: se da la de media nula"))
@@ -348,7 +351,7 @@ object Fem2D {
         if (filas.size >= 3) {
             val est = EstudioFem2D(u.valor, filas)
             val o = est.orden(filas.size - 1) { it.errores?.l2 }
-            if (o != null && kotlin.math.abs(o - 2) > 0.5) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "el orden observado en L² es ${"%.2f".format(java.util.Locale.ROOT, o)} (el teórico es 2): la solución puede no ser suave (esquinas entrantes, coeficientes discontinuos)"))
+            if (o != null && kotlin.math.abs(o - 2) > 0.5) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "el orden observado en L² es ${"%.2f".formatearRaiz(o)} (el teórico es 2): la solución puede no ser suave (esquinas entrantes, coeficientes discontinuos)"))
         }
         return Resultado.exito(
             EstudioFem2D(u.valor, filas), u.criterioParada, MetodoId.FEM_POISSON_2D,

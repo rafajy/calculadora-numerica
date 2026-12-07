@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.common
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.expr.Analizado
 import es.rafael.calcnumerica.core.expr.CompiladorReal
 import es.rafael.calcnumerica.core.expr.Contexto

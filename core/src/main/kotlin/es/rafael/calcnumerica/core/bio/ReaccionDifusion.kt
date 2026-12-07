@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.bio
 
+import java.lang.Math
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -426,7 +428,7 @@ object ReaccionDifusion {
                 if (a1 > 0) deriva = max(deriva, abs(v.sum() - m1) / a1)
             }
             reaccionar(r, u, v, dt / 2, dos)
-            if (u.any { !it.isFinite() } || (dos && v.any { !it.isFinite() })) return Resultado.fallo(ErrorNumerico.ResultadoNoFinito("la solución deja de ser finita en t ≈ ${"%.4g".format(java.util.Locale.ROOT, k * dt)}: la reacción explota o el paso es demasiado grande para ella"))
+            if (u.any { !it.isFinite() } || (dos && v.any { !it.isFinite() })) return Resultado.fallo(ErrorNumerico.ResultadoNoFinito("la solución deja de ser finita en t ≈ ${"%.4g".formatearRaiz(k * dt)}: la reacción explota o el paso es demasiado grande para ella"))
             if (seguirFrente) frente(u, h)?.let { pos -> if (pos < 0.95 * p.longitud) { tf.add(k * dt); xf.add(pos) } }
             while (fotogramas.size - 1 < cada[k - 1]) { fotogramas.add(u.copyOf()); tiempos.add(k * dt) }
         }

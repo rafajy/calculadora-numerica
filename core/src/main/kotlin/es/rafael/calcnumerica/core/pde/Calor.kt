@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.pde
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -197,5 +199,5 @@ object Calor {
         return Integrada(u, tiempos, perfiles)
     }
 
-    internal fun redondeo(v: Double): String = if (abs(v) >= 0.01 && abs(v) < 1e5) "%.3g".format(java.util.Locale.ROOT, v) else "%.3e".format(java.util.Locale.ROOT, v)
+    internal fun redondeo(v: Double): String = if (abs(v) >= 0.01 && abs(v) < 1e5) "%.3g".formatearRaiz(v) else "%.3e".formatearRaiz(v)
 }

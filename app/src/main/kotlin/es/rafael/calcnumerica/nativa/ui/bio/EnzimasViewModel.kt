@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.bio
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -116,7 +118,7 @@ internal class PlanEnz(val metodo: MetodoId, private val correr: (ContextoCalcul
 internal object InterpreteEnz {
     class Fallo(val campo: CampoEnz, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoEnz, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoEnz, val motivo: Motivo) : ExcepcionLigera(null)
 
     /** Las filas de números de [texto] (una por línea; vale «,», «;», tabulador o espacios; «#» comenta), cada una con [columnas] valores. */
     private fun filas(campo: CampoEnz, texto: String, columnas: Int, contexto: Contexto): List<DoubleArray> {

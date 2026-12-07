@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.physics
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.Math
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -81,7 +84,7 @@ object SchrodingerTiempo {
         if (!(paquete.sigma0 > 0) || !paquete.x0.isFinite() || !paquete.k0.isFinite()) return Resultado.fallo(ErrorNumerico.ParametroInvalido("paquete", "σ₀ > 0 y x₀, k₀ finitos"))
         if (paquete.x0 - 3 * paquete.sigma0 < a || paquete.x0 + 3 * paquete.sigma0 > b) return Resultado.fallo(ErrorNumerico.ParametroInvalido("paquete", "debe caber en el dominio (x₀ ± 3σ₀ dentro de [a, b])"))
         val h = (b - a) / (n + 1)
-        if (paquete.sigma0 < 3 * h) return Resultado.fallo(ErrorNumerico.ParametroInvalido("paquete", "σ₀ debe ser al menos 3·Δx = ${"%.3g".format(java.util.Locale.ROOT, 3 * h)}: aumente N"))
+        if (paquete.sigma0 < 3 * h) return Resultado.fallo(ErrorNumerico.ParametroInvalido("paquete", "σ₀ debe ser al menos 3·Δx = ${"%.3g".formatearRaiz(3 * h)}: aumente N"))
         ctx.reservarCeldas(12L * n + 2L * fotogramas * n)
         val paso = tFinal / pasos
         val x = DoubleArray(n) { a + (it + 1) * h }
@@ -235,7 +238,7 @@ object SchrodingerTiempo {
         }
         // resolución: k₀·Δx y el número de onda más rápido del paquete
         val kmax = abs(paquete.k0) + 3 / (2 * paquete.sigma0)
-        if (kmax * h > 0.5) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "La malla es basta para el paquete (k·Δx = ${"%.2f".format(java.util.Locale.ROOT, kmax * h)} > 0,5): la dispersión numérica falsea la velocidad; aumente N."))
+        if (kmax * h > 0.5) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "La malla es basta para el paquete (k·Δx = ${"%.2f".formatearRaiz(kmax * h)} > 0,5): la dispersión numérica falsea la velocidad; aumente N."))
         val comp = if (absorbente) {
             val crece = (1 until normas.size).maxOfOrNull { normas[it] - normas[it - 1] } ?: 0.0
             Comprobacion("con borde absorbente la norma no crece (solo puede bajar al absorber)", crece <= 1e-12, max(0.0, crece))

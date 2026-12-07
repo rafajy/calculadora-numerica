@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.ode
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.roots.FuncionEscalar
@@ -9,7 +10,7 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /** La función de un evento no está definida (o no es finita) en [t]. */
-internal class EventoNoDefinido(val t: Double) : RuntimeException(null, null, false, false)
+internal class EventoNoDefinido(val t: Double) : ExcepcionLigera(null)
 
 /**
  * **Localización de eventos** g(t, y) = 0 (Hairer, Nørsett y Wanner, *Solving ODE I*, §II.6; Shampine y Thompson, 2000): en cada paso

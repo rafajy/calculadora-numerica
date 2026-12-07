@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.sparse
 
+import java.lang.System
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.linalg.contextoPorOmision
@@ -141,7 +143,7 @@ object Precondicionadores {
             for (k in lptr[i] until fin) d -= lval[k] * lval[k]
             for (k in lptr[i] until lptr[i + 1]) pos[lcol[k]] = -1
             if (!(d > 1e-14 * abs(lval[fin]))) {
-                return ConstruccionPrec(null, ErrorNumerico.NoSPD("el pivote ${i + 1} de IC(0) es ${"%.3g".format(java.util.Locale.ROOT, d)} (≤ 0 o casi): no es definida positiva o IC(0) se rompe en esta matriz (le pasa a algunas SPD que no son M-matrices; pruebe Jacobi)"))
+                return ConstruccionPrec(null, ErrorNumerico.NoSPD("el pivote ${i + 1} de IC(0) es ${"%.3g".formatearRaiz(d)} (≤ 0 o casi): no es definida positiva o IC(0) se rompe en esta matriz (le pasa a algunas SPD que no son M-matrices; pruebe Jacobi)"))
             }
             lval[fin] = sqrt(d)
         }

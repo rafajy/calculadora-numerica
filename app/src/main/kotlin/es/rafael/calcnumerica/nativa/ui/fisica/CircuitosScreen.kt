@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.fisica
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -155,7 +156,7 @@ private fun textoDelError(e: SalidaCirc.ErrorEntrada): String {
     return stringResource(R.string.rz_error_campo, stringResource(e.campo.nombre), motivo)
 }
 
-private fun fmt(x: Double, p: Int = 6) = "%.${p}g".format(java.util.Locale.ROOT, x).replace('.', ',')
+private fun fmt(x: Double, p: Int = 6) = "%.${p}g".formatearRaiz(x).replace('.', ',')
 
 private fun etiquetaGrafica(titulo: Int): String = when (titulo) {
     R.string.ci_grafica_magnitud -> "ci_grafica_magnitud"
@@ -173,7 +174,7 @@ private fun TablaNombres(cabecera: List<String>, filas: List<List<String>>, tag:
     Column(Modifier.horizontalScroll(rememberScrollState()).testTag(tag)) {
         val anchos = cabecera.indices.map { c -> if (c == 0) 72.dp else 108.dp }
         Row { cabecera.forEachIndexed { c, t -> Text(t, Modifier.width(anchos[c]), fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1) } }
-        for (f in filas) Row { f.forEachIndexed { c, t -> Text(t, Modifier.width(anchos[c]), fontFamily = if (c == 0) FontFamily.Default else FontFamily.Monospace, fontSize = 13.sp, maxLines = 1) } }
+        for (f in filas) Row { f.forEachIndexed { c, t -> Text(t, Modifier.width(anchos[c]), fontFamily = if (c == 0) FontFamily.Default else es.rafael.calcnumerica.nativa.plataforma.FamiliaMonoespaciada, fontSize = 13.sp, maxLines = 1) } }
     }
 }
 

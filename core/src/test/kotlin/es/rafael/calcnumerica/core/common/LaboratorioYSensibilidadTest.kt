@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.common
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.deriv.Derivacion
 import es.rafael.calcnumerica.core.deriv.ParametrosDerivada
 import es.rafael.calcnumerica.core.ode.Integrador

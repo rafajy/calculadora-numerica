@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import java.lang.Math
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt

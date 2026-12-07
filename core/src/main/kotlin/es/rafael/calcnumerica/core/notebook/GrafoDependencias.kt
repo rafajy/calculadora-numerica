@@ -118,7 +118,7 @@ class GrafoDependencias(private val n: Int, private val define: (Int) -> String?
         for (i in 0 until n) if (i !in excluidos && pendientesDe[i] == 0) listos.add(i)
         val orden = ArrayList<Int>(n)
         while (listos.isNotEmpty()) {
-            val v = listos.poll()
+            val v = listos.poll()!!
             orden.add(v)
             for (u in usuarios[v]) if (--pendientesDe[u] == 0) listos.add(u)
         }

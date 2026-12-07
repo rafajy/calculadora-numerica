@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.interp
 
+import es.rafael.calcnumerica.core.plataforma.textoDouble
 import es.rafael.calcnumerica.core.expr.Parseo
 import es.rafael.calcnumerica.core.expr.Parser
 import java.math.BigDecimal
@@ -23,7 +24,7 @@ object FormulaLegible {
     /** 6 cifras significativas sin ceros de sobra, con punto decimal: 0.5, 3.5, 1.23457e-7. */
     fun corto(v: Double): String {
         if (v == 0.0) return "0"
-        if (!v.isFinite()) return v.toString()
+        if (!v.isFinite()) return textoDouble(v)
         val r = BigDecimal(v).round(MathContext(6)).stripTrailingZeros()
         val a = abs(v)
         return if (a >= 1e-4 && a < 1e9) r.toPlainString() else {
@@ -78,7 +79,7 @@ object FormulaLegible {
     // ---------- precisión completa ----------
 
     /** Un `double` como literal del lenguaje con todos sus dígitos (negativo entre paréntesis para poder multiplicarlo). */
-    internal fun literal(v: Double): String = if (v < 0 || (v == 0.0 && 1.0 / v < 0)) "(${v})" else v.toString()
+    internal fun literal(v: Double): String = if (v < 0 || (v == 0.0 && 1.0 / v < 0)) "(${textoDouble(v)})" else textoDouble(v)
 
     /** (x − z) a precisión completa: x − (−2) es x + 2 exactamente en IEEE. */
     internal fun factorCompleto(z: Double): String = when {

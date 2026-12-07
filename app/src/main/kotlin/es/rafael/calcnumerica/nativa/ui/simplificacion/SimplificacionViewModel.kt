@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.simplificacion
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -61,7 +63,7 @@ object InterpreteSimplificacion {
         return r.toSet()
     }
 
-    private class FalloCampo(val campo: CampoSimplificacion, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoSimplificacion, val motivo: Motivo) : ExcepcionLigera(null)
 
     fun planear(e: EntradaSimplificacion, modo: ModoAngulo): Pair<((ContextoCalculo) -> Resultado<ResultadoSimplificacion>)?, SalidaSimplificacion.ErrorEntrada?> = try {
         if (e.expresion.isBlank()) throw FalloCampo(CampoSimplificacion.EXPRESION, Motivo.Falta)

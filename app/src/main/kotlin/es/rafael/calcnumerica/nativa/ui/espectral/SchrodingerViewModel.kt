@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.espectral
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -80,7 +82,7 @@ fun escenaSchrodinger(r: EstadosSchrodinger, densidad: Boolean): PlotScene? = Gr
 internal object InterpreteSchrodinger {
     class Fallo(val campo: CampoSchrodinger, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoSchrodinger, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoSchrodinger, val motivo: Motivo) : ExcepcionLigera(null)
 
     fun planear(e: EntradaSchrodinger, contexto: Contexto): Pair<PlanSchrodinger?, Fallo?> = try {
         fun numero(campo: CampoSchrodinger, texto: String): Double {

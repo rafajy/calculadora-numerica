@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.plataforma.Sincronizada
+import java.lang.System
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Rng
 import es.rafael.calcnumerica.core.common.Valor
@@ -41,8 +43,8 @@ class Contexto {
      * modo vigente en el momento de usarlas, no con el de cuando se definieron.
      */
     var modoAngulo: ModoAngulo = ModoAngulo.RADIANES
-        @Synchronized get() = field
-        @Synchronized set(valor) {
+        @Sincronizada get() = field
+        @Sincronizada set(valor) {
             field = valor
         }
 
@@ -54,17 +56,17 @@ class Contexto {
     /** El generador de `rand`, `randn` y `randi` (fase 19F): de la sesión, no se guarda; sin `seed(k)` empieza con una semilla distinta cada vez. */
     private var azar = Rng(System.nanoTime() xor (System.identityHashCode(this).toLong() shl 32))
 
-    @Synchronized
+    @Sincronizada
     internal fun generador(): Rng = azar
 
     /** Fase 19G: los identificadores de las entradas con incertidumbre (64 bits al azar: no chocan con los de un proyecto restaurado). */
     private val ids = Rng(System.nanoTime() * 0x9E3779B97F4A7C15uL.toLong() xor System.identityHashCode(this).toLong())
 
-    @Synchronized
+    @Sincronizada
     internal fun nuevaFuente(): Long = ids.siguienteLong()
 
     /** `seed(k)`: el generador vuelve a empezar con la semilla [semilla] (la misma secuencia en la JVM y en el móvil). */
-    @Synchronized
+    @Sincronizada
     internal fun sembrar(semilla: Long) {
         azar = Rng(semilla)
     }
@@ -75,19 +77,19 @@ class Contexto {
      * Último resultado (`Ans`), o `null` si todavía no hay ninguno. Puede no estar en la lista de resultados
      * de sesión `e1, e2…`: el modo simple de la calculadora actualiza `Ans` sin consumir un número `eN`.
      */
-    val ans: Valor? @Synchronized get() = ultimoResultado
+    val ans: Valor? @Sincronizada get() = ultimoResultado
 
-    val numeroResultados: Int @Synchronized get() = sesion.size
+    val numeroResultados: Int @Sincronizada get() = sesion.size
 
     /** El resultado `eN` (desde 1), o `null` si no existe. */
-    @Synchronized
+    @Sincronizada
     fun resultadoDeSesion(n: Int): Valor? = if (n in 1..sesion.size) sesion[n - 1] else null
 
     /**
      * Las definiciones actuales (primero las variables, luego las funciones, cada grupo en orden de creación) para
      * guardarlas. Ver [Interprete.restaurar].
      */
-    @Synchronized
+    @Sincronizada
     fun exportarDefiniciones(): List<DefinicionGuardada> =
         variables.map { (nombre, d) ->
             when (d) {
@@ -96,20 +98,20 @@ class Contexto {
             }
         } + funciones.values.map { DefinicionGuardada.Funcion(it.nombre, it.parametros, it.fuente) }
 
-    @Synchronized
+    @Sincronizada
     fun nombresVariables(): List<String> = variables.keys.toList()
 
-    @Synchronized
+    @Sincronizada
     fun nombresFunciones(): List<String> = funciones.keys.toList()
 
     /** Texto de la definición: la expresión de una variable viva o el cuerpo de una función; `null` si es un valor fijo. */
-    @Synchronized
+    @Sincronizada
     fun fuenteDe(nombre: String): String? = (variables[nombre] as? Viva)?.fuente ?: funciones[nombre]?.fuente
 
-    @Synchronized
+    @Sincronizada
     internal fun variable(nombre: String): Definicion? = variables[nombre]
 
-    @Synchronized
+    @Sincronizada
     internal fun funcion(nombre: String): FuncionUsuario? = funciones[nombre]
 
     // ---------- programas (fase 27J) ----------
@@ -135,7 +137,7 @@ class Contexto {
 
     fun eliminarPrograma(nombre: String): Boolean = programas.remove(nombre) != null
 
-    @Synchronized
+    @Sincronizada
     internal fun esDefinido(nombre: String): Boolean = nombre in variables || nombre in funciones
 
     /** Por qué [nombre] no puede ser de una variable o función de usuario (no es un identificador, o está reservado), o `null`. */
@@ -151,7 +153,7 @@ class Contexto {
         if (Nombres.esIdentificador(nombre) && nombre in Funciones.AMPLIACIONES) null else motivoNombreInvalido(nombre)
 
     /** Borra todo (variables, funciones, `Ans` y `e1…`): es lo que pasa al cambiar de proyecto. El modo de ángulo no se toca. */
-    @Synchronized
+    @Sincronizada
     fun vaciar() {
         variables.clear()
         funciones.clear()
@@ -160,27 +162,27 @@ class Contexto {
         ultimoResultado = null
     }
 
-    @Synchronized
+    @Sincronizada
     internal fun nombresDefinidos(): List<String> = variables.keys.toList() + funciones.keys.toList()
 
     /** Quita una definición sin comprobar quién la usa (solo para descartar las defectuosas al restaurar). */
-    @Synchronized
+    @Sincronizada
     internal fun descartar(nombre: String) {
         variables.remove(nombre)
         funciones.remove(nombre)
     }
 
-    @Synchronized
+    @Sincronizada
     internal fun referenciasDe(nombre: String): Set<String> = dependenciasDe(nombre)
 
     /** ¿Hay una variable o función con ese nombre? */
-    @Synchronized
+    @Sincronizada
     fun esDefinidoPublico(nombre: String): Boolean = esDefinido(nombre) || Nombres.motivoReservado(nombre) != null
 
     // ---------- escritura ----------
 
     /** Guarda [valor] como `Ans` y, si [enSesion], también como el siguiente `eN`. */
-    @Synchronized
+    @Sincronizada
     internal fun registrar(valor: Valor, enSesion: Boolean = true) {
         ultimoResultado = valor
         if (enSesion) sesion.add(valor)
@@ -190,7 +192,7 @@ class Contexto {
      * Convierte `Ans` en el siguiente `eN` libre y devuelve N. `null` si no hay `Ans` o si ya es el último `eN`
      * (no se duplica). Es lo que pasa al cambiar del modo simple al del historial.
      */
-    @Synchronized
+    @Sincronizada
     fun promoverAnsASesion(): Int? {
         val ultimo = ultimoResultado ?: return null
         if (sesion.lastOrNull() === ultimo) return null
@@ -198,18 +200,18 @@ class Contexto {
         return sesion.size
     }
 
-    @Synchronized
+    @Sincronizada
     internal fun guardarVariable(nombre: String, definicion: Definicion) {
         variables[nombre] = definicion
     }
 
-    @Synchronized
+    @Sincronizada
     internal fun guardarFuncion(f: FuncionUsuario) {
         funciones[f.nombre] = f
     }
 
     /** Comprueba que [nombre] pueda ser una variable o función nueva; si no, el error apunta a [pos]. */
-    @Synchronized
+    @Sincronizada
     internal fun validarNombreNuevo(nombre: String, pos: Int, esFuncion: Boolean): ErrorNumerico.ExpresionInvalida? {
         Nombres.motivoReservado(nombre)?.let { return ErrorNumerico.ExpresionInvalida(pos, it) }
         if (esFuncion && nombre in variables) {
@@ -224,7 +226,7 @@ class Contexto {
     /**
      * «Guardar en variable»: guarda [valor] a precisión completa como valor fijo. `null` si fue bien.
      */
-    @Synchronized
+    @Sincronizada
     fun definirConstante(nombre: String, valor: Valor): ErrorNumerico? {
         if (!Nombres.esIdentificador(nombre)) return ErrorNumerico.ExpresionInvalida(0, "«$nombre» no es un nombre válido")
         validarNombreNuevo(nombre, 0, esFuncion = false)?.let { return it }
@@ -236,7 +238,7 @@ class Contexto {
     }
 
     /** Elimina una variable o función; falla si otras definiciones la usan. */
-    @Synchronized
+    @Sincronizada
     fun eliminar(nombre: String): ErrorNumerico? {
         if (!esDefinido(nombre)) return ErrorNumerico.NombreNoDefinido(0, nombre, null)
         val usuarios = (variables.filterValues { nombre in it.dependencias }.keys + funciones.filterValues { nombre in it.dependencias }.keys)
@@ -257,7 +259,7 @@ class Contexto {
      * Si definir [nuevo] con las referencias [refs] crearía un ciclo, devuelve la ruta (`a → b → a`).
      * Búsqueda en profundidad sin recursión: la cadena de dependencias puede ser larga.
      */
-    @Synchronized
+    @Sincronizada
     internal fun rutaCircular(nuevo: String, refs: Set<String>): List<String>? {
         if (nuevo in refs) return listOf(nuevo, nuevo)
         val visitados = HashSet<String>()

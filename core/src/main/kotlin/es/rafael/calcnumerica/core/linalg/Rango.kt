@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.linalg
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -43,7 +45,7 @@ object Rango {
         val avisos = ArrayList<Aviso>()
         val dudoso = s.filter { it > 0.0 && it <= 100.0 * tol && it > tol / 100.0 }
         if (tolerancia == null && dudoso.isNotEmpty() && sigma1 > 0.0) {
-            avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "Rango dudoso: hay valores singulares (${dudoso.joinToString { "%.3g".format(java.util.Locale.ROOT, it) }}) a menos de un factor 100 de la tolerancia ${"%.3g".format(java.util.Locale.ROOT, tol)}."))
+            avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "Rango dudoso: hay valores singulares (${dudoso.joinToString { "%.3g".formatearRaiz(it) }}) a menos de un factor 100 de la tolerancia ${"%.3g".formatearRaiz(tol)}."))
         }
         return Resultado.exito(
             ResultadoRango(rango, svd.valor.s, tol), CriterioParada.MetodoDirecto, MetodoId.MATRICES_RANGO,

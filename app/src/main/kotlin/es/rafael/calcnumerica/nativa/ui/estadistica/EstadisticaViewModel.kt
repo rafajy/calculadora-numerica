@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.estadistica
 
+import java.lang.Math
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

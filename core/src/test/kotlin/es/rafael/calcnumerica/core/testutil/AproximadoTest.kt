@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.testutil
 
+import java.lang.Math
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

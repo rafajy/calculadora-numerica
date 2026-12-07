@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.plataforma.DespachadorES
 import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.heightIn
@@ -63,7 +64,7 @@ fun ExportarCsv(tablas: List<TablaCsv>, etiquetaTest: String) {
         if (uri != null && texto != null) {
             ambito.launch {
                 mensaje = try {
-                    withContext(Dispatchers.IO) { Documentos.escribirTexto(resolver, uri, texto) }
+                    withContext(DespachadorES) { Documentos.escribirTexto(resolver, uri, texto) }
                     guardadoTexto
                 } catch (e: ArchivoNoLegible) {
                     e.message

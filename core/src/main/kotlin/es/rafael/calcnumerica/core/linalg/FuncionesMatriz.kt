@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.linalg
 
+import java.lang.Math
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -60,7 +62,7 @@ object FuncionesMatriz {
         val cond = condicion(x)
         val tol = 100.0 * n * EPS * cond
         val avisos = ArrayList<Aviso>()
-        if (residuo > tol * escala) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "‖X² − A‖₁/‖A‖₁ = ${"%.3g".format(java.util.Locale.ROOT, residuo / escala)}: la raíz está mal condicionada."))
+        if (residuo > tol * escala) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "‖X² − A‖₁/‖A‖₁ = ${"%.3g".formatearRaiz(residuo / escala)}: la raíz está mal condicionada."))
         return Resultado.exito(
             ResultadoFuncionMatriz(x.aValor(), "sqrt(A)", r.second, 0), CriterioParada.ToleranciaRelativa(n * EPS), MetodoId.MATRICES_SQRTM,
             iteraciones = r.second, residuo = Residuo(residuo, escala, "‖X² − A‖₁"), avisos = avisos,
@@ -116,7 +118,7 @@ object FuncionesMatriz {
             for (i in dif.datos.indices) dif.datos[i] -= densa.datos[i]
             val residuo = Normas.norma1(dif)
             val tol = 1000.0 * n * EPS * max(1.0, Normas.norma1(suma)) * (1 shl minOf(k, 20))
-            if (residuo > tol * escala) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "‖e^L − A‖₁/‖A‖₁ = ${"%.3g".format(java.util.Locale.ROOT, residuo / escala)}: el logaritmo está mal condicionado."))
+            if (residuo > tol * escala) avisos.add(Aviso(CodigoAviso.PRECISION_LIMITADA, "‖e^L − A‖₁/‖A‖₁ = ${"%.3g".formatearRaiz(residuo / escala)}: el logaritmo está mal condicionado."))
             Comprobacion("‖e^L − A‖₁/‖A‖₁ (expm por Padé)", residuo <= tol * escala, residuo / escala)
         }
         if (k > 0) avisos.add(Aviso(CodigoAviso.GENERAL, "$k raíces cuadradas sucesivas (log A = 2^$k·log A^(1/2^$k)) y ${j + 1} términos de la serie de Gregory."))
@@ -141,7 +143,7 @@ object FuncionesMatriz {
         val que = if (nombre == "sqrtm") "raíz cuadrada" else "logaritmo"
         for (lambda in l) {
             if (abs(lambda) <= 100 * n * EPS * escala) return Resultado.fallo(ErrorNumerico.MatrizSingular("«$nombre»: A es singular (tiene un valor propio 0), así que no tiene $que principal"))
-            if (lambda < 0) return Resultado.fallo(ErrorNumerico.ProblemaIncompatible("«$nombre»: A tiene el valor propio real negativo ${"%.6g".format(java.util.Locale.ROOT, lambda)}: su $que principal no es real"))
+            if (lambda < 0) return Resultado.fallo(ErrorNumerico.ProblemaIncompatible("«$nombre»: A tiene el valor propio real negativo ${"%.6g".formatearRaiz(lambda)}: su $que principal no es real"))
         }
         val fl = DoubleArray(n) { f(l[it]) }
         val x = MatrizDensa(n, n)
@@ -178,7 +180,7 @@ object FuncionesMatriz {
             val im = v.im(i)
             if (abs(im) <= 100 * EPS * escala && re <= 100 * a.filas * EPS * escala) {
                 return if (abs(re) <= 100 * a.filas * EPS * escala) ErrorNumerico.MatrizSingular("«$nombre»: A es singular (tiene un valor propio 0), así que no tiene ${if (nombre == "sqrtm") "raíz cuadrada" else "logaritmo"} principal")
-                else ErrorNumerico.ProblemaIncompatible("«$nombre»: A tiene el valor propio real negativo ${"%.6g".format(java.util.Locale.ROOT, re)}: su ${if (nombre == "sqrtm") "raíz cuadrada" else "logaritmo"} principal no es real")
+                else ErrorNumerico.ProblemaIncompatible("«$nombre»: A tiene el valor propio real negativo ${"%.6g".formatearRaiz(re)}: su ${if (nombre == "sqrtm") "raíz cuadrada" else "logaritmo"} principal no es real")
             }
         }
         return null

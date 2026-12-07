@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.series
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.Math
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -248,7 +251,7 @@ object Recurrencias {
     }
 
     private fun num(x: Double): String {
-        val s = String.format(Locale.ROOT, "%.10g", x).replace(Regex("(\\.\\d*?)0+(e|$)"), "$1$2").replace(Regex("\\.(e|$)"), "$1")
+        val s = "%.10g".formatearRaiz(x).replace(Regex("(\\.\\d*?)0+(e|$)"), "$1$2").replace(Regex("\\.(e|$)"), "$1")
         return s.replace('.', ',').replace("-", "−")
     }
 

@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.transform
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.Math
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.AcumuladorNeumaier
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
@@ -439,7 +442,7 @@ object Laplace {
     /** [n] abscisas equiespaciadas de [a] a [b] (n = 1: solo a). */
     fun abscisas(a: Double, b: Double, n: Int): DoubleArray = DoubleArray(n) { i -> if (n == 1) a else if (i == n - 1) b else a + (b - a) * i / (n - 1) }
 
-    private fun Double.formato(): String = if (this == Math.rint(this) && abs(this) < 1e15) toLong().toString() else "%.6g".format(java.util.Locale.ROOT, this)
+    private fun Double.formato(): String = if (this == Math.rint(this) && abs(this) < 1e15) toLong().toString() else "%.6g".formatearRaiz(this)
 
-    private fun Double.formatoPorcentaje(): String = "%.2g".format(java.util.Locale.ROOT, this).replace('.', ',')
+    private fun Double.formatoPorcentaje(): String = "%.2g".formatearRaiz(this).replace('.', ',')
 }

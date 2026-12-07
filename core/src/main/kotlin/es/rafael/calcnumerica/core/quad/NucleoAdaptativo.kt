@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.quad
 
+import es.rafael.calcnumerica.core.formato.formatear
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -63,7 +65,7 @@ internal object Adaptativos {
             val integral = Integral(signo * n.valor, if (signo > 0) n.bordes else n.bordes.reversedArray())
             if (!n.cumplida) {
                 return Resultado.fallo(
-                    ErrorNumerico.NoConverge(n.subdivisiones, p.maxSubdivisiones, n.motivoSiNo ?: "se agotaron las subdivisiones con un error estimado ${"%.2e".format(n.error)}"),
+                    ErrorNumerico.NoConverge(n.subdivisiones, p.maxSubdivisiones, n.motivoSiNo ?: "se agotaron las subdivisiones con un error estimado ${"%.2e".formatear(n.error)}"),
                     Valor.Escalar(integral.valor), n.subdivisiones, ctx.evaluaciones - inicio, avisos, traza,
                 )
             }
@@ -126,8 +128,8 @@ internal object ComprobacionIntegral {
             avisos.add(
                 Aviso(
                     CodigoAviso.PRECISION_LIMITADA,
-                    "$nombre da ${"%.15g".format(java.util.Locale.ROOT, otro.valor)} y difiere en ${"%.2e".format(discrepancia)}, más de lo que dicen los errores estimados " +
-                        "(${"%.2e".format(error)} y ${"%.2e".format(otro.error)}): el resultado no se da por comprobado (¿un máximo estrecho entre los nodos, o una singularidad?).",
+                    "$nombre da ${"%.15g".formatearRaiz(otro.valor)} y difiere en ${"%.2e".formatear(discrepancia)}, más de lo que dicen los errores estimados " +
+                        "(${"%.2e".formatear(error)} y ${"%.2e".formatear(otro.error)}): el resultado no se da por comprobado (¿un máximo estrecho entre los nodos, o una singularidad?).",
                 ),
             )
         }

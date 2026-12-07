@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.opt
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.ConSalidas
@@ -157,7 +159,7 @@ object ProgramacionLineal {
     }
 
     internal fun infactible(r: Simplex.Infactible) = ErrorNumerico.ProblemaIncompatible(
-        "es infactible: ninguna x cumple a la vez todas las restricciones (la fase 1 del símplex termina con una infactibilidad de ${"%.3g".format(java.util.Locale.ROOT, r.infactibilidad)} en unidades normalizadas)",
+        "es infactible: ninguna x cumple a la vez todas las restricciones (la fase 1 del símplex termina con una infactibilidad de ${"%.3g".formatearRaiz(r.infactibilidad)} en unidades normalizadas)",
     )
 
     internal fun noAcotado(p: ProblemaLineal) = ErrorNumerico.NoAcotado(
@@ -521,7 +523,7 @@ object ProgramacionLineal {
             if (multiples) add(Aviso(CodigoAviso.GENERAL, "Hay óptimos múltiples: otras soluciones dan el mismo valor de z (una variable no básica tiene coste reducido nulo y puede crecer)."))
             if (degenerada) add(Aviso(CodigoAviso.GENERAL, "Solución degenerada: alguna variable básica vale 0; los precios sombra pueden no ser únicos y algún rango de sensibilidad se reduce a un solo lado."))
             if (s.redundantes > 0) add(Aviso(CodigoAviso.GENERAL, "Hay ${s.redundantes} restricción(es) redundante(s): son combinación de las demás; su precio sombra no es único."))
-            if (!superada) add(Aviso(CodigoAviso.PRECISION_LIMITADA, "La comprobación posterior no se supera del todo (violación ${"%.2e".format(java.util.Locale.ROOT, violacion)}, infactibilidad dual ${"%.2e".format(java.util.Locale.ROOT, dualInfactible)}, diferencia primal-dual ${"%.2e".format(java.util.Locale.ROOT, brecha)})."))
+            if (!superada) add(Aviso(CodigoAviso.PRECISION_LIMITADA, "La comprobación posterior no se supera del todo (violación ${"%.2e".formatearRaiz(violacion)}, infactibilidad dual ${"%.2e".formatearRaiz(dualInfactible)}, diferencia primal-dual ${"%.2e".formatearRaiz(brecha)})."))
         }
         val valor = ResultadoLineal(
             p.nombres, x, z, actividad, terminos, p.restricciones.map { it.sentido }, holguras, precios, costes,

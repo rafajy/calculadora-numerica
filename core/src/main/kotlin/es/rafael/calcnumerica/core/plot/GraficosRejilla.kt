@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.grid.EvolucionRejilla
 
 /** Gráficas de las rejillas (fase 24G): un fotograma como mapa de colores y los recuentos por estado frente al paso. */

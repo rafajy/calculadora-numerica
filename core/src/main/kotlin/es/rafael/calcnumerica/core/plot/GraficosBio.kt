@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.plot
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.Math
 import es.rafael.calcnumerica.core.bio.ComparacionCrecimiento
 import es.rafael.calcnumerica.core.bio.Crecimiento
 import es.rafael.calcnumerica.core.bio.ModeloCrecimiento

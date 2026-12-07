@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.nonlinear
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.CriterioParada
 import es.rafael.calcnumerica.core.common.ErrorNumerico

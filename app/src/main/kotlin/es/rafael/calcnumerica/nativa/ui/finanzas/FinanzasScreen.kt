@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.finanzas
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.divisorDeFila
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.CarruselGraficas
@@ -259,7 +261,7 @@ private fun Resultado(s: SalidaFinanzas, guardar: AccionGuardar?) {
 private fun resumenDe(s: SalidaFinanzas): ResumenResultado? {
     val titulo = stringResource(R.string.mod_finanzas)
     val res = stringResource(R.string.fi_resultado)
-    fun n(x: Double, p: Int = 6) = "%.${p}g".format(java.util.Locale.ROOT, x).replace('.', ',')
+    fun n(x: Double, p: Int = 6) = "%.${p}g".formatearRaiz(x).replace('.', ',')
     val lineas: List<String> = when (s) {
         is SalidaFinanzas.Prestamo -> listOfNotNull(
             stringResource(R.string.fi_linea_cuota, FormatoFinanzas.euros(s.cuadro.filas.first().cuota)),
@@ -321,7 +323,7 @@ private fun resumenDe(s: SalidaFinanzas): ResumenResultado? {
 @Composable
 private fun OpcionesResultado(s: SalidaFinanzas.Opciones) {
     val v = s.v
-    fun n(x: Double, p: Int = 6) = "%.${p}g".format(java.util.Locale.ROOT, x).replace('.', ',')
+    fun n(x: Double, p: Int = 6) = "%.${p}g".formatearRaiz(x).replace('.', ',')
     SeccionResultado(stringResource(R.string.fi_resultado)) {
         Linea(stringResource(R.string.fi_linea_opcion_precio, n(v.precio, 8)), "fi_opcion_precio")
         Linea(stringResource(R.string.fi_linea_opcion_bs, n(v.blackScholes, 10)), "fi_opcion_bs")

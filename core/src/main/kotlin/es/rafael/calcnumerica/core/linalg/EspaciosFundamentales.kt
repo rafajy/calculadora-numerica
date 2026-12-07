@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.linalg
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -85,7 +87,7 @@ object EspaciosFundamentales {
         }
         val tolerancia = 100.0 * max(m, n) * EPS
         val avisos = ArrayList<Aviso>()
-        avisos.add(Aviso(CodigoAviso.GENERAL, "Rango r = $r (σᵢ > ${"%.3g".format(java.util.Locale.ROOT, tol)}): dim Col(A) = $r, dim Nul(Aᵀ) = ${m - r}, dim Fil(A) = $r, dim Nul(A) = ${n - r}."))
+        avisos.add(Aviso(CodigoAviso.GENERAL, "Rango r = $r (σᵢ > ${"%.3g".formatearRaiz(tol)}): dim Col(A) = $r, dim Nul(Aᵀ) = ${m - r}, dim Fil(A) = $r, dim Nul(A) = ${n - r}."))
         return Resultado.exito(
             ResultadoEspacios(m, n, r, col, nuloIzq, fila, nulo), CriterioParada.MetodoDirecto, MetodoId.MATRICES_ESPACIOS,
             iteraciones = svd.barridos,

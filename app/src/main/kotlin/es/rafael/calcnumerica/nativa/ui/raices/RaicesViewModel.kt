@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.raices
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
 import es.rafael.calcnumerica.nativa.sesion.Apertura
 import es.rafael.calcnumerica.core.common.AreaAsistente
@@ -251,7 +253,7 @@ internal object InterpreteRaices {
         }
     }
 
-    private class FalloCampo(val campo: CampoRaices, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoRaices, val motivo: Motivo) : ExcepcionLigera(null)
 
     private fun campoDe(e: ErrorNumerico.ParametroInvalido) = when {
         "absoluta" in e.parametro -> CampoRaices.TOL_ABS

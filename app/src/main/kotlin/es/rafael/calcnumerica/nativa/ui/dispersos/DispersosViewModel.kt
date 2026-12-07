@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.dispersos
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -151,7 +153,7 @@ internal class PlanDispersa(
 }
 
 internal object InterpreteDispersos {
-    private class FalloCampo(val error: ErrorEntradaDispersa) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val error: ErrorEntradaDispersa) : ExcepcionLigera(null)
 
     private fun fallo(campo: CampoDisperso, motivo: Motivo, linea: Int? = null): Nothing = throw FalloCampo(ErrorEntradaDispersa(campo, motivo, linea))
 

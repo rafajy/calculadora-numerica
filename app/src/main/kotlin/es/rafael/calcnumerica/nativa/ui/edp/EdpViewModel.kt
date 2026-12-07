@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.edp
 
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

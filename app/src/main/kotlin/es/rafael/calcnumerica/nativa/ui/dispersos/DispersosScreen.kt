@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.dispersos
 
+import es.rafael.calcnumerica.nativa.plataforma.DespachadorES
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -90,7 +93,7 @@ fun DispersosScreen(onVolver: () -> Unit, viewModel: DispersosViewModel = viewMo
     val abrir = es.rafael.calcnumerica.nativa.plataforma.rememberAbrirDocumento(es.rafael.calcnumerica.nativa.ui.matrices.TIPOS_MATRIZ) { uri ->
         if (uri != null) ambito.launch {
             try {
-                val (nombre, texto) = withContext(Dispatchers.IO) { (Documentos.nombre(resolver, uri) ?: "matriz") to Documentos.leerTexto(resolver, uri) }
+                val (nombre, texto) = withContext(DespachadorES) { (Documentos.nombre(resolver, uri) ?: "matriz") to Documentos.leerTexto(resolver, uri) }
                 aviso = null
                 leido = nombre to texto
             } catch (ex: ArchivoNoLegible) {
@@ -103,7 +106,7 @@ fun DispersosScreen(onVolver: () -> Unit, viewModel: DispersosViewModel = viewMo
         mtxAEscribir = null
         if (uri != null && texto != null) ambito.launch {
             try {
-                withContext(Dispatchers.IO) { Documentos.escribirTexto(resolver, uri, texto) }
+                withContext(DespachadorES) { Documentos.escribirTexto(resolver, uri, texto) }
             } catch (ex: ArchivoNoLegible) {
                 aviso = ex.message
             }
@@ -145,7 +148,7 @@ private fun TipoPrecondicionador.nombreRes(): Int = when (this) {
     TipoPrecondicionador.IC0 -> R.string.dp_prec_ic0
 }
 
-private fun cientifico(x: Double?): String = if (x == null) "—" else "%.2e".format(Locale.ROOT, x).conSeparador()
+private fun cientifico(x: Double?): String = if (x == null) "—" else "%.2e".formatearRaiz(x).conSeparador()
 
 @Composable
 private fun textoMotivo(m: Motivo): String = when (m) {
@@ -321,7 +324,7 @@ private fun Resultados(s: SalidaDispersa.Terminada, guardar: AccionGuardar?) {
             s.info?.let { i ->
                 val densidad = i.nnz.toDouble() / (i.filas.toDouble() * i.columnas)
                 Text(
-                    stringResource(R.string.dp_info, i.filas, i.columnas, i.nnz, "%.3g".format(Locale.ROOT, densidad * 100).conSeparador(), i.celdas, "%.3g".format(Locale.ROOT, i.filas.toDouble() * i.columnas).conSeparador()),
+                    stringResource(R.string.dp_info, i.filas, i.columnas, i.nnz, "%.3g".formatearRaiz(densidad * 100).conSeparador(), i.celdas, "%.3g".formatearRaiz(i.filas.toDouble() * i.columnas).conSeparador()),
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("dp_info"),
                 )
             }

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.plataforma.DespachadorES
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.heightIn
@@ -53,12 +54,12 @@ fun BotonInformePdf(etiquetaTest: String, modifier: Modifier = Modifier, @androi
             mensaje = generando
             ambito.launch {
                 mensaje = try {
-                    withContext(Dispatchers.IO) { Documentos.escribirCon(resolver, uri) { EscritorPdf.escribir(modelo, it) } }
+                    withContext(DespachadorES) { Documentos.escribirCon(resolver, uri) { EscritorPdf.escribir(modelo, it) } }
                     guardado
                 } catch (e: ArchivoNoLegible) {
                     e.message
                 } catch (e: RuntimeException) {
-                    recursos.getString(R.string.inf_error, e.message ?: e::class.java.simpleName)
+                    recursos.getString(R.string.inf_error, e.message ?: e::class.simpleName.orEmpty())
                 } finally {
                     trabajando = false
                 }

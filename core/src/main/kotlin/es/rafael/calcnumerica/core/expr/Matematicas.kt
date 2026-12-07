@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.textoDouble
+import java.lang.Math
 import java.math.BigInteger
 import kotlin.math.abs
 import kotlin.math.floor
@@ -27,7 +30,7 @@ internal object Mat {
     }
 
     /** Un número para un mensaje: sin «.0» si es entero y con coma decimal. */
-    fun texto(x: Double): String = if (x == Math.rint(x) && abs(x) < 1e15) x.toLong().toString() else x.toString().replace('.', ',')
+    fun texto(x: Double): String = if (x == Math.rint(x) && abs(x) < 1e15) x.toLong().toString() else textoDouble(x).replace('.', ',')
 
     // ---------- hiperbólicas inversas ----------
 

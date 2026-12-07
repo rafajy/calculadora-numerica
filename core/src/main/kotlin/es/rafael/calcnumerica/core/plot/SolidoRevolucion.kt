@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.roots.FuncionEscalar
 import kotlin.math.abs
 import kotlin.math.cos

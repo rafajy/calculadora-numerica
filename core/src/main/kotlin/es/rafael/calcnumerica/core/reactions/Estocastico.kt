@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.reactions
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.ConSalidas
@@ -92,7 +94,7 @@ object Estocastico {
         }
     }
 
-    private class Problema(val error: ErrorNumerico) : RuntimeException(null, null, false, false)
+    private class Problema(val error: ErrorNumerico) : ExcepcionLigera(null)
 
     private fun validar(m: ModeloReacciones, x0: LongArray, t1: Double, realizaciones: Int, puntos: Int): ErrorNumerico? {
         val ns = m.red.especies.size

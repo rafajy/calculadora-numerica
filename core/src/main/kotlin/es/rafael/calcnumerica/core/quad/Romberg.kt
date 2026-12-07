@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.quad
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.formato.formatear
 import es.rafael.calcnumerica.core.common.AcumuladorNeumaier
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
@@ -102,7 +104,7 @@ object Romberg {
                     ErrorNumerico.NoConverge(
                         k, maxK,
                         if (aliasingVisto) "la tabla parecía converger, pero una regla independiente (Gauss-Legendre de 5 puntos con un número primo de paneles) discrepa: posible aliasing (el integrando oscila más rápido que la malla de ${1 shl k} subintervalos)"
-                        else "el error estimado ${"%.2e".format(abs(r[k][k] - r[k - 1][k - 1]))} no llega a la tolerancia (¿un integrando no suave, con una esquina o una singularidad?)",
+                        else "el error estimado ${"%.2e".formatear(abs(r[k][k] - r[k - 1][k - 1]))} no llega a la tolerancia (¿un integrando no suave, con una esquina o una singularidad?)",
                     ),
                     Valor.Escalar(signo * valor), k, ctx.evaluaciones - inicio, avisos, traza,
                 )

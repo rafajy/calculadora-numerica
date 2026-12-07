@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.finance
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.Limites
 import java.math.BigDecimal

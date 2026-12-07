@@ -1,5 +1,12 @@
 package es.rafael.calcnumerica.nativa.ui.calculadora
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
 import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
 import es.rafael.calcnumerica.nativa.ui.recorrido.objetivoRecorrido
 import androidx.compose.foundation.background
@@ -176,6 +183,19 @@ private fun EditorDelSistema(
             }
         }
     }
+    // ordenador y web (donde hay registro de atajos de teclado): Intro calcula, como «Ir» en el teclado del móvil; Mayúsculas+Intro añade
+    // una línea. En Android no hay registro y no cambia nada (el teclado físico de un móvil hace lo de siempre)
+    val conAtajos = es.rafael.calcnumerica.nativa.ui.LocalAtajos.current != null
+    val calcular by rememberUpdatedState(onCalcular)
+    val intro = if (!conAtajos) Modifier else Modifier.onPreviewKeyEvent { e ->
+        val esIntro = e.key == Key.Enter || e.key == Key.NumPadEnter
+        if (e.type == KeyEventType.KeyDown && esIntro && !e.isShiftPressed) {
+            calcular()
+            true
+        } else {
+            false
+        }
+    }
     BasicTextField(
         value = valor,
         onValueChange = { nuevo ->
@@ -196,6 +216,6 @@ private fun EditorDelSistema(
             imeAction = ImeAction.Go,
         ),
         keyboardActions = KeyboardActions(onGo = { onCalcular() }),
-        modifier = modifier.padding(12.dp).focusRequester(foco).testTag("editor_sistema"),
+        modifier = modifier.padding(12.dp).focusRequester(foco).then(intro).testTag("editor_sistema"),
     )
 }

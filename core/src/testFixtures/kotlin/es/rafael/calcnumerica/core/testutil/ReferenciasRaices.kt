@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.testutil
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.Math
+
 /** Un problema de la batería de Alefeld–Potra–Shi (raices_aps.csv, de tools/referencia/raices.py). */
 class ProblemaAps(val problema: String, val parametros: List<String>, val a: Double, val b: Double, val raiz: Double) {
     val nombre: String get() = problema + if (parametros.isEmpty()) "" else "(${parametros.joinToString(",")})"
@@ -24,9 +27,9 @@ class ProblemaAps(val problema: String, val parametros: List<String>, val a: Dou
 
 object ReferenciasRaices {
     fun aps(): List<ProblemaAps> {
-        val flujo = ReferenciasRaices::class.java.getResourceAsStream("/referencias/raices_aps.csv")
+        val flujo = textoRecurso("/referencias/raices_aps.csv")
             ?: throw IllegalStateException("falta referencias/raices_aps.csv (ejecuta tools/referencia/raices.py)")
-        return flujo.bufferedReader(Charsets.UTF_8).use { it.readLines() }.filter { it.isNotBlank() }.map { linea ->
+        return flujo.lines().filter { it.isNotBlank() }.map { linea ->
             val p = linea.split(';')
             ProblemaAps(p[0], if (p[1].isEmpty()) emptyList() else p[1].split(','), p[2].toDouble(), p[3].toDouble(), p[4].toDouble())
         }

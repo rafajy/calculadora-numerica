@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.symbolic
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.Comprobacion
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ContextoCalculo
@@ -121,7 +123,7 @@ object Integrar {
         )
     }
 
-    private class NoIntegrable : RuntimeException(null, null, false, false)
+    private class NoIntegrable : ExcepcionLigera(null)
 
     // ---------- utilidades ----------
 

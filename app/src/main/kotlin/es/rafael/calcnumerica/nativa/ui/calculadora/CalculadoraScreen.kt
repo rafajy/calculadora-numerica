@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.calculadora
 
+import java.lang.Math
 import es.rafael.calcnumerica.nativa.ui.recorrido.objetivoRecorrido
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Redo

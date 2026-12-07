@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.roots
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import es.rafael.calcnumerica.core.formato.formatear
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.Comprobacion
 import es.rafael.calcnumerica.core.common.ConSalidas
@@ -59,7 +62,7 @@ class Raiz(val x: Double, val fx: Double) : ConSalidas {
 internal const val EPS = 2.220446049250313E-16
 
 /** La función no está definida (o no es finita) en [x]. */
-internal class FuncionIndefinida(val x: Double) : RuntimeException(null, null, false, false)
+internal class FuncionIndefinida(val x: Double) : ExcepcionLigera(null)
 
 /** Una función del usuario que cuenta cada evaluación en el contexto y rechaza lo que no sea un número finito. */
 internal class FuncionContada(private val f: FuncionEscalar, private val ctx: ContextoCalculo) {
@@ -72,7 +75,7 @@ internal class FuncionContada(private val f: FuncionEscalar, private val ctx: Co
 }
 
 /** Un método abierto no puede seguir (derivada nula, denominador nulo…). */
-internal class RupturaInterna(val detalle: String) : RuntimeException(null, null, false, false)
+internal class RupturaInterna(val detalle: String) : ExcepcionLigera(null)
 
 /**
  * Estado común de una ejecución de un método de raíces: contadores, traza, avisos y el cierre con la COMPROBACIÓN POSTERIOR
@@ -184,7 +187,7 @@ internal object ComprobacionRaiz {
                 "hay un cambio de signo, pero |f| crece al acercarse a x en lugar de anularse: es una discontinuidad (un polo), no una raíz",
             )
         }
-        if (relativo <= RESIDUO_MAXIMO) return Veredicto(comp(true, "residuo relativo ${"%.1e".format(relativo)}"), null)
+        if (relativo <= RESIDUO_MAXIMO) return Veredicto(comp(true, "residuo relativo ${"%.1e".formatear(relativo)}"), null)
         // una pendiente enorme excusa un residuo no pequeño, pero NO si |f| en los extremos del encierro no baja al estrecharlo: eso es un salto
         val encierroSeCierra = extremosEncierro == null || escala <= 0.0 || extremosEncierro <= FRACCION_SALTO * escala
         if (encierroSeCierra && pendiente > 0.0 && absFx <= FACTOR_PENDIENTE * pendiente * (tolX + 4.0 * EPS * abs(x))) {
@@ -192,7 +195,7 @@ internal object ComprobacionRaiz {
         }
         return Veredicto(
             comp(false, "residuo grande"),
-            "el residuo no es pequeño (${"%.1e".format(relativo)} veces el tamaño inicial de |f|)",
+            "el residuo no es pequeño (${"%.1e".formatear(relativo)} veces el tamaño inicial de |f|)",
         )
     }
 }

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.expr.Contexto
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import kotlin.test.Test

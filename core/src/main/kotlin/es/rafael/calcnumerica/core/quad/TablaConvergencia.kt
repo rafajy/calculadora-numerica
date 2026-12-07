@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.quad
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.Traza
 import es.rafael.calcnumerica.core.roots.FuncionContada

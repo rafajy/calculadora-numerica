@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core
 
+import java.lang.Math
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue

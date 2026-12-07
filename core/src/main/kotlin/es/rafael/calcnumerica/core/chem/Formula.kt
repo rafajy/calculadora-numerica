@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.chem
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import java.math.BigDecimal
 
 /** Una fórmula o una reacción mal escrita: el [posicion] (desde 0) del carácter donde está el problema. */

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.roots
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.CriterioParada
 import es.rafael.calcnumerica.core.common.ErrorNumerico

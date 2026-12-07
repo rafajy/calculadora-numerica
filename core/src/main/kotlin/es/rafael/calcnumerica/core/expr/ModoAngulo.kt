@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.expr
 
+import java.lang.Math
+
 /** Unidad de los ángulos de `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2` y `arg` (SPEC §3). */
 enum class ModoAngulo { RADIANES, GRADOS }
 

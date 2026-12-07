@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.dominio
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.toDoubleOrNull
 import es.rafael.calcnumerica.nativa.ui.estadistica.EntradaEstad
 import es.rafael.calcnumerica.nativa.ui.aproximacion.EntradaAprox
 import es.rafael.calcnumerica.nativa.ui.aproximacion.InterpreteAprox

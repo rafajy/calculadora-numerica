@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.physics
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.ConSalidas
@@ -145,7 +146,7 @@ object Osciladores {
         for (j in 0 until n) {
             val l = e.valores[j]
             if (l < -1e-10 * max(escala, 1e-300)) {
-                return Resultado.fallo(ErrorNumerico.ProblemaIncompatible("K no es semidefinida positiva: ω² = ${"%.4g".format(java.util.Locale.ROOT, l)} < 0 en el modo ${j + 1} (el equilibrio es inestable)"))
+                return Resultado.fallo(ErrorNumerico.ProblemaIncompatible("K no es semidefinida positiva: ω² = ${"%.4g".formatearRaiz(l)} < 0 en el modo ${j + 1} (el equilibrio es inestable)"))
             }
             omegas[j] = sqrt(max(l, 0.0))
             if (omegas[j] <= 1e-6 * sqrt(max(escala, 0.0))) avisos.add(Aviso(CodigoAviso.GENERAL, "el modo ${j + 1} es de sólido rígido (ω ≈ 0): el sistema puede moverse entero sin deformarse"))

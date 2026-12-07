@@ -291,7 +291,7 @@ object InterpreteAplicaciones {
     } catch (x: FalloCampo) {
         SalidaAplicacion.ErrorEntrada(x.campo, x.motivo)
     } catch (x: IllegalArgumentException) {
-        SalidaAplicacion.Interrumpido(x.message ?: x.javaClass.simpleName)
+        SalidaAplicacion.Interrumpido(x.message ?: x::class.simpleName.orEmpty())
     }
 
     fun comoValor(s: SalidaAplicacion): Valor? = when (s) {

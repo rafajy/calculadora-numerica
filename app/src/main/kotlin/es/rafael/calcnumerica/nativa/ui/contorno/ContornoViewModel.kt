@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.contorno
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -123,7 +125,7 @@ internal class PlanContorno(
 internal object InterpreteContorno {
     class Fallo(val campo: CampoContorno, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoContorno, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoContorno, val motivo: Motivo) : ExcepcionLigera(null)
 
     fun planear(e: EntradaContorno, contexto: Contexto): Pair<PlanContorno?, Fallo?> {
         try {

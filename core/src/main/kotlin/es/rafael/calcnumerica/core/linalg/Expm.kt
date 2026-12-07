@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.linalg
 
+import java.lang.Math
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -53,7 +55,7 @@ object Expm {
         val densa = MatrizDensa.de(a)
         val e = calcular(densa, ctx)
         if (e.exponencial == null) return Resultado.fallo(ErrorNumerico.MatrizSingular("el aproximante de Padé es singular (no debería ocurrir con ‖A‖ escalada ≤ θ₁₃)"))
-        if (!e.exponencial.datos.all { it.isFinite() }) return Resultado.fallo(ErrorNumerico.ResultadoNoFinito("exp(A) desborda: ‖A‖₁ = ${"%.4g".format(java.util.Locale.ROOT, Normas.norma1(densa))} (el máximo representable es ≈ 709)"))
+        if (!e.exponencial.datos.all { it.isFinite() }) return Resultado.fallo(ErrorNumerico.ResultadoNoFinito("exp(A) desborda: ‖A‖₁ = ${"%.4g".formatearRaiz(Normas.norma1(densa))} (el máximo representable es ≈ 709)"))
         val avisos = ArrayList<Aviso>()
         avisos.add(Aviso(CodigoAviso.GENERAL, "Padé de grado ${e.grado}" + if (e.cuadrados > 0) " con ${e.cuadrados} cuadrados (A escalada por 2^−${e.cuadrados})." else " (sin escalar)."))
         // comprobación: e^A·e^(−A) = I

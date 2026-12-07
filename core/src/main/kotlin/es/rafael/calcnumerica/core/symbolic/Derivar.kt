@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.symbolic
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.CriterioParada
@@ -50,7 +52,7 @@ class DerivadaSimbolica internal constructor(
 object Derivar {
     const val MAX_ORDEN = 20
 
-    private class NoDerivable(val nombre: String, val motivo: String) : RuntimeException(null, null, false, false)
+    private class NoDerivable(val nombre: String, val motivo: String) : ExcepcionLigera(null)
 
     /** Las funciones sin derivada parcial respecto a su argumento escalar en algún punto y su condición. */
     private val CONDICION_CONSTANTE = mapOf(

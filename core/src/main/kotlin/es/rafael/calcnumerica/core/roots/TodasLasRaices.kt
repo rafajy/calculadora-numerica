@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.roots
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -282,7 +283,7 @@ object TodasLasRaices {
             )
         }
 
-        private fun formato(x: Double): String = if (x == 0.0) "0" else "%.10g".format(java.util.Locale.ROOT, x).let { t ->
+        private fun formato(x: Double): String = if (x == 0.0) "0" else "%.10g".formatearRaiz(x).let { t ->
             if ('e' in t || 'E' in t) t else if ('.' in t) t.trimEnd('0').trimEnd('.') else t
         }
     }

@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.symbolic
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.textoDouble
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -58,7 +61,7 @@ object EdoExacta {
         companion object { val CERO = Cq(Racional.CERO, Racional.CERO); fun de(r: Racional) = Cq(r, Racional.CERO) }
     }
 
-    private class Fallido(val mensaje: String) : RuntimeException(null, null, false, false)
+    private class Fallido(val mensaje: String) : ExcepcionLigera(null)
 
     private fun derivSym(y: String, k: Int) = if (k == 0) y else "${y}__d$k"
 
@@ -121,7 +124,7 @@ object EdoExacta {
         // condiciones iniciales
         var particular: Expr? = null
         if (t0 != null) {
-            val t0r = Racional.leer(t0.toString()) ?: Racional.deDouble(t0)
+            val t0r = Racional.leer(textoDouble(t0)) ?: Racional.deDouble(t0)
             val pt = Expr.Num(t0r)
             fun derivadas(e: Expr): List<Expr> { val l = ArrayList<Expr>(); var d = e; repeat(n) { l.add(simp(Simbolico.sustituir(d, t, pt), supuestos)); d = derivar(d, t, ctx, supuestos) }; return l }
             val phi = base.map { derivadas(it) } // phi[i][k]

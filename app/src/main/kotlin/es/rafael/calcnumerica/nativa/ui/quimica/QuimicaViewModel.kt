@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.quimica
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -163,7 +164,7 @@ object InterpreteQuimica {
     } catch (x: FalloCampo) {
         SalidaQuimica.ErrorEntrada(x.campo, x.motivo)
     } catch (x: IllegalArgumentException) {
-        SalidaQuimica.Interrumpido(x.message ?: x.javaClass.simpleName)
+        SalidaQuimica.Interrumpido(x.message ?: x::class.simpleName.orEmpty())
     }
 
     /** Los coeficientes; la masa molar; la tabla (coeficiente, M, moles iniciales, moles finales, gramos finales). */

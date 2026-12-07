@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.interpolacion
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import es.rafael.calcnumerica.nativa.sesion.numeroApertura
 import es.rafael.calcnumerica.nativa.sesion.Apertura
 import androidx.annotation.StringRes
@@ -259,7 +261,7 @@ internal class PlanInterp(
 internal object InterpreteInterp {
     class Fallo(val campo: CampoInterp, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoInterp, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoInterp, val motivo: Motivo) : ExcepcionLigera(null)
 
     /** [valorDe] da el valor actual de una variable de la sesión (los datos importados de un CSV son una variable). */
     fun planear(e: EntradaInterp, contexto: Contexto, valorDe: (String) -> Valor? = { null }): Pair<PlanInterp?, Fallo?> {

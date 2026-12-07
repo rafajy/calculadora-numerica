@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.finance
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import kotlin.math.exp
 import kotlin.math.expm1
 import kotlin.math.ln1p

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.linalg
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -51,14 +52,14 @@ object Condicion {
         val s1 = svd.s[0]
         val sk = svd.s[svd.k - 1]
         if (s1 == 0.0 || sk <= maxOf(a.filas, a.columnas) * EPS * s1) {
-            return Resultado.fallo(ErrorNumerico.MatrizSingular("κ₂ = ∞: σ_mín = ${"%.3g".format(java.util.Locale.ROOT, sk)} es ≈ 0 frente a σ_máx = ${"%.3g".format(java.util.Locale.ROOT, s1)} (la matriz es singular o deficiente de rango)"))
+            return Resultado.fallo(ErrorNumerico.MatrizSingular("κ₂ = ∞: σ_mín = ${"%.3g".formatearRaiz(sk)} es ≈ 0 frente a σ_máx = ${"%.3g".formatearRaiz(s1)} (la matriz es singular o deficiente de rango)"))
         }
         return exito(s1 / sk, TipoNorma.DOS, svd.barridos)
     }
 
     private fun exito(kappa: Double, tipo: TipoNorma, iteraciones: Int = 0): Resultado<ResultadoCondicion> {
         val avisos = ArrayList<Aviso>()
-        if (kappa > 1e12) avisos.add(Aviso(CodigoAviso.MATRIZ_MAL_CONDICIONADA, "κ ≈ ${"%.3g".format(java.util.Locale.ROOT, kappa)}: al resolver A·x = b se pierden ≈ ${log10(kappa).toInt()} cifras decimales."))
+        if (kappa > 1e12) avisos.add(Aviso(CodigoAviso.MATRIZ_MAL_CONDICIONADA, "κ ≈ ${"%.3g".formatearRaiz(kappa)}: al resolver A·x = b se pierden ≈ ${log10(kappa).toInt()} cifras decimales."))
         return Resultado.exito(
             ResultadoCondicion(kappa, tipo), CriterioParada.MetodoDirecto, MetodoId.MATRICES_COND,
             iteraciones = iteraciones, avisos = avisos,
@@ -72,7 +73,7 @@ object Condicion {
         return when (r) {
             is Resultado.Exito -> Aviso(
                 if (r.valor.valor > 1e8) CodigoAviso.JACOBIANO_SINGULAR else CodigoAviso.GENERAL,
-                "Número de condición κ₂ = ${"%.4g".format(java.util.Locale.ROOT, r.valor.valor)} (σ_máx/σ_mín)" + if (r.valor.valor > 1e8) ": casi singular, un sistema con esta matriz perdería ≈ ${log10(r.valor.valor).toInt()} cifras." else ".",
+                "Número de condición κ₂ = ${"%.4g".formatearRaiz(r.valor.valor)} (σ_máx/σ_mín)" + if (r.valor.valor > 1e8) ": casi singular, un sistema con esta matriz perdería ≈ ${log10(r.valor.valor).toInt()} cifras." else ".",
             )
             is Resultado.Fallo -> if (r.error is ErrorNumerico.MatrizSingular) Aviso(CodigoAviso.JACOBIANO_SINGULAR, "Número de condición κ₂ = ∞: la matriz es singular o deficiente de rango.") else null
         }

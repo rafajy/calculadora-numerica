@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.vectorial
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -135,7 +137,7 @@ internal class PlanVectorial(val metodo: MetodoId, private val calculo: (Context
 internal object InterpreteVectorial {
     class Fallo(val campo: CampoVect, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoVect, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoVect, val motivo: Motivo) : ExcepcionLigera(null)
 
     private val XYZ = listOf("x", "y", "z")
 

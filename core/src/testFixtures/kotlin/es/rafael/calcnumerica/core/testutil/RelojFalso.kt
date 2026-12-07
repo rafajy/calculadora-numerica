@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.testutil
 
+import es.rafael.calcnumerica.core.plataforma.Volatil
 import es.rafael.calcnumerica.core.common.Reloj
 
 /**
@@ -7,7 +8,7 @@ import es.rafael.calcnumerica.core.common.Reloj
  * avanza con [avanzar]), de modo que los límites de tiempo se prueban sin dormir ni depender de la CPU.
  */
 class RelojFalso(private val pasoMs: Long = 0L, inicioMs: Long = 0L) : Reloj {
-    @Volatile
+    @Volatil
     var ms: Long = inicioMs
         private set
 

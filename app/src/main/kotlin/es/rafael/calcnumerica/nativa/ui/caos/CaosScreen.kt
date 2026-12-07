@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.caos
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -159,7 +160,7 @@ private fun textoDelError(e: SalidaCaos.ErrorEntrada): String {
     return stringResource(R.string.rz_error_campo, stringResource(e.campo.nombre), motivo)
 }
 
-private fun fmt(x: Double) = "%.4g".format(java.util.Locale.ROOT, x).replace('.', ',')
+private fun fmt(x: Double) = "%.4g".formatearRaiz(x).replace('.', ',')
 
 @Composable
 private fun Resultados(s: SalidaCaos.Terminada, guardar: AccionGuardar?) {

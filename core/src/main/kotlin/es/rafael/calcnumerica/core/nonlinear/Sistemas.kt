@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.nonlinear
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -128,7 +130,7 @@ internal object Validacion {
         if (m == n) null else ErrorNumerico.ProblemaIncompatible("el sistema tiene $m ecuaciones y $n incógnitas: $metodo necesita un sistema cuadrado (tantas ecuaciones como incógnitas); Levenberg-Marquardt admite más ecuaciones que incógnitas")
 }
 
-internal fun f3(x: Double) = "%.3g".format(java.util.Locale.ROOT, x)
+internal fun f3(x: Double) = "%.3g".formatearRaiz(x)
 
 internal fun norma2(v: DoubleArray): Double = Normas.norma2(v)
 

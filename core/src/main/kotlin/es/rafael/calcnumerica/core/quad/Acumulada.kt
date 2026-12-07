@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.quad
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.formato.formatear
 import es.rafael.calcnumerica.core.common.AcumuladorNeumaier
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ContextoCalculo
@@ -63,7 +65,7 @@ object FuncionAcumulada {
                 val n = GaussKronrodGlobal.nucleo(c, xs[i - 1], xs[i], p, ctx, paneles)
                 if (!n.cumplida) {
                     return Resultado.fallo(
-                        ErrorNumerico.NoConverge(n.subdivisiones, p.maxSubdivisiones, "en el tramo [${xs[i - 1]}, ${xs[i]}] no se llega a la tolerancia (error estimado ${"%.2e".format(n.error)})${n.motivoSiNo?.let { ": $it" } ?: ""}"),
+                        ErrorNumerico.NoConverge(n.subdivisiones, p.maxSubdivisiones, "en el tramo [${xs[i - 1]}, ${xs[i]}] no se llega a la tolerancia (error estimado ${"%.2e".formatear(n.error)})${n.motivoSiNo?.let { ": $it" } ?: ""}"),
                         null, i, ctx.evaluaciones - inicio, emptyList(), null,
                     )
                 }

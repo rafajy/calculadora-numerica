@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.quad
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.textoDouble
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.AcumuladorNeumaier
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
@@ -35,7 +38,7 @@ object PuntosEspeciales {
 
     /** Fase 21A: [integrar] en los [saltos] de una función a trozos (sus condiciones), con un aviso que lo dice. */
     fun integrarEnSaltos(metodo: MetodoId, f: FuncionEscalar, a: Double, b: Double, saltos: DoubleArray, p: ParametrosIntegral, n: Int, ctx: ContextoCalculo): Resultado<Integral> {
-        val lista = saltos.joinToString(", ") { if (it == Math.rint(it) && kotlin.math.abs(it) < 1e15) it.toLong().toString() else it.toString().replace('.', ',') }
+        val lista = saltos.joinToString(", ") { if (it == Math.rint(it) && kotlin.math.abs(it) < 1e15) it.toLong().toString() else textoDouble(it).replace('.', ',') }
         val texto = if (saltos.size == 1) "Se ha partido el intervalo en el salto de la función a trozos: x = $lista" else "Se ha partido el intervalo en los saltos de la función a trozos: x = $lista"
         return integrar(metodo, f, a, b, saltos, p, n, ctx).conAvisos(listOf(Aviso(CodigoAviso.GENERAL, texto)))
     }
@@ -67,7 +70,7 @@ object PuntosEspeciales {
         val valor = AcumuladorNeumaier()
         val errorTotal = AcumuladorNeumaier()
         val avisos = ArrayList<Aviso>()
-        val bordes = sortedSetOf<Double>()
+        val bordes = java.util.TreeSet<Double>()
         val filas = ArrayList<DoubleArray>()
         var comprobaciones: MutableList<Comprobacion>? = ArrayList()
         for (i in 0 until extremos.size - 1) {

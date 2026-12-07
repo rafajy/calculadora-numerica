@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.plataforma.DespachadorES
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -46,7 +47,7 @@ fun BotonExportarPngBytes(bytes: () -> ByteArray, nombreArchivo: String, etiquet
         if (uri != null && bytes != null) {
             ambito.launch {
                 mensaje = try {
-                    withContext(Dispatchers.IO) { Documentos.escribirBytes(resolver, uri, bytes) }
+                    withContext(DespachadorES) { Documentos.escribirBytes(resolver, uri, bytes) }
                     guardado
                 } catch (e: ArchivoNoLegible) {
                     e.message

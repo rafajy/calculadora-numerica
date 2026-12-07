@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.ode
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.common.Candidato
 import es.rafael.calcnumerica.core.common.Comparacion
 import es.rafael.calcnumerica.core.common.Comparador

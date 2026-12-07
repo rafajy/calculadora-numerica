@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.symbolic
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.expr.Analizado
 import es.rafael.calcnumerica.core.expr.Binario
@@ -36,7 +37,7 @@ object Simbolico {
         }
     }
 
-    private class NoSimbolico(val pos: Int, mensaje: String) : RuntimeException(mensaje, null, false, false)
+    private class NoSimbolico(val pos: Int, mensaje: String) : ExcepcionLigera(mensaje)
 
     /** Del árbol del lenguaje al simbólico: los literales como racionales exactos (0.1 = 1/10), a − b = a + (−1)·b, a/b = a·b⁻¹, √x = x^(1/2), eˣ. */
     fun convertir(n: Nodo): Expr = when (n) {
@@ -212,7 +213,7 @@ object Simbolico {
 
     /** Los símbolos que aparecen, ordenados. */
     fun simbolos(e: Expr): Set<String> {
-        val r = sortedSetOf<String>()
+        val r = java.util.TreeSet<String>()
         fun ir(x: Expr) { if (x is Expr.Sym) r.add(x.nombre); reconstruirHijos(x).forEach { ir(it) } }
         ir(e)
         return r

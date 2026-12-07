@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.quad
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -67,7 +69,7 @@ internal object Halton {
 internal class EstimacionMonteCarlo(val valor: Double, val error: Double, val filas: List<DoubleArray>)
 
 /** Un punto del cubo unidad donde la función ponderada no es un número finito. */
-internal class NoDefinidaEn(val punto: DoubleArray) : RuntimeException(null, null, false, false)
+internal class NoDefinidaEn(val punto: DoubleArray) : ExcepcionLigera(null)
 
 /**
  * El núcleo común de Monte Carlo en 1, 2 o 3 dimensiones: la media de g(u) con u en (0, 1)^d, g ya transformada (por el cambio a la región y

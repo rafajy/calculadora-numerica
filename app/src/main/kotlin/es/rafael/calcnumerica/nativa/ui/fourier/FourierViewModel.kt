@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.fourier
 
+import es.rafael.calcnumerica.core.plataforma.Volatil
+import java.lang.System
 import es.rafael.calcnumerica.nativa.sesion.numeroApertura
 import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
 import es.rafael.calcnumerica.nativa.sesion.Apertura
@@ -129,7 +131,7 @@ class PlanFourier(
     val ventana: Ventana, val tipo: TipoFiltro, val f1: Double, val f2: Double?, val opciones: OpcionesSenal = OpcionesSenal(),
 ) {
     /** Las muestras usadas en el último cálculo (para las gráficas). */
-    @Volatile var muestras: DoubleArray? = y
+    @Volatil var muestras: DoubleArray? = y
         private set
 
     fun ejecutar(ctx: ContextoCalculo): Resultado<ConSalidas> {
@@ -263,7 +265,7 @@ object InterpreteFourier {
                 OperacionFourier.ONDICULAS -> {
                     val niv = entero(CampoFourier.NIVELES, e.niveles)
                     if (niv !in 1..15) throw FalloCampo(CampoFourier.NIVELES, Motivo.Texto("entre 1 y 15"))
-                    if (n < (1 shl niv)) throw FalloCampo(CampoFourier.NIVELES, Motivo.Texto("con $n muestras caben como mucho ${31 - Integer.numberOfLeadingZeros(n)} niveles"))
+                    if (n < (1 shl niv)) throw FalloCampo(CampoFourier.NIVELES, Motivo.Texto("con $n muestras caben como mucho ${31 - java.lang.Integer.numberOfLeadingZeros(n)} niveles"))
                     opciones = OpcionesSenal(ondicula = e.ondicula, niveles = niv)
                 }
                 else -> Unit

@@ -1,5 +1,10 @@
 package es.rafael.calcnumerica.core.physics
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.toDoubleOrNull
+import es.rafael.calcnumerica.core.plataforma.ExcepcionComprobadaLigera
+import java.lang.Math
+import java.lang.System
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -275,7 +280,7 @@ object Circuitos {
         return if (v.isFinite()) v else null
     }
 
-    private class ErrorLectura(val linea: Int, val motivo: String) : Exception(null, null, false, false)
+    private class ErrorLectura(val linea: Int, val motivo: String) : ExcepcionComprobadaLigera(null)
 
     /** Lee una lista de conexiones (un elemento por línea; «*» o «#» empiezan un comentario; el nodo 0, «gnd» o «tierra» es la tierra). */
     fun leer(texto: String): Resultado<Circuito> {

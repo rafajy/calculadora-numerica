@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.graph
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -159,7 +160,7 @@ object Markov {
             nivel[estados[0]] = 0; cola.add(estados[0])
             var periodo = 0
             while (cola.isNotEmpty()) {
-                val u = cola.poll()
+                val u = cola.poll()!!
                 for (k in g.salientes[u]) {
                     val v = g.aristas[k].hasta
                     if (claseDe[v] != c) continue

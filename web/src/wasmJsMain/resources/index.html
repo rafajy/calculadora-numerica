@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Calculadora Numérica</title>
+    <meta name="description" content="Calculadora científica con métodos numéricos, gráficas e informes. Funciona sin conexión.">
+    <meta name="theme-color" content="#1F4E8C">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="32x32" href="iconos/favicon-32.png">
+    <link rel="apple-touch-icon" href="iconos/icono-apple-180.png">
+    <style>
+        html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #F4F7FD; }
+        @media (prefers-color-scheme: dark) { html, body { background: #10131A; } }
+        #calculadora { width: 100%; height: 100%; }
+        #cargando { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center;
+                    font: 16px system-ui, sans-serif; color: #44546A; }
+        #cargando img { width: 72px; height: 72px; }
+        #sin-wasm { display: none; max-width: 32em; text-align: center; padding: 0 16px; }
+    </style>
+</head>
+<body>
+    <div id="cargando">
+        <img src="iconos/icono-192.png" alt="">
+        <div>Abriendo la calculadora…</div>
+        <div id="sin-wasm">Este navegador no puede abrir la calculadora: necesita WebAssembly con recolección de memoria (Chrome o Edge 119+,
+            Firefox 120+, Safari 18.2+).</div>
+    </div>
+    <div id="calculadora"></div>
+    <script>
+        // WebAssembly GC (el de Kotlin): si el navegador no lo tiene, se dice en lugar de quedarse en blanco
+        const tieneGC = (() => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 120, 0])); } catch (e) { return false; } })();
+        if (!tieneGC) document.getElementById('sin-wasm').style.display = 'block';
+        if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+            window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+        }
+        // cuando la app ya pinta, el aviso de carga se va
+        new MutationObserver((cambios, obs) => {
+            if (document.querySelector('#calculadora canvas')) { document.getElementById('cargando').remove(); obs.disconnect(); }
+        }).observe(document.getElementById('calculadora'), { childList: true, subtree: true });
+    </script>
+    <script src="calculadora.js"></script>
+</body>
+</html>

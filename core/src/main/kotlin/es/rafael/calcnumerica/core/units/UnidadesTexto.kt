@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.units
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.common.Dimension
 import es.rafael.calcnumerica.core.common.UnidadMostrada
 import java.math.BigDecimal
@@ -44,7 +45,7 @@ object UnidadesTexto {
     private val tabla = HashMap<String, Simbolo>()
 
     private fun si(simbolo: String, dimension: Dimension, factor: String = "1", prefijable: Boolean = true, angulo: Boolean = false) {
-        tabla.putIfAbsent(simbolo, Simbolo(BigDecimal(factor), BigDecimal.ZERO, dimension, angulo, false, prefijable))
+        tabla.getOrPut(simbolo) { Simbolo(BigDecimal(factor), BigDecimal.ZERO, dimension, angulo, false, prefijable) }
     }
 
     /** Prefijos del SI (y los binarios de la información), del más largo al más corto. */
@@ -100,7 +101,7 @@ object UnidadesTexto {
         // 3) las del conversor, por su símbolo y por su identificador (sin espacios; las compuestas como km/h se leen también por partes)
         for (mag in Magnitud.entries) for (u in mag.unidades) {
             val s = Simbolo(u.mul.divide(u.div, MC), u.desplazamiento, dimension(mag), mag == Magnitud.ANGULO, mag == Magnitud.DIFERENCIA_TEMPERATURA, false)
-            for (clave in listOf(u.simbolo, u.id)) if (' ' !in clave && '(' !in clave) tabla.putIfAbsent(clave, s)
+            for (clave in listOf(u.simbolo, u.id)) if (' ' !in clave && '(' !in clave) tabla.getOrPut(clave) { s }
         }
     }
 

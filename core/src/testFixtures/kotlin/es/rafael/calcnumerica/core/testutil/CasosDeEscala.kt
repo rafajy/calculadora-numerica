@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.testutil
 
+import es.rafael.calcnumerica.core.plataforma.textoDouble
+
 /**
  * Escalas que debe soportar todo método numérico (CLAUDE.md: "deben funcionar con datos de 1e-8 y de 1e8").
  *
@@ -18,7 +20,7 @@ object CasosDeEscala {
             try {
                 caso(s)
             } catch (e: AssertionError) {
-                throw AssertionError("Falló con escala $s: ${e.message}", e)
+                throw AssertionError("Falló con escala ${textoDouble(s)}: ${e.message}", e)
             }
         }
     }

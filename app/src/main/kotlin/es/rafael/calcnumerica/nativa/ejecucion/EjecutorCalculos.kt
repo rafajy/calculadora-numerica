@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ejecucion
 
+import es.rafael.calcnumerica.core.plataforma.Volatil
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.ErrorNumerico
@@ -40,7 +41,7 @@ class EjecutorCalculos(
         val cancelada = AtomicBoolean(false)
     }
 
-    @Volatile
+    @Volatil
     private var actual: Ejecucion? = null
 
     fun <V : ConSalidas> lanzar(trabajo: Trabajo<V>, limites: Limites, largo: Boolean): StateFlow<EstadoTrabajo<V>> {
@@ -65,7 +66,7 @@ class EjecutorCalculos(
             } catch (e: CancellationException) {
                 throw e // el resultado ya es Cancelado; el finally publica el estado final
             } catch (e: Exception) {
-                resultado = Resultado.fallo(ErrorNumerico.ErrorInterno(e.message ?: e::class.java.simpleName, e))
+                resultado = Resultado.fallo(ErrorNumerico.ErrorInterno(e.message ?: e::class.simpleName.orEmpty(), e))
             } finally {
                 estado.value = EstadoTrabajo.Terminado(resultado)
             }

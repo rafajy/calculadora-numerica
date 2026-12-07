@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.interpolacion
 
+import es.rafael.calcnumerica.nativa.plataforma.portapapeles
+import es.rafael.calcnumerica.nativa.plataforma.DespachadorES
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -110,7 +112,7 @@ fun InterpolacionScreen(onVolver: () -> Unit, viewModel: InterpolacionViewModel 
         if (uri != null) {
             ambito.launch {
                 try {
-                    csvLeido = withContext(Dispatchers.IO) { Documentos.leerTexto(resolver, uri) }
+                    csvLeido = withContext(DespachadorES) { Documentos.leerTexto(resolver, uri) }
                     errorArchivo = null
                 } catch (e: ArchivoNoLegible) {
                     errorArchivo = e.message
@@ -130,7 +132,7 @@ fun InterpolacionScreen(onVolver: () -> Unit, viewModel: InterpolacionViewModel 
             onImportarCsv = abrirCsv,
             nombreFuncion = { viewModel.nombreSugerido(if (it) "s" else "p") },
             onGuardarFuncion = viewModel::guardarComoFuncion,
-            onCopiar = { texto -> contexto.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(etiquetaPortapapeles, texto)) },
+            onCopiar = { texto -> portapapeles(contexto)?.setPrimaryClip(ClipData.newPlainText(etiquetaPortapapeles, texto)) },
         ),
         errorArchivo = errorArchivo,
         onVolver = onVolver,

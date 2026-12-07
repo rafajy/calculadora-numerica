@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.csv.CsvEscritor
 import es.rafael.calcnumerica.core.csv.CsvLector
 import es.rafael.calcnumerica.core.csv.OpcionesCsv

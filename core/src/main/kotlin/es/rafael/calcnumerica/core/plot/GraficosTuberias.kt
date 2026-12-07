@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.Limites
 import es.rafael.calcnumerica.core.physics.FriccionTuberia
@@ -45,7 +46,7 @@ object GraficosTuberias {
         for (i in 0 until n) {
             val fijo = r.nudos[i].alturaFija != null
             prim.add(Puntos(doubleArrayOf(x[i]), doubleArrayOf(y[i]), if (fijo) 0xFF1565C0.toInt() else Graficos2D.COLOR_EJES, if (fijo) 9f else 6f))
-            prim.add(Texto(x[i] * 1.18, y[i] * 1.18, "${r.nudos[i].nombre}: ${"%.2f".format(java.util.Locale.ROOT, r.alturas[i]).replace('.', ',')} m", Graficos2D.COLOR_EJES, 10f, Alineacion.CENTRO))
+            prim.add(Texto(x[i] * 1.18, y[i] * 1.18, "${r.nudos[i].nombre}: ${"%.2f".formatearRaiz(r.alturas[i]).replace('.', ',')} m", Graficos2D.COLOR_EJES, 10f, Alineacion.CENTRO))
         }
         return PlotScene(prim, EjeSpec("", min = -1.6, max = 1.6), EjeSpec("", min = -1.4, max = 1.4))
     }

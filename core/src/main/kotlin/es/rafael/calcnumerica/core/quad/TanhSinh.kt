@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.quad
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.formato.formatear
 import es.rafael.calcnumerica.core.common.AcumuladorNeumaier
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
@@ -64,7 +66,7 @@ object TanhSinh {
                 return Resultado.fallo(
                     ErrorNumerico.NoConverge(
                         n.niveles, p.niveles,
-                        "el cambio entre niveles (${"%.2e".format(n.filas.last()[2])}) no llega a la tolerancia (¿el integrando no es suave, o tiene una singularidad en el interior?)",
+                        "el cambio entre niveles (${"%.2e".formatear(n.filas.last()[2])}) no llega a la tolerancia (¿el integrando no es suave, o tiene una singularidad en el interior?)",
                     ),
                     Valor.Escalar(signo * n.valor), n.niveles, ctx.evaluaciones - inicio, emptyList(), traza,
                 )
@@ -75,7 +77,7 @@ object TanhSinh {
                     Aviso(
                         CodigoAviso.PRECISION_LIMITADA,
                         "${n.omitidos} nodos caen sobre un extremo en doble precisión y se omiten (x = extremo ∓ d con d < ε·|extremo| redondea al extremo): con una singularidad en un extremo " +
-                            "distinto de 0 se pierde una contribución estimada en ${"%.1e".format(n.perdida)}; el error real puede ser de ese orden.",
+                            "distinto de 0 se pierde una contribución estimada en ${"%.1e".formatear(n.perdida)}; el error real puede ser de ese orden.",
                     ),
                 )
             }

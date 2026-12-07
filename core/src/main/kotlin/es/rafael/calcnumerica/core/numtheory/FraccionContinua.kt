@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.numtheory
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import java.math.BigDecimal
 import java.math.BigInteger
 
