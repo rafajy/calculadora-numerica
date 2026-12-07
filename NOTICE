@@ -1,0 +1,19 @@
+Calculadora Numérica
+Copyright © 2026 Rafael Yáñez — https://github.com/rafajy/calculadora-numerica
+
+Licencia: Creative Commons Reconocimiento-NoComercial 4.0 Internacional (CC BY-NC 4.0).
+Texto legal: archivo LICENSE (inglés) · traducción oficial al español:
+https://creativecommons.org/licenses/by-nc/4.0/legalcode.es
+
+Resumen (no sustituye a la licencia):
+- SE PUEDE usar, copiar, modificar y compartir esta calculadora, también modificada.
+- NO SE PUEDE VENDER ni usarla con fines comerciales: ni venderla, ni cobrar por ella o por copias
+  o versiones modificadas, ni incluirla en un producto o servicio de pago.
+- SIEMPRE HAY QUE CITAR AL AUTOR: quien la comparta, tal cual o modificada, debe indicar
+  «Calculadora Numérica, de Rafael Yáñez (https://github.com/rafajy/calculadora-numerica)», la licencia
+  CC BY-NC 4.0 con su enlace, y si ha hecho cambios.
+
+Partes de terceros, que conservan sus propias licencias: Kotlin, kotlinx, AndroidX, Compose
+Multiplatform, Apache PDFBox y kotlin-multiplatform-bignum (Apache 2.0); letras Inter (SIL Open Font
+License 1.1) y DejaVu (licencia de Bitstream Vera y dominio público). Esta licencia cubre la obra del
+autor, no esas partes.

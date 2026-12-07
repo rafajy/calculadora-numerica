@@ -64,4 +64,12 @@ La APK de publicación se firma con los datos de `keystore.properties`, que no e
 
 ## Licencia
 
-Pendiente de elegir.
+[Creative Commons Reconocimiento-NoComercial 4.0 (CC BY-NC 4.0)](LICENSE)
+([en español](https://creativecommons.org/licenses/by-nc/4.0/legalcode.es)):
+
+- **Se puede** usar, copiar, modificar y compartir, también modificada.
+- **No se puede vender** ni usar con fines comerciales.
+- **Siempre hay que citar al autor**: «Calculadora Numérica, de Rafael Yáñez (https://github.com/rafajy/calculadora-numerica)», con la
+  licencia y su enlace, e indicando si se ha modificado.
+
+Las bibliotecas y letras de terceros conservan sus licencias (véase [NOTICE](NOTICE)).
