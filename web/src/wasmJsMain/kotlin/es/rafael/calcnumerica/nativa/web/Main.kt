@@ -5,6 +5,8 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -74,15 +76,19 @@ fun RaizWeb() {
                     androidx.compose.ui.text.platform.Font("dejavu-negrita", Fuentes.bytes("DejaVuSans-Bold.ttf"), FontWeight.Bold),
                 ),
             )
+            // los datos guardados, antes de crear la app (que los lee al empezar)
+            Navegador.Almacen.preparar()
             val nueva = CalculadoraApp()
             nueva.sesion.esperarCarga()
             nueva.aplicarAjustesDeNavegador()
+            runCatching { CopiaDatos.iniciar() }
             app = nueva
         } catch (e: Throwable) {
             fallo = e.message ?: e.toString()
         }
     }
     val lista = app
+    if (lista != null) LaunchedEffect(Unit) { CopiaDatos.guardarEnSegundoPlano() }
     when {
         fallo != null -> Text("No se pudo abrir la calculadora: $fallo")
         lista != null -> CompositionLocalProvider(LocalContext provides lista) { Contenido(lista) }
@@ -128,6 +134,7 @@ fun Contenido(app: CalculadoraApp, atajos: RegistroAtajos = remember { RegistroA
                         val vista = { alcance.launch { sesion.cambiarAjustes { it.copy(bienvenidaVista = true) } } }
                         Bienvenida(onTerminar = { vista() }, onRecorrido = { vista(); recorrido.empezar() })
                     }
+                    es.rafael.calcnumerica.nativa.plataforma.AvisoGuardado(Modifier.align(androidx.compose.ui.Alignment.BottomCenter).widthIn(max = 560.dp))
                 }
             }
         }

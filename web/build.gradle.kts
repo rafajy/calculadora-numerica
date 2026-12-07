@@ -2,6 +2,10 @@ import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import javax.xml.parsers.DocumentBuilderFactory
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.io.ByteArrayOutputStream
+import java.util.Base64
+import java.util.zip.Deflater
+import java.util.zip.GZIPOutputStream
 
 /*
  * La versión web de la calculadora (WebAssembly, Compose Multiplatform), con el permiso del 2026-12-07.
@@ -32,6 +36,7 @@ val soloAndroid = listOf(
     "es/rafael/calcnumerica/nativa/plataforma/LetraMonoespaciada.kt",
     "es/rafael/calcnumerica/nativa/plataforma/TextoRaw.kt",
     "es/rafael/calcnumerica/nativa/plataforma/Portapapeles.kt",
+    "es/rafael/calcnumerica/nativa/plataforma/DatosPlataforma.kt",
     "es/rafael/calcnumerica/nativa/datos/AppDatabase.kt",
     "es/rafael/calcnumerica/nativa/datos/AlmacenRoom.kt",
     "es/rafael/calcnumerica/nativa/datos/CopiaRecuperacion.kt",
@@ -99,10 +104,15 @@ val generarRecursos by tasks.registering {
             val nodos = d.getElementsByTagName(etiqueta)
             return (0 until nodos.length).map { nodos.item(it) as org.w3c.dom.Element }
         }
-        val cadenas = elementos(doc, "string")
+        val cadenasApp = elementos(doc, "string")
         val propiasWeb = elementos(web, "string").associate { it.getAttribute("name") to it.textContent }
-        val faltan = propiasWeb.keys - cadenas.map { it.getAttribute("name") }.toSet()
+        val faltan = propiasWeb.keys - cadenasApp.map { it.getAttribute("name") }.toSet()
         check(faltan.isEmpty()) { "textos de la web que no existen en la app: $faltan" }
+        // los textos que solo tiene la web (sus copias en archivo), detrás de los de la app
+        val soloWeb = elementos(documento(propios.resolve("values/strings_solo_web.xml")), "string")
+        val repetidos = soloWeb.map { it.getAttribute("name") }.toSet() intersect cadenasApp.map { it.getAttribute("name") }.toSet()
+        check(repetidos.isEmpty()) { "textos solo de la web que ya existen en la app: $repetidos" }
+        val cadenas = cadenasApp + soloWeb
         val plurales = elementos(doc, "plurals")
         fun archivos(carpeta: String) = res.resolve(carpeta).listFiles().orEmpty().map { it.name.substringBefore('.') }.distinct().sorted()
         val tipos = linkedMapOf(
@@ -159,6 +169,7 @@ val generarRecursos by tasks.registering {
         t.append(")\n")
         // DejaVu (libre): la monoespaciada y la de los símbolos que Inter no tiene
         for (f in listOf("DejaVuSans.ttf", "DejaVuSans-Bold.ttf", "DejaVuSansMono.ttf", "LICENCIA-DejaVu.txt")) fuentesPdf.resolve(f).copyTo(dirFuentes.resolve(f), overwrite = true)
+        rootProject.file("app/src/main/assets/licencias/Inter-OFL.txt").copyTo(dirFuentes.resolve("LICENCIA-Inter.txt"), overwrite = true)
         val dirWeb = salidaFuente.get().asFile.resolve("es/rafael/calcnumerica/nativa/web").apply { mkdirs() }
         dirWeb.resolve("RecursosGenerados.kt").writeText(t.toString())
     }
@@ -212,4 +223,69 @@ val publicable by tasks.registering(Sync::class) {
     val version = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmm"))
     inputs.property("version", version)
     filesMatching("sw.js") { filter { it.replace("'calculadora-v1'", "'calculadora-$version'") } }
+}
+
+/*
+ * La calculadora en UN archivo HTML que se abre sin servidor (doble clic, `file://`): `./gradlew :web:archivoUnico` deja
+ * `web/build/archivo-unico/calculadora.html`. Lleva dentro, comprimidos con gzip y en base64, el WebAssembly, las letras y el JavaScript;
+ * la plantilla (`src/archivoUnico/plantilla.html`) los descomprime con DecompressionStream y se los da a quien los pida por `fetch`. Dos
+ * retoques al JavaScript generado, para `file://`: la ruta base de webpack (que no sabe deducirla en un script sin `src`) y el cargador de
+ * Skia (que en `file://` usa XMLHttpRequest, que Chrome no deja). Si un retoque no encuentra su texto, la tarea falla (no un archivo roto).
+ */
+val archivoUnico by tasks.registering {
+    description = "La calculadora en un solo archivo HTML, sin servidor (web/build/archivo-unico/calculadora.html)"
+    group = "distribution"
+    dependsOn("wasmJsBrowserDistribution")
+    val origen = layout.buildDirectory.dir("dist/wasmJs/productionExecutable")
+    val plantilla = layout.projectDirectory.file("src/archivoUnico/plantilla.html")
+    val salida = layout.buildDirectory.file("archivo-unico/calculadora.html")
+    inputs.dir(origen).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(plantilla)
+    outputs.file(salida)
+    doLast {
+        val dir = origen.get().asFile
+        fun gzipBase64(b: ByteArray): String {
+            val bos = ByteArrayOutputStream()
+            object : GZIPOutputStream(bos) {
+                init { def.setLevel(Deflater.BEST_COMPRESSION) }
+            }.use { it.write(b) }
+            return Base64.getEncoder().encodeToString(bos.toByteArray())
+        }
+        fun base64(f: File) = Base64.getEncoder().encodeToString(f.readBytes())
+        var js = dir.resolve("calculadora.js").readText()
+        val retoques = listOf(
+            // webpack: en un script insertado sin «src» no hay de dónde sacar la ruta base: la de la página
+            "if(!e)throw new Error(\"Automatic publicPath is not supported in this browser\");" to "if(!e)e=location.href;",
+            // Emscripten (Skia): en file:// lee con XMLHttpRequest; que use fetch, que atiende la página
+            "readAsync=async e=>{if(isFileURI(e))return new Promise(" to "readAsync=async e=>{if(!1)return new Promise(",
+        )
+        for ((de, a) in retoques) {
+            val n = js.split(de).size - 1
+            check(n == 1) { "archivoUnico: el retoque «${de.take(50)}…» aparece $n veces en calculadora.js (se esperaba 1): revisa la plantilla tras actualizar Kotlin o Compose" }
+            js = js.replace(de, a)
+        }
+        val recursos = StringBuilder()
+        fun recurso(nombre: String, tipo: String, datos: ByteArray) {
+            recursos.append("    <script type=\"application/octet-stream\" data-recurso=\"").append(nombre).append("\" data-tipo=\"").append(tipo).append("\">")
+                .append(gzipBase64(datos)).append("</script>\n")
+        }
+        recurso("calculadora.js", "text/javascript", js.encodeToByteArray())
+        for (w in dir.listFiles { f -> f.name.endsWith(".wasm") }!!.sortedBy { it.name }) recurso(w.name, "application/wasm", w.readBytes())
+        val fuentes = dir.resolve("fuentes").listFiles()!!.sortedBy { it.name }
+        for (f in fuentes.filter { it.name.endsWith(".ttf") || it.name.endsWith(".otf") }) recurso("fuentes/" + f.name, if (f.name.endsWith(".ttf")) "font/ttf" else "font/otf", f.readBytes())
+        val licencias = (fuentes.filter { it.name.startsWith("LICENCIA") } + listOfNotNull(dir.resolve("calculadora.js.LICENSE.txt").takeIf { it.exists() }))
+            .joinToString("\n\n") { "==== ${it.name} ====\n" + it.readText() }
+        check("</script" !in licencias.lowercase()) { "archivoUnico: una licencia contiene «</script»" }
+        val fecha = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+        val html = plantilla.asFile.readText()
+            .replace("{{FECHA}}", fecha)
+            .replace("{{FAVICON}}", base64(dir.resolve("iconos/favicon-32.png")))
+            .replace("{{ICONO_APPLE}}", base64(dir.resolve("iconos/icono-apple-180.png")))
+            .replace("{{ICONO}}", base64(dir.resolve("iconos/icono-192.png")))
+            .replace("{{LICENCIAS}}", licencias)
+            .replace("{{RECURSOS}}", recursos.toString())
+        check("{{" !in html) { "archivoUnico: queda un hueco sin rellenar en la plantilla" }
+        salida.get().asFile.apply { parentFile.mkdirs() }.writeText(html)
+        println("archivoUnico: ${salida.get().asFile} (${salida.get().asFile.length() / 1024} KB)")
+    }
 }

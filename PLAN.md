@@ -5865,6 +5865,11 @@ Lo que la web necesita y Android no: `BigInteger`/`BigDecimal`/`MathContext` (43
 - Publicar: `./gradlew :web:publicable` → `web/build/publicar/` (25 MB; ≈ 8,6 MB comprimidos en la primera visita) para cualquier alojamiento estático (GitHub Pages…); probar en local: `web/servir.sh` (http://localhost:8080).
 - Límites conocidos: en el navegador todo corre en un hilo, así que un cálculo largo deja la página quieta hasta que acaba (el motor lo corta con su límite de tiempo; Cancelar no responde mientras); un desbordamiento de pila no se puede contener; en Firefox los enteros grandes y las excepciones van ≈ 2 veces más lentos que en Chrome (el resto, igual). Siguiente mejora posible: el motor en un Web Worker.
 
+**Archivo único y datos (2026-12-07)**: `./gradlew :web:archivoUnico` → `web/build/archivo-unico/calculadora.html` (11,3 MB), la calculadora entera en un archivo que se abre con doble clic, sin servidor ni Internet: WebAssembly, letras y JavaScript van dentro (gzip + base64; la página los descomprime y se los da a quien los pida por `fetch`). Chrome y Firefox desde `file://`: 71 de 71.
+- Datos: IndexedDB (con copia en memoria; si no se puede, localStorage; si tampoco, aviso). Lo que hubiera en localStorage pasa solo a IndexedDB. Probado: siguen al cerrar y abrir el navegador (Chrome, Firefox). En `file://` todas las páginas locales comparten almacén: dos copias del archivo ven los mismos datos.
+- Ajustes → «La app y este navegador» → «Tus datos»: archivo de datos que se reescribe solo tras cada cambio (Chrome, Edge, Opera de ordenador; el enlace se recuerda y, si el navegador vuelve a pedir permiso, lo dice un aviso abajo); descargar y cargar una copia de todo (cualquier navegador; cargar pide confirmación y sustituye todo). Un aviso abajo si el navegador no pudo guardar.
+- Sin comprobar aquí: Safari (hay WebKitGTK 2.54 en el equipo, pero sin modo sin ventana), el navegador de Android, y el selector real del archivo de datos (sin ventana se cancela solo; la lógica se probó con un archivo privado del navegador).
+
 Total: 24–36 h. Riesgos: Compose para web es la parte menos madura (escritura con tildes y ñ, rendimiento con pantallas grandes, tamaño de la descarga inicial); bignum puede redondear distinto que `java.math` en algún caso (lo dirán las pruebas del motor en web).
 
 ## Riesgos técnicos

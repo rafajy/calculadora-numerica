@@ -1,6 +1,7 @@
 package es.rafael.calcnumerica.nativa.web
 
 import kotlin.js.JsAny
+import kotlin.js.JsString
 import kotlinx.coroutines.await
 import kotlin.js.Promise
 
@@ -12,10 +13,6 @@ import kotlin.js.Promise
 private fun jsCopiar(t: String): Unit = js("(() => { try { navigator.clipboard.writeText(t); } catch (e) {} })()")
 private fun jsAgente(): String = js("navigator.userAgent")
 private fun jsPlataforma(): String = js("(navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || ''")
-private fun jsLsLeer(k: String): String? = js("localStorage.getItem(k)")
-private fun jsLsEscribir(k: String, v: String): Unit = js("localStorage.setItem(k, v)")
-private fun jsLsBorrar(k: String): Unit = js("localStorage.removeItem(k)")
-private fun jsLsClaves(): String = js("JSON.stringify(Object.keys(localStorage))")
 private fun jsBytesNuevos(n: Int): JsAny = js("new Uint8Array(n)")
 private fun jsPonerByte(a: JsAny, i: Int, b: Int): Unit = js("a[i] = b")
 private fun jsByte(a: JsAny, i: Int): Int = js("a[i]")
@@ -60,11 +57,84 @@ object Navegador {
 
     fun sistema(): String = jsPlataforma()
 
+    /**
+     * Lo que la app guarda en el navegador, como claves de texto: en IndexedDB si se puede (cabe mucho más que en localStorage, que da
+     * unos 5 MB) y si no en localStorage; si tampoco, solo en memoria ([modo] lo dice, y Ajustes avisa). Se lee todo al abrir la página
+     * ([preparar], antes de crear la app) y luego se lee de memoria; cada cambio se escribe enseguida (IndexedDB, en segundo plano).
+     */
     object Almacen {
-        fun leer(clave: String): String? = jsLsLeer(clave)
-        fun escribir(clave: String, valor: String) = jsLsEscribir(clave, valor)
-        fun borrar(clave: String) = jsLsBorrar(clave)
-        fun claves(): List<String> = jsLsClaves().removeSurrounding("[", "]").split(',').filter { it.isNotBlank() }.map { it.trim().removeSurrounding("\"") }
+        enum class Modo { INDEXEDDB, LOCALSTORAGE, MEMORIA }
+
+        /** Lo que se guarda (y entra en las copias): datos de la sesión, ajustes de la web y copias de recuperación. */
+        val PREFIJOS = listOf("calculadora/", "recuperacion/")
+
+        var modo = Modo.MEMORIA
+            private set
+        private val datos = HashMap<String, String>()
+        private var errorLs = ""
+        private val escuchas = ArrayList<() -> Unit>()
+
+        /** El último error al guardar, o "" si lo último se guardó bien. */
+        val error: String get() = when (modo) {
+            Modo.INDEXEDDB -> jsIdbError()
+            Modo.LOCALSTORAGE -> errorLs
+            Modo.MEMORIA -> ""
+        }
+
+        /** Cambios aún sin escribir en IndexedDB. */
+        val pendientes: Int get() = if (modo == Modo.INDEXEDDB) jsIdbPendientes() else 0
+
+        suspend fun preparar() {
+            val todo = runCatching { jsIdbAbrir().await<JsString?>()?.toString() }.getOrNull()
+            if (todo != null) {
+                modo = Modo.INDEXEDDB
+                kotlinx.serialization.json.Json.parseToJsonElement(todo).let { it as kotlinx.serialization.json.JsonObject }
+                    .forEach { (k, v) -> datos[k] = (v as kotlinx.serialization.json.JsonPrimitive).content }
+                // la primera vez: lo que hubiera en localStorage (versiones anteriores) pasa a IndexedDB
+                if (datos.isEmpty() && jsLsDisponible()) for (k in clavesLs()) jsLsLeer(k)?.let { escribir(k, it) }
+            } else if (jsLsDisponible()) {
+                modo = Modo.LOCALSTORAGE
+                for (k in clavesLs()) jsLsLeer(k)?.let { datos[k] = it }
+            }
+            jsPedirPersistencia()
+        }
+
+        private fun clavesLs(): List<String> =
+            kotlinx.serialization.json.Json.parseToJsonElement(jsLsClaves()).let { it as kotlinx.serialization.json.JsonArray }
+                .map { (it as kotlinx.serialization.json.JsonPrimitive).content }
+                .filter { k -> PREFIJOS.any { k.startsWith(it) } || k.startsWith(PREFIJO_META) }
+
+        fun leer(clave: String): String? = datos[clave]
+
+        fun escribir(clave: String, valor: String) {
+            if (datos[clave] == valor) return
+            datos[clave] = valor
+            persistir(clave, valor)
+        }
+
+        fun borrar(clave: String) {
+            if (datos.remove(clave) == null) return
+            persistir(clave, null)
+        }
+
+        fun claves(): List<String> = datos.keys.toList()
+
+        private fun persistir(clave: String, valor: String?) {
+            when (modo) {
+                Modo.INDEXEDDB -> jsIdbPoner(clave, valor)
+                Modo.LOCALSTORAGE -> if (valor == null) jsLsBorrar(clave) else errorLs = jsLsEscribir(clave, valor)
+                Modo.MEMORIA -> Unit
+            }
+            if (!clave.startsWith(PREFIJO_META)) for (e in escuchas.toList()) e()
+        }
+
+        /** [f] se llama tras cada cambio de los datos (no de los apuntes propios de la web, [PREFIJO_META]). */
+        fun alCambiar(f: () -> Unit) {
+            escuchas += f
+        }
+
+        /** Los apuntes de la web sobre sus copias (fecha de la última…): se guardan, pero no van en las copias. */
+        const val PREFIJO_META = "calculadora-meta/"
     }
 
     internal fun aJs(b: ByteArray): JsAny {

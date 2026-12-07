@@ -412,6 +412,8 @@ fun AjustesContenido(estado: EstadoAjustes, acciones: AccionesAjustes, onVolver:
                 }
             }
             Seccion(SeccionAjustes.APP, ir) {
+                // dónde se guardan los datos: en Android y en ordenador no añade nada; en la web, las copias en archivo
+                es.rafael.calcnumerica.nativa.plataforma.DatosDeLaPlataforma()
                 // corrección tras la 30E: la versión instalada
                 val version = remember { runCatching { leerVersion(contexto) }.getOrNull() }
                 version?.let { (nombre, codigo) -> Text(stringResource(R.string.aj_version, nombre, codigo), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("aj_version")) }

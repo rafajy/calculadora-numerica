@@ -20,12 +20,15 @@ import es.rafael.calcnumerica.nativa.informes.ModeloInforme
 import es.rafael.calcnumerica.nativa.CalculadoraApp
 import es.rafael.calcnumerica.nativa.dominio.Modulo
 import es.rafael.calcnumerica.nativa.ui.RegistroAtajos
+import kotlinx.coroutines.await
 import kotlinx.coroutines.coroutineScope
+import kotlin.js.JsAny
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.TimeSource
 
 private fun jsBusqueda(): String = js("location.search")
+private fun jsAsaPrivada(): kotlin.js.Promise<JsAny?> = js("navigator.storage.getDirectory().then((d) => d.getFileHandle('autoprueba-datos.json', { create: true })).catch(() => null)")
 
 /**
  * La autoprueba de la versión web (la página abierta con «?autoprueba»): la misma comprobación que `TodosLosModulosTest` de ordenador, en la
@@ -168,7 +171,50 @@ object Autoprueba {
         }
     }
 
+    /** Una copia de todo se lee igual que se escribió; y el archivo de datos (uno del sistema de archivos privado del navegador, que no
+     *  necesita selector) se reescribe solo tras un cambio. */
+    private suspend fun copias(): String? {
+        val texto = CopiaDatos.json()
+        val r = CopiaDatos.leerCopia(texto).getOrElse { return "la copia no se lee: ${it.message}" }
+        val esperadas = Navegador.Almacen.claves().filter { k -> Navegador.Almacen.PREFIJOS.any { k.startsWith(it) } }.toSet()
+        if (r.claves.keys != esperadas) return "la copia no tiene todas las claves"
+        if (r.claves.any { (k, v) -> Navegador.Almacen.leer(k) != v }) return "la copia cambia algún valor"
+        if (CopiaDatos.leerCopia("{\"formato\":\"otro\"}").isSuccess) return "acepta un archivo que no es copia"
+        if (!CopiaDatos.puedeEnlazar) return null
+        if (CopiaDatos.enlace.value != CopiaDatos.Enlace.Ninguno) return null // ya hay un archivo de datos: no se toca
+        // en file:// no hay sistema de archivos privado (origen opaco): el archivo de datos no se puede probar sin selector
+        val asa = jsAsaPrivada().await<JsAny?>() ?: return null.also { println("AUTOPRUEBA archivo de datos: aquí no se puede probar (sin sistema de archivos privado)") }
+        CopiaDatos.enlazarCon(asa)
+        Navegador.Almacen.escribir("calculadora/autoprueba", "cambio-${TimeSource.Monotonic.markNow()}")
+        val marca = Navegador.Almacen.leer("calculadora/autoprueba")!!
+        var llego = false
+        repeat(40) { if (!llego) { delay(200); llego = CopiaDatos.leerArchivoEnlazado()?.contains(marca) == true } }
+        Navegador.Almacen.borrar("calculadora/autoprueba")
+        val estado = CopiaDatos.enlace.value
+        CopiaDatos.desenlazar()
+        return when {
+            !llego -> "el archivo de datos no se reescribió (estado: $estado)"
+            estado !is CopiaDatos.Enlace.Conectado || estado.error != null -> "estado del archivo: $estado"
+            else -> null
+        }
+    }
+
     suspend fun ejecutar(app: CalculadoraApp, nav: NavHostController, atajos: RegistroAtajos) {
+        println("AUTOPRUEBA guardado en ${Navegador.Almacen.modo}")
+        if ("guardar" in soloEstos) {
+            Navegador.Almacen.escribir("autoprueba/persistencia", "guardado")
+            CopiaDatos.esperarEscritura()
+            println("AUTOPRUEBA FIN guardado")
+            return
+        }
+        if ("leer" in soloEstos) {
+            println("AUTOPRUEBA FIN leído: ${Navegador.Almacen.leer("autoprueba/persistencia")}")
+            Navegador.Almacen.borrar("autoprueba/persistencia")
+            CopiaDatos.esperarEscritura()
+            return
+        }
+        val fc = runCatching { copias() }.getOrElse { "${it::class.simpleName}: ${it.message}" }
+        println("AUTOPRUEBA copias ${fc ?: "ok"}")
         if ("medir" in soloEstos) {
             medir()
             println("AUTOPRUEBA FIN medidas")
