@@ -2,6 +2,7 @@ package es.rafael.calcnumerica.nativa.web
 
 import androidx.navigation.NavHostController
 import es.rafael.calcnumerica.core.common.Nivel
+import es.rafael.calcnumerica.core.formato.formatear
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.expr.DefinicionGuardada
 import es.rafael.calcnumerica.core.expr.ModoAngulo
@@ -19,7 +20,9 @@ import es.rafael.calcnumerica.nativa.informes.ModeloInforme
 import es.rafael.calcnumerica.nativa.CalculadoraApp
 import es.rafael.calcnumerica.nativa.dominio.Modulo
 import es.rafael.calcnumerica.nativa.ui.RegistroAtajos
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.time.TimeSource
 
 private fun jsBusqueda(): String = js("location.search")
@@ -34,7 +37,7 @@ object Autoprueba {
 
     /** «?autoprueba=RAICES,EDO»: solo esos módulos (para buscar un fallo). */
     private val soloEstos: Set<String> by lazy {
-        runCatching { Regex("autoprueba=([A-Z_0-9,]+)").find(jsBusqueda())?.groupValues?.get(1)?.split(',')?.toSet() }.getOrNull().orEmpty()
+        runCatching { Regex("autoprueba=([A-Za-z_0-9,]+)").find(jsBusqueda())?.groupValues?.get(1)?.split(',')?.toSet() }.getOrNull().orEmpty()
     }
 
     private val modulos = listOf(
@@ -50,6 +53,23 @@ object Autoprueba {
         Modulo.ESTEQUIOMETRIA, Modulo.TERMODINAMICA, Modulo.CINETICA_QUIMICA, Modulo.ACIDO_BASE, Modulo.CALOR_FISICO, Modulo.TUBERIAS, Modulo.CRECIMIENTO, Modulo.ECOLOGIA, Modulo.GENETICA, Modulo.EPIDEMIAS,
         Modulo.NEURONAS, Modulo.TEJIDO, Modulo.REACCION_DIFUSION, Modulo.FARMACOCINETICA, Modulo.ENZIMAS, Modulo.PROGRAMAS, Modulo.COMPARACIONES, Modulo.LABORATORIOS, Modulo.CONVERSOR,
     )
+
+    private val detalle: Boolean by lazy { runCatching { "detalle" in jsBusqueda() }.getOrDefault(false) }
+    private val descargar: Boolean by lazy { runCatching { "descargar" in jsBusqueda() }.getOrDefault(false) }
+
+    /** Cuántos fotogramas pinta Compose en 10 pasos de reloj de fotogramas, y el mayor hueco entre dos. */
+    private suspend fun fotogramas(): String {
+        val t0 = TimeSource.Monotonic.markNow()
+        var anterior = 0L
+        var hueco = 0L
+        repeat(10) {
+            androidx.compose.runtime.withFrameNanos { }
+            val ahora = t0.elapsedNow().inWholeMilliseconds
+            hueco = maxOf(hueco, ahora - anterior)
+            anterior = ahora
+        }
+        return "10 fotogramas en ${t0.elapsedNow().inWholeMilliseconds} ms (hueco máximo $hueco ms)"
+    }
 
     /** Espera (sin bloquear: la app sigue pintando y calculando) a que se cumpla [cond], como mucho [ms]. */
     private suspend fun esperar(ms: Long, cond: () -> Boolean): Boolean {
@@ -94,7 +114,7 @@ object Autoprueba {
         return r
     }
 
-    /** Un informe con todo lo que tiene uno de verdad (títulos, datos, texto numérico, aviso, tabla, gráfica), descargado como PDF. */
+    /** Un informe con todo lo que tiene uno de verdad (títulos, datos, texto numérico, aviso, tabla, gráfica), como PDF (descargado con «&descargar»). */
     private fun informe(): Int {
         val xs = DoubleArray(200) { it * 0.05 }
         val seno = PlotScene(listOf(Polilinea(xs, DoubleArray(200) { kotlin.math.sin(xs[it]) }, 0xFF1565C0.toInt())))
@@ -112,11 +132,48 @@ object Autoprueba {
             ),
         )
         val bytes = EscritorPdf.bytes(m)
-        Navegador.descargar("autoprueba.pdf", "application/pdf", bytes)
+        // descargarlo solo si se pide («&descargar»): Firefox abre el PDF en otra pestaña y deja esta en segundo plano (y frenada)
+        if (descargar) Navegador.descargar("autoprueba.pdf", "application/pdf", bytes)
         return bytes.size
     }
 
+    /** «?autoprueba=medir»: cuánto tarda cada clase de operación (para comparar navegadores). */
+    private suspend fun medir() {
+        fun cronometro(nombre: String, f: () -> Any?) {
+            val t = TimeSource.Monotonic.markNow()
+            val r = f()
+            println("AUTOPRUEBA MEDIDA $nombre: ${t.elapsedNow().inWholeMilliseconds} ms ($r)")
+        }
+        cronometro("1e7 operaciones con Double") { var s = 0.0; for (i in 0 until 10_000_000) s += kotlin.math.sqrt(i.toDouble()) * 1.0000001; s }
+        cronometro("1e5 lecturas del reloj (System.nanoTime)") { var s = 0L; repeat(100_000) { s += java.lang.System.nanoTime() and 1L }; s }
+        cronometro("2000 productos de enteros de 300 cifras") { var a = java.math.BigInteger("7".repeat(300)); repeat(2000) { a = a.multiply(java.math.BigInteger.valueOf(3)).mod(java.math.BigInteger("9".repeat(300))) }; a.bitLength() }
+        cronometro("1e5 excepciones lanzadas y atrapadas") { var n = 0; repeat(100_000) { try { throw IllegalStateException("x") } catch (e: IllegalStateException) { n++ } }; n }
+        cronometro("1e5 excepciones ligeras") { var n = 0; repeat(100_000) { try { throw es.rafael.calcnumerica.core.plataforma.ExcepcionLigera(null) } catch (e: RuntimeException) { n++ } }; n }
+        cronometro("1e4 formatos %.6g") { var n = 0; repeat(10_000) { n += "%.6g".formatear(it * 1.234).length }; n }
+        cronometro("1e4 textos de Double") { var n = 0; repeat(10_000) { n += es.rafael.calcnumerica.core.plataforma.textoDouble(it * 1.234).length }; n }
+        cronometro("1e5 llamadas a JavaScript (localStorage)") { var n = 0; repeat(100_000) { n += (Navegador.Almacen.leer("nada")?.length ?: 1) }; n }
+        suspend fun cronometroS(nombre: String, f: suspend () -> Any?) {
+            val t = TimeSource.Monotonic.markNow()
+            val r = f()
+            println("AUTOPRUEBA MEDIDA $nombre: ${t.elapsedNow().inWholeMilliseconds} ms ($r)")
+        }
+        cronometroS("500 yield()") { repeat(500) { kotlinx.coroutines.yield() }; 500 }
+        cronometroS("500 withContext(Default)") { var n = 0; repeat(500) { n += kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { 1 } }; n }
+        cronometroS("500 launch+join") { coroutineScope { repeat(500) { launch { }.join() } }; 500 }
+        cronometroS("100 delay(1)") { repeat(100) { delay(1) }; 100 }
+        cronometroS("100 withTimeout(10 s)") { repeat(100) { kotlinx.coroutines.withTimeout(10_000) { 1 } }; 100 }
+        cronometro("evaluar 1e4 expresiones") {
+            val i = es.rafael.calcnumerica.core.expr.Interprete()
+            var n = 0; repeat(10_000) { if (i.ejecutar("sin(${it % 7})^2+cos(${it % 7})^2") is es.rafael.calcnumerica.core.common.Resultado.Exito) n++ }; n
+        }
+    }
+
     suspend fun ejecutar(app: CalculadoraApp, nav: NavHostController, atajos: RegistroAtajos) {
+        if ("medir" in soloEstos) {
+            medir()
+            println("AUTOPRUEBA FIN medidas")
+            return
+        }
         val fa = runCatching { almacen() }.getOrElse { "${it::class.simpleName}: ${it.message}" }
         println("AUTOPRUEBA almacén ${fa ?: "ok"}")
         val pdf = runCatching { "ok, ${informe()} bytes" }.getOrElse { "${it::class.simpleName}: ${it.message}" }
@@ -135,7 +192,9 @@ object Autoprueba {
                 val p = atajos.pantalla ?: return@runCatching "la pantalla no se abrió"
                 val antes = p.resultado()
                 val ejemplo = p.primerEjemplo ?: return@runCatching "sin ejemplos"
+                if (detalle) println("AUTOPRUEBA DETALLE $m antes del ejemplo: ${fotogramas()}")
                 ejemplo()
+                if (detalle) println("AUTOPRUEBA DETALLE $m tras el ejemplo: ${fotogramas()}")
                 val ok = esperar(120_000) { val q = atajos.pantalla; q != null && q.resultado() != 0 && q.resultado() != antes && !q.calculando() }
                 val q = atajos.pantalla
                 if (ok) null else "no llegó el resultado (calculando: ${q?.calculando()}, resultado: ${q?.resultado()} antes ${antes})"
