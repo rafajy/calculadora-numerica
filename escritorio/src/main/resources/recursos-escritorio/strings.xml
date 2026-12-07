@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Versión de ordenador: los textos de la app (app/src/main/res/values/strings.xml) que hablan del móvil o de Android, dichos para un ordenador.
+  Mismo nombre que en la app (sustituyen al suyo); mismas reglas de escritura que strings.xml de Android. Los datos (%1$s, %2$d…) son los que da
+  la app: se puede no usar alguno, pero no pedir uno nuevo. TextosOrdenadorTest comprueba que ningún texto con «móvil» o «Android» se queda
+  sin su versión (salvo «media móvil», que es un suavizado).
+-->
+<resources>
+    <!-- Ajustes -->
+    <string name="aj_sec_app">La app y este ordenador</string>
+    <string name="aj_comprobar_movil">Comprobar este ordenador</string>
+    <string name="aj_comprobar_movil_nota">Repite en este ordenador las comprobaciones de las pruebas de la app y los ejemplos de las fichas docentes. Tarda unos segundos y se puede cancelar.</string>
+    <string name="aj_letra_limitada">La letra del sistema está al %1$d %%; en esta app se limita al %2$d %% para que la barra, los botones y el teclado no se corten.</string>
+    <string name="aj_paleta_sistema_no">Los colores del sistema no están disponibles en el ordenador: se usa el azul pizarra.</string>
+    <string name="aj_teclado_modulos_android">El del ordenador</string>
+    <string name="aj_teclado_modulos_nota">Con el de la app, al pulsar en un campo de un módulo aparece debajo el teclado de la calculadora. Su botón «⌨ Ordenador» vuelve al teclado del ordenador para ese campo. Los nombres y la búsqueda se escriben siempre con el teclado del ordenador.</string>
+
+    <!-- Teclado de la app -->
+    <string name="teclado_app_android">⌨ Ordenador</string>
+
+    <!-- Comprobar este ordenador (autoverificación) y entorno -->
+    <string name="av_titulo">Comprobar este ordenador</string>
+    <string name="av_intro">Ejecuta en este ordenador las referencias independientes que usan las pruebas de la app (mpmath y la bibliografía) y el ejemplo de cada ficha docente, y compara cada resultado con su tolerancia, en ulps o relativa. Así se ve si las funciones matemáticas de este ordenador dan lo mismo que donde se probó la app.</string>
+    <string name="av_movil">Ordenador: %1$s · sistema %2$s</string>
+    <string name="av_resumen">Correctas en este ordenador: %1$d de %2$d</string>
+    <string name="diag_comprobar_movil">Comprobar este ordenador</string>
+    <string name="entorno_android">Entorno: %1$s</string>
+    <string name="tarea_diagnostico">Comprueba que el motor de cálculo funciona bien en tu ordenador</string>
+
+    <!-- Módulos -->
+    <string name="tarea_coma_flotante">Mira cómo guarda el ordenador los decimales y dónde se equivoca</string>
+    <string name="err_memoria_porque">El cálculo necesita más memoria de la que hay disponible en el ordenador.</string>
+    <string name="pr_ayuda">Elige la semilla, la dificultad y los temas: la misma semilla genera siempre la misma práctica (también en otro ordenador o en papel). Las respuestas se corrigen con su tolerancia y el progreso se guarda en el proyecto.</string>
+    <string name="fn_seed">Fija la semilla del generador: después, rand, randn y randi dan siempre la misma secuencia (también en otro ordenador)</string>
+</resources>

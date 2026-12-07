@@ -11,7 +11,7 @@ open class Resources {
 
     fun getQuantityString(id: Int, n: Int, vararg args: Any?): String = Textos.plural(id, n, *args)
 
-    fun openRawResource(id: Int): InputStream = Resources::class.java.getResourceAsStream(Textos.rutaRaw(id))!!
+    fun openRawResource(id: Int): InputStream = Textos.abrirRaw(id)
 
     companion object {
         val instancia = Resources()

@@ -105,5 +105,21 @@ class CapturasTest {
             onNodeWithTag(grafica, useUnmergedTree = true).performScrollTo()
             captura("05_grafica")
         }
+
+        // Ajustes, en ordenador: «este ordenador», no «este móvil»; el teclado de los módulos, «El del ordenador»
+        pulsar(onNodeWithTag("boton_perfil"))
+        pulsar(onNodeWithTag("menu_ajustes"))
+        waitUntil(timeoutMillis = 5_000L) { hay(hasTestTag("pantalla_ajustes")) }
+        onNodeWithTag("aj_seccion_teclado", useUnmergedTree = true).performScrollTo()
+        captura("06_ajustes_teclado")
+        assertTrue(hay(hasText("El del ordenador")), "el teclado de los módulos se llama «El del ordenador»")
+        onNodeWithTag("aj_seccion_app", useUnmergedTree = true).performScrollTo()
+        captura("07_ajustes_app")
+        assertTrue(hay(hasText("La app y este ordenador")), "la sección se llama «La app y este ordenador»")
+        assertTrue(hay(hasText("Comprobar este ordenador")))
+        val movil = SemanticsMatcher("habla del móvil") { n ->
+            n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { Regex("""\b(m[óo]vil|Android)\b""", RegexOption.IGNORE_CASE).containsMatchIn(it.text) }
+        }
+        assertTrue(!hay(movil), "en Ajustes no se habla del móvil ni de Android")
     }
 }

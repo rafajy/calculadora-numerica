@@ -1,12 +1,19 @@
 package es.rafael.calcnumerica.nativa.escritorio
 
+import java.io.ByteArrayInputStream
+import java.io.InputStream
 import java.util.Locale
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 
 /**
  * Los textos de la app (los mismos `strings.xml` que Android) para la versión de ordenador: por el número de `R.string.x` (o `R.plurals.x`)
- * se busca su nombre en `recursos/ids_<tipo>.txt` (generado junto a `R`) y su texto en `recursos/strings.xml`.
+ * se busca su nombre en `recursos/ids_<tipo>.txt` (generado junto a `R`) y su texto en `recursos/strings.xml`, salvo los que en ordenador se
+ * dicen de otra forma (los que hablan del móvil o de Android), que están en `recursos-escritorio/strings.xml`.
  *
  * Se procesan como lo hace `aapt` al compilar la app: secuencias de escape (`\'`, `\"`, `\n`, `\t`, `\uXXXX`), espacios repetidos colapsados
  * fuera de comillas y comillas dobles quitadas. Y se formatean como `Resources.getString`: sin argumentos, el texto tal cual (un `%%` se queda
@@ -19,22 +26,49 @@ object Textos {
     private fun ids(tipo: String): List<String> =
         Textos::class.java.getResourceAsStream("/recursos/ids_$tipo.txt")!!.bufferedReader(Charsets.UTF_8).use { it.readText() }.split('\n').filter { it.isNotEmpty() }
 
-    private val documento by lazy {
-        Textos::class.java.getResourceAsStream("/recursos/strings.xml")!!.use { DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(it) }
-    }
+    private fun documento(ruta: String) =
+        Textos::class.java.getResourceAsStream(ruta)!!.use { DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(it) }
+
+    /** Los de la app y, encima, los de ordenador (`recursos-escritorio/strings.xml`: los que en la app hablan del móvil o de Android). */
+    private val documentos by lazy { listOf(documento("/recursos/strings.xml"), documento("/recursos-escritorio/strings.xml")) }
 
     private val cadenas: Map<String, String> by lazy {
-        val nodos = documento.getElementsByTagName("string")
-        (0 until nodos.length).associate { val e = nodos.item(it) as Element; e.getAttribute("name") to desescapar(e.textContent) }
+        documentos.fold(emptyMap()) { acumulado, doc ->
+            val nodos = doc.getElementsByTagName("string")
+            acumulado + (0 until nodos.length).associate { val e = nodos.item(it) as Element; e.getAttribute("name") to desescapar(e.textContent) }
+        }
     }
 
     private val plurales: Map<String, Map<String, String>> by lazy {
-        val nodos = documento.getElementsByTagName("plurals")
-        (0 until nodos.length).associate { i ->
-            val e = nodos.item(i) as Element
-            val items = e.getElementsByTagName("item")
-            e.getAttribute("name") to (0 until items.length).associate { val it2 = items.item(it) as Element; it2.getAttribute("quantity") to desescapar(it2.textContent) }
+        documentos.fold(emptyMap()) { acumulado, doc ->
+            val nodos = doc.getElementsByTagName("plurals")
+            acumulado + (0 until nodos.length).associate { i ->
+                val e = nodos.item(i) as Element
+                val items = e.getElementsByTagName("item")
+                e.getAttribute("name") to (0 until items.length).associate { val it2 = items.item(it) as Element; it2.getAttribute("quantity") to desescapar(it2.textContent) }
+            }
         }
+    }
+
+    /**
+     * Las frases de los archivos de `res/raw` que en ordenador se dicen de otra forma (las que hablan del móvil), por archivo: pares [frase de la
+     * app, frase para ordenador] de `recursos-escritorio/sustituciones-raw.json`.
+     */
+    internal val sustitucionesRaw: Map<String, List<Pair<String, String>>> by lazy {
+        val texto = Textos::class.java.getResourceAsStream("/recursos-escritorio/sustituciones-raw.json")!!.use { it.readBytes().toString(Charsets.UTF_8) }
+        Json.parseToJsonElement(texto).jsonObject.filterKeys { !it.startsWith("_") }.mapValues { (_, pares) ->
+            pares.jsonArray.map { p -> p.jsonArray.let { it[0].jsonPrimitive.content to it[1].jsonPrimitive.content } }
+        }
+    }
+
+    /** `R.raw.x` como lo lee `Resources.openRawResource` en ordenador: el archivo de la app con sus [sustitucionesRaw] aplicadas. */
+    fun abrirRaw(id: Int): InputStream {
+        val ruta = rutaRaw(id)
+        val nombre = ruta.substringAfterLast('/').substringBefore('.')
+        val pares = sustitucionesRaw[nombre] ?: return Textos::class.java.getResourceAsStream(ruta)!!
+        var texto = Textos::class.java.getResourceAsStream(ruta)!!.use { it.readBytes().toString(Charsets.UTF_8) }
+        for ((buscar, poner) in pares) texto = texto.replace(buscar, poner)
+        return ByteArrayInputStream(texto.toByteArray(Charsets.UTF_8))
     }
 
     private val nombresCadena by lazy { ids("string") }
