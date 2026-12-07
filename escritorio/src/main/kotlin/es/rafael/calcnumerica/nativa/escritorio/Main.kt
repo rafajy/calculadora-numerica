@@ -13,7 +13,6 @@ import androidx.activity.compose.ManejadoresAtras
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toComposeImageBitmap
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -35,30 +34,103 @@ import es.rafael.calcnumerica.nativa.ui.inicio.Bienvenida
 import es.rafael.calcnumerica.nativa.ui.recorrido.CapaRecorrido
 import es.rafael.calcnumerica.nativa.ui.recorrido.LocalRecorrido
 import es.rafael.calcnumerica.nativa.ui.theme.CalculadoraTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.WindowState
+import es.rafael.calcnumerica.nativa.ui.LocalAtajos
+import es.rafael.calcnumerica.nativa.ui.RegistroAtajos
+import java.awt.GraphicsEnvironment
+import java.awt.Rectangle
+import java.io.File
 import kotlinx.coroutines.launch
 
-/** La versión de ordenador: una ventana con la misma app que en el móvil. */
+/**
+ * La versión de ordenador: una ventana con la misma app que en el móvil. Abre con el tamaño y en el sitio en que se cerró ([EstadoVentana]) y
+ * atiende los atajos de teclado ([AtajosTeclado]).
+ */
 fun main() {
     claseDeVentanaLinux()
     val app = CalculadoraApp()
     val icono = iconoVentana()
+    val archivoVentana = File(app.filesDir, "ventana.properties")
+    val inicial = EstadoVentana.leer(archivoVentana, pantallas())
+    val atajos = RegistroAtajos()
     application {
-        val estado = rememberWindowState(size = DpSize(480.dp, 900.dp))
-        // «Atrás» (lo que en Android es el botón o el gesto) es la tecla Escape
-        val atras = { e: KeyEvent -> e.type == KeyEventType.KeyDown && e.key == Key.Escape && ManejadoresAtras.atras() }
+        val estado = rememberWindowState(
+            placement = if (inicial.maximizada) WindowPlacement.Maximized else WindowPlacement.Floating,
+            position = if (inicial.x != null && inicial.y != null) WindowPosition(inicial.x.dp, inicial.y.dp) else WindowPosition(Alignment.Center),
+            size = DpSize(inicial.ancho.dp, inicial.alto.dp),
+        )
+        // el último tamaño y sitio sin maximizar ni pantalla completa: es lo que se guarda (maximizada se recuerda aparte)
+        var flotante by remember { mutableStateOf(inicial) }
+        LaunchedEffect(estado) {
+            snapshotFlow { Triple(estado.placement, estado.size, estado.position) }.collect { (colocacion, tamano, sitio) ->
+                if (colocacion == WindowPlacement.Floating && tamano.isSpecified) {
+                    val absoluto = sitio as? WindowPosition.Absolute
+                    flotante = EstadoVentana(absoluto?.x?.value?.toInt(), absoluto?.y?.value?.toInt(), tamano.width.value.toInt(), tamano.height.value.toInt(), false)
+                }
+            }
+        }
+        val alcance = rememberCoroutineScope()
+        val cerrar = {
+            flotante.copy(maximizada = estado.placement == WindowPlacement.Maximized).guardar(archivoVentana)
+            exitApplication()
+        }
         Window(
-            onCloseRequest = ::exitApplication,
+            onCloseRequest = cerrar,
             state = estado,
             title = Textos.cadena(R.string.app_nombre),
             icon = icono,
-            onPreviewKeyEvent = atras,
+            // antes que el elemento con el foco: Ctrl+Intro, Escape, F11, Ctrl + / − / 0 e Intro en un campo de una línea
+            onPreviewKeyEvent = { e -> tecla(e, antes = true, atajos, estado) { escala -> alcance.launch { app.sesion.cambiarAjustes { it.copy(escala = escala(it.escala)) } } } },
+            // después, si nadie la ha usado: Intro sin nada con el foco
+            onKeyEvent = { e -> tecla(e, antes = false, atajos, estado) { } },
         ) {
             CompositionLocalProvider(LocalContext provides app) {
-                Contenido(app)
+                Contenido(app, atajos)
             }
         }
     }
 }
+
+/**
+ * Atiende la tecla [e] si es un atajo ([AtajosTeclado]) y dice si la ha usado. [antes]: se ve antes que el elemento con el foco (si no, después y
+ * solo si nadie la usó). [cambiarEscala] recibe cómo pasar de la escala actual a la nueva.
+ */
+private fun tecla(e: KeyEvent, antes: Boolean, atajos: RegistroAtajos, estado: WindowState, cambiarEscala: ((Float) -> Float) -> Unit): Boolean {
+    if (e.type != KeyEventType.KeyDown) return false
+    val atajo = AtajosTeclado.de(e.key, ctrl = e.isCtrlPressed || e.isMetaPressed, alt = e.isAltPressed, shift = e.isShiftPressed) ?: return false
+    if (!antes) return atajo == Atajo.CALCULAR_INTRO && atajos.calcular(RegistroAtajos.Tecla.INTRO_SUELTO)
+    return when (atajo) {
+        Atajo.CALCULAR_INTRO -> atajos.calcular(RegistroAtajos.Tecla.INTRO_EN_CAMPO)
+        Atajo.CALCULAR -> atajos.calcular(RegistroAtajos.Tecla.CTRL_INTRO)
+        // «Atrás» (lo que en Android es el botón o el gesto)
+        Atajo.ATRAS -> ManejadoresAtras.atras()
+        Atajo.AMPLIAR, Atajo.REDUCIR, Atajo.TAMANO_NORMAL -> {
+            cambiarEscala { AtajosTeclado.escala(it, atajo) }
+            true
+        }
+        Atajo.PANTALLA_COMPLETA -> {
+            estado.placement = if (estado.placement == WindowPlacement.Fullscreen) WindowPlacement.Floating else WindowPlacement.Fullscreen
+            true
+        }
+    }
+}
+
+/** Los rectángulos de las pantallas conectadas (en píxeles lógicos), para no abrir la ventana fuera de ellas. */
+private fun pantallas(): List<Rectangle> =
+    runCatching { GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.map { it.defaultConfiguration.bounds } }.getOrDefault(emptyList())
 
 /** El icono de la ventana (el mismo dibujo que el de la app de Android; lo genera `escritorio/iconos/generar.sh`), o ninguno si falta. */
 private fun iconoVentana(): BitmapPainter? = runCatching {
@@ -83,10 +155,10 @@ private fun claseDeVentanaLinux() {
 
 /**
  * Lo que la actividad de Android pone en pantalla: el tema y la escala de Ajustes, la navegación, el recorrido con globos y la bienvenida de la
- * primera vez.
+ * primera vez. Además, el registro de [atajos] de teclado, donde cada pantalla de módulo anota su «Calcular».
  */
 @Composable
-fun Contenido(app: CalculadoraApp) {
+fun Contenido(app: CalculadoraApp, atajos: RegistroAtajos = remember { RegistroAtajos() }) {
     val sesion = app.sesion
     val ajustes by sesion.ajustes.collectAsState()
     val oscuro = when (ajustes.tema) {
@@ -99,7 +171,7 @@ fun Contenido(app: CalculadoraApp) {
             CompositionLocalProvider(LocalGraficasEnCarrusel provides ajustes.graficasEnCarrusel, LocalAjustesApp provides ajustes) {
                 Box(Modifier.fillMaxSize()) {
                     val recorrido = app.recorrido
-                    CompositionLocalProvider(LocalRecorrido provides recorrido) {
+                    CompositionLocalProvider(LocalRecorrido provides recorrido, LocalAtajos provides atajos) {
                         AppNav()
                         CapaRecorrido(recorrido)
                     }

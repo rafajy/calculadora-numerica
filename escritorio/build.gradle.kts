@@ -130,6 +130,13 @@ compose.desktop {
         // para dar a la ventana su «clase» de X11 (WM_CLASS = calculadora-numerica, ver Main.kt): así el escritorio de Linux la empareja con
         // su lanzador del menú (StartupWMClass) y el dock la muestra con su icono, agrupada
         jvmArgs += listOf("--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED")
+        // compilación de publicación (`packageReleaseDeb`, `createReleaseDistributable`…): sin los iconos que no se usan (ver reglas-proguard.pro)
+        buildTypes.release.proguard {
+            isEnabled = true
+            optimize = false
+            obfuscate = false
+            configurationFiles.from(project.file("reglas-proguard.pro"))
+        }
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Dmg)
             // el nombre que se ve (menú, carpeta en Windows y macOS), el mismo que en el móvil (app_nombre); en Linux el paquete y la carpeta van sin
@@ -157,6 +164,29 @@ compose.desktop {
 
 tasks.test {
     useJUnit()
+}
+
+/*
+ * Las pruebas de interfaz contra los jars de la compilación de PUBLICACIÓN, los que ProGuard deja (sin los iconos que no se usan): que lo que
+ * va en el .deb funciona igual (los 71 módulos, los atajos, el PDF). Los jars de ProGuard van primero y de las dependencias de las pruebas solo
+ * las propias de las pruebas, para que no se cuelen los originales.
+ */
+val testPublicacion by tasks.registering(Test::class) {
+    description = "Pruebas de interfaz sobre los jars de publicación (tras ProGuard)"
+    group = "verification"
+    dependsOn("proguardReleaseJars")
+    useJUnit()
+    val pruebas = sourceSets.test.get().output
+    val proguard = layout.buildDirectory.dir("compose/tmp/main-release/proguard")
+    testClassesDirs = pruebas.classesDirs
+    classpath = pruebas + files(proguard.map { d -> d.asFileTree.matching { include("*.jar") } }) +
+        (configurations["testRuntimeClasspath"] - configurations["runtimeClasspath"])
+    filter {
+        includeTestsMatching("*TodosLosModulosTest")
+        includeTestsMatching("*AtajosEnPantallaTest")
+        includeTestsMatching("*EscritorPdfEscritorioTest")
+        includeTestsMatching("*CapturasTest")
+    }
 }
 
 /*
