@@ -1,0 +1,144 @@
+package es.rafael.calcnumerica.nativa.web
+
+import androidx.navigation.NavHostController
+import es.rafael.calcnumerica.core.common.Nivel
+import es.rafael.calcnumerica.core.common.Valor
+import es.rafael.calcnumerica.core.expr.DefinicionGuardada
+import es.rafael.calcnumerica.core.expr.ModoAngulo
+import es.rafael.calcnumerica.core.notebook.TipoCelda
+import es.rafael.calcnumerica.core.plot.PlotScene
+import es.rafael.calcnumerica.core.plot.Polilinea
+import es.rafael.calcnumerica.nativa.datos.AlmacenWeb
+import es.rafael.calcnumerica.nativa.datos.CeldaGuardada
+import es.rafael.calcnumerica.nativa.datos.FilaProgreso
+import es.rafael.calcnumerica.nativa.datos.Reciente
+import es.rafael.calcnumerica.nativa.informes.BloqueInforme
+import es.rafael.calcnumerica.nativa.informes.EscritorPdf
+import es.rafael.calcnumerica.nativa.informes.EstiloTexto
+import es.rafael.calcnumerica.nativa.informes.ModeloInforme
+import es.rafael.calcnumerica.nativa.CalculadoraApp
+import es.rafael.calcnumerica.nativa.dominio.Modulo
+import es.rafael.calcnumerica.nativa.ui.RegistroAtajos
+import kotlinx.coroutines.delay
+import kotlin.time.TimeSource
+
+private fun jsBusqueda(): String = js("location.search")
+
+/**
+ * La autoprueba de la versión web (la página abierta con «?autoprueba»): la misma comprobación que `TodosLosModulosTest` de ordenador, en la
+ * app de verdad y en el navegador. En cada módulo toca el primer ejemplo con «Rellena y calcula» y espera a que llegue un resultado nuevo.
+ * Escribe cada módulo y el resumen en la consola («AUTOPRUEBA …»), que lee quien la lanzó (Chrome sin ventana).
+ */
+object Autoprueba {
+    val pedida: Boolean by lazy { runCatching { "autoprueba" in jsBusqueda() }.getOrDefault(false) }
+
+    private val modulos = listOf(
+        Modulo.COMA_FLOTANTE, Modulo.QUE_NUMERO, Modulo.ENTEROS, Modulo.COMBINATORIA, Modulo.GRAFOS, Modulo.POLINOMIOS, Modulo.ALGEBRA_POLI,
+        Modulo.SIMPLIFICACION, Modulo.MATRICES, Modulo.SISTEMAS, Modulo.ALGEBRA_EXACTA, Modulo.ALGEBRA_MAS, Modulo.ALGEBRA_DISPERSA,
+        Modulo.DERIVADAS, Modulo.INTEGRALES, Modulo.APLICACIONES_INTEGRAL, Modulo.PRIMITIVAS, Modulo.SERIES, Modulo.TABLA_VALORES,
+        Modulo.RAICES, Modulo.OPTIMIZACION,
+        Modulo.INTEGRALES_MULTIPLES, Modulo.VECTORIAL, Modulo.COMPLEJA, Modulo.INTERPOLACION, Modulo.APROXIMACION, Modulo.FOURIER, Modulo.LAPLACE,
+        Modulo.EDO, Modulo.EDO_EXACTA, Modulo.CONTORNO, Modulo.STURM_LIOUVILLE, Modulo.RETARDOS, Modulo.EDP, Modulo.ELEMENTOS_FINITOS,
+        Modulo.EC_INTEGRAL, Modulo.ITERACIONES, Modulo.CAOS,
+        Modulo.ESTADISTICA, Modulo.MULTIVARIANTE, Modulo.FINANZAS, Modulo.GRAFICOS, Modulo.GRAFICOS_3D, Modulo.MECANICA, Modulo.OSCILADORES, Modulo.ORBITAL, Modulo.FISICA_ESTADISTICA,
+        Modulo.CIRCUITOS, Modulo.ELECTROSTATICA, Modulo.OPTICA, Modulo.SCHRODINGER, Modulo.SCHRODINGER_TIEMPO,
+        Modulo.ESTEQUIOMETRIA, Modulo.TERMODINAMICA, Modulo.CINETICA_QUIMICA, Modulo.ACIDO_BASE, Modulo.CALOR_FISICO, Modulo.TUBERIAS, Modulo.CRECIMIENTO, Modulo.ECOLOGIA, Modulo.GENETICA, Modulo.EPIDEMIAS,
+        Modulo.NEURONAS, Modulo.TEJIDO, Modulo.REACCION_DIFUSION, Modulo.FARMACOCINETICA, Modulo.ENZIMAS, Modulo.PROGRAMAS, Modulo.COMPARACIONES, Modulo.LABORATORIOS, Modulo.CONVERSOR,
+    )
+
+    /** Espera (sin bloquear: la app sigue pintando y calculando) a que se cumpla [cond], como mucho [ms]. */
+    private suspend fun esperar(ms: Long, cond: () -> Boolean): Boolean {
+        val inicio = TimeSource.Monotonic.markNow()
+        while (inicio.elapsedNow().inWholeMilliseconds < ms) {
+            if (cond()) return true
+            delay(40)
+        }
+        return cond()
+    }
+
+    /** Lo que se guarda en un [AlmacenWeb] lo lee otro creado después (como al recargar la página). */
+    private suspend fun almacen(): String? {
+        val clave = "autoprueba/almacen"
+        Navegador.Almacen.borrar(clave)
+        val a = AlmacenWeb(clave)
+        val p = a.crearProyecto("Física «I»", ModoAngulo.GRADOS, Nivel.AVANZADO)
+        a.establecerProyectoActivo(p.id)
+        a.guardarAjustes(mapOf("tema" to "OSCURO", "escala" to "1.15"))
+        val defs = listOf(DefinicionGuardada.VariableFija("g", Valor.Escalar(9.80665)), DefinicionGuardada.VariableViva("v", "g*t"), DefinicionGuardada.Funcion("f", listOf("x", "y"), "x^2+y \"$\""))
+        a.guardarDefiniciones(p.id, defs)
+        val rec = listOf(Reciente(7, Valor.Escalar(-0.0), "1/(-inf)", true), Reciente(8, Valor.Escalar(1e-8), null, false))
+        a.guardarRecientes(p.id, rec)
+        val celdas = TipoCelda.entries.mapIndexed { i, t -> CeldaGuardada(t, "celda $i\ncon salto") }
+        a.guardarCuaderno(p.id, celdas)
+        val fila = FilaProgreso(2, 1, "3,14", true, 2, 1, false, 123456789L)
+        a.guardarProgreso(p.id, "practica-1", fila)
+        val b = AlmacenWeb(clave)
+        val r = when {
+            a.proyectos() != b.proyectos() -> "proyectos"
+            b.proyectoActivo() != p.id -> "proyecto activo"
+            a.leerAjustes() != b.leerAjustes() -> "ajustes"
+            b.cargarDefiniciones(p.id) != defs -> "definiciones"
+            b.cargarRecientes(p.id).map { it.id to it.expresion } != rec.map { it.id to it.expresion } -> "recientes"
+            (b.cargarRecientes(p.id)[0].valor as Valor.Escalar).valor.toRawBits() != (-0.0).toRawBits() -> "−0 de un reciente"
+            b.cargarCuaderno(p.id) != celdas -> "cuaderno"
+            b.cargarProgreso(p.id, "practica-1") != listOf(fila) -> "progreso"
+            b.crearProyecto("Otro", ModoAngulo.RADIANES, Nivel.SIMPLE).id != p.id + 1 -> "numeración de proyectos"
+            else -> null
+        }
+        Navegador.Almacen.borrar(clave)
+        return r
+    }
+
+    /** Un informe con todo lo que tiene uno de verdad (títulos, datos, texto numérico, aviso, tabla, gráfica), descargado como PDF. */
+    private fun informe(): Int {
+        val xs = DoubleArray(200) { it * 0.05 }
+        val seno = PlotScene(listOf(Polilinea(xs, DoubleArray(200) { kotlin.math.sin(xs[it]) }, 0xFF1565C0.toInt())))
+        val m = ModeloInforme(
+            "Raíces: λ₁ ≈ 0,5", "∫₀¹ √x dx = 2/3", "Calculadora Numérica (autoprueba web)",
+            listOf(
+                BloqueInforme.Seccion("Datos del problema"),
+                BloqueInforme.Datos(listOf("f(x)" to "sin(x) − x/2", "Intervalo" to "[1, 3]", "Tolerancia" to "1e-12")),
+                BloqueInforme.Seccion("Resultado"),
+                BloqueInforme.Parrafo("x* = 1,895494267033981", EstiloTexto.NUMERICO),
+                BloqueInforme.Parrafo("Convergencia cuadrática: |eₖ₊₁| ≈ C·|eₖ|² · ñandú", EstiloTexto.NORMAL),
+                BloqueInforme.Parrafo("Aviso: la derivada es pequeña cerca de x = π/3", EstiloTexto.AVISO),
+                BloqueInforme.Tabla(listOf("k", "xₖ", "|f(xₖ)|"), (0..60).map { listOf("$it", "1,8$it", "1e-${it % 16}") }, "Iteraciones"),
+                BloqueInforme.Grafico(seno, "y = sin(x)"),
+            ),
+        )
+        val bytes = EscritorPdf.bytes(m)
+        Navegador.descargar("autoprueba.pdf", "application/pdf", bytes)
+        return bytes.size
+    }
+
+    suspend fun ejecutar(app: CalculadoraApp, nav: NavHostController, atajos: RegistroAtajos) {
+        val fa = runCatching { almacen() }.getOrElse { "${it::class.simpleName}: ${it.message}" }
+        println("AUTOPRUEBA almacén ${fa ?: "ok"}")
+        val pdf = runCatching { "ok, ${informe()} bytes" }.getOrElse { "${it::class.simpleName}: ${it.message}" }
+        println("AUTOPRUEBA PDF $pdf")
+        app.sesion.cambiarNivel(Nivel.AVANZADO)
+        app.sesion.cambiarAjustes { it.copy(ejemploCalcula = true, bienvenidaVista = true) }
+        delay(500)
+        val fallos = ArrayList<String>()
+        val inicioTotal = TimeSource.Monotonic.markNow()
+        for (m in modulos) {
+            val inicio = TimeSource.Monotonic.markNow()
+            val motivo = runCatching {
+                nav.navigate(m.ruta)
+                if (!esperar(8_000) { atajos.pantalla != null }) return@runCatching "la pantalla no se abrió"
+                delay(300)
+                val p = atajos.pantalla ?: return@runCatching "la pantalla no se abrió"
+                val antes = p.resultado()
+                val ejemplo = p.primerEjemplo ?: return@runCatching "sin ejemplos"
+                ejemplo()
+                if (!esperar(120_000) { val q = atajos.pantalla; q != null && q.resultado() != 0 && q.resultado() != antes && !q.calculando() }) "no llegó el resultado" else null
+            }.getOrElse { "${it::class.simpleName}: ${it.message}" }
+            println("AUTOPRUEBA $m ${motivo ?: "ok"} (${inicio.elapsedNow().inWholeMilliseconds} ms)")
+            if (motivo != null) fallos += "$m: $motivo"
+            runCatching { nav.popBackStack() }
+            esperar(5_000) { atajos.pantalla == null }
+            delay(150)
+        }
+        println("AUTOPRUEBA FIN ${modulos.size - fallos.size} de ${modulos.size} en ${inicioTotal.elapsedNow().inWholeSeconds} s" + (if (fallos.isEmpty()) "" else "; fallan: " + fallos.joinToString(" | ")))
+    }
+}

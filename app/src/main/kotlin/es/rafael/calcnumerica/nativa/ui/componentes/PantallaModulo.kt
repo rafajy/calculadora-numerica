@@ -165,7 +165,7 @@ fun PantallaModulo(
         ejemploSinCalcular = false
         onCalcular()
     }
-    AtajoCalcular(calcular, calculando)
+    AtajoCalcular(calcular, calculando, ejemplos, claveResultado)
     val desplazamiento = rememberScrollState()
     val desplazamientoResultado = rememberScrollState()
     // fase 30D: los campos del formulario se anotan aquí (los que el método no usa, para plegarlos; el primero, para saber si está vacío)
@@ -437,10 +437,22 @@ private fun FilaHistorial(anteriores: List<es.rafael.calcnumerica.nativa.sesion.
  * empezar. En Android no hay registro y no hace nada.
  */
 @Composable
-private fun AtajoCalcular(calcular: () -> Unit, calculando: Boolean) {
+private fun AtajoCalcular(calcular: () -> Unit, calculando: Boolean, ejemplos: List<EjemploUi>, claveResultado: Any?) {
     val atajos = es.rafael.calcnumerica.nativa.ui.LocalAtajos.current ?: return
     val calcularActual by rememberUpdatedState(calcular)
     val calculandoActual by rememberUpdatedState(calculando)
+    val ejemplosActuales by rememberUpdatedState(ejemplos)
+    val resultadoActual by rememberUpdatedState(claveResultado)
+    // para la autoprueba de la versión web: el primer ejemplo y el resultado de esta pantalla
+    androidx.compose.runtime.DisposableEffect(atajos) {
+        val p = es.rafael.calcnumerica.nativa.ui.RegistroAtajos.Pantalla(
+            primerEjemplo = { ejemplosActuales.firstOrNull()?.alTocar?.invoke() },
+            resultado = { resultadoActual?.let { java.lang.System.identityHashCode(it) } ?: 0 },
+            calculando = { calculandoActual },
+        )
+        atajos.anotarPantalla(p)
+        onDispose { atajos.quitarPantalla(p) }
+    }
     androidx.compose.runtime.DisposableEffect(atajos) {
         val accion = es.rafael.calcnumerica.nativa.ui.RegistroAtajos.Accion { tecla ->
             // Intro antes que el foco: solo desde un campo de una línea del formulario (el de varias líneas, o un botón, se quedan su Intro)

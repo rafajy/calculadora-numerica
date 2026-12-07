@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.ComposeViewport
+import androidx.navigation.compose.rememberNavController
 import es.rafael.calcnumerica.nativa.CalculadoraApp
 import es.rafael.calcnumerica.nativa.datos.Tema
 import es.rafael.calcnumerica.nativa.ui.AppNav
@@ -103,6 +104,8 @@ fun Contenido(app: CalculadoraApp, atajos: RegistroAtajos = remember { RegistroA
         Tema.OSCURO -> true
     }
     val foco = remember { FocusRequester() }
+    val nav = rememberNavController()
+    if (Autoprueba.pedida) LaunchedEffect(Unit) { Autoprueba.ejecutar(app, nav, atajos) }
     LaunchedEffect(Unit) { runCatching { foco.requestFocus() } }
     val cambiarEscala = { f: (Float) -> Float -> alcance.launch { sesion.cambiarAjustes { it.copy(escala = f(it.escala)) } }; Unit }
     CalculadoraTheme(oscuro = oscuro, paleta = ajustes.paleta, lecturaFacil = ajustes.lecturaFacil, estilo = ajustes.estilo, densidad = ajustes.densidadEfectiva) {
@@ -117,7 +120,7 @@ fun Contenido(app: CalculadoraApp, atajos: RegistroAtajos = remember { RegistroA
                 ) {
                     val recorrido = app.recorrido
                     CompositionLocalProvider(LocalRecorrido provides recorrido, LocalAtajos provides atajos) {
-                        AppNav()
+                        AppNav(nav)
                         CapaRecorrido(recorrido)
                     }
                     val cargada by produceState(false, sesion) { sesion.esperarCarga(); value = true }

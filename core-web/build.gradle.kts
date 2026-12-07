@@ -49,6 +49,8 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(libs.junit)
+            // solo para leer en las pruebas el PDF que escribe DocumentoPdf (biblioteca de pruebas)
+            implementation(libs.apache.pdfbox)
         }
         wasmJsMain {
             kotlin.srcDir(core.resolve("main/kotlin"))

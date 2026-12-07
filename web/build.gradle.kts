@@ -168,6 +168,8 @@ kotlin {
         outputModuleName = "calculadora"
         browser {
             commonWebpackConfig { outputFileName = "calculadora.js" }
+            // las pruebas de interfaz, en Chrome sin ventana (CHROME_BIN); las letras las sirve karma.config.d/fuentes.js
+            testTask { useKarma { useChromeHeadlessNoSandbox() } }
         }
         binaries.executable()
     }
@@ -192,6 +194,12 @@ kotlin {
                 implementation(libs.androidx.room.common)
                 implementation(libs.androidx.annotation)
             }
+        }
+        wasmJsTest.dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
+            @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
+            implementation(compose.uiTest)
         }
     }
 }

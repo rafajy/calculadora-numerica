@@ -60,6 +60,25 @@ class RegistroAtajos {
     /** El foco está en un campo de una línea del formulario: allí Intro calcula (en uno de varias líneas añade una línea). */
     val enCampoDeUnaLinea: Boolean get() = campo != null && !campoVariasLineas
 
+    /**
+     * Lo que la autoprueba de la versión web necesita de la pantalla de módulo de delante: tocar su primer ejemplo, saber qué resultado
+     * tiene ([resultado]: cambia al llegar uno nuevo; 0 = ninguno) y si está calculando.
+     */
+    class Pantalla(val primerEjemplo: (() -> Unit)?, val resultado: () -> Int, val calculando: () -> Boolean)
+
+    private val pantallas = mutableListOf<Pantalla>()
+
+    fun anotarPantalla(p: Pantalla) {
+        pantallas.add(p)
+    }
+
+    fun quitarPantalla(p: Pantalla) {
+        pantallas.remove(p)
+    }
+
+    /** La pantalla de módulo de delante, o `null`. */
+    val pantalla: Pantalla? get() = pantallas.lastOrNull()
+
     /** Pide Calcular con [tecla] a la pantalla de delante y devuelve si lo ha atendido (`false` si no hay ninguna que calcule). */
     fun calcular(tecla: Tecla): Boolean = pila.lastOrNull()?.calcular(tecla) ?: false
 }
