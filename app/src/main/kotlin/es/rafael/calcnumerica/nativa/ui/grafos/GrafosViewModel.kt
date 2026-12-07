@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.grafos
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -115,7 +117,7 @@ internal class PlanGrafo(val metodo: MetodoId, val nombres: List<String>, privat
 internal object InterpreteGrafo {
     class Fallo(val campo: CampoGrafo, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoGrafo, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoGrafo, val motivo: Motivo) : ExcepcionLigera(null)
 
     private fun numeros(campo: CampoGrafo, linea: String, contexto: Contexto): DoubleArray =
         linea.trim().split(Regex("[\\s,;]+")).filter { it.isNotEmpty() }.map { InterpreteRaices.escalar(it, contexto) ?: throw FalloCampo(campo, Motivo.Texto("«$it» no es un número")) }.toDoubleArray()

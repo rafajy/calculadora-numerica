@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.dominio
 
+import es.rafael.calcnumerica.nativa.plataforma.textoRaw
 import android.content.res.Resources
 import es.rafael.calcnumerica.core.common.MetodoId
 import es.rafael.calcnumerica.core.common.Valor
@@ -83,7 +84,7 @@ object Fichas {
 
     /** Lee las fichas de los recursos (una vez por llamada: quien las use las guarda). */
     fun cargar(res: Resources): Map<MetodoId, Ficha> =
-        res.openRawResource(R.raw.fichas).bufferedReader(Charsets.UTF_8).use { leer(it.readText()) }.associateBy { it.metodo }
+        leer(textoRaw(res, R.raw.fichas)).associateBy { it.metodo }
 
     /** Los números de un valor en el orden en que se declaran en [EjemploFicha.esperado] (`null` si el valor no es numérico). */
     fun numeros(v: Valor, columnas: List<Int>? = null): List<Double>? = when (v) {

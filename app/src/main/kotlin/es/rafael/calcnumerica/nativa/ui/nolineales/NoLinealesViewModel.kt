@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.nolineales
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -118,7 +120,7 @@ internal class PlanNoLineal(
 }
 
 internal object InterpreteNoLineales {
-    private class FalloCampo(val error: ErrorEntradaNoLineal) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val error: ErrorEntradaNoLineal) : ExcepcionLigera(null)
 
     private fun fallo(campo: CampoNoLineal, motivo: Motivo): Nothing = throw FalloCampo(ErrorEntradaNoLineal(campo, motivo))
 

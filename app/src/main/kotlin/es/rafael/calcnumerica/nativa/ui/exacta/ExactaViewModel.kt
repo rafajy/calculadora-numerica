@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.exacta
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -135,7 +136,7 @@ object InterpreteExacta {
     } catch (x: FalloCampo) {
         SalidaExacta.ErrorEntrada(x.campo, x.motivo)
     } catch (x: IllegalArgumentException) {
-        SalidaExacta.Interrumpido(x.message ?: x.javaClass.simpleName)
+        SalidaExacta.Interrumpido(x.message ?: x::class.simpleName.orEmpty())
     }
 
     /** La reducción con pasos de la salida, si la tiene. */

@@ -1,0 +1,25 @@
+{
+  "_explicacion": "Versión web: frases de res/raw que hablan del móvil, cambiadas al generar el código. Cada par es [frase exacta del archivo, frase para la web].",
+  "ayuda": [
+    [
+      "El teclado del móvil solo aparece si pulsas ⌨.",
+      "El teclado del sistema solo escribe en ella si pulsas ⌨."
+    ],
+    [
+      "ABC es un teclado completo, como el del móvil:",
+      "ABC es un teclado completo, como el del sistema:"
+    ],
+    [
+      "«⌨ Android» (para escribir ese campo con el teclado del móvil; «⌨ App» vuelve)",
+      "«⌨ Sistema» (para escribir ese campo con el teclado del sistema; «⌨ App» vuelve)"
+    ],
+    [
+      "Los nombres y la búsqueda se escriben con el teclado del móvil. En Ajustes → Teclado se puede elegir el del móvil para todos los campos.",
+      "Los nombres y la búsqueda se escriben con el teclado del sistema. En la web los campos de los módulos se escriben también con él; en Ajustes → Teclado se puede elegir el de la app."
+    ],
+    [
+      "también en otro móvil",
+      "también en otro dispositivo"
+    ]
+  ]
+}

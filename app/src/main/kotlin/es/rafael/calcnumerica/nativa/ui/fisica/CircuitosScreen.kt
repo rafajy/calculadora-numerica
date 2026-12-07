@@ -174,7 +174,7 @@ private fun TablaNombres(cabecera: List<String>, filas: List<List<String>>, tag:
     Column(Modifier.horizontalScroll(rememberScrollState()).testTag(tag)) {
         val anchos = cabecera.indices.map { c -> if (c == 0) 72.dp else 108.dp }
         Row { cabecera.forEachIndexed { c, t -> Text(t, Modifier.width(anchos[c]), fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1) } }
-        for (f in filas) Row { f.forEachIndexed { c, t -> Text(t, Modifier.width(anchos[c]), fontFamily = if (c == 0) FontFamily.Default else FontFamily.Monospace, fontSize = 13.sp, maxLines = 1) } }
+        for (f in filas) Row { f.forEachIndexed { c, t -> Text(t, Modifier.width(anchos[c]), fontFamily = if (c == 0) FontFamily.Default else es.rafael.calcnumerica.nativa.plataforma.FamiliaMonoespaciada, fontSize = 13.sp, maxLines = 1) } }
     }
 }
 

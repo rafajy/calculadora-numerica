@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.cuaderno
 
+import es.rafael.calcnumerica.core.plataforma.Volatil
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -60,7 +62,7 @@ class CuadernoViewModel(
     private val sesion: SesionCalculo = SesionCalculo(),
     despachador: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1),
 ) : ViewModel() {
-    @Volatile
+    @Volatil
     private var motor = Cuaderno()
     private val ejecutor = EjecutorCalculos(viewModelScope, despachador, alIniciarLargo = { sesion.hacerCopiaDeRecuperacion() })
     private val _estado = MutableStateFlow(EstadoCuaderno())

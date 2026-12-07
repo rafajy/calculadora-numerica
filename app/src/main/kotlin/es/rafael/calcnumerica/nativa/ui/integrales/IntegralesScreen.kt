@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.integrales
 
+import es.rafael.calcnumerica.nativa.plataforma.DespachadorES
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -97,7 +98,7 @@ fun IntegralesScreen(onVolver: () -> Unit, viewModel: IntegralesViewModel = view
         if (uri != null && texto != null) {
             ambito.launch {
                 try {
-                    withContext(Dispatchers.IO) { Documentos.escribirTexto(resolver, uri, texto) }
+                    withContext(DespachadorES) { Documentos.escribirTexto(resolver, uri, texto) }
                 } catch (e: ArchivoNoLegible) {
                     errorArchivo = e.message
                 }

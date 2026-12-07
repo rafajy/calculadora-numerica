@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.ajustes
 
+import java.lang.Math
 import es.rafael.calcnumerica.nativa.ui.theme.huecoContenido
 import es.rafael.calcnumerica.nativa.ui.theme.margenContenido
 import androidx.compose.ui.res.pluralStringResource

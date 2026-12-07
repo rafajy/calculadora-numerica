@@ -40,7 +40,7 @@ val Tipografia = Typography(
 )
 
 /** Para tablas y el editor de expresiones: ancho fijo, así las columnas de dígitos y el cursor se alinean. */
-val EstiloNumerico = TextStyle(fontFamily = FontFamily.Monospace)
+val EstiloNumerico = TextStyle(fontFamily = es.rafael.calcnumerica.nativa.plataforma.FamiliaMonoespaciada)
 
 /**
  * Fase 30A: para las cifras destacadas (la principal de un resultado, la de la calculadora): Inter con cifras tabulares (`tnum`, todas del mismo

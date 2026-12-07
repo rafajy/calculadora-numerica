@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.comparaciones
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -132,7 +134,7 @@ internal fun interface PlanCmp {
 
 /** Valida el formulario y prepara el cálculo con LOS MISMOS métodos y datos que usan los módulos. */
 internal object InterpreteCmp {
-    private class FalloCampo(val campo: CampoCmp, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoCmp, val motivo: Motivo) : ExcepcionLigera(null)
 
     /** Métodos de integración que se comparan (con los datos por omisión de su módulo). */
     val INTEGRALES = listOf(

@@ -129,7 +129,7 @@ object ExportImportJson {
         } catch (e: ImportacionInvalida) {
             throw e
         } catch (e: Exception) { // campos que faltan o de otro tipo
-            throw ImportacionInvalida("el archivo no tiene el formato de un proyecto (${e.message ?: e::class.java.simpleName})")
+            throw ImportacionInvalida("el archivo no tiene el formato de un proyecto (${e.message ?: e::class.simpleName.orEmpty()})")
         }
     }
 

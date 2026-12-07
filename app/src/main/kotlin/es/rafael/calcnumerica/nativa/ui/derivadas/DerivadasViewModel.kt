@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.derivadas
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.Math
+import java.lang.System
 import es.rafael.calcnumerica.core.formato.formatearRaiz
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
@@ -143,7 +146,7 @@ internal class PlanDeriv(
 internal object InterpreteDeriv {
     class Fallo(val campo: CampoDeriv, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoDeriv, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoDeriv, val motivo: Motivo) : ExcepcionLigera(null)
 
     /** [valorDe] da el valor actual de una variable de la sesión (los datos de «Derivada de datos» son una variable). */
     fun planear(e: EntradaDeriv, contexto: Contexto, valorDe: (String) -> Valor? = { null }): Pair<PlanDeriv?, Fallo?> {

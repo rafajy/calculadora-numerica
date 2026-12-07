@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.graficos
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.Math
+import java.lang.System
 import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
 import es.rafael.calcnumerica.nativa.sesion.Apertura
 import androidx.annotation.StringRes

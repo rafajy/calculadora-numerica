@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.integrales
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import es.rafael.calcnumerica.nativa.sesion.DestinoApertura
 import es.rafael.calcnumerica.nativa.sesion.Apertura
 import es.rafael.calcnumerica.core.common.AreaAsistente
@@ -195,7 +197,7 @@ internal class PlanInteg(
 internal object InterpreteInteg {
     class Fallo(val campo: CampoInteg, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoInteg, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoInteg, val motivo: Motivo) : ExcepcionLigera(null)
 
     /** Un número, o ±∞ si se escribe «inf», «-inf», «∞»… (solo los límites infinitos los admiten). */
     internal fun limiteInfinito(texto: String): Double? = when (texto.trim().lowercase().replace('−', '-')) {

@@ -46,4 +46,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "calculadora-numerica"
-include(":core", ":app", ":flujo", ":escritorio", ":core-web")
+include(":core", ":app", ":flujo", ":escritorio", ":core-web", ":web")

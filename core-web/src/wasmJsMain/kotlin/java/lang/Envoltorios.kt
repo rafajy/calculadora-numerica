@@ -14,6 +14,8 @@ object Character {
     fun isWhitespace(c: kotlin.Char) = CharacterJava.isWhitespace(c)
     fun isDigit(c: kotlin.Char) = c.isDigit()
     fun isLetter(c: kotlin.Char) = c.isLetter()
+    fun isHighSurrogate(c: kotlin.Char) = c.isHighSurrogate()
+    fun isLowSurrogate(c: kotlin.Char) = c.isLowSurrogate()
 }
 
 object Integer {
@@ -26,6 +28,8 @@ object Integer {
     fun signum(i: kotlin.Int): kotlin.Int = (i shr 31) or (-i ushr 31)
     fun toBinaryString(i: kotlin.Int): kotlin.String = i.toUInt().toString(2)
     fun toHexString(i: kotlin.Int): kotlin.String = i.toUInt().toString(16)
+    fun parseInt(t: kotlin.String): kotlin.Int = t.toInt()
+    fun parseInt(t: kotlin.String, radix: kotlin.Int): kotlin.Int = t.toInt(radix)
 }
 
 object Long {
@@ -38,6 +42,8 @@ object Long {
     fun toBinaryString(i: kotlin.Long): kotlin.String = i.toULong().toString(2)
     fun toHexString(i: kotlin.Long): kotlin.String = i.toULong().toString(16)
     fun compareUnsigned(a: kotlin.Long, b: kotlin.Long): kotlin.Int = a.toULong().compareTo(b.toULong())
+    fun parseLong(t: kotlin.String): kotlin.Long = t.toLong()
+    fun parseLong(t: kotlin.String, radix: kotlin.Int): kotlin.Long = t.toLong(radix)
 }
 
 object Double {

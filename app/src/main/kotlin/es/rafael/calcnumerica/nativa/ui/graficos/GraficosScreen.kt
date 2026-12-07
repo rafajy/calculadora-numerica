@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.graficos
 
+import es.rafael.calcnumerica.nativa.plataforma.DespachadorES
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.toDoubleOrNull
 import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.SeccionResultado
 import es.rafael.calcnumerica.nativa.ui.conSeparador
@@ -96,7 +99,7 @@ fun GraficosScreen(onVolver: () -> Unit, viewModel: GraficosViewModel = viewMode
         if (uri != null && bytes != null) {
             ambito.launch {
                 mensaje = try {
-                    withContext(Dispatchers.IO) { Documentos.escribirBytes(resolver, uri, bytes) }
+                    withContext(DespachadorES) { Documentos.escribirBytes(resolver, uri, bytes) }
                     guardado
                 } catch (e: ArchivoNoLegible) {
                     e.message
@@ -143,7 +146,7 @@ fun GraficosScreen(onVolver: () -> Unit, viewModel: GraficosViewModel = viewMode
             onExportar = { opciones, bom ->
                 val csv = viewModel.tablaDeCurvas()?.let { CsvEscritor.deValor(it, opciones, bom) }
                 if (csv != null) {
-                    pendiente = csv.toByteArray(Charsets.UTF_8)
+                    pendiente = csv.encodeToByteArray()
                     crearCsv("grafico.csv")
                 }
             },

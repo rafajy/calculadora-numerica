@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.finanzas
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.divisorDeFila
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado

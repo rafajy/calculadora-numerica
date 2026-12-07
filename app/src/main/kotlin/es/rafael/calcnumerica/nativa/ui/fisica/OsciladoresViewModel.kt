@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.fisica
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -125,7 +127,7 @@ internal class PlanOsc(
 internal object InterpreteOsc {
     class Fallo(val campo: CampoOsc, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoOsc, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoOsc, val motivo: Motivo) : ExcepcionLigera(null)
 
     private fun lista(texto: String, campo: CampoOsc, contexto: Contexto, vacioVale: Boolean = false): DoubleArray {
         val partes = texto.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }

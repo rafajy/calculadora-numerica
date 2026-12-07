@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import es.rafael.calcnumerica.nativa.plataforma.portapapeles
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.heightIn
@@ -63,7 +64,7 @@ fun BotonCopiarTexto(latex: () -> String, markdown: () -> String, sufijo: String
     var abierto by remember { mutableStateOf(false) }
     val nombreClip = stringResource(R.string.res_portapapeles)
     fun copiar(texto: String, etiqueta: Int) {
-        contexto.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(nombreClip, texto))
+        portapapeles(contexto)?.setPrimaryClip(ClipData.newPlainText(nombreClip, texto))
         copiado = etiqueta
         abierto = false
     }

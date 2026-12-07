@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.quimica
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.Math
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -128,7 +131,7 @@ internal class PlanCin(
 internal object InterpreteCin {
     class Fallo(val campo: CampoCin, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoCin, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoCin, val motivo: Motivo) : ExcepcionLigera(null)
 
     private fun numero(campo: CampoCin, texto: String, contexto: Contexto): Double {
         if (texto.isBlank()) throw FalloCampo(campo, Motivo.Falta)

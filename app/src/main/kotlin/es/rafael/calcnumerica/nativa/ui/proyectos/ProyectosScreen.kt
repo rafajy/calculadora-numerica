@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.proyectos
 
+import es.rafael.calcnumerica.nativa.plataforma.DespachadorES
 import es.rafael.calcnumerica.nativa.ui.componentes.BotonBorrarCampo
 import es.rafael.calcnumerica.nativa.ui.componentes.CabeceraModulo
 import android.content.ContentResolver
@@ -76,7 +77,7 @@ fun ProyectosScreen(onVolver: () -> Unit, viewModel: ProyectosViewModel = viewMo
         if (uri != null && pendiente != null) {
             ambito.launch {
                 try {
-                    withContext(Dispatchers.IO) { Documentos.escribirTexto(resolver, uri, pendiente.second) }
+                    withContext(DespachadorES) { Documentos.escribirTexto(resolver, uri, pendiente.second) }
                     viewModel.exportado(pendiente.first)
                 } catch (e: ArchivoNoLegible) {
                     viewModel.avisarError(e.message ?: "no se pudo guardar")
@@ -88,7 +89,7 @@ fun ProyectosScreen(onVolver: () -> Unit, viewModel: ProyectosViewModel = viewMo
         if (uri != null) {
             ambito.launch {
                 try {
-                    val texto = withContext(Dispatchers.IO) { Documentos.leerTexto(resolver, uri) }
+                    val texto = withContext(DespachadorES) { Documentos.leerTexto(resolver, uri) }
                     // auditoría 2026-11-29 (BUG-004): solo se pregunta qué hacer con él si es un proyecto válido
                     if (viewModel.validarImportacion(texto)) importado = texto
                 } catch (e: ArchivoNoLegible) {

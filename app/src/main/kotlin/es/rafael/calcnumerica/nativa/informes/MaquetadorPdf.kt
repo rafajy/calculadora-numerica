@@ -196,7 +196,7 @@ object MaquetadorPdf {
                 while (!cabe(resto)) {
                     var corte = resto.length - 1
                     while (corte > 1 && !cabe(resto.substring(0, corte))) corte--
-                    if (corte < resto.length && Character.isLowSurrogate(resto[corte])) corte--
+                    if (corte < resto.length && java.lang.Character.isLowSurrogate(resto[corte])) corte--
                     corte = corte.coerceAtLeast(1)
                     lineas.add(resto.substring(0, corte))
                     resto = resto.substring(corte)
@@ -213,7 +213,7 @@ object MaquetadorPdf {
         if (medidor.ancho(texto, tamano, fuente) <= ancho) return texto
         var n = texto.length
         while (n > 0 && medidor.ancho(texto.substring(0, n) + "…", tamano, fuente) > ancho) n--
-        if (n > 0 && Character.isHighSurrogate(texto[n - 1])) n--
+        if (n > 0 && java.lang.Character.isHighSurrogate(texto[n - 1])) n--
         return if (n == 0) "" else texto.substring(0, n) + "…"
     }
 

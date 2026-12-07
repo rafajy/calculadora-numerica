@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.graficos3d
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -102,7 +104,7 @@ internal fun interface PlanTresD {
 internal object InterpreteTresD {
     class Fallo(val campo: CampoTresD, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoTresD, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoTresD, val motivo: Motivo) : ExcepcionLigera(null)
 
     fun planear(e: EntradaTresD, contexto: Contexto): Pair<Pair<MetodoId, PlanTresD>?, Fallo?> {
         try {

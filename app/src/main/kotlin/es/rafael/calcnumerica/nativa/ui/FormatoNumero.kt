@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.formato.formatearEs
 import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Exacto

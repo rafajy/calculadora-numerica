@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.fisica
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -96,7 +98,7 @@ internal class PlanElec(val metodo: MetodoId, val circulo: DoubleArray?, private
 internal object InterpreteElec {
     class Fallo(val campo: CampoElec, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoElec, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoElec, val motivo: Motivo) : ExcepcionLigera(null)
 
     /** Una lista de números de una línea (separados por comas, «;» o espacios), cada uno una expresión. */
     private fun numeros(campo: CampoElec, linea: String, contexto: Contexto): DoubleArray {

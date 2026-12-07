@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.dispersos
 
+import es.rafael.calcnumerica.nativa.plataforma.DespachadorES
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
@@ -91,7 +93,7 @@ fun DispersosScreen(onVolver: () -> Unit, viewModel: DispersosViewModel = viewMo
     val abrir = es.rafael.calcnumerica.nativa.plataforma.rememberAbrirDocumento(es.rafael.calcnumerica.nativa.ui.matrices.TIPOS_MATRIZ) { uri ->
         if (uri != null) ambito.launch {
             try {
-                val (nombre, texto) = withContext(Dispatchers.IO) { (Documentos.nombre(resolver, uri) ?: "matriz") to Documentos.leerTexto(resolver, uri) }
+                val (nombre, texto) = withContext(DespachadorES) { (Documentos.nombre(resolver, uri) ?: "matriz") to Documentos.leerTexto(resolver, uri) }
                 aviso = null
                 leido = nombre to texto
             } catch (ex: ArchivoNoLegible) {
@@ -104,7 +106,7 @@ fun DispersosScreen(onVolver: () -> Unit, viewModel: DispersosViewModel = viewMo
         mtxAEscribir = null
         if (uri != null && texto != null) ambito.launch {
             try {
-                withContext(Dispatchers.IO) { Documentos.escribirTexto(resolver, uri, texto) }
+                withContext(DespachadorES) { Documentos.escribirTexto(resolver, uri, texto) }
             } catch (ex: ArchivoNoLegible) {
                 aviso = ex.message
             }

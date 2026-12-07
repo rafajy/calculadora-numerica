@@ -139,7 +139,7 @@ private fun DialogoAsistente(problema: ProblemaAsistente, onUsar: (MetodoId) -> 
                 null
             }
         }
-        if (sondeo != null) for (h in sondeo.hallazgos) { respuestas.putIfAbsent(h.pregunta, h.respuesta); detectado.putIfAbsent(h.pregunta, h.detalle) }
+        if (sondeo != null) for (h in sondeo.hallazgos) { respuestas.getOrPut(h.pregunta) { h.respuesta }; detectado.getOrPut(h.pregunta) { h.detalle } }
         else if (errorSondeo == null) errorSondeo = ""
         examinando = false
     }

@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.retardos
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -121,7 +123,7 @@ internal class PlanRetardo(val metodo: MetodoId, val nombres: List<String>, priv
 internal object InterpreteRetardo {
     class Fallo(val campo: CampoRetardo, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoRetardo, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoRetardo, val motivo: Motivo) : ExcepcionLigera(null)
 
     private fun partes(t: String) = t.split(';').map { it.trim() }
 

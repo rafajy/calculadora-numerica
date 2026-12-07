@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.practicas
 
+import java.lang.System
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.rafael.calcnumerica.core.common.Rng

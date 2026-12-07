@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui
 
+import java.lang.System
 import es.rafael.calcnumerica.core.poly.OperacionPolinomio
 import es.rafael.calcnumerica.nativa.ui.aproximacion.EntradaAprox
 import es.rafael.calcnumerica.nativa.ui.aproximacion.MetodoAprox
@@ -95,7 +96,7 @@ class Campo<T>(val nombre: String, val leer: (T) -> JsonElement, val poner: (T, 
  */
 class Formulario<T>(private val base: T, val campos: List<Campo<T>>) {
     /** Fase 29E: el nombre del formulario (el de su entrada), para guardar los últimos cálculos de cada módulo. */
-    val clave: String get() = base!!::class.java.simpleName
+    val clave: String get() = base!!::class.simpleName.orEmpty()
 
     fun guardar(e: T): String = JsonObject(campos.associate { it.nombre to it.leer(e) }).toString()
 

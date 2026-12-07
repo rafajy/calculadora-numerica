@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.dominio
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.common.Traza
 import es.rafael.calcnumerica.core.plot.EjeSpec
 import es.rafael.calcnumerica.core.plot.GraficosRaiz

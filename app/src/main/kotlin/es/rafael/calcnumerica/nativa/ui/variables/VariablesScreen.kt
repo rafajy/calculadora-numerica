@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.variables
 
+import es.rafael.calcnumerica.nativa.plataforma.DespachadorES
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
@@ -95,7 +96,7 @@ fun VariablesFuncionesScreen(onVolver: () -> Unit, onInsertado: () -> Unit, onGr
         if (uri != null && texto != null) {
             ambito.launch {
                 try {
-                    withContext(Dispatchers.IO) { Documentos.escribirTexto(resolver, uri, texto) }
+                    withContext(DespachadorES) { Documentos.escribirTexto(resolver, uri, texto) }
                 } catch (e: ArchivoNoLegible) {
                     error = e.message
                 }
@@ -106,7 +107,7 @@ fun VariablesFuncionesScreen(onVolver: () -> Unit, onInsertado: () -> Unit, onGr
         if (uri != null) {
             ambito.launch {
                 try {
-                    csvLeido = withContext(Dispatchers.IO) { Documentos.leerTexto(resolver, uri) }
+                    csvLeido = withContext(DespachadorES) { Documentos.leerTexto(resolver, uri) }
                 } catch (e: ArchivoNoLegible) {
                     error = e.message
                 }

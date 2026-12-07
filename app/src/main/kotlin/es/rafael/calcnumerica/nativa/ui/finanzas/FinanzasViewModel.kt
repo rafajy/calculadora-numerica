@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.finanzas
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.Math
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -280,7 +282,7 @@ object InterpreteFinanzas {
     } catch (x: FalloCampo) {
         SalidaFinanzas.ErrorEntrada(x.campo, x.motivo)
     } catch (x: IllegalArgumentException) {
-        SalidaFinanzas.Interrumpido(x.message ?: x.javaClass.simpleName)
+        SalidaFinanzas.Interrumpido(x.message ?: x::class.simpleName.orEmpty())
     }
 
     /** Fase 26P: la valoración de una opción (r y σ escritos en %). */

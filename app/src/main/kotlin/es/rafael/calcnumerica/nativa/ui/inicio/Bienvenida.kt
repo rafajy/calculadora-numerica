@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.inicio
 
+import es.rafael.calcnumerica.nativa.plataforma.pruebasInstrumentadas
+import java.lang.Math
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +46,7 @@ import kotlin.math.sin
 
 /** Fase 30A: ¿corre la app bajo las pruebas instrumentadas? Entonces la bienvenida no sale sola (taparía cada prueba); su prueba la dibuja aparte. */
 object EnPruebas {
-    val activas: Boolean by lazy { runCatching { Class.forName("androidx.test.platform.app.InstrumentationRegistry") }.isSuccess }
+    val activas: Boolean by lazy { pruebasInstrumentadas() }
 }
 
 /**

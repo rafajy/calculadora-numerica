@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.fisica
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -122,7 +124,7 @@ internal class PlanCirc(
 internal object InterpreteCirc {
     class Fallo(val campo: CampoCirc, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoCirc, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoCirc, val motivo: Motivo) : ExcepcionLigera(null)
 
     /** Un número con sufijo SPICE («10k», «1u») o una expresión de la calculadora. */
     private fun numero(campo: CampoCirc, texto: String, contexto: Contexto): Double {

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.estadistica
 
+import es.rafael.calcnumerica.nativa.plataforma.DespachadorES
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -81,7 +82,7 @@ fun EstadisticaScreen(onVolver: () -> Unit, viewModel: EstadisticaViewModel = vi
         if (uri != null) {
             ambito.launch {
                 try {
-                    csvLeido = withContext(Dispatchers.IO) { Documentos.leerTexto(resolver, uri) }
+                    csvLeido = withContext(DespachadorES) { Documentos.leerTexto(resolver, uri) }
                     errorArchivo = null
                 } catch (e: ArchivoNoLegible) {
                     errorArchivo = e.message

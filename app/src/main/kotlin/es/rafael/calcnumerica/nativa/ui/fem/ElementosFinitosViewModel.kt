@@ -1,5 +1,9 @@
 package es.rafael.calcnumerica.nativa.ui.fem
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.Math
+import java.lang.System
+import es.rafael.calcnumerica.core.plataforma.sincronizado
 import es.rafael.calcnumerica.core.formato.formatearRaiz
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
@@ -144,7 +148,7 @@ internal class PlanEF(
 internal object InterpreteEF {
     class Fallo(val campo: CampoEF, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoEF, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoEF, val motivo: Motivo) : ExcepcionLigera(null)
 
     private fun numero(campo: CampoEF, texto: String, contexto: Contexto): Double {
         if (texto.isBlank()) throw FalloCampo(campo, Motivo.Falta)
@@ -165,7 +169,7 @@ internal object InterpreteEF {
             is Analizado.Error -> throw FalloCampo(campo, Motivo.Texto(c.error.mensaje))
         }
         val arg = DoubleArray(2)
-        return { x, y -> synchronized(arg) { arg[0] = x; arg[1] = y; f.evaluar(arg) } }
+        return { x, y -> sincronizado(arg) { arg[0] = x; arg[1] = y; f.evaluar(arg) } }
     }
 
     private fun funcion1(campo: CampoEF, texto: String, contexto: Contexto): (Double) -> Double {

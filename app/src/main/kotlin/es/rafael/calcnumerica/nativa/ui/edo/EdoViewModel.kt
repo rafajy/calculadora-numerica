@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.edo
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import es.rafael.calcnumerica.core.common.AreaAsistente
 import es.rafael.calcnumerica.core.common.Asistente
 import es.rafael.calcnumerica.core.common.Hallazgo
@@ -235,7 +237,7 @@ internal class PlanCampo(val ventana: VentanaPlano, val malla: Int, val isoclina
 internal object InterpreteEdo {
     class Fallo(val campo: CampoEdo, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoEdo, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoEdo, val motivo: Motivo) : ExcepcionLigera(null)
 
     fun planear(e: EntradaEdo, contexto: Contexto): Pair<PlanEdo?, Fallo?> {
         try {

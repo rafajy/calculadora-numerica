@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.dominio
 
+import es.rafael.calcnumerica.nativa.plataforma.textoRaw
 import android.content.res.Resources
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor
@@ -52,7 +53,7 @@ object Ayuda {
         }
     }
 
-    fun cargar(res: Resources): List<SeccionAyuda> = res.openRawResource(R.raw.ayuda).use { leer(it.readBytes().toString(Charsets.UTF_8)) }
+    fun cargar(res: Resources): List<SeccionAyuda> = leer(textoRaw(res, R.raw.ayuda))
 
     /**
      * Fase 30G (usabilidad): el buscador de la Ayuda: las secciones de [secciones] en las que sale cada palabra de [consulta] (en el título, en un

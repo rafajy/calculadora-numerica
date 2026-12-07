@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.componentes
 
+import java.lang.System
 import es.rafael.calcnumerica.nativa.ui.theme.formaContenido
 import androidx.compose.foundation.layout.heightIn
 import es.rafael.calcnumerica.nativa.ui.conCifras

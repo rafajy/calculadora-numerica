@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.nativa.ui.optimizacion
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import es.rafael.calcnumerica.core.common.AreaAsistente
 import es.rafael.calcnumerica.core.common.Asistente
 import es.rafael.calcnumerica.core.common.Hallazgo
@@ -287,7 +290,7 @@ internal class PlanOptimizacion(
 }
 
 internal object InterpreteOptimizacion {
-    private class FalloCampo(val error: ErrorEntradaOptimizacion) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val error: ErrorEntradaOptimizacion) : ExcepcionLigera(null)
 
     private fun fallo(campo: CampoOptimizacion, motivo: Motivo): Nothing = throw FalloCampo(ErrorEntradaOptimizacion(campo, motivo))
 

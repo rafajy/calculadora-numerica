@@ -40,7 +40,7 @@ object TextosAutoverificacion {
 
     /** (área, correctas, comprobadas), en el orden de [AreaReferencia]. */
     fun porAreas(i: InformeBateria): List<Triple<AreaReferencia, Int, Int>> =
-        i.resultados.groupBy { it.caso.area }.toSortedMap().map { (a, l) -> Triple(a, l.count { it.correcto }, l.size) }
+        i.resultados.groupBy { it.caso.area }.entries.sortedBy { it.key }.map { (a, l) -> Triple(a, l.count { it.correcto }, l.size) }
 
     /** Las líneas de detalle de una discrepancia: lo obtenido o el error, la referencia, la distancia y la tolerancia. */
     fun detalle(r: ResultadoCaso, t: TextosInforme): List<String> = buildList {

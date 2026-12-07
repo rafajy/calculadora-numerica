@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.nativa.ui.matrices
 
+import es.rafael.calcnumerica.nativa.plataforma.DespachadorES
 import es.rafael.calcnumerica.nativa.ui.componentes.resumenDe
 import es.rafael.calcnumerica.nativa.ui.componentes.GraficaResultado
 import es.rafael.calcnumerica.nativa.ui.componentes.ResultadoModulo
@@ -135,7 +136,7 @@ fun MatricesScreen(
         if (uri == null) importandoEn = null
         else ambito.launch {
             try {
-                textoImportado = withContext(Dispatchers.IO) { Documentos.leerTexto(resolver, uri) }
+                textoImportado = withContext(DespachadorES) { Documentos.leerTexto(resolver, uri) }
             } catch (ex: ArchivoNoLegible) {
                 aviso = ex.message
                 importandoEn = null
@@ -148,7 +149,7 @@ fun MatricesScreen(
         if (uri != null && texto != null) {
             ambito.launch {
                 try {
-                    withContext(Dispatchers.IO) { Documentos.escribirTexto(resolver, uri, texto) }
+                    withContext(DespachadorES) { Documentos.escribirTexto(resolver, uri, texto) }
                 } catch (ex: ArchivoNoLegible) {
                     aviso = ex.message
                 }

@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.nativa.ui.espectral
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
+import java.lang.System
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -95,7 +97,7 @@ internal class PlanSturmLiouville(val problema: ProblemaSturmLiouville, val n: I
 internal object InterpreteSturmLiouville {
     class Fallo(val campo: CampoSturmLiouville, val motivo: Motivo)
 
-    private class FalloCampo(val campo: CampoSturmLiouville, val motivo: Motivo) : RuntimeException(null, null, false, false)
+    private class FalloCampo(val campo: CampoSturmLiouville, val motivo: Motivo) : ExcepcionLigera(null)
 
     /** Robin: cy·y + cd·y′ = 0; Dirichlet y Neumann como sus casos (1, 0) y (0, 1). */
     fun condicion(campo: CampoSturmLiouville, c: CondicionHomogenea, contexto: Contexto): Condicion = when (c.tipo) {
