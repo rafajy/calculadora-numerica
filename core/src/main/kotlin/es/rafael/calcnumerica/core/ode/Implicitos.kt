@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.ode
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import kotlin.math.abs
 import kotlin.math.max
@@ -9,7 +10,7 @@ import kotlin.math.sign
 import kotlin.math.sqrt
 
 /** El Newton interno no converge al dar el paso que llega a [t]. */
-internal class NewtonNoConverge(val t: Double) : RuntimeException(null, null, false, false)
+internal class NewtonNoConverge(val t: Double) : ExcepcionLigera(null)
 
 /**
  * **Newton interno** de los métodos implícitos (Hairer y Wanner, *Solving ODE II*, §IV.8): resuelve z = ψ + hγ·f(t, z) por Newton

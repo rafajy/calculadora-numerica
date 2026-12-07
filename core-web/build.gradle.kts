@@ -40,7 +40,12 @@ kotlin {
         wasmJsMain {
             kotlin.srcDir(core.resolve("main/kotlin"))
             // lo que el motor tiene solo para la JVM: aquí va la versión web (con el mismo nombre de función)
-            kotlin.exclude("es/rafael/calcnumerica/core/plataforma/**")
+            kotlin.exclude(
+                "es/rafael/calcnumerica/core/plataforma/Sincronizado.kt",
+                "es/rafael/calcnumerica/core/plataforma/TextoDouble.kt",
+                "es/rafael/calcnumerica/core/plataforma/Recursos.kt",
+                "es/rafael/calcnumerica/core/formato/Formato.kt",
+            )
         }
         wasmJsTest {
             kotlin.srcDir(core.resolve("test/kotlin"))
@@ -48,6 +53,44 @@ kotlin {
         }
     }
 }
+
+/*
+ * Los recursos del motor (`core/src/main/resources`: las referencias de mpmath) como código, para la web, donde no hay classpath:
+ * `RECURSOS_MOTOR["/referencias/funciones.csv"]` es su texto.
+ */
+val generarRecursosMotor by tasks.registering {
+    val origen = core.resolve("main/resources")
+    val destino = layout.buildDirectory.dir("generated/recursosMotor/kotlin")
+    inputs.dir(origen).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(destino)
+    doLast {
+        val sb = StringBuilder("// Generado por :core-web:generarRecursosMotor a partir de core/src/main/resources. No editar.\n")
+        sb.append("package es.rafael.calcnumerica.core.plataforma\n\ninternal val RECURSOS_MOTOR: Map<String, String> = mapOf(\n")
+        origen.walkTopDown().filter { it.isFile }.sortedBy { it.path }.forEach { f ->
+            val ruta = "/" + f.relativeTo(origen).invariantSeparatorsPath
+            val texto = f.readText(Charsets.UTF_8)
+            val escapado = buildString {
+                for (c in texto) when (c) {
+                    '\\' -> append("\\\\")
+                    '"' -> append("\\\"")
+                    '$' -> append("\\$")
+                    '\n' -> append("\\n")
+                    '\r' -> append("\\r")
+                    '\t' -> append("\\t")
+                    else -> append(c)
+                }
+            }
+            // en trozos: un literal de texto de Kotlin no puede pasar de 65 535 bytes
+            sb.append("    \"").append(ruta).append("\" to listOf(")
+            escapado.chunked(20_000).forEach { sb.append("\"").append(it).append("\", ") }
+            sb.append(").joinToString(\"\"),\n")
+        }
+        sb.append(")\n")
+        val dir = destino.get().asFile.resolve("es/rafael/calcnumerica/core/plataforma").apply { mkdirs() }
+        dir.resolve("RecursosMotor.kt").writeText(sb.toString())
+    }
+}
+kotlin.sourceSets.named("wasmJsMain") { kotlin.srcDir(generarRecursosMotor.map { layout.buildDirectory.dir("generated/recursosMotor/kotlin").get() }) }
 
 tasks.named<Test>("jvmTest") {
     useJUnit()

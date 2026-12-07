@@ -1,6 +1,6 @@
 package es.rafael.calcnumerica.core.deriv
 
-import kotlin.jvm.Synchronized
+import es.rafael.calcnumerica.core.plataforma.Sincronizada
 import java.math.BigDecimal
 import java.math.MathContext
 
@@ -107,7 +107,7 @@ object Stencils {
         else -> null
     }
 
-    @Synchronized
+    @Sincronizada
     fun de(orden: Int, esquema: Esquema, precision: Int): Stencil {
         problema(orden, esquema, precision)?.let { throw IllegalArgumentException(it) }
         return cache.getOrPut(Triple(orden, esquema, precision)) {

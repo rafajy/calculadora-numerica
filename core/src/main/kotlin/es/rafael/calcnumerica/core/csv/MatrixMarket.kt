@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.csv
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.Valor
 import es.rafael.calcnumerica.core.linalg.contextoPorOmision
@@ -48,7 +49,7 @@ object MatrixMarket {
 
     fun esMatrixMarket(texto: String): Boolean = texto.trimStart().startsWith(MARCA, ignoreCase = true)
 
-    private class FalloMM(val error: ErrorCsv) : RuntimeException(null, null, false, false)
+    private class FalloMM(val error: ErrorCsv) : ExcepcionLigera(null)
 
     private fun fallo(mensaje: String, linea: Int? = null): Nothing = throw FalloMM(ErrorCsv(if (linea != null) "línea $linea: $mensaje" else mensaje, linea))
 

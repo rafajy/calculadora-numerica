@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.chaos
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ContextoLimitado
@@ -73,7 +74,7 @@ object Caos {
         else -> null
     }
 
-    private class Explota(val t: Double) : RuntimeException(null, null, false, false)
+    private class Explota(val t: Double) : ExcepcionLigera(null)
 
     private fun comprobar(y: DoubleArray, t: Double) { for (v in y) if (!v.isFinite() || abs(v) > 1e100) throw Explota(t) }
 

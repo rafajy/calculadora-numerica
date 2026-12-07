@@ -27,7 +27,7 @@ object Sustitucion {
             val pegado = (antes != null && (antes.isLetterOrDigit() || antes == '.' || antes == ')' || antes == '_')) ||
                 (despues != null && (despues.isLetterOrDigit() || despues == '(' || despues == '.' || despues == '_'))
             val negativo = v.startsWith("-") || v.startsWith("−")
-            sb.replace(pos, pos + nombre.length, if ((pegado || negativo) && !v.startsWith("(")) "($v)" else v)
+            sb.setRange(pos, pos + nombre.length, if ((pegado || negativo) && !v.startsWith("(")) "($v)" else v)
         }
         return sb.toString()
     }

@@ -159,7 +159,7 @@ object Markov {
             nivel[estados[0]] = 0; cola.add(estados[0])
             var periodo = 0
             while (cola.isNotEmpty()) {
-                val u = cola.poll()
+                val u = cola.poll()!!
                 for (k in g.salientes[u]) {
                     val v = g.aristas[k].hasta
                     if (claseDe[v] != c) continue

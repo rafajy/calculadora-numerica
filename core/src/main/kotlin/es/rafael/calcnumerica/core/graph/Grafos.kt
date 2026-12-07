@@ -118,7 +118,7 @@ object Grafos {
         val hecho = BooleanArray(g.n)
         var pasos = 0
         while (cola.isNotEmpty()) {
-            val (du, u) = cola.poll()
+            val (du, u) = cola.poll()!!
             if (hecho[u] || du > d[u]) continue
             hecho[u] = true
             pasos++
@@ -189,7 +189,7 @@ object Grafos {
             visto[inicio] = true
             for (k in noDir.salientes[inicio]) cola.add(g.aristas[k].peso to noDir.otro(k, inicio))
             while (cola.isNotEmpty()) {
-                val (w, v) = cola.poll()
+                val (w, v) = cola.poll()!!
                 if (visto[v]) continue
                 visto[v] = true
                 pesoPrim += w
@@ -227,7 +227,7 @@ object Grafos {
             visto[s] = true
             val cola = ArrayDeque<Int>().apply { add(s) }
             while (cola.isNotEmpty() && !visto[t]) {
-                val u = cola.poll()
+                val u = cola.poll()!!
                 for (arco in ady[u]) if (!visto[a[arco]] && cap[arco] > umbral) { visto[a[arco]] = true; previo[a[arco]] = arco; cola.add(a[arco]) }
             }
             if (!visto[t]) break
@@ -244,7 +244,7 @@ object Grafos {
         val lado = HashSet<Int>()
         val cola = ArrayDeque<Int>().apply { add(s) }
         lado.add(s)
-        while (cola.isNotEmpty()) { val u = cola.poll(); for (arco in ady[u]) if (cap[arco] > umbral && lado.add(a[arco])) cola.add(a[arco]) }
+        while (cola.isNotEmpty()) { val u = cola.poll()!!; for (arco in ady[u]) if (cap[arco] > umbral && lado.add(a[arco])) cola.add(a[arco]) }
         val flujo = DoubleArray(m) { k -> val e = g.aristas[k]; if (g.dirigido) e.peso - cap[2 * k] else (e.peso - cap[2 * k]) }
         val corte = g.aristas.indices.filter { k -> val e = g.aristas[k]; (e.desde in lado && e.hasta !in lado) || (!g.dirigido && e.hasta in lado && e.desde !in lado) }
         val capCorte = corte.sumOf { g.aristas[it].peso }
@@ -267,7 +267,7 @@ object Grafos {
             for (v in 0 until g.n) if (grado[v] == 0) cola.add(v)
             val o = ArrayList<Int>()
             while (cola.isNotEmpty()) {
-                val u = cola.poll(); o.add(u)
+                val u = cola.poll()!!; o.add(u)
                 for (k in g.salientes[u]) { val v = g.aristas[k].hasta; if (--grado[v] == 0) cola.add(v) }
             }
             if (o.size == g.n) orden = o
@@ -290,7 +290,7 @@ object Grafos {
             indice[raiz] = contador; bajo[raiz] = contador; contador++
             pila.push(raiz); enPila[raiz] = true
             while (llamadas.isNotEmpty()) {
-                val marco = llamadas.peek()
+                val marco = llamadas.peek()!!
                 val u = marco[0]
                 val sal = g.salientes[u]
                 if (marco[1] < sal.size) {

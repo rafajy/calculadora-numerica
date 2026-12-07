@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.ode
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import java.lang.System
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import kotlin.math.abs
@@ -34,8 +35,8 @@ internal object DormandPrince {
     /** Salida densa de DOPRI5 (Hairer, `contd5`). */
     private val D = doubleArrayOf(-12715105075.0 / 11282082432, 0.0, 87487479700.0 / 32700410799, -10690763975.0 / 1880347072, 701980252875.0 / 199316789632, -1453857185.0 / 822651844, 69997945.0 / 29380423)
 
-    class Singularidad(val t: Double) : RuntimeException(null, null, false, false)
-    class DemasiadosPasos(val t: Double) : RuntimeException(null, null, false, false)
+    class Singularidad(val t: Double) : ExcepcionLigera(null)
+    class DemasiadosPasos(val t: Double) : ExcepcionLigera(null)
 
     /**
      * Umbral de h·ρ del detector de rigidez. Hairer usa 3,25 (la frontera de estabilidad de DOPRI5 en el eje real es ≈ 3,3), pero con este

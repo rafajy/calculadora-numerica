@@ -69,7 +69,7 @@ object Comparador {
             } catch (e: OutOfMemoryError) {
                 Resultado.fallo(ErrorNumerico.MemoriaInsuficiente(e.message ?: "sin memoria"))
             } catch (e: Exception) {
-                Resultado.fallo(ErrorNumerico.ErrorInterno(e.message ?: e::class.java.simpleName, e))
+                Resultado.fallo(ErrorNumerico.ErrorInterno(e.message ?: e::class.simpleName.orEmpty(), e))
             }
             resultados.add(c to (r to (System.nanoTime() - inicio) / 1_000_000L))
         }

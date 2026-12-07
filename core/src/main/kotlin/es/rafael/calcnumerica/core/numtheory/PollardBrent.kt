@@ -45,7 +45,7 @@ object PollardBrent {
     /** Los factores primos de n ≥ 1 con su exponente, en orden creciente (vacío para 1). */
     fun factorizar(n: Long): List<Pair<Long, Int>> {
         require(n >= 1) { "factorizar necesita n ≥ 1" }
-        val factores = sortedMapOf<Long, Int>()
+        val factores = java.util.TreeMap<Long, Int>()
         var m = n
         if (m and 1L == 0L) {
             val k = java.lang.Long.numberOfTrailingZeros(m)
@@ -169,7 +169,7 @@ object PollardBrent {
     fun factorizar(n: BigInteger, ctx: ContextoCalculo, iteracionesPorFactor: Long = ITERACIONES_GRANDES): Factorizacion {
         require(n.signum() != 0) { "factorizar un entero no nulo" }
         val pasos = ArrayList<PasoFactor>()
-        val factores = sortedMapOf<BigInteger, Int>()
+        val factores = java.util.TreeMap<BigInteger, Int>()
         val probables = HashSet<BigInteger>()
         val sinFactorizar = ArrayList<BigInteger>()
         var m = n.abs()

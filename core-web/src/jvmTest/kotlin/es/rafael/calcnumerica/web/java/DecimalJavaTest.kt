@@ -95,6 +95,12 @@ class DecimalJavaTest {
             mismo("$a a escala $s $m", { a.setScale(s, m) }, { d(a).setScale(s, modo(m)) })
             val mc = MathContext(r.nextInt(1, 40), m)
             mismo("$a con $mc", { a.round(mc) }, { d(a).round(ctx(mc)) })
+            val b = aleatorio(r)
+            mismo("$a + $b con $mc", { a.add(b, mc) }, { d(a).add(d(b), ctx(mc)) })
+            mismo("$a - $b con $mc", { a.subtract(b, mc) }, { d(a).subtract(d(b), ctx(mc)) })
+            mismo("$a * $b con $mc", { a.multiply(b, mc) }, { d(a).multiply(d(b), ctx(mc)) })
+            val k = r.nextInt(-12, 13)
+            mismo("$a ^ $k con $mc", { a.pow(k, mc) }, { d(a).pow(k, ctx(mc)) })
         }
     }
 

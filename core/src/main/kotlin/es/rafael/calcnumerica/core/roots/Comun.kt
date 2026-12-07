@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.roots
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.formato.formatear
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -60,7 +61,7 @@ class Raiz(val x: Double, val fx: Double) : ConSalidas {
 internal const val EPS = 2.220446049250313E-16
 
 /** La función no está definida (o no es finita) en [x]. */
-internal class FuncionIndefinida(val x: Double) : RuntimeException(null, null, false, false)
+internal class FuncionIndefinida(val x: Double) : ExcepcionLigera(null)
 
 /** Una función del usuario que cuenta cada evaluación en el contexto y rechaza lo que no sea un número finito. */
 internal class FuncionContada(private val f: FuncionEscalar, private val ctx: ContextoCalculo) {
@@ -73,7 +74,7 @@ internal class FuncionContada(private val f: FuncionEscalar, private val ctx: Co
 }
 
 /** Un método abierto no puede seguir (derivada nula, denominador nulo…). */
-internal class RupturaInterna(val detalle: String) : RuntimeException(null, null, false, false)
+internal class RupturaInterna(val detalle: String) : ExcepcionLigera(null)
 
 /**
  * Estado común de una ejecución de un método de raíces: contadores, traza, avisos y el cierre con la COMPROBACIÓN POSTERIOR

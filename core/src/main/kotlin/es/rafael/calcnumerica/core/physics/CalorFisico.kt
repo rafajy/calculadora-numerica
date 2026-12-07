@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.physics
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import java.lang.System
 import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
@@ -115,8 +116,8 @@ object CalorFisico {
         val calor: DoubleArray, val qIzq: DoubleArray, val qDer: DoubleArray, val contenido: Double,
     )
 
-    private class NoDefinida(val error: ErrorNumerico) : RuntimeException(null, null, false, false)
-    private class SinConvergencia(val t: Double) : RuntimeException(null, null, false, false)
+    private class NoDefinida(val error: ErrorNumerico) : ExcepcionLigera(null)
+    private class SinConvergencia(val t: Double) : ExcepcionLigera(null)
 
     private fun desplazamiento(kelvin: Boolean) = if (kelvin) 0.0 else -CERO_ABSOLUTO_C
 

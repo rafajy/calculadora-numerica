@@ -50,6 +50,61 @@ class DecimalJava(private val intVal: EnteroJava, private val escala: Int) : Num
     }
 
     fun subtract(o: DecimalJava) = add(o.negate())
+
+    /**
+     * Suma redondeada a las cifras de [mc]. Si un sumando es cero, el resultado es el otro redondeado, con la escala más cercana a la
+     * preferida (la mayor de las dos) que quepa en la precisión.
+     */
+    fun add(o: DecimalJava, mc: ContextoJava): DecimalJava {
+        if (mc.precision == 0) return add(o)
+        val ceroA = signum() == 0
+        val ceroB = o.signum() == 0
+        if (ceroA || ceroB) {
+            val preferida = maxOf(escala, o.escala)
+            if (ceroA && ceroB) return DecimalJava(EnteroJava.ZERO, preferida)
+            val r = redondear(if (ceroA) o else this, mc)
+            return when {
+                r.escala == preferida -> r
+                r.escala > preferida -> quitarCeros(r.intVal, r.escala, preferida.toLong())
+                else -> {
+                    val margen = mc.precision - r.precision()
+                    val falta = preferida - r.escala
+                    if (margen >= falta) r.setScale(preferida) else r.setScale(r.escala + margen)
+                }
+            }
+        }
+        return redondear(add(o), mc)
+    }
+
+    fun subtract(o: DecimalJava, mc: ContextoJava) = add(o.negate(), mc)
+
+    fun multiply(o: DecimalJava, mc: ContextoJava): DecimalJava = if (mc.precision == 0) multiply(o) else redondear(multiply(o), mc)
+
+    /** Potencia con precisión (algoritmo X3.274 de Java: cuadrados y productos con unas cifras de guarda, y el resultado redondeado). */
+    fun pow(n: Int, mc: ContextoJava): DecimalJava {
+        if (mc.precision == 0) return pow(n)
+        if (n < -999_999_999 || n > 999_999_999) throw ArithmeticException("Invalid operation")
+        if (n == 0) return ONE
+        var mag = kotlin.math.abs(n)
+        val longitud = mag.toString().length
+        if (longitud > mc.precision) throw ArithmeticException("Invalid operation")
+        val trabajo = ContextoJava(mc.precision + longitud + 1, mc.roundingMode)
+        var acc = ONE
+        var visto = false
+        var i = 1
+        while (true) {
+            mag += mag
+            if (mag < 0) {
+                visto = true
+                acc = acc.multiply(this, trabajo)
+            }
+            if (i == 31) break
+            if (visto) acc = acc.multiply(acc, trabajo)
+            i++
+        }
+        if (n < 0) acc = ONE.divide(acc, trabajo)
+        return redondear(acc, mc)
+    }
     fun multiply(o: DecimalJava) = DecimalJava(intVal.multiply(o.intVal), escalaValida(escala.toLong() + o.escala))
     fun negate() = DecimalJava(intVal.negate(), escala)
     fun abs() = if (signum() < 0) negate() else this

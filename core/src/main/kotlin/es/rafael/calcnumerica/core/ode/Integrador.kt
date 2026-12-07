@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.ode
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -92,7 +93,7 @@ object Integrador {
         }
     }
 
-    private class Explota(val t: Double) : RuntimeException(null, null, false, false)
+    private class Explota(val t: Double) : ExcepcionLigera(null)
 
     /** La escala del problema: máx(‖y₀‖∞, [factor]·‖f(t₀, y₀)‖∞·|t₁ − t₀|), o 1 si las dos son 0. */
     private fun escala(ev: EvaluadorEdo, t0: Double, t1: Double, y0: DoubleArray, factor: Double = 1.0): Double {

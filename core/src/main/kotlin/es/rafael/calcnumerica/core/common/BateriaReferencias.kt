@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.common
 
+import es.rafael.calcnumerica.core.plataforma.leerRecursoTexto
+import java.lang.StackOverflowError
 import es.rafael.calcnumerica.core.expr.Interprete
 import kotlin.math.abs
 import kotlin.math.max
@@ -62,9 +64,8 @@ object BateriaReferencias {
     fun ulpsFuncion(expresion: String): Long = if (expresion.substringBefore('(') in FUNCIONES_EXACTAS) 0L else 4L
 
     private fun lineas(recurso: String): List<List<String>> {
-        val flujo = BateriaReferencias::class.java.getResourceAsStream("/referencias/$recurso")
-            ?: throw IllegalStateException("falta el recurso referencias/$recurso")
-        return flujo.bufferedReader(Charsets.UTF_8).use { it.readLines() }.filter { it.isNotBlank() }.map { it.split(';') }
+        val texto = leerRecursoTexto("/referencias/$recurso") ?: throw IllegalStateException("falta el recurso referencias/$recurso")
+        return texto.lines().filter { it.isNotBlank() }.map { it.split(';') }
     }
 
     /** Pares (expresión, valor de mpmath) de `funciones.csv`. */
@@ -150,7 +151,7 @@ object BateriaReferencias {
         } catch (e: InterrupcionCalculo) {
             Calculado.Error(e.error.mensaje)
         } catch (e: RuntimeException) {
-            Calculado.Error(e.message ?: e.javaClass.simpleName)
+            Calculado.Error(e.message ?: e::class.simpleName.orEmpty())
         } catch (e: StackOverflowError) {
             Calculado.Error("desbordamiento de pila")
         }

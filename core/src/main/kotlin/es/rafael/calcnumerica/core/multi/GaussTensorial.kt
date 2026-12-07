@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.multi
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.Comprobacion
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ContextoCalculo
@@ -52,7 +53,7 @@ class ResultadoMultiple internal constructor(val valor: Double, val subdivisione
  * celdas; pasarse es un fallo tipado con la mejor aproximación.
  */
 object IntegralMultiple {
-    private class NoDefinida(val punto: DoubleArray) : RuntimeException(null, null, false, false)
+    private class NoDefinida(val punto: DoubleArray) : ExcepcionLigera(null)
 
     private val X3 = doubleArrayOf(-sqrt(0.6), 0.0, sqrt(0.6))
     private val W3 = doubleArrayOf(5.0 / 9, 8.0 / 9, 5.0 / 9)

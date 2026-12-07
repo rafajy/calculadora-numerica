@@ -68,7 +68,7 @@ object PuntosEspeciales {
         val valor = AcumuladorNeumaier()
         val errorTotal = AcumuladorNeumaier()
         val avisos = ArrayList<Aviso>()
-        val bordes = sortedSetOf<Double>()
+        val bordes = java.util.TreeSet<Double>()
         val filas = ArrayList<DoubleArray>()
         var comprobaciones: MutableList<Comprobacion>? = ArrayList()
         for (i in 0 until extremos.size - 1) {

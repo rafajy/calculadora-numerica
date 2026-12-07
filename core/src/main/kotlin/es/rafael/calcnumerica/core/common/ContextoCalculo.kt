@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.common
 
+import java.lang.ThreadLocal
+import java.lang.StackOverflowError
+import es.rafael.calcnumerica.core.plataforma.ErrorLigero
 import java.lang.System
 
 /** Fuente de tiempo inyectable (las pruebas usan un reloj falso). */
@@ -57,7 +60,7 @@ interface ContextoCalculo {
  * `catch (e: Exception)` dentro de un método no puede tragarse una cancelación. No uses `runCatching`
  * ni `catch (Throwable)` dentro de un [Trabajo]. [ejecutarProtegido] la convierte en un [Resultado.Fallo].
  */
-class InterrupcionCalculo(val error: ErrorNumerico) : Error(error.mensaje, null, false, false)
+class InterrupcionCalculo(val error: ErrorNumerico) : ErrorLigero(error.mensaje)
 
 /**
  * Implementación estándar de [ContextoCalculo].
@@ -155,5 +158,5 @@ private fun <V : ConSalidas> ejecutarSinContexto(trabajo: Trabajo<V>, ctx: Conte
     } catch (e: StackOverflowError) {
         Resultado.fallo(ErrorNumerico.ErrorInterno("desbordamiento de pila", e), evaluaciones = ctx.evaluaciones)
     } catch (e: Exception) {
-        Resultado.fallo(ErrorNumerico.ErrorInterno(e.message ?: e::class.java.simpleName, e), evaluaciones = ctx.evaluaciones)
+        Resultado.fallo(ErrorNumerico.ErrorInterno(e.message ?: e::class.simpleName.orEmpty(), e), evaluaciones = ctx.evaluaciones)
     }

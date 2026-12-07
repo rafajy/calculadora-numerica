@@ -58,6 +58,16 @@ class EnteroJava internal constructor(internal val b: B) : Number(), Comparable<
     fun min(o: EnteroJava) = if (compareTo(o) < 0) this else o
     fun max(o: EnteroJava) = if (compareTo(o) > 0) this else o
 
+    /** La posición del 1 de más a la derecha (−1 para el cero): `getLowestSetBit`, igual para los negativos en complemento a dos. */
+    val lowestSetBit: Int
+        get() {
+            if (signum() == 0) return -1
+            var i = 0
+            val m = b.abs()
+            while (!m.bitAt(i.toLong())) i++
+            return i
+        }
+
     /** Bits del complemento a dos sin el de signo: para un negativo, los de −x − 1. */
     fun bitLength(): Int = if (signum() >= 0) b.bitLength() else b.negate().subtract(B.ONE).bitLength()
 

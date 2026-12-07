@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.quad
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import java.lang.Math
 import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -104,8 +105,8 @@ object EcuacionesIntegrales {
         fun k(x: Double, t: Double): Double { val v = k.evaluar(doubleArrayOf(x, t)); ctx.contarEvaluaciones(1); if (!v.isFinite()) throw NoDefinida(x, "K(x, t) en t = $t"); return v }
     }
 
-    private class NoDefinida(val x: Double, val que: String) : RuntimeException(null, null, false, false)
-    private class Singular : RuntimeException(null, null, false, false)
+    private class NoDefinida(val x: Double, val que: String) : ExcepcionLigera(null)
+    private class Singular : ExcepcionLigera(null)
 
     private fun compilar(f: String, k: String, contexto: Contexto, ctx: ContextoCalculo): Funciones? {
         val ff = (CompiladorReal.compilar(f, listOf("x"), contexto) as? Analizado.Ok)?.valor ?: return null

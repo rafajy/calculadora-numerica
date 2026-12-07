@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.formato
 
+import es.rafael.calcnumerica.core.plataforma.textoDouble
+
 /** El idioma de un texto formateado: qué separa los decimales y los miles. */
 enum class IdiomaFormato(val decimal: Char, val miles: Char) {
     /** Sin idioma (`Locale.ROOT`): punto decimal. Lo que se exporta y se vuelve a leer (CSV, JSON, expresiones). */
@@ -91,7 +93,7 @@ object FormateadorPropio {
 
     private fun convertir(idioma: IdiomaFormato, c: Char, arg: Any?, ancho: Int, precision: Int, m: Marcas): String = when (c) {
         's', 'S' -> {
-            var t = arg.toString()
+            var t = if (arg is Double) textoDouble(arg) else arg.toString()
             if (precision >= 0 && precision < t.length) t = t.substring(0, precision)
             justificar(if (c == 'S') t.uppercase() else t, ancho, m)
         }
@@ -235,12 +237,12 @@ object FormateadorPropio {
             val sb = StringBuilder()
             if (e > 0) {
                 if (n < e) {
-                    sb.append(d, 0, n)
+                    sb.appendRange(d, 0, n)
                     repeat(e - n) { sb.append('0') }
                 } else {
                     val t = minOf(n - e, precision)
-                    sb.append(d, 0, e)
-                    if (t > 0) sb.append('.').append(d, e, t)
+                    sb.appendRange(d, 0, e)
+                    if (t > 0) sb.append('.').appendRange(d, e, e + t)
                 }
             } else {
                 val ceros = maxOf(0, minOf(-e, precision))
@@ -248,9 +250,9 @@ object FormateadorPropio {
                 if (ceros > 0) {
                     sb.append("0.")
                     repeat(ceros) { sb.append('0') }
-                    if (t > 0) sb.append(d, 0, t)
+                    if (t > 0) sb.appendRange(d, 0, t)
                 } else if (t > 0) {
-                    sb.append("0.").append(d, 0, t)
+                    sb.append("0.").appendRange(d, 0, t)
                 } else {
                     sb.append('0')
                 }
@@ -267,7 +269,8 @@ object FormateadorPropio {
         companion object {
             fun de(v: Double): Digitos {
                 if (v == 0.0) return Digitos(charArrayOf('0'), 1, 0)
-                val s = v.toString()
+                // el texto de Java (en la web también: allí Kotlin escribe los Double de otra forma)
+                val s = textoDouble(v)
                 val iE = s.indexOfFirst { it == 'E' || it == 'e' }
                 val mantisa = if (iE >= 0) s.substring(0, iE) else s
                 val e10 = if (iE >= 0) s.substring(iE + 1).removePrefix("+").toInt() else 0

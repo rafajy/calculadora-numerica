@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.ode
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ErrorNumerico
@@ -157,7 +158,7 @@ internal class EvaluadorEdo(private val sistema: SistemaEdo, private val ctx: Co
     var evaluaciones = 0L
         private set
 
-    class NoDefinida(val t: Double) : RuntimeException(null, null, false, false)
+    class NoDefinida(val t: Double) : ExcepcionLigera(null)
 
     fun ev(t: Double, y: DoubleArray, dy: DoubleArray) {
         evaluaciones++

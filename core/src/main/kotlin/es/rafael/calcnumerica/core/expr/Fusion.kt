@@ -55,7 +55,7 @@ object Fusion {
         val sb = StringBuilder(fuente)
         for ((pos, viejo, nuevo) in cambios.sortedByDescending { it.first }) {
             if (!fuente.regionMatches(pos, viejo, 0, viejo.length)) return null // el árbol no cuadra con el texto: no se arriesga
-            sb.replace(pos, pos + viejo.length, nuevo)
+            sb.setRange(pos, pos + viejo.length, nuevo)
         }
         return sb.toString()
     }
@@ -85,7 +85,7 @@ object Fusion {
         val sb = StringBuilder(texto)
         for ((pos, viejo) in cambios.sortedByDescending { it.first }) {
             if (!texto.regionMatches(pos, viejo, 0, viejo.length)) return texto
-            sb.replace(pos, pos + viejo.length, mapa.getValue(viejo))
+            sb.setRange(pos, pos + viejo.length, mapa.getValue(viejo))
         }
         return sb.toString()
     }

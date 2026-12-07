@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.symbolic
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion
@@ -58,7 +59,7 @@ object EdoExacta {
         companion object { val CERO = Cq(Racional.CERO, Racional.CERO); fun de(r: Racional) = Cq(r, Racional.CERO) }
     }
 
-    private class Fallido(val mensaje: String) : RuntimeException(null, null, false, false)
+    private class Fallido(val mensaje: String) : ExcepcionLigera(null)
 
     private fun derivSym(y: String, k: Int) = if (k == 0) y else "${y}__d$k"
 

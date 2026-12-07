@@ -168,7 +168,7 @@ object LaboratorioConvergencia {
     } catch (e: InterrupcionCalculo) {
         throw e
     } catch (e: Exception) {
-        Resultado.fallo(ErrorNumerico.ErrorInterno(e.message ?: e::class.java.simpleName, e))
+        Resultado.fallo(ErrorNumerico.ErrorInterno(e.message ?: e::class.simpleName.orEmpty(), e))
     }
 }
 

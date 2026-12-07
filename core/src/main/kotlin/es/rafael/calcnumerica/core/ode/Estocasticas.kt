@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.ode
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.ContextoLimitado
@@ -78,7 +79,7 @@ object Estocasticas {
         else -> null
     }
 
-    private class Explota(val t: Double) : RuntimeException(null, null, false, false)
+    private class Explota(val t: Double) : ExcepcionLigera(null)
 
     /** Un paso del esquema desde (t, x) con los incrementos [dw] (en sitio). */
     private fun paso(p: ProblemaEstocastico, esquema: EsquemaEde, t: Double, x: DoubleArray, dt: Double, dw: DoubleArray) {

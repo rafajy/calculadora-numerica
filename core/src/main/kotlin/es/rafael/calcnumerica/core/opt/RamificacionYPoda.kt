@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.opt
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
@@ -124,7 +125,7 @@ object RamificacionYPoda {
         var limite = false
         try {
             while (cola.isNotEmpty()) {
-                val nodo = cola.peek()
+                val nodo = cola.peek()!!
                 if (nodo.cota >= zInc - tolPoda) { cola.clear(); break }
                 cola.poll()
                 val j = fraccionaria(nodo.x)
@@ -193,6 +194,6 @@ object RamificacionYPoda {
         )
     }
 
-    private class NoAcotadoInterno : RuntimeException(null, null, false, false)
-    private class LimiteInterno : RuntimeException(null, null, false, false)
+    private class NoAcotadoInterno : ExcepcionLigera(null)
+    private class LimiteInterno : ExcepcionLigera(null)
 }

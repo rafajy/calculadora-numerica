@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.fem
 
+import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
@@ -102,7 +103,7 @@ class ModosFem internal constructor(val malla: Malla, val valores: DoubleArray, 
  * Convergencia en mallas regulares: ‖u − u_h‖ = O(h²) en L² y O(h) en H¹.
  */
 object Fem2D {
-    private class Evaluacion(val x: Double, val y: Double) : RuntimeException(null, null, false, false)
+    private class Evaluacion(val x: Double, val y: Double) : ExcepcionLigera(null)
 
     private fun ev(f: (Double, Double) -> Double, x: Double, y: Double): Double {
         val v = f(x, y)
