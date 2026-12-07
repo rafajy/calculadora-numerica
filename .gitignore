@@ -23,3 +23,10 @@ __pycache__/
 auditoria/evidencias/
 auditoria/paquete_chat/
 auditoria/config/auditoria.env
+
+# Lo que solo existe en este ordenador: notas y kit de auditoría, versiones compiladas (se publican en GitHub Releases),
+# el paquete para agentes externos (lo genera auditoria/scripts/agente_interfaz) y la configuración local de Claude Code
+notas/
+versiones/
+paquete_agente_interfaz/
+.claude/

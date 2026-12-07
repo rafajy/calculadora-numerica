@@ -131,8 +131,8 @@ data class InfoEntorno(
 /** El entorno en la web: el navegador y su sistema (no hay permisos de Android). */
 @Suppress("UNUSED_PARAMETER")
 fun leerInfoEntorno(context: Context): InfoEntorno = InfoEntorno(
-    versionName = "1.0.0",
-    versionCode = 1,
+    versionName = es.rafael.calcnumerica.nativa.VersionApp.NOMBRE,
+    versionCode = es.rafael.calcnumerica.nativa.VersionApp.CODIGO.toLong(),
     applicationId = "es.rafael.calcnumerica.nativa (web)",
     modelo = Navegador.nombre(),
     release = Navegador.nombre(),

@@ -96,6 +96,10 @@ val generarRecursos by tasks.registering {
     inputs.dir(fuentesPdf).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.dir(salidaFuente)
     outputs.dir(salidaRecursos)
+    val versionApp = providers.gradleProperty("calculadora.version")
+    val codigoApp = providers.gradleProperty("calculadora.codigo")
+    inputs.property("versionApp", versionApp)
+    inputs.property("codigoApp", codigoApp)
     doLast {
         fun documento(f: File) = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(f)
         val doc = documento(res.resolve("values/strings.xml"))
@@ -133,6 +137,12 @@ val generarRecursos by tasks.registering {
         }
         r.append("}\n")
         dir.resolve("R.kt").writeText(r.toString())
+        // el número de versión, el de gradle.properties (calculadora.version / calculadora.codigo), para Ajustes
+        dir.resolve("VersionApp.kt").writeText(
+            "// Generado a partir de gradle.properties. No editar.\npackage es.rafael.calcnumerica.nativa\n\n" +
+                "/** La versión publicada (gradle.properties): la misma que la APK y el .deb. */\nobject VersionApp {\n" +
+                "    const val NOMBRE = \"${versionApp.get()}\"\n    const val CODIGO = ${codigoApp.get()}\n}\n",
+        )
         val t = StringBuilder("// Generado por :web:generarRecursos. No editar.\npackage es.rafael.calcnumerica.nativa.web\n\n")
         t.append("/** Los textos de strings.xml (con los de la web encima), en el orden de R.string, tal como están en el XML. */\n")
         t.append("internal val CADENAS: Array<String> = arrayOf(\n")

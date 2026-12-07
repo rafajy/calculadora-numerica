@@ -61,6 +61,10 @@ val generarR by tasks.registering {
     inputs.dir(res).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.dir(salidaFuente)
     outputs.dir(salidaRecursos)
+    val versionApp = providers.gradleProperty("calculadora.version")
+    val codigoApp = providers.gradleProperty("calculadora.codigo")
+    inputs.property("versionApp", versionApp)
+    inputs.property("codigoApp", codigoApp)
     doLast {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(res.resolve("values/strings.xml"))
         fun nombres(etiqueta: String): List<String> {
@@ -89,6 +93,12 @@ val generarR by tasks.registering {
         }
         texto.append("}\n")
         dirFuente.resolve("R.kt").writeText(texto.toString())
+        // el número de versión, el de gradle.properties (calculadora.version / calculadora.codigo), para Ajustes
+        dirFuente.resolve("VersionApp.kt").writeText(
+            "// Generado a partir de gradle.properties. No editar.\npackage es.rafael.calcnumerica.nativa\n\n" +
+                "/** La versión publicada (gradle.properties): la misma que la APK y el .deb. */\nobject VersionApp {\n" +
+                "    const val NOMBRE = \"${versionApp.get()}\"\n    const val CODIGO = ${codigoApp.get()}\n}\n",
+        )
         // los textos, las fuentes y los JSON de la app, tal cual
         res.resolve("values/strings.xml").copyTo(dirRecursos.resolve("strings.xml"), overwrite = true)
         for (carpeta in listOf("raw", "font")) res.resolve(carpeta).copyRecursively(dirRecursos.resolve(carpeta), overwrite = true)
@@ -142,7 +152,7 @@ compose.desktop {
             // el nombre que se ve (menú, carpeta en Windows y macOS), el mismo que en el móvil (app_nombre); en Linux el paquete y la carpeta van sin
             // tilde ni espacio
             packageName = "Calculadora Numérica"
-            packageVersion = "1.0.0"
+            packageVersion = providers.gradleProperty("calculadora.version").get()
             description = "Métodos numéricos, gráficas e informes, sin conexión"
             vendor = "Calculadora Numérica"
             linux {
@@ -164,6 +174,8 @@ compose.desktop {
 
 tasks.test {
     useJUnit()
+    // TodosLosModulosTest tarda ≈ 40 s solo; con otras pruebas a la vez pasaba del minuto que runTest da por defecto (no hace caso de testTimeout)
+    systemProperty("kotlinx.coroutines.test.default_timeout", "5m")
 }
 
 /*

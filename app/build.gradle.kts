@@ -31,8 +31,8 @@ android {
         applicationId = "es.rafael.calcnumerica.nativa"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = providers.gradleProperty("calculadora.codigo").get().toInt()
+        versionName = providers.gradleProperty("calculadora.version").get()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

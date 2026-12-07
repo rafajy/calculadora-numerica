@@ -142,8 +142,8 @@ data class InfoEntorno(
 
 @Suppress("UNUSED_PARAMETER")
 fun leerInfoEntorno(context: Context): InfoEntorno = InfoEntorno(
-    versionName = "1.0.0",
-    versionCode = 1,
+    versionName = es.rafael.calcnumerica.nativa.VersionApp.NOMBRE,
+    versionCode = es.rafael.calcnumerica.nativa.VersionApp.CODIGO.toLong(),
     applicationId = "es.rafael.calcnumerica.nativa (ordenador)",
     modelo = "${System.getProperty("os.name")} ${System.getProperty("os.arch")}",
     release = "Java ${System.getProperty("java.version")}",
