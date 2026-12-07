@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.common
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.deriv.FuncionMultivariable
 import es.rafael.calcnumerica.core.ode.CampoEdo
 import es.rafael.calcnumerica.core.ode.Integrador

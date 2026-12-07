@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.bio.ContrasteHardyWeinberg
 import es.rafael.calcnumerica.core.bio.SeleccionGenetica
 import es.rafael.calcnumerica.core.bio.WrightFisher

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.multi
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.Comprobacion
 import es.rafael.calcnumerica.core.common.ConSalidas

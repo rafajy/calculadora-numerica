@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.symbolic
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.ConSalidas
 import es.rafael.calcnumerica.core.common.ContextoCalculo

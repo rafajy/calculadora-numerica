@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import java.lang.Math
 import es.rafael.calcnumerica.core.common.Dimension
 import es.rafael.calcnumerica.core.common.UnidadMostrada

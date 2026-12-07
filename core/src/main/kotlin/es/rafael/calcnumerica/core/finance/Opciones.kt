@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.finance
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
 import es.rafael.calcnumerica.core.common.Comprobacion

@@ -132,6 +132,46 @@ class LangJavaTest {
     }
 
     @Test
+    fun `Random da la misma secuencia que el de Java`() {
+        for (semilla in listOf(0L, 1L, 42L, -7L, Long.MAX_VALUE, 123456789L)) {
+            val j = java.util.Random(semilla)
+            val p = RandomJava(semilla)
+            repeat(2_000) { k ->
+                when (k % 7) {
+                    0 -> assertEquals(j.nextInt(), p.nextInt())
+                    1 -> assertEquals(j.nextInt(1 + k % 50), p.nextInt(1 + k % 50))
+                    2 -> assertEquals(j.nextInt(1 shl (k % 30)), p.nextInt(1 shl (k % 30)))
+                    3 -> assertEquals(j.nextLong(), p.nextLong())
+                    4 -> assertEquals(j.nextDouble().toRawBits(), p.nextDouble().toRawBits())
+                    5 -> assertEquals(j.nextBoolean(), p.nextBoolean())
+                    else -> assertEquals(j.nextGaussian(), p.nextGaussian(), 1e-15)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `leer un Double como Java`() {
+        val r = Random(7)
+        val textos = mutableListOf("0", "-0", "1", "1.5", ".5", "5.", "1e5", "1E-5", "+3", "  2.5  ", "1d", "2.5f", "NaN", "-Infinity", "Infinity",
+            "1e400", "-1e-400", "4.9e-324", "2.4703282292062327e-324", "2.4703282292062328e-324", "1.7976931348623157e308", "1.7976931348623158e308",
+            "9007199254740993", "0.1", "0.30000000000000004", "123456789012345678901234567890", "1e", "e5", "1.2.3", "", " ", "abc", "--1", "1e+",
+            "0.000000000000000000000000000000000000001", "5.495214066163182e-21", "2.2250738585072011e-308", "2.2250738585072012e-308")
+        repeat(100_000) {
+            textos += when (r.nextInt(4)) {
+                0 -> Double.fromBits(r.nextLong()).let { if (it.isFinite()) it.toString() else "1" }
+                1 -> (1..r.nextInt(1, 25)).map { r.nextInt(10) }.joinToString("") + "e" + r.nextInt(-340, 320)
+                2 -> (1..r.nextInt(1, 18)).map { r.nextInt(10) }.joinToString("") + "." + (1..r.nextInt(1, 18)).map { r.nextInt(10) }.joinToString("")
+                else -> String.format(java.util.Locale.ROOT, "%.${r.nextInt(1, 20)}e", r.nextDouble(-1e10, 1e10))
+            }
+        }
+        for (t in textos) {
+            val j = runCatching { java.lang.Double.parseDouble(t) }.getOrNull()
+            assertEquals(j?.toRawBits(), LecturaDouble.leerONulo(t)?.toRawBits(), "«$t»")
+        }
+    }
+
+    @Test
     fun `Double toString de Java a partir del texto de JavaScript`() {
         val r = Random(5)
         val xs = dobles(200_000, 6) + listOf(1e7, 9999999.0, 1e-3, 9.99e-4, 1e21, 1e22, 2e23, 8.41e21, 5e-324, 1e-323, 2.5e-323, 1.5e-323, 123456789012345680.0, 100.0, 1.0)

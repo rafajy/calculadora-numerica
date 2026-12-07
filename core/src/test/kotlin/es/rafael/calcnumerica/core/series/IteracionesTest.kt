@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.series
 
+import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Limites
@@ -93,8 +94,8 @@ class IteracionesTest {
         val raiz = sqrt((r - 3) * (r + 1))
         assertCercano((r + 1 - raiz) / (2 * r), ciclo.puntos[0], 1e-13)
         assertCercano((r + 1 + raiz) / (2 * r), ciclo.puntos[1], 1e-13)
-        assertEquals("0.5130", "%.4f".format(java.util.Locale.ROOT, ciclo.puntos[0]))
-        assertEquals("0.7995", "%.4f".format(java.util.Locale.ROOT, ciclo.puntos[1]))
+        assertEquals("0.5130", "%.4f".formatearRaiz(ciclo.puntos[0]))
+        assertEquals("0.7995", "%.4f".formatearRaiz(ciclo.puntos[1]))
         assertCercano(4 + 2 * r - r * r, assertNotNull(ciclo.multiplicador), 1e-8)
         assertEquals(Estabilidad.ESTABLE, ciclo.estabilidad)
         assertCercano(ln(abs(4 + 2 * r - r * r)) / 2, assertNotNull(o.lyapunov), 1e-7)

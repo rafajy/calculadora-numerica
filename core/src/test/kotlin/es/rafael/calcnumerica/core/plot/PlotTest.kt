@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.plot
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.Traza
 import es.rafael.calcnumerica.core.roots.FuncionEscalar
 import kotlin.test.Test

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.expr
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Exacto
 import es.rafael.calcnumerica.core.common.Resultado
@@ -17,12 +18,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Parte real e imaginaria de un número (real o complejo). */
-internal fun Valor.partes(): Pair<Double, Double> = when (this) {
-    is Valor.Escalar -> valor to 0.0
-    is Valor.Complejo -> re to im
-    else -> throw AssertionError("no es un número: $this")
-}
-
 private fun Interprete.z(texto: String) = valor(texto).partes()
 
 private fun assertZ(re: Double, im: Double, z: Pair<Double, Double>, ulps: Int, mensaje: String) {

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.special
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import java.lang.Math
 import java.math.BigInteger
 import kotlin.math.PI

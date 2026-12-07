@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.linalg
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.testutil.CasosDeEscala

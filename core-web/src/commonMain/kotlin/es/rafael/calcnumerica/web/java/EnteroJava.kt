@@ -12,6 +12,9 @@ class EnteroJava internal constructor(internal val b: B) : Number(), Comparable<
     constructor(texto: String) : this(texto, 10)
     constructor(texto: String, radix: Int) : this(leer(texto, radix))
 
+    /** Un entero al azar en [0, 2^[bits]), con los mismos bytes que Java (`nextBytes` y el byte alto recortado): la misma semilla da el mismo. */
+    constructor(bits: Int, rnd: RandomJava) : this(alAzar(bits, rnd))
+
     fun add(o: EnteroJava) = EnteroJava(b.add(o.b))
     fun subtract(o: EnteroJava) = EnteroJava(b.subtract(o.b))
     fun multiply(o: EnteroJava) = EnteroJava(b.multiply(o.b))
@@ -125,6 +128,32 @@ class EnteroJava internal constructor(internal val b: B) : Number(), Comparable<
         return t0.mod(m)
     }
 
+    /**
+     * ¿Es primo? (sobre |this|, como Java). Prueba de Baillie-PSW: divisiones por primos pequeños, Miller-Rabin en base 2 y Lucas fuerte con
+     * los parámetros de Selfridge; determinista y sin contraejemplos conocidos. Java usa Miller-Rabin con bases al azar (y Lucas a partir de
+     * 100 bits): para [certainty] ≥ 1 dan la misma respuesta salvo con probabilidad menor que 2^−certainty.
+     */
+    fun isProbablePrime(certainty: Int): Boolean {
+        if (certainty <= 0) return true
+        val w = abs()
+        if (w == TWO) return true
+        if (!w.testBit(0) || w == ONE) return false
+        return Primos.bpsw(w)
+    }
+
+    /** El primer primo mayor que this (≥ 0). */
+    fun nextProbablePrime(): EnteroJava {
+        if (signum() < 0) throw ArithmeticException("start < 0: $this")
+        if (signum() == 0 || this == ONE) return TWO
+        var c = add(ONE)
+        if (!c.testBit(0)) {
+            if (c == TWO) return c
+            c = c.add(ONE)
+        }
+        while (!c.isProbablePrime(100)) c = c.add(TWO)
+        return c
+    }
+
     override fun compareTo(other: EnteroJava): Int = b.compareTo(other.b).let { if (it < 0) -1 else if (it > 0) 1 else 0 }
     override fun equals(other: Any?) = other is EnteroJava && b == other.b
     override fun hashCode() = b.hashCode()
@@ -200,10 +229,34 @@ class EnteroJava internal constructor(internal val b: B) : Number(), Comparable<
         val TEN = EnteroJava(B.TEN)
         private val DOS_64 = B.ONE shl 64
 
+        /** Un primo al azar de [bits] bits (el bit alto puesto). No es la misma secuencia que en Java, solo un primo de ese tamaño. */
+        fun probablePrime(bits: Int, rnd: RandomJava): EnteroJava {
+            if (bits < 2) throw ArithmeticException("bitLength < 2")
+            while (true) {
+                var c = ZERO
+                for (i in 0 until bits) if (rnd.nextBoolean()) c = c.add(ONE.shiftLeft(i))
+                c = c.add(if (c.testBit(bits - 1)) ZERO else ONE.shiftLeft(bits - 1))
+                if (bits > 2 && !c.testBit(0)) c = c.add(ONE)
+                if (c.bitLength() == bits && c.isProbablePrime(100)) return c
+            }
+        }
+
         fun valueOf(v: Long) = when (v) {
             0L -> ZERO
             1L -> ONE
             else -> EnteroJava(B.fromLong(v))
+        }
+
+        private fun alAzar(bits: Int, rnd: RandomJava): B {
+            if (bits < 0) throw IllegalArgumentException("numBits must be non-negative")
+            if (bits == 0) return B.ZERO
+            val bytes = ByteArray((bits + 7) / 8)
+            rnd.nextBytes(bytes)
+            val sobran = 8 * bytes.size - bits
+            bytes[0] = (bytes[0].toInt() and ((1 shl (8 - sobran)) - 1)).toByte()
+            var r = B.ZERO
+            for (b in bytes) r = (r shl 8).add(B.fromInt(b.toInt() and 0xFF))
+            return r
         }
 
         private fun noCero(o: EnteroJava) {
@@ -234,5 +287,106 @@ class EnteroJava internal constructor(internal val b: B) : Number(), Comparable<
             val m = B.parseString(cifras.toString(), radix)
             return if (negativo) m.negate() else m
         }
+    }
+}
+
+/** La prueba de primalidad de Baillie-PSW sobre [EnteroJava] (n impar > 2). */
+internal object Primos {
+    private val PEQUENOS = intArrayOf(3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97)
+
+    fun bpsw(n: EnteroJava): Boolean {
+        for (p in PEQUENOS) {
+            val ep = EnteroJava.valueOf(p.toLong())
+            if (n == ep) return true
+            if (n.mod(ep).signum() == 0) return false
+        }
+        return millerRabin2(n) && lucasFuerte(n)
+    }
+
+    /** Miller-Rabin en base 2: n − 1 = d·2ˢ, 2ᵈ ≡ 1 o 2^(d·2ʳ) ≡ −1 (mod n). */
+    private fun millerRabin2(n: EnteroJava): Boolean {
+        val n1 = n.subtract(EnteroJava.ONE)
+        val s = n1.lowestSetBit
+        val d = n1.shiftRight(s)
+        var x = EnteroJava.TWO.modPow(d, n)
+        if (x == EnteroJava.ONE || x == n1) return true
+        repeat(s - 1) {
+            x = x.multiply(x).mod(n)
+            if (x == n1) return true
+        }
+        return false
+    }
+
+    /** Símbolo de Jacobi (a/n), n impar positivo. */
+    private fun jacobi(a0: EnteroJava, n0: EnteroJava): Int {
+        var a = a0.mod(n0)
+        var n = n0
+        var r = 1
+        while (a.signum() != 0) {
+            while (!a.testBit(0)) {
+                a = a.shiftRight(1)
+                val m8 = n.mod(EnteroJava.valueOf(8)).toInt()
+                if (m8 == 3 || m8 == 5) r = -r
+            }
+            val t = a
+            a = n
+            n = t
+            if (a.mod(EnteroJava.valueOf(4)).toInt() == 3 && n.mod(EnteroJava.valueOf(4)).toInt() == 3) r = -r
+            a = a.mod(n)
+        }
+        return if (n == EnteroJava.ONE) r else 0
+    }
+
+    private fun esCuadrado(n: EnteroJava): Boolean {
+        var x = EnteroJava.ONE.shiftLeft((n.bitLength() + 1) / 2)
+        while (true) {
+            val y = x.add(n.divide(x)).shiftRight(1)
+            if (y >= x) break
+            x = y
+        }
+        return x.multiply(x) == n
+    }
+
+    /** Lucas fuerte con P = 1 y Q = (1 − D)/4, D el primero de 5, −7, 9, −11… con (D/n) = −1 (Selfridge). */
+    private fun lucasFuerte(n: EnteroJava): Boolean {
+        if (esCuadrado(n)) return false
+        var dAbs = 5L
+        var signo = 1
+        var d: EnteroJava
+        while (true) {
+            d = EnteroJava.valueOf(dAbs * signo)
+            val j = jacobi(d, n)
+            if (j == -1) break
+            if (j == 0 && d.abs() != n) return false
+            dAbs += 2
+            signo = -signo
+        }
+        val q = EnteroJava.ONE.subtract(d).divide(EnteroJava.valueOf(4))
+        val n1 = n.add(EnteroJava.ONE)
+        val s = n1.lowestSetBit
+        val k = n1.shiftRight(s)
+        var u = EnteroJava.ONE
+        var v = EnteroJava.ONE
+        var qk = q.mod(n)
+        fun mitad(x: EnteroJava): EnteroJava = (if (x.testBit(0)) x.add(n) else x).shiftRight(1).mod(n)
+        for (i in k.bitLength() - 2 downTo 0) {
+            u = u.multiply(v).mod(n)
+            v = v.multiply(v).subtract(qk.shiftLeft(1)).mod(n)
+            qk = qk.multiply(qk).mod(n)
+            if (k.testBit(i)) {
+                val u2 = mitad(u.add(v))
+                val v2 = mitad(d.multiply(u).add(v))
+                u = u2
+                v = v2
+                qk = qk.multiply(q).mod(n)
+            }
+        }
+        if (u.signum() == 0 || v.signum() == 0) return true
+        repeat(s - 1) {
+            v = v.multiply(v).subtract(qk.shiftLeft(1)).mod(n)
+            if (v.signum() == 0) return true
+            qk = qk.multiply(qk).mod(n)
+        }
+        return false
     }
 }

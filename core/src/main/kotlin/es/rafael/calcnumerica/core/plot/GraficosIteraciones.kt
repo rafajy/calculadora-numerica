@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.series.Bifurcacion
 import es.rafael.calcnumerica.core.series.Estabilidad
 import es.rafael.calcnumerica.core.series.Orbita

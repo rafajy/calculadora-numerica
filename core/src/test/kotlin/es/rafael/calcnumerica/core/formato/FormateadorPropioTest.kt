@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.formato
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import org.junit.Test
 import java.util.Locale
 import kotlin.random.Random

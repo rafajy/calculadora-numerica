@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import java.lang.ThreadLocal
 import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import es.rafael.calcnumerica.core.common.ConSalidas

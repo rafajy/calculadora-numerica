@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.stats
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import java.lang.Math
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso

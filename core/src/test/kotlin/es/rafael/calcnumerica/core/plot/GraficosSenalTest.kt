@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.signal.Espectros
 import es.rafael.calcnumerica.core.signal.Ventana

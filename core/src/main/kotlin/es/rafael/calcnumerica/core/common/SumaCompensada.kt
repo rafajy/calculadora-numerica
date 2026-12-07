@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.common
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import kotlin.math.abs
 import kotlin.math.max
 

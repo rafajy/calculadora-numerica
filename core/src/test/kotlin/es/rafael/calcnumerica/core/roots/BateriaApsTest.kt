@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.roots
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.testutil.ProblemaAps
 import es.rafael.calcnumerica.core.testutil.ReferenciasRaices

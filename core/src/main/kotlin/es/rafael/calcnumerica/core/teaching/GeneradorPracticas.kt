@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.teaching
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.textoDouble
 import java.lang.Math
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.Limites
@@ -86,7 +88,7 @@ object GeneradorPracticas {
     /** Un número para un texto (coma decimal, sin ceros de más). */
     internal fun n(x: Double): String {
         if (x == Math.rint(x) && abs(x) < 1e12) return x.toLong().toString().replace('-', '−')
-        return x.toString().replace('.', ',').replace('-', '−')
+        return textoDouble(x).replace('.', ',').replace('-', '−')
     }
 
     /** Un coeficiente delante de algo: «» si es 1, «2,5» si no (para «cos x = x», «e^(2x)»). */
@@ -98,7 +100,7 @@ object GeneradorPracticas {
     }.replace('.', ',').replace('-', '−').replace("E", "·10^")
 
     /** Un número para escribir dentro de una expresión (punto decimal). */
-    private fun e(x: Double): String = if (x == Math.rint(x) && abs(x) < 1e12) x.toLong().toString() else x.toString()
+    private fun e(x: Double): String = if (x == Math.rint(x) && abs(x) < 1e12) x.toLong().toString() else textoDouble(x)
 
     /** `+ 3x` / `− 3x` con el signo delante (para escribir polinomios). */
     private fun termino(coef: Int, resto: String, primero: Boolean = false): String {

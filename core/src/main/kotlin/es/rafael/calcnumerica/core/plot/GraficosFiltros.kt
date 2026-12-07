@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.signal.FiltroDigital
 import es.rafael.calcnumerica.core.signal.ResultadoEspectrograma
 import es.rafael.calcnumerica.core.signal.TransformadaOndiculas

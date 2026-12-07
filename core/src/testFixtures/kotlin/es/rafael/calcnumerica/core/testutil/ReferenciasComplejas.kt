@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.testutil
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import java.lang.Math
 
 /** Una fila de complejas.csv: f(re + im·i) = reEsperado + imEsperado·i (las entradas pueden llevar cero con signo). */
@@ -18,9 +19,9 @@ class FilaPotencia(val re: Double, val im: Double, val wRe: Double, val wIm: Dou
  */
 object ReferenciasComplejas {
     private fun lineas(nombre: String): List<List<String>> {
-        val flujo = ReferenciasComplejas::class.java.getResourceAsStream("/referencias/$nombre")
+        val flujo = textoRecurso("/referencias/$nombre")
             ?: throw IllegalStateException("falta referencias/$nombre (ejecuta tools/referencia/complejas.py)")
-        return flujo.bufferedReader(Charsets.UTF_8).use { it.readLines() }.filter { it.isNotBlank() }.map { it.split(';') }
+        return flujo.lines().filter { it.isNotBlank() }.map { it.split(';') }
     }
 
     fun funciones(): List<FilaCompleja> = lineas("complejas.csv").map {

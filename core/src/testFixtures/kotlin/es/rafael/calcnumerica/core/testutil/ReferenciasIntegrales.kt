@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.testutil
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+
 /** Una integral de referencia (integrales.csv, de tools/referencia/integrales.py): `expresion` es la de la calculadora. */
 class IntegralReferencia(val expresion: String, val a: Double, val b: Double, val valor: Double) {
     override fun toString() = "∫ $expresion en [$a, $b]"
@@ -23,9 +25,9 @@ class FilonCoeficientes(val theta: Double, val alfa: Double, val beta: Double, v
 
 object ReferenciasIntegrales {
     private fun lineas(recurso: String, ejecutar: String): List<List<String>> {
-        val flujo = ReferenciasIntegrales::class.java.getResourceAsStream("/referencias/$recurso")
+        val flujo = textoRecurso("/referencias/$recurso")
             ?: throw IllegalStateException("falta referencias/$recurso (ejecuta tools/referencia/$ejecutar)")
-        return flujo.bufferedReader(Charsets.UTF_8).use { it.readLines() }.filter { it.isNotBlank() }.map { it.split(';') }
+        return flujo.lines().filter { it.isNotBlank() }.map { it.split(';') }
     }
 
     fun todas(): List<IntegralReferencia> = lineas("integrales.csv", "integrales.py").map { IntegralReferencia(it[0], it[1].toDouble(), it[2].toDouble(), it[3].toDouble()) }

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.deriv
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.plataforma.Sincronizada
 import java.math.BigDecimal
 import java.math.MathContext

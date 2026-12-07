@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.csv
 
+import es.rafael.calcnumerica.core.recursoDePrueba
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Rng
 import es.rafael.calcnumerica.core.common.Valor
@@ -28,7 +30,7 @@ class MatrixMarketTest {
     private fun fallo(r: ResultadoCsv<*>): ErrorCsv = assertIs<ResultadoCsv.Fallo>(r, "se esperaba un error").error
 
     private fun recurso(nombre: String): String =
-        assertNotNull(javaClass.getResourceAsStream("/matrixmarket/$nombre"), "falta el recurso $nombre").use { it.readBytes().toString(Charsets.US_ASCII) }
+        assertNotNull(recursoDePrueba("/matrixmarket/$nombre"), "falta el recurso $nombre")
 
     @Test
     fun `bcsstk01 de Harwell-Boeing tiene n = 48, 224 entradas en el triangulo y 400 en total, y PCG lo resuelve`() {

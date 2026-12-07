@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.roots
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.common.Traza
 import org.junit.Test
 import kotlin.math.exp

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.linalg
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.numtheory.EnteroGrande
 import es.rafael.calcnumerica.core.numtheory.LecturaEntera
 import java.math.BigDecimal

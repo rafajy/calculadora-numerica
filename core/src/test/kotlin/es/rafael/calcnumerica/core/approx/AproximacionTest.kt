@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.approx
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.expr.Analizado
 import es.rafael.calcnumerica.core.expr.CompiladorComplejo
@@ -30,11 +32,16 @@ class AproximacionTest {
             if (k > 0) fact *= k
             assertEquals(1 / fact, e.coeficientes[k], 1e-12 / fact, "exp, a$k")
         }
-        // sin: pares nulos, impares ±1/k!
+        // sin: pares nulos, impares ±1/k!. Con la tolerancia de exp (1e-12/k!): el círculo elegido depende del último bit de sin y cos (en la
+        // JVM son intrínsecas de la máquina; en la web, fdlibm) y con él el error de a₃ va de 1e-16 a 5e-14. Lo que no puede cambiar: el
+        // error real queda dentro del que declara el método
         val s = taylor("sin(x)", 0.0, 7)
-        assertEquals(1.0, s.coeficientes[1], 1e-14)
-        assertEquals(-1.0 / 6, s.coeficientes[3], 1e-14)
-        assertEquals(0.0, s.coeficientes[2], 1e-14)
+        assertEquals(1.0, s.coeficientes[1], 1e-12)
+        assertEquals(-1.0 / 6, s.coeficientes[3], 1e-12 / 6)
+        assertEquals(0.0, s.coeficientes[2], 1e-12 / 2)
+        for ((k, exacto) in listOf(1 to 1.0, 2 to 0.0, 3 to -1.0 / 6)) {
+            assertTrue(abs(s.coeficientes[k] - exacto) <= s.errores[k], "sin, a$k: error ${abs(s.coeficientes[k] - exacto)} > declarado ${s.errores[k]}")
+        }
         // 1/(1 − x): radio de convergencia 1 (el círculo de Cauchy debe quedar dentro); todos los coeficientes valen 1
         val g = taylor("1/(1-x)", 0.0, 20)
         for (k in 0..20) assertEquals(1.0, g.coeficientes[k], 1e-10, "1/(1−x), a$k")

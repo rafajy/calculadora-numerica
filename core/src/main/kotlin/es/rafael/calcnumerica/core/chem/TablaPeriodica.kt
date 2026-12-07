@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.chem
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+
 /** Un elemento: número atómico, símbolo y masa atómica en g/mol. */
 class Elemento(val z: Int, val simbolo: String, val masa: Double)
 

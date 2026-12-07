@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.stats
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.recursoDePrueba
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.Limites
 import es.rafael.calcnumerica.core.common.Resultado
@@ -32,7 +35,7 @@ class NoParametricosTest {
 
     @Test
     fun `las diez distribuciones nuevas frente a mpmath - densidad, F, cola y cuantiles a 1e-11`() {
-        val lineas = checkNotNull(javaClass.getResourceAsStream("/referencias/distribuciones.csv")).bufferedReader().readLines().filter { !it.startsWith("#") && it.isNotBlank() }
+        val lineas = checkNotNull(recursoDePrueba("/referencias/distribuciones.csv")).lines().filter { !it.startsWith("#") && it.isNotBlank() }
         assertTrue(lineas.size > 130)
         val errores = ArrayList<String>()
         for (l in lineas) {

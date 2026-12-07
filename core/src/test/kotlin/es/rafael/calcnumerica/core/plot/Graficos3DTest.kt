@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import java.lang.System
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Limites

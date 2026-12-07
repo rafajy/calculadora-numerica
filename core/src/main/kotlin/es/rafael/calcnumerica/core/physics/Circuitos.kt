@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.physics
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.toDoubleOrNull
 import es.rafael.calcnumerica.core.plataforma.ExcepcionComprobadaLigera
 import java.lang.Math
 import java.lang.System

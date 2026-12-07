@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+
 internal enum class T {
     NUMERO, IDENT, MAS, MENOS, POR, DIV, POT, FACT, PORC, LPAR, RPAR, LCOR, RCOR, COMA, PUNTOCOMA, IGUAL, UNIDAD, FLECHA, MASMENOS,
     // fase 21A: comparaciones

@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.bvp
 
+import java.lang.Math
+import java.lang.System
 import es.rafael.calcnumerica.core.common.ErrorNumerico
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Valor

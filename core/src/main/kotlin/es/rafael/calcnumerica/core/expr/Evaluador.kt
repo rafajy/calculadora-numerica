@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.series.MetodoSerie
 import es.rafael.calcnumerica.core.series.Series
 import es.rafael.calcnumerica.core.series.Termino

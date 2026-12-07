@@ -5,6 +5,7 @@ import java.math.BigInteger
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 /**
  * [EnteroJava] (el `java.math.BigInteger` de la web, sobre kotlin-multiplatform-bignum) frente al de Java: cada operación que usa el motor,
@@ -97,6 +98,32 @@ class EnteroJavaTest {
             assertFailsWith<NumberFormatException>("propio «$t»") { EnteroJava(t) }
         }
     }
+
+    @Test
+    fun `primos como en Java`() {
+        // los compuestos que engañan a las pruebas sencillas: Carmichael, pseudoprimos fuertes en base 2, de Lucas, cuadrados de primos
+        val trampas = listOf(561L, 1105L, 1729L, 2047L, 3277L, 4033L, 4681L, 8321L, 5459L, 5777L, 10877L, 16109L, 18971L, 3215031751L,
+            2152302898747L, 3474749660383L, 341550071728321L, 3825123056546413051L, 9L, 25L, 49L, 1L, 2L, 3L, 0L, -7L, -9L, 999983L * 999983L)
+        val azar = kotlin.random.Random(11)
+        for (v in trampas + (0L..5000L) + List(3000) { azar.nextLong(1, Long.MAX_VALUE) }) {
+            assertEquals(BigInteger.valueOf(v).isProbablePrime(100), EnteroJava.valueOf(v).isProbablePrime(100), "¿$v primo?")
+        }
+        val r = Random(9)
+        repeat(300) {
+            val a = BigInteger((1..r.nextInt(1, 60)).map { r.nextInt(10) }.joinToString("").trimStart('0').ifEmpty { "0" })
+            assertEquals(a.isProbablePrime(100), e(a).isProbablePrime(100), "¿$a primo?")
+            igual(a.nextProbablePrime(), e(a).nextProbablePrime(), "siguiente primo de $a")
+        }
+        for (bits in listOf(0, 1, 7, 8, 9, 31, 64, 100, 257)) {
+            val j = java.util.Random(bits.toLong())
+            val pr = RandomJava(bits.toLong())
+            repeat(5) { igual(BigInteger(bits, j), EnteroJava(bits, pr), "al azar de $bits bits") }
+        }
+        val p = EnteroJava.probablePrime(64, RandomJava(3))
+        assertEquals(64, p.bitLength())
+        assertTrue(BigInteger(p.toString()).isProbablePrime(100))
+    }
+
 
     @Test
     fun `los casos que fallan fallan como en Java`() {

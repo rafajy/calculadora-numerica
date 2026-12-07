@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.mesh
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import java.math.BigDecimal
 import kotlin.math.abs
 

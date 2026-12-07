@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.common
 
+import java.lang.Math
 import es.rafael.calcnumerica.core.expr.LatexExpresion
 import kotlin.math.PI
 import kotlin.test.Test

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.common
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import java.lang.System
 
 /** Un método que participa en una comparación: su [id] y el trabajo que lo ejecuta con los mismos datos que los demás. */

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.formato
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.plataforma.textoDouble
 
 /** El idioma de un texto formateado: qué separa los decimales y los miles. */

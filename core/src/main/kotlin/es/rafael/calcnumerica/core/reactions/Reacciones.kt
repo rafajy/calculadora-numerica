@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.reactions
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.plataforma.ExcepcionComprobadaLigera
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.CriterioParada

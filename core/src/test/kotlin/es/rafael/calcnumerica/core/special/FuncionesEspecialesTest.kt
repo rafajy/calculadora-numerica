@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.special
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.formato.formatear
+import java.lang.Math
 import es.rafael.calcnumerica.core.testutil.ReferenciasEspeciales
 import es.rafael.calcnumerica.core.testutil.assertCercano
 import java.math.BigInteger
@@ -34,7 +37,7 @@ class FuncionesEspecialesTest {
             assertCercano(esperado, real, tolRel = tol, tolAbs = 2e-15 * escala, mensaje = donde)
             if (esperado != 0.0 && escala == 0.0) peor = max(peor, abs(real - esperado) / abs(esperado))
         }
-        println("$nombre: ${filas.size} puntos, error relativo máximo ${"%.2e".format(peor)}")
+        println("$nombre: ${filas.size} puntos, error relativo máximo ${"%.2e".formatear(peor)}")
     }
 
     @Test

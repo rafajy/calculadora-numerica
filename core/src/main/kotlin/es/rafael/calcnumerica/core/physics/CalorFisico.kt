@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.physics
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.plataforma.ExcepcionLigera
 import java.lang.System
 import es.rafael.calcnumerica.core.formato.formatearRaiz

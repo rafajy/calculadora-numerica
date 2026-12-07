@@ -27,3 +27,8 @@ open class ErrorLigero(mensaje: String?) : Error(mensaje)
 
 /** Los recursos del motor, incrustados al compilar (`generarRecursosMotor` en `core-web/build.gradle.kts`). */
 fun leerRecursoTexto(ruta: String): String? = RECURSOS_MOTOR[ruta]
+
+/** Leer un número como Java (gramática y redondeo al más cercano), no como el `toDouble` de Kotlin en la web. */
+fun String.toDouble(): Double = es.rafael.calcnumerica.web.java.LecturaDouble.leer(this)
+
+fun String.toDoubleOrNull(): Double? = es.rafael.calcnumerica.web.java.LecturaDouble.leerONulo(this)

@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.approx
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import es.rafael.calcnumerica.core.plataforma.textoDouble
 import java.lang.Math
 import es.rafael.calcnumerica.core.common.Aviso
 import es.rafael.calcnumerica.core.common.CodigoAviso
@@ -36,7 +38,7 @@ import kotlin.math.sqrt
 private const val EPS = 2.220446049250313e-16
 
 /** Un double a precisión completa para una expresión del lenguaje (`-1.5` entre paréntesis si hace falta). */
-private fun lit(v: Double): String = if (v < 0 || (v == 0.0 && 1 / v < 0)) "(${v})" else v.toString()
+private fun lit(v: Double): String = if (v < 0 || (v == 0.0 && 1 / v < 0)) "(${textoDouble(v)})" else textoDouble(v)
 
 /** El polinomio de Taylor de grado n alrededor de [centro]: Σ aₖ (x − c)ᵏ, con el error estimado de cada coeficiente. */
 class AproxTaylor internal constructor(val centro: Double, val coeficientes: DoubleArray, val errores: DoubleArray, val radio: Double) : ConSalidas {

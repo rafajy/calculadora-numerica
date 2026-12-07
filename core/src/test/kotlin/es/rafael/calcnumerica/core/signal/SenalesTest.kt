@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.signal
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.common.Resultado
 import es.rafael.calcnumerica.core.common.Rng
 import kotlin.math.PI

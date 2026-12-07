@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.expr
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.Resultado
 import java.util.Random
 import kotlin.test.Test

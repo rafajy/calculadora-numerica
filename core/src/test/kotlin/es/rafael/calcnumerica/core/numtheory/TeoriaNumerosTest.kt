@@ -1,5 +1,7 @@
 package es.rafael.calcnumerica.core.numtheory
 
+import es.rafael.calcnumerica.core.SoloJvm
+import java.lang.Math
 import es.rafael.calcnumerica.core.common.ContextoLimitado
 import es.rafael.calcnumerica.core.common.Limites
 import java.math.BigInteger
@@ -285,6 +287,9 @@ class TeoriaNumerosTest {
     }
 
     @Test
+    // rendimiento: en la web los enteros grandes (kotlin-multiplatform-bignum) son más lentos y este caso pasa del límite de tiempo (el
+    // motor lo corta con su aviso, como debe)
+    @SoloJvm
     fun `un compuesto de 1000 bits sin factores pequenos termina pronto como sin factorizar`() {
         val rnd = Random(1000)
         val n = BigInteger.probablePrime(500, rnd) * BigInteger.probablePrime(500, rnd)

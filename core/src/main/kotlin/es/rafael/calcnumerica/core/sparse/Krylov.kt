@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.sparse
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import java.lang.System
 import es.rafael.calcnumerica.core.formato.formatearRaiz
 import es.rafael.calcnumerica.core.common.Aviso

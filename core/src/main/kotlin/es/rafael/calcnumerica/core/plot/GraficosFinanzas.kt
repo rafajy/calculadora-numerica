@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.plot
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.finance.CuadroAmortizacion
 import es.rafael.calcnumerica.core.finance.ValoracionOpcion
 

@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.finance
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.common.ContextoCalculo
 import es.rafael.calcnumerica.core.common.InterrupcionCalculo
 import es.rafael.calcnumerica.core.common.Resultado

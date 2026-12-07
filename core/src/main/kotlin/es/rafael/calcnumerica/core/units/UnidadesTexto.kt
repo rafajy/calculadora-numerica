@@ -1,5 +1,6 @@
 package es.rafael.calcnumerica.core.units
 
+import es.rafael.calcnumerica.core.plataforma.toDouble
 import es.rafael.calcnumerica.core.common.Dimension
 import es.rafael.calcnumerica.core.common.UnidadMostrada
 import java.math.BigDecimal

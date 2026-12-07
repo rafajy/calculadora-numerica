@@ -1,5 +1,8 @@
 package es.rafael.calcnumerica.core.common
 
+import es.rafael.calcnumerica.core.recursoDePrueba
+import java.lang.Math
+import java.lang.System
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,7 +29,7 @@ class BateriaReferenciasTest {
 
     @Test
     fun `contiene todas las referencias de los CSV y cada area`() {
-        fun n(recurso: String) = javaClass.getResourceAsStream("/referencias/$recurso")!!.bufferedReader().readLines().count { it.isNotBlank() }
+        fun n(recurso: String) = recursoDePrueba("/referencias/$recurso")!!.lines().count { it.isNotBlank() }
         val porArea = casos.groupingBy { it.area }.eachCount()
         assertEquals(n("funciones.csv"), porArea[AreaReferencia.FUNCIONES])
         assertEquals(n("integrales.csv"), porArea[AreaReferencia.INTEGRALES])
